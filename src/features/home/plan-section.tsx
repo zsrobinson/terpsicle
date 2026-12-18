@@ -16,7 +16,7 @@ import { statusResolver } from "~/core/four-year/status";
 import { fourYearDepts } from "~/core/home";
 import type { AcademicCalendar, IsoDate } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { HomeMeter, HomeMeterSkeleton } from "./meter";
@@ -27,7 +27,6 @@ import {
   HomeList,
   HomeSection,
   homeLinkClicked,
-  ROW_LINK,
 } from "./section";
 
 // "Four-year plan" (docs/PRODUCT-MODEL.md §3, "/home"): the four-year
@@ -119,7 +118,7 @@ function FourYearRow({
           <Link
             to="/plan"
             onClick={() => homeLinkClicked("plan")}
-            className={ROW_LINK}
+            className={ROW_COVER}
           >
             <span className="font-medium">{doc.name}</span>
           </Link>

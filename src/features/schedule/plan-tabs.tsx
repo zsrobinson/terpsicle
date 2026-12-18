@@ -30,6 +30,7 @@ import {
 } from "~/ui/action-menu";
 import { BAR_PICKER, buttonVariants } from "~/ui/button";
 import { FIELD_CLASS } from "~/ui/input";
+import { ROW_COVER } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
@@ -348,8 +349,8 @@ function PlanTab({
           onDoubleClick={() => onRename("double-click")}
           className={cn(
             tabButtonClass(false),
-            "grow outline-offset-[-2px]",
-            RADIUS.control,
+            "grow",
+            ROW_COVER,
             planTabWords(active),
           )}
         >

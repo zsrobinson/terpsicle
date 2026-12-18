@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  SIGN_IN_PITCH,
+  signInPitch,
   signInStartHref,
   TEST_USERS,
   UMD_ACCOUNTS_WORDS,
@@ -104,7 +104,12 @@ export function SignInPanel({
 }) {
   return (
     <div className="space-y-4">
-      {pitch ? <p className="emph-secondary text-sm">{SIGN_IN_PITCH}</p> : null}
+      {pitch ? (
+        // What signing in adds where you came from.
+        <p className="emph-secondary text-sm">
+          {signInPitch(returnTo.split(/[?#]/)[0] ?? "/")}
+        </p>
+      ) : null}
       <GoogleSignIn returnTo={returnTo} from={from} />
       <p className="text-muted text-sm">
         Use your {UMD_ACCOUNTS_WORDS} account. We keep your name and email,

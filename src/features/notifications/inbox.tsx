@@ -31,7 +31,7 @@ import type {
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
-import { GroupHeader, ListRow, RowList } from "~/ui/list-row";
+import { GroupHeader, ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import {
   Popover,
@@ -205,7 +205,8 @@ function InboxRow({
         href={item.url}
         onClick={(event) => onOpen(event, item)}
         className={cn(
-          "block text-sm after:absolute after:inset-0",
+          "block text-sm",
+          ROW_COVER,
           unread ? "font-semibold" : "text-muted",
         )}
       >

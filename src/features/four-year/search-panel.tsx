@@ -4,6 +4,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
+import { opensDrill } from "~/components/workbench/drill-focus";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
   fourYearSearchInfo,
@@ -52,7 +53,7 @@ import {
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow, ROW_REVEAL } from "~/ui/list-row";
+import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -213,10 +214,11 @@ function ResultRow({
       {(lines) => (
         <button
           type="button"
+          {...opensDrill(`course:${code}`)}
           onClick={() =>
             nav.go({ course: code, credit: undefined }, { drill: true })
           }
-          className="block w-full min-w-0 text-left after:absolute after:inset-0"
+          className={cn("block w-full min-w-0 text-left", ROW_COVER)}
         >
           {lines}
         </button>

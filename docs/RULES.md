@@ -17,6 +17,7 @@ Rewritten 2026-12-18 (owner: "extremely solid design fundamentals, both a UI and
 
 - **Chrome and sheet.** From 768px up, every page is a *sheet* (paper, 1px hairline, 12px corners) inset 8px from the window's edges, on the *chrome* (`bg-chrome`). The top bar and a workbench's rail sit on the chrome and have no borders of their own. Phones have no chrome: the page is the screen.
 - **Top bar**: 48px. Left to right: wordmark (Home), the five products, a divider, the product's context (which thing of yours, at which time), then at the far right status, Share and the account cluster. The same structure on every page; only the context and status change.
+- **A page says its own name once**: in its title while that's on screen, and in the bar once it has scrolled out of sight. A page of words' bar stays at the top at every width, and nothing in it moves as the name joins. A Settings section's bar starts with "Settings ›", always there: its one way back, so there's no Back over the title.
 - **Workbench** (Schedule, Plan, Todo, Chat): rail (only where there is more than one tool), panel (360px default, resizable), canvas. The panel and canvas share one sheet, divided by a hairline.
 - **Panel anatomy**: a 48px header, one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px. The header is one line, the same in every product: Back if there is one, the title, its status after it, and the actions, all level. Words after a title are cut before it. Of its counts, the first is never cut: the later ones go first, each whole, then the title shortens to its floor, with a tooltip. No room is kept for a status that isn't there, so a title never moves as you switch tools or products.
 - **Reading pages** (Home, Settings, Reviews, legal, AI agents, sign-in): one centered column in the sheet, at the kit's widths (560, 720, 1120), the same from the first paint: a page's loading skeleton and its error stand in its own column.
@@ -58,6 +59,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - Titles are sentence case. Numbers that change or line up use tabular figures.
 - A **section label** (the kit's `SectionHeader`) is `text-xs`, medium, muted, sentence case; one style everywhere. It is the only thing that looks like it. Where its title, count and action don't fit one line, the count gives way first, then the title; the action never does.
 - A text's size and line height never change between collapsed and expanded. Text truncates only where wrapping would move a neighbour, and then its full words are in a tooltip.
+- A line of facts wraps between facts, never inside one or at its "·", and what's said of a fact stays with it: "W 4pm–4:50pm · fits" goes to the next line whole (`PhraseLine`).
 
 ## 5. Color
 
@@ -84,7 +86,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Selects and inputs** are fields: a hairline border on paper, never a gray filled pill (which reads as disabled). Focus is the ring.
 - **Segmented control** for two to four views of one thing; tabs for places.
 - Everything pressable shows the pointer cursor; disabled shows not-allowed.
-- **One icon per idea**: an action has the same icon in a row, a menu, a tool strip and a sheet. A bookmark is the bookmark, filled when it's on; a minus takes something off (a course off a schedule, your plans off this device); the bin only deletes; two sheets copy words and the chain copies a link; the small arrow leaves the site.
+- **One icon per idea**: an action has the same icon in a row, a menu, a tool strip and a sheet. A bookmark is the bookmark, filled when it's on; a minus takes a course off a schedule; a screen with a cross clears your plans off this device; the bin only deletes; two sheets copy words and the chain copies a link; the small arrow leaves the site.
 - **A search shortcut** selects what's in the field, so typing replaces it, and so does a tool's own key when the tool is Search.
 - **On a phone**, a row's actions open in the kit's menu sheet (`ActionMenu`, `ActionSheet`), whatever the row is: its name as the title, its facts under it, then the same rows its menu has on a desktop.
 - **Search's header is its field**, in the panel header's 48px band, in Schedule and in Plan: the rule under it stays put from tool to tool. The title is there for a screen reader.
@@ -97,6 +99,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - One row component (`ListRow`). A row that opens something is a single click target across its width, its hover fill inset 8px from the panel's edges.
 - **Dividers**: rows of two or more lines are separated by a hairline, inset to the text's left edge. Single-line rows (menus, settings, simple lists) have no lines between them. Sections are separated by 24px and a section label; a full-width hairline is only for frame edges (a header's bottom, a footer's top, a panel's edge).
 - **Hover** is one soft fill that follows the pointer from row to row; **selected** is the same fill plus medium weight (and a check where it's a choice). Selected never uses a hue.
+- **Focus** is one ring: a line and a soft halo on the fill's own box and corners, never a box around a row's words, and the keyboard sees what the pointer sees (the fill, the ⋯, Add). In a list ↑ and ↓ move, Enter opens, and the context-menu key opens the ⋯. Every control takes it from one place (`focus-ring`, styles.css), and the halo never stands alone: it's too faint to see. Inside a menu the fill alone marks the place. Closing anything returns focus to what opened it.
 - **Row actions**: at most one always-visible control per row. The rest live in a ⋯ menu that shows on hover or focus (always on touch, unless tapping the row opens the same actions) and in the right-click menu, which holds the same items.
 - Rows in a list needn't be one height. Don't pad a row with "No problems" to match its neighbours.
 

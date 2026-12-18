@@ -27,7 +27,7 @@ import {
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -42,7 +42,6 @@ import {
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
-  ROW_LINK,
 } from "./section";
 import { reservedRows, useRememberRows } from "./snapshot";
 
@@ -223,7 +222,7 @@ function ReviewRow({ r }: { r: InstructorToReview }) {
           params={{ slug: courseSlug(r.course) }}
           search={{ write: r.name }}
           onClick={() => homeLinkClicked("reviews")}
-          className={ROW_LINK}
+          className={ROW_COVER}
         >
           <RowName r={r} />
         </Link>
@@ -287,7 +286,7 @@ function OutsideRow({
         <a
           href={slug ? planetTerpUrl(slug) : planetTerpCourseUrl(r.course)}
           {...OUTSIDE_TAB}
-          className={ROW_LINK}
+          className={ROW_COVER}
         >
           <RowName r={r} />
           <span className="sr-only"> on PlanetTerp</span>

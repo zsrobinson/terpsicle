@@ -12,7 +12,7 @@ import type {
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { WatchingMark } from "~/features/alerts/watching-mark";
-import { ListRow, ROW_REVEAL } from "~/ui/list-row";
+import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
@@ -29,9 +29,6 @@ import {
 // The rows of the Courses panel. Every one starts with a 16px mark, so a
 // course's dot, a bookmark, a block's stripes and the plus of "Add a course"
 // stand in one column and the words beside them in another.
-
-/** A row's button covers the row, so a click lands wherever its fill shows. */
-export const ROW_COVER = "after:absolute after:inset-0";
 
 /** The 16px box every row's mark is centered in, a line of text tall. */
 export function RowMark({ children }: { children: ReactNode }) {
@@ -91,6 +88,8 @@ export function PlacedRow({
               courseCode={courseCode}
               color={color}
               readOnly={readOnly}
+              // The row's ⋯ has Color, so the keyboard skips the dot.
+              tabStop={false}
             />
           </span>
         </RowMark>

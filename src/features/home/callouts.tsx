@@ -19,11 +19,11 @@ import {
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import { HOME_ROW_TARGET, ROW_LINK } from "./section";
+import { HOME_ROW_TARGET } from "./section";
 
 // Home's "Set up" group (docs/PRODUCT-MODEL.md §3, "/home"): every product
 // you haven't set up, a row each: its mark, the step in a few words, what
@@ -203,7 +203,7 @@ function SetupRow({
         search={words.search}
         onClick={() => track("home_callout_followed", { callout: id })}
         // Wrapped, not cut short, where a phone has no room.
-        className={`${ROW_LINK} block text-pretty font-medium text-fg`}
+        className={`${ROW_COVER} block text-pretty font-medium text-fg`}
       >
         {words.title}
       </Link>

@@ -98,7 +98,7 @@ export function FileDrop() {
           onDrop={onDrop}
           className={cn(
             RADIUS.control,
-            "flex min-h-11 cursor-pointer items-center gap-2 border border-hairline-strong border-dashed px-3 py-3 text-muted transition-colors hover:bg-hover hover:text-fg peer-focus-visible:outline-2 peer-focus-visible:outline-fg peer-focus-visible:outline-offset-2",
+            "flex min-h-11 cursor-pointer items-center gap-2 border border-hairline-strong border-dashed px-3 py-3 text-muted transition-colors hover:bg-hover hover:text-fg peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2",
             over && "bg-hover text-fg",
             busy && "pointer-events-none opacity-60",
           )}

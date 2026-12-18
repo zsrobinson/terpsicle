@@ -7,12 +7,12 @@ import { combineRatings, courseSlug, instructorSlug } from "~/core/reviews";
 import type { CourseCode, InstructorId } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
-import { PAGE_NOTE, ReviewsFrame, ROW_LINK } from "./frame";
+import { PAGE_NOTE, ReviewsFrame } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
 import {
   isDeptQuery,
@@ -433,7 +433,7 @@ function InstructorLink({ id, name }: { id: InstructorId; name: string }) {
       <Link
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
-        className={cn(ROW_LINK, "block truncate text-sm hover:underline")}
+        className={cn(ROW_COVER, "block truncate text-sm hover:underline")}
       >
         {name}
       </Link>
@@ -450,7 +450,7 @@ function CourseLink({ code, title }: { code: CourseCode; title: string }) {
         // Grows into the course page's header (~/lib/view-transition).
         data-vt-course={code}
         className={cn(
-          ROW_LINK,
+          ROW_COVER,
           "flex min-w-0 items-baseline gap-2 text-sm hover:underline",
         )}
       >

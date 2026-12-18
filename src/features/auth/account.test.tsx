@@ -199,21 +199,36 @@ describe("the top bar's account button", () => {
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
-  // Before any menu opens: closing one quiets tooltips for a moment.
-  it("tells you on Todo that you'll need your ELMS calendar link", async () => {
+  // The button's words say it (docs/RULES.md §7); the page it opens says
+  // what signing in adds where you came from.
+  it("tells you on the way in from Todo that you'll need your ELMS calendar link", async () => {
     await loaded({
       status: "signed-out",
       flags: flags({ signIn: true }),
     });
-    window.history.replaceState(null, "", "/todo");
-    const user = userEvent.setup();
-    wrap(<AccountButton />);
-    await user.hover(screen.getByRole("link", { name: "Sign in" }));
+    await inRouter(
+      () => <SignInPage error={undefined} returnTo="/todo?view=week" />,
+      "/signin",
+    );
     expect(
-      await screen.findByRole("tooltip", {
-        name: "Sign in, then paste your ELMS calendar link to see every deadline in one list.",
-      }),
+      screen.getByText(
+        "Sign in, then paste your ELMS calendar link to see every deadline in one list.",
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("goes nowhere on the sign-in page itself, and Tab passes it by", async () => {
+    await loaded({
+      status: "signed-out",
+      flags: flags({ signIn: true }),
+    });
+    const user = userEvent.setup();
+    wrap(<AccountButton signInPage />);
+    const here = screen.getByRole("link", { name: "Sign in" });
+    expect(here).toHaveAttribute("aria-current", "page");
+    expect(here).not.toHaveAttribute("href");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "More" })).toHaveFocus();
   });
 
   it("invites signing in with an outline Sign in, to /signin and back to this page", async () => {
@@ -228,13 +243,6 @@ describe("the top bar's account button", () => {
     // An outline, never filled (docs/PRODUCT-MODEL.md §2.5).
     expect(link).not.toHaveClass("bg-primary");
     expect(link).toHaveClass("border");
-    await user.hover(link);
-    // What signing in adds here, in Schedule.
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "Sign in to keep your schedules on every device and watch for a seat when a section's full.",
-      }),
-    ).toBeInTheDocument();
     // jsdom can't navigate: keep the click on the page.
     window.addEventListener("click", (event) => event.preventDefault(), {
       once: true,
@@ -603,16 +611,18 @@ describe("/settings", () => {
     expect(history.length).toBe(1);
   });
 
-  it("names the section in the bar's crumb: Settings › Account", async () => {
+  it("says the section on its page, with the one way back in the bar", async () => {
     await loaded(signedIn());
     await account();
+    expect(
+      screen.getByRole("heading", { name: "Account", level: 1 }),
+    ).toBeInTheDocument();
+    // The bar waits for the title to scroll away before it says the name.
     const crumb = familyBar().querySelector("[data-crumb]");
-    expect(crumb).not.toBeNull();
-    expect(crumb?.textContent).toBe("SettingsAccount");
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
+    expect(crumb).toHaveTextContent(/^Settings$/);
+    const back = screen.getByRole("link", { name: "Settings" });
+    expect(familyBar()).toContainElement(back);
+    expect(back).toHaveAttribute("href", "/settings");
   });
 
   it("shows the Google profile read-only, with where to change it", async () => {
@@ -699,6 +709,13 @@ describe("/settings", () => {
     const client = await loaded(signedIn());
     const user = userEvent.setup();
     await account();
+    // What each leaves is on the page, not in a tooltip.
+    expect(
+      screen.getByText("Your schedules and plans stay on this device."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Your schedules and plans stay on your account\./),
+    ).toBeVisible();
     await user.click(
       screen.getByRole("button", {
         name: "Sign out and remove plans from this device",

@@ -78,6 +78,9 @@ describe("menus", () => {
       "/src/features/courses/course-menu.tsx": "export function CourseMenu",
       // An item's ⋯ on its card or row (TaskMenu).
       "/src/features/todo/task-menu.tsx": "TaskMenuItems",
+      // A course row's ⋯ in the week by course (CourseMenu) holds the same
+      // CourseMenuItems.
+      "/src/features/todo/sidebar.tsx": "function CourseMenu(",
       // The hover toolbar: React, Reply, then ⋯ with the rest.
       "/src/features/chat/message-row.tsx": "function Toolbar",
       // The room's Options in its top bar; opening it marks it read.

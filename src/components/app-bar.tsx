@@ -4,11 +4,12 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import type { FeedbackProduct } from "~/core/schema/feedback";
-import { settingsSectionAt } from "~/features/settings/sections";
+import { SETTINGS_PATH, settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
 import { PRODUCTS, type ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { usePageTitleGone } from "~/ui/page-title";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { AccountCluster } from "./account-cluster";
@@ -43,7 +44,7 @@ export function AppBar({
   pathname,
   compact = false,
   heading = false,
-  borderOnScroll = false,
+  stays = false,
   phoneTitle,
 }: {
   /** The product you're in; null on Settings and the site's own pages. */
@@ -86,8 +87,11 @@ export function AppBar({
   compact?: boolean;
   /** The bar holds the page's h1 (the scheduler has no page title). */
   heading?: boolean;
-  /** Reviews' public pages: no rule under the bar until the page scrolls. */
-  borderOnScroll?: boolean;
+  /**
+   * Reviews' pages of words: on a phone the page's name joins the mark once
+   * the page's own title is out of sight.
+   */
+  stays?: boolean;
   /**
    * What a phone's bar leads with where it has no context: the thing you're
    * in (a Reviews course's code), as a Label. Without it, the product's name.
@@ -98,13 +102,12 @@ export function AppBar({
   // has one: the product menu gives way to the product's context.
   const tabbed = tabBarAt(pathname) !== null;
   const titled = tabbed && !context;
-  const scrolled = useScrolled(borderOnScroll || titled);
+  const scrolled = useScrolled(titled);
   const mobile = useIsMobile();
   const crowded = compact || mobile;
   const product = PRODUCTS.find((p) => p.id === current) ?? null;
-  // Off the products, where you are comes from the address: Home, Settings
-  // and its pages. Their context is then the phone's alone.
-  const trail = product ? null : pageTrail(pathname);
+  // Off the products, what the page is comes from the address.
+  const place = product ? null : pagePlace(pathname);
   // The page's one h1, where the bar holds it: the product's name, unseen
   // because the tab bar or the named tab already shows where you are. The
   // wordmark and the product menu stay plain, or a page would have two h1s
@@ -124,7 +127,6 @@ export function AppBar({
         // phone's rule at its foot. Clipped across: the touch targets around
         // its controls reach past the screen's edge.
         "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center gap-2 overflow-x-clip border-hairline border-b px-3 pt-[calc(var(--safe-top)+1px)] md:gap-3 md:border-b-0 md:pt-(--safe-top)",
-        borderOnScroll && !scrolled && "border-b-transparent",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",
         compact && "pl-2",
@@ -146,6 +148,8 @@ export function AppBar({
             <WithTooltip label="Home">
               <Link
                 to="/home"
+                // Off the products no tab is current: on Home, this is.
+                aria-current={pathname === HOME_PATH ? "page" : undefined}
                 className={cn(
                   "flex h-7 w-whole items-center gap-2 px-1.5 transition-colors hover:bg-hover",
                   RADIUS.control,
@@ -162,11 +166,7 @@ export function AppBar({
         )}
         {tabbed ? null : (
           <div data-bar-menu="" className="flex shrink-0 md:hidden">
-            <ProductMenu
-              current={current}
-              home={pathname === HOME_PATH}
-              page={trail?.[0]}
-            />
+            <ProductMenu current={current} home={pathname === HOME_PATH} />
           </div>
         )}
         {named}
@@ -180,9 +180,8 @@ export function AppBar({
         >
           {compact ? null : (
             <>
-              {context || trail || wideContext ? <Divider /> : null}
+              {context || wideContext ? <Divider /> : null}
               {bootContext && !context ? <Divider boot /> : null}
-              <Crumb trail={trail} />
             </>
           )}
           {context ? (
@@ -192,8 +191,6 @@ export function AppBar({
                 GLIDE_GROUP,
                 // Leading the bar, it lines up with the page's text below.
                 tabbed && "max-md:pl-1",
-                // A page's trail says it from md; this is the phone's.
-                trail && "md:hidden",
               )}
             >
               <GlideFill deep />
@@ -213,18 +210,19 @@ export function AppBar({
           {titled ? (
             <div
               className={cn(
-                "flex min-w-0 flex-1 items-center md:hidden",
+                "flex min-w-0 items-center md:hidden",
+                // A page's name comes right after the wordmark.
+                !place && "flex-1",
+                // The way back leads in its place.
+                place?.up && "hidden",
                 // Where a signed-in browser's context stands in its place.
                 bootContext && "[:root[data-boot-account=in]_&]:hidden",
               )}
             >
-              <PhoneTitle
-                current={current}
-                home={pathname === HOME_PATH}
-                title={phoneTitle}
-              />
+              <PhoneTitle current={current} stays={stays} title={phoneTitle} />
             </div>
           ) : null}
+          {place ? <PageCrumb place={place} leads={tabbed} /> : null}
         </div>
       </div>
       <div
@@ -275,38 +273,55 @@ const CONTEXT_COVERED =
   "data-covered:[mask-image:linear-gradient(to_right,transparent_calc(var(--names-open)*1px-var(--spacing)*3),#000_calc(var(--names-open)*1px-var(--spacing)*3+min(24px,var(--names-open)*2px)))]";
 
 /** The bar's one rule: between the products and the context. */
-function Divider({ boot = false }: { boot?: boolean }) {
+function Divider({
+  boot = false,
+  phone = false,
+}: {
+  boot?: boolean;
+  /** On a phone too, before a page's name. */
+  phone?: boolean;
+}) {
   return (
     <span
       aria-hidden="true"
       data-bar-divider=""
       className={cn(
-        "hidden h-5 w-px shrink-0 bg-hairline",
+        "h-5 w-px shrink-0 bg-hairline",
+        !phone && "hidden",
         boot ? "md:[:root[data-boot-account=in]_&]:block" : "md:block",
       )}
     />
   );
 }
 
+/** A page off the products: its name, and the page it's one part of. */
+interface PagePlace {
+  name: string;
+  up?: { label: string; to: string };
+}
+
 /**
- * Where you are off the products: Home, Settings and its section, and the
- * site's own pages. The admin's pages say "Admin" (~/features/site/
- * site-page), and a page that isn't found names none: the Worker draws it
- * at an address of its own, and the page hydrates at the one asked for.
+ * What a page off the products is called: Home, Settings and its sections,
+ * and the site's own pages. The admin's say "Admin" (~/features/site/
+ * site-page), and a page that isn't found has no name here: the Worker draws
+ * it at an address of its own, and it hydrates at the one asked for.
  */
-function pageTrail(pathname: string): readonly string[] | null {
-  if (pathname === HOME_PATH) return ["Home"];
+function pagePlace(pathname: string): PagePlace | null {
   // Settings' sections, from the one list of them: Settings › Seat alerts.
   const section = settingsSectionAt(pathname);
-  if (section) return ["Settings", section.title];
-  if (pathname === "/settings" || pathname.startsWith("/settings/"))
-    return ["Settings"];
-  const page = SITE_PAGES[pathname.replace(/\/+$/, "")];
-  return page ? [page] : null;
+  if (section)
+    return {
+      name: section.title,
+      up: { label: "Settings", to: SETTINGS_PATH },
+    };
+  const name = SITE_PAGES[pathname.replace(/\/+$/, "")];
+  return name ? { name } : null;
 }
 
 /** The site's own pages, by their titles. */
 const SITE_PAGES: Readonly<Record<string, string>> = {
+  [HOME_PATH]: "Home",
+  [SETTINGS_PATH]: "Settings",
   "/signin": "Sign in",
   "/auth/test": "Test sign-in",
   "/privacy": "Privacy",
@@ -315,77 +330,100 @@ const SITE_PAGES: Readonly<Record<string, string>> = {
   "/oauth/consent": "Connect an app",
 };
 
-/** The trail's step: a chevron, and nothing for a screen reader. */
-function Step() {
+/**
+ * A page's name in the bar, once its own title has scrolled out of sight, so
+ * the two are never said at once (docs/RULES.md §2). A Settings section's
+ * starts with "Settings ›", always there, the way back up. The title says the
+ * name to a screen reader.
+ */
+function PageCrumb({ place, leads }: { place: PagePlace; leads: boolean }) {
+  const titleGone = usePageTitleGone();
+  const { name, up } = place;
+  if (!up && !titleGone) return null;
   return (
-    <ChevronRight
-      size={14}
-      aria-hidden="true"
-      className="shrink-0 text-muted"
-    />
-  );
-}
-
-/** Where you are off the products, from md: Home, or Settings › Seat alerts. */
-function Crumb({ trail }: { trail: readonly string[] | null }) {
-  if (!trail) return null;
-  return (
-    <span
-      data-crumb=""
-      className="hidden min-w-0 items-center gap-1.5 text-sm md:flex"
-    >
-      {trail.map((step, i) => (
-        <span key={step} className="flex min-w-0 items-center gap-1.5">
-          {i > 0 ? <Step /> : null}
+    <>
+      {/* On a phone with the tab bar, "Settings ›" leads the bar itself. */}
+      <Divider phone={!(leads && up)} />
+      <span
+        data-crumb=""
+        className={cn(
+          "flex min-w-0 items-center gap-1.5 text-sm",
+          leads && up && "max-md:pl-1",
+        )}
+      >
+        {up ? (
+          <>
+            <Link
+              to={up.to}
+              className={cn(
+                "-mx-1.5 flex h-7 shrink-0 items-center px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg",
+                RADIUS.control,
+              )}
+            >
+              {up.label}
+            </Link>
+            <ChevronRight
+              size={14}
+              aria-hidden="true"
+              className="shrink-0 text-muted"
+            />
+          </>
+        ) : null}
+        {titleGone ? (
           <span
-            className={cn(
-              "truncate",
-              i === trail.length - 1 ? "emph-label" : "text-muted",
-            )}
+            aria-hidden="true"
+            data-page-name=""
+            className="emph-label fade-in animate-in truncate duration-(--dur-quick)"
           >
-            {step}
+            {name}
           </span>
-        </span>
-      ))}
-    </span>
+        ) : null}
+      </span>
+    </>
   );
 }
 
 /**
  * A phone's bar with no context of its own leads with where you are, at rest
- * and scrolled, so its left side is never empty: the wordmark on Home; the
- * thing you're in where the page names one (a Reviews course's code), as a
- * Label; otherwise the product's mark and name, as a Heading
- * (docs/DESIGN.md §7.8). The page's own title says it to a screen reader.
+ * and scrolled, so its left side is never empty: the product's mark and name
+ * (the thing you're in where the page names one: a Reviews course's code, as
+ * a Label), and the wordmark off the products. The page's own title says it
+ * to a screen reader.
+ *
+ * Where the page has its title on it (`stays`), the mark leads alone and the
+ * name joins it once the title has scrolled under the bar, so the two are
+ * never said at once (docs/RULES.md §2).
  */
 function PhoneTitle({
   current,
-  home,
+  stays,
   title,
 }: {
   current: ProductId | null;
-  home: boolean;
+  stays: boolean;
   title?: ReactNode;
 }) {
+  const titleGone = usePageTitleGone();
   const product = PRODUCTS.find((p) => p.id === current);
-  if (!home && !product && title === undefined) return null;
   return (
     <span
       aria-hidden="true"
       data-phone-title=""
       className="flex min-w-0 items-center gap-1.5 pl-1 text-sm md:hidden"
     >
-      {home ? (
+      {product ? <Mark id={product.id} size={20} /> : null}
+      {!product && title === undefined ? (
         <Wordmark />
-      ) : (
-        <>
-          {product ? <Mark id={product.id} size={20} /> : null}
-          {title !== undefined ? (
-            <span className="emph-label truncate">{title}</span>
-          ) : product ? (
-            <span className="emph-heading truncate">{product.label}</span>
-          ) : null}
-        </>
+      ) : stays && !titleGone ? null : (
+        <span
+          className={cn(
+            "truncate",
+            title === undefined ? "emph-heading" : "emph-label",
+            stays && "fade-in animate-in duration-(--dur-quick)",
+          )}
+        >
+          {title ?? product?.label}
+        </span>
       )}
     </span>
   );

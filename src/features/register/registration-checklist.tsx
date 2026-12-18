@@ -277,7 +277,7 @@ function CopyCode({
         data-copy-code=""
         onClick={() => void copyCode(code)}
         className={cn(
-          "ident px-1 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
+          "ident focus-ring px-1 transition-colors hover:bg-hover focus-visible:bg-hover",
           RADIUS.control,
         )}
       >
