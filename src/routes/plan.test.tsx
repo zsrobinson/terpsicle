@@ -1200,7 +1200,14 @@ describe("a saved plan", () => {
     await seed({ ...WITH_MATH, id: "four_year_second", name: "Second plan" });
     const { math, bucket } = holdMath();
     renderPlan("/plan/problems", undefined, bucket);
-    await waitFor(() => expect(courseRow("CMSC351")).toBeVisible());
+    // In its semester: the problem listed beside it opens with its code too.
+    await waitFor(() =>
+      expect(
+        within(courseList("Spring 2027")).getByRole("button", {
+          name: /^CMSC351(?! options)/,
+        }),
+      ).toBeVisible(),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole("status", { name: "Checking your plan" }),

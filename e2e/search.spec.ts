@@ -327,14 +327,18 @@ test.describe("desktop", () => {
 
     // cmsc4xx: every CMSC 400-level, and cmsc4x reads the same.
     await searchBox(page).fill("cmsc4xx");
-    await expect(results(page)).toBeVisible();
+    // The list follows the box a frame later: its rows first, then the count.
+    await expect
+      .poll(async () => {
+        const codes = await page
+          .locator("[data-course-result]")
+          .evaluateAll((rows) =>
+            rows.map((r) => r.getAttribute("data-course-result") ?? ""),
+          );
+        return codes.length > 0 && codes.every((c) => c.startsWith("CMSC4"));
+      })
+      .toBe(true);
     const all = await matchCount(page);
-    for (const code of await page
-      .locator("[data-course-result]")
-      .evaluateAll((rows) =>
-        rows.map((r) => r.getAttribute("data-course-result")),
-      ))
-      expect(code).toMatch(/^CMSC4/);
     await searchBox(page).fill("cmsc4x");
     await expect.poll(() => matchCount(page)).toBe(all);
 
