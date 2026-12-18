@@ -62,7 +62,7 @@ const NAME_GAP = 6;
  * Whether the strip is too narrow for its tools and the widest name any of
  * them shows when current: then every tool is its icon. Measured against
  * the widest name, not the current one's, so choosing a tool never flips it
- * and nothing moves under the finger (docs/RULES.md, R-A).
+ * and nothing moves under the finger (docs/RULES.md).
  */
 function useCompact(ref: RefObject<HTMLElement | null>): boolean {
   const [compact, setCompact] = useState(false);

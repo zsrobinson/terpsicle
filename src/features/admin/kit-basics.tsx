@@ -1,11 +1,11 @@
 import { cn } from "cn";
 import {
   ChevronDown,
+  ClipboardCheck,
   Ellipsis,
   Heart,
   List,
   type LucideIcon,
-  MapPin,
   Plus,
   Search,
   TriangleAlert,
@@ -452,7 +452,7 @@ const TOOLS: readonly (readonly [string, LucideIcon])[] = [
   ["Courses", List],
   ["Search", Search],
   ["Problems", TriangleAlert],
-  ["Travel", MapPin],
+  ["Register", ClipboardCheck],
 ];
 
 function Frame() {

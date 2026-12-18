@@ -75,7 +75,7 @@ describe("Select", () => {
     expect(trigger()).toHaveFocus();
   });
 
-  it("a press outside only closes it; the next one lands (docs/RULES.md, P5)", async () => {
+  it("a press outside only closes it; the next one lands (docs/RULES.md)", async () => {
     // Not modal (as the kit's menus): the page under it isn't blocked, only
     // the press that closes it stops there (review r11). The fade that made
     // a modal select swallow the next field's press doesn't run here;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readTokens } from "~/lib/brand/css-tokens";
 import { MENU_POPUP, MENU_SEPARATOR, POPUP_SCROLL } from "./popup";
 
-// A popup's own lines and height (docs/RULES.md, K5): its separators are the
+// A popup's own lines and height (docs/RULES.md): its separators are the
 // app's one hairline, as strong on a menu as everywhere else, and its height
 // is the room it has, with a cue where it scrolls.
 

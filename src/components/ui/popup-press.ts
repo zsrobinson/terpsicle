@@ -1,7 +1,7 @@
 import { type RefObject, useEffect } from "react";
 
 // A press outside an open popover, menu or select only closes it
-// (docs/RULES.md, P5). Base UI closes a non-modal popup on a press outside
+// (docs/RULES.md). Base UI closes a non-modal popup on a press outside
 // and lets the press through, so a click on the calendar to close Feedback
 // also closed the open course (review r11). A modal popup would stop it, but
 // it locks the page's scroll, hides the page from assistive tech and keeps

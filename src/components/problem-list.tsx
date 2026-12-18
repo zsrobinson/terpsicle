@@ -87,7 +87,7 @@ export function ProblemRow({
   title: ReactNode;
   /**
    * What opening it shows ("Open CMSC351"). Unused: the title has no
-   * tooltip, since its words are the row's own (docs/RULES.md, K3).
+   * tooltip, since its words are the row's own (docs/RULES.md).
    */
   openLabel?: string;
   onOpen: () => void;
