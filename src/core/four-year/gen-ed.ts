@@ -145,8 +145,12 @@ export type GenEdProgress = {
   readonly planned: number;
   /** Entries that count, in allocation order. */
   readonly entryIds: readonly LocalId[];
+  /** Met by courses you've finished alone, its "at least" rule included. */
+  readonly finished: boolean;
   /** How many more courses it needs, counting planned ones; 0 when met. */
   readonly short: number;
+  /** Of those, how many must be its `atLeast` code; 0 with no such rule. */
+  readonly shortAtLeast: number;
   /** What "Find a course" filters by; empty when met. */
   readonly searchCodes: readonly GenEdCode[];
 };
@@ -236,6 +240,7 @@ export function allocateGenEds(
   );
   const statuses = new Map<LocalId, FourYearTermStatus>();
   const codeCounts = new Map<GenEdCode, number>();
+  const doneCodeCounts = new Map<GenEdCode, number>();
   const picks = new Map<LocalId, (GenEdPick | undefined)[]>();
   const all = contributors(doc, lookup, statusOf);
 
@@ -257,6 +262,8 @@ export function allocateGenEds(
       const req = genEdRequirementOf(code);
       if (req) members.get(req.id)?.push(c.entry.id);
       codeCounts.set(code, (codeCounts.get(code) ?? 0) + 1);
+      if (c.status === "done")
+        doneCodeCounts.set(code, (doneCodeCounts.get(code) ?? 0) + 1);
       statuses.set(c.entry.id, c.status);
     }
     if (c.entry.kind !== "course") return;
@@ -332,6 +339,10 @@ export function allocateGenEds(
             (codeCounts.get(requirement.atLeast.code) ?? 0),
         )
       : 0;
+    const doneAtLeast =
+      requirement.atLeast === null ||
+      (doneCodeCounts.get(requirement.atLeast.code) ?? 0) >=
+        requirement.atLeast.count;
     const overall = Math.max(0, requirement.needed - entryIds.length);
     const short = Math.max(overall, sub);
     const searchCodes =
@@ -343,10 +354,12 @@ export function allocateGenEds(
     return {
       requirement,
       done: by.done,
+      finished: by.done >= requirement.needed && doneAtLeast,
       inProgress: by["in-progress"],
       planned: by.planned,
       entryIds,
       short,
+      shortAtLeast: sub,
       searchCodes,
     };
   });
@@ -378,10 +391,10 @@ export type GenEdTally = {
  * done" in the panel).
  */
 export function genEdTally(
-  progress: readonly Pick<GenEdProgress, "done" | "short" | "requirement">[],
+  progress: readonly Pick<GenEdProgress, "finished" | "short">[],
 ): GenEdTally {
   return {
-    done: progress.filter((p) => p.done >= p.requirement.needed).length,
+    done: progress.filter((p) => p.finished).length,
     planned: progress.filter((p) => p.short === 0).length,
     of: progress.length,
   };
@@ -396,27 +409,29 @@ export function genEdTallyLine({
 }
 
 /**
- * A category's line in words: "Needs 2 courses", "1 planned, needs 1 more",
- * "1 done, 1 planned", "Done", and "Done · 1 more planned" when courses
- * you've finished already meet it (a placeholder you may not need). In-progress
- * courses count as planned. (QA P2: "1 planned · of 1" read as a sum, not a
- * status.)
+ * A category's state in a few words: "Done", "1 planned", "1 done, 1
+ * planned", "Needed", and "1 planned, 1 needed" for one of two. Courses in
+ * progress count as planned; what's planned past a met category isn't said.
+ * While its "at least" rule is what's short, the rule is named: "2 done, 1
+ * DSNL needed", "2 needed, at least 1 DSNL".
  */
-export function genEdProgressLabel(p: GenEdProgress): string {
+export function genEdState(p: GenEdProgress): string {
+  if (p.finished) return "Done";
   const planned = p.inProgress + p.planned;
-  const parts: string[] = [];
-  if (p.done > 0) parts.push(`${p.done} done`);
-  if (planned > 0) parts.push(`${planned} planned`);
-  if (p.short === 0) {
-    if (p.done >= p.requirement.needed)
-      return planned === 0 ? "Done" : `Done · ${planned} more planned`;
-    return parts.join(", ");
-  }
-  const { atLeast } = p.requirement;
-  const which = atLeast ? `, at least ${atLeast.count} ${atLeast.code}` : "";
-  if (parts.length === 0) {
-    const n = p.requirement.needed;
-    return `Needs ${n} ${n === 1 ? "course" : "courses"}${which}`;
-  }
-  return `${parts.join(", ")}, needs ${p.short} more${which}`;
+  if (p.done + planned === 0 && p.requirement.needed === 1) return "Needed";
+  return [
+    p.done > 0 ? `${p.done} done` : null,
+    planned > 0 ? `${planned} planned` : null,
+    p.short > 0 ? neededWords(p) : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+}
+
+function neededWords({ requirement, short, shortAtLeast }: GenEdProgress) {
+  const code = requirement.atLeast?.code;
+  if (code === undefined || shortAtLeast === 0) return `${short} needed`;
+  return shortAtLeast === short
+    ? `${short} ${code} needed`
+    : `${short} needed, at least ${shortAtLeast} ${code}`;
 }

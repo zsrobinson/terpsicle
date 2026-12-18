@@ -14,8 +14,7 @@ import { useProblemCounts } from "./model";
 // Plan's places (docs/PRODUCT-MODEL.md §2.1, §3). Three tools on its rail
 // and its phone drawer's strip, in this order, matching Schedule's first
 // three in role and icon (what's in it, find, check): Progress, Search,
-// Problems. Samples is a panel view opened from the first visit and the
-// plan's menu, with Back; Import is a reading page. Each is a route
+// Problems. Import is a reading page. Each is a route
 // (~/core/routing/plan-location); a tool's panel fills the sidebar under a
 // panel header, as the scheduler's tabs do.
 
@@ -106,14 +105,14 @@ export function ProblemsBadge({ className }: { className?: string }) {
  */
 export function PlanView({
   tab,
-  status,
+  facts,
   lead,
   footer,
   children,
 }: {
   tab: PlanTab;
-  /** The header's one line: "1 problem". */
-  status?: ReactNode;
+  /** Counts beside the title: "2", "1 note". */
+  facts?: readonly ReactNode[];
   /** Before the title: a panel view's Back. */
   lead?: ReactNode;
   /** Pinned under the body: the panel's one action, or Progress's way out. */
@@ -126,10 +125,14 @@ export function PlanView({
     <section aria-label={view.tip} className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
         title={<span id={titleId}>{view.label}</span>}
-        sub={status}
+        facts={facts}
         lead={lead}
       />
-      <PanelBody focusable labelledBy={titleId}>
+      <PanelBody
+        focusable
+        labelledBy={titleId}
+        className="flex flex-col *:shrink-0"
+      >
         {children}
       </PanelBody>
       {footer}

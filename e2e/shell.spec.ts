@@ -398,9 +398,7 @@ test.describe("desktop", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/plan");
     await page.goto("/plan?demo=1");
-    await expect(
-      page.getByText(/^Started a new four-year plan from the Computer Science/),
-    ).toBeVisible();
+    await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
     await page.waitForTimeout(1000);
     await page.addInitScript(() =>
       localStorage.setItem("terpsicle:mock-data", "http"),

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { pageHydrated } from "./account";
-import { lowerPlanDrawer } from "./plan-drawer";
+import { longPress, lowerPlanDrawer } from "./plan-drawer";
 import { raiseDrawer } from "./sidebar";
 import { liveToasts } from "./toasts";
 
@@ -178,7 +178,9 @@ test("Plan's course menu opens the course on PlanetTerp", async ({
     .getByRole("button", { name: "Add CMSC351 to Fall 2026", exact: true })
     .click();
   if (isMobile) await lowerPlanDrawer(page);
-  await fall.getByRole("button", { name: "CMSC351 options" }).click();
+  // A phone's row has no ⋯: a long press opens the same menu.
+  if (isMobile) await longPress(page, fall.getByText("CMSC351"));
+  else await fall.getByRole("button", { name: "CMSC351 options" }).click();
   const item = page.getByRole("menuitem", { name: /Reviews on PlanetTerp/ });
   await expect(item).toHaveAttribute(
     "href",

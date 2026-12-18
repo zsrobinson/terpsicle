@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { addDays } from "../src/core/ics/dates";
 import { newYorkClock } from "../src/core/todo/list";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
-import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
+import { longPress, lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
 
 // The "View …" links between products (docs/V3.md §1.2) on `pnpm dev:mock`,
 // followed to where they lead: Plan → Reviews and Todo, and Todo → Chat and
@@ -45,7 +45,9 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
 
   // On a phone, Search left the drawer up over the semesters.
   if (isMobile) await lowerPlanDrawer(page);
-  await fall.getByRole("button", { name: "CMSC351 options" }).click();
+  // A phone's row has no ⋯: a long press opens the same menu.
+  if (isMobile) await longPress(page, fall.getByText("CMSC351"));
+  else await fall.getByRole("button", { name: "CMSC351 options" }).click();
   await page.getByRole("menuitem", { name: "View reviews" }).click();
   await expect(page).toHaveURL(/\/reviews\/cmsc351$/);
   await expect(
@@ -56,7 +58,7 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   // Back is to Search; a phone's drawer arrives at peek, over nothing.
   if (isMobile) await showPlanBoard(page);
   const todos = fall.getByRole("link", { name: "View todos" });
-  // The card's foot, scrolled clear of a phone's resting drawer.
+  // The card's header, scrolled clear of a phone's resting drawer.
   if (isMobile)
     await todos.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await todos.click();

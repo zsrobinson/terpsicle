@@ -131,7 +131,7 @@ describe("a shared four-year plan", () => {
     });
   });
 
-  it("shows no GPA, the plan's or a semester's, and its credits and colors without menus", async () => {
+  it("shows no GPA, the plan's or a semester's, and its credits", async () => {
     renderShared(encodeFourYearShare(SHARED));
     const summary = await screen.findByRole("region", {
       name: "Plan summary",
@@ -140,12 +140,7 @@ describe("a shared four-year plan", () => {
     expect(screen.queryByTestId("plan-gpa")).toBeNull();
     expect(screen.queryByTestId("term-gpa")).toBeNull();
     expect(screen.queryByText(/GPA/)).toBeNull();
-    expect(within(summary).getByText("Credits in plan")).toBeVisible();
-    const legend = within(summary).getByRole("list", {
-      name: "Department colors",
-    });
-    expect(within(legend).getByText("CMSC")).toBeVisible();
-    expect(within(legend).queryByRole("button")).toBeNull();
+    expect(within(summary).getByTestId("plan-credits")).toBeVisible();
   });
 
   it("Save a copy makes it one of yours, and opens Plan", async () => {

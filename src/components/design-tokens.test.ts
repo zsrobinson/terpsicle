@@ -228,13 +228,12 @@ const SECTION_LABEL_FILE = "/src/components/panel.tsx";
 
 /**
  * Where a product's tint paints a surface or a mark, never a selection:
- * Reviews' rating band, the marketing story's Plan card, a gen-ed's planned
- * pip. Never add a selected or current item here.
+ * Reviews' rating band and the marketing story's Plan card. Never add a
+ * selected or current item here.
  */
 const TINT_SURFACE_FILES = new Set([
   "/src/features/reviews/instructor-page.tsx",
   "/src/features/marketing/story/pieces.tsx",
-  "/src/features/four-year/gen-ed-panel.tsx",
 ]);
 
 /** Features and routes: where corners come only from the kit. */
