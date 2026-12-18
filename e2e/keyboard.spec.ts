@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openClassBlock } from "./schedule-calendar";
 
-// The app without a mouse (M8): skip links, drill-ins that take focus and
+// The app without a mouse: skip links, drill-ins that take focus and
 // give it back on Esc, the calendar's blocks and ghosts, menus, the color
 // picker and filter chips.
 
@@ -196,11 +196,11 @@ test("course details open up from the keyboard", async ({ page }) => {
   await box.fill("cmsc 351");
   await expect(page.locator('[data-course-result="CMSC351"]')).toBeVisible();
   await box.press("Enter");
-  const more = page.getByRole("button", { name: "More about this course" });
+  const more = page.getByRole("button", { name: "Show more" });
   await more.focus();
   await page.keyboard.press("Enter");
   // Open, it offers the way back, and focus stays on it.
-  const less = page.getByRole("button", { name: "Less about this course" });
+  const less = page.getByRole("button", { name: "Show less" });
   await expect(less).toHaveAttribute("aria-expanded", "true");
   await expect(less).toBeFocused();
   await page.getByRole("button", { name: "Grades ↓" }).focus();

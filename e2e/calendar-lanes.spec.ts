@@ -96,13 +96,12 @@ test("a +N block lists what it folds, each opening its course", async ({
   const week = page.getByRole("region", { name: "Week calendar" });
   const more = week.locator('[data-day="M"] [data-more]').first();
   await expect(more).toBeVisible({ timeout: 30_000 });
-  // Its first class named, the rest counted (review round 15: it read
-  // only "+2").
-  await expect(more).toHaveText(/^[A-Z]{4}\s*\d{3}[A-Z]?\s*\+1$/);
-  await expect(more).toHaveAccessibleName(/^2 more at this time: /);
+  // Its first class named, the rest counted.
+  await expect(more).toHaveText(/^[A-Z]{4}\s*\d{3}[A-Z]?\s*\+2$/);
+  await expect(more).toHaveAccessibleName(/^3 at this time: /);
   await more.click();
   const list = page.getByRole("dialog", { name: "Classes at this time" });
-  await expect(list.getByRole("button")).toHaveCount(2);
+  await expect(list.getByRole("button")).toHaveCount(3);
   await list.getByRole("button").first().click();
   await expect(page).toHaveURL(/\/schedule\/course\//);
 });
@@ -380,9 +379,9 @@ test("a kind that doesn't fit beside its code goes whole on the line under it", 
   isMobile,
 }) => {
   test.skip(isMobile, "a laptop's week");
-  // Two classes side by side at 1280: "ECON200" and "Discussion" don't
-  // share one line (it said "Dis"), but the block has a second line.
-  await page.setViewportSize({ width: 1280, height: 900 });
+  // Two classes side by side at 1440: "ECON200" and "Discussion" don't
+  // share one line, but the block has a second line.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/schedule?plan=${EIGHT}`);
   const block = await econFriday(page);
   const kind = block.locator("[data-kind]");

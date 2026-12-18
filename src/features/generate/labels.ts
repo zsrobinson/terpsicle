@@ -1,18 +1,6 @@
-import {
-  noMatchesMessage,
-  wildcardFromId,
-  wildcardLabel,
-  wildcardNoun,
-} from "~/core/catalog";
+import { noMatchesMessage, wildcardFromId, wildcardNoun } from "~/core/catalog";
 import type { SectionDifference } from "~/core/generate/describe";
-import type {
-  CourseCode,
-  Day,
-  GeneratedPlan,
-  GenerateRequest,
-  PlanStats,
-  WildcardReport,
-} from "~/core/schema";
+import type { CourseCode, Day, PlanStats, WildcardReport } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { countWords } from "~/core/words";
 
@@ -33,42 +21,6 @@ export function spanLabel(stats: PlanStats): string {
   return `${formatTime(stats.firstClass)}–${formatTime(stats.lastClass)}`;
 }
 
-/** "Fewest seats: 3 open", "Fewest seats: full"; null when seats are unknown. */
-export function seatsLabel(stats: PlanStats): string | null {
-  if (stats.fewestOpenSeats === null) return null;
-  return stats.fewestOpenSeats === 0
-    ? "Fewest seats: full"
-    : `Fewest seats: ${stats.fewestOpenSeats} open`;
-}
-
-/**
- * The same, short enough for a result row's stats column beside the mini
- * week: "Seats: full". The row's tooltip carries the long form.
- */
-export function seatsShortLabel(stats: PlanStats): string | null {
-  if (stats.fewestOpenSeats === null) return null;
-  return stats.fewestOpenSeats === 0
-    ? "Seats: full"
-    : `Seats: ${stats.fewestOpenSeats} open`;
-}
-
-/** "16 credits · ★ 4.1 average · 3.21 average GPA · Fewest seats: 3 open" */
-export function statsLine(stats: PlanStats): string {
-  return statsPhrases(stats).join(" · ");
-}
-
-/** `statsLine`'s phrases, for a line that wraps only between them (RULES §12). */
-export function statsPhrases(stats: PlanStats): string[] {
-  const parts = [countWords(stats.credits, "credit")];
-  if (stats.avgRating !== null)
-    parts.push(`★ ${stats.avgRating.toFixed(1)} average`);
-  if (stats.avgGpa !== null)
-    parts.push(`${stats.avgGpa.toFixed(2)} average GPA`);
-  const seats = seatsLabel(stats);
-  if (seats) parts.push(seats);
-  return parts;
-}
-
 /** "ENGL101 9020 MF 11am", "ENGL101 9009 Tu 12:30pm, Th online" */
 export function differenceLabel(d: SectionDifference): string {
   return `${d.courseCode} ${d.sectionCode} ${differenceWhen(d)}`;
@@ -84,41 +36,6 @@ export function differenceWhen(d: SectionDifference): string {
       : d.onlineDays
         ? `${d.onlineDays}${at} online`
         : `${d.days}${at}`;
-}
-
-/**
- * The tooltip on "N ways": what the ways are. N is how many choices of
- * sections give this same week; which ones, the details list behind
- * "Show". One short line: every section number, 26 of them, was a
- * 177×156px blob over the row's own title (review round 19), and a wider
- * line under "N ways" lies over the next row's chevron.
- */
-export const EQUIVALENTS_TIP = "Same week with other sections";
-
-/**
- * What was asked for, in one line above the results (UX-REVIEW §4.8), where
- * the chips under it say the rest: "3 courses", "3 courses (1 optional) +
- * 1 of 3 + Any CMSC 400-level ×2".
- */
-export function coursesSummary(items: GenerateRequest["items"]): string {
-  const courses = items.filter((i) => i.kind === "course");
-  const optional = courses.filter((i) => i.kind === "course" && !i.required);
-  const parts: string[] = [];
-  if (courses.length > 0)
-    parts.push(
-      countWords(courses.length, "course") +
-        (optional.length > 0 ? ` (${optional.length} optional)` : ""),
-    );
-  for (const item of items)
-    if (item.kind === "pick")
-      parts.push(`${item.count} of ${item.courses.length}`);
-    else if (item.kind === "wildcard")
-      parts.push(
-        wildcardLabel(item.wildcard) +
-          (item.count > 1 ? ` ×${item.count}` : "") +
-          (item.required ? "" : " (optional)"),
-      );
-  return parts.join(" + ");
 }
 
 /**
@@ -147,16 +64,6 @@ export function unfitWildcardNote(report: WildcardReport): string | null {
   return wildcard
     ? `No ${wildcardNoun(wildcard, 1)} fits with the rest of your courses.`
     : null;
-}
-
-/** "CMSC420 for Any CMSC 400-level", for each course a result took for a wildcard. */
-export function filledTip(filled: GeneratedPlan["filled"]): string {
-  return filled
-    .map((f) => {
-      const wildcard = wildcardFromId(f.wildcard);
-      return `${f.courseCode} for ${wildcard ? wildcardLabel(wildcard) : f.wildcard}`;
-    })
-    .join(", ");
 }
 
 const SMALL_NUMBERS = [

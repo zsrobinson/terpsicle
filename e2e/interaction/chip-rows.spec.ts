@@ -3,8 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 // One chip size (docs/RULES.md §7), and nothing in a row of chips that
 // looks like a smaller one: every control beside a chip shares its height
 // and its type size. `chip.test.tsx` keeps every `<Chip>` at the one size;
-// this catches what isn't a `<Chip>` at all (review round 7: the Sections
-// header's 24px, 12px "Grades ↓" beside the 28px, 14px "Only fits").
+// this catches what isn't a `<Chip>` at all.
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -151,11 +150,9 @@ function headerControls(page: Page, selector: string) {
   }, selector);
 }
 
-// One size and one look per role in course details' headers (docs/RULES.md
-// §7): "Only fits" a chip, "Grades ↓" and every instructor's "Reviews" the
-// kit's outline button, all at the chips' 28px and 14px (review round 8:
-// "Reviews" at 24px and 12px under "Grades ↓" at 28px and 14px). Search's
-// results bar ("Clear filters", "Sort") too.
+// One size and one look per role in each band of controls: "Only fits" a chip
+// and "Grades ↓" the kit's ghost button in course details' Sections header,
+// and "Clear filters" and "Sort" in Search's results bar.
 test("every control in course details' and Search's header bands has one size, and one look per role", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
@@ -182,18 +179,16 @@ test("every control in course details' and Search's header bands has one size, a
   await expect(
     page.getByTestId("sections").getByRole("button", { name: "Only fits" }),
   ).toBeVisible({ timeout: 20_000 });
-  await expect(
-    page
-      .getByTestId("sections")
-      .getByRole("button", { name: "Reviews" })
-      .first(),
-  ).toBeVisible();
   const details = await headerControls(
     page,
     "[data-testid=sections] [data-section-header], [data-testid=sections] [data-glide-skip]",
   );
   expect(details.map((c) => c.role)).toContain("toggle");
-  expect(details.filter((c) => c.role !== "toggle").length).toBeGreaterThan(1);
+  // Its one jump, by name: the reviews under each instructor are words in
+  // their line, not a control in the band.
+  expect(
+    details.filter((c) => c.role !== "toggle").map((c) => c.words),
+  ).toEqual(["Grades ↓"]);
   check("CMSC131's sections", details);
 
   await page.goto("/schedule/search?demo=1&q=cmsc&openSeats=1");
@@ -209,6 +204,7 @@ test("every control in course details' and Search's header bands has one size, a
   check("Search's results bar", search);
   // Its jump and its menu look like course details' ones.
   const jumps = [...details, ...search].filter((c) => c.role !== "toggle");
+  expect(jumps).toHaveLength(3);
   check("jumps and menus across both", jumps);
 
   expect(found).toEqual([]);

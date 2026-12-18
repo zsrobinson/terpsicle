@@ -61,11 +61,14 @@ type Counts = ReadonlyMap<Relaxable, FilterCount> | null;
 
 const ANY = "any";
 
+/** Every setting's field, one width, so they share both edges. */
+export const SETTING_FIELD = "tnum w-36";
+
 /**
  * One setting: its label, a muted line under it (what it took out, or why
  * it can't be used yet), and its control at the right.
  */
-function SettingRow({
+export function SettingRow({
   label,
   note,
   htmlFor,
@@ -82,7 +85,7 @@ function SettingRow({
   return (
     <div
       className={cn(
-        "flex min-h-10 items-center gap-3 py-1",
+        "flex min-h-9 items-center gap-3 py-1 max-md:min-h-11",
         disabled && "opacity-50",
       )}
     >
@@ -144,7 +147,7 @@ function TimeSetting({
             id={id}
             size="sm"
             aria-label={`No classes ${word}: ${on ? formatTime(value) : "any time"}`}
-            className="tnum w-28"
+            className={SETTING_FIELD}
           >
             <span className={cn(!on && "text-muted")}>
               {on ? formatTime(value) : "Any time"}
@@ -164,10 +167,11 @@ function TimeSetting({
   );
 }
 
-/** The select's look on a menu's trigger, for a choice of several. */
+/** The select's look (~/ui/select, `sm`) on a menu's trigger, for a choice of several. */
 const SELECT_LOOK = cn(
-  "flex h-7 w-28 items-center justify-between gap-1.5 whitespace-nowrap bg-input/50 px-2.5 text-sm outline-hidden transition-colors hover:bg-input/80 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 max-md:hit max-md:h-9",
+  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak max-md:hit max-md:h-9",
   RADIUS.control,
+  "w-36",
 );
 
 function DaysOffSetting({
@@ -252,7 +256,7 @@ function CreditsSetting({
       htmlFor={minId}
       note={on ? hiddenNote(count) : null}
     >
-      <div className="flex items-center gap-1.5 text-sm">
+      <div className="flex w-36 items-center gap-1.5 text-sm">
         <WithTooltip label="At least this many credits">
           <Input
             id={minId}
@@ -266,7 +270,7 @@ function CreditsSetting({
             onChange={(e) =>
               onChange({ ...credits, min: creditValue(e.target.value) })
             }
-            className="tnum h-7 w-16 px-2 text-center md:h-7"
+            className="tnum h-7 flex-1 px-1 text-center md:h-7"
           />
         </WithTooltip>
         <span className="text-muted">to</span>
@@ -282,7 +286,7 @@ function CreditsSetting({
             onChange={(e) =>
               onChange({ ...credits, max: creditValue(e.target.value) })
             }
-            className="tnum h-7 w-16 px-2 text-center md:h-7"
+            className="tnum h-7 flex-1 px-1 text-center md:h-7"
           />
         </WithTooltip>
       </div>
@@ -313,11 +317,10 @@ function SwitchSetting({
   const id = useId();
   return (
     // The whole row is its tooltip's trigger: its label presses the switch,
-    // so hovering the words says what it does too, not just the switch
-    // (review round 9). A disabled switch gets no pointer events; the row
+    // so hovering the words says what it does too, not just the switch. A disabled switch gets no pointer events; the row
     // still keeps the tooltip. It sits beside the switch, centred on it:
     // above or below the row it lay over "Days off" or "More filters"
-    // (docs/RULES.md §7; review round 10).
+    // (docs/RULES.md §7).
     <WithTooltip
       label={checked ? `${countTip(count)}${tip}` : tip}
       card={card}
@@ -441,7 +444,7 @@ export function FilterFields({
         aria-controls={moreId}
         onClick={() => setMore((open) => !open)}
         className={cn(
-          "-mx-2 flex min-h-10 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
+          "-mx-2 flex min-h-9 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
           RADIUS.row,
         )}
       >
@@ -579,7 +582,7 @@ export function PreferSetting({
             size="sm"
             aria-label={`Prefer: ${PREFERENCE_LABELS[factor]}`}
             data-testid="gen-prefer"
-            className="w-40"
+            className={SETTING_FIELD}
           >
             <span>{PREFERENCE_LABELS[factor]}</span>
           </SelectTrigger>

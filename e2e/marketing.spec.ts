@@ -355,7 +355,7 @@ for (const width of [1024, 1100, 1280, 1440])
       );
       expect(cut, `stage ${n}`).toEqual([]);
       // Every word on a block sits inside its padding, as the scheduler's
-      // blocks keep theirs (6px a side, `px-1.5`): measured by the words'
+      // blocks keep theirs (6px a side, 4 in a narrow lane): measured by the words'
       // own box, which a fraction of a pixel over still shows, where the
       // box's whole-pixel scrollWidth doesn't.
       const crowded = await page.evaluate(() =>
@@ -382,7 +382,8 @@ for (const width of [1024, 1100, 1280, 1440])
               if (words === "" || range.getClientRects().length === 0) continue;
               const r = range.getBoundingClientRect();
               if (
-                Number.parseFloat(style.paddingLeft) < 6 ||
+                Number.parseFloat(style.paddingLeft) <
+                  (block.dataset.lanes === "2" ? 4 : 6) ||
                 r.left < left - 0.01 ||
                 r.right > right + 0.01 ||
                 r.bottom > bottom + 0.01

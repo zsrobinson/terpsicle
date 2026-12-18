@@ -66,6 +66,11 @@ export interface UiState {
    */
   hoverCourse: CourseCode | null;
   /**
+   * Search lists a course to point at, so the calendar can say what pointing
+   * does. Not persisted.
+   */
+  searchHoverable: boolean;
+  /**
    * A section drawn solid on the calendar as a preview (SPEC §3.3): a
    * hovered ghost, a hovered section row in course details, or ↑/↓.
    * Not persisted.
@@ -88,6 +93,7 @@ export interface UiState {
   setCalendarView: (view: "day" | "week") => void;
   setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
+  setSearchHoverable: (hoverable: boolean) => void;
   setPreviewSection: (key: SectionKey | null) => void;
   setPreviewPlan: (preview: PlanPreview | null) => void;
 }
@@ -115,6 +121,7 @@ export const INITIAL_UI_STATE = {
   agendaDay: null,
   restored: false,
   hoverCourse: null,
+  searchHoverable: false,
   previewSection: null,
   previewPlan: null,
 } satisfies Partial<UiState>;
@@ -149,6 +156,9 @@ export const useUi = create<UiState>()((set, get) => ({
   setAgendaDay: (agendaDay) => set({ agendaDay }),
   setHoverCourse: (hoverCourse) => {
     if (get().hoverCourse !== hoverCourse) set({ hoverCourse });
+  },
+  setSearchHoverable: (searchHoverable) => {
+    if (get().searchHoverable !== searchHoverable) set({ searchHoverable });
   },
   setPreviewSection: (previewSection) => {
     if (get().previewSection !== previewSection) set({ previewSection });

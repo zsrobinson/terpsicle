@@ -16,7 +16,6 @@ import {
 import type { CourseCode, CourseColor, SectionCode } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { setCourseColor } from "~/features/schedule/actions";
-import { copyText } from "~/features/share/clipboard";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -28,9 +27,9 @@ import {
 } from "~/ui/action-menu";
 import { buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
-import { noteToast } from "~/ui/toast";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
+import { copySectionNumber } from "./copy-section";
 
 // A course's actions: its row's ⋯ and right click in Courses, and a right
 // click (or a long press) on its blocks in the calendar.
@@ -209,15 +208,4 @@ function MenuItems({
       </ActionMenuItem>
     </>
   );
-}
-
-/** For Testudo's registration form, which asks for the section by number. */
-async function copySectionNumber(
-  courseCode: CourseCode,
-  sectionCode: SectionCode,
-): Promise<void> {
-  if (await copyText(sectionCode))
-    noteToast(`Copied ${courseCode}'s section number, ${sectionCode}`, {
-      id: "clipboard",
-    });
 }

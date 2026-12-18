@@ -6,6 +6,7 @@ import {
   ChevronDown,
   GraduationCap,
   Hash,
+  SlidersHorizontal,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { GEN_ED_LABELS, type GenEdCode } from "~/core/schema";
@@ -20,7 +21,7 @@ import {
   ActionMenuCheckboxItem,
   ActionMenuGroup,
 } from "./action-menu";
-import { CHIP_ROWS, Chip } from "./chip";
+import { CHIP_ROWS, Chip, chipClass } from "./chip";
 import { WithTooltip } from "./tooltip";
 
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
@@ -63,16 +64,41 @@ function toggle<T>(list: readonly T[], value: T): T[] {
     : [...list, value];
 }
 
+/** What's picked, in words: "Open seats", "3 credits", "400s". */
+export function filterWords(
+  filters: SearchFilters,
+  names: readonly FilterName[],
+): string[] {
+  const credits = CREDIT_OPTIONS.filter((n) => filters.credits.includes(n));
+  return [
+    names.includes("open-seats") && filters.openSeats ? "Open seats" : null,
+    names.includes("credits") && credits.length > 0
+      ? creditChipWords(credits.map(creditWords))
+      : null,
+    names.includes("level") && filters.levels.length > 0
+      ? LEVEL_OPTIONS.filter((n) => filters.levels.includes(n))
+          .map(levelWords)
+          .join(", ")
+      : null,
+  ].filter((words) => words !== null);
+}
+
 export function FilterChips({
   filters,
   onChange,
   show = ALL_FILTERS,
+  more = NONE,
   onMenuOpenChange,
 }: {
   filters: SearchFilters;
   /** A chip changed: the new filters, and which chip. */
   onChange: (next: SearchFilters, name: FilterName) => void;
   show?: readonly FilterName[];
+  /**
+   * Filters kept in one menu at the row's end, so the row is one line in a
+   * narrow panel: any of open seats, credits and level.
+   */
+  more?: readonly FilterName[];
   /**
    * A chip's menu opened or closed: what's under the chips holds its
    * layout while one is open (docs/RULES.md).
@@ -85,7 +111,7 @@ export function FilterChips({
     // Under the search bar, wrapping onto a second line where they don't
     // fit (the 360px sidebar): every chip keeps its "on" width (RULES §1),
     // so a toggle never rewraps the row or moves what's under it. Never a
-    // sideways scroll, which hid the last chip behind a fade (QA S9).
+    // sideways scroll, which hid the last chip behind a fade.
     <div
       data-testid="search-filters"
       className={cn("flex flex-wrap items-center gap-x-1", CHIP_ROWS)}
@@ -94,6 +120,7 @@ export function FilterChips({
         <ToggleChip
           // Its whole name on the chip (the owner, round 7: "Fits my schedule").
           label="Fits my schedule"
+          narrow="Fits"
           icon={<CalendarCheck />}
           tooltip="Only courses with a section that fits your classes, blocks and travel time"
           on={filters.fitsMyPlan}
@@ -141,10 +168,7 @@ export function FilterChips({
           many="credit counts"
           options={CREDIT_OPTIONS.map((n) => ({
             value: n,
-            label:
-              n === CREDIT_OPTIONS.at(-1)
-                ? `${n} or more credits`
-                : `${n} credit${n === 1 ? "" : "s"}`,
+            label: creditOptionWords(n),
           }))}
           onToggle={(n) =>
             change("credits", {
@@ -188,13 +212,113 @@ export function FilterChips({
           onOpenChange={onMenuOpenChange}
         />
       ) : null}
+      {more.length > 0 ? (
+        <MoreFilters
+          filters={filters}
+          names={more}
+          onChange={change}
+          onOpenChange={onMenuOpenChange}
+        />
+      ) : null}
     </div>
+  );
+}
+
+const NONE: readonly FilterName[] = [];
+
+/** The filters that don't get a chip of their own, in one menu; its chip counts what's on. */
+function MoreFilters({
+  filters,
+  names,
+  onChange,
+  onOpenChange,
+}: {
+  filters: SearchFilters;
+  names: readonly FilterName[];
+  onChange: (name: FilterName, next: SearchFilters) => void;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const on = filterWords(filters, names);
+  return (
+    <ActionMenu
+      title="Filters"
+      tooltip="More filters"
+      align="end"
+      className="min-w-[200px]"
+      onOpenChange={onOpenChange}
+      trigger={
+        <button
+          type="button"
+          data-chip=""
+          aria-label={on.length > 0 ? `Filters: ${on.join(", ")}` : "Filters"}
+          className={cn(
+            chipClass(on.length > 0, true),
+            "ml-auto px-1.5",
+            on.length > 0 && "pr-2",
+          )}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+          {on.length > 0 ? <span className="tnum">{on.length}</span> : null}
+        </button>
+      }
+    >
+      {names.includes("open-seats") ? (
+        <ActionMenuCheckboxItem
+          checked={filters.openSeats}
+          onCheckedChange={() =>
+            onChange("open-seats", {
+              ...filters,
+              openSeats: !filters.openSeats,
+            })
+          }
+        >
+          Open seats
+        </ActionMenuCheckboxItem>
+      ) : null}
+      {names.includes("credits") ? (
+        <ActionMenuGroup label="Credits">
+          {CREDIT_OPTIONS.map((n) => (
+            <ActionMenuCheckboxItem
+              key={n}
+              checked={filters.credits.includes(n)}
+              onCheckedChange={() =>
+                onChange("credits", {
+                  ...filters,
+                  credits: toggle(filters.credits, n),
+                })
+              }
+            >
+              {creditOptionWords(n)}
+            </ActionMenuCheckboxItem>
+          ))}
+        </ActionMenuGroup>
+      ) : null}
+      {names.includes("level") ? (
+        <ActionMenuGroup label="Level">
+          {LEVEL_OPTIONS.map((n) => (
+            <ActionMenuCheckboxItem
+              key={n}
+              checked={filters.levels.includes(n)}
+              onCheckedChange={() =>
+                onChange("level", {
+                  ...filters,
+                  levels: toggle(filters.levels, n),
+                })
+              }
+            >
+              {`${n}-level`}
+            </ActionMenuCheckboxItem>
+          ))}
+        </ActionMenuGroup>
+      ) : null}
+    </ActionMenu>
   );
 }
 
 function ToggleChip({
   label,
   shown = label,
+  narrow,
   icon,
   tooltip,
   on,
@@ -203,6 +327,8 @@ function ToggleChip({
   label: string;
   /** A shorter word on the chip; its name stays `label`, which starts with it (WCAG 2.5.3). */
   shown?: string;
+  /** The words where the chips' container is under 19rem (the 320px sidebar). */
+  narrow?: string;
   icon: ReactNode;
   tooltip: string;
   on: boolean;
@@ -214,10 +340,17 @@ function ToggleChip({
         on={on}
         icon={icon}
         aria-pressed={on}
-        aria-label={shown === label ? undefined : label}
+        aria-label={shown === label && !narrow ? undefined : label}
         onClick={onToggle}
       >
-        {shown}
+        {narrow ? (
+          <>
+            <span className="@max-[19rem]:hidden">{shown}</span>
+            <span className="hidden @max-[19rem]:inline">{narrow}</span>
+          </>
+        ) : (
+          shown
+        )}
       </Chip>
     </WithTooltip>
   );
@@ -267,7 +400,7 @@ function MultiChip<T extends string | number>({
   // with, and turns on (its check) at once: the menu's row says what was
   // picked. Its words become the picks as the menu closes, the row
   // rewrapping with them in one step while nothing is under the pointer
-  // (the owner, review round 13: new words that widened it moved the row
+  // (new words that widened it moved the row
   // under the open menu, round 12; words cut to "2 cred…" to keep its
   // width, round 13, read as broken). docs/RULES.md.
   const chip = useRef<HTMLButtonElement>(null);
@@ -314,6 +447,11 @@ function MultiChip<T extends string | number>({
   );
 }
 
+/** A credits option in its menu. */
+const creditOptionWords = (n: number) =>
+  n === CREDIT_OPTIONS.at(-1)
+    ? `${n} or more credits`
+    : `${n} credit${n === 1 ? "" : "s"}`;
 /** A credits pick as its chip and its name say it: "3", "5+". */
 const creditWords = (n: number) =>
   n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n);

@@ -7,9 +7,9 @@ import type {
 } from "~/state/data-hooks";
 import { TooltipProvider } from "~/ui/tooltip";
 import {
-  CatalogFreshness,
   exactTimeSuffix,
   LIVE_DOT_MS,
+  Provenance,
   SeatsFreshness,
 } from "./seats-freshness";
 
@@ -104,20 +104,29 @@ describe("SeatsFreshness with the counts' own time (Plan)", () => {
   });
 });
 
-describe("CatalogFreshness", () => {
-  const renderIt = () =>
+describe("Provenance", () => {
+  const renderIt = () => {
+    fresh = {
+      state: "live",
+      text: "Seats as of 30 minutes ago",
+      asOf: "2026-12-05T19:30:00.000Z",
+    };
     render(
       <TooltipProvider>
-        <CatalogFreshness termId={TERM} course="GEOL100" />
+        <Provenance termId={TERM} course="GEOL100" asOf={null} />
       </TooltipProvider>,
     );
+  };
 
-  it("says nothing while course details are as fresh as the crawl", () => {
+  it("gives the seats' time alone while course details are as fresh as the crawl", () => {
     renderIt();
     expect(screen.queryByTestId("catalog-freshness")).toBeNull();
+    expect(screen.getByTestId("seats-freshness")).toHaveTextContent(
+      /^Seats as of 30 minutes ago/,
+    );
   });
 
-  it("says since when, in words and to the minute, and links to Testudo's page", () => {
+  it("gives both times while the details are behind, and links to Testudo's page", () => {
     catalog = {
       reason: "department",
       text: "Course details from 8 hours ago",
@@ -126,7 +135,7 @@ describe("CatalogFreshness", () => {
     };
     renderIt();
     expect(screen.getByTestId("catalog-freshness")).toHaveTextContent(
-      /^Course details from 8 hours ago, at 7:00 AM.*Check Testudo$/,
+      "Details 8 hours ago, at 7:00 AM, seats 30 minutes ago",
     );
     const link = screen.getByRole("link", { name: /Check Testudo/ });
     expect(link).toHaveAttribute(

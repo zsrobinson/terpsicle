@@ -193,9 +193,7 @@ export function CourseField({
         label={label}
         placeholder={placeholder}
         tooltip={
-          wildcards
-            ? "Type a code, title words, a pattern like CMSC4XX, or a GenEd like DSHS"
-            : "Type a course code or words from its title"
+          wildcards ? undefined : "Type a course code or words from its title"
         }
         aria-describedby={showHint ? `${listId}-hint` : undefined}
         onFocus={() => setOpen(true)}

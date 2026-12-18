@@ -3,7 +3,7 @@ import {
   useQueries,
   useQuery,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type {
   AcademicCalendar,
   BuildingCode,
@@ -38,14 +38,33 @@ export { useInstructors };
 // Hooks for published data beyond the term catalog. Each one starts its own
 // load (cached, validated, once per session) and re-renders when it lands.
 
+const CLOCK_TICK_MS = 30_000;
+
 /** A clock that ticks every `ms`, for relative times ("2 minutes ago"). */
-export function useNow(ms = 30_000): number {
+export function useNow(ms = CLOCK_TICK_MS): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(id);
   }, [ms]);
   return now;
+}
+
+/**
+ * What `read` makes of the same clock, for what changes less often than it
+ * ticks (the day): re-renders only when that changes. `read` is a function
+ * of its own, not one made each render.
+ */
+export function useClockValue<T extends string | number>(
+  read: (now: number) => T,
+): T {
+  const value = () => read(Date.now());
+  return useSyncExternalStore(everyTick, value, value);
+}
+
+function everyTick(onTick: () => void): () => void {
+  const id = setInterval(onTick, CLOCK_TICK_MS);
+  return () => clearInterval(id);
 }
 
 export type SeatsFreshnessState =

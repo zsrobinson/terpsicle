@@ -9,7 +9,7 @@ import { RADIUS } from "~/ui/radius";
 // corner. The
 // calendar's pill and badge (./entries) and the landing page's demo
 // (~/features/marketing/story/week) draw from this one module, so the demo
-// can't drift from the app (the owner, review round 14). No tooltip or
+// can't drift from the app. No tooltip or
 // popover here: the landing page's first load may not carry them
 // (scripts/check-bundle.ts).
 
@@ -38,9 +38,8 @@ export const WALK_BADGE_CLASS = cn(
 );
 
 /**
- * A walk badge's fill: Problems' tone, solid, as the rail's
- * Problems count is, so it reads on a wide week (owner, review round 15:
- * the 16px ivory dot was easy to miss at 1920).
+ * A walk badge's fill: Problems' tone, solid, as the rail's Problems
+ * count is, so it reads on a wide week.
  */
 export const BADGE_TONE = {
   tight: "bg-warn text-bg",

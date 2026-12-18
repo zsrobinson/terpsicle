@@ -447,13 +447,17 @@ for (const width of [768, 1024, 1280, 1920])
           "button[data-course] div, button[data-course] [data-code-line], [data-more] [data-code-line]",
         )) {
           if (!line.innerText.trim() || line.children.length > 0) continue;
-          const r = line.getBoundingClientRect();
+          // The words themselves: a line's box runs the block's whole width.
+          // Touching is fine, to half a pixel of rounding.
+          const words = document.createRange();
+          words.selectNodeContents(line);
+          const r = words.getBoundingClientRect();
           for (const p of badges)
             if (
-              p.left < r.right &&
-              p.right > r.left &&
-              p.top < r.bottom &&
-              p.bottom > r.top
+              p.left < r.right - 0.5 &&
+              p.right > r.left + 0.5 &&
+              p.top < r.bottom - 0.5 &&
+              p.bottom > r.top + 0.5
             )
               out.push(`${day.dataset.day}: a badge on "${line.innerText}"`);
         }
@@ -469,24 +473,28 @@ for (const width of [768, 1024, 1280, 1920])
       ["tight", "bg-warn"],
       ["insufficient", "bg-error"],
     ] as const) {
-      const fill = await page.evaluate(
+      const { fills, want } = await page.evaluate(
         ([v, cls]) => {
           const probe = document.createElement("span");
           probe.className = cls;
           document.body.append(probe);
           const want = getComputedStyle(probe).backgroundColor;
           probe.remove();
-          const badge = document.querySelector(
+          const badges = document.querySelectorAll(
             `[data-walk="badge"][data-verdict="${v}"]`,
           );
           return {
-            got: badge ? getComputedStyle(badge).backgroundColor : null,
+            fills: [...badges].map((b) => getComputedStyle(b).backgroundColor),
             want,
           };
         },
         [verdict, token] as const,
       );
-      expect(fill.got, verdict).toBe(fill.want);
+      // At 768px the tight walks share a "+N" block with a worse one, so
+      // there may be no tight badge: any there is has its own fill.
+      if (width >= 1024 || verdict === "insufficient")
+        expect(fills.length, verdict).toBeGreaterThan(0);
+      for (const fill of fills) expect(fill, verdict).toBe(want);
     }
   });
 

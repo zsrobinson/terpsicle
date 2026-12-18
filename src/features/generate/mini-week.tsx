@@ -13,15 +13,12 @@ import { dotStyle } from "~/features/calendar/tint";
 import { RADIUS } from "~/ui/radius";
 
 // A plan's week at thumbnail size: one column per weekday, a bar per class
-// in the course color. Changed sections get a ring; conflicting ones (near-
-// misses) an amber ring.
+// in the course color. Conflicting ones (near-misses) get an amber ring.
 
 const WEEKDAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
 /** 8am to 6pm unless a class is outside it. */
 const DEFAULT_START = 8 * 60;
 const DEFAULT_END = 18 * 60;
-
-export type MiniWeekMark = "changed" | "conflict";
 
 export function MiniWeek({
   sections,
@@ -33,7 +30,8 @@ export function MiniWeek({
   sections: readonly SectionKey[];
   index: CatalogIndex;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
-  marks?: ReadonlyMap<SectionKey, MiniWeekMark>;
+  /** Sections that conflict. */
+  marks?: ReadonlySet<SectionKey>;
   className?: string;
 }) {
   // A course without a stored color shows the one adding this plan gives it.
@@ -70,19 +68,20 @@ export function MiniWeek({
       style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
     >
       {days.map((day) => (
-        <div key={day} className={cn("relative bg-panel", RADIUS.mark)}>
+        <div
+          key={day}
+          className={cn("relative overflow-hidden bg-hover-weak", RADIUS.mark)}
+        >
           {items
             .filter((i) => i.day === day)
             .map((i) => {
-              const mark = marks?.get(i.key);
               return (
                 <div
                   key={`${i.key}-${i.source.meetingIndex}`}
                   className={cn(
-                    "forced-fill absolute inset-x-px",
-                    RADIUS.mark,
-                    mark === "changed" && "ring-1 ring-fg",
-                    mark === "conflict" && "ring-1 ring-warn",
+                    // Square: the mark's 4px corner would make a dot of it.
+                    "forced-fill absolute inset-x-0",
+                    marks?.has(i.key) && "ring-1 ring-warn ring-inset",
                   )}
                   style={{
                     ...dotStyle(i.color),

@@ -166,7 +166,7 @@ test.describe("register", () => {
     await openDemo(page);
     await openTab(page, "Register");
     await page
-      .getByRole("button", { name: /Copy all course and section codes/ })
+      .getByRole("button", { name: "Copy all course and section codes" })
       .click();
     await expect(page.getByText("Copied 5 section codes")).toBeVisible();
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());

@@ -261,7 +261,14 @@ const fitFor = lastResult(
     blocks: readonly Block[],
     travel: TravelSettings,
     campus: CampusMap,
-  ): FitContext => buildFitContext({ plan, index, blocks, travel, campus }),
+    pendingDepts: ReadonlySet<DeptCode>,
+  ): FitContext =>
+    buildFitContext({ plan, index, blocks, travel, campus, pendingDepts }),
+);
+/** Its own cache: `deptSet` below holds another list. */
+const fitDeptSet = lastResult(
+  (joined: string): ReadonlySet<DeptCode> =>
+    new Set(joined ? joined.split(",") : []),
 );
 const connectionsFor = lastResult(
   (
@@ -341,15 +348,30 @@ export function useTravel(): { travel: TravelSettings; campus: CampusMap } {
 
 /**
  * Core's fit context for the plan on screen (fit labels, "Fits my plan",
- * ghosts), built once per plan state and shared. Null until the plan's
- * departments have loaded.
+ * ghosts), built once per plan state and shared. A placed course whose
+ * department hasn't loaded counts as the plan remembers it, so nothing that
+ * says a fit has to wait for the whole schedule. Null without a plan.
  */
 export function useFitContext(): FitContext | null {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();
   if (!current || !catalog) return null;
-  return fitFor(current.plan, catalog.index, current.blocks, travel, campus);
+  const pending = catalog.manifest
+    ? pendingPlanDepts(
+        current.plan,
+        listedDepts(catalog.manifest),
+        (dept) => catalog.depts[dept] === "ready",
+      )
+    : [];
+  return fitFor(
+    current.plan,
+    catalog.index,
+    current.blocks,
+    travel,
+    campus,
+    fitDeptSet([...pending].sort().join(",")),
+  );
 }
 
 /** Connections between the plan's back-to-back classes (travel pills, Problems' Walks). */

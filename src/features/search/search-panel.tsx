@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bookmark, ChevronDown, X } from "lucide-react";
+import { Bookmark, ChevronDown } from "lucide-react";
 import {
   type ReactNode,
   useEffect,
@@ -8,11 +8,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelNote } from "~/components/panel";
-import { PHRASE_LINE_PX, PhraseLine } from "~/components/phrase-line";
+import { COURSE_PALETTE } from "~/core/color";
 import type { FitContext } from "~/core/fit";
 import type { NotOfferedMatch } from "~/core/history/offered";
-import type { Course, DeptCode, TermId } from "~/core/schema";
+import type { Course, CourseColor, DeptCode, TermId } from "~/core/schema";
 // Not the ~/core/search barrel: it carries the text index, which loads
 // on its own (~/state/search-engine).
 import {
@@ -31,7 +30,7 @@ import {
   resultSummary,
   sectionCountWords,
 } from "~/core/search/summary";
-import { readFilterToken, withFilterToken } from "~/core/search/tokens";
+import { dotStyle } from "~/features/calendar/tint";
 import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
@@ -58,9 +57,16 @@ import {
   CourseResultRow,
   CourseSearchField,
 } from "~/ui/course-search";
-import { FilterChips, type FilterName, TOKEN_CHIP } from "~/ui/filter-chips";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_GAP_PX } from "~/ui/list-row";
+import { EmptyState } from "~/ui/empty-state";
+import {
+  FilterChips,
+  type FilterName,
+  filterWords,
+  TOKEN_CHIP,
+} from "~/ui/filter-chips";
+import { ROW_GAP_PX, RowList } from "~/ui/list-row";
+import { PANEL_HEADER_ROW } from "~/ui/page-header";
+import { PHRASE_LINE_PX, PhraseLine } from "~/ui/phrase-line";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -74,18 +80,17 @@ import {
 import { useCourseResults, useSearchInfo } from "./use-course-search";
 import { useNotOffered } from "./use-not-offered";
 
-// The Search tab (SPEC §3.5): a box, one line of filter chips, and a list of
+// The Search tab (SPEC §3.5): a box, one line of filters, and a list of
 // courses (never sections). Hovering a result shows its sections on the
 // calendar; clicking opens its details. The box and rows are the kit's
 // course search (~/ui/course-search), the same as Plan's and Generate's.
 
 /**
  * A result row's height with its title on one line, and the least any row
- * takes. A longer title wraps, whole (docs/RULES.md §12; review round 20:
- * "Special Topics in History; Global Environmental H…" at every width), so
- * the windowed list measures each row it draws (`~/lib/row-window`).
+ * takes. A longer title wraps, whole, so the windowed list measures each
+ * row it draws (`~/lib/row-window`).
  */
-export const ROW_HEIGHT = 76;
+export const ROW_HEIGHT = 54;
 const OVERSCAN = 6;
 
 export function SearchPanel() {
@@ -98,12 +103,9 @@ export function SearchPanel() {
   const info = useSearchInfo(termId);
   const inputRef = useFocusRequest<HTMLInputElement>("search");
   const [active, setActive] = useState(-1);
-  // While a chip's menu is open, the results bar keeps the height and lines
-  // it had as the menu opened, so the list under the menu never moves as
-  // the picks narrow it (docs/RULES.md §1; review round 13: "2 credits"
-  // took the count from two lines to one and moved the first result 216 to
-  // 200). A count that would need another line shows the lines it had until
-  // the menu closes.
+  // While a filter's menu is open, the results bar keeps the height and lines
+  // it had as the menu opened, so the list under it never moves as the picks
+  // narrow it.
   const barRef = useRef<HTMLDivElement>(null);
   const [heldBar, setHeldBar] = useState<{
     height: number;
@@ -133,6 +135,12 @@ export function SearchPanel() {
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
   useEffect(() => setActive(-1), [query, filters, sort, termId]);
+  // What the week's hint needs to know: there's a result to point at.
+  const hoverable = courses.length > 0;
+  useEffect(() => {
+    useUi.getState().setSearchHoverable(hoverable);
+    return () => useUi.getState().setSearchHoverable(false);
+  }, [hoverable]);
   // The hovered result's ghosts shouldn't outlive the panel being on screen.
   useEffect(() => () => useUi.getState().setHoverCourse(null), []);
   // Nor the result: typing narrows the list under a resting pointer, and the
@@ -154,6 +162,12 @@ export function SearchPanel() {
   if (!termId)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
+        <div className={cn("flex items-center px-4", FIELD_ROW)}>
+          <Skeleton className="h-8 w-full" />
+        </div>
+        <div className="shrink-0 px-4 pt-3 pb-1">
+          <Skeleton className="h-7 w-3/5" />
+        </div>
         <ResultsSkeleton />
       </div>
     );
@@ -169,7 +183,7 @@ export function SearchPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* The box is the header here (as in the prototype); screen readers still get a title. */}
+      {/* The box is the header here; screen readers still get a title. */}
       <h2 className="sr-only">Search</h2>
       <ResultCount
         count={
@@ -177,7 +191,7 @@ export function SearchPanel() {
         }
         notOffered={notOffered.length}
       />
-      <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-2">
+      <div className={cn("flex items-center px-4 *:flex-1", FIELD_ROW)}>
         <CourseSearchField
           inputRef={inputRef}
           query={query}
@@ -216,25 +230,29 @@ export function SearchPanel() {
           }}
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
+      </div>
+      <div className="@container shrink-0 px-4 pt-3 pb-1">
         <FilterChips
           filters={filters}
+          show={CHIPS}
+          more={MORE}
           onChange={(next, name) => changeFilters(next, name, "chip")}
           onMenuOpenChange={holdBar}
         />
       </div>
       {results.status === "idle" ? (
-        <SearchHints
-          onPick={(q) => {
-            // "DSNS" is a filter: it goes on as its chip, as if typed.
-            const token = info ? readFilterToken(q, info) : null;
-            if (token)
-              changeFilters(
-                withFilterToken(filters, token),
-                TOKEN_CHIP[token.kind],
-                "typed",
-              );
-            else setQuery(termId, q);
-          }}
+        <EmptyState
+          headingLevel={3}
+          className={EMPTY_PLACE}
+          title="Find a course"
+          line={
+            <>
+              Type a code, title or instructor. Codes like{" "}
+              <span className="ident">CMSC4XX</span>,{" "}
+              <span className="ident">DSNS</span> and{" "}
+              <span className="ident">3cr</span> work too.
+            </>
+          }
         />
       ) : results.status === "loading" ? (
         <ResultsSkeleton />
@@ -246,55 +264,46 @@ export function SearchPanel() {
         />
       ) : (
         <>
-          {/* Always there with results, so the list never jumps when a filter
-              goes on. Sort and Clear filters keep to the count's line, its
-              top right; where the words don't fit beside them, the words
-              wrap under themselves, never cut short ("5 not offered thi…",
-              review round 8) and never pushing the buttons onto a line of
-              their own (review round 9). */}
           <div
             ref={barRef}
             data-testid="results-bar"
-            className="flex min-h-8 shrink-0 items-start gap-x-2 px-4 py-0.5 text-muted text-xs"
+            className="flex min-h-8 shrink-0 items-start gap-x-1 px-4 py-1 text-muted text-xs"
             style={heldBar ? { minHeight: heldBar.height } : undefined}
           >
-            {/* Its first line centered on the 28px buttons beside it. */}
             <span
               data-testid="result-count"
-              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 leading-4"
+              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1"
             >
               <PhraseLine
-                phrases={resultWords(courses.length, notOffered.length)}
+                phrases={[
+                  ...resultWords(courses.length, notOffered.length),
+                  ...filterWords(filters, MORE),
+                ]}
                 lines={heldBar?.lines}
               />
             </span>
-            <span className="flex shrink-0 items-center gap-1">
-              {/* Its room is held while no filter's on, so turning one on
-                  never moves Sort or rewraps the line. */}
-              {isFiltering(filters) ? (
-                <WithTooltip label="Turn every filter off">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Clear filters"
-                    onClick={() => setFilters(termId, NO_FILTERS)}
-                  >
-                    <X aria-hidden="true" />
-                  </Button>
-                </WithTooltip>
-              ) : (
-                <span aria-hidden="true" className="size-7 shrink-0" />
-              )}
-              <SortMenu
-                termId={termId}
-                sort={sort}
-                courses={courses}
-                onSort={(next) => {
-                  track("search_sorted", { sort: next });
-                  pickSort(termId, next);
-                }}
-              />
-            </span>
+            {isFiltering(filters) ? (
+              <WithTooltip label="Turn every filter off">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted"
+                  aria-label="Clear filters"
+                  onClick={() => setFilters(termId, NO_FILTERS)}
+                >
+                  Clear
+                </Button>
+              </WithTooltip>
+            ) : null}
+            <SortMenu
+              termId={termId}
+              sort={sort}
+              courses={courses}
+              onSort={(next) => {
+                track("search_sorted", { sort: next });
+                pickSort(termId, next);
+              }}
+            />
           </div>
           <ResultList
             courses={courses}
@@ -310,11 +319,13 @@ export function SearchPanel() {
   );
 }
 
+/** The filters with a chip of their own, and those in the one menu after them. */
+const CHIPS: readonly FilterName[] = ["fits", "gen-eds"];
+const MORE: readonly FilterName[] = ["open-seats", "credits", "level"];
+
 /**
- * The line over the results' phrases: how many, and how many more aren't
- * offered this term. Not the filters that are on: their chips say what
- * they picked ("400s"), and the line naming them again only repeated them
- * (the owner, review round 11).
+ * The line over the results: how many, how many more aren't offered this
+ * term, then what the Filters menu is narrowing to (the chips say the rest).
  */
 export function resultWords(count: number, notOffered: number): string[] {
   return [
@@ -377,17 +388,16 @@ function SortMenu({
       align="end"
       className="w-64"
       trigger={
-        // The kit's outline button at the chips' 28px and 14px, as every
-        // jump and menu in a sidebar's header bands is (docs/RULES.md §7).
         <button
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
           className={cn(
-            buttonVariants({ variant: "outline", size: "sm" }),
-            "whitespace-nowrap pr-2",
+            buttonVariants({ variant: "ghost", size: "sm" }),
+            // Its chevron ends on the panel's edge.
+            "-mr-2 whitespace-nowrap px-2 text-muted",
           )}
         >
-          Sort: {SORT_NAMES[sort]}
+          {SORT_NAMES[sort]}
           <ChevronDown aria-hidden="true" />
         </button>
       }
@@ -477,7 +487,8 @@ function ResultList({
   onHover: (index: number) => void;
 }) {
   const fit = useFitContext();
-  const plan = useCurrentPlan()?.plan;
+  const current = useCurrentPlan();
+  const plan = current?.plan;
   const planetTerp = usePlanetTerp();
   const seats = useTermCatalog(useActiveTerm().termId)?.seats?.seats ?? null;
   /** Sorted by rating or seats, each row says its number. */
@@ -493,6 +504,7 @@ function ResultList({
     return null;
   };
   // Placed or bookmarked, by course: what each result's trail says.
+  const colors = current?.colors;
   const inPlan = useMemo(
     () =>
       new Map(
@@ -616,9 +628,7 @@ function ResultList({
       }
       onPointerLeave={() => setHoverCourse(null)}
     >
-      <div style={{ height: tops[total] }} className={GLIDE_GROUP}>
-        {/* Hover glides from result to result (~/ui/glide). */}
-        <GlideFill />
+      <RowList divided style={{ height: tops[total] }}>
         {courses.slice(first, last).map((course, i) => {
           const index = first + i;
           return (
@@ -629,6 +639,7 @@ function ResultList({
               course={course}
               fit={fit}
               inPlan={inPlan.get(course.code) ?? null}
+              color={colors?.[course.code] ?? COURSE_PALETTE[0]}
               sortNote={sortNote(course)}
               active={index === active}
               onOpen={() => onOpen(index)}
@@ -661,7 +672,7 @@ function ResultList({
               />
             );
           })}
-      </div>
+      </RowList>
     </div>
   );
 }
@@ -675,6 +686,7 @@ function ResultRow({
   course,
   fit,
   inPlan,
+  color,
   sortNote,
   active,
   onOpen,
@@ -686,6 +698,8 @@ function ResultRow({
   course: Course;
   fit: FitContext | null;
   inPlan: "placed" | "bookmarked" | null;
+  /** The schedule's color for it, once it's placed. */
+  color: CourseColor;
   /** What the list is sorted by, for this course ("★ 4.6", "12 open"). */
   sortNote: ReactNode;
   active: boolean;
@@ -695,9 +709,10 @@ function ResultRow({
   const genEds = [
     ...new Set(course.genEds.flatMap((g) => g.map((o) => o.code))),
   ];
-  // No tooltip: hovering a result already explains itself, with the course's
-  // sections on the calendar and "Open it to pick one" above them. A tooltip
-  // here would cover those ghosts.
+  // Nothing here adds it: you add a section, never a course, from its rows
+  // (docs/decisions.md, "Add sections, bookmark courses").
+  // No tooltip: hovering a result shows its sections on the calendar, which
+  // one would cover.
   return (
     <CourseResultRow
       code={course.code}
@@ -705,7 +720,11 @@ function ResultRow({
       credits={course.credits}
       genEds={genEds}
       note={sortNote}
-      meta={<ResultSummaryLine course={course} fit={fit} />}
+      meta={
+        inPlan === "placed"
+          ? [<OnSchedule key="placed" color={color} />]
+          : summaryPhrases(course, fit)
+      }
       id={`search-result-${index}`}
       role="option"
       aria-selected={active}
@@ -717,32 +736,45 @@ function ResultRow({
       onKeyDown={(e) => {
         if (e.key === "Enter") onOpen();
       }}
-      // Only a mouse previews. A finger's tap would preview too, on touch
-      // down, and iOS Safari takes content that appears under a tap for a
-      // hover menu and drops the click: the result didn't open (the mobile
-      // lab's open-results on iOS). And only a mouse that moves: results
-      // appearing under a resting pointer (where "Search for a course"
-      // was) would otherwise take the cursor, and Enter would open that row
-      // instead of the top one (QA2).
+      // Only a mouse that moves previews: a finger's tap would preview on
+      // touch down, and iOS Safari drops the click of a tap that content
+      // appears under; and results appearing under a resting pointer would
+      // take the cursor from the top one.
       onPointerMove={(e) => {
         if (e.pointerType === "mouse" && !active) onHover();
       }}
       state={active ? "previewed" : undefined}
       data-row-key={course.code}
       data-row-index={index}
-      className="absolute inset-x-0 cursor-pointer hover:bg-hover"
+      align="start"
+      className="absolute inset-x-0 cursor-pointer"
       style={{ top, minHeight: ROW_HEIGHT }}
       trail={
-        inPlan === "placed" ? (
-          <span className="text-muted text-xs">In schedule</span>
-        ) : inPlan === "bookmarked" ? (
-          <span className="flex items-center gap-1 text-muted text-xs">
-            <Bookmark size={11} fill="currentColor" aria-hidden />
-            Bookmarked
+        inPlan === "bookmarked" ? (
+          <span className="flex size-5 items-center justify-center text-muted">
+            <Bookmark size={14} fill="currentColor" aria-hidden="true" />
+            <span className="sr-only">Bookmarked</span>
           </span>
         ) : undefined
       }
     />
+  );
+}
+
+/**
+ * A course you're taking says so, in its color on the week: how its sections
+ * fit around a schedule it's already in isn't a question.
+ */
+function OnSchedule({ color }: { color: CourseColor }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className={cn("size-2", RADIUS.dot)}
+        style={dotStyle(color)}
+      />
+      On your schedule
+    </span>
   );
 }
 
@@ -791,7 +823,7 @@ function NotOfferedRow({
         state={active ? "previewed" : undefined}
         data-row-key={notOfferedKey(match.code)}
         data-row-index={index}
-        className="absolute inset-x-0 cursor-pointer text-muted hover:bg-hover"
+        className="absolute inset-x-0 cursor-pointer text-muted"
         style={{ top, minHeight: ROW_HEIGHT }}
       />
     </WithTooltip>
@@ -799,110 +831,46 @@ function NotOfferedRow({
 }
 
 /**
- * The third line, by section count (DESIGN §5): one section is the class,
- * so say when it meets and whether it fits; more say how many fit.
+ * What a result says of its sections, by how many there are (DESIGN §5):
+ * one section is the class, so when it meets and whether it fits; more,
+ * how many fit.
  */
-function ResultSummaryLine({
-  course,
-  fit,
-}: {
-  course: Course;
-  fit: FitContext | null;
-}) {
+function summaryPhrases(
+  course: Course,
+  fit: FitContext | null,
+): readonly ReactNode[] {
   const summary = resultSummary(course, fit);
   switch (summary.kind) {
     case "none":
-      return "No sections this term";
+      return ["No sections this term"];
     case "some":
-      return (
-        <PhraseLine
-          phrases={sectionCountWords(summary.sections, summary.fit).split(
-            " · ",
-          )}
-        />
-      );
+      return sectionCountWords(summary.sections, summary.fit).split(" · ");
     case "one": {
-      const words = summary.fit ? resultFitWords(summary.fit) : null;
-      // Each meeting and the fit its own phrase, wrapping whole (RULES §12).
-      return (
-        <PhraseLine
-          phrases={[
-            ...summary.when.split(" · "),
-            ...(words && summary.fit
-              ? [
-                  <span
-                    key="fit"
-                    className={
-                      summary.fit.kind === "fits"
-                        ? TONE_TEXT.ok
-                        : TONE_TEXT.warn
-                    }
-                  >
-                    {words}
-                  </span>,
-                ]
-              : []),
-          ]}
-        />
-      );
+      const fits = summary.fit ? resultFitWords(summary.fit) : null;
+      // After a "·", as "none fit" is: no capital.
+      const words = fits && fits.charAt(0).toLowerCase() + fits.slice(1);
+      const when = summary.when.split(" · ");
+      if (!words || !summary.fit) return when;
+      return [
+        ...when,
+        summary.fit.kind === "fits" ? (
+          words
+        ) : (
+          <span key="fit" className={TONE_TEXT.warn}>
+            {words}
+          </span>
+        ),
+      ];
     }
   }
 }
 
-const EXAMPLES = ["cmsc 351", "statistics", "cmsc4xx", "DSNS"] as const;
-
-function SearchHints({ onPick }: { onPick: (query: string) => void }) {
-  return (
-    <PanelNote
-      action={
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-faint text-xs">Try</span>
-          {EXAMPLES.map((q) => (
-            <WithTooltip
-              key={q}
-              label={
-                q === "DSNS"
-                  ? "Only courses that count for DSNS (Natural Sciences)"
-                  : `Search for "${q}"`
-              }
-            >
-              <button
-                type="button"
-                onClick={() => onPick(q)}
-                className={cn(
-                  "flex h-6 items-center bg-hover px-2.5 text-fg text-xs transition-colors hover:bg-accent-soft max-md:h-8",
-                  RADIUS.control,
-                )}
-              >
-                {q}
-              </button>
-            </WithTooltip>
-          ))}
-        </div>
-      }
-    >
-      Search by code, title or instructor, or pick a filter to browse. CMSC4XX
-      lists 400-levels; DSNS, 400s and 3cr become filters.{" "}
-      {/* Only a mouse previews (#48): a finger's tap opens the course. */}
-      <span className="pointer-coarse:hidden" data-testid="search-hint-hover">
-        Hover a result to see its sections on the calendar.
-      </span>
-      <span
-        className="hidden pointer-coarse:inline"
-        data-testid="search-hint-tap"
-      >
-        Tap a result to open it and see its sections.
-      </span>
-    </PanelNote>
-  );
-}
-
 const FILTER_WORDS: Record<FilterName, string> = {
-  "gen-eds": "the Gen-eds filter",
-  credits: "the Credits filter",
+  "gen-eds": "The gen-eds filter",
+  credits: "The credits filter",
   fits: "Fits my schedule",
-  "open-seats": "Open seats",
-  level: "the Level filter",
+  "open-seats": "The open seats filter",
+  level: "The level filter",
 };
 
 function activeFilters(filters: SearchFilters): FilterName[] {
@@ -930,7 +898,7 @@ function without(filters: SearchFilters, name: FilterName): SearchFilters {
   }
 }
 
-/** Says what to change: "No courses match "xyz" with Fits my schedule on. Turn it off?" */
+/** Says what to change: "No courses match "xyz"", and the filter to turn off when one may be why. */
 function NoResults({
   query,
   filters,
@@ -942,53 +910,62 @@ function NoResults({
 }) {
   const on = activeFilters(filters);
   const q = query.trim();
-  const what = q ? `No courses match "${q}"` : "No courses match these filters";
   const only = on.length === 1 ? on[0] : undefined;
   return (
-    <div className="px-4 py-3 text-sm" role="status">
-      <p>
-        {what}
-        {q && only ? ` with ${FILTER_WORDS[only]} on.` : "."}
-      </p>
-      {only && q ? (
-        <WithTooltip label={`Search again without ${FILTER_WORDS[only]}`}>
-          <button
-            type="button"
-            onClick={() => onClearFilter(without(filters, only))}
-            className="mt-1 text-muted text-xs underline underline-offset-2 hover:text-fg"
-          >
-            Turn it off
-          </button>
-        </WithTooltip>
-      ) : on.length > 1 && q ? (
-        <WithTooltip label="Search again with every filter off">
-          <button
-            type="button"
-            onClick={() => onClearFilter(NO_FILTERS)}
-            className="mt-1 text-muted text-xs underline underline-offset-2 hover:text-fg"
-          >
-            Turn the filters off
-          </button>
-        </WithTooltip>
-      ) : (
-        <p className="mt-1 text-muted text-xs">
-          {q
-            ? "Check the spelling, or try the course code (like CMSC351) or an instructor's last name."
-            : "Turn a filter off to see more."}
-        </p>
-      )}
+    <div role="status" className="flex min-h-0 flex-1 flex-col">
+      <EmptyState
+        headingLevel={3}
+        className={EMPTY_PLACE}
+        title={q ? `No courses match "${q}"` : "No courses match"}
+        line={
+          only
+            ? `${FILTER_WORDS[only]} may be why.`
+            : on.length > 1
+              ? "Your filters may be why."
+              : "Check the spelling, or try a course code or an instructor's last name."
+        }
+        secondary={
+          on.length > 0
+            ? {
+                label: only ? "Turn it off" : "Turn filters off",
+                onClick: () =>
+                  onClearFilter(only ? without(filters, only) : NO_FILTERS),
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }
 
+/** The field's row: a panel header's, with room for its phone height. */
+const FIELD_ROW = cn(PANEL_HEADER_ROW, "max-md:h-16");
+
+/**
+ * Centered in the panel; on a phone near the top, clear of the keyboard the
+ * field brings up, so the drawer's growing under it moves nothing.
+ */
+const EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";
+
+/** Rows in the results' own shape while the term loads. */
 function ResultsSkeleton() {
   return (
-    <div className="flex flex-col" data-testid="search-loading">
-      {[0.62, 0.74, 0.55].map((w) => (
-        <div key={w} className="mx-2 flex flex-col gap-2 px-2 py-3">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
-          <Skeleton className="h-2.5 w-1/3" />
+    <div className="flex flex-col pt-8" data-testid="search-loading">
+      {[0.62, 0.74, 0.55, 0.68].map((w) => (
+        <div
+          key={w}
+          className="mx-2 mb-1 flex gap-3 px-2 py-2"
+          style={{ height: ROW_HEIGHT }}
+        >
+          <div className="flex h-5 w-17 shrink-0 items-center">
+            <Skeleton className="h-3 w-full" />
+          </div>
+          <div className="flex-1">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
+            </div>
+            <Skeleton className="mt-1 h-2.5 w-1/2" />
+          </div>
         </div>
       ))}
     </div>
