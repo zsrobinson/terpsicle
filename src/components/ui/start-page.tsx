@@ -73,10 +73,7 @@ export function StartPage({
       </EmptyState>
       {children ? (
         <div
-          className={cn(
-            "mx-auto flex w-full flex-col gap-8",
-            PAGE_WIDTH.text,
-          )}
+          className={cn("mx-auto flex w-full flex-col gap-8", PAGE_WIDTH.text)}
         >
           {children}
         </div>
