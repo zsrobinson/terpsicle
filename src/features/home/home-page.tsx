@@ -213,7 +213,10 @@ export function HomePage() {
               {empty ? (
                 // Signed in with no plan: the way in where Today would be,
                 // and the account's parts under it.
-                <StartSchedule registering={registering} align="start" />
+                <StartSchedule
+                  registering={registering}
+                  className="m-0 self-center py-8"
+                />
               ) : (
                 <TodaySection
                   clock={clock}
@@ -304,7 +307,7 @@ function HomeEmpty({
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8">
-      <StartSchedule registering={registering} align="center" />
+      <StartSchedule registering={registering} className="m-0" />
       <nav
         aria-label="The other products"
         className="flex flex-wrap justify-center gap-x-6 gap-y-2"
@@ -331,15 +334,14 @@ function HomeEmpty({
 /** The kit's empty state: what Terpsicle is, and the one way in. */
 function StartSchedule({
   registering,
-  align,
+  className,
 }: {
   registering: TermId | null;
-  align: "start" | "center";
+  className: string;
 }) {
   return (
     <EmptyState
-      align={align}
-      className="m-0"
+      className={className}
       mark={<Mark id="schedule" size={40} />}
       title={
         registering
