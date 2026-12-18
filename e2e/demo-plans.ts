@@ -7,11 +7,11 @@ import { expect, type Page } from "@playwright/test";
  */
 export async function withDemoPlans(page: Page) {
   await page.goto("/schedule/courses?demo=1");
-  // The plan is open once it can be shared (the family bar's Share).
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Share" }),
-  ).toBeVisible();
-  await expect.poll(() => page.evaluate(savedCourses)).toBeGreaterThan(0);
+  // Saved is what Home and Reviews read; nothing on screen says so (a
+  // phone's bar has no Share to wait for), so this asks IndexedDB.
+  await expect
+    .poll(() => page.evaluate(savedCourses), { timeout: 20_000 })
+    .toBeGreaterThan(0);
 }
 
 /** How many courses this device's saved plans hold, in the page. */
