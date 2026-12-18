@@ -1,7 +1,8 @@
 import { DrillBackBar } from "~/components/workbench/back-bar";
 import type { CourseCode } from "~/core/schema";
 import { CoursePanel } from "./course-panel";
-import { CLOSE_DRILL, usePlanNav } from "./model";
+import { RemoveFooter } from "./entry-controls";
+import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { planView } from "./views";
 
 // Plan's course drill-in (`/plan/course/CMSC351?tab=search`; docs/
@@ -11,6 +12,7 @@ import { planView } from "./views";
 
 export function PlanCourseDrill({ code }: { code: CourseCode }) {
   const nav = usePlanNav();
+  const { doc } = useModel();
   const back = { label: planView(nav.search.tab).label, mono: false };
   return (
     <section
@@ -26,6 +28,12 @@ export function PlanCourseDrill({ code }: { code: CourseCode }) {
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
         <CoursePanel code={code} />
       </div>
+      <RemoveFooter
+        entries={doc.entries.filter(
+          (e) => e.kind === "course" && e.code === code,
+        )}
+        onGone={() => nav.back(CLOSE_DRILL)}
+      />
     </section>
   );
 }

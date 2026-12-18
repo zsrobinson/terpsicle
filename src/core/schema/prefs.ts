@@ -43,16 +43,12 @@ export const HintsPrefsSchema = z.object({
 });
 export type HintsPrefs = z.infer<typeof HintsPrefsSchema>;
 
-/**
- * The most department colors kept: more departments than anyone's plan has.
- * `withDepartmentColor` drops the oldest past it, so a parse never fails on it.
- */
+/** The most department colors an older build keeps. */
 export const DEPARTMENT_COLORS_MAX = 60;
 
 /**
- * Plan's department colors you picked, by department ("CMSC": "violet").
- * Departments you haven't picked get a default (`departmentColors` in
- * ~/core/four-year), which is why only picks are kept. Loose, with each
+ * Plan's settings. Department colors are gone, but an account or an older
+ * build may still hold picks, so the key stays readable. Loose, with each
  * pref optional, so Plan prefs a newer build adds survive this one's saves.
  */
 export const PlanPrefsSchema = z.looseObject({

@@ -236,15 +236,11 @@ test("every menu in Plan is one column of labels", {
       .click();
     await expectOneColumn(page, `${semester}'s ⋯`);
   }
-  // A department's color, in the plan's summary.
-  await page
-    .getByRole("button", { name: /^CMSC color: / })
-    .first()
-    .click();
-  await expectOneColumn(page, "CMSC's color");
-  // A course's details: its grade.
+  // A course's details: its semester, and its grade.
   await courseMenu(page);
   await page.getByRole("menuitem", { name: /^About / }).click();
+  await page.getByRole("button", { name: /\. Move / }).click();
+  await expectOneColumn(page, "a course's semester");
   await page
     .getByRole("button", { name: /.s grade in / })
     .first()

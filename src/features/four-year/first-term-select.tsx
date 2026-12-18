@@ -10,10 +10,8 @@ import {
 } from "~/ui/select";
 import { WithTooltip } from "~/ui/tooltip";
 
-// Where a four-year plan starts: its first fall or spring at UMD, from the
-// first visit ("I started at UMD in") and the Samples view ("Your plan
-// starts in"), which counts a sample's semesters from there. The kit's
-// Select, labeled in words beside it.
+// Where a four-year plan starts, asked as a sentence: "I started at UMD in"
+// and the term, the kit's small select, at the end of it.
 
 export function FirstTermSelect({
   label,
@@ -34,13 +32,13 @@ export function FirstTermSelect({
   const terms = choices.includes(value) ? choices : [value, ...choices];
   return (
     // Wraps, label over select, when large text leaves no room beside it.
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <label htmlFor={id} className="shrink-0 text-muted text-xs">
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <label htmlFor={id} className="shrink-0 text-sm">
         {label}
       </label>
       <Select value={value} onValueChange={onChange}>
         <WithTooltip label={tooltip}>
-          <SelectTrigger id={id} className="min-w-32">
+          <SelectTrigger id={id} size="sm">
             <SelectValue />
           </SelectTrigger>
         </WithTooltip>

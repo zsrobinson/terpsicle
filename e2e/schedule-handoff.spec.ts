@@ -44,7 +44,9 @@ async function add(page: Page, isMobile: boolean, query: string, name: string) {
   await expect(search).toBeFocused();
   await search.fill(query);
   await page.getByRole("button", { name, exact: true }).click();
-  await expect(column.getByText(query.toUpperCase())).toBeVisible();
+  // A placeholder reads in words where a course has its code.
+  const row = query === "cmsc4xx" ? "Any CMSC 400-level" : query;
+  await expect(column.getByText(row)).toBeVisible();
   if (isMobile) await lowerPlanDrawer(page);
 }
 
@@ -98,12 +100,13 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await page.getByRole("menuitem", { name: "View four-year plan" }).click();
   await expect(page).toHaveURL(/\/plan\?semester=202701/);
   const back = page.getByRole("region", { name: "Spring 2027", exact: true });
-  await expect(
-    back.getByText("0 of 2 have sections in Schedule A"),
-  ).toBeVisible();
+  const again = back.getByRole("link", { name: "View schedule" });
+  await expect(again).toHaveAccessibleDescription(
+    "0 of 2 have sections in Schedule A",
+  );
 
   // Again: the same plan, as it is.
-  await back.getByRole("link", { name: "View schedule" }).click();
+  await again.click();
   await expect(page).toHaveURL(/\/schedule\/courses\?/);
   await expect(page).toHaveURL((url) => !url.searchParams.has("from"));
   await expect(saved.getByRole("listitem")).toHaveText([

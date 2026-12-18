@@ -1,4 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import {
   lazy,
   type ReactNode,
@@ -35,7 +36,8 @@ import { useIsMobile } from "~/hooks/use-media-query";
 import { rememberFourYear } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
-import { ProductPage } from "~/ui/product-page";
+import { PANEL_HEADER_ROW } from "~/ui/page-header";
+import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { createDocForImport, openDemoPlan } from "./actions";
 import { Board } from "./board";
@@ -52,6 +54,7 @@ import {
 import { PlanBar } from "./plan-bar";
 import { PLAN_SIDEBAR_FRAME_ID, PlanSidebarContent } from "./plan-sidebar";
 import { useActiveFourYear, useFourYear } from "./store";
+import { PlanSummary } from "./summary";
 import { PlanToasts } from "./toasts";
 import { clickRailView, openView } from "./view-nav";
 import { PLAN_VIEWS, ProblemsBadge } from "./views";
@@ -66,10 +69,10 @@ import {
 // scheduler's workbench (src/components/workbench; docs/COHESION.md §4): the family
 // bar with the plan's name, a rail of Plan's three tools (Progress, Search,
 // Problems), the open view in the sidebar and the four-year grid as the
-// canvas (./board.tsx), which previews the sample Samples has picked. A
-// phone stacks the grid's cards, with the sidebar in the same drawer as the
-// scheduler's. The first visit, with no plan yet, is a page of its own, and
-// so is Import, a reading page (docs/PRODUCT-MODEL.md §3).
+// canvas (./board.tsx) under the plan's totals. A phone stacks the grid's
+// cards, with the sidebar in the same drawer as the scheduler's. The first
+// visit, with no plan yet, is a page of its own, and so is Import, a reading
+// page (docs/PRODUCT-MODEL.md §3).
 
 // The phone drawer (Base UI's Drawer) is its own chunk, fetched at once on phones only.
 const PlanDrawer = lazyDrawer(() =>
@@ -146,7 +149,7 @@ function usePlanSync(ready: boolean) {
   }, [ready, signedIn, userId]);
 }
 
-/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`3` the tools, Esc closes a course or Samples. */
+/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`3` the tools, Esc closes a course. */
 function Shortcuts({ nav }: { nav: PlanNav }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
@@ -218,6 +221,9 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     else if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
   }, [place]);
 }
+
+/** The canvas's one column, its header's and its semesters'. */
+const CANVAS_COLUMN = cn("mx-auto w-full px-4", PAGE_WIDTH.app);
 
 function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   // biome-ignore lint/style/noNonNullAssertion: rendered only with an open doc
@@ -312,25 +318,23 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           drawer={<PlanDrawer view={view} onPreload={preload} />}
           canvas={
             <>
-              {/* Share is in the family bar, and nothing sits under it
-                  (docs/decisions.md, "One bar at the top"); the plan's
-                  figures are the grid's summary line. */}
-              {mobile ? (
-                // The grid stacked (docs/PRODUCT-MODEL.md §3): the summary
-                // line's three figures in a row, then every semester, a
-                // card each, the year's label sticky under the bar.
-                <div className="px-4 pt-3 pb-4">
-                  <Board />
-                </div>
-              ) : (
-                <div className="p-3">
-                  <Board />
-                </div>
-              )}
+              {/* As tall as the sidebar's header, so one rule runs across
+                  the sheet; it stays as the semesters scroll under it. */}
+              <div
+                className={cn(
+                  PANEL_HEADER_ROW,
+                  "z-20 bg-bg md:sticky md:top-0",
+                )}
+              >
+                <PlanSummary className={cn(CANVAS_COLUMN, "h-full")} />
+              </div>
+              <div className={cn(CANVAS_COLUMN, "pt-4 pb-8")}>
+                <Board />
+              </div>
             </>
           }
           canvasId={PLAN_BOARD_ID}
-          canvasClassName="scroll-thin overflow-y-auto overscroll-y-contain"
+          canvasClassName="scroll-thin scroll-pt-16 overflow-y-auto overscroll-y-contain"
         />
       </PlanModelProvider>
     </PlanNavProvider>
@@ -413,6 +417,7 @@ function useArrivalWithoutPlan(
 function PlansLoading({ importing }: { importing: boolean }) {
   return (
     <>
+      <h1 className="sr-only">Plan</h1>
       <PendingSheet rail={importing ? false : "planned"} />
       <p role="status" className="sr-only max-md:hidden">
         Loading your four-year plans

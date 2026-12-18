@@ -1367,9 +1367,9 @@ export const SCREENS: readonly ScreenState[] = [
     setup: async (page) => {
       await samplePlan(page);
       await page.addInitScript(() => {
-        // A database that never opens: the plans stay unread.
-        IDBFactory.prototype.open = () =>
-          Object.create(IDBOpenDBRequest.prototype) as IDBOpenDBRequest;
+        // A database that never opens: the plans stay unread. A bare object,
+        // since a real request's handlers can't be set on a made-up one.
+        IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
       });
     },
     ready: async (page, viewport) => {

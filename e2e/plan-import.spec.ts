@@ -43,14 +43,6 @@ async function semester(page: Page, isMobile: boolean, name: string) {
   // low on the screen, its Add would sit under the drawer's resting strip.
   if (isMobile)
     await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
-  // Before UMD folds to one line once it has credit: open it, as a person
-  // would to see what's in it.
-  const fold = region.getByRole("button", { name: /^Before UMD/ });
-  if (
-    (await fold.count()) > 0 &&
-    (await fold.getAttribute("aria-expanded")) === "false"
-  )
-    await fold.click();
   return region;
 }
 
@@ -75,7 +67,7 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await box.fill(PASTE);
   expect(page.url()).not.toContain("Testudo");
   await expect(
-    page.getByRole("heading", { name: "Check what will be added" }),
+    page.getByRole("heading", { name: /Check what will be added$/ }),
   ).toBeVisible();
   // Until Testudo's "or"s are picked, the button goes to them, not importing.
   await expect(
@@ -116,7 +108,7 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   // DSHU counts for them: Humanities. AP Chemistry stays credit with the
   // transcript's DSNL, which with AP Physics's DSNS is Natural Sciences.
   // Every semester of the fixture is done: the 7 planned are the 7 done.
-  await expect(page.getByTestId("plan-gened")).toHaveText("7 of 11 planned");
+  await expect(page.getByTestId("plan-gened")).toHaveText("7 of 11");
   const gened = page.getByRole("region", { name: "Credits and GenEds" });
   await expect(
     gened.getByRole("listitem").filter({ hasText: "Natural Sciences" }),
@@ -237,12 +229,14 @@ test("a year with a winter and a summer keeps every semester's text inside its c
           page.getByRole("region", { name, exact: true }).boundingBox(),
         ),
       );
-      // Two to a row: Fall and Winter over Spring and Summer, each wide
-      // enough for a block's code and title.
+      // Fall beside Spring, the winter under its fall and the summer under
+      // its spring, each wide enough for a row's code and title.
       const [fallBox, winterBox, springBox, summerBox] = boxes;
-      expect(winterBox?.y).toBe(fallBox?.y);
-      expect(summerBox?.y).toBe(springBox?.y);
-      expect(springBox?.y ?? 0).toBeGreaterThan(fallBox?.y ?? 0);
+      expect(springBox?.y).toBe(fallBox?.y);
+      expect(summerBox?.y).toBe(winterBox?.y);
+      expect(winterBox?.x).toBe(fallBox?.x);
+      expect(summerBox?.x).toBe(springBox?.x);
+      expect(winterBox?.y ?? 0).toBeGreaterThan(fallBox?.y ?? 0);
       for (const box of boxes) expect(box?.width).toBeGreaterThanOrEqual(200);
     }
   }

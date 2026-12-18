@@ -189,13 +189,22 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       // Nor does anything after the products.
       expect(await others(), id).toEqual(rest);
     }
-    // From the tabs to the term picker: it's where it was, from the moment
-    // the pointer sets off until the names have closed.
-    await picker.hover();
+    await page.mouse.move(700, 600);
+    await expect.poll(tabs).toEqual(tabsAtRest);
+    expect(await others()).toEqual(rest);
+
+    // From the tabs to the term picker's uncovered end: it's where it was,
+    // from the moment the pointer sets off until the names have closed.
+    await products(page).locator("[data-product-tab=reviews]").hover();
+    await expect.poll(tabs).not.toEqual(tabsAtRest);
+    await page.waitForTimeout(250);
+    const end = pickerAtRest ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.move(end.x + end.width - 8, end.y + end.height / 2);
     expect(await picker.boundingBox()).toEqual(pickerAtRest);
     await expect.poll(tabs).toEqual(tabsAtRest);
     expect(await picker.boundingBox()).toEqual(pickerAtRest);
-    expect(await others()).toEqual(rest);
+    // And it's the picker the pointer landed on.
+    expect(await picker.evaluate((el) => el.matches(":hover"))).toBe(true);
   });
 
   test("the keyboard opens a product's name too, and leaving closes it", async ({

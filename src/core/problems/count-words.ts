@@ -16,3 +16,17 @@ export function problemCountWords(counts: Record<Severity, number>): string {
   const notes = `${counts.info} ${counts.info === 1 ? "note" : "notes"}`;
   return n === 0 ? notes : `${problems} · ${notes}`;
 }
+
+/**
+ * "5", "1 note": the same counts beside the Problems panel's title, less the
+ * word the title says. None when there's nothing to count.
+ */
+export function problemCountFacts(counts: Record<Severity, number>): string[] {
+  const n = counts.error + counts.warning;
+  return [
+    ...(n > 0 ? [String(n)] : []),
+    ...(counts.info > 0
+      ? [problemCountWords({ error: 0, warning: 0, info: counts.info })]
+      : []),
+  ];
+}

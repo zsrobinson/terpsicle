@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // Plan's phone drawer, shared by the specs that add courses from Search.
 
@@ -32,4 +32,26 @@ export async function showPlanBoard(page: Page): Promise<void> {
     .locator("[data-workbench-drawer]")
     .getAttribute("data-snap");
   if (snap !== "peek") await lowerPlanDrawer(page);
+}
+
+/**
+ * Opens a course row's menu as a finger does, with a long press: touch has
+ * no ⋯ on a row. Real touch events, which the menu times itself.
+ */
+export async function longPress(page: Page, target: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (!box) throw new Error("Nothing to press");
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await expect(page.getByRole("menu").first()).toBeVisible();
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await touch.detach();
 }

@@ -91,18 +91,15 @@ export function useFourYearFacts<T>(select: (facts: FourYearFacts) => T): T {
 
 /**
  * Whether the term list has had its say: in, failed, or waiting on a
- * network that isn't there. What a semester's foot holds ("View
- * schedule", `useFoot`) turns on it, so the semesters wait for it rather
- * than draw a guess and take it back: Fall 2026's "View schedule" stood
- * in until the list said Testudo doesn't list it, and Year 1 shrank 32px
- * (review round 15's Screens).
+ * network that isn't there. The semesters wait for it: whether a header has
+ * "View schedule" turns on it, and a guess taken back would move the row.
  */
 export function useTermListSettled(): boolean {
   const source = usePublishedSource((s) => s.source);
   const gaveUp = useSourceGaveUp((s) => s.gaveUp);
   const q = useQuery(termsQuery(source));
   // Not before the page's data is connected: a list read without it was
-  // the empty one, and the guess it made was taken back (review round 15).
+  // the empty one, and the guess it makes would be taken back.
   if (source === null) return gaveUp;
   return (
     q.data !== undefined ||
