@@ -137,13 +137,41 @@ test("Tab goes from a course to its ⋯ to the next course, never to its color d
   await page.keyboard.press("Tab");
   const menu = page.getByRole("button", { name: `Actions for ${code}` });
   await expect(menu).toBeFocused();
-  await expect(menu).toHaveCSS("opacity", "1");
+  // Drawn while it's focused: what hides it at rest is the box around it.
+  const shown = () =>
+    menu.evaluate((el) => {
+      let opacity = 1;
+      for (let up: Element | null = el; up; up = up.parentElement)
+        opacity *= Number(getComputedStyle(up).opacity);
+      return opacity;
+    });
+  await expect.poll(shown).toBe(1);
+  const next = page.getByTestId(/^course-row-/).nth(1);
   await page.keyboard.press("Tab");
-  await expect(page.getByTestId(/^course-row-/).nth(1)).toBeFocused();
+  await expect(next).toBeFocused();
+  await expect.poll(shown).toBe(0);
   // Color is in the ⋯.
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Color" })).toBeVisible();
+});
+
+test("the context-menu key opens a course's menu, what its ⋯ holds", async ({
+  page,
+}) => {
+  const row = page.getByTestId(/^course-row-/).first();
+  const code = (await row.locator(".ident").first().innerText()).trim();
+  const items = page.getByRole("menuitem");
+  await row.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(items.first()).toBeVisible();
+  const pressed = await items.allInnerTexts();
+  await page.keyboard.press("Escape");
+  await expect(items).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await page.getByRole("button", { name: `Actions for ${code}` }).focus();
+  await page.keyboard.press("Enter");
+  await expect(items).toHaveText(pressed, { useInnerText: true });
 });
 
 test("a course opened from Plan's search gives focus back to its result", async ({

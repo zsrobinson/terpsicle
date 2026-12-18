@@ -359,6 +359,25 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   ).toHaveAttribute("aria-valuetext", "0 of 1 done");
   await axe(page, "the week's bars");
 
+  // The context-menu key on its row opens what its ⋯ holds
+  // (docs/RULES.md §8).
+  if (!isMobile) {
+    const pick = engl.getByRole("button", { name: "ENGL101", exact: true });
+    const items = page.getByRole("menuitem");
+    await pick.focus();
+    await page.keyboard.press("Shift+F10");
+    await expect(items.filter({ hasText: "Hide ENGL101" })).toBeVisible();
+    const pressed = await items.allInnerTexts();
+    await page.keyboard.press("Escape");
+    await expect(items).toHaveCount(0);
+    await expect(pick).toBeFocused();
+    await engl.getByRole("button", { name: "ENGL101 options" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(items).toHaveText(pressed, { useInnerText: true });
+    await page.keyboard.press("Escape");
+    await expect(items).toHaveCount(0);
+  }
+
   // Hide a course from its row: its items go, with Undo.
   const before = Number(await weekBar(page).getAttribute("aria-valuemax"));
   await hideCourse(page, "ENGL101");

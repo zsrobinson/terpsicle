@@ -1015,7 +1015,7 @@ export async function cursors(page: Page): Promise<Finding[]> {
 /** What one Tab stop drew that isn't there once focus has moved on. */
 export type FocusStop = {
   element: string;
-  /** Not drawn: no size, or nothing of it shows (`opacity: 0`). */
+  /** Not drawn: no size, nothing of it shows (`opacity: 0`), or off an edge. */
   unseen: boolean;
   /** Every outline, ring or fill focus drew, and where. */
   marks: {
@@ -1023,6 +1023,8 @@ export type FocusStop = {
     on: "self" | "row" | "around" | "inside";
     kind: "ring" | "fill";
     detail: string;
+    /** A ring's strongest line against the surface it's drawn over, 1 to 21. */
+    contrast?: number;
   }[];
   /** It's a list row's main control: the ring belongs on the row. */
   row: boolean;
@@ -1041,29 +1043,79 @@ export function watchFocus(): void {
     "*, *::before, *::after { transition: none !important; animation: none !important }";
   document.head.append(still);
   type Where = FocusStop["marks"][number]["on"];
-  type Read = { on: Where; el: Element; pseudo: string | null; was: string[] };
+  type Drawn = {
+    ring: string;
+    fill: string;
+    colors: string[];
+    /** Its border's color: the kit's ring is that line and the halo. */
+    border: string;
+  };
+  type Read = { on: Where; el: Element; pseudo: string | null; was: Drawn };
   const clear = (color: string) => /^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
-  /** [ring, fill] as drawn on an element or its pseudo-element now. */
-  const draws = (el: Element, pseudo: string | null): string[] => {
+  // A pixel to lay colors over each other on, in whatever form CSS has them.
+  const pixel = Object.assign(document.createElement("canvas"), {
+    width: 1,
+    height: 1,
+  }).getContext("2d", { willReadFrequently: true });
+  /** The luminance (WCAG's) of `colors` painted in order, the last on top. */
+  const luminance = (colors: readonly string[]): number => {
+    if (!pixel) return 0;
+    for (const color of colors) {
+      pixel.fillStyle = color;
+      pixel.fillRect(0, 0, 1, 1);
+    }
+    const [r = 0, g = 0, b = 0] = [...pixel.getImageData(0, 0, 1, 1).data].map(
+      (v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4),
+    );
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** The fills under an element's edge, the page's first. */
+  const under = (el: Element): string[] => {
+    const fills: string[] = [];
+    for (let up = el.parentElement; up; up = up.parentElement)
+      fills.unshift(getComputedStyle(up).backgroundColor);
+    return ["#fff", ...fills];
+  };
+  /** A line's contrast with the surface it's drawn over. */
+  const contrastOn = (el: Element, color: string): number => {
+    const surface = under(el);
+    const [a = 0, b = 0] = [luminance(surface), luminance([...surface, color])]
+      .sort((x, y) => y - x)
+      .map((l) => l + 0.05);
+    return a / b;
+  };
+  /** What an element or its pseudo-element draws now. */
+  const draws = (el: Element, pseudo: string | null): Drawn => {
     const css = getComputedStyle(el, pseudo);
-    if (pseudo && css.content === "none") return ["", ""];
+    if (pseudo && css.content === "none")
+      return { ring: "", fill: "", colors: [], border: "" };
     const rings: string[] = [];
+    const colors: string[] = [];
     const width = Number.parseFloat(css.outlineWidth);
-    if (css.outlineStyle !== "none" && width > 0 && !clear(css.outlineColor))
+    if (css.outlineStyle !== "none" && width > 0 && !clear(css.outlineColor)) {
       rings.push(`outline ${css.outlineWidth} ${css.outlineColor}`);
+      colors.push(css.outlineColor);
+    }
     // Layers apart: a comma outside a color's own parentheses.
     for (const layer of css.boxShadow.split(/,(?![^(]*\))/)) {
       const color = layer.match(/[a-z-]+\([^)]*\)|#[0-9a-f]+/i)?.[0];
       const lengths = layer.replace(color ?? "", "").match(/-?[\d.]+px/g);
       const spread = Number.parseFloat(lengths?.[3] ?? "0");
-      if (color && !clear(color) && spread > 0)
+      if (color && !clear(color) && spread > 0) {
         rings.push(`shadow ${spread}px ${color}`);
+        colors.push(color);
+      }
     }
     const fill = clear(css.backgroundColor) ? "" : css.backgroundColor;
-    return [
-      rings.join(" + "),
-      `${fill}${css.textDecorationLine === "none" ? "" : css.textDecorationColor}`,
-    ];
+    return {
+      ring: rings.join(" + "),
+      fill: `${fill}${css.textDecorationLine === "none" ? "" : css.textDecorationColor}`,
+      colors,
+      border:
+        Number.parseFloat(css.borderTopWidth) > 0 && !clear(css.borderTopColor)
+          ? css.borderTopColor
+          : "",
+    };
   };
   /**
    * The row a stop is the main control of: a press on the row's own space
@@ -1094,11 +1146,20 @@ export function watchFocus(): void {
     if (!last) return null;
     for (const { on, el, pseudo, was } of last.reads) {
       const now = draws(el, pseudo);
-      (["ring", "fill"] as const).forEach((kind, i) => {
-        const drawn = was[i] ?? "";
-        if (drawn !== "" && drawn !== now[i])
-          last?.stop.marks.push({ on, kind, detail: drawn });
-      });
+      if (was.ring !== "" && was.ring !== now.ring) {
+        const lines =
+          was.border !== "" && was.border !== now.border
+            ? [...was.colors, was.border]
+            : was.colors;
+        last.stop.marks.push({
+          on,
+          kind: "ring",
+          detail: was.ring,
+          contrast: Math.max(...lines.map((line) => contrastOn(el, line))),
+        });
+      }
+      if (was.fill !== "" && was.fill !== now.fill)
+        last.stop.marks.push({ on, kind: "fill", detail: was.fill });
     }
     const { stop } = last;
     last = null;
@@ -1154,7 +1215,14 @@ export function watchFocus(): void {
           .trim()
           .slice(0, 60)}"`,
         unseen:
-          box.width < 2 || box.height < 2 || opacity === 0 || box.right < 0,
+          box.width < 2 ||
+          box.height < 2 ||
+          opacity === 0 ||
+          // Off any edge, where focus should have brought it on screen.
+          box.right <= 0 ||
+          box.bottom <= 0 ||
+          box.left >= window.innerWidth ||
+          box.top >= window.innerHeight,
         marks: [],
         row: row !== null,
       },
@@ -1162,6 +1230,9 @@ export function watchFocus(): void {
     return { left, done: false };
   };
 }
+
+/** The least a ring stands out from its surface (WCAG 1.4.11). */
+const RING_CONTRAST = 3;
 
 /** What's wrong with where focus shows, stop by stop (docs/RULES.md §8). */
 export function wrongFocus(stops: readonly FocusStop[]): Finding[] {
@@ -1175,6 +1246,11 @@ export function wrongFocus(stops: readonly FocusStop[]): Finding[] {
     if (row && !rings.some((m) => m.on === "row"))
       return bad(
         `a row's ring is on ${rings.map((m) => m.on).join(", ")}, not on the row`,
+      );
+    const strongest = Math.max(...rings.map((m) => m.contrast ?? 0));
+    if (strongest < RING_CONTRAST)
+      return bad(
+        `its ring is ${strongest.toFixed(1)}:1 against what it's on, under ${RING_CONTRAST}:1 (${rings.map((m) => m.detail).join("; ")})`,
       );
     return [];
   });

@@ -33,6 +33,7 @@ import {
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { crossLinkClicked } from "~/lib/cross-link";
 import {
+  ActionContextMenu,
   ActionMenu,
   ActionMenuItem,
   ActionMenuLinkItem,
@@ -270,16 +271,15 @@ function WeekRow({
   );
 }
 
-/** A course's ⋯: its chat room, and hiding it. */
-function CourseMenu({
-  row,
-  name,
-  onHide,
-}: {
+interface CourseMenuProps {
   row: CourseRow;
   name: string;
   onHide: (row: CourseRow, hide: boolean) => void;
-}) {
+}
+
+/** A course's ⋯, which its row's right click holds too. */
+function CourseMenu(props: CourseMenuProps) {
+  const { name } = props;
   return (
     <ActionMenu
       title={name}
@@ -296,6 +296,15 @@ function CourseMenu({
         </Button>
       }
     >
+      <CourseMenuItems {...props} />
+    </ActionMenu>
+  );
+}
+
+/** What you can do with a course in Todo: its chat room, and hiding it. */
+function CourseMenuItems({ row, name, onHide }: CourseMenuProps) {
+  return (
+    <>
       {row.chatTerm && row.code && !row.hidden ? (
         <ActionMenuLinkItem
           render={
@@ -315,7 +324,7 @@ function CourseMenu({
       >
         {row.hidden ? `Show ${name}` : `Hide ${name}`}
       </ActionMenuItem>
-    </ActionMenu>
+    </>
   );
 }
 
@@ -338,7 +347,9 @@ function CourseLine({
   celebrated: Set<string>;
 }) {
   const name = row.code ?? row.key;
-  return (
+  // Work with no course is a row to narrow to, with nothing of its own to do.
+  const menu = row.key === NO_COURSE_KEY ? null : { row, name, onHide };
+  const line = (
     <WeekRow
       name={name}
       action={row.hidden ? `Show ${name}` : undefined}
@@ -376,12 +387,14 @@ function CourseLine({
           />
         )
       }
-      menu={
-        row.key === NO_COURSE_KEY ? undefined : (
-          <CourseMenu row={row} name={name} onHide={onHide} />
-        )
-      }
+      menu={menu ? <CourseMenu {...menu} /> : undefined}
     />
+  );
+  if (!menu) return line;
+  return (
+    <ActionContextMenu target={line} title={name}>
+      <CourseMenuItems {...menu} />
+    </ActionContextMenu>
   );
 }
 

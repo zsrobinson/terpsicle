@@ -319,7 +319,9 @@ export function PageHeader({
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         {back ? <BackLink {...back} className="mb-1" /> : null}
-        <h1 className={PAGE_TITLE.page}>{title}</h1>
+        <h1 ref={watchPageTitle} className={PAGE_TITLE.page}>
+          {title}
+        </h1>
         {status ? (
           <div className="emph-meta flex flex-wrap items-center gap-1.5">
             {status}

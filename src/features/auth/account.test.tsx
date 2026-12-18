@@ -611,17 +611,18 @@ describe("/settings", () => {
     expect(history.length).toBe(1);
   });
 
-  it("says the section on its page, with the way back, and never in the bar", async () => {
+  it("says the section on its page, with the way back there and in the bar", async () => {
     await loaded(signedIn());
     await account();
     expect(
       screen.getByRole("heading", { name: "Account", level: 1 }),
     ).toBeInTheDocument();
-    expect(familyBar()).not.toHaveTextContent(/Settings|Account/);
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
+    // The bar waits for the title to scroll away before it says the name.
+    const crumb = familyBar().querySelector("[data-crumb]");
+    expect(crumb).toHaveTextContent(/^Settings$/);
+    const ways = screen.getAllByRole("link", { name: "Settings" });
+    expect(ways).toHaveLength(2);
+    for (const way of ways) expect(way).toHaveAttribute("href", "/settings");
   });
 
   it("shows the Google profile read-only, with where to change it", async () => {

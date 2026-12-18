@@ -23,6 +23,7 @@ import {
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
+import { WithTooltip } from "~/ui/tooltip";
 import {
   REMOVE_NOTE,
   SIGN_OUT_NOTE,
@@ -187,16 +188,20 @@ function SignInLink({
       </a>
     );
   return (
-    <a
-      href="/signin"
-      onClick={(event) => {
-        // Back to this very page, search and all, as it is when pressed.
-        event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
-      }}
-      className={cn(SIGN_IN_CLASS, className)}
-    >
-      <SignInFace />
-    </a>
+    // Its words say it where they fit; its icon alone needs the tooltip (a
+    // narrow window, or a desktop zoomed in, has a pointer too).
+    <WithTooltip label="Sign in" wordless>
+      <a
+        href="/signin"
+        onClick={(event) => {
+          // Back to this very page, search and all, as it is when pressed.
+          event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
+        }}
+        className={cn(SIGN_IN_CLASS, className)}
+      >
+        <SignInFace />
+      </a>
+    </WithTooltip>
   );
 }
 

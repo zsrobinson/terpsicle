@@ -5,7 +5,7 @@ import {
   planetTerpCourseUrl,
   planetTerpUrl,
 } from "~/core/schema/keys";
-import { SiteHeader } from "~/features/site/site-page";
+import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
@@ -123,9 +123,9 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
   const most = data.mostReviewed.slice(0, MOST_SHOWN);
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
+      <StayingBar>
         <SiteHeader />
-      </div>
+      </StayingBar>
       <ProductPage width="text">
         <PageHeader
           size="reading"

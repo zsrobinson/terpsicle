@@ -41,7 +41,8 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 ### Focus
 - Every Tab stop shows a ring (`docs/RULES.md` §8), and every one is drawn. A row, and anything else a fill glides to, draws it on the row: a 1px `ring` line, which clears 3:1, and a 3px halo. The kit's controls turn their border `ring` with the same halo. Anything else gets a 2px `ring` outline, 2px out. The Screens gate tabs through every state to hold it.
 - A course row's color dot isn't a Tab stop: Color is in the row's ⋯.
-- **Never hidden (2.4.11):** panel bodies keep `scroll-padding` under their two sticky levels (the Sections bar and a group header), and the calendar under its sticky day names and a phone's drawer, so focus scrolls clear of them.
+- In a list `↑` and `↓` move between rows, even from a select that's a row's main control (Generate's "Required"), where `↓` would usually open it. `Enter`, `Space` and `Alt+↓` open it, as they open any select. The context-menu key (`Shift+F10`) on a row with a ⋯ opens the same menu.
+- **Never hidden (2.4.11):** panel bodies keep `scroll-padding` under their two sticky levels (the Sections bar and a group header), the calendar under its sticky day names and a phone's drawer, and a page of words under its bar, so focus scrolls clear of them.
 - Drill-ins take focus as they open and give it back to what opened them on `Esc` or Back (the browser's Back too). Menus and popovers return focus to their trigger, without a tooltip popping up over it. A popover opens without a tooltip on what it focuses, too, so the first `Esc` closes it. A text field opens its tooltip when you Tab to it, not when the app puts the caret there ("Add a task", a shortcut, a form opening), where it would cover the heading above until you type.
 - No focus traps: there are no modal dialogs.
 
@@ -52,7 +53,7 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 
 ### Color and forced colors
 - **Color is never the only signal (1.4.1):** fit labels are words ("Fits", "Overlaps ENGL393"); seats are words plus a meter ("Open 2"); problems have an icon and words; travel pills swap the route icon for a warning triangle (tight) or a crossed circle (not enough time), and say so in their names.
-- **Windows High Contrast / forced colors:** pressed and current controls get a `Highlight` outline (rail tabs, plan tabs, chips, day toggles, the current and previewed section rows). The open course's class gets a thicker border in place of its ring (a box-shadow, which forced colors drop). Ghosts keep their dashed border. Tooltips and toasts get a border. Seat meters, grade bars and generate's mini-weeks keep a `CanvasText` fill. Course tints are lost there, but every block carries its course code.
+- **Windows High Contrast / forced colors:** pressed and current controls get a `Highlight` outline (rail tabs, plan tabs, chips, day toggles, the current and previewed section rows). A focused row, tab or bar control gets its outline outside its edge, where a current one's is inside, so a focused current row is told from one at rest. A menu's item under the keyboard gets one too. The open course's class gets a thicker border in place of its ring (a box-shadow, which forced colors drop). Ghosts keep their dashed border. Tooltips and toasts get a border. Seat meters, grade bars and generate's mini-weeks keep a `CanvasText` fill. Course tints are lost there, but every block carries its course code.
 
 ### Motion
 `prefers-reduced-motion` turns off every animation and transition (menus, the drawer, drill-ins, toasts) and makes scripted scrolls instant: the ghost auto-scroll and the "Grades ↓" jump.

@@ -96,7 +96,8 @@ export function useDrillFocus(
       !opener.closest("[inert]")
     ) {
       opener.focus({ preventScroll: false });
-      return;
+      // One that's there but not drawn takes no focus, so the layer does.
+      if (document.activeElement === opener) return;
     }
     active.focus({ preventScroll: true });
     const name = opener?.closest("[data-opens]")?.getAttribute("data-opens");

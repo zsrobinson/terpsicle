@@ -61,8 +61,6 @@ test("every page marks its product in the bar, and a page of words says its own 
     ["/signin", null, "Sign in"],
     ["/privacy", null, /./],
     ["/settings", null, "Settings"],
-    ["/settings/notifications", null, "Notifications"],
-    ["/settings/your-data", null, "Your data"],
   ] as const) {
     await page.goto(path);
     await hydrated(page);
@@ -76,7 +74,7 @@ test("every page marks its product in the bar, and a page of words says its own 
       await expect.poll(() => nameWidth(marked), path).toBeGreaterThan(20);
     } else await expect(marked, path).toHaveCount(0);
     if (!title) continue;
-    // Its title is on the page, and the bar doesn't say it again.
+    // Its title is on screen, so the bar doesn't say it again.
     await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(
       title,
     );
@@ -85,6 +83,60 @@ test("every page marks its product in the bar, and a page of words says its own 
       bar(page).locator("[data-bar-divider]").filter({ visible: true }),
       path,
     ).toHaveCount(0);
+  }
+});
+
+test("a page's name joins the bar once its title has scrolled out of sight", async ({
+  page,
+}) => {
+  test.slow();
+  const name = bar(page).locator("[data-page-name]");
+  const title = page.getByRole("heading", { level: 1 });
+  const up = bar(page).getByRole("link", { name: "Settings", exact: true });
+  // Short enough that every page scrolls.
+  await page.setViewportSize({ width: 1440, height: 320 });
+  for (const [path, said] of [
+    ["/privacy", "Privacy"],
+    ["/settings/travel-times", "Travel times"],
+  ] as const) {
+    await page.goto(path);
+    await hydrated(page);
+    const section = path.startsWith("/settings/");
+    await expect(title).toHaveText(said === "Privacy" ? /./ : said);
+    // "Settings ›", the way back up, is always there; the name isn't yet.
+    await expect(up, path).toHaveCount(section ? 1 : 0);
+    await expect(name, path).toHaveCount(0);
+    const crumb = section ? await up.boundingBox() : null;
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(title).not.toBeInViewport();
+    await expect(bar(page), path).toBeInViewport();
+    await expect(name, path).toHaveText(said);
+    if (section) expect(await up.boundingBox()).toEqual(crumb);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(name, path).toHaveCount(0);
+  }
+  await up.click();
+  await expect(page).toHaveURL(/\/settings$/);
+});
+
+test("Sign in says what it is in a tooltip where its words don't fit", async ({
+  page,
+}) => {
+  // A desktop at 400% zoom has a pointer and a phone's width.
+  const signIn = accountArea(page).getByRole("link", { name: "Sign in" });
+  const tooltip = page.getByRole("tooltip", { name: "Sign in" });
+  for (const [width, said] of [
+    [400, 1],
+    [1280, 0],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/privacy");
+    await hydrated(page);
+    await page.mouse.move(5, 400);
+    await signIn.hover();
+    // Past the tooltip's own wait.
+    await page.waitForTimeout(900);
+    await expect(tooltip, `${width}px`).toHaveCount(said);
   }
 });
 

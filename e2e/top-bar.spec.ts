@@ -133,7 +133,11 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     await expect(
       page.getByRole("heading", { name: "Notifications", level: 1 }),
     ).toBeVisible();
-    await expect(bar(page)).not.toContainText("Settings");
+    // The way back up leads; the name waits for its title to scroll away.
+    await expect(
+      bar(page).getByRole("link", { name: "Settings", exact: true }),
+    ).toHaveAttribute("href", "/settings");
+    await expect(bar(page)).not.toContainText("Notifications");
     await expect(
       products(page).getByRole("link", { name: "Schedule" }),
     ).not.toHaveAttribute("aria-current", "page");

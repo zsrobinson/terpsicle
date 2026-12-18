@@ -112,6 +112,12 @@ export function settingsSection(id: SettingsSectionId): SettingsSection {
   return section;
 }
 
+/** The section whose page is at `pathname`, if any. */
+export function settingsSectionAt(pathname: string): SettingsSection | null {
+  const path = pathname.replace(/\/+$/, "");
+  return SETTINGS_SECTIONS.find((s) => s.path === path) ?? null;
+}
+
 /** The sections whose rows show, for who's signed in and what's on. */
 export function visibleSections(who: {
   signedIn: boolean;

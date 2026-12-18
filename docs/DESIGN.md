@@ -270,7 +270,7 @@ Every page has the family bar (docs/COHESION.md §4): from 1100px, the five prod
   - The product and the thing you're in (the plan, the room) are Label.
   - A switcher to their parent (the term) is Secondary.
   - A name the bar holds as a title (a phone's product name) is Heading.
-  - A phone's bar always leads with one of these, at rest (`PhoneTitle`): its context, the product's mark and name, or the wordmark off the products. On Reviews, whose pages have their name as a title, it's the mark alone until the title has scrolled under the bar (docs/RULES.md §2).
+  - A phone's bar always leads with one of these, at rest (`PhoneTitle`): its context, the product's mark and name, or off the products the wordmark ("Settings ›" on a Settings section). Where the page has its name as a title, the name joins the bar only once the title has scrolled under it (docs/RULES.md §2).
   - Its end is the same on every phone bar: status, Share, then the avatar, with the bell and Feedback in the account menu.
 - **The check.** `src/components/design-tokens.test.ts` fails on an `<h2>`–`<h6>` or `<legend>` off the ladder, and on a bold-but-muted label.
 

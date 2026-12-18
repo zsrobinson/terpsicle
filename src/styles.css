@@ -763,6 +763,11 @@
   body {
     height: 100%;
   }
+  /* Under a bar that stays (~/features/site/site-page), what's focused or
+     scrolled to stops clear of it. */
+  html:has([data-bar-stays]) {
+    scroll-padding-top: calc(--spacing(14) + var(--safe-top));
+  }
   body {
     background: var(--bg);
     color: var(--fg);
@@ -905,7 +910,10 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
-    /* What has no corners of its own (a link in a sentence) gets a mark's. */
+  }
+  /* A link in a sentence has no corners of its own: it gets a mark's. Never
+     a scroller, whose corners would clip what's in them. */
+  :is(a, button):focus-visible {
     border-radius: var(--radius-sm);
   }
 }
@@ -1005,7 +1013,9 @@
  * forced colors; the halo is the kit's. It's the item's, not the fill's: the
  * fill goes where the pointer goes, and the ring stays with the keyboard.
  * `focus-fill` is the same ring for a control that paints its own fill
- * between rows ("More filters", a code to copy).
+ * between rows ("More filters", a code to copy), and the family bar's
+ * controls all take it, whatever they're made of. Not a menu's items: there
+ * the fill alone marks the place, on a link as on a button.
  */
 @layer utilities {
   [data-glide-item] {
@@ -1020,13 +1030,24 @@
   }
   .focus-fill:focus-visible,
   [data-glide-item]:focus-visible,
-  [data-glide] > :is(button, a[href]):focus-visible,
+  [data-glide]:not([role="menu"], [role="listbox"])
+    > :is(button, a[href]):focus-visible,
+  [data-slot="app-bar"] :is(a[href], button):not(.row-cover):focus-visible,
   [data-glide-item]:has(.row-cover:focus-visible):not(
     :has([data-glide-item] .row-cover:focus-visible)
   ) {
     outline: 1px solid var(--ring);
     outline-offset: -1px;
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+    /* Forced colors drop the halo, so the line is drawn in its room, outside
+       the item, where a current one's own line (below) is inside it. */
+    @media (forced-colors: active) {
+      /* Beats the current item's line, which is outside the layers. */
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      outline: 2px solid Highlight !important;
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      outline-offset: 1px !important;
+    }
   }
 }
 
@@ -1430,18 +1451,6 @@
 }
 
 /*
- * One focus ring for every control in the family bar: the kit's buttons'
- * (~/ui/button), on the wordmark, the tabs, the term, the plans and the
- * status too (review round 9: the browser's dark outline on some, the
- * kit's halo on the rest).
- */
-[data-slot="app-bar"] :is(a[href], button):not(.row-cover):focus-visible {
-  @apply ring-3 ring-ring/30;
-  outline: 1px solid var(--ring);
-  outline-offset: -1px;
-}
-
-/*
  * Touch targets in the family bar (docs/ACCESSIBILITY.md, "Touch targets").
  * The bar is 48px tall and full of small icons; drawing them all at 44px
  * would push the scheduler's term and plans off a phone. On a touch screen
@@ -1502,11 +1511,14 @@
  */
 @media (forced-colors: active) {
   /* Pressed, current and selected controls: rail tabs, plan tabs, chips,
-     day toggles, the current section row and a list's highlighted option. */
+     day toggles, the current section row, a menu's item under the keyboard
+     and a list's highlighted option. */
   button[aria-pressed="true"],
   button[role="radio"][aria-checked="true"],
   [aria-current]:not([aria-current="false"]):is(button, li, a),
   [role="option"][aria-selected="true"],
+  [role^="menuitem"][data-highlighted],
+  [role="option"][data-highlighted],
   [data-state="current"],
   [data-state="previewed"] {
     outline: 2px solid Highlight;

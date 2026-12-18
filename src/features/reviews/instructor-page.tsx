@@ -197,7 +197,7 @@ export function InstructorPage({
     );
 
   const box = (
-    <div ref={boxRef} className="scroll-mt-20">
+    <div ref={boxRef} className="scroll-mt-6">
       {composer ?? (
         <ReviewBox
           state={boxState}

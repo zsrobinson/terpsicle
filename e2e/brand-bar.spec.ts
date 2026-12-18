@@ -204,7 +204,7 @@ test("every phone bar leads with a title, at rest", async ({
   }
 });
 
-test("a phone's Reviews bar says the page's name once its title is out of sight", {
+test("a phone's bar says the page's name once its title is out of sight", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only");
@@ -224,4 +224,24 @@ test("a phone's Reviews bar says the page's name once its title is out of sight"
   expect(await mark.boundingBox()).toEqual(at);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(name).toHaveText("");
+
+  // Off the products too: after the wordmark, or a section's way back up.
+  // Short enough that both scroll.
+  await page.setViewportSize({ width: 390, height: 420 });
+  for (const [path, said, leads] of [
+    ["/privacy", "Privacy", "[data-bar-menu] button"],
+    ["/settings/travel-times", "Travel times", "[data-crumb] a"],
+  ] as const) {
+    await page.goto(path);
+    await pageHydrated(page);
+    const start = bar(page).locator(leads);
+    await expect(start, path).toBeVisible();
+    const rest = await start.boundingBox();
+    const pageName = bar(page).locator("[data-page-name]");
+    await expect(pageName, path).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect(title, path).not.toBeInViewport();
+    await expect(pageName, path).toHaveText(said);
+    expect(await start.boundingBox(), path).toEqual(rest);
+  }
 });

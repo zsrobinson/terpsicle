@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import type { FeedbackProduct } from "~/core/schema/feedback";
+import { SETTINGS_PATH, settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
 import { PRODUCTS, type ProductId } from "~/lib/products";
@@ -86,8 +88,8 @@ export function AppBar({
   /** The bar holds the page's h1 (the scheduler has no page title). */
   heading?: boolean;
   /**
-   * Reviews' pages of words, whose bar stays as you scroll: on a phone the
-   * page's name joins it once the page's own title is out of sight.
+   * Reviews' pages of words: on a phone the page's name joins the mark once
+   * the page's own title is out of sight.
    */
   stays?: boolean;
   /**
@@ -104,6 +106,8 @@ export function AppBar({
   const mobile = useIsMobile();
   const crowded = compact || mobile;
   const product = PRODUCTS.find((p) => p.id === current) ?? null;
+  // Off the products, what the page is comes from the address.
+  const place = product ? null : pagePlace(pathname);
   // The page's one h1, where the bar holds it: the product's name, unseen
   // because the tab bar or the named tab already shows where you are. The
   // wordmark and the product menu stay plain, or a page would have two h1s
@@ -206,7 +210,11 @@ export function AppBar({
           {titled ? (
             <div
               className={cn(
-                "flex min-w-0 flex-1 items-center md:hidden",
+                "flex min-w-0 items-center md:hidden",
+                // A page's name comes right after the wordmark.
+                !place && "flex-1",
+                // The way back leads in its place.
+                place?.up && "hidden",
                 // Where a signed-in browser's context stands in its place.
                 bootContext && "[:root[data-boot-account=in]_&]:hidden",
               )}
@@ -214,6 +222,7 @@ export function AppBar({
               <PhoneTitle current={current} stays={stays} title={phoneTitle} />
             </div>
           ) : null}
+          {place ? <PageCrumb place={place} leads={tabbed} /> : null}
         </div>
       </div>
       <div
@@ -264,16 +273,113 @@ const CONTEXT_COVERED =
   "data-covered:[mask-image:linear-gradient(to_right,transparent_calc(var(--names-open)*1px-var(--spacing)*3),#000_calc(var(--names-open)*1px-var(--spacing)*3+min(24px,var(--names-open)*2px)))]";
 
 /** The bar's one rule: between the products and the context. */
-function Divider({ boot = false }: { boot?: boolean }) {
+function Divider({
+  boot = false,
+  phone = false,
+}: {
+  boot?: boolean;
+  /** On a phone too, before a page's name. */
+  phone?: boolean;
+}) {
   return (
     <span
       aria-hidden="true"
       data-bar-divider=""
       className={cn(
-        "hidden h-5 w-px shrink-0 bg-hairline",
+        "h-5 w-px shrink-0 bg-hairline",
+        !phone && "hidden",
         boot ? "md:[:root[data-boot-account=in]_&]:block" : "md:block",
       )}
     />
+  );
+}
+
+/** A page off the products: its name, and the page it's one part of. */
+interface PagePlace {
+  name: string;
+  up?: { label: string; to: string };
+}
+
+/**
+ * What a page off the products is called: Home, Settings and its sections,
+ * and the site's own pages. The admin's say "Admin" (~/features/site/
+ * site-page), and a page that isn't found has no name here: the Worker draws
+ * it at an address of its own, and it hydrates at the one asked for.
+ */
+function pagePlace(pathname: string): PagePlace | null {
+  // Settings' sections, from the one list of them: Settings › Seat alerts.
+  const section = settingsSectionAt(pathname);
+  if (section)
+    return {
+      name: section.title,
+      up: { label: "Settings", to: SETTINGS_PATH },
+    };
+  const name = SITE_PAGES[pathname.replace(/\/+$/, "")];
+  return name ? { name } : null;
+}
+
+/** The site's own pages, by their titles. */
+const SITE_PAGES: Readonly<Record<string, string>> = {
+  [HOME_PATH]: "Home",
+  [SETTINGS_PATH]: "Settings",
+  "/signin": "Sign in",
+  "/auth/test": "Test sign-in",
+  "/privacy": "Privacy",
+  "/terms": "Terms",
+  "/agents": "AI agents",
+  "/oauth/consent": "Connect an app",
+};
+
+/**
+ * A page's name in the bar, once its own title has scrolled out of sight, so
+ * the two are never said at once (docs/RULES.md §2). A Settings section's
+ * starts with "Settings ›", always there, the way back up. The title says the
+ * name to a screen reader.
+ */
+function PageCrumb({ place, leads }: { place: PagePlace; leads: boolean }) {
+  const titleGone = usePageTitleGone();
+  const { name, up } = place;
+  if (!up && !titleGone) return null;
+  return (
+    <>
+      {/* On a phone with the tab bar, "Settings ›" leads the bar itself. */}
+      <Divider phone={!(leads && up)} />
+      <span
+        data-crumb=""
+        className={cn(
+          "flex min-w-0 items-center gap-1.5 text-sm",
+          leads && up && "max-md:pl-1",
+        )}
+      >
+        {up ? (
+          <>
+            <Link
+              to={up.to}
+              className={cn(
+                "-mx-1.5 flex h-7 shrink-0 items-center px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg",
+                RADIUS.control,
+              )}
+            >
+              {up.label}
+            </Link>
+            <ChevronRight
+              size={14}
+              aria-hidden="true"
+              className="shrink-0 text-muted"
+            />
+          </>
+        ) : null}
+        {titleGone ? (
+          <span
+            aria-hidden="true"
+            data-page-name=""
+            className="emph-label fade-in animate-in truncate duration-(--dur-quick)"
+          >
+            {name}
+          </span>
+        ) : null}
+      </span>
+    </>
   );
 }
 

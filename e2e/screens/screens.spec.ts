@@ -270,8 +270,8 @@ for (const screen of SCREENS)
         ["layout shifts", () => layoutShifts(page)],
         ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],
-        // Last, since it moves focus; the same in both themes' markup.
-        ["focus", async () => (theme === "light" ? focusRings(page) : [])],
+        // Last, since it moves focus.
+        ["focus", () => focusRings(page)],
       ] as const)
         try {
           findings.push(...(await check()));

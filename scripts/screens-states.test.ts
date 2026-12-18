@@ -193,10 +193,11 @@ describe("wrongCursors", () => {
 });
 
 describe("wrongFocus", () => {
-  const ring = (on: "self" | "row") => ({
+  const ring = (on: "self" | "row", contrast = 3.4) => ({
     on,
     kind: "ring" as const,
     detail: "outline 1px",
+    contrast,
   });
   const fill = { on: "row" as const, kind: "fill" as const, detail: "gray" };
   const stop = { unseen: false, row: false };
@@ -216,6 +217,20 @@ describe("wrongFocus", () => {
       "span",
     ]);
     expect(found[0]).toMatchObject({ check: "focus" });
+  });
+
+  it("names a ring that's there but the color of what it's on", () => {
+    const found = wrongFocus([
+      { ...stop, element: 'a "Privacy"', marks: [ring("self", 1.02)] },
+      // The halo's faint; the line beside it is what's seen.
+      {
+        ...stop,
+        element: 'button "Share"',
+        marks: [ring("self", 1.4), ring("self")],
+      },
+    ]);
+    expect(found.map((f) => f.element)).toEqual(['a "Privacy"']);
+    expect(found[0]?.detail).toContain("1.0:1");
   });
 });
 

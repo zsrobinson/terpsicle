@@ -30,14 +30,35 @@ export function SitePage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <SiteHeader notFound={notFound} />
       {layout === "full" ? (
-        <ProductPage width="full">{children}</ProductPage>
+        <>
+          <SiteHeader notFound={notFound} />
+          <ProductPage width="full">{children}</ProductPage>
+        </>
       ) : (
-        <ProductPage width={layout} footer={footer}>
-          {children}
-        </ProductPage>
+        <>
+          <StayingBar>
+            <SiteHeader notFound={notFound} />
+          </StayingBar>
+          <ProductPage width={layout} footer={footer}>
+            {children}
+          </ProductPage>
+        </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Keeps a page of words' bar at the top as the page scrolls under it, so the
+ * bar can say the page's name once its title is out of sight (docs/RULES.md
+ * §2). What's scrolled to, or focused, stops clear of it (styles.css,
+ * `data-bar-stays`).
+ */
+export function StayingBar({ children }: { children: ReactNode }) {
+  return (
+    <div data-bar-stays="" className="sticky top-0 z-20 bg-bg md:bg-chrome">
+      {children}
     </div>
   );
 }
@@ -91,7 +112,7 @@ export function SiteHeader({
       save={save}
       status={status}
       heading={heading}
-      // Reviews' pages of words keep the bar as they scroll.
+      // Reviews' pages have their name as a title; a phone's bar waits for it.
       stays={current === "reviews"}
       phoneTitle={notFound ? undefined : phoneTitle(path)}
     />
