@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
 import { OPEN_VIEW, raiseDrawer, scheduleTools } from "./sidebar";
 
@@ -121,27 +121,33 @@ test("on a desktop the scheduler moves without one, so the calendar takes a clic
   test.skip(isMobile, "the desktop layout");
   await openSearch(page);
   const start = (await types(page)).length;
-  // Every animation a panel starts, however short: it's simply there.
+  // Everything a panel plays, on every frame: an animation, a transition or
+  // a script's own `animate()`. It should simply be there.
   await page.evaluate(() => {
-    const moves: string[] = [];
+    const moves = new Set<string>();
     Object.assign(window, { __panelMoves: moves });
-    document.addEventListener(
-      "animationstart",
-      (e) => {
-        if (e.target instanceof Element && e.target.matches("[data-layer]"))
-          moves.push(e.animationName);
-      },
-      true,
-    );
+    const look = () => {
+      for (const layer of document.querySelectorAll("[data-layer]"))
+        for (const a of layer.getAnimations())
+          moves.add(
+            a instanceof CSSAnimation
+              ? a.animationName
+              : a instanceof CSSTransition
+                ? a.transitionProperty
+                : "animate()",
+          );
+      requestAnimationFrame(look);
+    };
+    look();
   });
   await result(page, "CMSC131").click();
   await expect(page.locator(OPEN_VIEW)).toHaveText("CMSC131");
   await page.goBack();
   await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
   expect(
-    await page.evaluate(
-      () => (window as unknown as { __panelMoves: string[] }).__panelMoves,
-    ),
+    await page.evaluate(() => [
+      ...(window as unknown as { __panelMoves: Set<string> }).__panelMoves,
+    ]),
   ).toEqual([]);
   // Right away, a point on the calendar is the calendar's: while a
   // transition plays, every point would be <html>'s instead.
@@ -215,11 +221,8 @@ test("a course in Reviews pushes its page on a phone, and Back pops it; a deskto
   else await noTransition(page, start);
 });
 
-test("a Chat room opens with a push and closes with a pop on a phone, instantly on a desktop", async ({
-  page,
-  isMobile,
-}) => {
-  // Someone new, with no classes: the finder opens any course's room.
+/** Someone new, with no classes: the finder opens CMSC131's room. */
+async function findChat(page: Page, isMobile: boolean): Promise<Locator> {
   await page.goto("/privacy");
   const userId = `e2evt${Math.random().toString(36).slice(2, 10)}`;
   const next = await page.evaluate(async (id) => {
@@ -240,7 +243,14 @@ test("a Chat room opens with a push and closes with a pop on a phone, instantly 
   await expect(
     page.getByRole("list", { name: "Courses" }).getByRole("button").first(),
   ).toContainText("CMSC131");
+  return box;
+}
 
+test("a Chat room opens with a push and closes with a pop on a phone, instantly on a desktop", async ({
+  page,
+  isMobile,
+}) => {
+  const box = await findChat(page, isMobile);
   const start = (await types(page)).length;
   await box.press("Enter");
   // Not joined yet, so it's the room's messages that show, over "Join".
@@ -263,6 +273,52 @@ test("a Chat room opens with a push and closes with a pop on a phone, instantly 
   await expect(page).toHaveURL((url) => !url.searchParams.has("room"));
   if (isMobile) expect(await nextType(page, start + 1)).toBe("pop");
   else await noTransition(page, start);
+});
+
+/**
+ * Whether `pane` slides by itself where the browser has no typed transitions:
+ * the rule that stops it elsewhere (src/styles/transitions.css) is taken out
+ * first, so this says the same in every browser.
+ */
+const slidesItself = (pane: Locator) =>
+  pane.evaluate((el) => {
+    for (const sheet of document.styleSheets)
+      for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+        const rule = sheet.cssRules[i];
+        if (
+          rule instanceof CSSSupportsRule &&
+          rule.cssText.includes("[data-vt-fallback]")
+        )
+          sheet.deleteRule(i);
+      }
+    return getComputedStyle(el).animationName !== "none";
+  });
+
+test("without typed transitions, Chat's panes slide themselves on a phone, but not as the page opens", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a desktop's panes are side by side");
+  // docs/RULES.md §10: nothing animates on first paint.
+  const box = await findChat(page, isMobile);
+  const list = page.getByRole("navigation", { name: "Rooms" });
+  const room = page
+    .locator("section")
+    .filter({ has: page.getByRole("log", { name: "Messages" }) });
+  expect(await slidesItself(list)).toBe(false);
+  await box.press("Enter");
+  await expect(room).toBeVisible();
+  expect(await slidesItself(room)).toBe(true);
+  const link = page.url();
+  await page
+    .getByRole("link", { name: /Your classes/ })
+    .first()
+    .click();
+  await expect(list).toBeVisible();
+  expect(await slidesItself(list)).toBe(true);
+
+  await page.goto(link);
+  await expect(room).toBeVisible();
+  expect(await slidesItself(room)).toBe(false);
 });
 
 test.describe("under Reduce Motion", () => {

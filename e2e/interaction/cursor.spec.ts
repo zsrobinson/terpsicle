@@ -328,6 +328,7 @@ test("the Screens check sees a handler on plain words, and skips what only hears
     };
     add("Plain words", {});
     add("A menu", { role: "menu" });
+    add("A clickable group", { role: "group" });
     add("Only a tooltip", { "data-slot": "tooltip-trigger" });
     add("Pressed, with a tooltip", {
       "data-slot": "tooltip-trigger",
@@ -339,6 +340,8 @@ test("the Screens check sees a handler on plain words, and skips what only hears
     .map((shown) => shown.element);
   expect(seen).toContain('div "Plain words"');
   expect(seen).toContain('div "Pressed, with a tooltip"');
+  // Another container's role is no excuse: a card can have one.
+  expect(seen).toContain('div "A clickable group"');
   expect(seen).not.toContain('div "A menu"');
   expect(seen).not.toContain('div "Only a tooltip"');
 });

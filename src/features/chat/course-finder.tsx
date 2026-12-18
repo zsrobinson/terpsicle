@@ -89,7 +89,7 @@ export function CourseFinder({
     >
       <div className="px-4">
         <WithTooltip
-          label="Search by course code or title"
+          label="Search by course code or title. Enter opens the top course"
           shortcut={searchKeyWords()}
         >
           <SearchField

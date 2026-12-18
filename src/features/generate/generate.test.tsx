@@ -1013,16 +1013,21 @@ describe("Generate", () => {
     expect(fills[0]).toHaveAttribute("data-shown", "true");
     // The pointer, in and out again, leaves its row picked and marked.
     const other = within(list).getAllByRole("option")[1] as HTMLElement;
-    await user.pointer({ target: other });
+    await user.pointer({ target: other, coords: { x: 10, y: 50 } });
     expect(other).toHaveAttribute("aria-selected", "true");
-    await user.pointer({ target: document.body });
+    await user.pointer({ target: document.body, coords: { x: 10, y: 500 } });
     expect(fills[0]).toHaveAttribute("data-shown", "true");
     // An arrow takes it, and the pointer moving on its own row takes it back.
     await user.keyboard("{ArrowUp}");
     expect(first).toHaveAttribute("aria-selected", "true");
-    fireEvent.pointerMove(other, { pointerType: "mouse" });
+    // A pen held over it is a pointer too (its fill follows one).
+    fireEvent.pointerMove(other, { pointerType: "pen", clientY: 51 });
     expect(other).toHaveAttribute("aria-selected", "true");
-    fireEvent.pointerMove(first as HTMLElement, { pointerType: "mouse" });
+    // Typing on starts again at the top, whatever it points at.
+    await user.keyboard("{Backspace}");
+    await user.keyboard("x");
+    expect(first).toHaveAttribute("data-state", "previewed");
+    expect(list.querySelectorAll("[data-state=previewed]")).toHaveLength(1);
     await user.keyboard("{Enter}");
     const cmsc4xx = { kind: "pattern", pattern: "CMSC4XX" };
     expect(draft()?.items).toEqual([

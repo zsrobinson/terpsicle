@@ -380,6 +380,27 @@ test("the description opens and closes without moving or restyling a line", asyn
   );
   // The same button, still focused: the next Tab goes on from here.
   await expect(page.getByRole("button", { name: "Show more" })).toBeFocused();
+
+  // Shut again before it has finished opening: the button stays, keeps focus
+  // and still works, rather than leaving the words cut with no way to open.
+  const more = page.getByRole("button", { name: "Show more" });
+  await more.dblclick();
+  await expect(more).toBeFocused();
+  // Its last moment is the worst: the height of every line, already clamped.
+  await more.click();
+  await description.evaluate((el) => {
+    for (const fold of el.getAnimations()) {
+      fold.pause();
+      fold.currentTime = Number(fold.effect?.getTiming().duration) - 1;
+    }
+  });
+  await less.press("Enter");
+  await expect(more).toBeFocused();
+  expect(await height()).toBe(was);
+  await expect(more).toBeFocused();
+  await more.click();
+  await expect(less).toBeFocused();
+  expect(await height()).toBeGreaterThan(was);
 });
 
 // A Mac with a mouse draws classic scrollbars, which take their width out of

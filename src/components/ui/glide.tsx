@@ -8,6 +8,7 @@ import {
   nearBox,
 } from "~/core/glide";
 import { DUR_MS, durationToken, easeToken, reducedMotion } from "./motion";
+import { hovers, pointerMoved } from "./pointer";
 
 // The hover of every list (docs/RULES.md §8, §10): one soft fill per group.
 // It appears under the pointer at once, slides between neighbours, and goes
@@ -62,7 +63,8 @@ export const SLIDE_MS = DUR_MS["--dur-glide"];
  * field's Enter picks. Nothing but the fill marks it (styles.css), so the
  * fill is there whenever the pointer isn't on another.
  */
-const LIT = "[data-highlighted], [data-state='previewed']";
+const PREVIEWED = "[data-state='previewed']";
+const LIT = `[data-highlighted], ${PREVIEWED}`;
 
 /** The attributes that say an item is selected, or isn't any more. */
 const SELECTION = [
@@ -317,15 +319,20 @@ export function GlideFill({
       };
 
       const onMove = (e: PointerEvent) => {
-        if (e.pointerType === "touch") return;
+        if (!hovers(e)) return;
         pointerIn = true;
         const target = e.target;
         if (!(target instanceof Element)) return;
         // Rows drawn or scrolled under a pointer at rest don't take the fill
-        // from the one Enter picks; the pointer does when it moves.
-        const item =
-          (e.type === "pointerover" && litItem("[data-state='previewed']")) ||
-          itemOf(target);
+        // from a list with a previewed row: only the pointer moving does.
+        // Until then it stays where it is, on that row or not, so a slide
+        // starts where the fill was seen.
+        const previewed = pointerMoved(e) ? null : litItem(PREVIEWED);
+        if (previewed) {
+          if (!shown) show(previewed);
+          return;
+        }
+        const item = itemOf(target);
         if (item) show(item);
         // In the gap beside the item it's on, it waits for the next one.
         else if (
@@ -410,8 +417,8 @@ export function GlideFill({
       const HIGHLIGHT =
         "[data-highlighted], [aria-selected='true'], [data-state='previewed']";
       // One lit as the list is drawn: a search's first match.
-      const first = litItem();
-      if (first) show(first);
+      let lit = litItem();
+      if (lit) show(lit);
       const highlights =
         typeof MutationObserver === "undefined"
           ? null
@@ -422,14 +429,15 @@ export function GlideFill({
               if (records.some((r) => r.type === "childList")) {
                 if (!shown?.isConnected) letGo();
                 else if (rect(shown) !== placed) place(shown, false);
-                if (records.every((r) => r.type === "childList")) return;
               }
+              const was = lit;
+              lit = litItem();
               // The element that just lit, not one lit all along (a
               // selected tab's `aria-selected`), nor one whose attribute was
               // only set again to what it was (a select re-rendering its
               // chosen option). A highlight (`data-highlighted`, a preview)
               // outranks a selection.
-              const lit = (attr: string) => {
+              const justLit = (attr: string) => {
                 for (let i = records.length - 1; i >= 0; i--) {
                   const record = records[i];
                   const el = record?.target;
@@ -441,14 +449,21 @@ export function GlideFill({
                 return null;
               };
               const el =
-                lit("data-highlighted") ??
-                lit("data-state") ??
-                lit("aria-selected");
+                justLit("data-highlighted") ??
+                justLit("data-state") ??
+                justLit("aria-selected");
               if (el) {
                 const item = itemOf(el);
                 if (item) show(item);
                 return;
               }
+              // Another row is the lit one with no attribute of its own
+              // changing: it was drawn lit, or it's the one left.
+              if (lit && lit !== was) {
+                show(lit);
+                return;
+              }
+              if (records.every((r) => r.type === "childList")) return;
               // The highlight went out, and no pointer or focus holds the
               // fill: it goes too.
               if (

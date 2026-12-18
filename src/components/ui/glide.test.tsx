@@ -240,6 +240,7 @@ describe("GlideFill", () => {
     layOut();
     fireEvent.pointerMove(screen.getByRole("option", { name: "CMSC131" }), {
       pointerType: "mouse",
+      clientY: 10,
     });
     expect(top(container)).toBe("0");
     fireEvent.pointerLeave(screen.getByRole("listbox"), {
@@ -254,9 +255,58 @@ describe("GlideFill", () => {
     const { container } = render(<Picks order={codes} picked="CMSC131" />);
     layOut();
     const second = screen.getByRole("option", { name: "CMSC132" });
-    fireEvent.pointerOver(second, { pointerType: "mouse" });
+    const list = screen.getByRole("listbox");
+    const at = { pointerType: "mouse", clientX: 10, clientY: 40 };
+    fireEvent.pointerMove(document.body, at);
+    fireEvent.pointerOver(second, at);
     expect(top(container)).not.toBe("32");
-    fireEvent.pointerMove(second, { pointerType: "mouse" });
+    // Some browsers send a move too. The pointer is where it was.
+    fireEvent.pointerMove(second, at);
+    expect(top(container)).not.toBe("32");
+    fireEvent.pointerMove(second, { ...at, clientY: 41 });
+    expect(top(container)).toBe("32");
+    // Nor does it go back to that row on the way to the next: each crossing
+    // is a `pointerover`, then its move.
+    const first = screen.getByRole("option", { name: "CMSC131" });
+    fireEvent.pointerLeave(list, at);
+    fireEvent.pointerMove(second, { ...at, clientY: 42 });
+    fireEvent.pointerOver(first, { ...at, clientY: 20 });
+    expect(top(container)).toBe("32");
+    fireEvent.pointerMove(first, { ...at, clientY: 20 });
+    expect(top(container)).toBe("0");
+  });
+
+  it("goes to the row Enter picks however that row came to be it", async () => {
+    // The pointer is on the second; typing draws a new first row, picked.
+    const { container, rerender } = render(
+      <Picks order={["CMSC131", "CMSC132"]} picked="CMSC132" />,
+    );
+    layOut();
+    fireEvent.pointerMove(screen.getByRole("option", { name: "CMSC132" }), {
+      pointerType: "mouse",
+      clientY: 50,
+    });
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    rerender(
+      <Picks order={["CMSC133", "CMSC131", "CMSC132"]} picked="CMSC133" />,
+    );
+    layOut();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    expect(top(container)).toBe("0");
+  });
+
+  it("follows a pen held over the list, and no finger or pen on the glass", () => {
+    const { container } = render(
+      <Picks order={["CMSC131", "CMSC132"]} picked="CMSC131" />,
+    );
+    layOut();
+    const second = screen.getByRole("option", { name: "CMSC132" });
+    const pen = { pointerType: "pen", clientX: 1, clientY: 45 };
+    fireEvent.pointerMove(second, { ...pen, pointerType: "touch" });
+    fireEvent.pointerMove(second, { ...pen, buttons: 1 });
+    expect(top(container)).not.toBe("32");
+    fireEvent.pointerMove(second, { ...pen, clientY: 46 });
     expect(top(container)).toBe("32");
   });
 

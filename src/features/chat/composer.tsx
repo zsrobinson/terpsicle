@@ -22,6 +22,7 @@ import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
 import { GlideFill } from "~/ui/glide";
 import { FIELD_BOX, FIELD_BOX_TEXT } from "~/ui/input";
+import { pointerMoved } from "~/ui/pointer";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
@@ -242,7 +243,7 @@ export function Composer({
               onMouseDown={(e) => e.preventDefault()}
               // A pointer that moves: who it's on is who Enter picks.
               onPointerMove={(e) => {
-                if (e.pointerType === "mouse") mentions.setActive(i);
+                if (pointerMoved(e.nativeEvent)) mentions.setActive(i);
               }}
               onClick={() => pick(who)}
               onKeyDown={() => {}}

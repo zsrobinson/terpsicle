@@ -139,14 +139,34 @@ describe("CreditPanel", () => {
     const top = await screen.findByRole("option", { name: /MATH241/ });
     // The pointer moving over a row picks it, and it stays marked (the
     // list's one fill) once the pointer has gone.
-    fireEvent.pointerMove(top, { pointerType: "mouse" });
-    expect(top).toHaveAttribute("aria-selected", "true");
     const list = screen.getByRole("listbox");
+    const marked = () => [
+      ...list.querySelectorAll(
+        '[data-state="previewed"][aria-selected="true"]',
+      ),
+    ];
+    fireEvent.pointerMove(top, { pointerType: "mouse", clientY: 10 });
+    expect(marked()).toEqual([top]);
     fireEvent.pointerLeave(list, { pointerType: "mouse" });
     expect(list.querySelector("[data-glide-fill]")).toHaveAttribute(
       "data-shown",
       "true",
     );
+    // Typing on, with the pointer (a pen here) on another row, marks the top
+    // one again: it's what Enter picks.
+    await user.clear(field);
+    await user.type(field, "chem");
+    const rows = within(list).getAllByRole("option");
+    expect(rows.length).toBeGreaterThan(1);
+    expect(marked()).toEqual([rows[0]]);
+    fireEvent.pointerMove(rows[1] as HTMLElement, {
+      pointerType: "pen",
+      clientY: 90,
+    });
+    expect(marked()).toEqual([rows[1]]);
+    await user.clear(field);
+    await user.type(field, "calc");
+    expect(marked()).toEqual([within(list).getAllByRole("option")[0]]);
     await user.keyboard("{Enter}");
     expect(screen.getByText("MATH241", { exact: true })).toBeInTheDocument();
     expect(openEntry("entry_chem")).not.toHaveProperty("countsAs");

@@ -36,33 +36,70 @@ const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 /** A time other than 0, or a curve by keyword or function. `var()`s are out. */
 const RAW_TIME = /(?<![\w.-])(?!0*\.?0+m?s\b)[\d.]+m?s\b/;
 const RAW_CURVE =
-  /\b(?:cubic-bezier|linear|steps)\(|(?<![\w-])(?:ease(?:-in|-out|-in-out)?|linear)(?![\w(-])/;
+  /\b(?:cubic-bezier|linear|steps)\(|(?<![\w-])(?:ease(?:-in|-out|-in-out)?|linear|step-(?:start|end))(?![\w(-])/;
 
 /**
- * Every declaration of motion in a stylesheet that names a duration or a
- * curve itself: in `transition`, `animation` and their longhands, and in a
- * variable made to hold one. The tokens' own definitions (`--dur-*`,
- * `--ease-*`) and `0s`, which is no motion, pass.
+ * Where motion is named, and the only file that may: the app's tokens, and
+ * the landing page's own (src/features/marketing/marketing.css says why).
  */
-function rawMotion(css: string): string[] {
-  const found: string[] = [];
-  for (const [, name = "", value = ""] of strip(css).matchAll(
-    /(?<=[{;]\s*)(--[\w-]+|(?:transition|animation)[a-z-]*)\s*:\s*([^;{}]*)/g,
-  )) {
-    if (/^--(?:dur|ease)-/.test(name) || name === "transition-property")
+const MOTION_NAMES: readonly { name: RegExp; file: string }[] = [
+  { name: /^--(?:dur|ease)-/, file: "/src/styles.css" },
+  { name: /^--mk-/, file: "/src/features/marketing/marketing.css" },
+];
+
+/** Each block's own declarations, the nested blocks' apart. */
+function cssBlocks(css: string): [name: string, value: string][][] {
+  const blocks: [string, string][][] = [[]];
+  const open = [blocks[0] ?? []];
+  let text = "";
+  for (const part of strip(css).split(/([{};])/)) {
+    if (part === "{") {
+      const block: [string, string][] = [];
+      blocks.push(block);
+      open.push(block);
+    } else if (part === ";" || part === "}") {
+      const [, name, value] = /^\s*([\w-]+)\s*:\s*([\s\S]*)$/.exec(text) ?? [];
+      if (name && value) open.at(-1)?.push([name, value]);
+      if (part === "}") open.pop();
+    } else {
+      text = part;
       continue;
-    const parts = value.split(/,(?![^()]*\))/).map((p) => p.trim());
-    const raw = parts.some((part) => {
-      const rest = part.replace(/var\([^()]*\)/g, "");
-      if (RAW_TIME.test(rest)) return true;
-      if (name.startsWith("--")) return /\b(?:cubic-bezier|steps)\(/.test(rest);
-      // A curve over no time is moot (`visibility 0s linear`), and one with
-      // no time at all follows the scroll.
-      const still = /(?<![\w.])0s\b/.test(rest);
-      const scrolls = name === "animation" && !/--dur-/.test(part);
-      return !still && !scrolls && RAW_CURVE.test(rest);
-    });
-    if (raw) found.push(`${name}: ${value.replace(/\s+/g, " ").trim()}`);
+    }
+    text = "";
+  }
+  return blocks;
+}
+
+/**
+ * Every declaration in a stylesheet that names a duration or a curve itself:
+ * in `transition`, `animation` and their longhands, and in a variable made to
+ * hold one, unless the variable is a name its file may define. `0s` is no
+ * motion, so a part that takes no time may name a curve; an animation that
+ * follows the scroll has no time to take.
+ */
+function rawMotion(css: string, file = "/src/a.css"): string[] {
+  const found: string[] = [];
+  for (const block of cssBlocks(css)) {
+    const scrolls = block.some(([name]) => name === "animation-timeline");
+    for (const [name, value] of block) {
+      const named = MOTION_NAMES.find((n) => n.name.test(name));
+      const motion = /^(?:transition|animation)(?!-(?:property|name)$)/;
+      if (named ? named.file === file : !/^--/.test(name) && !motion.test(name))
+        continue;
+      const raw = value.split(/,(?![^()]*\))/).some((part) => {
+        const rest = part.replace(/var\([^()]*\)/g, "");
+        if (RAW_TIME.test(rest)) return true;
+        // A part's first time is how long it takes; the second is its delay.
+        const [time] = /var\((?!--(?:mk-)?ease)[^()]*\)|[\d.]+m?s\b/.exec(
+          part,
+        ) ?? [""];
+        const still = motion.test(name) && /^[0.]+m?s$/.test(time);
+        const byScroll = scrolls && name.startsWith("animation");
+        return !still && !byScroll && RAW_CURVE.test(rest);
+      });
+      if (named || raw)
+        found.push(`${name}: ${value.replace(/\s+/g, " ").trim()}`);
+    }
   }
   return found;
 }
@@ -803,12 +840,16 @@ describe("the UI", () => {
     for (const [file, css] of Object.entries(STYLESHEETS))
       expect(css.length, file).toBeGreaterThan(0);
     const raw = Object.entries(STYLESHEETS).flatMap(([file, css]) =>
-      rawMotion(css).map((line) => `${file} ${line}`),
+      rawMotion(css, file).map((line) => `${file} ${line}`),
     );
-    // Marketing's headline coming into register, once, as its page opens.
-    expect(raw).toEqual([
-      "/src/features/marketing/marketing.css animation: mk-mis-settle 1s var(--ease-out) 0.15s both",
-    ]);
+    expect(raw).toEqual([]);
+    // The landing page names its own once, at the top, and only there.
+    const marketing =
+      STYLESHEETS["/src/features/marketing/marketing.css"] ?? "";
+    const naming = cssBlocks(marketing).filter((block) =>
+      block.some(([name]) => /^--mk-(?:dur|ease)\b/.test(name)),
+    );
+    expect(naming).toEqual([cssBlocks(marketing)[1]]);
   });
 
   it("finds a raw duration or curve wherever a stylesheet hides one", () => {
@@ -818,15 +859,33 @@ describe("the UI", () => {
       "a { animation: pop var(--dur-quick) cubic-bezier(0, 0, 1, 1); }",
       "a { transition-delay: .2s }",
       "a { --spring: cubic-bezier(0.2, 0.8, 0.2, 1); }",
+      "a { --spring: linear(0, 0.5 20%, 1); }",
+      "a { --curve: ease-in; }",
+      "a { --wait: 200ms; }",
+      // The tokens' names are theirs to define, and the landing page's its own.
+      "a { --dur-quick: 80ms; }",
+      "a { --ease-out: var(--ease-spring); }",
+      "a { --mk-dur-fade: var(--dur-slow); }",
+      // `0s` is this one's delay, not how long it takes.
+      "a { transition: opacity var(--dur-quick) ease 0s; }",
+      "a { animation: pop linear both; }",
+      "a { animation: pop var(--dur-quick) ease; }",
+      "a { &:hover { color: red } transition: opacity 200ms; }",
+      "a { &:hover { transition: opacity 200ms } }",
+      "a { transition: opacity 200ms }",
     ])
       expect(rawMotion(css), css).toHaveLength(1);
     for (const css of [
       "a { transition: opacity var(--dur-quick) var(--ease-out), visibility 0s; }",
       "a { transition-duration: 0s; transition-property: scale; }",
-      ":root { --dur-quick: 120ms; --ease-out: cubic-bezier(0, 0, 1, 1); }",
+      "a { transition: visibility 0s linear var(--dur-base); }",
+      "a { animation: fade linear both; animation-timeline: scroll(self); }",
       "/* transition: all 2s */ a { color: red }",
     ])
       expect(rawMotion(css), css).toEqual([]);
+    const tokens = ":root { --dur-quick: 120ms; --ease-out: linear(0, 1); }";
+    expect(rawMotion(tokens, "/src/styles.css")).toEqual([]);
+    expect(rawMotion(tokens)).toHaveLength(2);
     expect(rawAnimate("frames, 200")).toBe(true);
     expect(rawAnimate("[{ scale: 0 }], { duration: 200 }")).toBe(true);
     expect(rawAnimate("frames, { duration: ms, easing: 'ease' }")).toBe(true);

@@ -46,14 +46,16 @@ export function Description({
     const p = ref.current;
     // Whole, it can't say whether the clamp would cut it: what was found holds.
     if (!p || open) return;
-    const measure = () => setLong(p.scrollHeight > p.clientHeight + 1);
+    const measure = () => {
+      // Part way through a fold it's taller or shorter than its clamp, which
+      // says nothing of its words: the button would go, and focus with it.
+      // What was found holds, and its height settling measures it again.
+      if ((p.getAnimations?.() ?? []).length > 0) return;
+      setLong(p.scrollHeight > p.clientHeight + 1);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => {
-      // Part way through its fold it's taller than its clamp, which says
-      // nothing of its words: the button would go, and focus with it.
-      if ((p.getAnimations?.() ?? []).length === 0) measure();
-    });
+    const watch = new ResizeObserver(measure);
     watch.observe(p);
     return () => watch.disconnect();
   }, [open, text]);

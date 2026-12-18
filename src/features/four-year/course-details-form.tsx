@@ -148,7 +148,7 @@ function GenEdToggles({
               checked={on}
               onCheckedChange={() => toggle(c)}
               className={cn(
-                "min-h-8 px-2 text-xs hover:bg-hover max-md:min-h-11",
+                "min-h-8 px-2 py-1 text-xs hover:bg-hover max-md:min-h-11",
                 RADIUS.row,
               )}
             >

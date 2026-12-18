@@ -947,16 +947,17 @@ export function wrongCursors(shown: readonly ShownCursor[]): Finding[] {
 /**
  * The visible controls by tag and role, and anything else with a click
  * handler of React's own (a row clickable without a button), read in the
- * page. Two kinds have a handler and aren't pressable: a container by its
- * role (a menu, a dialog, a toolbar), which hears its items' clicks on their
- * way up, and a tooltip's trigger with no press of its own
- * (`data-presses`, ~/ui/tooltip).
+ * page. Two kinds have a handler and aren't pressable: a container that hears
+ * its items' clicks on their way up (a menu, Base UI's own handler; the
+ * calendar's grid, `presentation`, where a click on no class closes the course
+ * you're in), and a tooltip's trigger with no press of its own
+ * (`data-presses`, ~/ui/tooltip). Only roles seen with a handler are here:
+ * one more would hide a card someone made clickable.
  */
 export function inspectCursors(): ShownCursor[] {
   const CONTROLS =
     "button, a[href], select, summary, label:has(input[type=checkbox], input[type=radio]), input[type=checkbox], input[type=radio], [role=button], [role=tab], [role^=menuitem], [role=option], [role=radio], [role=checkbox], [role=switch], [role=link]";
-  const CONTAINERS =
-    "[role=menu], [role=menubar], [role=listbox], [role=dialog], [role=alertdialog], [role=presentation], [role=none], [role=group], [role=radiogroup], [role=tablist], [role=toolbar], [role=tree], [role=grid], form";
+  const CONTAINERS = "[role=menu], [role=presentation]";
   const FIELDS = "input, textarea, [contenteditable=true]";
   const ONLY_TOOLTIP = "[data-slot=tooltip-trigger]:not([data-presses])";
   const OFF = ":disabled, [aria-disabled=true], [data-disabled]";
