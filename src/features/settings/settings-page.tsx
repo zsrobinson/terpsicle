@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode, Suspense, useId } from "react";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
@@ -114,6 +114,7 @@ function SectionRow({
   className?: string;
 }) {
   const Icon = section.icon;
+  const lineId = useId();
   // No tooltip: the name and the line under it say what's there (RULES §7).
   return (
     <ListRow
@@ -133,14 +134,20 @@ function SectionRow({
           />
         </span>
       }
-      secondary={<SectionLine id={section.id} />}
+      secondary={
+        <span id={lineId}>
+          <SectionLine id={section.id} />
+        </span>
+      }
       trail={
         <ChevronRight size={16} aria-hidden="true" className="text-muted" />
       }
     >
-      {/* The whole row answers: the link's ::after covers it. */}
+      {/* The whole row answers: the link's ::after covers it. Its name is
+          the section's; the line under it, where it stands, describes it. */}
       <Link
         to={section.path}
+        aria-describedby={lineId}
         data-settings-section={section.id}
         className="font-medium text-fg after:absolute after:inset-0"
       >

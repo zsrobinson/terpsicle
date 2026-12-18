@@ -512,6 +512,15 @@ describe("/settings", () => {
     expect(
       screen.getByText("Download it, add a file back, or delete your account"),
     ).toBeInTheDocument();
+    // Each row's link is named for its section and described by its line.
+    expect(
+      screen.getByRole("link", { name: "Account", exact: true }),
+    ).toHaveAccessibleDescription(
+      "Testudo Terrapin · testudo@terpmail.umd.edu",
+    );
+    expect(
+      screen.getByRole("link", { name: "Notifications", exact: true }),
+    ).toHaveAccessibleDescription("Choose what Terpsicle sends you, and where");
   });
 
   it("draws every row while the account answers, for CSS to show last time's", async () => {
