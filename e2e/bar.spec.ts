@@ -450,6 +450,82 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     }
   });
 
+  test("the save dot's box is as wide as its sentence, and holds still while it's open", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let down = true;
+    let held = Promise.resolve();
+    await page.route("**/api/sync/**", async (route) => {
+      if (down) return route.fulfill({ status: 500, body: "{}" });
+      await held;
+      await route.continue();
+    });
+    await signInNewUser(page, "/schedule?demo=1");
+    const dot = bar(page).locator("[data-save-shape]:visible");
+    const box = page.getByRole("dialog", { name: "Where your changes are" });
+    await expect(dot).toHaveAttribute("data-sync-status", "error", {
+      timeout: LOAD,
+    });
+    await dot.click();
+    await expect(box).toContainText("Couldn't save to your account.");
+    const sizes = () =>
+      box.evaluate((el) => {
+        const seen: string[] = [];
+        new ResizeObserver(() => {
+          const { offsetWidth: w, offsetHeight: h } = el as HTMLElement;
+          if (seen.at(-1) !== `${w}×${h}`) seen.push(`${w}×${h}`);
+        }).observe(el);
+        (window as unknown as { __sizes: string[] }).__sizes = seen;
+      });
+    const seen = () =>
+      page.evaluate(() => (window as unknown as { __sizes: string[] }).__sizes);
+    await sizes();
+    down = false;
+    await box.getByRole("button", { name: "Try again" }).click();
+    await expect(box).toContainText("Saved to your account", {
+      timeout: LOAD,
+    });
+    expect(await seen(), "couldn't save, then saved").toHaveLength(1);
+
+    // Opened on the short sentence, the box is that and its 16px of padding
+    // (it was 288px for every state).
+    await page.keyboard.press("Escape");
+    await expect(box).toBeHidden();
+    await dot.click();
+    await expect(box).toContainText("Saved to your account");
+    // Polled: the popover grows into place, from 96%.
+    await expect
+      .poll(() =>
+        box.evaluate((el) => {
+          const words = document.createRange();
+          words.selectNodeContents(el.querySelector("p") ?? el);
+          const { width } = words.getBoundingClientRect();
+          return Math.round(el.getBoundingClientRect().width - width);
+        }),
+      )
+      .toBe(32);
+
+    // Opened on a save on its way, it has the room its answer needs.
+    let answer = () => {};
+    held = new Promise((done) => {
+      answer = done;
+    });
+    await page.reload();
+    await expect(dot).toHaveAttribute("data-save-shape", "saving", {
+      timeout: LOAD,
+    });
+    await dot.click();
+    await expect(box).toContainText("Saving to your account");
+    await sizes();
+    answer();
+    await expect(box.locator("p").first()).toContainText(
+      "Saved to your account",
+      { timeout: LOAD },
+    );
+    expect(await seen(), "saving, then saved").toHaveLength(1);
+  });
+
   test("the save dot's next neighbour is Share, never a word", async ({
     page,
   }) => {

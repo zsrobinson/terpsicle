@@ -118,7 +118,6 @@ export function AboutItems({ icons = false }: { icons?: boolean }) {
     <>
       <ActionMenuLinkItem
         href={`/?${STAY_PARAM}`}
-        tooltip="What Terpsicle is, for first visits"
         icon={
           icons ? <Info aria-hidden="true" className="text-muted" /> : undefined
         }
@@ -127,7 +126,6 @@ export function AboutItems({ icons = false }: { icons?: boolean }) {
       </ActionMenuLinkItem>
       <ActionMenuLinkItem
         href="/agents"
-        tooltip="Connect Claude or another AI agent to Terpsicle's course data"
         icon={
           icons ? <Bot aria-hidden="true" className="text-muted" /> : undefined
         }

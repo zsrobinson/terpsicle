@@ -619,7 +619,7 @@ function ItemText({
   label: ReactNode;
   hint?: ReactNode;
   /**
-   * A sheet's line for an item's tooltip: it describes the item (the
+   * An item's own note, or a sheet's line for its tooltip: it describes the item (the
    * caller's `aria-describedby`) rather than naming it, as the tooltip did.
    */
   note?: { id: string; text: string };
@@ -732,9 +732,16 @@ function ActionMenuItem({
   variant = "default",
   keepOpen = false,
   confirm,
+  note,
   onSelect,
 }: ItemProps & {
   onSelect?: () => void;
+  /**
+   * What picking it does that its label doesn't say, where a finger and a
+   * pointer both read it: a muted line under the label in either shape. It
+   * describes the item rather than naming it.
+   */
+  note?: string;
   /** Stays open after it runs, to say how it went (a sign-out that failed). */
   keepOpen?: boolean;
 }) {
@@ -744,6 +751,8 @@ function ActionMenuItem({
   const tone = variant === "destructive" && "text-error";
   // The question replaces the label; said aloud as it changes.
   const label = armed ? <span aria-live="assertive">{confirm}</span> : children;
+  const line = note ?? (shape.kind === "sheet" ? tooltip : undefined);
+  const described = line ? { id: noteId, text: line } : undefined;
   if (shape.kind === "menu")
     return (
       <ItemTooltip label={armed ? "Press again to delete" : tooltip}>
@@ -751,6 +760,7 @@ function ActionMenuItem({
           disabled={disabled}
           // The first press of a press-twice item keeps the menu open.
           closeOnClick={!keepOpen && (!confirm || armed)}
+          aria-describedby={line ? noteId : undefined}
           onClick={() => {
             if (press()) onSelect?.();
           }}
@@ -759,7 +769,11 @@ function ActionMenuItem({
           className={cn(menuItemClass, tone, armed && armedClass)}
         >
           {icon}
-          <ItemText label={label} hint={armed ? undefined : hint} />
+          <ItemText
+            label={label}
+            hint={armed ? undefined : hint}
+            note={described}
+          />
           <Shortcut keys={shortcut} />
           {/* A choice ticks; a destructive one stays silent (its Undo ticks). */}
           {variant === "destructive" ? null : <HapticTap />}
@@ -771,7 +785,7 @@ function ActionMenuItem({
       type="button"
       role="menuitem"
       aria-disabled={disabled || undefined}
-      aria-describedby={tooltip ? noteId : undefined}
+      aria-describedby={line ? noteId : undefined}
       data-variant={variant}
       data-armed={armed || undefined}
       onClick={() => {
@@ -786,7 +800,7 @@ function ActionMenuItem({
       <ItemText
         label={label}
         hint={armed ? undefined : hint}
-        note={tooltip ? { id: noteId, text: tooltip } : undefined}
+        note={described}
       />
       {variant === "destructive" ? null : <HapticTap />}
     </button>
@@ -1415,7 +1429,9 @@ function ActionMenuSub({
 
 /**
  * Words in the menu that aren't an item (who's signed in, a note), padded
- * as the items are in either shape.
+ * as the items are in either shape. A menu is as wide as its rows: these
+ * wrap under them and never widen it (no width of their own, then all of
+ * the menu's).
  */
 function ActionMenuText({
   children,
@@ -1429,7 +1445,7 @@ function ActionMenuText({
     <div
       className={cn(
         "text-muted text-xs",
-        shape.kind === "menu" ? "px-2 py-1.5" : "px-4 py-2",
+        shape.kind === "menu" ? "w-0 min-w-full px-2 py-1.5" : "px-4 py-2",
         className,
       )}
     >

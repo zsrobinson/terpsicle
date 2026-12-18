@@ -426,7 +426,7 @@ Revisit if: `v2/schedule-routes` makes route splitting handle it.
 
 ### Tooltips on controls, not on menu options
 2026-09-27 · agent · app-wide
-Every control on a page has a tooltip through `WithTooltip`, and `e2e/tooltips.spec.ts` fails on one without. The items of an open menu or listbox don't need one: their text is their whole label, the trigger that opened them has the tooltip, and one per option would cover the next. An item whose label doesn't say enough still gets one (side `left`).
+Every icon-only control on a page has a tooltip through `WithTooltip`, and one with visible words has none unless it adds a shortcut (changed 2026-12-18: this said every control, which RULES §7 had already overruled and the inbox, Share and Feedback still followed); `e2e/tooltips.spec.ts` fails on an icon without one. The items of an open menu or listbox don't need one: their text is their whole label, the trigger that opened them has the tooltip, and one per option would cover the next. An item whose label doesn't say enough still gets one (side `left`).
 Revisit if: people hover menu items looking for more, or the owner wants tooltips on every option.
 
 ### Hold ⌘ to see the keys, and ? for all of them

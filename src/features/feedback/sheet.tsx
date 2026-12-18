@@ -28,7 +28,7 @@ import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
-import { quietTooltips, WithTooltip } from "~/ui/tooltip";
+import { WithTooltip } from "~/ui/tooltip";
 import { type SheetMode, useDraft } from "./draft-store";
 import { usePins } from "./pin-store";
 import { RedactEditor } from "./redact-editor";
@@ -109,28 +109,24 @@ const MODES: {
   label: string;
   /** Its word on the pill; `label` is its name, which says it whole. */
   short: string;
-  tip: string;
   icon: ReactNode;
 }[] = [
   {
     id: "bug",
     label: "Report a bug",
     short: "Bug",
-    tip: "Something's broken or wrong",
     icon: <Bug aria-hidden="true" />,
   },
   {
     id: "idea",
     label: "Suggest a feature",
     short: "Feature",
-    tip: "Something that would help",
     icon: <Lightbulb aria-hidden="true" />,
   },
   {
     id: "pin",
     label: "Pin a note",
     short: "Pin",
-    tip: "Admins: leave a note on part of this page",
     icon: <Pin aria-hidden="true" />,
   },
 ];
@@ -160,7 +156,6 @@ function KindPicker({ admin }: { admin: boolean }) {
           </>
         ),
         ariaLabel: m.label,
-        hint: m.tip,
       }))}
     />
   );
@@ -177,7 +172,6 @@ function TextField({
   value,
   onChange,
   rows,
-  tip,
   autoFocus = false,
   placeholder,
 }: {
@@ -187,7 +181,6 @@ function TextField({
   value: string;
   onChange: (value: string) => void;
   rows: number;
-  tip: string;
   autoFocus?: boolean;
   placeholder: string;
 }) {
@@ -198,20 +191,19 @@ function TextField({
         <span className="font-medium text-xs">{label}</span>
         {optional ? <span className="text-faint text-xs">Optional</span> : null}
       </label>
-      <WithTooltip label={tip}>
-        <Textarea
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={rows}
-          maxLength={4_000}
-          // Autofocus in a sheet the person just opened is where they'd type.
-          autoFocus={autoFocus}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          placeholder={placeholder}
-          className={FIELD}
-        />
-      </WithTooltip>
+      <Textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={rows}
+        maxLength={4_000}
+        // Autofocus in a sheet the person just opened is where they'd type.
+        autoFocus={autoFocus}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        placeholder={placeholder}
+        className={FIELD}
+      />
+
       {hint ? (
         <p id={`${id}-hint`} className="text-faint text-xs">
           {hint}
@@ -300,12 +292,10 @@ function ScreenshotPreview() {
           e.target.value = "";
         }}
       />
-      <WithTooltip label="Send a picture you already have instead">
-        <Button variant="ghost" onClick={() => file.current?.click()}>
-          <ImageUp aria-hidden="true" />
-          Choose an image instead
-        </Button>
-      </WithTooltip>
+      <Button variant="ghost" onClick={() => file.current?.click()}>
+        <ImageUp aria-hidden="true" />
+        Choose an image instead
+      </Button>
     </>
   );
 
@@ -351,12 +341,11 @@ function ScreenshotPreview() {
         </button>
       </WithTooltip>
       <div className="flex flex-wrap items-center gap-1">
-        <WithTooltip label="Black out or crop parts of it">
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden="true" />
-            Edit
-          </Button>
-        </WithTooltip>
+        <Button variant="ghost" onClick={() => setEditing(true)}>
+          <Pencil aria-hidden="true" />
+          Edit
+        </Button>
+
         {chooser}
       </div>
       {editing ? (
@@ -379,8 +368,8 @@ function PinModeFields({ onStartPin }: { onStartPin: () => void }) {
   return (
     <div className="space-y-3">
       <p className="text-muted text-xs">
-        Pick any part of this page to leave a note on it. Pinned notes go to the
-        feedback inbox, and only admins see their dots.
+        Pick any part of this page to leave a note on it. Esc stops. Pinned
+        notes go to the feedback inbox, and only admins see their dots.
       </p>
       <Check
         checked={visible}
@@ -389,12 +378,10 @@ function PinModeFields({ onStartPin }: { onStartPin: () => void }) {
         tip="Numbered dots where notes were left on this page"
         testId="feedback-show-pins"
       />
-      <WithTooltip label="Hover to outline, click to leave a note. Esc stops.">
-        <Button className="w-full" onClick={onStartPin}>
-          <Pin aria-hidden="true" />
-          Pick something to pin
-        </Button>
-      </WithTooltip>
+      <Button className="w-full" onClick={onStartPin}>
+        <Pin aria-hidden="true" />
+        Pick something to pin
+      </Button>
     </div>
   );
 }
@@ -473,7 +460,6 @@ export function FeedbackForm({
               <TextField
                 key="bug"
                 label="What happened?"
-                tip="What you did, and what went wrong"
                 value={draft.text}
                 onChange={(text) => draft.set({ text })}
                 rows={4}
@@ -483,7 +469,6 @@ export function FeedbackForm({
               <TextField
                 label="What did you expect?"
                 optional
-                tip="What you thought would happen instead"
                 value={draft.expected}
                 onChange={(expected) => draft.set({ expected })}
                 rows={2}
@@ -494,7 +479,6 @@ export function FeedbackForm({
             <TextField
               key="idea"
               label="What would help?"
-              tip="What you'd like Terpsicle to do"
               value={draft.text}
               onChange={(text) => draft.set({ text })}
               rows={5}
@@ -541,13 +525,11 @@ export function FeedbackForm({
           </p>
           {/* Send is the way to try again, right below. */}
           {error ? <InlineError className="py-0" message={error} /> : null}
-          <WithTooltip label="Send it to us" shortcut={modKey("↵")}>
+          <WithTooltip label="Send feedback" shortcut={modKey("↵")}>
             <Button type="submit" disabled={!ready || sending || shotBusy}>
-              {sending
-                ? "Sending…"
-                : shotBusy
-                  ? "Taking a screenshot…"
-                  : "Send"}
+              {/* Waiting for the screenshot, it keeps its name: the preview
+                  above says what's happening. */}
+              {sending ? "Sending…" : "Send feedback"}
             </Button>
           </WithTooltip>
         </>
@@ -623,11 +605,6 @@ function FeedbackPopover({
         aria-label="Send feedback"
         role="dialog"
         className="max-h-(--available-height) w-[380px] overflow-y-auto"
-        // The first field takes focus: its tooltip would cover its label.
-        initialFocus={() => {
-          quietTooltips(800);
-          return true;
-        }}
         finalFocus={anchor}
       >
         <h2 className="emph-title mb-3 text-base">Send feedback</h2>

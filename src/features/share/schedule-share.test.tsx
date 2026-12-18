@@ -390,6 +390,12 @@ describe("Share, over the calendar", () => {
       expect(calendar).toHaveAttribute("aria-disabled", "true");
       await user.click(copy);
       expect(write).not.toHaveBeenCalled();
+      // Why, in words on the page: a finger finds no tooltip.
+      expect(within(popover).getByText("Add a course first.")).toBeVisible();
+      expect(copy).toHaveAccessibleDescription("Add a course first.");
+      expect(calendar).toHaveAccessibleDescription("Add a course first.");
+      // docs/RULES.md §7: every control in here has words.
+      expect(popover.querySelector("[data-tooltip]")).toBeNull();
     });
   });
 });

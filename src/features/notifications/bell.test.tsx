@@ -326,22 +326,32 @@ describe("Notifications", () => {
     ).toHaveAttribute("href", "/settings/notifications");
   });
 
-  it("gives every control a tooltip but a row's own link, which says what it opens", async () => {
-    // docs/RULES.md §7. A button put in a row would need one like any other.
+  it("gives its icon a tooltip, and a control with words none", async () => {
+    // docs/RULES.md §7. "Show older" is there only with more to load.
+    api.inbox.mockResolvedValue({
+      items: [mention, seat, oldDue],
+      unread: 2,
+      next: "cursor-1",
+    });
     await open();
     const controls = [
       ...document.querySelectorAll<HTMLElement>("button, a[href]"),
     ];
-    expect(controls.length).toBeGreaterThan(4);
-    const rows = controls.filter(
-      (el) => el.matches("a[href]") && el.closest("[data-glide-item]"),
+    const bellButton = screen.getByTestId("notifications-bell");
+    expect(bellButton.closest("[data-tooltip]")).not.toBeNull();
+    const worded = controls.filter((el) => el !== bellButton);
+    expect(worded.map((el) => el.textContent)).toEqual(
+      expect.arrayContaining([
+        "Mark all read",
+        "Show older",
+        "Notification settings",
+      ]),
     );
-    expect(rows.length).toBeGreaterThan(1);
-    for (const row of rows) expect(row.closest("[data-tooltip]")).toBeNull();
-    const untipped = controls
-      .filter((el) => !rows.includes(el) && !el.closest("[data-tooltip]"))
-      .map((el) => el.textContent);
-    expect(untipped).toEqual([]);
+    expect(
+      worded
+        .filter((el) => el.closest("[data-tooltip]"))
+        .map((el) => el.textContent),
+    ).toEqual([]);
   });
 });
 

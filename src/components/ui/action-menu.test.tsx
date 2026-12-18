@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
@@ -345,6 +351,37 @@ describe("ActionMenu's more-words and staying open", () => {
       "Your plans stay on this device",
     );
     expect(screen.getByRole("dialog")).toHaveTextContent("Test Student");
+  });
+
+  it("draws an item's note under it in both shapes, describing it, with no tooltip", async () => {
+    for (const phone of [true, false]) {
+      screenIs(phone);
+      const user = userEvent.setup();
+      const { unmount } = render(
+        <TooltipProvider delayDuration={0}>
+          <ActionMenu
+            title="Account"
+            tooltip={null}
+            trigger={<button type="button">TS</button>}
+          >
+            <ActionMenuItem note="Your plans stay on this device">
+              Sign out
+            </ActionMenuItem>
+          </ActionMenu>
+        </TooltipProvider>,
+      );
+      await user.click(screen.getByRole("button", { name: "TS" }));
+      const signOut = await screen.findByRole("menuitem", { name: "Sign out" });
+      expect(
+        within(signOut).getByText("Your plans stay on this device"),
+      ).toBeVisible();
+      expect(signOut).toHaveAccessibleDescription(
+        "Your plans stay on this device",
+      );
+      expect(signOut.closest("[data-tooltip]")).toBeNull();
+      unmount();
+      vi.restoreAllMocks();
+    }
   });
 
   it("keeps a `keepOpen` item's menu open after it runs, in both shapes", async () => {

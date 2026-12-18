@@ -149,39 +149,31 @@ export function ShareButton({
           <label htmlFor={fieldId} className="sr-only">
             Share link
           </label>
-          <WithTooltip
-            label="The link, selected when you click it"
-            side="bottom"
-          >
-            <Input
-              id={fieldId}
-              readOnly
-              value={url}
-              // The whole link at once, ready for ⌘C, if the button can't.
-              onFocus={(e) => e.currentTarget.select()}
-              className="ident flex-1 md:text-xs"
-            />
-          </WithTooltip>
+          <Input
+            id={fieldId}
+            readOnly
+            value={url}
+            // The whole link at once, ready for ⌘C, if the button can't.
+            onFocus={(e) => e.currentTarget.select()}
+            className="ident flex-1 md:text-xs"
+          />
+
           {sheet ? (
-            <WithTooltip label="Send the link from your share sheet">
-              <Button onClick={shareLink}>
-                <Share2 aria-hidden="true" />
-                Share link
-              </Button>
-            </WithTooltip>
+            <Button onClick={shareLink}>
+              <Share2 aria-hidden="true" />
+              Share link
+            </Button>
           ) : (
-            <WithTooltip label="Copy the link">
-              <Button onClick={() => void copy({ inPlace: true })}>
-                <SwapIcon state={copied ? "copied" : "copy"}>
-                  {copied ? (
-                    <Check aria-hidden="true" />
-                  ) : (
-                    <Copy aria-hidden="true" />
-                  )}
-                </SwapIcon>
-                <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
-              </Button>
-            </WithTooltip>
+            <Button onClick={() => void copy({ inPlace: true })}>
+              <SwapIcon state={copied ? "copied" : "copy"}>
+                {copied ? (
+                  <Check aria-hidden="true" />
+                ) : (
+                  <Copy aria-hidden="true" />
+                )}
+              </SwapIcon>
+              <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
+            </Button>
           )}
         </div>
         <span role="status" className="sr-only">
