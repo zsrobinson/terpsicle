@@ -5,6 +5,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
+import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
@@ -22,6 +23,7 @@ import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
+import { RADIUS } from "~/ui/radius";
 import { PageSkeleton } from "~/ui/skeleton";
 import { TooltipProvider } from "~/ui/tooltip";
 import { SiteHeader } from "./site-page";
@@ -173,13 +175,38 @@ function ScheduleBarPlaceholder() {
   );
 }
 
+/**
+ * The page's sheet before the page, empty and where it will be: 8px in, or
+ * past Schedule's rail.
+ */
+function PendingSheet({ rail = false }: { rail?: boolean }) {
+  return (
+    <div aria-hidden="true" className="flex min-h-0 flex-1 max-md:hidden">
+      {/* The rail's own width, so the sheet starts where it will. */}
+      {rail ? <div className="w-14 shrink-0" /> : null}
+      <div
+        className={cn(
+          "mr-2 mb-2 flex-1 border border-hairline bg-bg",
+          RADIUS.container,
+          !rail && "ml-2",
+        )}
+      />
+    </div>
+  );
+}
+
 /** Loading: the bar, and a skeleton where the route asks for one. */
 export function RoutePending() {
   const { id, pending } = useRouteMatch();
   const isPage = useIsPage(id);
   if (!isPage) return <PageSkeleton className="p-4" />;
   if (pending === "none") return null;
-  if (pending === "bar") return <Frame placeholder />;
+  if (pending === "bar")
+    return (
+      <Frame placeholder>
+        <PendingSheet />
+      </Frame>
+    );
   if (pending === "schedule")
     return (
       <Frame placeholder bar={<ScheduleBarPlaceholder />}>
@@ -192,6 +219,7 @@ export function RoutePending() {
         >
           <DayAgendaSkeleton weekFits />
         </div>
+        <PendingSheet rail />
         {/* The frame's end: the page is drawn once this is parsed. */}
         <span id={SCHEDULE_FIRST_FRAME_END} hidden />
       </Frame>

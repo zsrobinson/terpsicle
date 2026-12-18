@@ -49,7 +49,7 @@ export function ViewSwitch({
 }) {
   return (
     <nav aria-label={label} className={cn(SEGMENTS, GLIDE_GROUP, className)}>
-      {/* The track's one hover, sliding (docs/RULES.md, C4, M1). */}
+      {/* The track's one hover, sliding (docs/RULES.md). */}
       <GlideFill className={SEGMENT_HOVER} />
       {views.map((view) => (
         <Hinted key={view.id} hint={view.hint} shortcut={view.shortcut}>

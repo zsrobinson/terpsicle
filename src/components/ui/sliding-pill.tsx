@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 // and the workbench drawer's tool strip (~/components/workbench/tool-strip)
 // both draw it, so the two rows read as one control at two depths. Its fill
 // is navigation's one current look, the hover's own (`bg-hover-weak`), and
-// its name medium: never a product's tint (docs/RULES.md, C3; the owner,
+// its name medium: never a product's tint (docs/RULES.md; the owner,
 // review round 13).
 //
 // It's the inside of a control: the caller's link or button is the target

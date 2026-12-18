@@ -10,7 +10,7 @@ import { Mark } from "./brand/mark";
 // a tab bar"; docs/design/hybrid.md §2): below `md`, Home, Schedule, Chat,
 // Plan and Todo along the bottom edge, five labeled tabs edge to edge. The
 // one you're on shows its mark in color and its name in ink, medium, on
-// the hover's own fill (docs/RULES.md, C3); the
+// the hover's own fill (docs/RULES.md); the
 // others' marks rest in gray. Reviews lives in a course's details, Home and
 // Plan's course menu on a phone. It replaces the family bar's product menu
 // there; desktops keep the family bar's tabs. `tabBarAt` says which pages
