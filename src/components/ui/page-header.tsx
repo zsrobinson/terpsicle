@@ -214,20 +214,23 @@ export function PageHeader({
           {/* The title over its status line's room (20 + 16px), held with a
               status under it, beside it or none: the title sits on one line
               in every panel, so switching tools never moves it. */}
-          <div className="min-h-9 min-w-0 flex-1">
-            <div className={cn(inline && "flex items-baseline gap-2")}>
-              <h2
-                className={cn(
-                  "emph-title truncate text-base leading-5",
-                  inline && "max-w-full shrink-0",
-                )}
-              >
-                {title}
-              </h2>
-              {status ? (
-                <div className="emph-meta min-w-0 truncate">{status}</div>
-              ) : null}
-            </div>
+          <div
+            className={cn(
+              "min-h-9 min-w-0 flex-1",
+              inline && "flex items-baseline gap-2",
+            )}
+          >
+            <h2
+              className={cn(
+                "emph-title truncate text-base leading-5",
+                inline && "max-w-full shrink-0",
+              )}
+            >
+              {title}
+            </h2>
+            {status ? (
+              <div className="emph-meta min-w-0 truncate">{status}</div>
+            ) : null}
           </div>
           {actions}
         </div>
