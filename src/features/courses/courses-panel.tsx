@@ -20,6 +20,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { useCampus } from "~/state/data-hooks";
 import {
   useActiveTerm,
+  useCoursesKnown,
   useCreditsLabel,
   useCurrentPlan,
   useFitContext,
@@ -46,11 +47,19 @@ export function CoursesPanel() {
   const phone = useIsMobile();
   const { problems, checking } = usePlanProblemsState();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
+  // A row turns on its course: its title, its seats and what's wrong with it
+  // come with the course's department, or when that can't load.
+  const codes = useMemo(
+    () => current?.plan.courses.map((c) => c.courseCode) ?? [],
+    [current?.plan.courses],
+  );
+  const known = useCoursesKnown(current?.termId ?? null, codes) || !checking;
   // Walks wait for the campus's routes, and a tight one is a line on a row.
   const campus = useCampus(false).state;
   const drawn = useDrawn(
     current?.termId ?? null,
-    !checking && campus !== "idle" && campus !== "loading",
+    known,
+    campus === "ready" || campus === "error",
   );
   const catalogFailed = useCatalog((s) => s.termsState === "error");
   // A course added after the rows are drawn settles in (§5, row 2).
@@ -182,29 +191,31 @@ function openSearch() {
   useUi.getState().requestFocus("search");
 }
 
-/** How long the rows wait for what's wrong with them before drawing without it. */
-const PROBLEMS_CUTOFF_MS = 1500;
+/** How long rows with their courses in wait for the campus's walks. */
+const WALKS_CUTOFF_MS = 1500;
 
 /**
- * Whether the term's rows may draw: once their problems are known, so no row
- * grows a line after it's on screen, or after the cut-off. Once drawn they
- * stay, until another term's.
+ * Whether the term's rows may draw: once their courses are known and so are
+ * their walks, so no row grows a line after it's on screen. Only the walks
+ * have a cut-off, from when the courses are in: the rest of a row would be
+ * blank without its course. Once drawn the rows stay, until another term's.
  */
-function useDrawn(termId: TermId | null, known: boolean): boolean {
+function useDrawn(
+  termId: TermId | null,
+  courses: boolean,
+  walks: boolean,
+): boolean {
   const [drawn, setDrawn] = useState<TermId | null>(null);
-  const ready = termId !== null && (known || drawn === termId);
+  const ready = termId !== null && ((courses && walks) || drawn === termId);
   useEffect(() => {
-    if (!termId) return;
+    if (!termId || (!courses && !ready)) return;
     if (ready) {
       setDrawn(termId);
       return;
     }
-    const cutoff = window.setTimeout(
-      () => setDrawn(termId),
-      PROBLEMS_CUTOFF_MS,
-    );
+    const cutoff = window.setTimeout(() => setDrawn(termId), WALKS_CUTOFF_MS);
     return () => window.clearTimeout(cutoff);
-  }, [ready, termId]);
+  }, [ready, courses, termId]);
   return ready;
 }
 

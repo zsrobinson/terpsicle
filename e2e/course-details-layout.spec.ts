@@ -272,8 +272,7 @@ for (const width of [320, 360, 480]) {
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar's widths");
     await openAt(page, "/schedule/courses?demo=1", width);
-    const rows = page.locator("[data-testid^=course-row-]");
-    await expect(rows.first()).toBeVisible();
+    await rowsDrawn(page);
     const found = await page.evaluate(() =>
       [
         ...document.querySelectorAll<HTMLElement>("[data-testid^=course-row-]"),
@@ -701,6 +700,7 @@ for (const width of [320, 360, 480]) {
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar's widths");
     await openAt(page, "/schedule/courses?demo=1", width);
+    await rowsDrawn(page);
     await expect(page.getByTestId("course-row-STAT400")).toContainText(
       "Tight connection",
     );
@@ -795,8 +795,8 @@ test("a shared row lays out as your own: the dot on the code's line, the words a
   await page.setViewportSize({ width: 1440, height: 900 });
   const measure = async (path: string) => {
     await page.goto(path);
+    await rowsDrawn(page);
     const row = page.getByTestId("course-row-CMSC351");
-    await expect(row).toBeVisible();
     return row.evaluate((button) => {
       const li = button.closest("li") as HTMLElement;
       const dot = li.querySelector("[style*='background']") as HTMLElement;
@@ -816,6 +816,17 @@ test("a shared row lays out as your own: the dot on the code's line, the words a
   expect(own.dotOnCodeLine, "your own row's dot").toBe(true);
   expect(shared).toEqual(own);
 });
+
+/**
+ * The rows are in: the app has loaded, and so have the courses and what's
+ * wrong with them. A cold page spends most of an assertion's 5s on the app's
+ * modules alone, so this has the test's own time, not an assertion's.
+ */
+const rowsDrawn = (page: Page) =>
+  page
+    .getByTestId(/^course-row-/)
+    .first()
+    .waitFor();
 
 for (const width of [1100, 1280, 1920]) {
   test(`the Courses tab's rows paint at the height they keep, at ${width}px`, {
@@ -838,6 +849,7 @@ for (const width of [1100, 1280, 1920]) {
     });
     await page.goto(`/schedule/courses?plan=${EIGHT}`);
     const lines = page.locator("[data-problem-line]");
+    await rowsDrawn(page);
     await expect(page.getByTestId("course-row-STAT400")).toContainText(
       "Overlaps",
     );
@@ -916,6 +928,7 @@ for (const [window, side] of [
     test.skip(isMobile, "the desktop sidebar");
     await page.setViewportSize({ width: window, height: 900 });
     await page.goto(`/schedule/courses?plan=${LONG}`);
+    await rowsDrawn(page);
     await expect(page.locator("[data-testid^=course-row-]")).toHaveCount(4);
     if (side) await sidebarTo(page, side);
     await page.waitForTimeout(300);
