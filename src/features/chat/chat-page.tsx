@@ -116,7 +116,7 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
         pathname={path}
         // While the account answers, a browser signed in last time draws
         // the signed-in bar from the first frame (~/lib/boot-hints), rather
-        // than a bare bar that changes when it answers (review round 7).
+        // than a bare bar that changes when it answers.
         context={
           app || (status === "loading" && bootSignedIn()) ? (
             <ChatTermLabel />

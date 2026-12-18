@@ -74,8 +74,7 @@ const LATEST_WAIT_MS = 2000;
 /**
  * Whether every listed course's newest messages have answered (or failed),
  * or `LATEST_WAIT_MS` has passed: the list draws then, each row its final
- * height (review round 18: a room whose newest came back as nothing kept a
- * blank second line, 54px, so rows never went 50 → 36px as it came).
+ * height, so none shrinks when its newest comes back as nothing.
  */
 function useLatestIn(
   ready: boolean,
