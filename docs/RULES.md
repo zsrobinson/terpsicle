@@ -64,6 +64,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Text**: `fg`, `muted`, `faint` are the three levels. All clear WCAG AA on every surface they sit on, in both themes.
 - **The product's hue** (`primary`) fills that product's one primary action and marks today or now. It never marks selection.
 - **State**: warning, error and success each have a text color and a soft fill. A state always has words or an icon with it, never color alone. State color is for the problem itself, not for neutral facts near it.
+- **A course is one color everywhere**: Schedule's, in every product and on every device. Until it's known, its dot waits; it never shows a guess first.
 - **Course tints**: a soft fill, a ring one step deeper, dark ink of the same hue. No accent bar down an edge, anywhere in the app (owner: left edges "remind me of early early ai slop").
 - One hairline color for every divider and edge.
 
@@ -82,6 +83,9 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Selects and inputs** are fields: a hairline border on paper, never a gray filled pill (which reads as disabled). Focus is the ring.
 - **Segmented control** for two to four views of one thing; tabs for places.
 - Everything pressable shows the pointer cursor; disabled shows not-allowed.
+- **One icon per idea**: an action has the same icon in a row, a menu, a tool strip and a sheet. A bookmark is the bookmark, filled when it's on; a minus takes something off a schedule; the bin only deletes; two sheets copy words and the chain copies a link; the small arrow leaves the site.
+- **A search shortcut** selects what's in the field, so typing replaces it. A click or Tab leaves the caret alone.
+- **On a phone**, a row's actions open in the kit's menu sheet (`ActionMenu`), whatever the row is.
 
 ## 8. Lists and rows
 

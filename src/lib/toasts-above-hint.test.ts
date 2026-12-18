@@ -11,7 +11,10 @@ function aHint(top: number) {
   let at = top;
   hint.getBoundingClientRect = () => new DOMRect(0, at, 300, 34);
   document.body.append(hint);
-  return { hint, moveTo: (y: number) => void (at = y) };
+  const moveTo = (y: number) => {
+    at = y;
+  };
+  return { hint, moveTo };
 }
 
 /** As sonner draws it: a list that's there only while a toast is. */

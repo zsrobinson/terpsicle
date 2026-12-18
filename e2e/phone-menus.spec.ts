@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { raiseDrawer } from "./sidebar";
 import { liveToasts } from "./toasts";
 
 // Menus on a phone are sheets (docs/decisions.md, "Menus are ActionMenus"):
@@ -144,6 +145,7 @@ test("a section's row opens the same sheet, sign-in to watch it in its own pane"
 }) => {
   await page.goto("/schedule/course/CMSC351?demo=1");
   await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
+  await raiseDrawer(page);
   const row = page.locator("[data-section='0101']");
   await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await row.getByRole("button", { name: "Actions for 0101" }).tap();

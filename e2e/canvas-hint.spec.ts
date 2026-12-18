@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { liveToasts } from "./toasts";
 import { encodeShare } from "../src/core/share/share";
 import { openClassBlock } from "./schedule-calendar";
+import { liveToasts } from "./toasts";
 
 // The hint over the week (`CanvasHint`): it isn't a control, so it has a
 // card's corner, not a pill's (review round 11); it's one line at every

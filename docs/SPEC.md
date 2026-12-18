@@ -98,7 +98,7 @@ Nobody should have to touch the app when a new semester appears.
 - **Showing every section.** Opening a course (from anywhere):
   - Every other section of that course appears as a **dashed ghost**, labeled with section code and instructor, plus "Full" or "Overlaps" where true. Other classes dim.
   - Click a ghost to switch. Hover a ghost or a section row, or use `↑`/`↓`, to preview it solid. `↵` switches.
-  - A one-line hint in a small card floating over the foot of the grid (the canvas hint, there only while a hint is: a course open, a plan previewed, the Search or Generate tab) explains this while it's active. It's never a bar under the family bar.
+  - A one-line hint in a small card floating over the foot of the grid (the canvas hint, there only while a hint is: a course open, a plan previewed, the Search or Generate tab) explains this while it's active. It's never a bar under the family bar, and a toast sits above it, never on it.
   - A click or tap on empty time closes the course (as `Esc` does) instead of starting a block; Back reopens it. Blocks are drawn only while no course is open.
   - **Courses with many sections:** sections with identical meeting times collapse into one ghost ("0101–0106 · 6 sections"), and that ghost's popover lists them. Ghost labels shrink to just the code when narrow. If more than ~12 distinct ghosts remain, the calendar shows the first 12 by section order, and the sidebar list shows the rest.
 - **Search hover:** hovering a search result shows all of that course's sections as ghosts. This is how people compare across upper-level courses with one section each.
@@ -125,7 +125,7 @@ Nobody should have to touch the app when a new semester appears.
   - Testudo's notes, whole, under the status line: who can register in amber, the rest muted, and a "click here" sentence as "More on Testudo ↗";
   - one **icon button** with a tooltip (and its key, `↵`): plus adds the section, arrows switch the plan's section to it, and the plan's own shows a check (a minus on hover) that takes it back out, undoably;
   - on hover or focus, a copy button for its number under the code, and a bell on low or full sections (§3.12): "Watch for a seat", then "Watching" with a filled bell;
-  - on a touch screen the icon button is the row's only one. A tap anywhere else on the row opens a sheet with the rest: its times, the same add or switch, **Copy section number** and the bell, in words. A watched section's row keeps a small filled bell.
+  - on a touch screen the icon button is the row's only one. A tap anywhere else on the row opens the kit's menu sheet, named for the section with its times under it: the same add, switch or remove, then **Copy section number** and the bell, in words. Signed out, or the first time, the bell's row opens what it needs in the same sheet. A watched section's row keeps a small filled bell.
 
   Sections that don't fit stay in place, with their label. **Full sections can be added** like any other; the plan then shows the "full" problem, whose fix is to watch for a seat (§3.6).
 - **Many sections** (over 20) add the plan's own section pinned under the Sections bar; "Only fits" appears from 9 sections.

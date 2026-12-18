@@ -1,11 +1,21 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { LOCAL_DB_NAME } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
+import {
+  resetSyncedPrefsForTests,
+  settleAccountPrefs,
+} from "~/features/prefs/synced-prefs";
+import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
 import { aPlan, aPlanCourse } from "~/fixtures";
 import { TerpsicleDb } from "~/state/db";
 import {
   NO_SCHEDULER_COURSES,
   readSchedulerCourses,
+  shownCourseColors,
   todoCourseColors,
+  useSchedulerCourses,
 } from "./course-colors";
 
 let dbCount = 0;
@@ -81,5 +91,65 @@ describe("todoCourseColors", () => {
     });
     expect(colors.CMSC216).toBe("pink");
     expect(new Set(Object.values(colors)).size).toBe(3);
+  });
+});
+
+describe("shownCourseColors", () => {
+  it("leaves out a course whose color isn't known yet, and only then", () => {
+    const codes = ["CMSC216", "MATH240"];
+    const colors = { CMSC216: "pink" } as const;
+    expect(shownCourseColors(codes, { colors, known: false })).toEqual({
+      CMSC216: "pink",
+    });
+    expect(
+      Object.keys(shownCourseColors(codes, { colors, known: true })).sort(),
+    ).toEqual(codes);
+  });
+});
+
+describe("useSchedulerCourses", () => {
+  beforeEach(async () => {
+    resetSyncedPrefsForTests();
+    await new Promise((done) => {
+      indexedDB.deleteDatabase(LOCAL_DB_NAME).onsuccess = done;
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    useAccount.setState({ status: "loading", user: null });
+  });
+
+  async function syncBrings(color: "pink" | "green") {
+    const db = new TerpsicleDb(LOCAL_DB_NAME);
+    await db.courseColors.put({ courseCode: "CMSC216", color });
+    db.close();
+    act(() => {
+      window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
+    });
+  }
+
+  it("reads again when the account's colors land", async () => {
+    const { result } = renderHook(() => useSchedulerCourses());
+    expect(result.current.known).toBe(false);
+    await syncBrings("pink");
+    await waitFor(() =>
+      expect(result.current).toMatchObject({
+        colors: { CMSC216: "pink" },
+        known: true,
+      }),
+    );
+    await syncBrings("green");
+    await waitFor(() =>
+      expect(result.current.colors).toEqual({ CMSC216: "green" }),
+    );
+  });
+
+  it("knows there are no colors only once the account has answered", async () => {
+    const { result } = renderHook(() => useSchedulerCourses());
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(result.current.known).toBe(false);
+    act(() => settleAccountPrefs());
+    await waitFor(() => expect(result.current.known).toBe(true));
+    expect(result.current.colors).toEqual({});
   });
 });

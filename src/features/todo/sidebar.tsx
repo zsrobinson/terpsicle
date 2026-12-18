@@ -65,7 +65,7 @@ const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 
 /** One course in the week: its identity, what's done, and whether it's hidden. */
 export interface CourseRow extends CourseWeek {
-  color: CourseColor | null;
+  color: CourseColor | null | undefined;
   hidden: boolean;
   /** Its chat room's term, when it has a code and Chat is on. */
   chatTerm: TermId | null;
@@ -104,7 +104,7 @@ export function weekConfetti(rows: readonly CourseRow[]): ConfettiColor[] {
 }
 
 /** A course's confetti: its color, or Todo's yellow for one without. */
-function courseConfetti(color: CourseColor | null): ConfettiColor[] {
+function courseConfetti(color: CourseRow["color"]): ConfettiColor[] {
   return [
     {
       token: color ? courseColorTokens(color).dot : "product-todo",
@@ -206,7 +206,7 @@ function WeekRow({
   action?: string;
   /** A course code, not ELMS's own words for a course. */
   code?: boolean;
-  color: CourseColor | null;
+  color: CourseColor | null | undefined;
   dot?: boolean;
   picked: boolean;
   onPick: () => void;
@@ -356,7 +356,8 @@ function CourseLine({
         row.hidden ? null : (
           <ProgressBar
             progress={row}
-            color={row.color}
+            // A color not known yet is gray here: undefined is the week's.
+            color={row.color ?? null}
             label={`${name} this week`}
             confetti={{
               identity: `${weekFirst} ${row.key}`,

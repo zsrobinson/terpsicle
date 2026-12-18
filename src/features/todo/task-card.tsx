@@ -84,7 +84,7 @@ export function TaskFace({
   course: CourseCode | null;
   /** ELMS's name for the course, when there's no code. */
   label?: string | null;
-  color: CourseColor | null;
+  color: CourseColor | null | undefined;
   /** When it's due; null for a task with no date. */
   time: string | null;
   /** "5pm", where `time` counts down to it: in its tooltip, and read out. */

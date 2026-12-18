@@ -1614,7 +1614,8 @@
     var(--safe-bottom) +
     16px
   );
-  /* The canvas and its hint are under the drawer (toasts-above-hint.ts). */
+  /* The canvas and its hint are under the drawer. Over the inline value
+     toasts-above-hint.ts sets, hence !important. */
   --toast-over-hint: 0px !important;
 }
 

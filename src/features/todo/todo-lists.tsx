@@ -10,7 +10,8 @@ import { TaskRow } from "./todo-item";
 
 export interface ItemLook {
   course: CourseCode | null;
-  color: CourseColor | null;
+  /** Null for no course; undefined while the course's isn't known yet. */
+  color: CourseColor | null | undefined;
 }
 
 /** Where an item was checked off, for `todo_item_checked`: a card or a row. */

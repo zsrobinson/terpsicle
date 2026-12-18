@@ -14,6 +14,11 @@ import {
   MainPlansSchema,
   TermIdSchema,
 } from "~/core/schema";
+import {
+  followAccountPrefs,
+  useAccountPrefsSettled,
+} from "~/features/prefs/synced-prefs";
+import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
 
 // Todo colors a course's items with the scheduler's color for it (docs/V3.md
 // §3.6), and files a cross-listed item under the code that's in the
@@ -137,20 +142,73 @@ export function readSchedulerCourses(
   });
 }
 
-/** The scheduler's courses, read once per page. */
-export function useSchedulerCourses(): SchedulerCourses {
-  const [courses, setCourses] = useState(NO_SCHEDULER_COURSES);
+/** The scheduler's courses, and whether they're all it has. */
+export interface SchedulerCoursesNow extends SchedulerCourses {
+  /**
+   * A course that isn't here has no color in Schedule. False on a browser
+   * that has none of the person's schedules, until the account has answered
+   * (or ACCOUNT_PREFS_WAIT_MS has passed).
+   */
+  readonly known: boolean;
+}
+
+/**
+ * The scheduler's courses on this browser, following the account: read when
+ * the page opens, and again when sync brings a change, when it's done its
+ * first step, and when the page comes back into view.
+ */
+export function useSchedulerCourses(): SchedulerCoursesNow {
+  const [courses, setCourses] = useState<SchedulerCoursesNow>({
+    ...NO_SCHEDULER_COURSES,
+    known: false,
+  });
+  const settled = useAccountPrefsSettled();
+  // Plan sync carries the colors, and nothing else on /todo starts it.
+  useEffect(() => followAccountPrefs(), []);
   useEffect(() => {
     if (typeof indexedDB === "undefined") return;
-    let live = true;
-    void readSchedulerCourses().then((read) => {
-      if (live) setCourses(read);
-    });
-    return () => {
-      live = false;
+    let newest = 0;
+    const read = () => {
+      newest += 1;
+      const asked = newest;
+      void readSchedulerCourses().then((found) => {
+        // Only the newest read counts: an older one may have missed a change.
+        if (asked !== newest) return;
+        const some =
+          found.planCourses.size > 0 || Object.keys(found.colors).length > 0;
+        setCourses({ ...found, known: settled || some });
+      });
     };
-  }, []);
+    read();
+    const onShow = () => {
+      if (document.visibilityState === "visible") read();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener(SYNC_CHANGED_EVENT, read);
+    return () => {
+      newest += 1;
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener(SYNC_CHANGED_EVENT, read);
+    };
+  }, [settled]);
   return courses;
+}
+
+/**
+ * The colors Todo's dots wear: the scheduler's, else a distinct default. A
+ * course is left out while its color isn't known, so its dot waits instead of
+ * showing a default that's about to change.
+ */
+export function shownCourseColors(
+  codes: Iterable<CourseCode>,
+  scheduler: Pick<SchedulerCoursesNow, "colors" | "known">,
+): Partial<Record<CourseCode, CourseColor>> {
+  return todoCourseColors(
+    scheduler.known
+      ? codes
+      : [...codes].filter((code) => scheduler.colors[code] !== undefined),
+    scheduler.colors,
+  );
 }
 
 /** A color for every course on the list: the scheduler's, else a distinct default. */

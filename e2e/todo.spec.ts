@@ -746,3 +746,82 @@ test("on a phone, every control on the week is thumb-sized", async ({
   expect(targets.some((t) => t.add)).toBe(true);
   expect(await post(page, "todo/disconnect")).toBe(200);
 });
+
+test("a course wears Schedule's color on a browser that's never seen it, with no wrong one first", async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  const userId = await signInNewUser(page, "/settings");
+  expect(
+    await post(page, "todo/connect", {
+      url: testFeedLink(TEST_FEED_TOKENS.calendar),
+    }),
+  ).toBe(200);
+  // As another device saved it: CMSC216 in pink, which no default picks.
+  const at = new Date().toISOString();
+  const id = `plan_e2e_${userId}`;
+  expect(
+    await post(page, "sync/push", {
+      docs: [
+        {
+          kind: "plan",
+          id,
+          baseRev: 0,
+          body: {
+            id,
+            termId: "202701",
+            name: "Schedule A",
+            order: 0,
+            createdAt: at,
+            updatedAt: at,
+            colors: { CMSC216: "pink" },
+            courses: [
+              {
+                courseCode: "CMSC216",
+                sectionCode: "0101",
+                snapshot: { instructors: [], delivery: "f2f", meetings: [] },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  ).toBe(200);
+
+  const device = await browser.newContext({
+    viewport: isMobile ? { width: 390, height: 844 } : undefined,
+    isMobile,
+    hasTouch: isMobile,
+  });
+  const fresh = await device.newPage();
+  // Every color CMSC216's dots are drawn in, frame by frame.
+  await fresh.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seenDots: seen });
+    const look = () => {
+      for (const code of document.querySelectorAll("main .ident")) {
+        if (code.textContent !== "CMSC216") continue;
+        const dot = code
+          .closest("li")
+          ?.querySelector<HTMLElement>('[style*="background-color"]');
+        const color = dot?.style.backgroundColor;
+        if (color && seen.at(-1) !== color) seen.push(color);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await signInNewUser(fresh, `/todo?date=${shift(today(), 1)}`, userId);
+  const seen = () =>
+    fresh.evaluate(
+      () => (window as unknown as { seenDots: string[] }).seenDots,
+    );
+  await expect
+    .poll(seen, { timeout: 15_000 })
+    .toEqual(["var(--course-pink-dot)"]);
+  // And a while later, with everything in.
+  await fresh.waitForTimeout(1000);
+  expect(await seen()).toEqual(["var(--course-pink-dot)"]);
+  await device.close();
+});
