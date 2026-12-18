@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { SectionHeader } from "~/components/panel";
 import {
   type EmojiEntry,
   emojiNameWords,
@@ -28,7 +29,7 @@ import { readFrequentReactions } from "./frequent-reactions";
 
 // The reaction picker (PRODUCT-MODEL §6.2, 23C): search on top, "Frequently
 // used", then Unicode's groups as one scrolling grid with quiet labels. 8
-// columns of 36px on a desktop, 7 of 44px on a phone. Arrow keys move, Enter
+// columns of 32px on a desktop, 7 of 44px on a phone. Arrow keys move, Enter
 // picks, Esc closes (the popover or sheet returns focus to the message).
 // Its own chunk with the emoji data, loaded on the first React.
 //
@@ -150,7 +151,7 @@ export function EmojiPicker({
   };
 
   return (
-    <div data-emoji-picker="" className="flex min-h-0 flex-col gap-2">
+    <div data-emoji-picker="" className="flex min-h-0 flex-col gap-1">
       {full ? null : (
         <SearchField
           value={query}
@@ -189,7 +190,7 @@ export function EmojiPicker({
             aria-label="Emoji"
             onKeyDown={onListKeyDown}
             onPointerLeave={() => setHovered(null)}
-            className="h-72 overflow-y-auto overscroll-y-contain max-md:h-[min(50dvh,24rem)]"
+            className="scroll-thin h-72 overflow-y-auto overscroll-y-contain max-md:h-[min(50dvh,24rem)]"
           >
             {sections.length === 0 ? (
               <p className="px-2 py-8 text-center text-muted text-sm">
@@ -217,7 +218,7 @@ export function EmojiPicker({
           </div>
           <p
             aria-hidden="true"
-            className="flex h-8 items-center gap-2 border-hairline border-t px-1 pt-2 text-sm"
+            className="-mx-1 flex h-9 items-center gap-2 border-hairline border-t px-3 pt-1 text-sm"
           >
             {shown ? (
               <>
@@ -255,14 +256,14 @@ const EmojiSection = memo(function EmojiSection({
     <div role="group" aria-labelledby={labelId}>
       {/* A listbox holds only groups and options, so the group's name is a
           plain line that names it (aria-labelledby), not a heading. */}
-      <div
-        id={labelId}
-        aria-hidden="true"
-        className="sticky top-0 z-[1] bg-raised emph-label px-1 pt-2 pb-1 text-xs"
-      >
-        {section.label}
+      <div id={labelId} aria-hidden="true" className="sticky top-0 z-[1]">
+        <SectionHeader
+          title={section.label}
+          // On the popover's surface; a phone's sheet paints its own `bg`.
+          className="mt-0! px-2 max-md:h-9 md:bg-popover"
+        />
       </div>
-      <div className="grid grid-cols-8 max-md:grid-cols-7">
+      <div className="grid grid-cols-8 max-md:grid-cols-7 max-md:justify-items-center">
         {section.emoji.map((entry, index) => {
           const mine =
             you !== null && (reactions[entry.emoji] ?? []).includes(you);
@@ -283,10 +284,10 @@ const EmojiSection = memo(function EmojiSection({
               }}
               onPointerEnter={() => onHover(entry)}
               className={cn(
-                "flex size-9 items-center justify-center text-2xl leading-none outline-none max-md:size-11",
+                "flex size-8 items-center justify-center text-xl leading-none outline-none max-md:size-11 max-md:text-2xl",
                 RADIUS.row,
-                "hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring",
-                mine && "bg-hover-weak font-medium",
+                "hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                mine && "bg-hover-weak",
                 !allowed && "opacity-40",
               )}
             >

@@ -103,7 +103,9 @@ test("a course in Plan opens in Plan's drill-in, and Back returns", async ({
     drill.getByRole("heading", { level: 2, name: /Algorithms/ }),
   ).toBeVisible();
   await expect(drill.getByTestId("course-facts")).toBeVisible();
-  await expect(drill.getByText("In your four-year plan")).toBeVisible();
+  await expect(
+    drill.getByRole("region", { name: "In your plan" }),
+  ).toBeVisible();
   await expect(drill.getByTestId("who-taught-it")).toBeVisible();
   await expect(
     drill.getByTestId("grades").getByRole("link", { name: /PlanetTerp/ }),

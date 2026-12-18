@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { BellOff, CalendarClock, Hash, Users } from "lucide-react";
+import { BellOff } from "lucide-react";
 import type { ComponentProps } from "react";
 import {
   DELETED_MESSAGE_WORDS,
@@ -13,50 +13,31 @@ import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// A room in the chat list, on the kit's row (the owner, 2026-09-29): its
-// name ("Everyone", "Nelson's Sections", "Section 0101") with its newest
-// message under it, when that message came, and an unread mark in Chat's
-// blue (a dot for one, the count for more). A muted room shows its muted
-// bell at the row's right edge instead. Only your rooms are ever listed.
+// A room in the chat list, on the kit's row: its name ("Everyone",
+// "Nelson's Sections", "Section 0101"), and once it has messages its newest
+// one under it, with when that came and how many you haven't read (or, muted,
+// the muted bell) at the right. Only your rooms are ever listed.
 
 /** A row's one control, answering for the whole row (which is `relative`). */
 export const ROW_LINK = "after:absolute after:inset-0";
 
-/** Unread, in Chat's blue: a dot for one message, the count for more. */
+/** How many you haven't read, in Chat's blue. */
 export function UnreadMark({ count }: { count: number }) {
   if (count <= 0) return null;
-  if (count === 1)
-    return (
-      <span
-        data-unread-mark="dot"
-        className={cn("block size-2.5 bg-product-chat", RADIUS.dot)}
-      >
-        <span className="sr-only">{unreadWords(count)}</span>
-      </span>
-    );
   return (
     <span
-      data-unread-mark="count"
-      // No taller than the line beside it, so a row keeps its height read or
-      // unread and the list never jumps.
+      data-unread-mark=""
+      // No taller than the line beside it, so a row is one height read or
+      // unread.
       className={cn(
         "tnum block min-w-4 bg-product-chat px-1 text-center font-semibold text-2xs text-product-chat-fg leading-4",
-        RADIUS.control,
+        RADIUS.dot,
       )}
     >
       <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
       <span className="sr-only">{unreadWords(count)}</span>
     </span>
   );
-}
-
-/** Every kind of room has its icon: # everyone, people, a section's meetings. */
-function RoomIcon({ room }: { room: Room }) {
-  if (room.kind === "course")
-    return <Hash size={14} aria-hidden="true" className="text-muted" />;
-  if (room.kind === "professor")
-    return <Users size={14} aria-hidden="true" className="text-muted" />;
-  return <CalendarClock size={14} aria-hidden="true" className="text-muted" />;
 }
 
 /**
@@ -75,8 +56,7 @@ function LatestLine({
 }) {
   if (!latest)
     return (
-      // The bar in a line box of the text's own height, so the row is the
-      // height it'll be with the message in (review round 16).
+      // The bar in the line's own height, so the row keeps its size.
       <span className="flex h-lh items-center">
         <Skeleton data-latest-loading="" className="h-2.5 w-40 max-w-full" />
       </span>
@@ -98,9 +78,8 @@ function LatestLine({
 }
 
 /**
- * A room as the kit's `ListRow`: its icon, its name with its newest message
- * under it, and at the right when that was and its unread mark (or, muted,
- * the muted bell). The open room wears the kit's one selected look.
+ * A room as the kit's `ListRow`. The open room wears the kit's one selected
+ * look.
  */
 export function RoomRow({
   room,
@@ -135,14 +114,8 @@ export function RoomRow({
   onOpen: () => void;
 }) {
   const bold = unread > 0 && !muted;
-  // When its newest message was sent, from that message alone: none until
-  // it's in, and none for a room that has none. The unread counts' time is
-  // the room index's, which can outlive the messages (a preview's rooms
-  // start empty over a shared database): "Dec 5" stood over "No messages
-  // yet", and on a room whose newest came at 4.8s it read one day, then
-  // another, 16px narrower (review round 19). Appearing moves nothing: the
-  // unread mark keeps the line's right end, and the name is cut, not
-  // wrapped.
+  // From the newest message alone: the unread counts' time is the room
+  // index's, which can outlive the messages.
   const at = latest?.createdAt ?? null;
   return (
     <ListRow
@@ -150,28 +123,18 @@ export function RoomRow({
       {...rest}
       state={current ? "current" : undefined}
       data-room-row={room.id}
-      // The name, its time and the icon share the first line's top, read or
-      // unread.
+      // The name and its time share the first line.
       align="start"
-      lead={
-        <span className="flex h-5 w-4 items-center justify-center">
-          <RoomIcon room={room} />
-        </span>
-      }
       secondary={
         latest || (latest === undefined && lastMessageAt !== null) ? (
           <LatestLine latest={latest ?? undefined} you={you} />
-        ) : // Nobody's written in it, or its newest came back as nothing (a
-        // preview's rooms start empty over a shared database): one line,
-        // 36px, never a second line of nothing (review round 18: 54px rows
-        // over an empty line). The list waits for the newest messages
-        // before it draws (./room-list), so a row never loses its line.
+        ) : // One line for a room with no messages. The list waits for the
+        // newest ones before it draws (./room-list), so a row never loses
+        // its second line.
         undefined
       }
       trail={
-        // The mark on the time's line, never under it: stacked, an unread
-        // row with no second line was 14px taller, and reading it moved
-        // every row below (review round 15; docs/RULES.md §1).
+        // On one line, so reading a room never changes its row's height.
         <span className="flex h-5 items-center gap-1.5">
           {at ? (
             <time

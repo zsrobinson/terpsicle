@@ -34,7 +34,6 @@ import type {
 import type {
   FourYearDoc,
   FourYearProblem,
-  FourYearTemplate,
   FourYearTerm,
 } from "~/core/schema/four-year";
 import { useOfferingHistory } from "~/state/offerings";
@@ -150,7 +149,7 @@ export function usePlanModel(
       // Only when a planned term's grades add something to it.
       projectedGpa: projected.credits > gpa.credits ? projected : null,
       termGpas: gpaByTerm(doc, lookup),
-      // A winter or summer a year's ⋯ added counts, though nothing's in
+      // A winter or summer a year's button added counts, though nothing's in
       // it yet: the grid shows it while Search adds to it.
       target:
         picked !== undefined &&
@@ -209,17 +208,6 @@ export type PlanNav = {
     patch: Partial<PlanSearch> & { readonly tab?: PlanTab | undefined },
   ) => void;
 };
-
-/** A sample plan Samples has picked, which the semesters preview as ghosts. */
-export type SamplePreview = FourYearTemplate;
-
-const PreviewContext = createContext<SamplePreview | null>(null);
-export const SamplePreviewProvider = PreviewContext.Provider;
-
-/** The sample the semesters preview, while Samples has one picked. */
-export function useSamplePreview(): SamplePreview | null {
-  return useContext(PreviewContext);
-}
 
 /** Closes what's open over the view: a course, or a transfer credit. */
 export const CLOSE_DRILL = { course: undefined, credit: undefined } as const;

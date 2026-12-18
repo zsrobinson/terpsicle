@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ChevronDown, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { MessageText } from "~/components/message-text";
 import { SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
@@ -16,35 +18,38 @@ import {
 import { resolvesWildcard } from "~/core/four-year/wildcards";
 import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import { courseOfferings } from "~/core/history/query";
-import type { Course, CourseCode } from "~/core/schema";
+import { courseSlug } from "~/core/reviews/slugs";
+import {
+  type Course,
+  type CourseCode,
+  planetTerpCourseUrl,
+} from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
-import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
+import type { Grade } from "~/core/schema/transcript";
 import { CourseDetails } from "~/features/course-details/course-details";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
+import { crossLinkClicked } from "~/lib/cross-link";
 import {
   useOfferingHistory,
   useOfferingHistoryStatus,
 } from "~/state/offerings";
-import {
-  ActionMenu,
-  ActionMenuRadioGroup,
-  ActionMenuRadioItem,
-  ActionMenuSeparator,
-} from "~/ui/action-menu";
+import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { OutsideLink } from "~/ui/outside-link";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import {
-  addCourse,
-  entryName,
-  moveEntry,
-  pickForPlaceholder,
-  setGrade,
-} from "./actions";
+import { addCourse, entryName, pickForPlaceholder } from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
 import { usePlanCourseFacts } from "./course-facts";
 import { useIndexEntry } from "./data";
+import { GradeChoices, useReviewsOn } from "./entry-choices";
+import {
+  CountsAsGenEdFields,
+  CreditsField,
+  OrderButtons,
+  TermField,
+} from "./entry-controls";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { showAdded } from "./workbench-store";
 
@@ -52,19 +57,10 @@ import { showAdded } from "./workbench-store";
 // PRODUCT-MODEL.md §2.6): the same course details as Schedule's drill-in
 // (~/features/course-details), with Four-year's one action (Add to the
 // semester you're planning, or Pick for a placeholder), where the course
-// sits in your plan with its grade, and who taught it in place of
-// Schedule's sections. The route puts one Back over it (./course-drill.tsx).
+// sits in your plan with its grade above it all, and who taught it in place
+// of Schedule's sections. The route puts one Back over it (./course-drill.tsx).
 // A code Testudo doesn't list keeps the plain panel, with its course info
 // form.
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="space-y-0.5">
-      <dt className="emph-secondary text-xs">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 
 /**
  * A course's unmet prerequisite groups in words, as Problems says them:
@@ -78,47 +74,21 @@ function groupWords(groups: readonly (readonly string[])[]): string {
 }
 
 /**
- * What the panel's one action does with a course already in your plan
- * (review round 19: CMSC132, planned in Spring 2027, offered "+ Add to Fall
- * 2026" as if it were new, and "Add to Spring 2027", where it was). One
- * copy in a semester still to come moves, as its block's "Move to…" does:
- * you're choosing when to take it. A course you've taken or are taking, or
- * one in the plan twice already, gets another copy, a retake, said so
- * (`repeated-course` in Problems). Not in the plan: Add.
+ * The panel's one action: Add, or, for a course you've taken or are taking,
+ * another copy to take it again. One still ahead of you has none: "In your
+ * plan" moves it.
  */
-type PlanAction =
-  | { kind: "add" }
-  | { kind: "move"; entry: FourYearCourseEntry }
-  | { kind: "again" };
-
-function planAction(
+function canAdd(
   placed: readonly FourYearCourseEntry[],
   statusOf: (term: FourYearCourseEntry["term"]) => string,
-): PlanAction {
-  const [only] = placed;
-  if (placed.length === 1 && only && statusOf(only.term) === "planned")
-    return { kind: "move", entry: only };
-  return placed.length > 0 ? { kind: "again" } : { kind: "add" };
+): boolean {
+  return placed.every((e) => statusOf(e.term) !== "planned");
 }
 
-/** The action's words: "Add to Fall 2026", "Move to Fall 2026", "Take again in Fall 2026". */
-function actionWords(action: PlanAction, term: FourYearCourseEntry["term"]) {
+/** "Add to Fall 2026", "Take again in Fall 2026". */
+function addWords(again: boolean, term: FourYearCourseEntry["term"]) {
   const name = fourYearTermLabel(term);
-  return action.kind === "move"
-    ? `Move to ${name}`
-    : action.kind === "again"
-      ? `Take again in ${name}`
-      : `Add to ${name}`;
-}
-
-function doAction(
-  doc: FourYearDoc,
-  code: CourseCode,
-  action: PlanAction,
-  term: FourYearCourseEntry["term"],
-): void {
-  if (action.kind === "move") moveEntry(doc, action.entry, term, "menu");
-  else showAdded(addCourse(doc, code, term, "search"));
+  return again ? `Take again in ${name}` : `Add to ${name}`;
 }
 
 /**
@@ -148,122 +118,50 @@ function useTooEarly(
   return { unmet, first };
 }
 
-/**
- * Where the panel's one action takes the course. Add and Take again go to
- * the semester you're planning: you asked for that one, and the line under
- * says what it's before (information, V3 §2.8). A move never leads with a
- * semester the line then warns against (review round 20: CMSC132, planned
- * in Spring 2027, led with "Move to Fall 2026" over "Fall 2026 is before
- * CMSC131 or CMSC133, and MATH140 in your plan"): it goes to the first
- * semester that has what the course needs, when that's later than where it
- * is, and otherwise there's no move to offer.
- */
-function actionTerm(
-  action: PlanAction,
-  target: FourYearCourseEntry["term"],
-  early: ReturnType<typeof useTooEarly>,
-): FourYearCourseEntry["term"] | null {
-  if (action.kind !== "move" || early === null) return target;
-  if (early.first === null) return null;
-  return compareFourYearTerms(action.entry.term, early.first) < 0
-    ? early.first
-    : null;
-}
-
-/** The panel's one action for a course that isn't in the semester you're planning. */
-function PlanActionButton({
-  code,
-  placed,
-}: {
-  code: CourseCode;
-  placed: readonly FourYearCourseEntry[];
-}) {
-  const { doc, target, statusOf } = useModel();
-  const action = planAction(placed, statusOf);
-  const to = actionTerm(action, target, useTooEarly(code));
-  if (to === null) return null;
-  const name = fourYearTermLabel(to);
-  const tooltip =
-    action.kind === "move"
-      ? `Move ${code} from ${fourYearTermLabel(action.entry.term)} to ${name}`
-      : action.kind === "again"
-        ? `Add ${code} to ${name} again, to take it again`
-        : `Add ${code} to ${name}`;
+function AddButton({ code, again }: { code: CourseCode; again: boolean }) {
+  const { doc, target } = useModel();
   return (
-    <WithTooltip label={tooltip}>
-      {/* Filled while it's the panel's one action; once the course is in
-          the plan, its grade is one too (§2.6). */}
-      <Button
-        variant={placed.length > 0 ? "outline" : "default"}
-        onClick={() => doAction(doc, code, action, to)}
-      >
-        {action.kind === "move" ? null : <Plus aria-hidden="true" />}
-        {actionWords(action, to)}
-      </Button>
-    </WithTooltip>
+    // Filled while it's the panel's one action; a course you've taken
+    // already mostly wants its grade.
+    <Button
+      variant={again ? "outline" : "default"}
+      onClick={() => showAdded(addCourse(doc, code, target, "search"))}
+    >
+      <Plus aria-hidden="true" />
+      {addWords(again, target)}
+    </Button>
   );
 }
 
 /**
- * Under the action: whether the semester you're planning comes before what
- * the course needs, from your plan, and the first one that doesn't, unless
- * the course is already there or the action above already goes there.
- * Information, like every prerequisite (V3 §2.8): Add still does what it
- * says where you asked.
+ * Under Add: that the semester you're planning comes before what the course
+ * needs, and the first one that doesn't. Information, like every
+ * prerequisite (V3 §2.8): Add still does what it says.
  */
-function TooEarly({
-  code,
-  placed,
-}: {
-  code: CourseCode;
-  placed: readonly FourYearCourseEntry[];
-}) {
-  const { doc, target, statusOf } = useModel();
-  const action = planAction(placed, statusOf);
+function TooEarly({ code, again }: { code: CourseCode; again: boolean }) {
+  const { doc, target } = useModel();
   const early = useTooEarly(code);
   if (early === null) return null;
   const { unmet, first } = early;
-  if (first === null)
-    return (
-      <p className="text-muted text-xs">
-        Not in your plan yet: {groupWords(unmet)}.
-      </p>
-    );
-  if (action.kind === "move") {
-    // The move above goes to `first` already, or there's none: say why
-    // the semester you're planning isn't offered.
-    return (
-      <p className="text-muted text-xs">
-        {actionTerm(action, target, early) === null
-          ? `${fourYearTermLabel(target)} is before ${groupWords(unmet)} in your plan, so ${code} stays in ${fourYearTermLabel(action.entry.term)}.`
-          : `${fourYearTermLabel(target)} is before ${groupWords(unmet)} in your plan.`}
-      </p>
-    );
-  }
-  // Already there (CMSC132 offered "Add to Spring 2027" where it was):
-  // just the words.
-  const there = placed.some((e) => e.term === first);
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-muted text-xs">
+    <p className="emph-secondary flex flex-wrap items-center gap-x-2 text-xs">
       <span>
-        {fourYearTermLabel(target)} is before {groupWords(unmet)} in your plan.
+        {first === null
+          ? `Not in your plan yet: ${groupWords(unmet)}.`
+          : `${fourYearTermLabel(target)} is before ${groupWords(unmet)} in your plan.`}
       </span>
-      {there ? null : (
-        <WithTooltip label={`Add ${code} to ${fourYearTermLabel(first)}`}>
-          <button
-            type="button"
-            onClick={() => doAction(doc, code, action, first)}
-            className="inline-flex items-center font-medium text-fg underline underline-offset-2 max-md:min-h-11"
-          >
-            {actionWords(action, first)}
-          </button>
-        </WithTooltip>
+      {first === null ? null : (
+        <button
+          type="button"
+          onClick={() => showAdded(addCourse(doc, code, first, "search"))}
+          className="inline-flex items-center font-medium text-fg underline underline-offset-2 max-md:min-h-11"
+        >
+          {addWords(again, first)}
+        </button>
       )}
     </p>
   );
 }
-
-const NO_GRADE = "none";
 
 /**
  * A placed course's grade, as plan data like the rest (docs/decisions.md,
@@ -285,37 +183,68 @@ function GradeField({
     <ActionMenu
       title={label}
       tooltip={grade ? `Change ${label}` : `Add ${label}`}
-      align="start"
+      align="end"
       className="w-[160px]"
       trigger={
         <Button
           variant="outline"
           size="sm"
           aria-label={label}
-          className="min-w-24 justify-between max-md:min-h-11"
+          className="justify-between max-md:min-h-11"
         >
           <span data-private="">{grade ?? "No grade"}</span>
-          <ChevronDown aria-hidden="true" />
+          <ChevronDown aria-hidden="true" className="text-muted" />
         </Button>
       }
     >
-      <ActionMenuRadioGroup
-        value={grade ?? NO_GRADE}
-        onValueChange={(picked) => {
-          const next =
-            picked === NO_GRADE ? null : GradeSchema.parse(String(picked));
-          if (next !== grade) setGrade(doc, entry, next);
-        }}
-      >
-        <ActionMenuRadioItem value={NO_GRADE}>No grade</ActionMenuRadioItem>
-        <ActionMenuSeparator />
-        {GRADES.map((g) => (
-          <ActionMenuRadioItem key={g} value={g}>
-            {g}
-          </ActionMenuRadioItem>
-        ))}
-      </ActionMenuRadioGroup>
+      <GradeChoices entry={entry} />
     </ActionMenu>
+  );
+}
+
+/**
+ * The course's reviews, where the row's ⋯ has them: our Reviews while its
+ * pages are on, else PlanetTerp, which a listed course's details already
+ * link to (`WaysOut`), so there it's nothing.
+ */
+function ReviewsLink({
+  code,
+  listed,
+  className,
+}: {
+  code: CourseCode;
+  listed: boolean;
+  className?: string;
+}) {
+  const ours = useReviewsOn();
+  const link =
+    "inline-flex min-h-6 items-center gap-1 font-medium text-fg text-sm underline underline-offset-2 max-md:min-h-11";
+  if (!ours && listed) return null;
+  return (
+    <p className={className}>
+      {ours ? (
+        <WithTooltip label={`${code}'s grades and reviews`}>
+          <Link
+            to="/reviews/$slug"
+            params={{ slug: courseSlug(code) }}
+            onClick={() => crossLinkClicked("plan", "reviews")}
+            className={link}
+          >
+            <IntegrationLabel product="reviews" />
+          </Link>
+        </WithTooltip>
+      ) : (
+        <WithTooltip
+          label={`${code}'s reviews and grades on PlanetTerp, in a new tab`}
+        >
+          <OutsideLink href={planetTerpCourseUrl(code)} className={link}>
+            <IntegrationLabel product="reviews">
+              Reviews on PlanetTerp
+            </IntegrationLabel>
+          </OutsideLink>
+        </WithTooltip>
+      )}
+    </p>
   );
 }
 
@@ -350,21 +279,19 @@ function usePlaced(code: CourseCode) {
 }
 
 function ListedCourse({ course }: { course: CourseIndexEntry }) {
-  const { target } = useModel();
+  const { target, statusOf } = useModel();
   const nav = usePlanNav();
   const client = useQueryClient();
   const { placed, resolving, mine } = usePlaced(course.code);
   const facts = usePlanCourseFacts(course, target);
   // Drawn once its facts and who taught it are in (or failed, or a moment
-  // has passed): drawn as they came, "Who taught it" grew 90 → 274px and
-  // pushed Grades 248px down, and the facts regrouped as "Offered" came
-  // (review round 15's Screens, at 1440).
+  // has passed): drawn as they came, each would push what's below it.
   const history = useOfferingHistory([course.code.slice(0, 4)]);
   const historyStatus = useOfferingHistoryStatus(course.code.slice(0, 4));
   const ready = useReadyOrLate(facts.settled && history !== null);
   // Drawn after the wait, what hadn't come waits behind one line, and
   // shows only when asked: what arrives may not move what's below it; a
-  // press may (owner, review round 15; docs/RULES.md §1).
+  // press may (docs/RULES.md §1).
   const drawn = useRef<{
     late: Record<LatePart, boolean>;
     course: CourseIndexEntry | Course;
@@ -382,10 +309,8 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
   const held = (part: LatePart) =>
     (drawn.current?.late[part] ?? false) && !shown.has(part);
   const show = (part: LatePart) => setShown((was) => new Set([...was, part]));
-  // Already in the semester you're adding to: no second copy (Search's rows
-  // say "Added" for the same reason).
-  const inTarget = placed.some((e) => e.term === target);
   const code = course.code;
+  const again = placed.length > 0;
 
   const action = resolving ? (
     <div className="mt-3">
@@ -401,12 +326,12 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
         </Button>
       </WithTooltip>
     </div>
-  ) : inTarget ? null : (
+  ) : canAdd(placed, statusOf) && !placed.some((e) => e.term === target) ? (
     <div className="mt-3 space-y-2">
-      <PlanActionButton code={code} placed={placed} />
-      <TooEarly code={code} placed={placed} />
+      <AddButton code={code} again={again} />
+      <TooEarly code={code} again={again} />
     </div>
-  );
+  ) : null;
 
   if (!ready) return <PanelSkeleton code={code} />;
   return (
@@ -425,11 +350,15 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
       onOpenCourse={(next) =>
         nav.go({ course: next, credit: undefined }, { drill: true })
       }
-      action={action}
-      aside={<InYourPlan code={code} placed={placed} mine={mine} />}
+      // Right under its name: where it sits in your plan, then Add.
+      aside={
+        <>
+          <InYourPlan code={code} placed={placed} mine={mine} />
+          {action}
+        </>
+      }
       // Schedule's foot, words and times alike: "Seats as of Sep 24" and,
-      // while details may be behind, "Check Testudo" (review round 24:
-      // "Spring 2027's seats as of Sep 24 at 10:30 PM" here).
+      // while details may be behind, "Check Testudo".
       seatsFoot={
         facts.term ? (
           <SeatsFreshnessRow
@@ -486,14 +415,21 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
             onRetry={historyStatus.retry}
           />
         ) : (
-          <WhoTaughtIt course={course} />
+          <>
+            <WhoTaughtIt course={course} />
+            <ReviewsLink code={code} listed className="px-4 pb-4" />
+          </>
         )
       }
     </CourseDetails>
   );
 }
 
-/** Where the course sits in your plan, its grade there, and what to know. */
+/**
+ * Where the course sits in your plan, its grade there, what you can pick for
+ * it (credits, what it counts as), and what to know:
+ * a section of the panel, full width inside the name's 16px inset.
+ */
 function InYourPlan({
   code,
   placed,
@@ -504,84 +440,88 @@ function InYourPlan({
   mine: ReturnType<typeof usePlaced>["mine"];
 }) {
   const { doc } = useModel();
-  if (placed.length === 0 && mine.length === 0) return null;
+  if (placed.length === 0) return null;
   return (
-    <dl className="mt-3 space-y-3 text-sm">
-      {placed.length > 0 ? (
-        <Fact label="In your four-year plan">
-          {placed.map((e) => fourYearTermLabel(e.term)).join(", ")}
-        </Fact>
-      ) : null}
-      {placed.length > 0 ? (
-        <Fact label={placed.length > 1 ? "Grades" : "Grade"}>
-          <ul className="space-y-2">
-            {placed.map((e) => (
-              <li key={e.id} className="flex items-center gap-3">
-                <GradeField
-                  doc={doc}
-                  entry={e}
-                  label={`${code}'s grade in ${fourYearTermLabel(e.term)}`}
-                />
-                {placed.length > 1 ? (
-                  <span className="text-muted text-xs">
-                    {fourYearTermLabel(e.term)}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Fact>
-      ) : null}
-      {mine.length > 0 ? (
-        <Fact label="Worth knowing">
-          <ul className="space-y-1">
-            {mine.map((p) => (
-              <li key={p.id} className="text-xs">
-                <MessageText message={p.title} />
-              </li>
-            ))}
-          </ul>
-        </Fact>
-      ) : null}
-    </dl>
+    <section aria-label="In your plan" className="-mx-4">
+      <SectionHeader title="In your plan" />
+      <div className="space-y-2 px-4 pb-3">
+        <ul className="space-y-1">
+          {placed.map((e) => (
+            <li key={e.id} className="space-y-2">
+              <div className="flex flex-wrap items-center gap-x-1">
+                <TermField entry={e} className="-ml-2 px-2 max-md:min-h-11" />
+                <OrderButtons entry={e} />
+                <span className="ml-auto flex">
+                  <GradeField
+                    doc={doc}
+                    entry={e}
+                    label={`${code}'s grade in ${fourYearTermLabel(e.term)}`}
+                  />
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 empty:hidden">
+                <CreditsField entry={e} />
+                <CountsAsGenEdFields entry={e} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        {mine.map((p) => (
+          <p key={p.id} className="emph-secondary text-xs">
+            <MessageText message={p.title} />
+          </p>
+        ))}
+      </div>
+    </section>
   );
 }
 
 /**
- * Who taught it, newest term first, from the instructor history: what
- * Four-year shows in place of Schedule's sections (§2.6, item 5), since a
- * semester you're planning has no sections yet.
+ * Who taught it, newest term first, from the instructor history: what Plan
+ * shows in place of Schedule's sections, since a semester you're planning
+ * has none yet. Terms with nobody on record are counted once, not listed.
  */
 function WhoTaughtIt({ course }: { course: CourseIndexEntry }) {
   const dept = course.code.slice(0, 4);
   const history = useOfferingHistory([dept]);
   const terms = courseOfferings(history?.depts.get(dept), course.code);
+  const taught = terms.filter((o) => o.instructors.length > 0);
+  const unknown = terms.length - taught.length;
   return (
     <section aria-label="Who taught it" data-testid="who-taught-it">
       <SectionHeader title="Who taught it" level={3} />
-      {history === null ? (
-        <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
-          <Skeleton className="h-3 w-1/2" />
-          <Skeleton className="h-3 w-1/3" />
-        </div>
-      ) : terms.length === 0 ? (
-        <p className="px-4 pt-3 pb-4 text-muted text-sm">
-          No term in the last {OFFERING_YEARS} years has it on record.
-        </p>
-      ) : (
-        <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 px-4 pt-3 pb-4 text-sm">
-          {terms.slice(0, 8).map((o) => (
-            <div key={o.termId} className="contents">
-              <dt className="tnum text-muted">{termLabel(o.termId)}</dt>
-              <dd className="min-w-0">
-                {o.instructors.length > 0
-                  ? o.instructors.join(", ")
-                  : "Instructor not recorded"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <div className="space-y-3 px-4 pb-4 text-sm">
+        {history === null ? (
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        ) : terms.length === 0 ? (
+          <p className="emph-secondary">
+            No term in the last {OFFERING_YEARS} years has it on record.
+          </p>
+        ) : (
+          <>
+            {taught.length > 0 ? (
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                {taught.slice(0, 8).map((o) => (
+                  <div key={o.termId} className="contents">
+                    <dt className="tnum text-muted">{termLabel(o.termId)}</dt>
+                    <dd className="min-w-0">{o.instructors.join(", ")}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {unknown > 0 ? (
+              <p className="emph-secondary text-xs">
+                {taught.length === 0
+                  ? "There's no record of who taught it."
+                  : `${unknown} other ${unknown === 1 ? "semester doesn't" : "semesters don't"} say who taught it.`}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -594,7 +534,7 @@ type LatePart = "facts" | "history" | "grades";
  * one line of the section header's fixed height, its title and where it
  * is ("Loading", "Couldn't load" with Retry), then Show once it's in. It
  * never opens on its own, so its arrival moves nothing below it; Show is
- * the person's own press, which may (owner, review round 15; RULES §1).
+ * the person's own press, which may.
  */
 function LateLine({
   title,
@@ -674,11 +614,12 @@ function PanelSkeleton({ code }: { code: CourseCode }) {
  * typo): what the plan knows of it, Add, and the form to say what it is.
  */
 function UnlistedCourse({ code }: { code: CourseCode }) {
-  const { target } = useModel();
+  const { target, statusOf } = useModel();
   const { placed, mine } = usePlaced(code);
   const details = placed.find((e) => e.details)?.details ?? null;
   const title = details?.title ? displayTitle(details.title) : null;
-  const inTarget = placed.some((e) => e.term === target);
+  const addable =
+    canAdd(placed, statusOf) && !placed.some((e) => e.term === target);
   return (
     <div className="space-y-3 px-4 pt-4 pb-3">
       <header>
@@ -701,8 +642,8 @@ function UnlistedCourse({ code }: { code: CourseCode }) {
           </p>
         )}
       </header>
-      {inTarget ? null : <PlanActionButton code={code} placed={placed} />}
       <InYourPlan code={code} placed={placed} mine={mine} />
+      {addable ? <AddButton code={code} again={placed.length > 0} /> : null}
       {placed.length > 0 ? (
         <CourseDetailsForm
           // Undo, or a save from another tab, starts the form over.
@@ -711,6 +652,7 @@ function UnlistedCourse({ code }: { code: CourseCode }) {
           entries={placed}
         />
       ) : null}
+      <ReviewsLink code={code} listed={false} />
     </div>
   );
 }

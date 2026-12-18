@@ -24,7 +24,11 @@ import {
   type TermId,
   type Wildcard,
 } from "~/core/schema";
-import { type FourYearTerm, WILDCARD_CREDITS } from "~/core/schema/four-year";
+import {
+  type FourYearTerm,
+  type FourYearWildcardEntry,
+  WILDCARD_CREDITS,
+} from "~/core/schema/four-year";
 import {
   isFiltering,
   NO_FILTERS,
@@ -49,7 +53,7 @@ import {
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_REVEAL } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -60,6 +64,12 @@ import {
   pickForPlaceholder,
 } from "./actions";
 import { useCourseSearch, useFourYearFacts } from "./data";
+import {
+  CreditsField,
+  OrderButtons,
+  RemoveFooter,
+  TermField,
+} from "./entry-controls";
 import { useModel, usePlanNav } from "./model";
 import { showPlanNote } from "./toasts";
 import { PlanView } from "./views";
@@ -151,7 +161,7 @@ function ResultRow({
       // line keeps its height while the history loads.
       meta={history ? <RowOffering code={code} history={history} /> : "\u00a0"}
       state={active ? "previewed" : undefined}
-      className="relative hover:bg-hover"
+      className="hover:bg-hover"
       action={
         addedTo ? (
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
@@ -171,7 +181,7 @@ function ResultRow({
               size="row"
               aria-label={actionLabel}
               // Above the row's About button, which covers the whole row.
-              className="relative z-10"
+              className={cn("relative z-10", active ? undefined : ROW_REVEAL)}
               onClick={onAct}
             >
               {action}
@@ -242,6 +252,53 @@ function useResultOfferings(
   );
 }
 
+/** The placeholder Search is picking a course for, if it is. */
+function useResolving(): FourYearWildcardEntry | null {
+  const { doc } = useModel();
+  const { wildcard } = usePlanNav().search;
+  const entry = wildcard
+    ? doc.entries.find((e) => e.id === wildcard)
+    : undefined;
+  return entry?.kind === "wildcard" ? entry : null;
+}
+
+/**
+ * The placeholder Search is picking a course for: its name, with the way back
+ * to every course, then its semester, its place there and its credits.
+ */
+function Resolving({
+  entry,
+  onStop,
+}: {
+  entry: FourYearWildcardEntry;
+  onStop: () => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="flex min-h-7 items-center gap-2 text-muted text-xs">
+        <span className="min-w-0 flex-1">Picking for {entryName(entry)}</span>
+        <WithTooltip label="Search every course">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Search every course"
+            onClick={onStop}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </WithTooltip>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-1">
+        <TermField entry={entry} className="-ml-2 px-2 max-md:min-h-11" />
+        <OrderButtons entry={entry} />
+        <span className="ml-auto flex">
+          <CreditsField entry={entry} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function SearchPanel() {
   const { doc, target } = useModel();
   const nav = usePlanNav();
@@ -281,11 +338,7 @@ export function SearchPanel() {
   const engine = useSearchEngine();
   const info = useMemo(() => (rows ? fourYearSearchInfo(rows) : null), [rows]);
 
-  const placeholderEntry = nav.search.wildcard
-    ? doc.entries.find((e) => e.id === nav.search.wildcard)
-    : undefined;
-  const resolving =
-    placeholderEntry?.kind === "wildcard" ? placeholderEntry : null;
+  const resolving = useResolving();
 
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
@@ -371,7 +424,7 @@ export function SearchPanel() {
         );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-1 flex-col">
       <div className="space-y-2 border-hairline border-b px-4 py-3">
         <CourseSearchField
           inputRef={input}
@@ -417,33 +470,16 @@ export function SearchPanel() {
             show={PLAN_FILTERS}
           />
         )}
-        <p className="flex min-h-6 items-center gap-2 text-muted text-xs">
-          <span className="min-w-0 flex-1">
-            {resolving ? (
-              <>
-                Picking a course for{" "}
-                <span className="ident">{entryName(resolving)}</span> in{" "}
-                {fourYearTermLabel(resolving.term)}
-              </>
-            ) : nav.search.semester === target ? (
-              <ScopeChip />
-            ) : (
-              <TargetMenu />
-            )}
-          </span>
-          {resolving ? (
-            <WithTooltip label="Search every course">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Search every course"
-                onClick={() => nav.go({ wildcard: undefined, q: undefined })}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </WithTooltip>
-          ) : null}
-        </p>
+        {resolving ? (
+          <Resolving
+            entry={resolving}
+            onStop={() => nav.go({ wildcard: undefined, q: undefined })}
+          />
+        ) : (
+          <p className="flex min-h-6 items-center text-muted text-xs">
+            {nav.search.semester === target ? <ScopeChip /> : <TargetMenu />}
+          </p>
+        )}
       </div>
 
       {offer ? (
@@ -531,20 +567,20 @@ export function SearchPanel() {
       ) : !result ? (
         <RowSkeleton rows={4} label="Loading the course list" />
       ) : result.total === 0 ? (
-        <PanelNote>
-          {query.trim() === "" && !resolving && !isFiltering(filters)
-            ? "Type a course code or words from its title. CMSC4XX lists a department's 400-levels, and a GenEd like DSHS, a level like 400s or credits like 3cr turns into its filter."
-            : resolving
+        offer || unlisted ? null : (
+          <PanelNote>
+            {resolving
               ? `Nothing in Testudo matches ${entryName(resolving)}${query.trim() ? ` and "${query.trim()}"` : ""}.`
-              : offer || unlisted
-                ? null
-                : query.trim()
-                  ? `Nothing matches "${query.trim()}".`
-                  : "Nothing matches these filters. Turn one off to see more."}
-        </PanelNote>
+              : query.trim()
+                ? `Nothing matches "${query.trim()}".`
+                : isFiltering(filters)
+                  ? "Nothing matches these filters. Turn one off to see more."
+                  : "Find any course in Testudo by its code or title, or add a placeholder like CMSC4XX."}
+          </PanelNote>
+        )
       ) : (
         <>
-          <div className="flex h-7 items-center gap-2 border-hairline border-b px-4 text-muted text-xs">
+          <div className="flex h-8 items-center gap-2 px-4 text-muted text-xs">
             <span className="tnum mr-auto">
               {result.total} {result.total === 1 ? "course" : "courses"}
             </span>
@@ -763,8 +799,20 @@ function describeRow(
 
 /** The Search view, on its route (`/plan/search`). */
 export function SearchView() {
+  const nav = usePlanNav();
+  const resolving = useResolving();
   return (
-    <PlanView tab="search" status="Every course Testudo lists, any semester">
+    <PlanView
+      tab="search"
+      footer={
+        <RemoveFooter
+          entries={resolving ? [resolving] : []}
+          onGone={() =>
+            nav.back({ tab: undefined, wildcard: undefined, q: undefined })
+          }
+        />
+      }
+    >
       <SearchPanel />
     </PlanView>
   );

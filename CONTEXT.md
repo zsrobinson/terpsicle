@@ -503,7 +503,7 @@ The room for everyone in a course, named **Everyone** under the course's code ("
 The room for one professor's sections, only when a course has more than one professor, named by their last name: **Sadeghian's Sections**. Its link is `/chat/CMSC131/pedram-sadeghian`.
 
 **Section room**:
-The room for one section, named **Section 0303**; when and where it meets is under its name in the room's header. Only courses with two or more sections have them. Its link is `/chat/CMSC131/0303`.
+The room for one section, named **Section 0303**; when and where it meets is at the top of its Options. Only courses with two or more sections have them. Its link is `/chat/CMSC131/0303`.
 _Avoid_: lecture room; a section's meetings as its name
 
 **Room path**:
@@ -517,7 +517,7 @@ What's left of a message its author deleted after the room saw it: "Message dele
 _Avoid_: "This message was removed" (that's moderation's, and only its author sees it)
 
 **Options**:
-A room's one button in its header (icon and label): mute or unmute the room, leave a course you joined, and What's allowed. It replaced room info.
+A room's one button in its header (icon and label; the icon alone on a phone): what the room is, mute or unmute it, leave a course you joined, and What's allowed. It replaced room info.
 _Avoid_: room info, settings
 
 **Your rooms**:
@@ -528,12 +528,16 @@ _Avoid_: locked rooms, a course's room tree
 The chat list keeping every row current as messages land, not only the open room's: each course in it keeps its course's socket open for your rooms there. Its fallback, while a socket is down, is the minute-long poll. Code says `useLiveList`, `listLive`.
 
 **Rooms from**:
-The chat list's line naming the plan a term's rooms come from: its main plan ("Rooms from Plan A, your main plan ▾"; with one plan, "Rooms from Plan A, your Fall 2026 plan"). Picking another plan there makes it main everywhere, with Undo. Signed out, Chat says "the classes you add in Schedule", never "sync".
+The picker in the chat list's header naming the plan a term's rooms come from, its main plan, with Schedule's mark ("Plan A ▾"; "Rooms from Plan A, your main plan" to a screen reader). Picking another plan there makes it main everywhere, with Undo. With one plan there's nothing to pick, so it doesn't show. Signed out, Chat says "the classes you add in Schedule", never "sync".
 _Avoid_: chat plan (it's the main plan, since 2026-09-28)
 
 **Join**:
-Keeping a course room in your chat list when the course isn't in your main plan. "Leave" undoes it; "Join CMSC351 chat" in course details does it, for a course in Chat's term only.
+What makes a course room yours when the course isn't in your main plan: it stays in your chat list, and you can write in it. Until then you read. "Leave" undoes it; "Join CMSC351 chat" in course details does it, for a course in Chat's term only.
 _Avoid_: follow, subscribe (in the UI; the API calls it `chat/follow`)
+
+**Reading bar**:
+What sits where you'd write in a course room you haven't joined: "You're reading CMSC351 · Everyone", with Join. Joining puts the composer in its place. Code says `JoinBar`.
+_Avoid_: read-only (that's a room nobody can write in anymore), preview
 
 **Posting here**:
 The two plain lines over the composer the first time you open a course's chat (until "Got it" or your first post there): your name is on everything you post, so posting answers to graded work is a bad idea; Report is in each message's menu. Neutral, never a lecture, and never "a bot checks your messages". Code calls them the room rules.
@@ -605,25 +609,25 @@ A four-year plan opened from its share link at `/plan/shared`: read-only, readab
 Where a term in a four-year plan stands: done, in progress or planned, worked out from the academic calendar. Not the catalog's active or archived.
 
 **Placeholder**:
-A wildcard in a four-year plan ("CMSC4XX", "Any DSHS course"), its department's dot hollow, counting 3 credits by default until you pick a real course.
+A wildcard in a four-year plan ("CMSC4XX", "Any DSHS course"), counting 3 credits by default until you pick a real course. On the four-year grid it reads in words ("Any CMSC 400-level") where a course has its code.
 
 **View schedule (from a semester)**:
-In the foot of every semester card Testudo lists: opens the term's main plan in Schedule (or makes "Plan A" with the semester's courses when the term has none). Never a copy; while that plan is short, "2 of 4 have sections in Plan A" beside it says so. Schedule's term menu ends with "View four-year plan", the way back to the same semester.
+In the ⋯ menu of every semester card Testudo lists, and a button in the Next term's header: opens the term's main plan in Schedule (or makes "Plan A" with the semester's courses when the term has none). Never a copy; while that plan is short, the menu says "2 of 4 have sections in Plan A". Schedule's term menu ends with "View four-year plan", the way back to the same semester.
 _Avoid_: linked plan (it's the main plan, since 2026-09-28), placed (say "have sections")
 
 **Four-year grid**:
-Plan's canvas: the summary line, Before UMD, then a row per school year ("Year 2 · 2026–27") holding its semesters as cards of equal height, two to a row from a tablet's width up, one under another on a phone. Fall and spring always show; a winter or summer only while it holds a course, added from the year's ⋯ menu. Code says `Board`, `YearRow`.
+Plan's canvas: the plan summary, Before UMD, then a group per school year ("Year 2", "2026–27") holding its semesters as cards, fall beside spring where there's room and one under another on a phone. A winter or summer is added from "+ Winter" and "+ Summer" at the end of the year's heading, and then is a card like the others, under the fall or spring it follows. Code says `Board`, `YearGroup`.
 _Avoid_: board (in copy), columns (they're cards)
 
 **Semester card**:
-One semester on the four-year grid: a header (its name, Now or Next, or Done or Planned, its credits and ⋯), a line per course (department dot, code, title, the grade once it's done, credits), "Add a course", and a foot for a term Testudo lists (View schedule; View todos on the Now term too). Only the Now card wears Plan's color, as a ring; a semester's own GPA is in its ⋯ menu. Code says `TermColumn`.
+One semester on the four-year grid: a header (its name, Now or Next, its credits), a row per course (code, title, the grade once it's done, credits) and "Add a course". A row's or a card's ⋯ takes the place of its credits while you point at it; on touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. A semester's own GPA and its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
 _Avoid_: column (in copy), tile
 
 **Plan view**:
-One of Plan's places, each a route. Three are tools on its rail, as Schedule's first three: **Progress** (`/plan`, `1`), Search (`2`) and Problems (`3`). **Samples** (`/plan/samples`) is a panel view off the rail, opened from the first visit and the plan's menu, with one Back. **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
+One of Plan's places, each a route. Three are tools on its rail, as Schedule's first three: **Progress** (`/plan`, `1`), Search (`2`) and Problems (`3`). **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
 
 **Progress**:
-Plan's first tool (`/plan`): the credits by kind (earned, in progress, planned) and every GenEd category as a row with its state, in the summary line's words ("0 done · 11 planned"), with "Terpsicle doesn't check your major's requirements" and the degree audit pinned at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
+Plan's first tool (`/plan`): the credits by kind (earned, in progress, planned) and every GenEd category as a row with its state in words ("Done", "1 planned", "Needed"), the projected GPA once a semester to come has a grade, and the way to UAchieve, for a major's requirements, at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
 _Avoid_: GenEd tab, dashboard
 
 **Scoped search**:
@@ -631,7 +635,7 @@ Plan's Search opened from a semester card's "Add a course": Add puts courses in 
 _Avoid_: target (in copy)
 
 **Before UMD**:
-The four-year plan's column before the first semester: AP, exam and transfer credit, however many schools it came from. It always counts as done. It folds to one line over the years ("Before UMD · 12 credits", or "Before UMD · No credit yet") that opens in place, and opens itself while Search adds to it.
+The four-year plan's first group, before Year 1: AP, exam and transfer credit, however many schools it came from, in one card of the same rows. It always counts as done. Empty, it's one row, "Add credit".
 _Avoid_: Transfer column, semester 0
 
 **Transfer credit**:
@@ -652,29 +656,21 @@ Pasting Testudo's unofficial transcript into Plan, on its own reading page: copy
 **Template**:
 A hand-made starting four-year plan for a major, credited to its source. No page offers one any more (the owner, Dec 9: sample plans are gone); the Computer Science one is Plan's demo plan at `/plan?demo=1`, for demos and tests, as the scheduler's `?demo=1`. A plan that started from one keeps its record of it.
 
-**Empty semesters**:
-The first sample in Plan's Samples list while your plan has nothing in it: start with every semester blank and add courses yourself. Code says `chooseEmptySemesters`.
-_Avoid_: roadmap, preset
-
 **GPA**:
 A four-year plan's grade point average, worked out as UMD does from the grades in it: done and in-progress terms by default, for one term or through a term. Every attempt at a repeated course counts; AP and transfer credit never do.
 _Avoid_: GPA estimate
 
 **Projected GPA**:
-The GPA with what-if grades typed into planned terms counted too.
+The GPA with what-if grades typed into planned terms counted too, in Progress.
 _Avoid_: target GPA, expected GPA
 
 **Avg GPA**:
 A course's average grade across every grade PlanetTerp has for it, all instructors: the label in course details' facts card. Short, so the card's three labels share one line; not a plan's **GPA**.
 _Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
-**Department color**:
-The palette color a department's blocks wear in Plan ("CMSC is violet"), as a dot before each line's code, never a stripe. One you pick follows you to every four-year plan; the others are worked out from the plan. Change it from the summary line's legend or a course's "Color for CMSC".
-
 **Plan summary**:
-The line over Plan's semesters, and the one home of its figures: GPA (with the projected GPA under it), Credits "104 of 120" with a bar, GenEds "9 of 11 planned" with a bar ("2 done · 9 planned" in its tooltip, `genEdTally`), and the department colors' legend. No other place on the page repeats one of them; the plan's bar shows only its name. A shared four-year plan's has no GPA. Code says `PlanSummary`.
+The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (what's earned, then what's planned). Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
 _Avoid_: dashboard, stats bar
-_Avoid_: course color (Schedule colors each course on its own)
 
 ## Todo
 
@@ -759,7 +755,7 @@ What a product shows before there's anything of yours in it: its mark, a headlin
 _Avoid_: onboarding, welcome screen
 
 **Example**:
-A sample of what a product makes, drawn under its first visit with the label "Example" so it's never taken for yours: Plan's sample semesters, Todo's sample week. Nothing in it can be pressed. Code says `EmptyExample`.
+A sample of what a product makes, drawn under its first visit with the label "Example" so it's never taken for yours: Todo's sample week. Nothing in it can be pressed. Code says `EmptyExample`.
 _Avoid_: preview, demo
 
 **Signed-out page**:

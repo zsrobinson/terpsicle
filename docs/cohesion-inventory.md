@@ -46,10 +46,10 @@ Frame chrome:
 ## 4. Cards and boxes
 
 - **Keyline + offset shadow** (`border-keyline … shadow-offset`):
-  - Chat message hover toolbar (`message-row.tsx:419`)
   - Marketing `Sample` (`marketing/samples/sample.tsx:40`)
   - Outline and default Buttons (`button.tsx:19-20`)
-- **Keyline + `shadow-pop`**: popover, menus, select, context menu (`components/ui/*`), sonner toasts (`sonner.tsx:18`), skip links, and the hand-rolled listboxes (`chat/composer.tsx:137`, `generate/course-field.tsx:213`).
+- **Hairline ring + offset shadow**: Chat's message hover toolbar (`message-row.tsx`), a 12px container around 8px buttons.
+- **Keyline + `shadow-pop`**: popover, menus, select, context menu (`components/ui/*`), sonner toasts (`sonner.tsx:18`), skip links, and the hand-rolled listbox (`generate/course-field.tsx:213`; Chat's mention list uses the kit's `POPUP_CARD` now).
 - **Hairline + `shadow-pop` (the odd one)**:
   - `Dialog` (`components/ui/dialog.tsx:34`, `rounded-lg border-hairline`). Every other overlay uses keyline.
   - `course-field.tsx:264` hint popup.
@@ -65,7 +65,7 @@ Frame chrome:
 | Product | Row markup | Notes |
 |---|---|---|
 | Schedule | Shared `ListRow` (`courses-panel.tsx:206`, `:322`; `search-panel.tsx:377`; `sections.tsx:464`; `results.tsx:341`; `blocks-panel.tsx:149`; `travel-panel.tsx:220`; `registration-checklist.tsx:41`; `problems-panel.tsx:140`) | `px-4 py-2`, hairline between rows, lead/trail/action columns |
-| Plan | Search, Problems and GenEd rows are `ListRow`s, GenEd's groups `GroupHeader`s (`v3/cohesion-plan`). Blocks on the board stay boxed: canvas items, like calendar blocks | Each view sits in `PanelHeader` and `PanelBody` (`four-year/views.tsx`) |
+| Plan | Search, Problems and Progress' rows are `ListRow`s under `SectionHeader`s. A course on the board is a one-line row in its semester's card | Each view sits in `PanelHeader` and `PanelBody` (`four-year/views.tsx`) |
 
 ## 6. Loading states
 
@@ -129,7 +129,7 @@ Shared `Button` (`components/ui/button.tsx`) in product code (excluding marketin
   - PWA: 4. Site: 3. Admin: 13.
 - **Height overrides fight the size scale**: `Button`, `SelectTrigger` and menu items are 44px on phones from the kit now (`v3/touch-targets`), so the overrides on them are redundant. What's left, all in files other PRs had open:
   - Todo's refresh icon (`todo/todo-page.tsx`, `max-md:-my-3 max-md:size-11`), Chat's `room-view.tsx` (4) and Reviews' `composer.tsx` `SELECT_TRIGGER`.
-  - Overrides on raw elements the kit doesn't size stay: Chat's reaction chips, "N replies", the term menu and row links; `ListRow`/`GroupHeader` links with `max-md:min-h-11`; Plan's semester footer links (`four-year/column-links.tsx`).
+  - Overrides on raw elements the kit doesn't size stay: Chat's reaction chips, "N replies", the term menu and row links; `ListRow`/`GroupHeader` links with `max-md:min-h-11`.
 - **Hand-rolled `<button>` elements with custom classes** (non-marketing), by folder:
   - app 18: rail and drawer tabs (the workbench's, one each for Schedule and Plan), plan tabs ×4, product menu, theme toggle, top-bar problems ×2, shared pill ×2, drill back, term switcher, toast actions ×2, `GroupHeader`.
   - calendar 9, course-details 8, generate 8, travel 8, chat 7, four-year 6, search 7, courses 5, blocks 4.
@@ -139,7 +139,7 @@ Shared `Button` (`components/ui/button.tsx`) in product code (excluding marketin
 
 ## 11. Page widths and containers
 
-- **SitePage layouts**: fixed in `v3/cohesion-settings-todo`. `SitePage` takes a `ProductPage` width: note (Settings, Notifications, sign-in, not found, coming soon, Todo's front door and connect page), reading (Privacy, Reviews), app (Todo's list). Plan's first visit is an app-width front door with its example plan, like Todo's, and its board the workbench's canvas; `wide` is gone.
+- **SitePage layouts**: fixed in `v3/cohesion-settings-todo`. `SitePage` takes a `ProductPage` width: note (Settings, Notifications, sign-in, not found, coming soon, Todo's front door and connect page), reading (Privacy, Reviews), app (Todo's list). Plan's first visit is the kit's `EmptyState` on the workbench's canvas, with no example, and its board the same canvas; `wide` is gone.
 - **Nested widths**:
 - **Schedule and Plan**: the full-bleed workbench (`components/workbench/layout.tsx`), sidebar `w-sidebar` 320–480, rail 62px.
 - **Others**: marketing uses `mk-wrap`. (Admin is on the kit's app width since `v3/cohesion-admin`.)

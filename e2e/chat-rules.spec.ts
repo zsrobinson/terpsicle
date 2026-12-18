@@ -62,7 +62,11 @@ async function signIn(page: Page, userId: string) {
   );
   await page.goto(next);
   await expect(
-    page.getByRole("textbox", { name: new RegExp(`^Message ${COURSE}`) }),
+    page
+      .getByRole("region", { name: "Join this room" })
+      .or(
+        page.getByRole("textbox", { name: new RegExp(`^Message ${COURSE}`) }),
+      ),
   ).toBeVisible();
 }
 
@@ -128,6 +132,7 @@ test("a first post closes the note, like Got it", async ({
   const laptop = await device(browser, baseURL);
   await signIn(laptop, user);
   await expect(note(laptop)).toBeVisible();
+  await laptop.getByRole("button", { name: "Join", exact: true }).click();
   const field = laptop.getByRole("textbox", {
     name: new RegExp(`^Message ${COURSE}`),
   });

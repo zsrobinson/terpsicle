@@ -17,7 +17,15 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { LOCAL_DB_NAME } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
@@ -29,10 +37,7 @@ import {
   whenSaved,
 } from "~/features/four-year/store";
 import { PLAN_SIDEBAR_ID } from "~/features/four-year/workbench-store";
-import {
-  resetSyncedPrefsForTests,
-  syncedPrefs,
-} from "~/features/prefs/synced-prefs";
+import { resetSyncedPrefsForTests } from "~/features/prefs/synced-prefs";
 import { useSyncStatus } from "~/features/sync/status";
 import {
   aFourYear,
@@ -174,6 +179,10 @@ const column = (name: string) =>
 const courseList = (name: string) =>
   screen.getByRole("list", { name: `${name} courses` });
 
+/** A course's row in its semester. */
+const courseRow = (code: string) =>
+  screen.getByRole("button", { name: new RegExp(`^${code}(?! options)`) });
+
 /** A plan from Fall 2025 with CMSC351 in Spring 2027 and a placeholder in Fall 2027. */
 const PLAN = aFourYear({
   firstTermId: "202508",
@@ -181,6 +190,12 @@ const PLAN = aFourYear({
     aFourYearEntry({ id: "entry_cmsc351", term: "202701", code: "CMSC351" }),
     aFourYearWildcardEntry({ id: "entry_cmsc4xx", term: "202708" }),
   ],
+});
+
+// The first visit is its own chunk. Loaded here, so the first test to draw it
+// doesn't spend its wait for the heading on reading the module.
+beforeAll(async () => {
+  await import("~/features/four-year/first-visit");
 });
 
 beforeEach(async () => {
@@ -220,13 +235,8 @@ describe("the first visit", () => {
     const started = screen.getByLabelText("I started at UMD in");
     expect(started).toHaveTextContent("Fall 2026");
 
-    // An example below the ways in, named from the semester you pick.
-    const example = screen.getByText("Example").closest("figure");
-    expect(example).toHaveTextContent(/^ExampleFall 2026/);
-
     await user.click(started);
     await user.click(await screen.findByRole("option", { name: "Fall 2025" }));
-    expect(example).toHaveTextContent(/^ExampleFall 2025/);
     // Empty semesters, and Search to fill them (sample plans are gone).
     await user.click(screen.getByRole("button", { name: "Start your plan" }));
 
@@ -241,18 +251,10 @@ describe("the first visit", () => {
     expect(within(column("Fall 2025")).queryByText("Done")).toBeNull();
     // The semester in progress is Now, as every product tags it.
     expect(within(column("Fall 2026")).getByText("Now")).toBeVisible();
-    // The fall or spring you're planning next is Next; later ones, Planned.
+    // The fall or spring you're planning next is Next; later ones have no tag.
     expect(within(column("Spring 2027")).getByText("Next")).toBeVisible();
-    expect(within(column("Fall 2027")).getByText("Planned")).toBeVisible();
+    expect(within(column("Fall 2027")).queryByText("Planned")).toBeNull();
     expect(screen.getByTestId("plan-credits")).toHaveTextContent("0 of 120");
-    // Named for what it counts, everything in the plan, so beside the
-    // sidebar's "Earned" it doesn't read as earned (review round 17).
-    expect(
-      within(screen.getByRole("region", { name: "Plan summary" })).getByText(
-        "Credits in plan",
-      ),
-    ).toBeVisible();
-
     const [doc] = await saved();
     expect(doc).toMatchObject({ name: "My plan", firstTermId: "202508" });
   });
@@ -313,9 +315,8 @@ describe("a saved plan", () => {
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(within(spring).getByText("CMSC351")).toBeVisible();
     expect(await within(spring).findByText("Algorithms")).toBeVisible();
-    expect(within(courseList("Spring 2027")).getByText("3 cr")).toBeVisible();
+    expect(courseRow("CMSC351")).toHaveTextContent(/3 credits$/);
     const fall = column("Fall 2027");
-    expect(within(fall).getByText("CMSC4XX")).toBeVisible();
     expect(within(fall).getByText("Any CMSC 400-level")).toBeVisible();
     const credits = await screen.findByTestId("plan-credits");
     await waitFor(() => expect(credits).toHaveTextContent("6 of 120"));
@@ -332,18 +333,18 @@ describe("a saved plan", () => {
     );
     const user = renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
-    expect(
-      await within(courseList("Spring 2027")).findByText("1–3 cr"),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(courseRow("ANTH358A")).toHaveTextContent(/1–3 credits$/),
+    );
     within(spring).getByRole("button", { name: "ANTH358A options" }).focus();
     await user.keyboard("{Enter}");
     (await screen.findByRole("menuitem", { name: /^Credits/ })).focus();
     await user.keyboard("{ArrowRight}");
     (await screen.findByRole("menuitemradio", { name: /^2/ })).focus();
     await user.keyboard("{Enter}");
-    expect(
-      await within(courseList("Spring 2027")).findByText("2 cr"),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(courseRow("ANTH358A")).toHaveTextContent(/\D2 credits$/),
+    );
   });
 
   it("adds a course from Search to the semester you picked, with Undo", async () => {
@@ -552,9 +553,8 @@ describe("a saved plan", () => {
     expect(
       screen.queryByRole("button", { name: /Add to Spring 2027/ }),
     ).toBeNull();
-    // From another semester, moving it there is the choice: a second copy
-    // would be a retake (review round 19: "Add to Fall 2026" for a course
-    // already in Spring 2027).
+    // From another semester a second copy would be a retake: "In your plan"
+    // moves it instead, under the note saying what it needs first.
     await act(() =>
       router.navigate({
         to: "/plan/course/$code",
@@ -565,15 +565,8 @@ describe("a saved plan", () => {
         }),
       } as never),
     );
-    // Its prerequisites aren't in this plan, so the panel doesn't lead
-    // with a move it then warns against (review round 20: "Move to Fall
-    // 2026" over "Fall 2026 is before …"): it says what's missing.
-    await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Not in your plan yet: /),
-    );
-    expect(
-      screen.queryByRole("button", { name: /Move to Fall 2026/ }),
-    ).toBeNull();
+    const mine = await screen.findByRole("region", { name: "In your plan" });
+    expect(within(mine).getByText(/ first$/)).toBeVisible();
     expect(
       screen.queryByRole("button", { name: /Add to Fall 2026/ }),
     ).toBeNull();
@@ -598,7 +591,10 @@ describe("a saved plan", () => {
     // A planned semester's grade is a what-if: it counts toward the
     // projected GPA, and stays off the course's line until it's done.
     expect(within(courseList("Spring 2027")).queryByText("B+")).toBeNull();
-    expect(screen.getByText(/^projected/)).toHaveTextContent("projected 3.30");
+    act(() => void router.navigate({ to: "/plan" } as never));
+    expect(await screen.findByTestId("projected-gpa")).toHaveTextContent(
+      "3.30",
+    );
     await user.click(toastButton("Changed CMSC351's grade", "Undo"));
     expect(grades()).toEqual({});
   });
@@ -665,21 +661,19 @@ describe("a saved plan", () => {
       await screen.findByRole("button", { name: "Add CMSC4XX to Spring 2028" }),
     );
     const spring = column("Spring 2028");
-    expect(within(spring).getByText("CMSC4XX")).toBeVisible();
-
     await user.click(
       within(spring).getByRole("button", {
-        name: /^CMSC4XX Any CMSC 400-level 3 cr/,
+        name: /^Any CMSC 400-level.*3 credits/,
       }),
     );
-    expect(await screen.findByText(/Picking a course for/)).toBeVisible();
+    expect(await screen.findByText(/^Picking for/)).toBeVisible();
     await user.click(
       await screen.findByRole("button", { name: "Use CMSC420 for CMSC4XX" }),
     );
     await waitFor(() =>
       expect(within(spring).getByText("CMSC420")).toBeVisible(),
     );
-    expect(within(spring).queryByText("CMSC4XX")).toBeNull();
+    expect(within(spring).queryByText("Any CMSC 400-level")).toBeNull();
   });
 
   it("moves a block with the keyboard through its menu, and ⌘Z takes it back", async () => {
@@ -729,6 +723,216 @@ describe("a saved plan", () => {
     );
   });
 
+  // Touch has no ⋯ on a row: what a tap opens moves and removes instead.
+  it("moves a course and removes it from its drill-in, which then closes", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(
+      await within(
+        await screen.findByRole("region", { name: "Spring 2027" }),
+      ).findByRole("button", { name: /^CMSC351.*credits$/ }),
+    );
+    const drill = await screen.findByRole("region", { name: "About CMSC351" });
+    await user.click(
+      await within(drill).findByRole(
+        "button",
+        { name: "Spring 2027. Move CMSC351" },
+        { timeout: 3000 },
+      ),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Fall 2027" }),
+    );
+    expect(within(column("Fall 2027")).getByText("CMSC351")).toBeVisible();
+
+    await user.click(
+      within(drill).getByRole("button", { name: "Remove from plan" }),
+    );
+    expect(within(column("Fall 2027")).queryByText("CMSC351")).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "About CMSC351" }),
+      ).toBeNull(),
+    );
+    await user.click(toastButton("Removed CMSC351 from Fall 2027", "Undo"));
+    expect(within(column("Fall 2027")).getByText("CMSC351")).toBeVisible();
+  });
+
+  it("moves a placeholder and removes it where it's picked for", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(
+      await within(
+        await screen.findByRole("region", { name: "Fall 2027" }),
+      ).findByRole("button", { name: /^Any CMSC 400-level.*credits$/ }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Fall 2027\. Move / }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Spring 2028" }),
+    );
+    const spring = column("Spring 2028");
+    const row = within(spring).getByText("Any CMSC 400-level").closest("li");
+    // The row Search picks for is the selected one, not "Add a course".
+    expect(row).toHaveAttribute("data-state", "current");
+    expect(document.querySelector("[data-add-course][data-state]")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove from plan" }));
+    expect(within(spring).queryByText("Any CMSC 400-level")).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/^Picking for/)).toBeNull());
+  });
+
+  // Touch has no ⋯ on a row (docs/RULES.md §8), so a tap has to open a place
+  // with everything its menu holds. This opens the menu and looks for each of
+  // its items there: a new one fails until the panel has it too.
+  it.each([
+    ["ANTH358A", "About ANTH358A", "PlanetTerp"],
+    ["GEOL100", "About GEOL100", "Reviews"],
+    ["HONR218L", "About HONR218L", "PlanetTerp"],
+    ["CMSC4XX", "Find a course to add", "PlanetTerp"],
+    ["AP Psychology", "AP Psychology", "PlanetTerp"],
+  ])(
+    "a tap opens what the row's menu does: %s",
+    async (name, panelName, reviews) => {
+      if (reviews === "Reviews")
+        useAccount.setState({
+          flags: { ...FLAGS_OFF, reviews: "on", reviewsPages: true },
+        });
+      const beside = (id: string, code: string, term: "before" | "202701") =>
+        aFourYearEntry({ id: `entry_${id}`, code, term });
+      const middle = {
+        ANTH358A: aFourYearEntry({ id: "entry_mid", code: "ANTH358A" }),
+        GEOL100: aFourYearEntry({ id: "entry_mid", code: "GEOL100" }),
+        // Not in Testudo's course list.
+        HONR218L: aFourYearEntry({ id: "entry_mid", code: "HONR218L" }),
+        CMSC4XX: aFourYearWildcardEntry({ id: "entry_mid" }),
+        "AP Psychology": aFourYearCreditEntry({
+          id: "entry_mid",
+          title: "AP Psychology",
+          via: "ap",
+        }),
+      }[name];
+      if (!middle) throw new Error(`No entry for ${name}`);
+      const term = middle.kind === "credit" ? "before" : "202701";
+      await seed(
+        aFourYear({
+          firstTermId: "202508",
+          entries: [
+            beside("first", "CMSC351", term),
+            { ...middle, term } as typeof middle,
+            beside("last", "CMSC420", term),
+          ],
+        }),
+      );
+      const user = renderPlan();
+      const trigger = await screen.findByRole("button", {
+        name: `${name} options`,
+      });
+      // Its choices come with the course index.
+      await waitFor(() =>
+        expect(screen.getByTestId("plan-credits")).toHaveTextContent(/[1-9]/),
+      );
+      await user.click(trigger);
+      const items = within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent ?? "");
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+      const row = document.querySelector<HTMLElement>(
+        "[data-entry-id=entry_mid] button",
+      );
+      if (!row) throw new Error("No row");
+      await user.click(row);
+      const panel = await screen.findByRole("region", { name: panelName });
+      const button = (label: RegExp) => () =>
+        within(panel).getByRole("button", { name: label });
+      /** Where the panel has each of the menu's items. */
+      const places: [item: RegExp, place: () => HTMLElement][] = [
+        [/^(About|Add course info|What it counts as)/, () => panel],
+        [/^Pick a course$/, () => within(panel).getByRole("searchbox")],
+        [
+          /^Reviews on PlanetTerp/,
+          () =>
+            within(panel).getByRole("link", {
+              name: /^(On|Reviews on) PlanetTerp/,
+            }),
+        ],
+        [
+          /^View reviews$/,
+          () => within(panel).getByRole("link", { name: "View reviews" }),
+        ],
+        [/^Move up$/, button(/^Move .* up$/)],
+        [/^Move down$/, button(/^Move .* down$/)],
+        [/^Move to…/, button(/^Spring 2027\. Move /)],
+        [/^Credits/, button(/, [\d–]+ credits$/)],
+        [/^Counts as/, button(/, Counts as DS/)],
+        [/^Grade/, button(/'s grade in Spring 2027$/)],
+        [/^Remove from/, button(/^Remove from plan$/)],
+      ];
+      await waitFor(() => button(/^Move .* up$/)(), { timeout: 3000 });
+      for (const item of items) {
+        const place = places.find(([words]) => words.test(item))?.[1];
+        if (!place) throw new Error(`"${item}" is only in the row's menu`);
+        expect(place(), item).toBeVisible();
+      }
+      expect(items.length).toBeGreaterThanOrEqual(4);
+    },
+  );
+
+  it("reorders a course and picks its credits and GenEd from its drill-in", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: ["GEOL100", "ANTH358A"].map((code) =>
+          aFourYearEntry({ id: `entry_${code}`, term: "202701", code }),
+        ),
+      }),
+    );
+    const user = renderPlan("/plan/course/ANTH358A");
+    const entries = () =>
+      useFourYear.getState().history.present.docs[0]?.entries ?? [];
+    const up = await screen.findByRole(
+      "button",
+      { name: "Move ANTH358A up" },
+      { timeout: 3000 },
+    );
+    const down = screen.getByRole("button", { name: "Move ANTH358A down" });
+    expect(down).toHaveAttribute("aria-disabled", "true");
+    await user.click(up);
+    expect(entries().map((e) => e.id)).toEqual([
+      "entry_ANTH358A",
+      "entry_GEOL100",
+    ]);
+    // At the top now: the button it was pressed on still has the focus.
+    expect(up).toHaveAttribute("aria-disabled", "true");
+    expect(up).toHaveFocus();
+
+    await user.click(
+      screen.getByRole("button", { name: "ANTH358A, 1–3 credits" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "1 credit" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "ANTH358A, 1 credit" }),
+    ).toBeVisible();
+    expect(entries()[0]).toMatchObject({ credits: 1 });
+
+    await user.click(courseRow("GEOL100"));
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: /^GEOL100, Counts as/ },
+        { timeout: 3000 },
+      ),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: /^DSNL/ }),
+    );
+    expect(entries()[1]).toMatchObject({ genEdChoices: { "0": "DSNL" } });
+  });
+
   it("deletes the plan on a second press, no dialog, and Undo brings it back", async () => {
     await seed(PLAN);
     const user = renderPlan();
@@ -749,10 +953,11 @@ describe("a saved plan", () => {
       name: "Fundamental Studies",
     });
     expect(within(writing).getByText("Academic Writing")).toBeVisible();
+    // The whole row is the way in, its state in words.
     await user.click(
-      within(writing).getAllByRole("button", {
-        name: /^Find an? \w+ course$/,
-      })[0] as HTMLElement,
+      await within(writing).findByRole("button", {
+        name: /^Academic Writing FSAW ?, Needed\. Find a course$/,
+      }),
     );
     // Search opens with that GenEd's chip on, listing only what counts for it.
     expect(
@@ -797,15 +1002,10 @@ describe("a saved plan", () => {
     expect(within(column("Spring 2027")).getAllByText(/CMSC999/)).toHaveLength(
       1,
     );
-    // Its glyph in the department dot's own slot, so one arriving with the
-    // catalog moves the code nothing (review round 17: 22px).
-    const slot = block.querySelector("[data-lead-slot]");
-    expect(slot).toHaveClass("w-3.5");
-    expect(slot?.querySelector("svg")).not.toBeNull();
   });
 });
 
-describe("the semesters, a year to a row", () => {
+describe("the semesters, grouped by year", () => {
   /**
    * Fall 2025 and Spring 2026 are done on 2026-09-26, Spring 2027 planned.
    * Invented grades: an A and a B done, and a what-if A planned.
@@ -820,28 +1020,26 @@ describe("the semesters, a year to a row", () => {
     grades: { entry_351: "A", entry_420: "B", entry_330: "A" },
   });
 
-  it("sums up the plan's GPA over the semesters, with the projected one beside it", async () => {
+  it("sums up the plan over the semesters, with the projected GPA in Progress", async () => {
     await seed(GRADED);
     renderPlan();
     const summary = await screen.findByRole("region", { name: "Plan summary" });
     const gpa = await within(summary).findByTestId("plan-gpa");
     await waitFor(() => expect(gpa).toHaveTextContent("3.50"));
     expect(gpa).toHaveAttribute("data-private", "");
-    expect(within(summary).getByText(/^projected/)).toHaveTextContent(
-      "projected 3.67",
-    );
-    expect(within(summary).getByText("of 120")).toBeVisible();
-    expect(within(summary).getByText("of 11 planned")).toBeVisible();
+    expect(summary).toHaveTextContent(/of 120 credits.*of 11 GenEds planned/);
+    const projected = screen.getByTestId("projected-gpa");
+    expect(projected).toHaveTextContent("3.67");
+    expect(projected).toHaveAttribute("data-private", "");
   });
 
-  it("says — for a plan with no grades", async () => {
+  it("says nothing of a GPA in a plan with no grades", async () => {
     await seed(PLAN);
     renderPlan();
-    const summary = await screen.findByRole("region", { name: "Plan summary" });
-    // A placeholder until the departments are in, then the real answer.
-    const gpa = await within(summary).findByTestId("plan-gpa");
-    await waitFor(() => expect(gpa).toHaveTextContent("—"));
-    expect(within(summary).queryByText(/^projected/)).toBeNull();
+    const credits = await screen.findByTestId("plan-credits");
+    await waitFor(() => expect(credits).toHaveTextContent("6 of 120"));
+    expect(screen.queryByTestId("plan-gpa")).toBeNull();
+    expect(screen.queryByTestId("projected-gpa")).toBeNull();
   });
 
   it("gives each graded semester its own GPA in its menu, and the done grades on their lines", async () => {
@@ -878,7 +1076,7 @@ describe("the semesters, a year to a row", () => {
     expect(within(courseList("Spring 2027")).queryByText("A")).toBeNull();
   });
 
-  it("puts each year on a row of its own", async () => {
+  it("puts each year in a group of its own", async () => {
     await seed(PLAN);
     renderPlan();
     const year = await screen.findByRole("region", {
@@ -917,7 +1115,7 @@ describe("the semesters, a year to a row", () => {
     ).toEqual(["202608", "202612", "202701"]);
   });
 
-  it("folds Before UMD to one line, and opens it in place", async () => {
+  it("shows Before UMD first, as a group like a year's, with its credit and an Add", async () => {
     await seed(
       aFourYear({
         firstTermId: "202508",
@@ -932,102 +1130,31 @@ describe("the semesters, a year to a row", () => {
     );
     const user = renderPlan();
     const before = await screen.findByRole("region", { name: "Before UMD" });
+    const year = screen.getByRole("region", { name: "Year 1, 2025–26" });
     expect(
-      within(before).getByRole("heading", { name: "Before UMD" }),
-    ).toBeVisible();
-    const toggle = within(before).getByRole("button", {
-      name: "Before UMD · 4 credits",
-    });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(within(before).queryByText("AP Chemistry")).not.toBeVisible();
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+      before.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(within(before).getByText("AP Chemistry")).toBeVisible();
-    expect(
+    expect(within(before).getByText("4 credits")).toBeVisible();
+    await user.click(
       within(before).getByRole("button", {
-        name: "Add a course to Before UMD",
+        name: "Add credit from before UMD",
       }),
-    ).toBeVisible();
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(within(before).queryByText("AP Chemistry")).not.toBeVisible();
+    );
+    await waitFor(() =>
+      expect(String(router.state.location.search.semester)).toBe("before"),
+    );
   });
 
-  it("folds an empty Before UMD too, and opens it to its Add", async () => {
-    await seed(PLAN);
-    const user = renderPlan();
-    const before = await screen.findByRole("region", { name: "Before UMD" });
-    const toggle = within(before).getByRole("button", {
-      name: "Before UMD · No credit yet",
-    });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await user.click(toggle);
-    expect(
-      within(before).getByRole("button", {
-        name: "Add a course to Before UMD",
-      }),
-    ).toBeVisible();
-  });
-
-  it("opens Before UMD while Search adds to it", async () => {
+  it("marks the semester Search adds to", async () => {
     await seed(PLAN);
     renderPlan("/plan/search?semester=before");
     const before = await screen.findByRole("region", { name: "Before UMD" });
     expect(
-      within(before).getByRole("button", { name: /^Before UMD/ }),
-    ).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("changes a department's color from the legend, everywhere, and back", async () => {
-    await seed(PLAN);
-    const user = renderPlan();
-    const legend = await screen.findByRole("list", {
-      name: "Department colors",
-    });
-    const button = within(legend).getByRole("button", {
-      name: /^CMSC color: /,
-    });
-    const dot = () => {
-      const row = courseList("Spring 2027").querySelector(
-        '[data-entry-id="entry_cmsc351"] [data-dept-color]',
-      );
-      return row?.getAttribute("data-dept-color");
-    };
-    const before = dot();
-    expect(before).toBeTruthy();
-    const pick = before === "orange" ? "Pink" : "Orange";
-    await user.click(button);
-    await user.click(await screen.findByRole("menuitemradio", { name: pick }));
-    await waitFor(() => expect(dot()).toBe(pick.toLowerCase()));
-    expect(syncedPrefs().plan?.departmentColors).toEqual({
-      CMSC: pick.toLowerCase(),
-    });
-    // The placeholder's hollow dot is CMSC's too.
-    expect(
-      courseList("Fall 2027")
-        .querySelector("[data-dept-color]")
-        ?.getAttribute("data-dept-color"),
-    ).toBe(pick.toLowerCase());
-
-    await user.click(
-      within(legend).getByRole("button", { name: /^CMSC color: / }),
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Reset to automatic" }),
-    );
-    await waitFor(() => expect(dot()).toBe(before));
-    expect(syncedPrefs().plan?.departmentColors).toEqual({});
-  });
-
-  it("offers a department's color in a course's own menu too", async () => {
-    await seed(PLAN);
-    const user = renderPlan();
-    await user.click(
-      await screen.findByRole("button", { name: "CMSC351 options" }),
-    );
-    expect(
-      await screen.findByRole("menuitem", { name: /^Color for CMSC/ }),
-    ).toBeVisible();
+      within(before).getByRole("button", {
+        name: "Add credit from before UMD",
+      }),
+    ).toHaveAttribute("data-state", "current");
   });
 });
 
@@ -1045,23 +1172,23 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     const link = await within(spring).findByRole("link", {
-      name: "View schedule",
+      name: /^View schedule for /,
     });
     expect(link).toHaveAttribute(
       "href",
       "/schedule/courses?term=202701&from=plan",
     );
-    // The mock's term list has Spring 2027 alone: the others have no foot.
+    // The mock's term list has Spring 2027 alone: the others have no link.
     await waitFor(() =>
       expect(
         within(column("Fall 2026")).queryByRole("link", {
-          name: "View schedule",
+          name: /^View schedule for /,
         }),
       ).toBeNull(),
     );
     expect(
       within(column("Fall 2027")).queryByRole("link", {
-        name: "View schedule",
+        name: /^View schedule for /,
       }),
     ).toBeNull();
   });
@@ -1076,11 +1203,14 @@ describe("View schedule", () => {
         courses: [aPlanCourse({ courseCode: "CMSC351" })],
       }),
     );
-    renderPlan();
-    const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Spring 2027 options" }),
+    );
+    const menu = await screen.findByRole("menu");
     expect(
-      await within(spring).findByText("1 of 2 have sections in Schedule A"),
-    ).toBeVisible();
+      await within(menu).findByTestId("linked-plan-count"),
+    ).toHaveTextContent("1 of 2 have sections in Schedule A");
     // The scheduler, in another tab, places MATH141.
     await db.plans.update("plan_linked_a", {
       courses: [
@@ -1088,12 +1218,9 @@ describe("View schedule", () => {
         aPlanCourse({ courseCode: "MATH141" }),
       ],
     });
-    expect(
-      await within(spring).findByRole("link", { name: "View schedule" }),
-    ).toBeVisible();
     // Once every course has a section, the count goes: nothing's short.
     await waitFor(() =>
-      expect(within(spring).queryByTestId("linked-plan-count")).toBeNull(),
+      expect(within(menu).queryByTestId("linked-plan-count")).toBeNull(),
     );
     db.close();
   });
@@ -1121,13 +1248,16 @@ describe("View schedule", () => {
     });
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
-    expect(
-      await within(spring).findByText("0 of 2 have sections in Schedule B"),
-    ).toBeVisible();
+    // Short of sections, the header's link says so too.
+    await waitFor(() =>
+      expect(
+        within(spring).getByRole("link", { name: /^View schedule for / }),
+      ).toHaveAccessibleDescription("0 of 2 have sections in Schedule B"),
+    );
     db.close();
   });
 
-  it("has no foot while Testudo doesn't list the term", async () => {
+  it("has no link while Testudo doesn't list the term", async () => {
     await seed(NEXT);
     // The term list the page reads, the one Schedule reads: Fall 2026 is
     // the newest term on it.
@@ -1148,11 +1278,13 @@ describe("View schedule", () => {
     renderPlan("/plan", client);
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      within(spring).queryByRole("link", { name: "View schedule" }),
+      within(spring).queryByRole("link", { name: /^View schedule/ }),
     ).toBeNull();
     // Fall 2026 is listed: it has the way in.
     expect(
-      within(column("Fall 2026")).getByRole("link", { name: "View schedule" }),
+      within(column("Fall 2026")).getByRole("link", {
+        name: /^View schedule for /,
+      }),
     ).toHaveAttribute("href", "/schedule/courses?term=202608&from=plan");
   });
 });
@@ -1166,14 +1298,16 @@ describe("links to the other products", () => {
     renderPlan();
     const fall = await screen.findByRole("region", { name: /^Fall 2026$/ });
     expect(
-      within(fall).getByRole("link", { name: "View todos" }),
+      within(fall).getByRole("link", { name: /^View todos for / }),
     ).toHaveAttribute("href", "/todo");
     expect(
-      within(column("Spring 2027")).queryByRole("link", { name: "View todos" }),
+      within(column("Spring 2027")).queryByRole("link", {
+        name: /^View todos/,
+      }),
     ).toBeNull();
     await userEvent
       .setup()
-      .click(within(fall).getByRole("link", { name: "View todos" }));
+      .click(within(fall).getByRole("link", { name: /^View todos for / }));
     expect(track).toHaveBeenCalledWith("cross_link_clicked", {
       from: "plan",
       to: "todo",
@@ -1184,7 +1318,9 @@ describe("links to the other products", () => {
     await seed(PLAN);
     renderPlan();
     const fall = await screen.findByRole("region", { name: /^Fall 2026$/ });
-    expect(within(fall).queryByRole("link", { name: "View todos" })).toBeNull();
+    expect(
+      within(fall).queryByRole("link", { name: /^View todos/ }),
+    ).toBeNull();
   });
 
   it("a course block's menu has Reviews on PlanetTerp while our Reviews pages are off", async () => {
@@ -1265,6 +1401,78 @@ describe("reordering", () => {
       .getAllByRole("button", { name: /options$/ })
       .map((b) => b.getAttribute("aria-label"));
     expect(codes).toEqual(["CMSC420 options", "CMSC351 options"]);
+  });
+});
+
+describe("dragging", () => {
+  /** What a browser's drag carries: one object from lift to drop. */
+  function aDrag() {
+    const data = new Map<string, string>();
+    return {
+      setData: (type: string, value: string) => void data.set(type, value),
+      getData: (type: string) => data.get(type) ?? "",
+      setDragImage: () => {},
+      get types() {
+        return [...data.keys()];
+      },
+      effectAllowed: "none",
+      dropEffect: "none",
+    };
+  }
+  async function lift(id: string) {
+    const row = document.querySelector(`[data-entry-id=${id}]`);
+    if (!row) throw new Error(`No row ${id}`);
+    const dataTransfer = aDrag();
+    fireEvent.dragStart(row, { dataTransfer });
+    // The row says it's dragged once the browser has its picture.
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    return { row, dataTransfer };
+  }
+
+  it("draws a line where the course would land, and drops it there", async () => {
+    await seed(PLAN);
+    renderPlan();
+    await screen.findByRole("region", { name: "Spring 2027" });
+    const { dataTransfer } = await lift("entry_cmsc351");
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+    const fall = column("Fall 2027");
+    // False: the semester takes it, so the browser lets it drop.
+    expect(fireEvent.dragOver(fall, { dataTransfer })).toBe(false);
+    expect(within(fall).getByTestId("drop-line")).toBeInTheDocument();
+    fireEvent.dragLeave(fall, { dataTransfer, relatedTarget: document.body });
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+
+    fireEvent.dragOver(fall, { dataTransfer });
+    fireEvent.drop(fall, { dataTransfer });
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+    expect(within(courseList("Fall 2027")).getByText("CMSC351")).toBeVisible();
+    expect(within(courseList("Spring 2027")).queryByText("CMSC351")).toBeNull();
+  });
+
+  it("won't take credit from before UMD into a semester, and says why there", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          aFourYearCreditEntry({ id: "entry_ap", title: "AP Psychology" }),
+        ],
+      }),
+    );
+    renderPlan();
+    await screen.findByRole("region", { name: "Spring 2027" });
+    const { row, dataTransfer } = await lift("entry_ap");
+    const spring = column("Spring 2027");
+    // True: nothing accepted it, so the browser shows its "no drop" cursor.
+    expect(fireEvent.dragOver(spring, { dataTransfer })).toBe(true);
+    expect(
+      within(spring).getByText("This credit stays in Before UMD"),
+    ).toBeVisible();
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+    fireEvent.dragEnd(row, { dataTransfer });
+    expect(screen.queryByText("This credit stays in Before UMD")).toBeNull();
+    expect(
+      within(courseList("Before UMD")).getByText("AP Psychology"),
+    ).toBeVisible();
   });
 });
 
@@ -1695,17 +1903,15 @@ describe("the sidebar", () => {
         within(kinds)
           .getAllByRole("listitem")
           .map((row) => row.textContent),
-      ).toEqual([
-        "EarnedDone semesters and Before UMD0 cr",
-        "In progressThis semester0 cr",
-        "PlannedSemesters still ahead6 cr",
-      ]),
+      ).toEqual(["Earned0", "In progress0", "Planned6"]),
     );
     // Every GenEd as a row; their tally is the summary line's alone.
     await within(sidebar).findByRole("region", { name: "GenEds" });
     expect(within(sidebar).queryByText(/\d+ done · \d+ planned/)).toBeNull();
     expect(
-      within(sidebar).getByText(/Terpsicle doesn't check your major's/),
+      within(sidebar).getByText(
+        /^Terpsicle doesn't check your major's requirements\./,
+      ),
     ).toBeVisible();
     expect(screen.getAllByTestId("plan-credits")).toHaveLength(1);
   });

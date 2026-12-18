@@ -161,7 +161,7 @@ test("signed in, Plan, Todo and a chat room with its socket: no CSP violations",
   });
   await page.goto("/chat/ENGL101/everyone");
   await expect(
-    page.getByRole("textbox", { name: /^Message ENGL101/ }),
+    page.getByRole("region", { name: "Join this room" }),
   ).toBeVisible();
   await heard;
   await expectNoViolations(page, csp);

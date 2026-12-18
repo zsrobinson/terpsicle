@@ -143,6 +143,7 @@ export function PageHeader({
   eyebrow,
   lead,
   inline = false,
+  oneLine = false,
   className,
 }: {
   title: ReactNode;
@@ -165,6 +166,12 @@ export function PageHeader({
    * title is cut first: a long name is said elsewhere, its facts nowhere.
    */
   inline?: boolean;
+  /**
+   * `panel` only: a one-line header, for a product with no tools to switch
+   * (Chat, in all of its panels, so their titles share a line). The status
+   * comes after the title and is cut first, and no room is kept under them.
+   */
+  oneLine?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -216,11 +223,17 @@ export function PageHeader({
               in every panel, so switching tools never moves it. */}
           <div
             className={cn(
-              "min-h-9 min-w-0 flex-1",
-              inline && "flex items-baseline gap-2",
+              "min-w-0 flex-1",
+              !oneLine && "min-h-9",
+              (inline || oneLine) && "flex items-baseline gap-2",
             )}
           >
-            <h2 className="emph-title min-w-0 truncate text-base leading-5">
+            <h2
+              className={cn(
+                "emph-title truncate text-base leading-5",
+                oneLine ? "max-w-full shrink-0" : "min-w-0",
+              )}
+            >
               {title}
             </h2>
             {status ? (

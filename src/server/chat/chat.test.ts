@@ -2775,6 +2775,14 @@ describe("chat routes", () => {
     expect(
       everyone.status === "ok" && everyone.joins.map((j) => j.author.name),
     ).toEqual(["Test Student", "Test Classmate"]);
+    // Both are there by their main plan: the asker hasn't joined by hand.
+    expect(everyone).toMatchObject({ following: false });
+    const course = { termId: TERM, courseCode: COURSE };
+    await student.api("chat/follow", course);
+    expect(await joins(courseRoom)).toMatchObject({ following: true });
+    expect(await joins(room0101)).toMatchObject({ following: true });
+    await student.api("chat/unfollow", course);
+    expect(await joins(courseRoom)).toMatchObject({ following: false });
     const section = await joins(room0101);
     expect(section).toMatchObject({
       status: "ok",

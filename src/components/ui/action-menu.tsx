@@ -129,7 +129,7 @@ function ActionMenu({
 }: {
   /** The button that opens it, as an element: `<Button>Plan A</Button>`. */
   trigger: ReactElement;
-  /** The trigger's tooltip (every control has one). */
+  /** The trigger's tooltip; null where its visible words say it all (docs/RULES.md §7). */
   tooltip: ReactNode;
   /** More for the tooltip to show: `WithTooltip`'s `card`. */
   tooltipCard?: ReactNode;
@@ -178,6 +178,7 @@ function ActionMenu({
       >
         <WithTooltip
           label={tooltip}
+          disabled={tooltip === null}
           shortcut={shortcut}
           card={tooltipCard}
           side={side === "right" ? "right" : undefined}
@@ -245,7 +246,12 @@ function ActionMenu({
 
   return (
     <>
-      <WithTooltip label={tooltip} shortcut={shortcut} card={tooltipCard}>
+      <WithTooltip
+        label={tooltip}
+        disabled={tooltip === null}
+        shortcut={shortcut}
+        card={tooltipCard}
+      >
         <SheetTrigger
           render={trigger}
           ref={triggerRef}
