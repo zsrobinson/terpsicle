@@ -212,8 +212,25 @@ function TravelLine() {
 }
 
 function YourDataLine() {
-  const signedIn = useAccount((s) => s.status === "signed-in");
-  return signedIn
-    ? "Download it, add a file back, or delete your account"
-    : "Download it, or add a file back";
+  const status = useAccount((s) => s.status);
+  // Until the account answers, the words this browser last saw, as the
+  // held rows are (~/lib/boot-hints): the longer one runs to two lines on
+  // a phone, so the answer swapping them moved every row under it.
+  if (status === "loading")
+    return (
+      <>
+        <span className="[:root[data-boot-account=in]_&]:hidden">
+          {YOUR_DATA_LINE.out}
+        </span>
+        <span className="hidden [:root[data-boot-account=in]_&]:inline">
+          {YOUR_DATA_LINE.in}
+        </span>
+      </>
+    );
+  return status === "signed-in" ? YOUR_DATA_LINE.in : YOUR_DATA_LINE.out;
 }
+
+const YOUR_DATA_LINE = {
+  in: "Download it, add a file back, or delete your account",
+  out: "Download it, or add a file back",
+} as const;
