@@ -931,18 +931,22 @@ function Messages({
         </div>
       </div>
       {loaded && (newBelow || far) ? (
-        <WithTooltip label="Go to the newest message">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toNewest}
-            // Over the column's foot, where the newest message is.
-            className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 shadow-offset"
-          >
-            <ArrowDown aria-hidden="true" />
-            {newBelow ? "New messages" : "Latest"}
-          </Button>
-        </WithTooltip>
+        // The place is the wrapper's: a phone's button is `relative` for its
+        // touch area.
+        <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
+          <WithTooltip label="Go to the newest message">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toNewest}
+              // Over the column's foot, where the newest message is.
+              className="shadow-offset"
+            >
+              <ArrowDown aria-hidden="true" />
+              {newBelow ? "New messages" : "Latest"}
+            </Button>
+          </WithTooltip>
+        </div>
       ) : null}
     </div>
   );
