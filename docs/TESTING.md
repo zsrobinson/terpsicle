@@ -15,10 +15,11 @@ tools available without running them for every commit.
   scheduling/search/generation/export, saved and offline data, sync conflicts,
   transcript import, sign-in and authorization, Reviews, Chat, Todo, seat
   alerts, push, calendar feeds, CSP and representative keyboard accessibility.
-  Phone checks cover course navigation, drawer interaction, product tabs,
-  history and narrow reflow. CI runs it in four shards ("Critical browser
-  journeys (n/4)", `--shard=n/4`), as it runs Screens: one job had outgrown
-  its 20 minutes, and later three shards did too.
+  Phone checks cover course navigation, drawer interaction, the drawer with
+  the keyboard up, menus as sheets, product tabs, history and narrow
+  reflow. CI runs it in four shards ("Critical browser journeys (n/4)",
+  `--shard=n/4`), as it runs Screens: one job had outgrown its 20 minutes, and
+  later three shards did too.
 - **Screens** (the quality gate, [QUALITY-GATE.md](QUALITY-GATE.md)): every
   state of every screen in `e2e/screens/registry.ts`, at phone and desktop
   sizes in light and dark, checked for covered or clipped text, more than one
@@ -42,7 +43,8 @@ over 30 hours old.
 Actions → **Browser diagnostics** → **Run workflow**, on the branch to inspect:
 
 - **regression** runs the complete existing Chromium desktop/phone suite
-  (including broad axe, tooltip and presentation checks), with two shards.
+  (including broad axe, tooltip and presentation checks), in eight jobs: five
+  shards of desktop and three of phone.
 - **visual** renders all six main screens at desktop and phone widths in both
   themes. Empty URL uses the signed-in mock app; a URL inspects a deployment
   signed out. Download the `page-renders` artifact and inspect its grids.

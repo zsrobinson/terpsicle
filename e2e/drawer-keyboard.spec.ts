@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { scheduleTools } from "./sidebar";
+import { raiseDrawer, scheduleTools } from "./sidebar";
 
 // The phone drawer with the on-screen keyboard up. The owner: "typing into
 // the search box makes everything on the drawer disappear". Headless
@@ -37,11 +37,14 @@ test.beforeEach(async ({ page }) => {
   // page-scroll undo among them). Acting before then tests a page without
   // them.
   await expect(drawer(page)).toBeVisible();
+  // An arrival rests at peek, under the week; typing starts from half, where
+  // the drawer has its tools.
+  await raiseDrawer(page);
 });
 
-test("typing a search with the keyboard up shows the results above it", async ({
-  page,
-}) => {
+test("typing a search with the keyboard up shows the results above it", {
+  tag: "@phone",
+}, async ({ page }) => {
   await searchButton(page).tap();
   const box = page.getByRole("combobox", { name: "Search courses" });
   await box.tap();
@@ -92,9 +95,9 @@ test("typing a search with the keyboard up shows the results above it", async ({
   await expect(drawer(page)).toHaveAttribute("data-snap", "full");
 });
 
-test("a tapped field is already at the top when the keyboard opens", async ({
-  page,
-}) => {
+test("a tapped field is already at the top when the keyboard opens", {
+  tag: "@phone",
+}, async ({ page }) => {
   // The owner: "the keyboard pushing up the content of the page … you're no
   // longer able to see where you're typing". Tapped at half, the field used
   // to ride the drawer's half-second slide up to full. The keyboard opened
@@ -103,15 +106,6 @@ test("a tapped field is already at the top when the keyboard opens", async ({
   // keyboard-at-half on Android Chrome). Now it jumps: right after the tap,
   // the drawer is at full and the field under the tab strip.
   await searchButton(page).tap();
-  const grabber = drawer(page).getByRole("button", { name: /the panel$/ });
-  for (
-    let i = 0;
-    i < 3 && (await drawer(page).getAttribute("data-snap")) !== "half";
-    i++
-  ) {
-    await grabber.tap();
-    await page.waitForTimeout(600);
-  }
   await expect(drawer(page)).toHaveAttribute("data-snap", "half");
   await page.waitForTimeout(600);
 

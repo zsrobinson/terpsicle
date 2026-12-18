@@ -72,3 +72,50 @@ export async function signInContext(
     await route.fulfill({ response: await route.fetch({ headers }) });
   });
 }
+
+/** The mock catalog's term, Spring 2027. */
+const CATALOG_TERM = "202701";
+
+/**
+ * Saves a plan with these courses to the signed-in account, so they have
+ * rooms in Chat. The newest plan goes first in tab order.
+ */
+export async function syncPlan(
+  page: Page,
+  who: string,
+  codes: readonly string[] = ["CMSC351", "CMSC330"],
+) {
+  const now = new Date().toISOString();
+  // Chat reads rooms from the catalog; the snapshot only has to be valid.
+  const snapshot = { instructors: [], delivery: "f2f", meetings: [] };
+  const courses = codes.map((courseCode) => ({
+    courseCode,
+    sectionCode: "0101",
+    snapshot,
+  }));
+  const id = `plan_e2e_${who}_${Date.now().toString(36)}`;
+  const origin = new URL(page.url()).origin;
+  const response = await page.request.post("/api/sync/push", {
+    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    data: {
+      docs: [
+        {
+          kind: "plan",
+          id,
+          baseRev: 0,
+          body: {
+            id,
+            termId: CATALOG_TERM,
+            name: "Schedule A",
+            order: -Date.now(),
+            createdAt: now,
+            updatedAt: now,
+            courses,
+          },
+        },
+      ],
+    },
+  });
+  expect(response.status()).toBe(200);
+  expect((await response.json()).results[0].status).toBe("ok");
+}

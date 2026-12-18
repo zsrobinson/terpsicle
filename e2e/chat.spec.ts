@@ -9,7 +9,7 @@ import {
 } from "@playwright/test";
 import { SLURS } from "../src/core/moderation/words";
 import { scan } from "./axe";
-import { signInNewUser } from "./test-user";
+import { signInNewUser, syncPlan } from "./test-user";
 
 // Terpsicle Chat end to end (V2.md §8): two fresh test-mode people
 // in the same section, against `pnpm dev:mock`'s Worker (the
@@ -36,51 +36,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => {
   expect(errors).toEqual([]);
 });
-
-/**
- * Saves a plan with both e2e courses through sync/push (the sync engine's
- * job, not built yet), so either project's course is in whichever plan is
- * someone's chat plan. The newest plan goes first in tab order.
- */
-async function syncPlan(
-  page: Page,
-  who: string,
-  codes: readonly string[] = ["CMSC351", "CMSC330"],
-) {
-  const now = new Date().toISOString();
-  // Chat reads rooms from the catalog; the snapshot only has to be valid.
-  const snapshot = { instructors: [], delivery: "f2f", meetings: [] };
-  const courses = codes.map((courseCode) => ({
-    courseCode,
-    sectionCode: "0101",
-    snapshot,
-  }));
-  const id = `plan_e2e_${who}_${Date.now().toString(36)}`;
-  const origin = new URL(page.url()).origin;
-  const response = await page.request.post("/api/sync/push", {
-    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
-    data: {
-      docs: [
-        {
-          kind: "plan",
-          id,
-          baseRev: 0,
-          body: {
-            id,
-            termId: TERM,
-            name: "Schedule A",
-            order: -Date.now(),
-            createdAt: now,
-            updatedAt: now,
-            courses,
-          },
-        },
-      ],
-    },
-  });
-  expect(response.status()).toBe(200);
-  expect((await response.json()).results[0].status).toBe("ok");
-}
 
 async function newPerson(
   browser: Browser,
@@ -250,13 +205,16 @@ test(
   async ({ page, browser, isMobile }, info) => {
     // Two people, a live socket and moderation: longer than most specs.
     test.slow();
-    const { course, section } = courseFor(info);
+    // A course no other test writes in: "E2E is typing…" is "E2E and E2E are
+    // typing…" with someone from another test in the room.
+    const course = isMobile ? "PHIL140" : "MATH240";
+    const section = "0101";
     const tag = `${info.project.name}-${Date.now().toString(36)}`;
     await signInNewUser(page, "/chat");
-    await syncPlan(page, "tstudent");
+    await syncPlan(page, "tstudent", [course]);
     const classmate = await newPerson(browser, info);
     await signInNewUser(classmate.page, "/chat");
-    await syncPlan(classmate.page, "tclassmate");
+    await syncPlan(classmate.page, "tclassmate", [course]);
 
     // The list: your classes, grouped by course, with your rooms. A fresh
     // account's first list is several round trips in a row (the session, the
@@ -313,11 +271,16 @@ test(
     await expect(message(classmate.page, first)).toBeVisible();
 
     // Typing shows on the other side, then a reaction arrives live.
-    await classmate.page
-      .getByRole("textbox", { name: /^Message/ })
-      .pressSequentially("me", { delay: 50 });
-    await expect(page.getByText("E2E is typing…")).toBeVisible();
-    await classmate.page.getByRole("textbox", { name: /^Message/ }).fill("");
+    // The room's messages can be in before its socket is, and what's typed
+    // till then goes nowhere: they keep typing, as a person would.
+    const composing = classmate.page.getByRole("textbox", { name: /^Message/ });
+    await expect(async () => {
+      await composing.pressSequentially("me", { delay: 50 });
+      await expect(page.getByText("E2E is typing…")).toBeVisible({
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 15_000 });
+    await composing.fill("");
 
     const theirs = message(classmate.page, first);
     await messageAction(theirs, "React", isMobile);

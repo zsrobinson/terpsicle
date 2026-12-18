@@ -471,8 +471,10 @@ export class CourseChatSession {
   typing(room: RoomId): void {
     const now = this.#now();
     if (now - (this.#typedAt.get(room) ?? 0) < TYPING_EVERY_MS) return;
-    this.#typedAt.set(room, now);
-    this.#socket.send({ type: "typing", room });
+    // Only one that went: typed while the socket was connecting, the next key
+    // after it opens says so, not the first one seconds later.
+    if (this.#socket.send({ type: "typing", room }))
+      this.#typedAt.set(room, now);
   }
 
   /** Clears the room's unread count up to its newest message, once per message. */
