@@ -31,11 +31,11 @@ import {
 } from "../time/week";
 import type { CampusMap } from "../travel/campus";
 import { planConnections } from "../travel/connections";
+import { walkPhrase } from "../travel/walk-words";
 import {
   course,
   daysAndTime,
   days as daysPart,
-  duration,
   joinParts,
   section,
   snapshotChangeParts,
@@ -155,10 +155,10 @@ function connectionProblems(
           course(b),
         ],
         [
-          duration(first.walkMinutes),
-          text(" walk, "),
-          duration(first.gapMinutes),
-          text(" between · "),
+          // The title says which it is, so the phrase doesn't.
+          text(
+            `${walkPhrase({ minutes: first.walkMinutes, gap: first.gapMinutes })} · `,
+          ),
           daysPart(days),
         ],
         `${a}>${b}`,

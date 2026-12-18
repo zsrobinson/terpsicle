@@ -363,3 +363,9 @@ export function CourseResultRow({
     </ListRow>
   );
 }
+
+/**
+ * Centered in the panel; on a phone near the top, clear of the keyboard the
+ * field brings up, so the drawer's growing under it moves nothing.
+ */
+export const SEARCH_EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";

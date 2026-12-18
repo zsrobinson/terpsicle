@@ -277,7 +277,11 @@ export function Calendar() {
 
   const ghostColor = model.ghost?.color ?? null;
   const hint = view.previewing ? (
-    <PreviewHint label={view.previewing.label} planName={current.plan.name} />
+    <PreviewHint
+      label={view.previewing.label}
+      differ={view.previewing.differ}
+      planName={current.plan.name}
+    />
   ) : model.ghost && ghostColor ? (
     <GhostHint
       ghost={model.ghost}

@@ -96,3 +96,73 @@ export function differencesFrom(
 }
 
 const WEEK_ORDER: readonly Day[] = ["M", "Tu", "W", "Th", "F", "Sa", "Su"];
+
+/** What a result's row can say about it, each as the words it's compared by. */
+export type ResultFacts = {
+  /** The courses it took where a choice was left open. */
+  courses: string;
+  /** Its days and hours. */
+  shape: string;
+  /** The number it's ranked by. */
+  mark: string;
+  /** How far it is from the open schedule. */
+  apart: string;
+};
+export type ResultFact = keyof ResultFacts;
+
+export type ResultRowFacts = {
+  /**
+   * What the row leads with: the first fact that tells it from the row
+   * above. "sections" where an earlier row (`like`) has all the same facts,
+   * so only its sections tell them apart.
+   */
+  lead: ResultFact | "sections";
+  like: number | null;
+  /** The facts under it, without those every result shares. */
+  rest: ResultFact[];
+};
+
+const LEADS = ["courses", "shape", "mark"] as const;
+
+/**
+ * How a list of results says what makes each one different, instead of
+ * repeating the same two lines down it: what every one shares, to say once
+ * over the list, and each row's lead and the facts left for under it. The
+ * first row leads with what tells it from the second.
+ */
+export function tellApart(list: readonly ResultFacts[]): {
+  shared: ResultFact[];
+  rows: ResultRowFacts[];
+} {
+  const [first] = list;
+  const said = (facts: ResultFacts, kind: ResultFact) => facts[kind] !== "";
+  const shared =
+    first && list.length > 1
+      ? (["shape", "courses", "mark", "apart"] as const).filter(
+          (kind) =>
+            said(first, kind) && list.every((r) => r[kind] === first[kind]),
+        )
+      : [];
+  const seen = new Map<string, number>();
+  const rows = list.map((facts, i): ResultRowFacts => {
+    const key = LEADS.map((kind) => facts[kind]).join("\n");
+    const like = seen.get(key) ?? null;
+    if (like === null) seen.set(key, i);
+    const beside = list[i === 0 ? 1 : i - 1];
+    const lead =
+      like !== null
+        ? "sections"
+        : (LEADS.find(
+            (kind) =>
+              said(facts, kind) && beside && beside[kind] !== facts[kind],
+          ) ?? "shape");
+    return {
+      lead,
+      like,
+      rest: ([...LEADS, "apart"] as const).filter(
+        (kind) => kind !== lead && !shared.includes(kind) && said(facts, kind),
+      ),
+    };
+  });
+  return { shared, rows };
+}

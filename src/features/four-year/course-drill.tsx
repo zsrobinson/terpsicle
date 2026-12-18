@@ -1,4 +1,5 @@
 import { DrillBackBar } from "~/components/workbench/back-bar";
+import { DrillTitleScope } from "~/components/workbench/drill-title";
 import type { CourseCode } from "~/core/schema";
 import { CoursePanel } from "./course-panel";
 import { RemoveFooter } from "./entry-controls";
@@ -19,15 +20,17 @@ export function PlanCourseDrill({ code }: { code: CourseCode }) {
       aria-label={`About ${code}`}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <DrillBackBar
-        back={back}
-        name={code}
-        mono
-        onBack={() => nav.back(CLOSE_DRILL)}
-      />
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-        <CoursePanel code={code} />
-      </div>
+      <DrillTitleScope>
+        <DrillBackBar
+          back={back}
+          name={code}
+          mono
+          onBack={() => nav.back(CLOSE_DRILL)}
+        />
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+          <CoursePanel code={code} />
+        </div>
+      </DrillTitleScope>
       <RemoveFooter
         entries={doc.entries.filter(
           (e) => e.kind === "course" && e.code === code,

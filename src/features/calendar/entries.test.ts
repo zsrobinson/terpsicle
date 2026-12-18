@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { meetingKindWords } from "~/features/course-details/words";
 import {
   blockFit,
-  codeLines,
+  codeFace,
   fitBadge,
   fitsPlace,
   kindPlace,
@@ -10,27 +10,30 @@ import {
   rowsAboveBadge,
   wholeLines,
 } from "./entries";
+import { MIN_READABLE_LANE } from "./layout";
 
 // Owner, review round 15: "'Dis': no cut words anywhere". A class's kind
 // is its whole word, beside its code, else on the line under it, else
 // only in its label and tooltip.
 describe("kindPlace", () => {
   it("says the whole word beside the code where both fit one line", () => {
-    expect(
-      kindPlace("discussion", ["CMSC131"], "CMSC131", null, 3, 14),
-    ).toEqual({ word: "Discussion", at: "beside" });
-    expect(kindPlace("discussion", ["CMSC131"], "CMSC131", 180, 3, 14)).toEqual(
-      { word: "Discussion", at: "beside" },
-    );
+    expect(kindPlace("discussion", "CMSC131", null, 3)).toEqual({
+      word: "Discussion",
+      at: "beside",
+    });
+    expect(kindPlace("discussion", "CMSC131", 166, 3)).toEqual({
+      word: "Discussion",
+      at: "beside",
+    });
   });
 
   it("puts it on its own line under the code where they don't share one", () => {
     // Two classes side by side at 1280: "CMSC131" and its word don't fit.
-    expect(kindPlace("discussion", ["CMSC131"], "CMSC131", 90, 3, 14)).toEqual({
+    expect(kindPlace("discussion", "CMSC131", 76, 3)).toEqual({
       word: "Discussion",
       at: "below",
     });
-    expect(kindPlace("lab", ["CHEM", "135"], "CHEM135", 40, 4, 4)).toEqual({
+    expect(kindPlace("lab", "CHEM135", 52, 4)).toEqual({
       word: "Lab",
       at: "below",
     });
@@ -38,67 +41,43 @@ describe("kindPlace", () => {
 
   it("drops it whole, never a piece of it, with no line or room for it", () => {
     // One line: the code alone.
-    expect(
-      kindPlace("discussion", ["CMSC131"], "CMSC131", 90, 1, 14),
-    ).toBeNull();
+    expect(kindPlace("discussion", "CMSC131", 76, 1)).toBeNull();
     // A lane narrower than the word.
-    expect(
-      kindPlace("discussion", ["CMSC", "131"], "CMSC131", 40, 5, 4),
-    ).toBeNull();
+    expect(kindPlace("discussion", "CMSC131", 52, 5)).toBeNull();
     // No code drawn: no kind either.
-    expect(kindPlace("lab", [], "CHEM135", 200, 0, 14)).toBeNull();
+    expect(kindPlace("lab", null, 200, 3)).toBeNull();
   });
 
   it("spells each kind as course details does, and only whole", () => {
     for (const kind of ["discussion", "lab"] as const)
-      for (const width of [null, 30, 40, 60, 90, 120, 200])
+      for (const room of [null, 30, 40, 60, 90, 120, 200])
         for (const rows of [1, 2, 3, 4]) {
-          const placed = kindPlace(
-            kind,
-            ["CMSC131"],
-            "CMSC131",
-            width,
-            rows,
-            14,
-          );
+          const placed = kindPlace(kind, "CMSC131", room, rows);
           if (placed) expect(placed.word).toBe(meetingKindWords(kind).long);
         }
   });
 });
 
-describe("codeLines", () => {
-  it("keeps the code on one line where it fits", () => {
-    expect(codeLines("CMSC351", null)).toEqual(["CMSC351"]);
-    expect(codeLines("CMSC351", 52)).toEqual(["CMSC351"]);
+// A course code is one word: it never wraps ("STAT" over "400") and is
+// never cut. A narrow block gives its padding first, then 12px for 10px.
+describe("codeFace", () => {
+  it("keeps 12px where the code fits it, giving padding first", () => {
+    expect(codeFace("CMSC351", null)).toEqual({ pad: "roomy", small: false });
+    expect(codeFace("CMSC351", 70)).toEqual({ pad: "roomy", small: false });
+    expect(codeFace("CMSC351", 62)).toEqual({ pad: "snug", small: false });
+    expect(codeFace("CMSC351", 58)).toEqual({ pad: "tight", small: false });
   });
 
-  // Review round 10: a three-way split at 768px read "CM$ 33(", the parts
-  // cut by the block's edge.
-  it("gives way in whole parts: department over number, then nothing", () => {
-    expect(codeLines("CMSC351", 30)).toEqual(["CMSC", "351"]);
-    // Room for "351" but not "CMSC": nothing, never the number alone
-    // (review round 12: "351", "400", "240" at 320px).
-    expect(codeLines("CMSC351", 24)).toEqual([]);
-    // The 17px a three-way split at 768px leaves inside its padding: no
-    // words, never smaller ones (12px is the floor).
-    expect(codeLines("CMSC330", 17)).toEqual([]);
-    expect(codeLines("CMSC250H", 20)).toEqual([]);
+  it("goes to 10px before it says nothing", () => {
+    expect(codeFace("CMSC351", 54)).toEqual({ pad: "snug", small: true });
+    expect(codeFace("CMSC351", 49)).toEqual({ pad: "tight", small: true });
+    expect(codeFace("CMSC351", 44)).toBeNull();
+    // A longer code needs more.
+    expect(codeFace("CMSC250H", 50)).toBeNull();
   });
 
-  it("never gives the number alone, at any room or height", () => {
-    for (const code of ["CMSC351", "MATH240", "CMSC250H", "ENGL101"])
-      for (let room = 0; room < 80; room++)
-        for (const rows of [0, 1, 2, 3]) {
-          const lines = codeLines(code, room, rows);
-          // The whole code, on one line or two, or nothing.
-          if (lines.length > 0) expect(lines.join("")).toBe(code);
-        }
-  });
-
-  it("never gives a part wider than its room", () => {
-    for (let room = 0; room < 60; room++)
-      for (const line of codeLines("ENGL101", room))
-        expect(line.length * 7.2).toBeLessThanOrEqual(room);
+  it("reads in every lane the week keeps", () => {
+    expect(codeFace("CMSC351", MIN_READABLE_LANE)).not.toBeNull();
   });
 });
 
@@ -136,16 +115,6 @@ describe("whole lines in a block", () => {
     }
   });
 
-  it("keeps the code to the lines there are", () => {
-    // Too narrow for "CMSC330" on one line.
-    expect(codeLines("CMSC330", 30, 2)).toEqual(["CMSC", "330"]);
-    // One line's height: nothing, never "CMSC" or "330" alone (review
-    // round 12).
-    expect(codeLines("CMSC330", 30, 1)).toEqual([]);
-    expect(codeLines("CMSC330", 30, 0)).toEqual([]);
-    expect(codeLines("CMSC330", null, 1)).toEqual(["CMSC330"]);
-  });
-
   it("drops the lower lines whole, in order, and skips empty ones", () => {
     expect(wholeLines(["9am", "IRB 0324"], 1)).toEqual(["9am", null]);
     expect(wholeLines([null, "Ting Jiang", "Full"], 1)).toEqual([
@@ -178,36 +147,36 @@ describe("fitsPlace", () => {
 // Review round 14: bare "2" and "3" blocks at 768px; round 15: a 30px
 // block at 768px read only "+2". Every merged block names a class.
 describe("moreLines", () => {
+  const say = (code: string | null, n: number, width: number, rows: number) =>
+    moreLines(code, n, width, () => rows).lines;
+
   it("names its first class and counts the rest, in whole parts", () => {
-    expect(moreLines("STAT400", 3, 76, 2)).toEqual(["STAT400 +2"]);
-    expect(moreLines("MATH240", 2, 46, 2)).toEqual(["MATH", "240 +1"]);
-    // Narrower: its name, department over number, the count under.
-    expect(moreLines("MATH240", 2, 30, 3)).toEqual(["MATH", "240", "+1"]);
-    expect(moreLines("MATH240", 2, 30, 2)).toEqual(["MATH", "240"]);
-    // No room for the count: the name alone (its label counts them).
-    expect(moreLines("STAT400", 3, 30, 1)).toEqual([]);
-    expect(moreLines("STAT400", 3, 54, 1)).toEqual(["STAT400"]);
-    expect(moreLines("STAT400", 3, 46, 2)).toEqual(["STAT", "400 +2"]);
+    expect(say("STAT400", 3, 82, 2)).toEqual(["STAT400 +2"]);
+    // Narrower: the count under its name, the name never broken.
+    expect(say("MATH240", 2, 58, 2)).toEqual(["MATH240", "+1"]);
+    // No line for the count: the name alone (its label counts them).
+    expect(say("STAT400", 3, 58, 1)).toEqual(["STAT400"]);
     // One class folded: no "+0".
-    expect(moreLines("STAT400", 1, 76, 2)).toEqual(["STAT400"]);
+    expect(say("STAT400", 1, 82, 2)).toEqual(["STAT400"]);
   });
 
-  it("never starts its words with + nor says a bare number", () => {
-    for (const room of [10, 20, 26, 30, 40, 50, 60, 80])
+  it("goes to 10px before it drops a word", () => {
+    expect(moreLines("MATH240", 2, 50, () => 2)).toEqual({
+      lines: ["MATH240", "+1"],
+      face: { pad: "tight", small: true },
+    });
+  });
+
+  it("starts with its class's whole code, or says nothing", () => {
+    for (const width of [10, 20, 30, 40, 50, 60, 80])
       for (const rows of [0, 1, 2, 3])
-        for (const n of [1, 2, 3, 4])
-          for (const [i, line] of moreLines(
-            "CMSC351",
-            n,
-            room,
-            rows,
-          ).entries()) {
-            // Its first line is its class's code, or its department.
-            if (i === 0) expect(line).toMatch(/^[A-Z]{4}/);
-          }
+        for (const n of [1, 2, 3, 4]) {
+          const [first] = say("CMSC351", n, width, rows);
+          if (first !== undefined) expect(first).toMatch(/^CMSC351/);
+        }
     // No class in it, or no line's room: no words.
-    expect(moreLines(null, 2, 30, 4)).toEqual([]);
-    expect(moreLines("STAT400", 3, 58, 0)).toEqual([]);
+    expect(say(null, 2, 80, 4)).toEqual([]);
+    expect(say("STAT400", 3, 80, 0)).toEqual([]);
   });
 });
 

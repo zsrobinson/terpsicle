@@ -210,9 +210,12 @@ export function GhostHint({
 export function PreviewHint({
   label,
   planName,
+  differ,
 }: {
   label: string;
   planName: string;
+  /** How much of it isn't in the open schedule; only "some" is outlined. */
+  differ: "none" | "some" | "most";
 }) {
   return (
     <div className={HINT_CLASS}>
@@ -221,11 +224,14 @@ export function PreviewHint({
           <>
             <span className="font-medium">Previewing {label}.</span>{" "}
             <span className="text-muted">
-              Outlined classes are changes from {planName}.
+              {differ === "some"
+                ? `Outlined classes are changes from ${planName}.`
+                : differ === "most"
+                  ? `Most classes differ from ${planName}.`
+                  : `The same sections as ${planName}.`}
             </span>
           </>
         }
-        // The outlines say the rest on the week itself.
         short={<span className="font-medium">Previewing {label}.</span>}
       />
     </div>

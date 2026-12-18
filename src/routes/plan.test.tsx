@@ -517,7 +517,7 @@ describe("a saved plan", () => {
         "Not in Testudo's course list. You can give it a title, credits and GenEds.",
       ),
     ).toBeVisible();
-    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+    expect(screen.queryByText(/No courses match/)).toBeNull();
     // Said, once typing settles.
     expect(
       await screen.findByText(

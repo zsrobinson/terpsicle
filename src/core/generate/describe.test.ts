@@ -16,6 +16,8 @@ import {
   differencesFrom,
   freeWeekdays,
   hasChoices,
+  type ResultFacts,
+  tellApart,
 } from "./describe";
 import { generatePlans } from "./generate";
 import { mergeSameWeek } from "./merge";
@@ -213,5 +215,49 @@ describe("describing a result", () => {
         start: 780,
       },
     ]);
+  });
+});
+
+describe("tellApart", () => {
+  const row = (patch: Partial<ResultFacts> = {}): ResultFacts => ({
+    courses: "",
+    shape: "No Friday · 9am to 3pm",
+    mark: "2 hr of gaps",
+    apart: "1 section differs",
+    ...patch,
+  });
+
+  it("says what every result shares once, and leads each with what's its own", () => {
+    const { shared, rows } = tellApart([
+      row(),
+      row({ mark: "3 hr of gaps" }),
+      row({ mark: "4 hr of gaps", apart: "2 sections differ" }),
+    ]);
+    expect(shared).toEqual(["shape"]);
+    expect(rows.map((r) => [r.lead, r.rest])).toEqual([
+      ["mark", ["apart"]],
+      ["mark", ["apart"]],
+      ["mark", ["apart"]],
+    ]);
+  });
+
+  it("leads with the courses a result took before its days, and those before its mark", () => {
+    const { rows } = tellApart([
+      row({ courses: "CMSC420" }),
+      row({ courses: "CMSC421", mark: "3 hr of gaps" }),
+      row({ courses: "CMSC421", shape: "9am to 5pm" }),
+    ]);
+    expect(rows.map((r) => r.lead)).toEqual(["courses", "courses", "shape"]);
+  });
+
+  it("leads with sections where an earlier result says all the same", () => {
+    const { rows } = tellApart([row(), row({ mark: "3 hr of gaps" }), row()]);
+    expect(rows[2]).toMatchObject({ lead: "sections", like: 0 });
+  });
+
+  it("shares nothing in a list of one, and skips a fact with no words", () => {
+    const { shared, rows } = tellApart([row({ apart: "" })]);
+    expect(shared).toEqual([]);
+    expect(rows).toEqual([{ lead: "shape", like: null, rest: ["mark"] }]);
   });
 });

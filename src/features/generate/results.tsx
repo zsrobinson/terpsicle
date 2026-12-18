@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+  Fragment,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -15,6 +16,9 @@ import {
   differencesFrom,
   freeWeekdays,
   hasChoices,
+  type ResultFact,
+  type ResultFacts,
+  tellApart,
 } from "~/core/generate/describe";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { changesFrom } from "~/core/generate/result-plan";
@@ -41,6 +45,9 @@ import { PREFERENCE_LABELS } from "./filter-words";
 import {
   differenceLabel,
   freeDaysLabel,
+  type LeadDifference,
+  leadDifferences,
+  leadWords,
   optionLabel,
   spanLabel,
   unfitWildcardNote,
@@ -50,19 +57,24 @@ import { MiniWeek } from "./mini-week";
 import { coursesOf } from "./save";
 
 // The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
-// schedule with its free days and hours, and under them why it ranks there
-// (Prefer's mark), what it includes when a choice was left open, and how
-// far it is from the open schedule. Pointing at a row, or arrowing to it,
-// previews it on the calendar. The row opens its details, where it's added.
+// schedule, led by what tells it from the row above (its courses, its days
+// and hours, or a section's time: `tellApart`), its other facts under that,
+// and what every schedule shares said once, over the list. Pointing at a
+// row, or arrowing to it, previews it on the calendar. The row opens its
+// details, where it's added.
 
 const PAGE = 50;
 const NONE = "none";
 const ANY = "any";
+/** A result that took none of the courses left open. */
+const NO_OPTIONAL = "No optional courses";
 
 type Row = {
   result: GeneratedPlan;
   rank: number;
-  chosen: CourseCode[];
+  facts: ResultFacts;
+  /** How far it is from the open schedule, said whole, for its label. */
+  apart: string;
   /** The filter this row falls under: its chosen courses, or NONE. */
   choiceKey: string;
 };
@@ -100,14 +112,32 @@ export function Results({
     (): Row[] =>
       results.map((r, i) => {
         const chosen = chosenCourses(r, request.items);
+        // What the person left open: the pick-N and optional courses it
+        // takes, then the course each wildcard took.
+        const included = [...chosen, ...r.filled.map((f) => f.courseCode)];
+        const apart = apartWords(r, i + 1, request, index, plan, top);
         return {
           result: r,
           rank: i + 1,
-          chosen,
+          facts: {
+            courses:
+              included.length > 0
+                ? included.join(" + ")
+                : hasChoices(request.items) || result.wildcards.length > 0
+                  ? NO_OPTIONAL
+                  : "",
+            shape: [
+              freeDaysLabel(freeWeekdays(r, index), r.stats),
+              spanLabel(r.stats),
+            ].join(" · "),
+            mark: preferenceMark(ranked, r.breakdown, r.stats).words,
+            apart: apart.words,
+          },
+          apart: apart.full ?? apart.words,
           choiceKey: chosen.length ? chosen.join(" + ") : NONE,
         };
       }),
-    [results, request.items],
+    [results, result.wildcards, request, index, plan, top, ranked],
   );
   // "Includes" filters: one per combination of pick-N and optional courses
   // the results take, when there's more than one.
@@ -144,8 +174,34 @@ export function Results({
       return note ? [{ id: report.wildcard, note }] : [];
     });
   }, [results, result.wildcards, termName]);
-  const visible =
-    filter === null ? rows : rows.filter((r) => r.choiceKey === filter);
+  const visible = useMemo(
+    () => (filter === null ? rows : rows.filter((r) => r.choiceKey === filter)),
+    [rows, filter],
+  );
+  const told = useMemo(() => {
+    const { shared, rows: says } = tellApart(visible.map((r) => r.facts));
+    const used = new Set<string>();
+    return {
+      shared,
+      rows: says.map(({ lead, like, rest }, i) => {
+        const result = visible[i]?.result;
+        const other = visible[like ?? -1]?.result;
+        return {
+          lead,
+          rest,
+          sections:
+            lead === "sections" && result && other
+              ? leadDifferences(
+                  differencesFrom(result, other, index),
+                  differencesFrom(other, result, index),
+                  used,
+                )
+              : [],
+        };
+      }),
+    };
+  }, [visible, index]);
+  const [best] = visible;
   const more = visible.length - shown;
   // Arrowing moves between rows and previews each one; a plain focus (Esc
   // back from the details) doesn't, so the preview leaves with them.
@@ -194,6 +250,24 @@ export function Results({
           {note}
         </p>
       ))}
+      {best && told.shared.length > 0 ? (
+        <div
+          data-testid="results-shared"
+          className="tnum overflow-hidden px-4 pt-2 text-muted text-xs"
+        >
+          <PhraseLine
+            phrases={told.shared.map((kind, i) => (
+              <Fragment key={kind}>
+                {i === 0 ? "All: " : null}
+                <FactWords kind={kind} facts={best.facts} />
+                {kind === "apart" && plan && /differs?$/.test(best.facts.apart)
+                  ? ` from ${plan.name}`
+                  : null}
+              </Fragment>
+            ))}
+          />
+        </div>
+      ) : null}
       <RowList
         as="ul"
         divided
@@ -207,14 +281,13 @@ export function Results({
           refreshing && "opacity-60",
         )}
       >
-        {visible.slice(0, shown).map((row) => (
+        {visible.slice(0, shown).map((row, i) => (
           <ResultRow
             key={row.result.id}
             row={row}
-            top={top}
-            showChoices={
-              hasChoices(request.items) || result.wildcards.length > 0
-            }
+            lead={told.rows[i]?.lead ?? "shape"}
+            rest={told.rows[i]?.rest ?? []}
+            sections={told.rows[i]?.sections ?? []}
             request={request}
             index={index}
             colors={colors}
@@ -345,10 +418,28 @@ export function ResultsSkeleton() {
 /** A schedule's week, small. */
 const THUMB = "h-13 w-[60px]";
 
+/** One of a result's facts, its course codes in the code face. */
+function FactWords({ kind, facts }: { kind: ResultFact; facts: ResultFacts }) {
+  if (kind === "courses" && facts.courses !== NO_OPTIONAL)
+    return (
+      <>
+        with <span className="ident">{facts.courses}</span>
+      </>
+    );
+  return <>{facts[kind]}</>;
+}
+
+/** Where a fact's words are looked for, by tests. */
+const FACT_TEST_ID: Partial<Record<ResultFact, string>> = {
+  mark: "rank-marks",
+  apart: "result-apart",
+};
+
 function ResultRow({
   row,
-  top,
-  showChoices,
+  lead,
+  rest,
+  sections,
   request,
   index,
   colors,
@@ -357,8 +448,11 @@ function ResultRow({
   arrowing,
 }: {
   row: Row;
-  top: GeneratedPlan | undefined;
-  showChoices: boolean;
+  /** What it leads with, and the facts under that (`tellApart`). */
+  lead: ResultFact | "sections";
+  rest: readonly ResultFact[];
+  /** What it leads with when every fact is an earlier result's too. */
+  sections: readonly LeadDifference[];
   request: GenerateRequest;
   index: CatalogIndex;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
@@ -368,31 +462,15 @@ function ResultRow({
   /** True while the list moves focus with the arrow keys. */
   arrowing: RefObject<boolean>;
 }) {
-  const { result, rank, chosen } = row;
-  // What the person left open: the pick-N and optional courses it takes,
-  // then the course each wildcard took.
-  const included = [...chosen, ...result.filled.map((f) => f.courseCode)];
+  const { result, rank, facts } = row;
   const label = optionLabel(rank);
-  const free = freeWeekdays(result, index);
-  const summary = [
-    freeDaysLabel(free, result.stats),
-    spanLabel(result.stats),
-  ] as const;
-  const why = preferenceMark(ranked, result.breakdown, result.stats);
   const preview = usePreview(plan, result, request, label);
-  const includes = showChoices
-    ? included.length
-      ? `with ${included.join(" + ")}`
-      : "No optional courses"
-    : null;
-  const apart = useMemo(
-    () => apartWords(result, rank, request, index, plan, top),
-    [result, rank, request, index, plan, top],
-  );
-  const ways =
-    result.equivalents.count > 1
-      ? `same week ${result.equivalents.count} ways`
-      : null;
+  const said =
+    lead !== "sections"
+      ? facts[lead]
+      : sections.length > 0
+        ? leadWords(sections)
+        : facts.shape;
 
   return (
     <ListRow
@@ -412,35 +490,17 @@ function ResultRow({
         </div>
       }
       secondary={
-        <span className="tnum block overflow-hidden">
-          <PhraseLine
-            phrases={[
-              <span key="why" data-testid="rank-marks">
-                {why.words}
-              </span>,
-              ...(includes
-                ? [
-                    included.length ? (
-                      <span key="with">
-                        with{" "}
-                        <span className="ident">{included.join(" + ")}</span>
-                      </span>
-                    ) : (
-                      includes
-                    ),
-                  ]
-                : []),
-            ]}
-          />
-          <PhraseLine
-            phrases={[
-              <span key="apart" data-testid="result-apart">
-                {apart.words}
-              </span>,
-              ...(ways ? [ways] : []),
-            ]}
-          />
-        </span>
+        rest.length > 0 ? (
+          <span className="tnum block overflow-hidden">
+            <PhraseLine
+              phrases={rest.map((kind) => (
+                <span key={kind} data-testid={FACT_TEST_ID[kind]}>
+                  <FactWords kind={kind} facts={facts} />
+                </span>
+              ))}
+            />
+          </span>
+        ) : undefined
       }
       trail={<span className="text-muted">{rank}</span>}
     >
@@ -448,7 +508,7 @@ function ResultRow({
       <button
         type="button"
         data-result-open=""
-        aria-label={`${label}: ${summary.join(" · ")}. ${PREFERENCE_LABELS[ranked]}: ${[why.words, includes, apart.full ?? apart.words, ways].filter(Boolean).join(" · ")}`}
+        aria-label={`${label}: ${said}. ${[facts.shape, facts.courses, `${PREFERENCE_LABELS[ranked]}: ${facts.mark}`, row.apart].filter((words) => words && words !== said).join(" · ")}`}
         onClick={() =>
           openDrill({ kind: "generated-plan", resultId: result.id })
         }
@@ -461,7 +521,26 @@ function ResultRow({
           RADIUS.rowAfter,
         )}
       >
-        <PhraseLine phrases={summary} />
+        <PhraseLine
+          phrases={
+            lead === "sections" && sections.length > 0
+              ? sections.map((d) => (
+                  <Fragment key={d.courseCode}>
+                    <span className="ident">{d.courseCode}</span> {d.when}
+                  </Fragment>
+                ))
+              : lead === "courses"
+                ? [
+                    <span
+                      key="courses"
+                      className={cn(facts.courses !== NO_OPTIONAL && "ident")}
+                    >
+                      {facts.courses}
+                    </span>,
+                  ]
+                : said.split(" · ")
+          }
+        />
       </button>
     </ListRow>
   );
@@ -469,7 +548,9 @@ function ResultRow({
 
 /**
  * How far a schedule is from the open one, as its details compare it, and
- * with none open, from Option 1: "6 sections differ", said whole in `full`.
+ * with none open, from Option 1: "2 sections differ", said whole in `full`.
+ * Where most of them differ it says nothing on the row, as the calendar then
+ * outlines none: down a list, "5 sections differ" tells no row from another.
  */
 function apartWords(
   result: GeneratedPlan,
@@ -481,12 +562,14 @@ function apartWords(
 ): { words: string; full?: string } {
   const differ = (n: number) =>
     n === 1 ? "1 section differs" : `${n} sections differ`;
+  const shown = (n: number) =>
+    n * 2 > result.sections.length ? "" : differ(n);
   if (!plan) {
     const diffs = top && rank > 1 ? differencesFrom(result, top, index) : [];
     if (diffs.length === 0)
       return { words: rank === 1 ? "Best match" : "Otherwise as Option 1" };
     return {
-      words: differ(diffs.length),
+      words: shown(diffs.length),
       full: `${differ(diffs.length)} from Option 1: ${diffs.map(differenceLabel).join(", ")}`,
     };
   }
@@ -498,7 +581,7 @@ function apartWords(
   );
   if (named.length > 0)
     return {
-      words: differ(named.length),
+      words: shown(named.length),
       full: `${differ(named.length)} from ${plan.name}: ${named.join(", ")}`,
     };
   const [first, ...rest] = changes;

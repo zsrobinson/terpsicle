@@ -38,6 +38,48 @@ export function differenceWhen(d: SectionDifference): string {
         : `${d.days}${at}`;
 }
 
+/** A difference as a row leads with it: no section number, which says nothing. */
+export type LeadDifference = { courseCode: string; when: string };
+
+/**
+ * The difference a row leads with when an earlier row (`like`) has the same
+ * days and hours: one course and when it meets now, and where an earlier row
+ * has led with those same words, two courses and their start times. `used`
+ * is what the rows before it led with, and takes this one's words.
+ */
+export function leadDifferences(
+  differences: readonly SectionDifference[],
+  like: readonly SectionDifference[],
+  used: Set<string>,
+): LeadDifference[] {
+  const before = new Map(like.map((d) => [d.courseCode, differenceWhen(d)]));
+  const moved = differences
+    // Another section at the same time isn't what sets the week apart.
+    .filter((d) => before.get(d.courseCode) !== differenceWhen(d))
+    // One with a time says more than one online.
+    .sort((a, b) => Number(a.start === null) - Number(b.start === null));
+  const one = moved.map((d) => [
+    { courseCode: d.courseCode, when: differenceWhen(d) },
+  ]);
+  const two = moved.flatMap((a, i) =>
+    moved.slice(i + 1).map((b) =>
+      [a, b].map((d) => ({
+        courseCode: d.courseCode,
+        when: d.start === null ? "online" : formatTime(d.start),
+      })),
+    ),
+  );
+  const pick =
+    [...one, ...two].find((lead) => !used.has(leadWords(lead))) ?? one[0] ?? [];
+  used.add(leadWords(pick));
+  return pick;
+}
+
+/** "ENGL101 Tu 12:30pm", "ENGL101 12:30pm · CMSC330 3:30pm". */
+export function leadWords(lead: readonly LeadDifference[]): string {
+  return lead.map((d) => `${d.courseCode} ${d.when}`).join(" · ");
+}
+
 /**
  * What a wildcard had to choose from, when that needs saying: nothing
  * matched, nothing fit, or the cap left some out. null when it's plain.

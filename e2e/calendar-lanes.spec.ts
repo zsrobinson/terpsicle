@@ -97,7 +97,7 @@ test("a +N block lists what it folds, each opening its course", async ({
   const more = week.locator('[data-day="M"] [data-more]').first();
   await expect(more).toBeVisible({ timeout: 30_000 });
   // Its first class named, the rest counted.
-  await expect(more).toHaveText(/^[A-Z]{4}\s*\d{3}[A-Z]?\s*\+2$/);
+  await expect(more).toHaveText(/^[A-Z]{4}\d{3}[A-Z]?\s*\+2$/);
   await expect(more).toHaveAccessibleName(/^3 at this time: /);
   await more.click();
   const list = page.getByRole("dialog", { name: "Classes at this time" });
@@ -129,7 +129,7 @@ test("a day too narrow for two lanes names its first class: never a bare count",
   // Monday's three at 10: STAT400, CMSC351 and PSYC100 in one block,
   // where a bare "3" stood.
   await expect(week.locator('[data-day="M"] [data-more]').first()).toHaveText(
-    /^STAT400\s*\+2$|^STAT\s*400\s*\+2$/,
+    /^STAT400\s*\+2$/,
   );
 });
 
@@ -181,7 +181,7 @@ test("a tablet's sidebar holds its minimum, so two classes fit side by side", as
 
 // Review round 14 (Screens): at 390px GEOL204's sections lay over
 // CMSC330 and ENGL393, whose "CMSC" / "330" and "ENGL" / "393" were drawn
-// under its "GEOL204" and "×6". A class a section is drawn over says
+// under its "GEOL204" and its count. A class a section is drawn over says
 // nothing there: no word is ever under another block.
 for (const width of [320, 390])
   for (const [name, path] of [

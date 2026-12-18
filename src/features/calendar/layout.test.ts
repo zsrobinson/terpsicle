@@ -30,9 +30,9 @@ import {
   type CalendarInput,
   type ClassEntry,
   clockLabel,
+  codeSpan,
   foldColumn,
   foldLanes,
-  ghostGroupLabel,
   ghostLabel,
   ghostLanesFor,
   ghostScrollDelta,
@@ -44,6 +44,7 @@ import {
   pillsWhileComparing,
   placePills,
   planHours,
+  previewChanges,
   previewOrder,
   stepPreview,
   textRoom,
@@ -224,7 +225,6 @@ describe("buildCalendarModel", () => {
     });
     const model = buildCalendarModel(input([course], { ghostCourse: course }));
     const ghosts = model.columns.find((c) => c.day === "M")?.ghosts ?? [];
-    expect(ghosts.map((g) => g.label)).toEqual(["0201–0203 · 3 sections"]);
     expect(ghosts[0]?.sectionCodes).toEqual(["0201", "0202", "0203"]);
     expect(model.ghost).toMatchObject({
       courseCode: "CMSC351",
@@ -431,7 +431,6 @@ describe("buildCalendarModel", () => {
       const tuesday = on(model, "Tu");
       expect(tuesday).toHaveLength(1);
       expect(tuesday[0]).toMatchObject({
-        label: "0301–0305 · 5 sections",
         sectionCodes: ["0301", "0302", "0303", "0304", "0305"],
         sameTimes: false,
         lanes: 1,
@@ -439,12 +438,12 @@ describe("buildCalendarModel", () => {
         end: 1010,
       });
       // Monday's lectures don't overlap: five separate ghosts, as before.
-      expect(on(model, "M").map((g) => g.label)).toEqual([
-        "0301",
-        "0302",
-        "0303",
-        "0304",
-        "0305",
+      expect(on(model, "M").map((g) => g.sectionCodes)).toEqual([
+        ["0301"],
+        ["0302"],
+        ["0303"],
+        ["0304"],
+        ["0305"],
       ]);
     });
 
@@ -512,7 +511,6 @@ describe("buildCalendarModel", () => {
       const wednesday = on(notPlaced(staggered), "W");
       expect(wednesday).toHaveLength(1);
       expect(wednesday[0]).toMatchObject({
-        label: "0101–0105 · 5 sections",
         start: 600,
         end: 715,
         // Beside the plan's MATH240 (MWF 10am), dimmed but in view.
@@ -537,10 +535,12 @@ describe("buildCalendarModel", () => {
       });
       const wednesday = on(notPlaced(three), "W");
       // Four lanes: the plan's MATH240 (MWF 10am) keeps one of its own.
-      expect(wednesday.map((g) => [g.label, g.lanes, g.sameTimes])).toEqual([
-        ["0101", 4, true],
-        ["0102", 4, true],
-        ["0103", 4, true],
+      expect(
+        wednesday.map((g) => [g.sectionCodes, g.lanes, g.sameTimes]),
+      ).toEqual([
+        [["0101"], 4, true],
+        [["0102"], 4, true],
+        [["0103"], 4, true],
       ]);
     });
   });
@@ -590,7 +590,6 @@ describe("ghosts at one time", () => {
     expect(tuesday).toHaveLength(1);
     expect(tuesday[0]).toMatchObject({
       sectionCodes: ["0111", "0112", "0121", "0122", "0131"],
-      label: "0111–0131 · 5 sections",
       sameTimes: false,
       lanes: 1,
     });
@@ -753,66 +752,70 @@ describe("ghosts at one time", () => {
 });
 
 describe("ghost labels", () => {
-  const merged = {
-    sectionCodes: ["0101", "0102", "0103", "0104", "0105", "0106"],
-    label: "0101–0106 · 6 sections",
+  const ghosts = (...sectionCodes: string[]) => ({
+    sectionCodes: sectionCodes as ClassEntry["sectionCode"][],
     previewCode: null,
-  };
+  });
+  const run = ghosts("0101", "0102", "0103", "0104", "0105", "0106");
 
-  it("say everything when there's room", () => {
-    expect(ghostLabel(merged, 190)).toEqual({
-      text: "0101–0106 · 6 sections",
+  it("say the codes, and after a run how many that is", () => {
+    expect(ghostLabel(run, 190)).toEqual({
+      text: "0101–0106",
+      count: "6 sections",
+      instructor: true,
+    });
+    expect(ghostLabel(run, null).count).toBe("6 sections");
+  });
+
+  it("name a few without a count: the codes say it", () => {
+    expect(ghostLabel(ghosts("0701", "1501"), 190)).toEqual({
+      text: "0701, 1501",
       count: null,
       instructor: true,
     });
-    expect(ghostLabel(merged, null).instructor).toBe(true);
   });
 
-  it("drop the instructor before the section range", () => {
-    expect(ghostLabel(merged, 120)).toEqual({
-      text: "0101–0106",
-      count: "×6",
-      instructor: false,
+  it("where that doesn't fit, the first code and how many more", () => {
+    for (const width of [120, 90, 50])
+      expect(ghostLabel(run, width)).toEqual({
+        text: "0101",
+        count: "+5",
+        instructor: false,
+      });
+    expect(ghostLabel(ghosts("0701", "1501"), 60)).toMatchObject({
+      text: "0701",
+      count: "+1",
     });
-    expect(ghostLabel(merged, 90)).toEqual({
-      text: "0101–0106",
-      count: null,
-      instructor: false,
-    });
+    expect(ghostLabel(ghosts("0201"), 40).text).toBe("0201");
   });
 
   it("never claim a range that isn't one (CMSC330's Friday 10am)", () => {
-    expect(ghostGroupLabel(["0102", "0201", "0302"])).toBe(
-      "0102 · 0201 · 0302 · 3 sections",
-    );
-    expect(ghostGroupLabel(["0101", "0102", "0103"])).toBe(
-      "0101–0103 · 3 sections",
-    );
+    const span = (...codes: string[]) =>
+      codeSpan(ghosts(...codes).sectionCodes);
+    expect(span("0102", "0201", "0302")).toBe("0102, 0201, 0302");
+    expect(span("0101", "0102", "0103")).toBe("0101–0103");
     // Past three, first–last keeps it short.
-    expect(ghostGroupLabel(["0111", "0112", "0121", "0131"])).toBe(
-      "0111–0131 · 4 sections",
-    );
-    expect(ghostGroupLabel(["0201"])).toBe("0201");
-    const few = {
-      sectionCodes: ["0102", "0201", "0302"],
-      label: ghostGroupLabel(["0102", "0201", "0302"]),
-      previewCode: null,
-    };
-    expect(ghostLabel(few, 150).text).toBe("0102 · 0201 · 0302");
+    expect(span("0111", "0112", "0121", "0131")).toBe("0111–0131");
+    expect(span("0201")).toBe("0201");
+  });
+});
+
+describe("previewChanges", () => {
+  const keys = (...codes: string[]) =>
+    codes.map((c) => sectionKey(`CMSC${c}`, "0101"));
+  const open = keys("101", "102", "103", "104");
+
+  it("outlines only what changed", () => {
+    const out = previewChanges(open, keys("101", "102", "103", "999"));
+    expect([...out.outlined]).toEqual(keys("999"));
+    expect(out.differ).toBe("some");
   });
 
-  it("keep the first code whole when the range doesn't fit", () => {
-    expect(ghostLabel(merged, 50)).toEqual({
-      text: "0101",
-      count: "×6",
-      instructor: false,
-    });
-    expect(
-      ghostLabel(
-        { sectionCodes: ["0201"], label: "0201", previewCode: null },
-        40,
-      ).text,
-    ).toBe("0201");
+  it("outlines nothing when most of it changed, or none did", () => {
+    const most = previewChanges(open, keys("101", "997", "998", "999"));
+    expect([most.outlined.size, most.differ]).toEqual([0, "most"]);
+    const none = previewChanges(open, open);
+    expect([none.outlined.size, none.differ]).toEqual([0, "none"]);
   });
 });
 
@@ -1511,19 +1514,19 @@ describe("foldLanes", () => {
   ];
 
   it("keeps lanes that each read", () => {
-    // 3 lanes of 120/3 - 4 = 36px each.
-    expect(foldLanes(three, 120)).toEqual({ entries: three, more: [] });
+    // 3 lanes of 160/3 - 4 = 49px each: a code in 10px.
+    expect(foldLanes(three, 160)).toEqual({ entries: three, more: [] });
   });
 
   it("folds the lanes past those that read into one +N", () => {
-    // 78px: two lanes of 35px read, three of 22 don't.
-    const { entries, more } = foldLanes(three, 78);
+    // 120px: two lanes of 56px read, three of 36 don't.
+    const { entries, more } = foldLanes(three, 120);
     expect(entries.map((e) => [e.key, e.lane, e.lanes])).toEqual([["a", 0, 2]]);
     expect(
       more.map((m) => [m.items.map((e) => e.key), m.lane, m.lanes, m.alone]),
     ).toEqual([[["b", "c"], 1, 2, false]]);
     for (const e of entries)
-      expect(78 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
+      expect(120 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
   });
 
   it("counts the whole cluster where not even two lanes read", () => {

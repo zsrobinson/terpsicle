@@ -1,30 +1,13 @@
 import { cn } from "cn";
 import type { SectionKey } from "~/core/schema";
-import {
-  type SeatStatus,
-  type SeatsMap,
-  seatCounts,
-  seatStatus,
-} from "~/core/seats";
+import { type SeatsMap, seatCounts, seatStatus } from "~/core/seats";
+import { SeatWords } from "~/features/course-details/seat-words";
 import { RADIUS } from "~/ui/radius";
 
 // Seats as a meter plus Testudo's own words (SPEC §3.4): "Seats 36 · Open 12 ·
-// Waitlist 0", "Seats 36 · Open 0 · Waitlist 9". Color only says how close to full it is; the words
-// carry the meaning.
-
-const BAR: Record<SeatStatus["level"], string> = {
-  open: "bg-fg/35",
-  low: "bg-warn",
-  full: "bg-error",
-  unknown: "bg-transparent",
-};
-
-const WORDS: Record<SeatStatus["level"], string> = {
-  open: "text-muted",
-  low: "text-warn",
-  full: "text-error",
-  unknown: "text-faint",
-};
+// Waitlist 0". The words are `SeatWords`, as course details and Register say
+// them, so only the open count takes a color. The meter is the same gray at
+// any level and red only where it's full: the one bar that is the problem.
 
 export function SeatMeter({
   seats,
@@ -69,7 +52,7 @@ export function SeatMeter({
             className={cn(
               "forced-fill block h-full",
               RADIUS.mark,
-              BAR[status.level],
+              status.level === "full" ? "bg-error" : "bg-fg/35",
             )}
             style={{ width: `${Math.round(status.filled * 100)}%` }}
           />
@@ -83,17 +66,11 @@ export function SeatMeter({
           className="invisible h-1 w-12 min-w-6"
         />
       ) : null}
-      <span
-        className={cn(
-          "tnum text-xs",
-          line && "shrink-0 whitespace-nowrap",
-          WORDS[status.level],
-        )}
-      >
-        {/* Each " · " held to the count before it, so where the words wrap
-            no line starts with one. */}
-        {status.words.replaceAll(" · ", "\u00a0· ")}
-      </span>
+      <SeatWords
+        seats={seats}
+        sectionKey={sectionKey}
+        className={line ? "shrink-0 whitespace-nowrap" : undefined}
+      />
     </span>
   );
 }

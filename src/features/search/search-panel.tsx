@@ -56,6 +56,7 @@ import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
+  SEARCH_EMPTY_PLACE,
 } from "~/ui/course-search";
 import { EmptyState } from "~/ui/empty-state";
 import {
@@ -242,7 +243,7 @@ export function SearchPanel() {
       {results.status === "idle" ? (
         <EmptyState
           headingLevel={3}
-          className={EMPTY_PLACE}
+          className={SEARCH_EMPTY_PLACE}
           title="Find a course"
           line={
             <>
@@ -909,7 +910,7 @@ function NoResults({
     <div role="status" className="flex min-h-0 flex-1 flex-col">
       <EmptyState
         headingLevel={3}
-        className={EMPTY_PLACE}
+        className={SEARCH_EMPTY_PLACE}
         title={q ? `No courses match "${q}"` : "No courses match"}
         line={
           only
@@ -931,12 +932,6 @@ function NoResults({
     </div>
   );
 }
-
-/**
- * Centered in the panel; on a phone near the top, clear of the keyboard the
- * field brings up, so the drawer's growing under it moves nothing.
- */
-const EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";
 
 /** Rows in the results' own shape while the term loads. */
 function ResultsSkeleton() {

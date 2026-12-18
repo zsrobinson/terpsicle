@@ -34,7 +34,6 @@ const ghost: GhostEntry = {
   end: 890,
   sectionKey: "CMSC351-0201",
   sectionCodes: ["0201"],
-  label: "0201",
   sameTimes: true,
   instructors: "Jada Abernathy",
   meetingKind: "lecture",
@@ -84,10 +83,7 @@ describe("calendar labels", () => {
       "Switch to 0201, another section of CMSC351: Wednesday 2pm to 2:50pm, Jada Abernathy, overlaps MATH140",
     );
     expect(
-      ghostName(
-        { ...ghost, sectionCodes: ["0201", "0202"], label: "0201–0202" },
-        "CMSC351",
-      ),
+      ghostName({ ...ghost, sectionCodes: ["0201", "0202"] }, "CMSC351"),
     ).toBe(
       "0201–0202, 2 sections of CMSC351 to choose from: Wednesday 2pm to 2:50pm, overlaps MATH140. Pick one.",
     );
