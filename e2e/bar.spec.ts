@@ -162,7 +162,9 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
         ].map((part) => Math.round(part.getBoundingClientRect().left)),
       );
     const rest = await boxes();
-    const resting = (await products(page).boundingBox())?.width ?? 0;
+    // The tabs themselves: the nav round them keeps its resting width.
+    const tabs = products(page).locator("[data-product-tabs]");
+    const resting = (await tabs.boundingBox())?.width ?? 0;
     for (const id of ["reviews", "chat", "plan", "todo"]) {
       const tab = products(page).locator(`[data-product-tab=${id}]`);
       // A name open to its left stays, so the tab the pointer reaches is
@@ -181,7 +183,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       // The context stays as far from the products as it was, so the name
       // covers nothing, and the bar's end stays where it is.
       const now = await boxes();
-      const row = await products(page).boundingBox();
+      const row = await tabs.boundingBox();
       const shift = (row?.width ?? 0) - resting;
       expect(shift, id).toBeGreaterThan(20);
       const [term = 0, plans = 0, end = 0] = rest.slice(5);
