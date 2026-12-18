@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -488,15 +488,13 @@ describe("the first visit's import card", () => {
   it("opens a plan on the Import page", async () => {
     useFourYear.setState({ ...INITIAL_FOUR_YEAR_STORE, phase: "ready" });
     const go = vi.fn();
-    render(
-      <TooltipProvider>
-        <PlanFirstVisit today={TODAY} nav={nav(go)} />
-      </TooltipProvider>,
-    );
+    // The whole page, so its footer's links need a router.
+    renderInRouter(<PlanFirstVisit today={TODAY} nav={nav(go)} />);
+    const start = await screen.findByRole("button", {
+      name: "Import your transcript",
+    });
     expect(screen.queryByText("Coming next")).toBeNull();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Import your transcript" }));
+    await userEvent.setup().click(start);
     expect(useFourYear.getState().history.present.docs).toHaveLength(1);
     expect(go).toHaveBeenCalledWith({ tab: "import" });
     expect(track).toHaveBeenCalledWith("four_year_created", {

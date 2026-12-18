@@ -308,7 +308,8 @@
  *                     nothing is set smaller (owner, review round 10)
  *   text-xs    12/16  meta: counts, freshness, footnotes, chips, menu labels
  *   text-sm    14/20  primary text, body, rows, controls, buttons
- *   text-base  16/24  the drill-in title, a page's section titles (PageSection)
+ *   text-base  16/24  the drill-in title, a page's section titles (PageSection),
+ *                     and the words of a chat message and its composer
  *   text-lg    18/24  titles: a page's h1 (PageHeader), dialog titles
  *   text-xl    20/28  the first-visit headline (EmptyState)
  *
@@ -1469,6 +1470,19 @@
     forced-color-adjust: none;
     background-color: Canvas;
     outline: 1px solid CanvasText;
+  }
+}
+
+/*
+ * How far a start page's mark stands from the sheet's top (the kit's
+ * StartPage, docs/RULES.md §9): one place in every product, at any height.
+ */
+:root {
+  --start-top: 2rem;
+}
+@media (width >= 48rem) {
+  :root {
+    --start-top: 4rem;
   }
 }
 

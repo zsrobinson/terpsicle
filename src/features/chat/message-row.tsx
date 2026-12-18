@@ -206,16 +206,23 @@ export const MessageRow = memo(function MessageRow({
             // name says it to a screen reader.
             <span
               aria-hidden="true"
-              className="tnum hidden whitespace-nowrap text-center text-muted text-xs leading-5.5 group-hover:block"
+              // The outer size is the message's, so the small time sits on its
+              // first line's baseline.
+              className="hidden whitespace-nowrap text-center text-base text-muted group-hover:block"
             >
-              {clockWords(item.createdAt).replace(/[ap]m$/, "")}
+              <span className="tnum text-xs">
+                {clockWords(item.createdAt).replace(/[ap]m$/, "")}
+              </span>
             </span>
           )}
         </div>
         <div className="min-w-0 flex-1">
           {showHeader ? (
             <div className="flex items-baseline gap-2">
-              <span className="truncate font-medium" data-private="">
+              <span
+                className="truncate font-semibold text-base"
+                data-private=""
+              >
                 {item.author.name}
               </span>
               <WithTooltip label={new Date(item.createdAt).toLocaleString()}>
@@ -229,7 +236,7 @@ export const MessageRow = memo(function MessageRow({
             </div>
           ) : null}
           {item.deleted ? (
-            <p data-message-body="" className="text-muted leading-5.5 italic">
+            <p data-message-body="" className="text-base text-muted italic">
               {DELETED_MESSAGE_WORDS}
             </p>
           ) : mode === "edit" ? (
@@ -246,7 +253,7 @@ export const MessageRow = memo(function MessageRow({
               // A classmate's words: boxed out of feedback screenshots.
               data-private=""
               className={cn(
-                "whitespace-pre-wrap break-words leading-5.5",
+                "whitespace-pre-wrap break-words text-base",
                 item.local?.state === "failed" && "text-muted",
               )}
             >
@@ -1005,7 +1012,8 @@ function EditBox({
           rows={Math.min(6, draft.split("\n").length + 1)}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
-          className="resize-none"
+          // The message's own size, so editing it doesn't resize its words.
+          className="resize-none text-base leading-6"
         />
       </WithTooltip>
       <div className="flex gap-2">
