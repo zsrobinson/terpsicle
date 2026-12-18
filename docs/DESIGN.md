@@ -103,7 +103,7 @@ All four variants used the Workbench layout. They differed only in where course 
 | Search hover | **On** | (see above) |
 | Problems | Tab + count | "don't yell at the user with that extra box. again, problems might show up when the user is still figuring out their schedule. that's okay." |
 | Problem order | Most serious first | |
-| Travel settings | Travel tab | |
+| Travel settings | Walk settings, from Problems' Walks (the Travel tab until December 2026) | |
 | Explaining estimates | One line + "How?" | |
 | Connection details | **Map of the route** | "YES to the map omg that'd look so cool. i'd prefer only doing this if we're able to display the actual route … not a straight line because that makes it seem like our calculation is a straight line … please call it the accessible option, or accessible whatever, and not "step-free"." |
 | Adding blocks | Drag + form | "we don't need location, etc. … i just think the blocks would be nice mostly as a thing to see extra stuff you'd have and to restrict the searching." |
@@ -159,6 +159,8 @@ Use these when the spec is silent:
 ---
 
 ## 7. The brand: the hybrid (owner, 2026-12-05), from Ink (2026-09-26)
+
+**`docs/RULES.md` wins over this section** (2026-12-18). The palette, the marks and the grain below still hold; the corners, shadows, type roles, frame, product menu and section looks here are history wherever RULES.md says otherwise.
 
 **Now: the hybrid.** The owner approved the Rhea mockup's direction on 2026-12-05 ("everything i saw in the report looked amazing i want you to go ahead and implement all of it"): `zsrobinson/shell`'s base-rhea shapes (rounded corners, soft shadows, 1px rings, compact controls with 44px hit areas) and Geist, in Flexoki's color, with a hue per product and soft course tints. The pixel marks stay. `docs/design/hybrid.md` is the plan and its rules; the sections below say what the system is. Ink's history follows, since its palette and marks carry on.
 

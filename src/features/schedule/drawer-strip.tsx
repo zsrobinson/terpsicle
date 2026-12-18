@@ -7,31 +7,24 @@ import {
 import type { RailTab } from "~/core/schema";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import {
-  ActionMenu,
-  ActionMenuItem,
-  ActionMenuRadioGroup,
-  ActionMenuRadioItem,
-  ActionMenuSeparator,
-} from "~/ui/action-menu";
+import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { openTab, redo, undo } from "./actions";
 import { ProblemBadge } from "./rail";
 import { preloadView } from "./schedule-nav";
 import { SIDEBAR_PANEL_ID } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
-import { MORE_TABS, STRIP_TABS } from "./tabs";
+import { TABS } from "./tabs";
 
 // The phone drawer's header (docs/PRODUCT-MODEL.md §2.3): where the desktop
 // has its rail, a phone has the tool strip, the rail turned sideways. Every
-// tool shows; the one you're on is a named pill, as in the tab bar. Travel
-// and Blocks, until they fold into Problems and Courses, are in its More
-// menu with Undo and Redo, whose lasting place this is on a phone. A
-// drill-in's Back row takes the strip's place (mobile-drawer.tsx).
+// tool shows; the one you're on is a named pill, as in the tab bar. The
+// menu at its end is Undo and Redo, whose lasting place this is on a phone.
+// A drill-in's Back row takes the strip's place (mobile-drawer.tsx).
 
 /**
- * A tool from the strip, its More menu, or the calendar: the tool, in the
- * drawer where it is (a resting drawer rises to half, so it shows). Moving
- * between tools is a tab, not a push: nothing else moves.
+ * A tool from the strip or the calendar: the tool, in the drawer where it is
+ * (a resting drawer rises to half, so it shows). Moving between tools is a
+ * tab, not a push: nothing else moves.
  */
 export function chooseTool(tab: RailTab): void {
   openTab(tab, "click");
@@ -45,10 +38,9 @@ export function ScheduleDrawerStrip() {
   // toast's Undo lasts ten seconds: what each would change, as its hint.
   const undoLabel = useWorkspace((s) => s.past.at(-1)?.label ?? null);
   const redoLabel = useWorkspace((s) => s.future.at(-1)?.label ?? null);
-  const folded = MORE_TABS.find((t) => t.id === tab) ?? null;
   return (
     <ToolStrip label="Tools">
-      {STRIP_TABS.map((t) => (
+      {TABS.map((t) => (
         <ToolStripItem
           key={t.id}
           icon={t.icon}
@@ -62,38 +54,14 @@ export function ScheduleDrawerStrip() {
         />
       ))}
       <ToolStripMore
-        current={folded}
+        label="Undo and Redo"
         menu={(trigger) => (
           <ActionMenu
-            title="More tools"
-            tooltip="Travel and Blocks, then Undo and Redo"
+            title="Undo and Redo"
+            tooltip="Undo and Redo"
             align="end"
             trigger={trigger}
           >
-            <ActionMenuRadioGroup
-              label="Tools"
-              value={folded?.id ?? ""}
-              onValueChange={(value) => {
-                const next = MORE_TABS.find((t) => t.id === value);
-                if (next) chooseTool(next.id);
-              }}
-            >
-              {MORE_TABS.map((t) => {
-                const ToolIcon = t.icon;
-                return (
-                  <ActionMenuRadioItem
-                    key={t.id}
-                    value={t.id}
-                    icon={
-                      <ToolIcon aria-hidden="true" className="text-muted" />
-                    }
-                  >
-                    {t.label}
-                  </ActionMenuRadioItem>
-                );
-              })}
-            </ActionMenuRadioGroup>
-            <ActionMenuSeparator />
             <ActionMenuItem
               icon={<Undo2 aria-hidden="true" className="text-muted" />}
               hint={undoLabel ?? "Nothing to undo"}

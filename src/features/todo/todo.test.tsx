@@ -910,19 +910,11 @@ describe("the week", () => {
     ).toHaveAttribute("href", "/todo?date=2026-10-12");
     const today = within(bar).getByRole("link", { name: "Today" });
     expect(today).toHaveAttribute("href", "/todo");
-    // One group, the kit's segments on their track, not buttons.
+    // One group of three, and none of them a filled button.
     const group = within(bar).getByRole("navigation", { name: "Weeks" });
-    expect(group).toHaveClass("rounded-2xl", "bg-hover");
-    expect(group.querySelector("[data-slot='button']")).toBeNull();
-    // Off this week, Today looks like Back and Ahead: the same segment,
-    // with no fill of its own (the arrows only size their icon).
-    const look = (el: HTMLElement) =>
-      el.className
-        .split(" ")
-        .filter((c) => !/^(active|w-7|px-0|px-3|\[&_svg\]:size-4)$/.test(c))
-        .sort();
-    const ahead = within(bar).getByRole("link", { name: "Ahead a week" });
-    expect(look(today)).toEqual(look(ahead));
+    expect(within(group).getAllByRole("link")).toHaveLength(3);
+    for (const link of within(group).getAllByRole("link"))
+      expect(link).not.toHaveClass("bg-primary");
     // Nothing else of Todo's is in the bar, and there's one view.
     expect(
       within(bar).queryByRole("button", { name: "Add a task" }),

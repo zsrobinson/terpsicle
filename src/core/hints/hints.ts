@@ -76,7 +76,13 @@ export function chooseHint(
 export type HintProgress = {
   tab: RailTab;
   /** What's drilled into over the tab, if anything. */
-  drill: "course" | "connection" | "generated-plan" | null;
+  drill:
+    | "course"
+    | "connection"
+    | "block"
+    | "walk-settings"
+    | "generated-plan"
+    | null;
   plan: Plan | null;
 };
 

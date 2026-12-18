@@ -5,7 +5,7 @@ import { TravelTimesPage } from "~/features/travel/travel-times-page";
 import { initAnalytics } from "~/lib/analytics";
 
 // Travel times (SPEC §3.7): your pace, Accessible routes and extra time per
-// trip, as Schedule's Travel tab sets them. Its own page, beside /settings
+// trip, as Schedule's Walk settings have them. Its own page, beside /settings
 // rather than inside it (the `_` keeps it out of the settings route's
 // layout), like /settings/notifications.
 export const Route = createFileRoute("/settings_/travel-times")({

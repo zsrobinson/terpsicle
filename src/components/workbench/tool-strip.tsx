@@ -92,7 +92,7 @@ function useCompact(ref: RefObject<HTMLElement | null>): boolean {
     if (widest > 0) need += widest + NAME_GAP;
     setCompact(need > strip.clientWidth + 0.5);
   }, [ref]);
-  // After every render (a folded tool's name can change), and on resize.
+  // After every render (a name can change), and on resize.
   useLayoutEffect(() => measure());
   useEffect(() => {
     const strip = ref.current;
@@ -166,7 +166,8 @@ export function ToolStripItem({
           current={current}
           rest=""
           icon={
-            <span className="relative flex">
+            // The count grows to the left, so it never reaches the name.
+            <span className="relative flex [&_[data-count-badge]]:-right-1 [&_[data-count-badge]]:left-auto">
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
               {badge}
             </span>
@@ -179,38 +180,30 @@ export function ToolStripItem({
 }
 
 /**
- * The strip's last item, for tools that don't fit it: a menu of them (and
- * whatever else the product keeps there). While one of them is the tool
- * you're on, this item is its pill, so the current tool always shows by
- * name. `menu` is the kit's `ActionMenu`, given this trigger.
+ * The strip's last item: a menu of what the product keeps beside its tools
+ * (Schedule's Undo and Redo). `menu` is the kit's `ActionMenu`, given this
+ * trigger.
  */
 export function ToolStripMore({
-  current,
+  label,
   menu,
 }: {
-  /** The folded tool on screen, if any. */
-  current: { icon: LucideIcon; label: string } | null;
+  /** What's in the menu, as its name. */
+  label: string;
   /** Renders the menu around the trigger it's given. */
   menu: (trigger: ReactElement) => ReactNode;
 }) {
-  const ref = useInView(current !== null);
-  const Icon = current?.icon ?? Ellipsis;
   return menu(
     <button
-      ref={ref}
       type="button"
-      aria-label={current ? `${current.label}. More tools` : "More tools"}
-      className={cn(
-        ITEM,
-        current ? "text-fg" : "text-muted",
-        "data-popup-open:text-fg",
-      )}
+      aria-label={label}
+      className={cn(ITEM, "text-muted data-popup-open:text-fg")}
     >
       <SlidingPill
-        current={current !== null}
+        current={false}
         rest=""
-        icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
-        label={current?.label ?? ""}
+        icon={<Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />}
+        label=""
       />
     </button>,
   );

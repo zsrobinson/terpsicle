@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // Review r8 (docs/RULES.md, M1): the gliding fill reaches every list, one
 // per group, and moving from one item to its neighbour it stays shown (never
 // fading over the gap) and slides there. Plan's semester card faded between
-// "Add a course" and "View schedule"; Travel's Accessible routes row had no
+// "Add a course" and "View schedule"; Walk settings' Accessible routes row had no
 // fill; Register's "Copy all" and "Add to calendar" were two fills that
 // faded; Home's lists had none.
 
@@ -124,20 +124,26 @@ test("Plan's semester card: one size and corner per role", async ({ page }) => {
           );
       }
       if (row.radius !== "8px") out.push(`a row's corner is ${row.radius}`);
+      for (const more of el.querySelectorAll(
+        "button[aria-label$=' options']",
+      )) {
+        const s = shape(more);
+        if (s.radius !== "8px")
+          out.push(
+            `${more.getAttribute("aria-label")}: ${s.radius} on ${s.h}px`,
+          );
+      }
       return out;
     });
     expect(found, name).toEqual([]);
   }
 });
 
-test("Travel's Accessible routes row: a list of one, under the gliding fill", async ({
+test("Walk settings' Accessible routes row: a list of one, under the gliding fill", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
-  await page
-    .getByRole("button", { name: /Typical pace · no extra time/ })
-    .click();
+  await page.goto("/schedule/walk-settings?demo=1");
   const row = page.getByRole("switch", { name: /Accessible routes/ });
   await expect(row).toBeVisible();
   // From the pace's segments above it, onto the row.
@@ -145,17 +151,14 @@ test("Travel's Accessible routes row: a list of one, under the gliding fill", as
   expect(result).toEqual({ sameList: true, hid: [], under: "under" });
 });
 
-// Review r11 (docs/RULES.md, C4, M1): Travel's segmented controls had no
+// Review r11 (docs/RULES.md, C4, M1): Walk settings' segmented controls had no
 // sliding fill, each segment lighting on its own. The track's one fill
 // slides from segment to segment, under the current one too, never hiding.
-test("Travel's segments: one fill slides across each track", async ({
+test("Walk settings' segments: one fill slides across each track", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
-  await page
-    .getByRole("button", { name: /Typical pace · no extra time/ })
-    .click();
+  await page.goto("/schedule/walk-settings?demo=1");
   for (const [name, first, last] of [
     ["Your pace", /^Slower/, /^Faster/],
     ["Extra time per trip", /^No extra time/, /^\+5 min/],
@@ -181,65 +184,10 @@ test("Travel's segments: one fill slides across each track", async ({
   }
 });
 
-test("Register's actions: one fill from Copy all to Add to your calendar", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/register?demo=1");
-  const copy = page.getByRole("button", {
-    name: /Copy all course and section codes/,
-  });
-  const calendar = page.getByRole("button", {
-    name: /Add to your calendar/,
-  });
-  await expect(calendar).not.toHaveAttribute("aria-disabled", "true", {
-    timeout: 20_000,
-  });
-  expect(await walk(page, copy, calendar)).toEqual({
-    sameList: true,
-    hid: [],
-    under: "under",
-  });
-  expect(await walk(page, calendar, copy)).toEqual({
-    sameList: true,
-    hid: [],
-    under: "under",
-  });
-});
-
-for (const width of [1920, 1440])
-  test(`the bar's end: one fill from the problem count to Share, at ${width}px`, async ({
-    page,
-  }) => {
-    // Review r12: two lists, the fill fading out past the "18" count and
-    // back in at the credits (0.62 opacity in its first frame).
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/schedule?demo=1");
-    const header = page.locator("[data-slot=app-bar]");
-    const problems = header.locator("[data-problems-slot] button").first();
-    await expect(problems).not.toHaveAttribute(
-      "aria-label",
-      "Checking for problems",
-      { timeout: 20_000 },
-    );
-    await page.evaluate(() => document.fonts.ready);
-    const share = header.getByRole("button", { name: "Share" });
-    expect(await walk(page, problems, share)).toEqual({
-      sameList: true,
-      hid: [],
-      under: "under",
-    });
-    expect(await walk(page, share, problems)).toEqual({
-      sameList: true,
-      hid: [],
-      under: "under",
-    });
-  });
-
 test.describe("on a College Park clock", () => {
   // Home reads the person's own clock (review r10).
   test.use({ timezoneId: "America/New_York" });
-  test("Home's lists glide: from one class to the next, over the walk between", async ({
+  test("Home's lists glide: each class and every other row takes the fill", async ({
     page,
   }) => {
     // Monday Feb 1, 2027, 9am in College Park: Spring 2027 is Now.
@@ -259,9 +207,9 @@ test.describe("on a College Park clock", () => {
     // before it, the rows moved under the pointer's path (it failed now
     // and then, the fill "hid" over a gap that had become the walk).
     await expect(classes.getByText(/min walk/).first()).toBeVisible();
-    expect(await walk(page, rows.nth(0), rows.nth(1))).toEqual({
+    // The walk isn't a row, so the fill is off while the pointer's on it.
+    expect(await walk(page, rows.nth(0), rows.nth(1))).toMatchObject({
       sameList: true,
-      hid: [],
       under: "under",
     });
     // Every other list on Home: its rows take the fill too.

@@ -1,4 +1,4 @@
-// Test helpers for the plan tabs (Courses, Problems, Blocks, Register). Not
+// Test helpers for the plan tabs (Courses, Problems, Register). Not
 // used by the app.
 import { act, screen } from "@testing-library/react";
 import type { RailTab } from "~/core/schema";

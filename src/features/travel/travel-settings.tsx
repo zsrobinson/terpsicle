@@ -14,9 +14,9 @@ import { SegmentedControl } from "~/ui/segmented-control";
 import { Switch } from "~/ui/switch";
 import { setAccessible, setExtraMinutes, setPace } from "./actions";
 
-// Pace, Accessible routes and extra time per trip (SPEC §3.7), in the
-// Travel tab and on Settings › Travel times. Every change applies at once:
-// the calendar's pills and the list below update as you click.
+// Pace, Accessible routes and extra time per trip (SPEC §3.7), in Walk
+// settings and on Settings › Travel times. Every change applies at once: the
+// calendar's pills update as you click.
 
 const PACES: readonly { pace: Pace; label: string }[] = [
   { pace: "slower", label: "Slower" },
@@ -35,7 +35,7 @@ export function TravelSettingsForm({
   className,
 }: {
   travel: TravelSettings;
-  /** Settings' page sets it flush with its column; the Travel tab's panel insets it. */
+  /** Settings' page sets it flush with its column; Walk settings' panel insets it. */
   className?: string;
 }) {
   const id = useId();
@@ -148,7 +148,7 @@ function Field({
 }
 
 /**
- * The one label every Travel setting has, the switch's name too
+ * The one label every walk setting has, the switch's name too
  * (docs/RULES.md, T3).
  */
 function FieldLabel({

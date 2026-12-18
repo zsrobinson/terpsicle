@@ -20,7 +20,7 @@ describe("Button", () => {
     expect(ref.current).toBe(button);
     expect(button).toHaveAttribute("data-slot", "button");
     expect(button).toHaveClass(
-      "rounded-2xl",
+      "rounded-lg",
       "border-hairline",
       "focus-visible:ring-3",
       "min-h-7",
@@ -29,7 +29,7 @@ describe("Button", () => {
       "max-md:hit",
     );
     // No type is added: in a form it submits, as a plain <button> does.
-    // Rhea draws no shadow on a control.
+    // Only what floats casts a shadow.
     expect(button.className).not.toMatch(/\bshadow-/);
     expect(button).not.toHaveAttribute("type");
     await userEvent.setup().click(button);
@@ -61,7 +61,7 @@ describe("Button", () => {
     );
     const link = screen.getByRole("link", { name: "Open Plan" });
     expect(link).toHaveAttribute("href", "/plan");
-    // Rhea's ghost: the text color, with a soft fill on hover.
+    // A ghost is ink, with a soft fill on hover.
     expect(link).toHaveClass("hover:bg-hover");
     expect(link).not.toHaveClass("text-muted");
   });

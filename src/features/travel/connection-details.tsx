@@ -13,9 +13,8 @@ import {
 } from "~/core/schema";
 import { formatTime } from "~/core/time";
 import { travelMath, VERDICT_WORDS, verdictMessage } from "~/core/travel";
-import { openTab } from "~/features/schedule/actions";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
-import { currentView, goTo } from "~/features/schedule/schedule-nav";
+import { currentView, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
 import { TEXT } from "~/lib/emphasis";
 import { useCampus } from "~/state/data-hooks";
@@ -30,7 +29,6 @@ import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { FixList } from "./fix-list";
 import { RouteMap } from "./route-map";
-import { useTravelSettingsOpen } from "./settings-store";
 import { useBuildings } from "./use-buildings";
 import { verdictText } from "./verdict";
 import {
@@ -161,13 +159,10 @@ function Details({
           ) : null}
         </dl>
 
-        <WithTooltip label="Open Travel's settings">
+        <WithTooltip label="Open walk settings">
           <button
             type="button"
-            onClick={() => {
-              useTravelSettingsOpen.getState().setOpen(true);
-              openTab("travel", "click");
-            }}
+            onClick={() => openDrill({ kind: "walk-settings" })}
             className="mt-3 text-muted text-xs underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
           >
             Change your pace or use accessible routes

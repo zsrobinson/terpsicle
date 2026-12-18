@@ -1,29 +1,18 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "./sidebar";
 
-// One separator rule in the sidebar's panels (docs/RULES.md, R-D): a 1px
-// hairline between sections, before every section label after the first,
-// and never a line inside a section. `SectionHeader` draws the rule
-// (src/components/panel.tsx), so every panel gets it; this walks the
-// scheduler's tabs, a course's details and Plan's Progress at 1440 and
-// lists what breaks either half.
+// The sidebar's panels (docs/RULES.md): space separates sections, never a
+// line, and every panel's header is one height, so its rule lines up with
+// the next tab's and the calendar's. This walks the scheduler's tabs, a
+// course's details and Plan's Progress at 1440.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const TABS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TABS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 /**
- * In every visible panel body: the section labels after the first without
- * a 1px rule above them, and the full-width horizontal borders that aren't
- * a section's rule (one inside a section).
+ * The lines drawn across a visible panel's body: a section label's own, and
+ * a full-width horizontal border on anything in it.
  */
 async function ruleProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -43,14 +32,13 @@ async function ruleProblems(page: Page): Promise<string[]> {
       const labels = [...body.querySelectorAll("[data-section-header]")].filter(
         shown,
       );
-      for (const label of labels.slice(1)) {
+      for (const label of labels) {
         const rule = getComputedStyle(label, "::before");
         const drawn =
           rule.content !== "none" &&
           rule.height === "1px" &&
-          rule.top === "-1px" &&
           rule.backgroundColor !== "rgba(0, 0, 0, 0)";
-        if (!drawn) out.push(`"${words(label)}" has no rule above it`);
+        if (drawn) out.push(`"${words(label)}" draws a rule`);
       }
       for (const el of body.querySelectorAll<HTMLElement>("*")) {
         if (el.closest("[data-section-header]") || !shown(el)) continue;
@@ -66,7 +54,7 @@ async function ruleProblems(page: Page): Promise<string[]> {
             !color.endsWith(", 0)")
           )
             out.push(
-              `a ${side.toLowerCase()} rule inside a section: ${el.tagName.toLowerCase()} "${words(el)}"`,
+              `a ${side.toLowerCase()} rule across the panel: ${el.tagName.toLowerCase()} "${words(el)}"`,
             );
         }
       }
@@ -76,26 +64,25 @@ async function ruleProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * The y of the title of the panel header at the top of the sidebar, to the
- * half pixel: every tab's, a status line under it or not.
+ * The y of the foot of the panel header at the top of the sidebar, to the
+ * half pixel: one for every tab, a status line under its title or not.
  */
-function titleY(page: Page): Promise<number | null> {
+function headerFoot(page: Page): Promise<number | null> {
   return page.evaluate(() => {
     const header = document
       .elementFromPoint(250, 60)
       ?.closest<HTMLElement>("[data-panel-header]");
-    const title = header?.querySelector("h2");
-    if (!title) return null;
-    return Math.round(title.getBoundingClientRect().y * 2) / 2;
+    if (!header?.querySelector("h2")) return null;
+    return Math.round(header.getBoundingClientRect().bottom * 2) / 2;
   });
 }
 
-test("the scheduler's panels draw one rule between sections and none inside one", {
+test("the scheduler's panels draw no rule between sections, under headers of one height", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the sidebar's panels at 1440");
   const found: string[] = [];
-  const titles = new Map<string, number>();
+  const feet = new Map<string, number>();
   await page.goto("/schedule?demo=1");
   // A second plan, so the panels' plan headings carry "Main schedule": a
   // heading with a badge sits where one without does.
@@ -113,27 +100,26 @@ test("the scheduler's panels draw one rule between sections and none inside one"
     await expect(
       page.locator("[data-slot=row-skeleton], [data-slot=page-skeleton]"),
     ).toHaveCount(0, { timeout: 20_000 });
-    // Every panel's title on one line across the tabs, with a status line
-    // under it or without (Generate has none): one header.
-    const y = await titleY(page);
-    if (y !== null) titles.set(tab, y);
+    // With a status line under the title or without: one height.
+    const y = await headerFoot(page);
+    if (y !== null) feet.set(tab, y);
     for (const problem of await ruleProblems(page))
       found.push(`${tab}: ${problem}`);
   }
   // Search opens on its field, with no title; every other tab has one.
   expect(
-    [...titles.keys()],
-    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
+    [...feet.keys()],
+    `panel headers end at ${JSON.stringify(Object.fromEntries(feet))}`,
   ).toEqual(TABS.filter((tab) => tab !== "Search"));
   expect(
-    new Set(titles.values()).size,
-    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
+    new Set(feet.values()).size,
+    `panel headers end at ${JSON.stringify(Object.fromEntries(feet))}`,
   ).toBe(1);
 
   await page.goto("/schedule/course/CMSC330?demo=1");
   // A cold page in CI takes longer than the default 5s to load its data.
   await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
-  // A course's details: Sections, then Grades under its rule.
+  // A course's details: Sections, then Grades.
   await expect(
     page.getByRole("heading", { name: "Grades", exact: true }),
   ).toBeVisible();
@@ -143,7 +129,7 @@ test("the scheduler's panels draw one rule between sections and none inside one"
   expect(found).toEqual([]);
 });
 
-test("Plan's Progress draws one rule between its sections and none inside one", {
+test("Plan's panels draw no rule between sections, under headers of one height", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the sidebar's panels at 1440");
@@ -159,10 +145,9 @@ test("Plan's Progress draws one rule between its sections and none inside one", 
       .locator("[data-figure]"),
   ).toHaveCount(3);
   expect(await ruleProblems(page)).toEqual([]);
-  // Plan's panels put their titles on one line: Progress (no status
-  // line), Search and Problems (one) alike.
-  const titles = new Map<string, number | null>();
-  titles.set("Progress", await titleY(page));
+  // Progress (no status line), Search and Problems (one) alike.
+  const feet = new Map<string, number | null>();
+  feet.set("Progress", await headerFoot(page));
   for (const tool of ["Search", "Problems", "Progress"]) {
     await page
       .getByRole("navigation", { name: "Plan views" })
@@ -171,12 +156,12 @@ test("Plan's Progress draws one rule between its sections and none inside one", 
     await expect(
       page.locator("[data-panel-header] h2", { hasText: tool }),
     ).toBeVisible();
-    titles.set(`${tool} after`, await titleY(page));
+    feet.set(`${tool} after`, await headerFoot(page));
   }
-  const ys = [...new Set(titles.values())];
+  const ys = [...new Set(feet.values())];
   expect(
     ys.length === 1 && ys[0] !== null,
-    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
+    `panel headers end at ${JSON.stringify(Object.fromEntries(feet))}`,
   ).toBe(true);
   // The GenEd rows keep one pitch, the unlabelled groups (I-Series,
   // Diversity) too: no space stands in for a label or a rule.

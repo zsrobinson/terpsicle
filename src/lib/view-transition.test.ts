@@ -361,9 +361,9 @@ describe("historyFollower", () => {
 
   it("follows a replace at once, without a transition", () => {
     const view = follow(at("/schedule", 2));
-    view.go(at("/schedule/travel", 2));
+    view.go(at("/schedule/problems", 2));
     expect(started).toHaveLength(0);
-    expect(view.path()).toBe("/schedule/travel");
+    expect(view.path()).toBe("/schedule/problems");
     expect(view.onChange).toHaveBeenCalledTimes(1);
   });
 });

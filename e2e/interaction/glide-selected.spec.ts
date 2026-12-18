@@ -24,6 +24,8 @@ function fillOf(item: Locator) {
     return {
       shown: fill.dataset.shown === "true",
       opacity: Number(getComputedStyle(fill).opacity),
+      // On an item that wears the fill's own look, the fill steps aside.
+      resting: fill.dataset.resting !== undefined,
       left: Math.round(box.left),
       top: Math.round(box.top),
     };
@@ -50,7 +52,10 @@ async function sweep(
     axis === "x"
       ? { x: a.x + a.width / 2, y: s.y + s.height / 2 }
       : { x: s.x + s.width / 2, y: a.y + a.height / 2 };
-  const to = axis === "x" ? b.x + b.width / 2 : b.y + b.height / 2;
+  // Read again as it goes: an open name moves the tabs after it along.
+  const middle = (box: typeof b) =>
+    axis === "x" ? box.x + box.width / 2 : box.y + box.height / 2;
+  let to = middle(b);
   await page.mouse.move(from.x, from.y);
   await page.waitForTimeout(300);
   const faded: string[] = [];
@@ -61,13 +66,16 @@ async function sweep(
     await page.mouse.move(axis === "x" ? v : from.x, axis === "x" ? from.y : v);
     const fill = await fillOf(selected);
     if (!fill) throw new Error("no fill");
-    if (!fill.shown || fill.opacity < 0.95)
+    if (!fill.shown || (fill.opacity < 0.95 && !fill.resting))
       faded.push(
         `${Math.round(v)}: shown ${fill.shown}, opacity ${fill.opacity.toFixed(2)}`,
       );
+    const at = await selected.boundingBox();
+    to = middle((await after.boundingBox()) ?? b);
     if (
-      Math.abs(fill.left - Math.round(s.x)) <= 1 &&
-      Math.abs(fill.top - Math.round(s.y)) <= 1
+      at &&
+      Math.abs(fill.left - Math.round(at.x)) <= 1 &&
+      Math.abs(fill.top - Math.round(at.y)) <= 1
     )
       passed = true;
     if (!passed) {
@@ -78,21 +86,15 @@ async function sweep(
   return { faded, passed };
 }
 
-/** The bar's start: the wordmark, then the product tabs. */
-function bar(page: Page) {
-  const banner = page.getByRole("banner");
-  return {
-    home: banner.getByRole("link", { name: /terpsicle/i }).first(),
-    tab: (name: string) =>
-      banner.getByRole("link", { name, exact: true }).first(),
-  };
-}
+/** A product's tab in the bar. */
+const productTab = (page: Page) => (name: string) =>
+  page.getByRole("banner").getByRole("link", { name, exact: true }).first();
 
 const PRODUCTS = [
   {
     path: "/schedule/courses?demo=1",
     name: "Schedule",
-    prev: "home",
+    prev: null,
     next: "Reviews",
   },
   { path: "/chat", name: "Chat", prev: "Reviews", next: "Plan" },
@@ -106,14 +108,15 @@ for (const product of PRODUCTS)
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(product.path);
-    const { home, tab } = bar(page);
+    const tab = productTab(page);
     const selected = tab(product.name);
     await expect(selected).toHaveAttribute("aria-current", "page", {
       timeout: 20_000,
     });
     await page.waitForTimeout(500);
-    const before = product.prev === "home" ? home : tab(product.prev);
-    // Todo is the last tab: onto it, and back the way it came.
+    // Schedule is the first tab and Todo the last: onto it, and back the
+    // way it came.
+    const before = product.prev ? tab(product.prev) : selected;
     const after = product.next ? tab(product.next) : selected;
     const there = await sweep(page, before, selected, after, "x");
     expect(there).toEqual({ faded: [], passed: true });
@@ -121,32 +124,20 @@ for (const product of PRODUCTS)
     expect(back).toEqual({ faded: [], passed: true });
   });
 
-test("the fill slides under Home's wordmark", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/home");
-  const { home, tab } = bar(page);
-  await expect(home).toHaveAttribute("aria-current", "page", {
-    timeout: 20_000,
-  });
-  await page.waitForTimeout(500);
-  // From Reviews to the wordmark and back: "terpsicle"→"Reviews" faded.
-  const to = await sweep(page, tab("Reviews"), home, home, "x");
-  expect(to.faded).toEqual([]);
-  const back = await sweep(page, home, home, tab("Reviews"), "x");
-  expect(back).toEqual({ faded: [], passed: true });
-});
-
 test("the fill slides under the open rail tab, in both directions", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
+  await page.goto("/schedule/generate?demo=1");
   const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
-  const selected = rail.getByRole("button", { name: /^Travel/, pressed: true });
+  const selected = rail.getByRole("button", {
+    name: /^Generate/,
+    pressed: true,
+  });
   await expect(selected).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500);
-  const before = rail.getByRole("button", { name: /^Problems/ });
-  const after = rail.getByRole("button", { name: /^Blocks/ });
+  const before = rail.getByRole("button", { name: /^Search/ });
+  const after = rail.getByRole("button", { name: /^Problems/ });
   expect(await sweep(page, before, selected, after, "y")).toEqual({
     faded: [],
     passed: true,

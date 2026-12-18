@@ -30,7 +30,12 @@ describe("canonicalScheduleLocation", () => {
     ).toEqual({
       to: CONNECTION_PATH,
       params: { connectionId: "M:ESJ>IRB" },
-      search: { planId: "plan-a-0001", tab: "travel" },
+      // Travel's walks are in Problems now.
+      search: { planId: "plan-a-0001", tab: "problems" },
+    });
+    // With no tab, over the one whose Walks list it.
+    expect(canonical({ connection: "M:ESJ>IRB" })).toMatchObject({
+      search: { tab: "problems" },
     });
     expect(
       canonical({ tab: "generate", result: "r3", view: "results" }),
@@ -57,6 +62,14 @@ describe("canonicalScheduleLocation", () => {
     ).toEqual({
       to: "/schedule/generate",
       search: { demo: 1, view: "results" },
+    });
+  });
+
+  it("sends a tab that's gone to the one it moved into", () => {
+    expect(canonical({ tab: "blocks" })?.to).toBe("/schedule/courses");
+    expect(canonical({ tab: "travel", demo: 1 })).toEqual({
+      to: "/schedule/problems",
+      search: { demo: 1 },
     });
   });
 

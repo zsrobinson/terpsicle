@@ -103,7 +103,7 @@ describe("persistence", () => {
     const ui = useUi.getState();
     // The shell saves the view on screen (src/features/schedule/schedule-nav.ts).
     useUi.setState({
-      lastTab: "travel",
+      lastTab: "problems",
       lastDrill: { kind: "course", courseCode: "CMSC351", tab: "grades" },
     });
     ui.setTheme("dark");
@@ -130,7 +130,7 @@ describe("persistence", () => {
     // Undo history is per visit.
     expect(after.past).toEqual([]);
     expect(useUi.getState()).toMatchObject({
-      lastTab: "travel",
+      lastTab: "problems",
       theme: "dark",
       lastTermId: SPRING,
       lastDrill: { kind: "course", courseCode: "CMSC351", tab: "grades" },

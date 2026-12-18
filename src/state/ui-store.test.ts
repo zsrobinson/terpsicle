@@ -28,11 +28,11 @@ describe("the UI store", () => {
 
   it("saves the last view on screen as the prefs' tab and drill-in", () => {
     useUi.setState({
-      lastTab: "travel",
+      lastTab: "problems",
       lastDrill: { kind: "connection", connectionId: "M:a>b" },
     });
     expect(uiPrefsOf(ui())).toMatchObject({
-      tab: "travel",
+      tab: "problems",
       drill: { kind: "connection", connectionId: "M:a>b" },
     });
   });

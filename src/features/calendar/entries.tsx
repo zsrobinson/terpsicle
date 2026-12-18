@@ -11,8 +11,9 @@ import {
 import { type SeatsMap, seatCounts, seatStatus } from "~/core/seats";
 import { formatDateSpan, type Lane } from "~/core/time";
 import { formatFeet, travelMath, verdictMessage } from "~/core/travel";
+import { openBlock } from "~/features/blocks/actions";
 import { meetingKindWords } from "~/features/course-details/words";
-import { openTab, switchSection } from "~/features/schedule/actions";
+import { switchSection } from "~/features/schedule/actions";
 import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -484,10 +485,10 @@ export function BusyBlock({
     blockRows(height, 1, blockLinePx()),
   );
   return (
-    <WithTooltip label="Edit in Blocks" shortcut="5">
+    <WithTooltip label="Edit this block">
       <button
         type="button"
-        onClick={() => openTab("blocks", "click")}
+        onClick={() => openBlock(entry.blockId)}
         aria-label={blockLabel(entry)}
         // The label is the person's own words: autocapture skips it
         // (docs/ANALYTICS.md "Privacy").
@@ -571,7 +572,7 @@ export function rowsAboveBadge(height: number, line: number): number {
  * beside the badge (`beside` px), else it and those under it go whole.
  * The badge needs its block's first line above it, and every line of the
  * code (the first `needed`); else it isn't drawn and every line stays:
- * the walk is in Travel and Problems.
+ * the walk is in Problems.
  */
 export function fitBadge(
   widths: readonly number[],
@@ -627,8 +628,8 @@ export function classBlockText(
   const stacked = width !== null && width < fitsCode(entry.courseCode);
   const tight = stacked && width !== null && width < 40;
   // The narrowest lane (a three-way split at 768px) gives its padding to
-  // the code.
-  const bare = tight && width !== null && width < 24;
+  // the code, wherever the code's four letters would need it.
+  const bare = tight && width !== null && width - 6 < 4 * CODE_CHAR;
   // Whole lines only (docs/RULES.md, T8): the code first, then its time,
   // then its place, each drawn only where the block's height holds it.
   const rows = blockRows(height, 1, line);
@@ -714,7 +715,7 @@ export function moreBlockText(
 /**
  * Side-by-side classes too narrow to name, as one block that counts them
  * ("+2"; `foldLanes`): never a blank coloured lozenge (review round 13).
- * A click lists them, each opening its course (a block, the Blocks tab).
+ * A click lists them, each opening its course (a block, its form).
  */
 export function MoreBlock({
   entry,
@@ -801,7 +802,7 @@ export function MoreBlock({
             onClick={() =>
               item.kind === "class"
                 ? onOpenCourse(item.courseCode)
-                : openTab("blocks", "click")
+                : openBlock(item.blockId)
             }
             data-private={item.kind === "block" ? "" : undefined}
             className={cn(
@@ -868,6 +869,8 @@ export function Ghost({
   const merged = entry.sectionCodes.length > 1;
   const label = ghostLabel(entry, width);
   const narrow = width !== null && width < 44;
+  // As a class's narrowest lane: the code takes the padding.
+  const bare = width !== null && width - 7 < 4 * CODE_CHAR;
   // Name what it overlaps where there's room: the ghost covers its label.
   const overlapWords =
     entry.overlapsWith &&
@@ -944,7 +947,7 @@ export function Ghost({
   const className = cn(
     "absolute z-10 flex flex-col justify-start overflow-hidden border-[1.5px] py-1 text-left",
     RADIUS.block,
-    narrow ? "px-0.5" : "px-1.5",
+    bare ? "px-0" : narrow ? "px-0.5" : "px-1.5",
     "fade-in-0 animate-in duration-(--dur-base) ease-out",
     entry.previewed ? "z-20 border-solid shadow-md" : "border-dashed",
   );
@@ -1152,7 +1155,7 @@ function WalkWords({
 /**
  * The tight and not-enough walks into a class whose pills don't fit their
  * gap: one badge in the class's bottom-right corner, part of its block, the
- * worst walk's icon in the tone Travel and Problems give it (docs/RULES.md,
+ * worst walk's icon in the tone Problems gives it (docs/RULES.md,
  * T9; owner, review round 14: the 2px gap marks read as gridlines), filled
  * so it reads at 1920 (round 15), never on the class's words. Its
  * name and tooltip say every walk into the class; a click opens the walk's

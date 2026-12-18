@@ -36,6 +36,9 @@ describe("scrubPath", () => {
     expect(
       scrubPath("/schedule/connection/M%3ASTAT400-0101%230%3ECMSC351-0301%230"),
     ).toBe("/schedule/connection/:connectionId");
+    expect(scrubPath("/schedule/block/block-work")).toBe(
+      "/schedule/block/:blockId",
+    );
     expect(scrubPath("/schedule/result/r3")).toBe("/schedule/result/:resultId");
     // Tabs name nothing of the person's.
     expect(scrubPath("/schedule/search")).toBe("/schedule/search");

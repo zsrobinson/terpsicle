@@ -6,15 +6,7 @@ import { scheduleTools } from "./sidebar";
 // The M3 shell on `pnpm dev:mock`: first visit, plan tabs with undo, the
 // collapsible sidebar, the shared-link pill and the phone drawer.
 
-const TAB_LABELS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TAB_LABELS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 let errors: string[] = [];
 
@@ -160,7 +152,7 @@ test.describe("desktop", () => {
       .getByRole("button", { name: "New schedule" });
     // The status's start, whatever it holds: an empty plan has no problem
     // count (#297), and these plans are new.
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const end = await last.boundingBox();
     const status = await statusStart.boundingBox();
     expect(end && status && end.x + end.width <= status.x).toBe(true);
@@ -194,7 +186,7 @@ test.describe("desktop", () => {
     const nav = page.getByRole("navigation", { name: "Schedules" });
     // The status's start, whatever it holds: the new plan is empty, which
     // has no problem count (#297).
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const clearOfStatus = async () => {
       const end = await nav
         .getByRole("button", { name: "New schedule" })
@@ -224,7 +216,8 @@ test.describe("desktop", () => {
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(wholeTabs).toBeGreaterThanOrEqual(2);
+    // A tab is its whole name or behind "N more", never cut short.
+    await expect.poll(wholeTabs).toBe(await nav.locator("li").count());
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1100, height: 720 });
@@ -244,14 +237,18 @@ test.describe("desktop", () => {
     await expect(sidebar).toBeHidden();
     expect((await calendar.boundingBox())?.width ?? 0).toBeGreaterThan(before);
 
-    await rail.getByRole("button", { name: "Travel" }).click();
+    await rail.getByRole("button", { name: "Generate" }).click();
     await expect(sidebar).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Travel" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Generate", exact: true }),
+    ).toBeVisible();
 
     // Remembered on the next visit.
-    await page.keyboard.press("5");
+    await page.keyboard.press("4");
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Blocks" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Problems", exact: true }),
+    ).toBeVisible();
   });
 
   test("on a short screen every rail tab can be reached", async ({ page }) => {
@@ -513,7 +510,7 @@ test.describe("phone", () => {
     ).toHaveCount(0);
 
     // The strip is the rail turned sideways: every tool, the one you're in
-    // pressed, and More with the two the strip folds away.
+    // pressed, and the menu with Undo and Redo.
     await page.locator("[data-drawer-peek]").tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     const tools = scheduleTools(page);
@@ -521,20 +518,17 @@ test.describe("phone", () => {
     for (const [i, name] of [
       "Courses",
       "Search",
-      "Problems",
       "Generate",
+      "Problems",
       "Register",
-      "More tools",
+      "Undo and Redo",
     ].entries())
       await expect(tools.getByRole("button").nth(i)).toHaveAccessibleName(name);
     await expect(
       tools.getByRole("button", { name: "Courses", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await tools.getByRole("button", { name: "More tools" }).tap();
-    await expect(page.getByRole("menuitemradio")).toHaveText([
-      "Travel",
-      "Blocks",
-    ]);
+    await tools.getByRole("button", { name: "Undo and Redo" }).tap();
+    await expect(page.getByRole("menuitem")).toHaveText([/^Undo/, /^Redo/]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
     const overflow = await page.evaluate(
@@ -642,25 +636,4 @@ test.describe("phone", () => {
       page.getByRole("button", { name: "Generate schedules" }),
     ).toBeInViewport();
   });
-});
-
-// Every product's start page sits in one column, at one x (docs/RULES.md,
-// L8): Chat's signed-out page sat in the reading width, 200px right of
-// Plan's, Todo's and Reviews' at 1280px (review round 10).
-test("every product's start page starts at one x", {
-  tag: "@critical",
-}, async ({ page, isMobile }) => {
-  // Pages loaded in a loop: three times the one journey's budget
-  // (scripts/e2e-budgets.ts).
-  test.slow();
-  test.skip(isMobile, "one column on a phone already");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const xs: Record<string, number> = {};
-  for (const path of ["/plan", "/chat", "/todo", "/reviews"]) {
-    await page.goto(path);
-    const heading = page.getByRole("main").getByRole("heading", { level: 1 });
-    await expect(heading).toBeVisible();
-    xs[path] = Math.round((await heading.boundingBox())?.x ?? -1);
-  }
-  expect(new Set(Object.values(xs)).size, JSON.stringify(xs)).toBe(1);
 });

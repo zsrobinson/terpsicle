@@ -34,15 +34,7 @@ test.afterEach(() => {
 const calendar = (page: Page) =>
   page.getByRole("region", { name: "Week calendar" });
 
-const TABS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-] as const;
+const TABS = ["Courses", "Search", "Generate", "Problems", "Register"] as const;
 
 async function openTab(page: Page, isMobile: boolean, label: string) {
   await openScheduleTool(page, isMobile, label);
@@ -106,13 +98,12 @@ for (const scheme of ["light", "dark"] as const) {
       for (const label of TABS) {
         await openTab(page, isMobile, label);
         await scan(page, `${label} tab (${scheme})`);
-        if (label === "Blocks") {
-          // The form waits behind "Add a block" while there are blocks.
+        if (label === "Courses") {
           await page.getByRole("button", { name: "Add a block" }).click();
           await expect(
-            page.getByRole("region", { name: "Add a block" }),
+            page.getByRole("form", { name: "Add block" }),
           ).toBeVisible();
-          await scan(page, `Blocks form (${scheme})`);
+          await scan(page, `block form (${scheme})`);
         }
       }
     });
@@ -254,12 +245,12 @@ for (const scheme of ["light", "dark"] as const) {
       await page.keyboard.press("Escape");
     });
 
-    test("travel settings and connection details", async ({
+    test("walks, connection details and walk settings", async ({
       page,
       isMobile,
     }) => {
       await open(page);
-      await openTab(page, isMobile, "Travel");
+      await openTab(page, isMobile, "Problems");
       const sidebar = isMobile
         ? page.locator("[data-workbench-drawer]")
         : page.getByRole("complementary", { name: "Sidebar" });
@@ -278,7 +269,7 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(
         sidebar.getByRole("switch", { name: /Accessible routes/ }),
       ).toBeVisible();
-      await scan(page, `travel settings (${scheme})`);
+      await scan(page, `walk settings (${scheme})`);
     });
 
     test("generate results and details", async ({ page, isMobile }) => {

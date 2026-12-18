@@ -154,6 +154,7 @@ describe("the products' heads", () => {
     expect(PERSONAL_SCHEDULE_ROUTES).toEqual([
       "/schedule/result/$resultId",
       "/schedule/connection/$connectionId",
+      "/schedule/block/$blockId",
       "/schedule/export",
       "/schedule/register",
     ]);

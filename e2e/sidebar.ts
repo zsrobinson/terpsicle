@@ -8,13 +8,10 @@ export const OPEN_VIEW =
 
 /**
  * A phone's tool strip, the drawer's header once it's raised: every tool,
- * then More (Travel, Blocks, Undo and Redo).
+ * then the menu with Undo and Redo.
  */
 export const scheduleTools = (page: Page) =>
   page.getByRole("navigation", { name: "Tools", exact: true });
-
-/** The tools a phone's strip keeps in its More menu. */
-const MORE_TOOLS = new Set(["Travel", "Blocks"]);
 
 /**
  * A phone's workbench drawer raised from peek to half, where an arrival
@@ -32,8 +29,8 @@ export async function raiseDrawer(page: Page): Promise<void> {
 
 /**
  * Opens one of the scheduler's tools (Courses, Search, Problems, …): the
- * rail's button on a desktop; on a phone, the strip's button, or its More
- * menu for Travel and Blocks, with the drawer raised from peek first.
+ * rail's button on a desktop; on a phone, the strip's button, with the
+ * drawer raised from peek first.
  */
 export async function openScheduleTool(
   page: Page,
@@ -51,14 +48,6 @@ export async function openScheduleTool(
   }
   await raiseDrawer(page);
   const strip = scheduleTools(page);
-  if (MORE_TOOLS.has(name)) {
-    const more = strip.getByRole("button", { name: /More tools$/ });
-    if ((await more.getAttribute("aria-label"))?.startsWith(`${name}.`)) return;
-    await more.tap();
-    await page.getByRole("menuitemradio", { name }).tap();
-    await expect(more).toHaveAttribute("aria-label", `${name}. More tools`);
-    return;
-  }
   // A tool's name, then any count after it (Problems' "3 to look at").
   const button = strip.getByRole("button", {
     name: new RegExp(`^${name}\\b`),

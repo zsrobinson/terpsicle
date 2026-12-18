@@ -105,7 +105,7 @@ for (const course of ["ENGL101", "ECON200"])
 // at y200 and 12pm at y422, then ~0.5s later 192 and 393: the loading week
 // drew 8am–5pm at its own hour height, and the plan's fitted hours came in
 // with the catalog. The first frame takes the plan's hours. 9am's and
-// 12pm's y, every frame, on Courses, a course's details and Travel, first
+// 12pm's y, every frame, on Courses, a course's details and Problems, first
 // visit and reload.
 const HOUR_YS = `(() => {
   const seen = [];
@@ -130,7 +130,7 @@ const HOUR_YS = `(() => {
 for (const [name, path] of [
   ["Courses", "/schedule/courses"],
   ["a course's details", "/schedule/course/MATH240"],
-  ["Travel", "/schedule/travel"],
+  ["Problems", "/schedule/problems"],
 ] as const)
   test(`the hour lines paint where they stay: ${name}, opened and reloaded`, async ({
     page,

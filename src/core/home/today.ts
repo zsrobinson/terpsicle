@@ -24,7 +24,7 @@ import {
 // Home's "Today" (docs/V3.md §1.5): the classes of the term in session's
 // main plan that meet on a date, read from the plan's own snapshots, so it
 // shows before any catalog loads and works offline. Between two classes in
-// different campus buildings, the walk, as the scheduler's Travel tab works
+// different campus buildings, the walk, as the scheduler's Walks work
 // it out.
 
 /** The walk to a class from the one before it. */

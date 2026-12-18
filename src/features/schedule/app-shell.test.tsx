@@ -59,15 +59,7 @@ describe("AppShell", () => {
       within(rail())
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual([
-      "Courses",
-      "Search",
-      "Problems",
-      "Travel",
-      "Blocks",
-      "Generate",
-      "Register",
-    ]);
+    ).toEqual(["Courses", "Search", "Generate", "Problems", "Register"]);
   });
 
   it("shows a neutral skeleton for tabs without a panel yet", async () => {
@@ -82,7 +74,7 @@ describe("AppShell", () => {
     await user.click(railTab("Search"));
     expect(screen.getByRole("heading", { name: "Search" })).toBeVisible();
 
-    await user.keyboard("7");
+    await user.keyboard("5");
     expect(screen.getByRole("heading", { name: "Register" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Search" })).toBeNull();
   });
@@ -97,20 +89,20 @@ describe("AppShell", () => {
     ).not.toBeVisible();
     expect(courses).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(railTab("Blocks"));
-    expect(screen.getByRole("heading", { name: "Blocks" })).toBeVisible();
+    await user.click(railTab("Generate"));
+    expect(screen.getByRole("heading", { name: "Generate" })).toBeVisible();
     expect(screen.getByRole("complementary")).toBeVisible();
   });
 
   it("shows the shortcut in a rail tab's tooltip on focus, never on hover", async () => {
     const { user } = await renderShell();
     // Hovering the rail would cover the panel's title, so it shows nothing.
-    await user.hover(railTab("Travel"));
+    await user.hover(railTab("Problems"));
     expect(screen.queryByRole("tooltip")).toBeNull();
-    await user.unhover(railTab("Travel"));
-    act(() => railTab("Travel").focus());
+    await user.unhover(railTab("Problems"));
+    act(() => railTab("Problems").focus());
     const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip).toHaveTextContent("Travel4");
+    expect(tooltip).toHaveTextContent("Problems4");
   });
 
   it("drills in under one Back, and Esc returns to exactly where you were", async () => {
@@ -205,7 +197,7 @@ describe("AppShell", () => {
 
   it("⌘K (Ctrl K off a Mac) opens Search from another tab and focuses its field", async () => {
     const { user } = await renderShell({ routes: fakeRoutes });
-    await user.keyboard("3");
+    await user.keyboard("4");
     expect(currentView().tab).toBe("problems");
     await user.keyboard("{Control>}k{/Control}");
     expect(currentView().tab).toBe("search");
@@ -220,14 +212,14 @@ describe("AppShell", () => {
     const { user } = await renderShell({ routes: fakeRoutes });
     await user.click(railTab("Search"));
     const field = screen.getByRole("textbox", { name: "Search courses" });
-    await user.type(field, "3/7");
-    expect(field).toHaveValue("3/7");
+    await user.type(field, "3/5");
+    expect(field).toHaveValue("3/5");
     expect(currentView().tab).toBe("search");
 
     // Esc leaves the field first, then shortcuts work again.
     await user.keyboard("{Escape}");
     expect(field).not.toHaveFocus();
-    await user.keyboard("3");
+    await user.keyboard("4");
     expect(currentView().tab).toBe("problems");
   });
 
@@ -245,18 +237,14 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
   });
 
-  it("the problem count's words fold with the bar's level 2, its number in their place, so the plans keep the room", async () => {
+  it("the problem count says its words from 1280px and its number below, by CSS alone", async () => {
     await renderShell();
     await act(async () => {
       await switchSection("CMSC131", "0101", "list");
     });
     const count = await screen.findByRole("button", { name: /problems?$/ });
-    // By CSS, so the first paint has it: the words wherever the bar's level
-    // leaves them room, the number (when there's one) where it doesn't
-    // (review round 18: from 1536px by width alone, "7" beside 239px of
-    // empty bar at 1280). The words are its name.
-    // The button can be named before its words' span draws (a busy runner,
-    // main's CI on a9516bf7 and #433's): waited for, not read at once.
+    // By the window's width, so the first paint has it. The words are its
+    // name at every width. The button can be named before its words draw.
     const words = await waitFor(() => {
       const span = Array.from(count.querySelectorAll("span")).find((s) =>
         /problem/.test(s.textContent ?? ""),
@@ -264,13 +252,10 @@ describe("AppShell", () => {
       expect(span).toBeDefined();
       return span as HTMLSpanElement;
     });
-    expect(words.className).toContain("[:root[data-bar-crowd~='2']_&]:hidden");
-    expect(words.className).not.toContain("2xl");
+    expect(words).toHaveClass("max-xl:hidden");
     for (const span of count.querySelectorAll("span"))
       if (/^\d+$/.test(span.textContent ?? ""))
-        expect(span.className.split(" ")).toContain(
-          "md:[:root[data-bar-crowd~='2']_&]:inline",
-        );
+        expect(span).toHaveClass("xl:hidden");
   });
 });
 

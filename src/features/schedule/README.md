@@ -17,16 +17,16 @@ The frame the scheduler is laid out in, shared with Plan (`CONTEXT.md`, "Workben
 - `status.tsx`: the bar's `CreditsStatus` and `ProblemsStatus`.
 - `sidebar-resize.tsx`: the handle below.
 
-The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's header is the tool strip, `drawer-strip.tsx` on the shared `ToolStrip` (`src/components/workbench/tool-strip.tsx`): every tool, the one you're on a named pill, with Travel, Blocks, Undo and Redo in its More menu. The drawer arrives at peek, one row naming the tool and its status, whatever the address; a tool is a tab, so choosing one raises peek to half and otherwise leaves the drawer where it is; a drill-in's Back row replaces the strip; a course's details and a generated plan come down from full to half, over the calendar (docs/PRODUCT-MODEL.md §2.3). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
+The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's header is the tool strip, `drawer-strip.tsx` on the shared `ToolStrip` (`src/components/workbench/tool-strip.tsx`): every tool, the one you're on a named pill, then a menu with Undo and Redo. The drawer arrives at peek, one row naming the tool and its status, whatever the address; a tool is a tab, so choosing one raises peek to half and otherwise leaves the drawer where it is; a drill-in's Back row replaces the strip; a course's details and a generated plan come down from full to half, over the calendar (docs/PRODUCT-MODEL.md §2.3). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
 
 ## Add a tab panel or a drill-in view
 
 Each rail tab and each drill-in is a route under `/schedule` (`src/routes/schedule.<tab>.tsx`, `schedule.course.$code.tsx`, …). The route file names the component; its feature folder holds it.
 
 ```tsx
-// src/routes/schedule.travel.tsx
-export const Route = createFileRoute("/schedule/travel")({
-  component: TravelPanel,
+// src/routes/schedule.problems.tsx
+export const Route = createFileRoute("/schedule/problems")({
+  component: ProblemsPanel,
 });
 ```
 
@@ -34,8 +34,8 @@ export const Route = createFileRoute("/schedule/travel")({
 - **The sidebar renders it, not an `<Outlet />`.** Tab panels once visited and drill-in levels under the top one stay mounted, hidden (see "Build a panel"), which an outlet would unmount. `sidebar.tsx` shows each route's component in its own layer.
 - **A drill-in reads its entry with `useDrillEntry(kind)`** (`drill-entry.tsx`), not from the route's params: a level kept mounted under the top one isn't the URL's any more. Add its kind to `DrillEntry` in `~/state/drill`, its path to `~/core/routing/schedule-location`, its URL to `viewAt`/`locationOf` (`schedule-view.ts`, `schedule-nav.ts`) and its short name to `drillName`.
 - **Search params** a tab reads are its route's `validateSearch`, a zod schema from `~/core/schema/schedule-url` (`SearchTabSearchSchema`, `GenerateTabSearchSchema`). Read them with `useTabSearch(tab)`, which is null while the tab is hidden, so a hidden panel keeps what it showed.
-- **Tabs:** `courses`, `search`, `problems`, `travel`, `blocks`, `generate`, `register` (`export` until 2026-09-28: saved prefs and old links read as `register`, and `/schedule/export` redirects). A route without a component shows a neutral skeleton.
-- **Drill kinds:** `course` and `connection` (restored on the next visit, `UiPrefs.drill`) and `generated-plan` (for the session: results aren't saved).
+- **Tabs:** `courses`, `search`, `generate`, `problems`, `register`. Old names in saved prefs and links read as the tab each became (`SavedRailTabSchema`), and their routes redirect with their params: `export` is `register` (since 2026-09-28), `blocks` is `courses` and `travel` is `problems` (docs/decisions.md, "Schedule has five tools"). A route without a component shows a neutral skeleton.
+- **Drill kinds:** `course` and `connection` (restored on the next visit, `UiPrefs.drill`) `block` (a block's form, or a new one's) and `walk-settings`, and `generated-plan` (for the session: results aren't saved).
 - **App-wide work a feature owns** (the seat-watch sync in `alerts`) is a hook the shell calls in `app-shell.tsx`.
 
 ## Build a panel
@@ -65,7 +65,7 @@ Read through the hooks in `~/state/hooks`, never a plan picked by hand, so the s
 | `useTermCatalog(termId)` | `{ index, complete, seats, changes, manifest }`: the term's core `CatalogIndex` and published files. |
 | `usePlacedSections()` | The plan's sections as core `SectionRef`s, in plan order. |
 | `useFitContext()` | Core's `FitContext` for the plan on screen, built once per plan state and shared (fit labels, "Fits my plan"). |
-| `usePlanConnections()` | Core `Connection`s between back-to-back classes (travel pills, Travel tab). |
+| `usePlanConnections()` | Core `Connection`s between back-to-back classes (travel pills, Problems' Walks). |
 | `useTravel()` | `{ travel, campus }`: travel settings and the campus map (routes load once the plan has a placed section). |
 
 Published data beyond the term catalog, in `~/state/data-hooks`, read through the query cache (`~/state/query/catalog.ts`, below): each hook starts its own load (from the saved copy first, then the server), and a manifest is checked once per page:
@@ -97,7 +97,7 @@ Stores (Zustand) for everything else:
 User actions that should be counted go through `actions.ts`, which records the analytics event (`docs/ANALYTICS.md`):
 - plans: `createEmptyPlan`, `copyPlan`, `renamePlan`, `deletePlan`, `openPlan`, and `createPlanFrom(termId, courses, { source: "generate", name })` for Generate;
 - sections: `switchSection(courseCode, sectionCode, via)` puts a course in a section (switches, places a saved course, or adds a new one), undoable, with `via` = `"list"` from course details;
-- `setCourseColor(courseCode, color)` and `addBlock({ label, days, start, end }, via)` (`via` = `"form"` from the Blocks tab);
+- `setCourseColor(courseCode, color)` and `addBlock({ label, days, start, end }, via)` (`via` = `"form"` from a block's form, which `openBlock(id | null)` in `~/features/blocks/actions` opens);
 - `openTab`, `switchTerm`, `setTheme`, `undo`, `redo`.
 - `startGenerate()` opens the Generate tab with its course field focused: the first visit's **Generate plans** button calls it (`+` → Generate plans… does too).
 
@@ -135,7 +135,7 @@ Course details is one page (UX review §3.4, option A): header facts, then secti
 
 ## Travel and the route map
 
-`src/features/travel` owns the Travel tab and the `connection` drill (connection details). Open a connection with `openConnection(connection)` (or `openDrill({ kind: "connection", connectionId })`); settings change through `setPace`, `setAccessible` and `setExtraMinutes` in `~/features/travel/actions` (each records `travel_settings_changed`).
+`src/features/travel` owns Problems' Walks (`walks.tsx`), and the `connection` (connection details) and `walk-settings` drills. Open a connection with `openConnection(connection)` (or `openDrill({ kind: "connection", connectionId })`); settings change through `setPace`, `setAccessible` and `setExtraMinutes` in `~/features/travel/actions` (each records `travel_settings_changed`).
 
 The route map draws UMD's path for the pair and mode (`geo/route/<from>-<to>-<mode>.json`), never a straight line; with no geometry it's hidden, with one quiet line. Live data draws it with MapLibre GL on `geo/tiles.pmtiles` (HTTP range reads through `/data`), in its own lazily loaded chunk, restyled from the theme tokens (`map-style.ts`). Mock mode has no tiles, so it draws the same path as an SVG on a plain themed background; so does a browser without WebGL.
 
@@ -164,7 +164,7 @@ On desktop the sidebar's right edge drags between 320 and 480px (`SidebarResizeH
 
 ## URL state
 
-Where you are is the URL, so reload, Back and Forward, and a copied link all land on the same view. Each rail tab is a route (`/schedule/search`), and so is each drill-in, with the tab it's over as `?tab=` (`/schedule/course/CMSC351?tab=search`, `/schedule/connection/<id>`, `/schedule/result/<id>`). `/schedule` itself carries the params every view keeps (`term`, `planId`, `plan`, `demo`), validated by its route's `validateSearch` (`ScheduleSearchSchema` in `~/core/schema/schedule-url`; listed in `DATA.md` §8.1). Back and Forward are the router's history; there's no store mirroring the URL.
+Where you are is the URL, so reload, Back and Forward, and a copied link all land on the same view. Each rail tab is a route (`/schedule/search`), and so is each drill-in, with the tab it's over as `?tab=` (`/schedule/course/CMSC351?tab=search`, `/schedule/connection/<id>`, `/schedule/block/<id>`, `/schedule/walk-settings`, `/schedule/result/<id>`). `/schedule` itself carries the params every view keeps (`term`, `planId`, `plan`, `demo`), validated by its route's `validateSearch` (`ScheduleSearchSchema` in `~/core/schema/schedule-url`; listed in `DATA.md` §8.1). Back and Forward are the router's history; there's no store mirroring the URL.
 
 - **Read** the view with `useScheduleView()` (`{ tab, drill }`), and the open course or ghost course with `useOpenCourse()`/`useGhostCourse()` (`schedule-view.ts`). They follow the history as soon as it moves, before the route's chunk arrives, so a click answers in the same frame. On a phone, a move that animates (a push, pop or tab: CONTEXT.md) answers a frame later, inside the view transition it starts (`historyFollower` in `~/lib/view-transition`), so the old view is captured before the new one renders; the router's own transition skips that navigation. Outside React, `currentView()` (`schedule-nav.ts`).
 - **Move** with `schedule-nav.ts`: `openDrill(entry)` (`openCourse` in `~/features/courses/actions` wraps it), `closeDrill()` and `closeToTab()` (close views: a new place, so they push), `goBack()` (the person's Back), `goTo(view, { replace?, shared? })` for anything else, and `preloadView(view)` on intent. Tabs go through `openTab`/`clickRailTab` in `actions.ts`, for their analytics.
@@ -186,6 +186,8 @@ Every piece of scheduler UI state, and where it lives:
 | Rail tab | the path (`/schedule/<tab>`) | push | |
 | Course details | the path (`/schedule/course/<code>?tab=`) | push (opening the open course again: none) | The owner's "back to where I came from". |
 | Connection details | the path (`/schedule/connection/<id>?tab=`) | push | |
+| A block's form | the path (`/schedule/block/<id>?tab=`, `new` to add one) | push; saving, adding or removing goes Back | Dropped (replace) when the block is gone. |
+| Walk settings | the path (`/schedule/walk-settings?tab=`) | push | Back returns to Problems, or to the connection it was opened from. |
 | A generated plan's details | the path (`/schedule/result/<id>?tab=generate`) | push | Dropped (replace) after a reload: results aren't saved. |
 | Generate's results vs its form | `view=results` on `/schedule/generate` | push | A run (from its start, while it counts), and Edit, are places. Stop replaces it: Back doesn't return to a stopped run. |
 | Generate's filters and Prefer | `prefer` (one factor), `start`, `end`, `off`, `seats`, `walk`, `blocks`, `minCredits`, `maxCredits` on `/schedule/generate`, each absent at its default | push | Each is a choice Back undoes; the results re-rank to match. An old `prefer` list reads as its heaviest factor. |
@@ -217,7 +219,7 @@ Every piece of scheduler UI state, and where it lives:
 |---|---|---|
 | `/` | Search, and focus its field | shell |
 | `⌘K` / `Ctrl+K` | The same, even from a field: each product's search key (`useSearchKey`, docs/PRODUCT-MODEL.md §2.4) | shell |
-| `1`–`7` | Rail tabs | shell |
+| `1`–`5` | Rail tabs | shell |
 | `Esc` | Back (the same as the browser's, see "URL state"); in a field, leave the field | sidebar |
 | `⌘Z` / `Ctrl+Z`, `⇧⌘Z` / `Ctrl+Y` | Undo, redo | shell |
 | `↑` `↓` `↵` | Preview the open course's sections on the calendar, and switch to the preview (focus anywhere but the calendar) | calendar |

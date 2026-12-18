@@ -50,7 +50,7 @@ function Part({ part }: { part: MessagePart }) {
     case "block":
       return (
         <PartLink
-          label="Open Blocks"
+          label="Open this block"
           onClick={() => openSubject({ kind: "block", blockId: part.blockId })}
         >
           {text}

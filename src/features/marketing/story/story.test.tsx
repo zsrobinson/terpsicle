@@ -259,7 +259,7 @@ describe("the sample scheduler", () => {
       name: "Schedule A has 3 problems",
     });
     expect(count).toHaveAttribute("data-problems-chip");
-    expect(has(count, "h-7 rounded-2xl")).toBe(true);
+    expect(has(count, "h-7 rounded-lg")).toBe(true);
     expect(count).toHaveTextContent(/^3$/);
 
     // The rail is the app's rail face, its tabs rows with no edge bar.

@@ -16,7 +16,7 @@ What's live on terpsicle.com and what state each part is in, as of 2026-12-06 (m
 ## Products
 
 ### Schedule (`/schedule`, red)
-- Live: calendar, Courses, Search, Problems, Travel, Blocks, Generate (with wildcards), Register, Share; seat watches by email and push; works fully signed out.
+- Live: calendar, Courses (with blocks), Search, Generate (with wildcards), Problems (with walks), Register, Share; seat watches by email and push; works fully signed out.
 - First-visit polish, rounds 1–3 (#287, #288, #290, #292, #296–#298, #300, #307):
   - the calendar's hint never covers a class; the bar keeps the plan's name at tablet widths; a shared plan's ✕ is reachable on phones;
   - panel headers state facts ("2 blocks · 3.5 hours a week", "No courses yet"); an empty plan has no problem count;
