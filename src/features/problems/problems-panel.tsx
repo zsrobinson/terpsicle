@@ -1,33 +1,22 @@
 import { cn } from "cn";
 import { MessageText } from "~/components/message-text";
-import { PanelBody, PanelHeader, PanelNote } from "~/components/panel";
+import { ListRow, PanelBody, PanelHeader, PanelNote } from "~/components/panel";
+import { PROBLEM_ICON } from "~/components/problem-icons";
 import {
-  ProblemAction,
+  ProblemFixButton,
   ProblemList,
   ProblemRow,
   ProblemsClear,
 } from "~/components/problem-list";
-import type { CatalogIndex } from "~/core/catalog";
 import { countBySeverity, problemCountWords } from "~/core/problems";
-import {
-  type Problem,
-  type ProblemFix,
-  parseSectionKey,
-  type Subject,
-  type TermId,
-} from "~/core/schema";
+import type { Problem, ProblemFix, TermId } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
-import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
-import { sectionMeetingWords } from "~/features/course-details/words";
+import { SeatsFreshness } from "~/features/course-details/seats-freshness";
 import { useCatalogFailure } from "~/features/schedule/catalog-error";
-import { planLabel } from "~/features/schedule/plan-label";
 import { Walks } from "~/features/travel/walks";
 import { useCampus } from "~/state/data-hooks";
-import {
-  useCurrentPlan,
-  usePlanProblemsState,
-  useTermCatalog,
-} from "~/state/hooks";
+import { useCurrentPlan, usePlanProblemsState } from "~/state/hooks";
+import { EmptyState } from "~/ui/empty-state";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { applyFix, openProblem } from "./actions";
@@ -64,34 +53,26 @@ export function ProblemsPanel() {
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
         title="Problems"
-        sub={
-          // The top bar's words exactly: "2 problems · 1 note".
-          problems.length > 0
-            ? problemCountWords(countBySeverity(problems))
-            : current
-              ? planLabel(current)
-              : undefined
-        }
+        facts={problems.length > 0 ? countFacts(problems) : undefined}
       />
-      <PanelBody>
+      <PanelBody className="pt-2 pb-6">
         {failed && (checking || !current) ? (
           <PanelNote>
             Problems show here once this term's courses load.
           </PanelNote>
         ) : (checking || !current) && hasPlaced !== false ? (
           <Checking />
+        ) : !hasPlaced && problems.length === 0 ? (
+          <EmptyState
+            headingLevel={3}
+            className="px-4 py-8"
+            title="Nothing to check yet"
+            line="Problems show up here as you add courses."
+          />
         ) : problems.length === 0 ? (
-          <ProblemsClear>
-            {hasPlaced
-              ? "Nothing to fix. This schedule works."
-              : "Nothing to check yet. Problems show up here as you add courses."}
-          </ProblemsClear>
+          <ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>
         ) : (
           <>
-            {/* "3 seats left" and "Full" say when Testudo counted them. */}
-            {current && problems.some((p) => SEAT_KINDS.has(p.kind)) ? (
-              <SeatsFreshnessRow termId={current.termId} />
-            ) : null}
             <ProblemList
               problems={problems}
               row={(p) => (
@@ -103,27 +84,30 @@ export function ProblemsPanel() {
                 />
               )}
             />
+            {/* "3 seats left" and "Full" say when Testudo counted them. */}
+            {current && problems.some((p) => SEAT_KINDS.has(p.kind)) ? (
+              <div className="flex px-4 pt-1">
+                <SeatsFreshness termId={current.termId} />
+              </div>
+            ) : null}
           </>
         )}
-        {checking || !current ? null : <Walks />}
+        {checking || !hasPlaced ? null : <Walks />}
       </PanelBody>
     </div>
   );
 }
 
-function openLabel(subject: Subject | undefined): string {
-  switch (subject?.kind) {
-    case "course":
-      return `Open ${subject.courseCode}`;
-    case "section":
-      return `Open ${parseSectionKey(subject.sectionKey)?.courseCode ?? "the course"}`;
-    case "connection":
-      return "Open this connection";
-    case "block":
-      return "Open this block";
-    default:
-      return "Open";
-  }
+/** "5", "1 note": what the top bar counts, less the word the title says. */
+function countFacts(problems: readonly Problem[]): string[] {
+  const counts = countBySeverity(problems);
+  const n = counts.error + counts.warning;
+  return [
+    ...(n > 0 ? [String(n)] : []),
+    ...(counts.info > 0
+      ? [problemCountWords({ error: 0, warning: 0, info: counts.info })]
+      : []),
+  ];
 }
 
 function Row({
@@ -139,9 +123,9 @@ function Row({
   return (
     <ProblemRow
       severity={problem.severity}
+      icon={PROBLEM_ICON[problem.kind]}
       testId={`problem-${problem.kind}`}
       title={<MessageText message={problem.title} />}
-      openLabel={openLabel(problem.subjects[0])}
       onOpen={() => openProblem(problem)}
       detail={
         problem.detail.length > 0 ? (
@@ -171,27 +155,16 @@ function FixButton({
   fix: ProblemFix;
   termId: TermId | null;
 }) {
-  const index = useTermCatalog(termId)?.index;
   if (fix.kind === "watch")
     return termId ? (
       <SeatBell termId={termId} sectionKey={fix.sectionKey} variant="button" />
     ) : null;
   return (
-    <ProblemAction
-      // When it meets, so "Switch ENGL393 to FC01" says what FC01 is.
-      tooltip={`${fix.label}${switchWhen(index, fix)}. You can undo this.`}
-      onClick={() => applyFix(problem, fix)}
-    >
-      {fix.label}
-    </ProblemAction>
+    <ProblemFixButton
+      label={fix.label}
+      onApply={() => applyFix(problem, fix)}
+    />
   );
-}
-
-/** ": MWF 10–10:50am · KEY 0125" for a switch's section, or "". */
-function switchWhen(index: CatalogIndex | undefined, fix: ProblemFix): string {
-  if (fix.kind !== "switch") return "";
-  const section = index?.sections.get(fix.sectionKey)?.section;
-  return section ? `: ${sectionMeetingWords(section)}` : "";
 }
 
 function Checking() {
@@ -201,14 +174,19 @@ function Checking() {
       aria-label="Checking your schedule"
       className="flex flex-col"
     >
-      {[0.7, 0.55].map((w) => (
-        <div key={w} className="flex gap-3 px-4 py-3">
-          <Skeleton className={cn("size-4", RADIUS.dot)} />
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
+      {["w-3/4", "w-3/5"].map((w) => (
+        <ListRow
+          key={w}
+          align="start"
+          lead={<Skeleton className={cn("my-0.5 size-4", RADIUS.dot)} />}
+        >
+          <span className="flex h-5 items-center">
+            <Skeleton className={cn("h-3", w)} />
+          </span>
+          <span className="mt-0.5 flex h-4 items-center">
             <Skeleton className="h-2.5 w-1/2" />
-          </div>
-        </div>
+          </span>
+        </ListRow>
       ))}
     </div>
   );

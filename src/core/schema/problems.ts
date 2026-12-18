@@ -71,7 +71,8 @@ export const MessagePartSchema = z.discriminatedUnion("kind", [
     blockId: LocalIdSchema,
     label: z.string(),
   }),
-  z.object({ kind: z.literal("day"), day: DaySchema }),
+  /** The days of the week something is on: "MWF", spoken in full. */
+  z.object({ kind: z.literal("days"), days: z.array(DaySchema).min(1) }),
   /** A clock time. */
   z.object({ kind: z.literal("time"), minutes: MinutesSchema }),
   /** A length of time: "18 min". */

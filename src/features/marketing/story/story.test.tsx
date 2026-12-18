@@ -298,7 +298,7 @@ describe("the sample scheduler", () => {
       expect(has(b, WALK_BADGE_CLASS)).toBe(true);
       expect(has(b, BADGE_TONE.tight)).toBe(true);
       expect(b.querySelector("svg")?.getAttribute("class")).toContain(
-        "lucide-triangle-alert",
+        "lucide-timer",
       );
     }
 

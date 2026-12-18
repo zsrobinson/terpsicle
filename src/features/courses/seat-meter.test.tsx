@@ -19,12 +19,12 @@ describe("SeatMeter", () => {
   it("holds the bar's place while the seats load, at the bar's size", () => {
     const room = lead(null);
     expect(room).toHaveAttribute("data-seat-bar-room");
-    expect(room).toHaveClass("w-12", "h-1.5", "invisible");
+    expect(room).toHaveClass("w-12", "h-1", "invisible");
   });
 
   it("draws the bar in that place once the seats are in", () => {
     const bar = lead({ [key]: [12, 40, 0, 0] } as SeatsMap);
     expect(bar).not.toHaveAttribute("data-seat-bar-room");
-    expect(bar).toHaveClass("w-12", "h-1.5");
+    expect(bar).toHaveClass("w-12", "h-1");
   });
 });

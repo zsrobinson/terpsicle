@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, SectionHeader } from "~/components/panel";
@@ -13,10 +12,10 @@ import {
 } from "~/core/schema";
 import { formatTime } from "~/core/time";
 import { travelMath, VERDICT_WORDS, verdictMessage } from "~/core/travel";
+import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { currentView, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
-import { TEXT } from "~/lib/emphasis";
 import { useCampus } from "~/state/data-hooks";
 import {
   useCurrentPlan,
@@ -25,19 +24,12 @@ import {
   useTravel,
 } from "~/state/hooks";
 import { RADIUS } from "~/ui/radius";
-import { Skeleton } from "~/ui/skeleton";
-import { WithTooltip } from "~/ui/tooltip";
+import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { FixList } from "./fix-list";
 import { RouteMap } from "./route-map";
 import { useBuildings } from "./use-buildings";
 import { verdictText } from "./verdict";
-import {
-  connectionDays,
-  daysInWords,
-  estimateLine,
-  exactFeet,
-  MODE_WORDS,
-} from "./words";
+import { connectionDays, daysInWords, estimateLine, MODE_WORDS } from "./words";
 
 // Connection details (SPEC §3.7): the verdict in a sentence, where and when
 // you leave and arrive, the route on the campus map, the math, and the
@@ -95,71 +87,79 @@ function Details({
 
   const nameOf = (code: BuildingCode) => buildings.get(code)?.name ?? code;
 
+  const Icon = VERDICT_ICON[c.verdict];
+  const calm = c.verdict !== "tight" && c.verdict !== "insufficient";
+
   return (
     <PanelBody className="pb-6">
-      <div className="px-4 pt-3">
-        <div className="text-muted text-xs">Every {daysInWords(days)}</div>
-        <h2 className="emph-title mt-0.5 flex items-center gap-2 text-base">
-          <span className="ident">{from}</span>
-          <ArrowRight size={14} className="text-muted" aria-label="to" />
-          <span className="ident">{to}</span>
-        </h2>
-
-        {routesLoading ? (
-          <Skeleton className={cn("mt-3 h-14", RADIUS.denseContainer)} />
-        ) : (
-          // A card: the verdict is one standalone thing (docs/UX-REVIEW.md §2.6).
-          <div
-            className={cn(
-              "mt-3 border border-hairline bg-panel px-3 py-2",
-              RADIUS.denseContainer,
-            )}
-            data-testid="verdict"
-            data-verdict={c.verdict}
-          >
-            <div
-              className={cn(
-                "font-medium text-sm",
-                c.verdict === "ok" ? TEXT.primary : verdictText(c.verdict),
-              )}
-            >
-              {VERDICT_WORDS[c.verdict]}
-            </div>
-            <p className="tnum mt-0.5 text-xs">
-              <MessageText message={verdictBody(c)} />
-            </p>
-          </div>
-        )}
-
-        {c.distanceFeet !== null ? (
-          <div className="mt-3">
-            <RouteMap connection={c} />
-          </div>
-        ) : null}
-
-        <dl className="tnum mt-3 grid grid-cols-[5rem_1fr] items-baseline gap-x-2 gap-y-2 text-sm">
-          <Row term="Leave">
-            <Place end={c.from} name={nameOf(c.from.building)} verb="at" />
-          </Row>
-          <Row term="Arrive by">
-            <Place end={c.to} name={nameOf(c.to.building)} verb="by" />
-          </Row>
-          {c.distanceFeet !== null ? (
-            <Row term="Distance">
-              {exactFeet(c.distanceFeet)}{" "}
-              <span className="text-muted">
-                · {MODE_WORDS[c.mode].toLowerCase()}
+      <div className="flex flex-col gap-4 px-4 pt-4">
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h2 className="emph-title text-base">
+              <span className="ident">{from}</span>
+              <span aria-hidden="true" className="text-muted">
+                {" → "}
               </span>
-            </Row>
-          ) : null}
-          {math ? (
-            // The rows' one size: at 12px it read as a footnote beside
-            // Distance's 14px (review round 14).
-            <Row term="Estimate">{estimateLine(math)}</Row>
-          ) : null}
-        </dl>
+              <span className="sr-only"> to </span>
+              <span className="ident">{to}</span>
+            </h2>
+            <span className="emph-meta">Every {daysInWords(days)}</span>
+          </div>
+          {routesLoading ? (
+            // Its two lines' room, so the map under it never moves.
+            <div className="mt-2 flex flex-col">
+              <Skeleton className="my-1 h-3 w-24" />
+              <Skeleton className="my-1 h-2.5 w-3/4" />
+            </div>
+          ) : (
+            <div
+              className="mt-2 flex gap-3"
+              data-testid="verdict"
+              data-verdict={c.verdict}
+            >
+              <Icon
+                aria-hidden="true"
+                className={cn(
+                  "my-0.5 size-4 shrink-0",
+                  calm ? "text-muted" : verdictText(c.verdict),
+                )}
+              />
+              <div>
+                <div
+                  className={cn(
+                    "font-medium text-sm",
+                    !calm && verdictText(c.verdict),
+                  )}
+                >
+                  {VERDICT_WORDS[c.verdict]}
+                </div>
+                <p className="tnum text-muted text-xs">
+                  <MessageText message={verdictBody(c)} />
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
 
-        <WithTooltip label="Open walk settings">
+        {c.distanceFeet !== null ? <RouteMap connection={c} /> : null}
+
+        <div>
+          <dl className="tnum grid grid-cols-[5rem_1fr] items-baseline gap-2 text-sm">
+            <Row term="Leave">
+              <Place end={c.from} name={nameOf(c.from.building)} verb="at" />
+            </Row>
+            <Row term="Arrive by">
+              <Place end={c.to} name={nameOf(c.to.building)} verb="by" />
+            </Row>
+            {math ? (
+              <Row term="Walk">
+                {estimateLine(math)}
+                <span className="block text-muted text-xs">
+                  {MODE_WORDS[c.mode]}
+                </span>
+              </Row>
+            ) : null}
+          </dl>
           <button
             type="button"
             onClick={() => openDrill({ kind: "walk-settings" })}
@@ -167,13 +167,10 @@ function Details({
           >
             Change your pace or use accessible routes
           </button>
-        </WithTooltip>
+        </div>
       </div>
 
-      {!routesLoading &&
-      (c.verdict === "tight" || c.verdict === "insufficient") ? (
-        <Fixes connection={c} />
-      ) : null}
+      {!routesLoading && !calm ? <Fixes connection={c} /> : null}
     </PanelBody>
   );
 }
@@ -257,15 +254,13 @@ function Fixes({ connection }: { connection: Connection }) {
     [ready, current, catalog, travel, campus, connection],
   );
   return (
-    <section aria-label="Sections that fix this" className="mt-3">
+    <section aria-label="Sections that fix this">
       <SectionHeader
         title="Sections that fix this"
         count={fixes === null ? undefined : fixes.length}
       />
       {fixes === null ? (
-        <div className="px-4 py-2">
-          <Skeleton className="h-9" />
-        </div>
+        <RowSkeleton rows={2} label="Looking for sections" />
       ) : (
         <FixList
           fixes={fixes}
@@ -282,15 +277,11 @@ function Fixes({ connection }: { connection: Connection }) {
 
 function DetailsSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Loading connection"
-      className="flex flex-col gap-2"
-    >
-      <Skeleton className="h-3 w-24" />
-      <Skeleton className="h-4 w-40" />
-      <Skeleton className={cn("mt-2 h-[58px]", RADIUS.denseContainer)} />
-      <Skeleton className={cn("aspect-[8/5] w-full", RADIUS.inset)} />
+    <div role="status" aria-label="Loading connection">
+      <Skeleton className="my-1 h-4 w-44" />
+      <Skeleton className="mt-3 mb-1 h-3 w-24" />
+      <Skeleton className="my-1 h-2.5 w-3/4" />
+      <Skeleton className={cn("mt-4 aspect-[8/5] w-full", RADIUS.container)} />
     </div>
   );
 }
