@@ -2365,9 +2365,39 @@ describe("on a phone", () => {
     await user.click(screen.getByRole("button", { name: "Office hours" }));
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
     await user.click(within(sheet).getByRole("menuitem", { name: "Edit" }));
-    expect(await screen.findByRole("textbox", { name: "Title" })).toHaveValue(
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    expect(within(sheet).getByRole("textbox", { name: "Title" })).toHaveValue(
       "Office hours",
     );
+  });
+
+  // Safari doesn't focus a button on a tap, so the sheets can't go by what
+  // had focus as they opened.
+  it("gives focus back to the item's button from its sheets, focused or not", async () => {
+    fakeClient({ items: [aTodoItem(), office] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("button", { name: "Office hours" });
+    fireEvent.click(row);
+    expect(row).not.toHaveFocus();
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(row).toHaveFocus());
+    // Edit's own sheet goes back to the same place.
+    row.blur();
+    fireEvent.click(row);
+    const sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    fireEvent.click(within(sheet).getByRole("menuitem", { name: "Edit" }));
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await user.click(title);
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull(),
+    );
+    await waitFor(() => expect(row).toHaveFocus());
   });
 
   it("at large text, leads the page with Back, Today and Ahead, and keeps the week's dates in the bar", async () => {

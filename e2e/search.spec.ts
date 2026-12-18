@@ -191,7 +191,9 @@ test.describe("desktop", () => {
     await searchBox(page).fill("cmsc425");
     const result = page.locator('[data-course-result="CMSC425"]');
     await expect(result).toContainText("TuTh 2pm–3:15pm");
-    await expect(page.getByTestId("result-count")).toHaveText(/^\d+ courses?$/);
+    const count = page.getByTestId("result-count");
+    await expect(count).toHaveText(/^\d+ courses?$/);
+    await expect(count).toBeVisible();
   });
 
   // A result's title is whole, wrapping to as many lines as it takes, at

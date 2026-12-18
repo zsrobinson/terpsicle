@@ -177,6 +177,25 @@ describe("useSchedulerCourses", () => {
     expect(result.current.known).toBe(false);
   });
 
+  it("doesn't trust the row before it knows who's signed in", async () => {
+    // Someone else's session ended here without removing its plans' row.
+    useAccount.setState({ status: "loading", user: null });
+    await syncedAs("user_someone_else");
+    const { result } = renderHook(() => useSchedulerCourses());
+    await waitFor(() =>
+      expect(result.current.account).toBe("user_someone_else"),
+    );
+    expect(result.current.known).toBe(false);
+    act(() => useAccount.setState({ status: "signed-in", user: aMeUser() }));
+    expect(result.current.known).toBe(false);
+    act(() =>
+      useAccount.setState({
+        user: { ...aMeUser(), id: "user_someone_else" },
+      }),
+    );
+    expect(result.current.known).toBe(true);
+  });
+
   it("doesn't wait offline, when the account can't answer", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     useAccount.setState({ status: "signed-in", user: aMeUser() });

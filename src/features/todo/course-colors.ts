@@ -216,9 +216,9 @@ export function useSchedulerCourses(): SchedulerCoursesNow {
     };
   }, [settled]);
   // This browser has synced with the account before: what it has is the
-  // account's answer, even when it has no schedules.
-  const synced =
-    courses.account !== null && (userId === null || userId === courses.account);
+  // account's answer, even when it has no schedules. Only once it's known
+  // whose page this is: the row can be from another person's session here.
+  const synced = userId !== null && userId === courses.account;
   return useMemo(
     () => ({ ...courses, known: courses.known || synced }),
     [courses, synced],

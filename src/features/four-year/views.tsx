@@ -9,7 +9,7 @@ import { type ReactNode, useId } from "react";
 import { PanelBody, PanelHeader, PanelSearchHeader } from "~/components/panel";
 import { CountBadge } from "~/components/workbench/rail";
 import type { PlanTab } from "~/core/schema";
-import { useProblemCounts } from "./model";
+import { useModel, useProblemCounts } from "./model";
 
 // Plan's places (docs/PRODUCT-MODEL.md §2.1, §3). Three tools on its rail
 // and its phone drawer's strip, in this order, matching Schedule's first
@@ -88,7 +88,10 @@ export function isPlanTool(tab: PlanTab): boolean {
  * them; notes don't count. Red only for an error.
  */
 export function ProblemsBadge({ className }: { className?: string }) {
+  const { problemsState } = useModel();
   const counts = useProblemCounts();
+  // Says nothing until the bar and the Problems view do.
+  if (problemsState !== "ready") return null;
   return (
     <CountBadge
       count={counts.error + counts.warning}

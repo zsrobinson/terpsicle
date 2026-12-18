@@ -106,7 +106,10 @@ export function Workbench({
           {rail}
           {/* The sheet: the panel and the canvas, one surface on the chrome;
               8px in on the left too where there's no rail. */}
-          <div data-sheet="" className={cn(SHEET, !rail && "ml-2")}>
+          <div
+            data-sheet={rail ? "rail" : ""}
+            className={cn(SHEET, !rail && "ml-2")}
+          >
             {sidebar}
             {main}
           </div>

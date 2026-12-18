@@ -191,6 +191,7 @@ export function SearchPanel() {
       />
       <PanelSearchHeader title="Search">
         <CourseSearchField
+          size="band"
           inputRef={inputRef}
           query={query}
           onQueryChange={(next) => setQuery(termId, next)}

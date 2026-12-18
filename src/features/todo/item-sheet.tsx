@@ -18,6 +18,15 @@ import {
 // Edit puts the task's fields in a sheet in its place. One sheet for the
 // page, on the item it was opened on.
 
+/**
+ * The item's own button in the week's list, which focus goes back to. Found
+ * as a sheet closes: a task moved a day has a new one, a deleted one none.
+ */
+function rowButton(uid: string): HTMLElement | null {
+  const rows = document.querySelectorAll<HTMLElement>("[data-item-open]");
+  return [...rows].find((row) => row.dataset.itemOpen === uid) ?? null;
+}
+
 export function ItemSheet({ props }: { props: ViewProps }) {
   const details = useTodoWorkbench((s) => s.details);
   const item = details
@@ -46,6 +55,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
         }}
         title={title}
         description={<ItemFacts item={shown} props={props} inLine />}
+        opener={() => rowButton(shown.uid)}
         // Edit's fields have the focus.
         finalFocus={() =>
           useTodoWorkbench.getState().details?.editing ? false : null
@@ -63,6 +73,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
         onOpenChange={(open) => {
           if (!open) closeItemDetails();
         }}
+        finalFocus={() => rowButton(shown.uid) ?? false}
       >
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-6">
           {/* Its title heads what's under it (DESIGN §7.8). */}

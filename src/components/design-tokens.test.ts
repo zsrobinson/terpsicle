@@ -380,48 +380,161 @@ const RED = /[\w:-]*\b(?:text|bg)-error(?:-soft)?\b/g;
 const RED_WHEN_PRESSED =
   /\b(?:hover|focus|focus-visible|active|data-highlighted|data-popup-open):(?:text|bg)-error\b/g;
 
+/** A `const`'s name, its value's text, and where it can be read. */
+interface Const {
+  name: string;
+  value: string;
+  from: number;
+  to: number;
+  exported: boolean;
+}
+
+/** Where the bracket depth at `from` first drops below zero: its block's end. */
+function blockEnd(source: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < source.length; i++) {
+    const c = source[i] ?? "";
+    if ("{([".includes(c)) depth++;
+    else if ("})]".includes(c) && --depth < 0) return i;
+  }
+  return source.length;
+}
+
+/** Every `const name = …;`, whole: past the `;`s in a function's body. */
+function consts(source: string): Const[] {
+  return [
+    ...source.matchAll(
+      /(^|\n|[;{}]\s*)([ \t]*)(export )?const (\w+)(?::[^=]+)? =(?!=)/g,
+    ),
+  ].map((m) => {
+    const from = m.index + m[0].length;
+    const scope = blockEnd(source, from);
+    let depth = 0;
+    let end = from;
+    for (; end < scope; end++) {
+      const c = source[end] ?? "";
+      if ("{([".includes(c)) depth++;
+      else if ("})]".includes(c)) depth--;
+      else if (c === ";" && depth === 0) break;
+    }
+    return {
+      name: m[4] ?? "",
+      value: source.slice(from, end),
+      from,
+      to: scope,
+      exported: m[3] !== undefined,
+    };
+  });
+}
+
+/** Markup, so a component or an element, not classes: `n < 1` isn't. */
+const MARKUP = /<\/?[A-Za-z][\w.]*(?=[\s>/])|<>/;
+
+/**
+ * Red that says how things stand, not what a press does: the bar's problem
+ * count, red while there's an error, which opens Problems; and the badge on
+ * a walk there isn't time for, which opens the route.
+ */
+const STATUS_REDS = new Set([
+  "/src/features/calendar/walk-face.tsx BADGE_TONE",
+  "/src/components/workbench/problems-face.ts PROBLEMS_TONE_CLASS",
+]);
+
+/** A class constant in red, or a function that answers with one. */
+const isRedClass = (c: Const, file: string) =>
+  !MARKUP.test(c.value) &&
+  !!c.value.match(RED) &&
+  !STATUS_REDS.has(`${file} ${c.name}`);
+
+/** The file an import in `file` reads, as this scan names it, without its extension. */
+function importPath(file: string, from: string): string | null {
+  if (from.startsWith("~/ui/"))
+    return from.replace("~/ui/", "/src/components/ui/");
+  if (from.startsWith("~/")) return from.replace("~/", "/src/");
+  if (!from.startsWith(".")) return null;
+  return new URL(from, `file://${file}`).pathname;
+}
+
+/**
+ * `name` read in `text` as a value: not an attribute's name (`title=`), a
+ * property (`props.title`), or a word in a string.
+ */
+const reads = (text: string, name: string) =>
+  new RegExp(`(?<![\\w.$-])${name}\\b(?!:|\\s*=(?!=))`).test(
+    text.replace(/"[^"\n]*"/g, '""'),
+  );
+
 /**
  * "file:line: what" for every control outside the kit that writes its own
- * red: on a `Button` or a plain `button`, beside `buttonVariants`, through a
- * class constant either wears, or as a hover on anything. Red is a delete's
- * (docs/RULES.md §7), and the kit has both looks: `destructive` and, for
- * words alone, `ghost-destructive`.
+ * red: on a `Button`, a plain `button` or a menu item, beside
+ * `buttonVariants`, through a class constant any of them wears (this file's,
+ * where it can be read, or one it imports), or as a hover on anything. Red
+ * is a delete's (docs/RULES.md §7), and the kit has both looks:
+ * `destructive` and, for words alone, `ghost-destructive`.
  */
 function redButtonsByClass(sources: Record<string, string>): string[] {
+  const files = Object.entries(sources)
+    .filter(
+      ([file]) =>
+        /\.tsx?$/.test(file) && !file.startsWith("/src/components/ui/"),
+    )
+    .map(([file, raw]) => {
+      const source = withoutComments(raw);
+      return {
+        file,
+        source,
+        reds: consts(source).filter((c) => isRedClass(c, file)),
+      };
+    });
+  // By path, what each file gives away in red.
+  const given = new Map(
+    files.map(({ file, reds }) => [
+      file.replace(/\.tsx?$/, ""),
+      reds.filter((c) => c.exported).map((c) => c.name),
+    ]),
+  );
   const found: string[] = [];
-  for (const [file, raw] of Object.entries(sources)) {
-    if (!/\.tsx?$/.test(file) || file.startsWith("/src/components/ui/"))
-      continue;
-    const source = withoutComments(raw);
+  for (const { file, source, reds } of files) {
     const at = (index: number, what: string) =>
       found.push(
         `${file}:${source.slice(0, index).split("\n").length}: ${what}`,
       );
-    // Consts whose value has a red class, and where they're worn.
-    const reds = [
-      ...source.matchAll(/\bconst (\w+)(?::[^=]+)? =\s*([^;]*);/g),
-    ].flatMap((m) =>
-      // A whole component's body isn't a class constant.
-      !/=>|</.test(m[2] ?? "") && (m[2] ?? "").match(RED) ? [m[1] ?? ""] : [],
-    );
-    const redIn = (text: string) => [
-      ...(text.match(RED) ?? []),
-      ...reds.filter((name) => new RegExp(`\\b${name}\\b`).test(text)),
-    ];
+    const worn = reds.map((c) => ({ name: c.name, from: c.from, to: c.to }));
+    for (const m of source.matchAll(
+      /\bimport (?:type )?\{([^}]*)\} from "([^"]+)"/g,
+    )) {
+      const red = given.get(importPath(file, m[2] ?? "") ?? "") ?? [];
+      for (const part of (m[1] ?? "").split(",")) {
+        const [name = "", as = name] = part.trim().split(/ as /);
+        if (red.includes(name))
+          worn.push({ name: as, from: 0, to: source.length });
+      }
+    }
+    const redIn = (start: number, end: number) => {
+      const text = source.slice(start, end);
+      return [
+        ...(text.match(RED) ?? []),
+        ...worn
+          .filter((c) => c.from <= start && end <= c.to && reads(text, c.name))
+          .map((c) => c.name),
+      ];
+    };
     const tags: { start: number; end: number }[] = [];
-    for (const m of source.matchAll(/<(Button|button)\b/g)) {
+    for (const m of source.matchAll(
+      /<(Button|button|(?:Action|Dropdown|Context)Menu\w*Item)\b/g,
+    )) {
       const start = m.index + m[0].length;
       const end = tagEnd(source, start);
       tags.push({ start, end });
-      const red = redIn(source.slice(start, end));
+      const red = redIn(start, end);
       if (red.length > 0) at(m.index, `<${m[1]} ${red.join(" ")}>`);
     }
     // A link dressed as a button: what's in the same className.
     for (const m of source.matchAll(/className=\{/g)) {
       const start = m.index + "className=".length;
-      const value = source.slice(start, braceEnd(source, start));
-      if (!/\bbuttonVariants\(/.test(value)) continue;
-      const red = redIn(value);
+      const end = braceEnd(source, start);
+      if (!/\bbuttonVariants\(/.test(source.slice(start, end))) continue;
+      const red = redIn(start, end);
       if (red.length > 0) at(m.index, `buttonVariants ${red.join(" ")}`);
     }
     // On a button it's been said.
@@ -844,6 +957,53 @@ describe("the rules", () => {
         `const WRONG = "text-error";\nconst a = <p className={WRONG}><Button /></p>;`,
       ),
     ).toEqual([]);
+    // One worked out with a comparison, or by a function.
+    expect(
+      red(
+        `const tone = cn("p-1", n < 1 && "text-error");\nconst a = <button className={tone} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      red(
+        `const tone = (n: number) => (n < 1 ? "text-error" : "text-fg");\nconst a = <Button className={tone(n)} />;`,
+      ),
+    ).toHaveLength(1);
+    // A menu's item, which has `variant="destructive"`.
+    expect(
+      red(`<ActionMenuItem className="text-error">Leave</ActionMenuItem>`),
+    ).toHaveLength(1);
+    // One from another file, under another name or its own.
+    const across = (used: string) =>
+      redButtonsByClass({
+        "/src/features/a/looks.ts": `export const QUIET_RED = "text-error";\nexport const CALM = "text-fg";`,
+        "/src/features/a/x.tsx": used,
+      });
+    expect(
+      across(
+        `import { CALM, QUIET_RED as LOOK } from "./looks";\nconst a = <Button className={LOOK} />;`,
+      ),
+    ).toEqual(["/src/features/a/x.tsx:2: <Button LOOK>"]);
+    expect(
+      across(
+        `import { QUIET_RED } from "~/features/a/looks";\nconst a = <button className={cn(QUIET_RED)} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      across(
+        `import { CALM } from "./looks";\nconst a = <Button className={CALM} />;`,
+      ),
+    ).toEqual([]);
+    // One named like a prop is only the buttons' that read it.
+    expect(
+      red(
+        `function Wrong() {\n  const className = "text-error";\n  return <p className={className}><Button className="p-1" title="className" /></p>;\n}\nfunction Fine({ className }) {\n  return <Button className={className} />;\n}`,
+      ),
+    ).toEqual([]);
+    expect(
+      red(
+        `function Wrong() {\n  const className = "text-error";\n  return <Button className={className} />;\n}`,
+      ),
+    ).toHaveLength(1);
   });
 
   it("find a menu item red for anything but a delete", () => {

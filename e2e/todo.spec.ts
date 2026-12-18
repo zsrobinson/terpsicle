@@ -829,6 +829,7 @@ test("a course wears Schedule's color on a browser that's never seen it, with no
 test("someone with no schedules sees their dots at once on a second visit, however slow the account is", async ({
   page,
 }) => {
+  test.slow();
   await signInNewUser(page, "/todo");
   const date = shift(today(), 1);
   expect(
@@ -870,11 +871,57 @@ test("someone with no schedules sees their dots at once on a second visit, howev
     )
     .toBe(true);
 
-  // The next visit's sync never answers: its dots don't wait for it.
+  // The next visit's sync never answers: its dots don't wait for it. Without
+  // that they'd show once Todo has given up on it, 4 seconds after it asks.
+  // Timed from the navigation, in the page, so a slow load can't hide the
+  // wait; a load too slow to tell is tried again.
   await page.route("**/api/sync/**", () => {});
-  await page.goto(`/todo?date=${date}`);
-  await expect(
-    page.locator(`#day-${date}`).getByText("Lab report"),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(dot).toBeVisible({ timeout: 1_500 });
+  await page.addInitScript(() => {
+    const look = () => {
+      const dot = [...document.querySelectorAll("main li")]
+        .find((row) => row.textContent?.includes("Lab report"))
+        ?.querySelector('[style*="background-color"]');
+      if (dot) Object.assign(window, { dotAt: performance.now() });
+      else requestAnimationFrame(look);
+    };
+    look();
+  });
+  await expect(async () => {
+    await page.goto(`/todo?date=${date}`);
+    await expect(dot).toBeVisible({ timeout: 15_000 });
+    expect(
+      await page.evaluate(() => (window as unknown as { dotAt: number }).dotAt),
+    ).toBeLessThan(4_000);
+  }).toPass({ timeout: 45_000 });
 });
+
+// docs/RULES.md §7: a time says "ET" when the reader's clock isn't New
+// York's, and the week's cards say it as the phone's list does.
+for (const [where, timezoneId, says] of [
+  ["Los Angeles", "America/Los_Angeles", /11:59pm\s*ET$/],
+  ["New York", "America/New_York", /11:59pm$/],
+] as const)
+  test.describe(`a reader in ${where}`, () => {
+    test.use({ timezoneId, viewport: { width: 1280, height: 800 } });
+    test(`reads a due time on the week ${where === "New York" ? "as it is" : 'with "ET"'}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the week's columns");
+      await signInNewUser(page, "/todo");
+      const date = shift(today(), 1);
+      expect(
+        await post(page, "todo/save-task", {
+          uid: "own-eastern-time-01",
+          title: "Lab report",
+          courseCode: "CMSC216",
+          dueDate: date,
+          dueTime: 23 * 60 + 59,
+        }),
+      ).toBe(200);
+      await page.goto(`/todo?date=${date}`);
+      await expect(
+        page.locator(`#day-${date} li`, { hasText: "Lab report" }),
+      ).toHaveText(says, { timeout: 15_000 });
+    });
+  });

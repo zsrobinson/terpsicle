@@ -70,9 +70,6 @@ export function PanelHeader({
  * band every tool's title sits in, so the rule under it stays put as you
  * switch tools. The title is there for screen readers; on screen the tab and
  * the field have said it.
- *
- * On a phone the field's box is 36px, for its ring to fit the band, and what
- * you tap in it is still 44px.
  */
 export function PanelSearchHeader({
   title,
@@ -81,17 +78,13 @@ export function PanelSearchHeader({
 }: {
   title: string;
   titleId?: string;
-  /** The kit's `CourseSearchField`. */
+  /** The kit's `CourseSearchField`, `size="band"`. */
   children: ReactNode;
 }) {
   return (
     <div
       data-panel-header="search"
-      className={cn(
-        "flex items-center px-4 *:data-[slot=search-field]:flex-1",
-        "max-md:*:data-[slot=search-field]:h-9 max-md:[&_input]:h-11",
-        PANEL_HEADER_ROW,
-      )}
+      className={cn("flex items-center px-4", PANEL_HEADER_ROW)}
     >
       <h2 id={titleId} className="sr-only">
         {title}

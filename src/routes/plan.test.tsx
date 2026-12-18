@@ -56,6 +56,10 @@ import { isApple } from "~/lib/shortcuts";
 import { type Bucket, createBucketDataSource } from "~/state/data-source";
 import { TerpsicleDb } from "~/state/db";
 import { termsQuery } from "~/state/query/catalog";
+import {
+  createMemoryQueryStorage,
+  setQueryStorage,
+} from "~/state/query/persister";
 import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
 import { Toaster } from "~/ui/sonner";
@@ -218,6 +222,8 @@ beforeEach(async () => {
   window.localStorage.clear();
   resetSyncedPrefsForTests();
   await Dexie.delete(LOCAL_DB_NAME);
+  // No course file saved by an earlier test.
+  setQueryStorage(createMemoryQueryStorage());
 });
 
 afterEach(() => {
@@ -1058,6 +1064,136 @@ describe("a saved plan", () => {
       ).toBeNull(),
     );
     expect(screen.queryByText(/^Spring 2027 has/)).toBeNull();
+  });
+
+  /** MATH's file waits for `arrive`; with `down`, it fails instead. */
+  function holdMath(down = false) {
+    const math = { down, arrive: () => {} };
+    const held = new Promise<void>((resolve) => {
+      math.arrive = resolve;
+    });
+    const bucket: Bucket = {
+      get: async (key) => {
+        if (/^courses\/.*MATH/.test(key)) {
+          if (math.down) throw new TypeError("Failed to fetch");
+          if (!down) await held;
+        }
+        return mockDataSource.get(key);
+      },
+    };
+    return { math, bucket };
+  }
+
+  /** A course that's not in Testudo (a problem in any case), and MATH140. */
+  const WITH_MATH = aFourYear({
+    firstTermId: "202508",
+    entries: [
+      aFourYearEntry({ id: "entry_cmsc999", term: "202701", code: "CMSC999" }),
+      aFourYearEntry({ id: "entry_math140", term: "202701", code: "MATH140" }),
+    ],
+  });
+
+  it("counts the problems in the bar, the rail and the view together, once the courses are in", async () => {
+    await seed(WITH_MATH);
+    const { math, bucket } = holdMath();
+    renderPlan("/plan/problems", undefined, bucket);
+    expect(
+      await screen.findByRole("status", { name: "Checking your plan" }),
+    ).toBeVisible();
+    // CMSC is in, so there's a count to say too soon.
+    await waitFor(() => expect(courseRow("CMSC999")).toBeVisible());
+    const rail = screen.getByRole("navigation", { name: "Plan views" });
+    expect(
+      within(rail).getByRole("button", { name: /^Problems/ }),
+    ).not.toHaveTextContent(/\d/);
+    expect(screen.getByTestId("problems-checking")).toBeInTheDocument();
+    act(() => math.arrive());
+    await waitFor(() =>
+      expect(
+        within(rail).getByRole("button", { name: /^Problems/ }),
+      ).toHaveTextContent(/\d/),
+    );
+    expect(
+      screen.queryByRole("status", { name: "Checking your plan" }),
+    ).toBeNull();
+    expect(screen.queryByTestId("problems-checking")).toBeNull();
+  });
+
+  it("says some courses didn't load, not a short list or total, till Try again brings them", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          aFourYearEntry({
+            id: "entry_math140",
+            term: "202701",
+            code: "MATH140",
+          }),
+        ],
+      }),
+    );
+    const { math, bucket } = holdMath(true);
+    // Its retries don't wait.
+    const user = renderPlan("/plan/problems", createTestQueryClient(), bucket);
+    const panel = await screen.findByText(
+      /so we can't check the whole plan/,
+      undefined,
+      { timeout: 3_000 },
+    );
+    expect(panel).toBeVisible();
+    expect(screen.queryByText("No problems")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Problems not checked" }),
+    ).toBeVisible();
+    const summary = screen.getByRole("region", { name: "Plan summary" });
+    expect(summary).toHaveTextContent(/so we can't total your credits/);
+    expect(summary).not.toHaveTextContent(/120/);
+
+    math.down = false;
+    await user.click(
+      within(summary).getByRole("button", { name: /^Try again/ }),
+    );
+    await waitFor(() => expect(screen.queryByText(/didn't load/)).toBeNull());
+    expect(
+      screen.getByRole("region", { name: "Plan summary" }),
+    ).toHaveTextContent(/4.*120/);
+    expect(
+      screen.queryByRole("button", { name: "Problems not checked" }),
+    ).toBeNull();
+  });
+
+  it("checks each plan before it says anything of it", async () => {
+    await seed(
+      aFourYear({
+        id: "four_year_first",
+        name: "First plan",
+        firstTermId: "202508",
+        entries: [
+          aFourYearEntry({
+            id: "entry_cmsc351",
+            term: "202701",
+            code: "CMSC351",
+          }),
+        ],
+      }),
+    );
+    await seed({ ...WITH_MATH, id: "four_year_second", name: "Second plan" });
+    const { math, bucket } = holdMath();
+    renderPlan("/plan/problems", undefined, bucket);
+    await waitFor(() => expect(courseRow("CMSC351")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("status", { name: "Checking your plan" }),
+      ).toBeNull(),
+    );
+    act(() => useFourYear.getState().setActive("four_year_second"));
+    expect(
+      await screen.findByRole("status", { name: "Checking your plan" }),
+    ).toBeVisible();
+    act(() => math.arrive());
+    expect(
+      await screen.findByRole("button", { name: "CMSC999 isn't in Testudo" }),
+    ).toBeVisible();
   });
 });
 

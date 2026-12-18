@@ -1449,6 +1449,25 @@ export const SCREENS: readonly ScreenState[] = [
     fail: "**/data/courses/dept/**",
     ready: text("Couldn't load its title"),
   },
+  // What can't be said without those files, and Try again.
+  {
+    route: "/plan/problems",
+    state: "courses fail",
+    kind: "error",
+    path: "/plan/problems",
+    clock: PLAN_CLOCK,
+    setup: async (page) => {
+      await samplePlan(page);
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    fail: "**/data/courses/dept/**",
+    ready: async (page, viewport) => {
+      await text("Couldn't load its title")(page);
+      await raiseDrawer(page, viewport);
+      await text("so we can't check the whole plan")(page);
+    },
+  },
   {
     route: "/plan",
     state: "offline",

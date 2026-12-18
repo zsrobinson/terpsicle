@@ -400,6 +400,7 @@ function MenuSheet({
  * `ActionMenu`'s, for a page that only has it on a phone.
  */
 function ActionSheet({
+  opener,
   finalFocus,
   ...props
 }: {
@@ -407,29 +408,22 @@ function ActionSheet({
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
+  /**
+   * The row's own button, asked for as the sheet closes: focus goes back to
+   * it. Not whatever had focus as it opened: Safari doesn't focus a button
+   * on a tap.
+   */
+  opener: () => HTMLElement | null;
   /** As `ActionMenu`'s: `false` leaves focus where an item sent it. */
   finalFocus?: () => HTMLElement | false | null;
   children: ReactNode;
 }) {
-  // What was pressed to open it, if the press focused it.
-  const opener = useRef<HTMLElement | null>(null);
-  const [wasOpen, setWasOpen] = useState(false);
-  if (props.open !== wasOpen) {
-    setWasOpen(props.open);
-    if (props.open)
-      opener.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
-  }
   return (
     <MenuSheet
       {...props}
       finalFocus={() => {
         quietTooltips();
-        return (
-          finalFocus?.() ?? (focusMovedOn() ? false : stillHere(opener.current))
-        );
+        return finalFocus?.() ?? (focusMovedOn() ? false : stillHere(opener()));
       }}
     />
   );

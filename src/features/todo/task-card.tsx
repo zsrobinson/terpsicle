@@ -264,6 +264,7 @@ export function TaskCard({
             <button
               type="button"
               aria-haspopup="dialog"
+              data-item-open={item.uid}
               aria-describedby={factsId}
               onClick={() => sheet(item)}
               className={OPENER}

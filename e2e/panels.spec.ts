@@ -138,11 +138,12 @@ test("the hairline under a panel's header stays put from tool to tool, Search's 
     expect([...bands.values()], at).not.toContain(null);
     expect(new Set(bands.values()).size, `${path}: ${at}`).toBe(1);
     // One field in the header, 48px with its rule, and nothing else of it.
+    // The walk ends on Search.
     const field = page
       .locator("[data-panel-header=search]")
       .filter({ visible: true });
-    if ((await field.count()) > 0)
-      expect((await field.boundingBox())?.height).toBe(48);
+    await expect(field).toHaveCount(1);
+    expect((await field.boundingBox())?.height).toBe(48);
   };
   await walk(
     "/schedule?demo=1",
@@ -421,9 +422,9 @@ test("Courses' header always says the credits: the count goes first, then the en
   page,
   isMobile,
 }) => {
-  const size = (width: number) =>
-    page.setViewportSize({ width, height: isMobile ? 844 : 900 });
-  if (isMobile) await size(390);
+  // One load: the window is resized between cases.
+  const height = isMobile ? 844 : 900;
+  if (isMobile) await page.setViewportSize({ width: 390, height });
   await page.goto("/schedule/courses?demo=1");
   if (isMobile) await raiseDrawer(page);
   const actions = page
@@ -436,12 +437,12 @@ test("Courses' header always says the credits: the count goes first, then the en
   // "Schedule A" and Main, in the narrowest panel (320px) and the next.
   const short = { credits: true, cut: false };
   if (!isMobile) {
-    await size(1000);
+    await page.setViewportSize({ width: 1000, height });
     await expect
       .poll(() => coursesHeader(page))
       .toMatchObject({ ...short, count: false });
   }
-  await size(isMobile ? 390 : 1440);
+  await page.setViewportSize({ width: isMobile ? 390 : 1440, height });
   await expect
     .poll(() => coursesHeader(page))
     .toMatchObject({ ...short, count: true });
@@ -452,7 +453,7 @@ test("Courses' header always says the credits: the count goes first, then the en
   await field.fill("Spring with the hard math sequence");
   await field.press("Enter");
   for (const width of isMobile ? [390, 320] : [1440, 1024, 1000]) {
-    await size(width);
+    await page.setViewportSize({ width, height });
     await expect
       .poll(() => coursesHeader(page), `the long name at ${width}px`)
       .toMatchObject({ credits: true, count: false, cut: true });

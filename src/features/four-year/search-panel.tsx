@@ -438,6 +438,7 @@ export function SearchView() {
       tab="search"
       field={
         <CourseSearchField
+          size="band"
           inputRef={input}
           id={SEARCH_INPUT_ID}
           query={query}

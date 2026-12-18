@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { type TermTags, termTags } from "~/core/catalog/term-tag";
 import type { FourYearCourses } from "~/core/four-year/course-lookup";
 import {
@@ -51,6 +51,21 @@ export type PlanModel = {
   readonly deptsLoading: boolean;
   /** Departments whose file didn't load: their titles can't show. */
   readonly deptsFailed: ReadonlySet<DeptCode>;
+  /**
+   * Some of the doc's courses didn't load, and none is still on its way: a
+   * total or a list of problems would be short, so it isn't said.
+   */
+  readonly coursesMissing: boolean;
+  /** Asks again for the departments that failed, which are loading again then. */
+  readonly retryCourses: () => void;
+  /**
+   * What can be said of the problems, the same in the bar, the rail, the
+   * phone's strip and the Problems view. `checking` until the doc's courses
+   * have first answered, once per doc: a course added later from another
+   * department leaves the list up. `missing` while some didn't load, and
+   * `checking` again as those are asked for again.
+   */
+  readonly problemsState: "checking" | "missing" | "ready";
   readonly columns: readonly FourYearTerm[];
   readonly statusOf: StatusOf;
   readonly summaries: ReadonlyMap<FourYearTerm, ColumnSummary>;
@@ -85,7 +100,14 @@ export function usePlanModel(
     lookup,
     loading: deptsLoading,
     failed: deptsFailed,
+    retry: retryCourses,
   } = useDocDepts(doc);
+  // The doc whose courses all came the last time they had all answered. Ones
+  // that failed and are asked for again are checked for afresh.
+  const [checkedId, setCheckedId] = useState<LocalId | null>(null);
+  const answer = deptsFailed.size === 0 ? doc.id : null;
+  if (!deptsLoading && checkedId !== answer) setCheckedId(answer);
+  const checked = !deptsLoading || checkedId === doc.id;
   const calendars = useFourYearFacts((s) => s.calendars);
   const latestTermId = useFourYearFacts((s) => s.latestTermId);
   const listed = useFourYearFacts((s) => s.listedTermIds);
@@ -133,6 +155,13 @@ export function usePlanModel(
       lookup,
       deptsLoading,
       deptsFailed,
+      coursesMissing: !deptsLoading && deptsFailed.size > 0,
+      retryCourses,
+      problemsState: !checked
+        ? "checking"
+        : deptsFailed.size > 0
+          ? "missing"
+          : "ready",
       columns,
       statusOf,
       summaries: new Map(
@@ -163,6 +192,8 @@ export function usePlanModel(
     lookup,
     deptsLoading,
     deptsFailed,
+    retryCourses,
+    checked,
     calendars,
     latestTermId,
     listed,

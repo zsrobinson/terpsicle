@@ -23,6 +23,17 @@ export function shownSidebarWidth(saved: number, compact: boolean): number {
   return compact ? Math.min(saved, SIDEBAR_WIDTH.min) : saved;
 }
 
+/**
+ * Toasts are centered beside a sidebar this wide, whatever the edge does
+ * (styles.css), till it's let go with null: one that's up holds still under
+ * a drag.
+ */
+export function holdToastsBeside(px: number | null): void {
+  const { style } = document.documentElement;
+  if (px === null) style.removeProperty("--toast-sidebar-width");
+  else style.setProperty("--toast-sidebar-width", `${px}px`);
+}
+
 /** Sets the width the layout uses, without saving it (every frame of a drag). */
 export function setSidebarWidthVar(px: number): void {
   document.documentElement.style.setProperty("--sidebar-width", `${px}px`);

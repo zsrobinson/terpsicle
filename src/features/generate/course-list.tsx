@@ -446,7 +446,7 @@ function Row({
           data-row-actions=""
           className={cn(
             "flex shrink-0 items-center",
-            children ? "-mt-1 max-md:-mt-2" : "-my-1 -mr-2",
+            children ? "-mt-1 max-md:-mt-2" : "-mt-1 -mr-2 -mb-0.5",
           )}
         >
           <span className={cn("flex", ROW_REVEAL)}>{remove}</span>

@@ -87,8 +87,8 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **A search shortcut** selects what's in the field, so typing replaces it, and so does a tool's own key when the tool is Search.
 - **On a phone**, a row's actions open in the kit's menu sheet (`ActionMenu`, `ActionSheet`), whatever the row is: its name as the title, its facts under it, then the same rows its menu has on a desktop.
 - **Search's header is its field**, in the panel header's 48px band, in Schedule and in Plan: the rule under it stays put from tool to tool. The title is there for a screen reader.
-- **A toast** is centered on the canvas where there's a sidebar, over the hint's own center, whether or not a hint is up; on a reading page and a phone, on the window.
-- **A section** is written as its codes, "CMSC351 0101", in the mono face, in a row, a title and a toast.
+- **A toast** is centered on the canvas where there's a sidebar, over the hint's own center, whether or not a hint is up; on a reading page and a phone, on the window. It only slides up and down: when the canvas's center moves (the sidebar opens or shuts, another product), it's at the new one at once, and while a sidebar's edge is dragged it stays put until the edge is let go.
+- **A section** is written as its codes, "CMSC351 0101", in the mono face in a row and a title. A toast says it in its own sentence, in the toast's face.
 - **A time** says "ET" when the reader's clock isn't New York's, on every screen size.
 
 ## 8. Lists and rows
