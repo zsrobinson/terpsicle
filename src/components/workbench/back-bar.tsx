@@ -63,17 +63,16 @@ export function DrillBackBar({
         {name}
       </span>
       {title ? (
-        <WithTooltip wordless label={`${title.code} ${title.title}`}>
-          {/* The name above and the title itself say it to a screen reader. */}
-          <span
-            aria-hidden="true"
-            data-scrolled-title=""
-            className="min-w-0 truncate text-sm"
-          >
-            <span className="ident font-medium">{title.code}</span>{" "}
-            {title.title}
-          </span>
-        </WithTooltip>
+        // The name above and the title itself say it to a screen reader. No
+        // tooltip where it's cut: the whole title is the panel's own heading,
+        // and whatever has scrolled under this bar would be covered.
+        <span
+          aria-hidden="true"
+          data-scrolled-title=""
+          className="min-w-0 truncate text-sm"
+        >
+          <span className="ident font-medium">{title.code}</span> {title.title}
+        </span>
       ) : null}
     </div>
   );
