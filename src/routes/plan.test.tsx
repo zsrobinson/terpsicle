@@ -157,6 +157,20 @@ function renderPlan(
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 }
 
+/**
+ * Puts `words` in the search box at once. Typed, each key draws the 50
+ * results again, which is most of a test that's about something else.
+ */
+async function search(
+  user: ReturnType<typeof userEvent.setup>,
+  box: HTMLElement,
+  words: string,
+) {
+  await user.clear(box);
+  await user.paste(words);
+  expect(box).toHaveValue(words);
+}
+
 async function seed(doc: FourYearDoc) {
   const db = new TerpsicleDb();
   await db.open();
@@ -368,7 +382,7 @@ describe("a saved plan", () => {
     expect(
       screen.getByRole("button", { name: /^Adding to Fall 2026/ }),
     ).toBeVisible();
-    await user.type(box, "cmsc 42");
+    await search(user, box, "cmsc 42");
     await user.click(
       await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
     );
@@ -430,7 +444,7 @@ describe("a saved plan", () => {
     );
     await act(() => router.history.forward());
     const box = screen.getByRole("searchbox", { name: "Search courses" });
-    await user.type(box, "cmsc 42");
+    await search(user, box, "cmsc 42");
     expect(
       await screen.findByRole("button", { name: "Add CMSC420 to Spring 2027" }),
     ).toBeVisible();
@@ -497,7 +511,7 @@ describe("a saved plan", () => {
     const box = await screen.findByRole("searchbox", {
       name: "Search courses",
     });
-    await user.type(box, "hist 299");
+    await search(user, box, "hist 299");
     expect(
       await screen.findByText(
         "Not in Testudo's course list. You can give it a title, credits and GenEds.",
@@ -522,8 +536,7 @@ describe("a saved plan", () => {
       ),
     ).toBe(true);
     // A code Testudo has gets its own row, not this one.
-    await user.clear(box);
-    await user.type(box, "cmsc351");
+    await search(user, box, "cmsc351");
     await screen.findByRole("button", { name: "Add CMSC351 to Fall 2026" });
     expect(
       screen.queryByText(
@@ -657,7 +670,7 @@ describe("a saved plan", () => {
     const box = await screen.findByRole("searchbox", {
       name: "Search courses",
     });
-    await user.type(box, "cmsc351");
+    await search(user, box, "cmsc351");
     // CMSC351 is in Spring 2027; adding it to Fall 2026 is a choice, not a duplicate.
     expect(
       await screen.findByRole("button", { name: "Add CMSC351 to Fall 2026" }),
@@ -672,11 +685,12 @@ describe("a saved plan", () => {
     const box = await screen.findByRole("searchbox", {
       name: "Search courses",
     });
-    await user.type(box, "cmsc4xx");
+    await search(user, box, "cmsc4xx");
     await user.click(
       await screen.findByRole("button", { name: "Add CMSC4XX to Spring 2028" }),
     );
-    const spring = column("Spring 2028");
+    // The semesters are drawn once the term list has had its say.
+    const spring = await screen.findByRole("region", { name: "Spring 2028" });
     await user.click(
       within(spring).getByRole("button", {
         name: /^Any CMSC 400-level.*3 credits/,
