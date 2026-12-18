@@ -157,22 +157,9 @@ export function GenEdPanel({
           >
             {labelled ? (
               <GroupHeader
-                // Under Progress's "GenEds", a step under it: the same
-                // small size, a step lighter in weight and ink, so a group
-                // never outweighs the section that holds it (docs/RULES.md,
-                // T3).
-                title={
-                  nested ? (
-                    <span className="emph-secondary">{group}</span>
-                  ) : (
-                    group
-                  )
-                }
+                title={group}
                 headingLevel={nested ? 4 : 3}
                 nested={nested}
-                // Groups inside a section are set apart by space and their
-                // label, not a rule: the one rule is between Progress's
-                // sections (docs/RULES.md, S1, S2).
                 className={cn(nested && i > 0 && "mt-1")}
               />
             ) : null}

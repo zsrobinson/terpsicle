@@ -49,7 +49,7 @@ import {
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_REVEAL } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -61,7 +61,6 @@ import {
 } from "./actions";
 import { useCourseSearch, useFourYearFacts } from "./data";
 import { useModel, usePlanNav } from "./model";
-import { REVEALED } from "./reveal";
 import { showPlanNote } from "./toasts";
 import { PlanView, ViewEmpty } from "./views";
 import { showAdded } from "./workbench-store";
@@ -152,7 +151,7 @@ function ResultRow({
       // line keeps its height while the history loads.
       meta={history ? <RowOffering code={code} history={history} /> : "\u00a0"}
       state={active ? "previewed" : undefined}
-      className="group/row relative hover:bg-hover"
+      className="hover:bg-hover"
       action={
         addedTo ? (
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
@@ -172,7 +171,7 @@ function ResultRow({
               size="row"
               aria-label={actionLabel}
               // Above the row's About button, which covers the whole row.
-              className={cn("relative z-10", active ? undefined : REVEALED)}
+              className={cn("relative z-10", active ? undefined : ROW_REVEAL)}
               onClick={onAct}
             >
               {action}
@@ -545,7 +544,7 @@ export function SearchPanel() {
         )
       ) : (
         <>
-          <div className="flex h-7 items-center gap-2 border-hairline border-b px-4 text-muted text-xs">
+          <div className="flex h-8 items-center gap-2 px-4 text-muted text-xs">
             <span className="tnum mr-auto">
               {result.total} {result.total === 1 ? "course" : "courses"}
             </span>

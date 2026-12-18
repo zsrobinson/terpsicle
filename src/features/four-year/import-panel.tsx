@@ -90,7 +90,7 @@ const SKIP_REASONS: Record<TranscriptSkipReason, string> = {
   unreadable: "We couldn't read this line.",
 };
 
-const cr = (n: number) => `${n} cr`;
+const cr = (n: number) => countWords(n, "credit", "credits");
 
 /** Every course's search row by code: the one file the check step reads. */
 function useSearchRows(): ReadonlyMap<string, CourseSearchRow> | null {
@@ -253,7 +253,7 @@ function Row({
   const groups = line.genEds
     .map((g, i) => (g.length > 1 ? i : -1))
     .filter((i) => i !== -1);
-  const kind = line.via === null ? null : creditKind({ via: line.via });
+  const kind = line.via === "umd" ? null : creditKind({ via: line.via });
   return (
     <li className={cn("px-2", ROW_GAP)}>
       {/* The board's own row, its checkbox first. */}
@@ -612,8 +612,7 @@ function ImportSteps() {
               autoCapitalize="off"
               spellCheck={false}
               rows={recognized ? 3 : 8}
-              placeholder="Paste here"
-              className="ident block resize-y placeholder:font-sans md:text-xs"
+              className="ident block resize-y md:text-xs"
             />
           </WithTooltip>
           {text !== "" ? (

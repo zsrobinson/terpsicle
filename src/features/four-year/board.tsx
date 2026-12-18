@@ -43,7 +43,7 @@ import {
 import { useTermListSettled } from "./data";
 import { type DropState, useDrag, useDrop } from "./drag";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
-import { REVEALED, YIELDS } from "./reveal";
+import { SWAP_IN, SWAP_OUT } from "./reveal";
 import { focusSearch } from "./search-panel";
 
 // The four-year grid, the workbench's canvas: "Before UMD", then a group per
@@ -271,7 +271,7 @@ function SemesterMenu({ term, links }: { term: TermId; links: TermLinks }) {
           variant="ghost"
           size="icon-sm"
           aria-label={`${label} options`}
-          className="size-6"
+          className="size-6 text-muted"
         >
           <MoreHorizontal aria-hidden="true" />
         </Button>
@@ -343,20 +343,21 @@ export function TermColumn({
   // opens the course's).
   const header = (
     <header className="group/row relative flex h-10 min-w-0 items-center gap-2 px-2 max-md:h-11">
-      <Heading id={id} className="emph-heading min-w-0 truncate text-base">
+      <Heading id={id} className="emph-heading shrink-0 text-base">
         {done ? <span className="text-muted">{label}</span> : label}
       </Heading>
       <TermTag tag={tag} />
-      <span className="flex-1" />
-      {tag && !readOnly ? <TermLinkButton termId={term} links={links} /> : null}
+      <span className="-mr-1 ml-auto flex min-w-0 @max-3xs/card:hidden">
+        {tag && !readOnly ? (
+          <TermLinkButton termId={term} links={links} />
+        ) : null}
+      </span>
       <TermCredits
         term={term}
-        className={
-          readOnly ? undefined : cn("max-md:pr-8 pointer-coarse:pr-8", YIELDS)
-        }
+        className={readOnly ? undefined : cn("pointer-coarse:pr-8", SWAP_OUT)}
       />
       {readOnly ? null : (
-        <div className={cn("absolute right-1 z-10", REVEALED)}>
+        <div className={cn("absolute right-1 z-10", SWAP_IN)}>
           <SemesterMenu term={term} links={links} />
         </div>
       )}
@@ -369,9 +370,9 @@ export function TermColumn({
       data-now={now ? "" : undefined}
       {...(readOnly ? {} : handlers)}
       className={cn(
-        "min-w-0 p-1 transition-colors",
+        "@container/card min-w-0 p-1 transition-colors",
         DENSE_CARD_SURFACE,
-        now && "border-hairline-strong",
+        now && "ring-hairline-strong",
         over?.kind === "slot" && "bg-hover-weak",
         className,
       )}

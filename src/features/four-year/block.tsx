@@ -65,7 +65,7 @@ import {
 import { creditKind } from "./credit-panel";
 import { dragHandlers } from "./drag";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
-import { REVEALED, YIELDS } from "./reveal";
+import { SWAP_IN, SWAP_OUT } from "./reveal";
 import { focusSearch } from "./search-panel";
 
 // A block: one course, placeholder or transfer credit in a semester (V3
@@ -169,7 +169,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           size="icon-sm"
           aria-label={`${name} options`}
           data-block-menu=""
-          className="size-6"
+          className="size-6 text-muted"
         >
           <MoreHorizontal aria-hidden="true" />
         </Button>
@@ -617,7 +617,7 @@ export function EntryBlock({
       <span
         className={cn(
           "tnum min-w-6 shrink-0 text-right text-muted",
-          !readOnly && YIELDS,
+          !readOnly && SWAP_OUT,
         )}
       >
         <RowCredits entry={entry} />
@@ -669,7 +669,7 @@ export function EntryBlock({
           data-state={open ? "current" : undefined}
           style={style}
           className={cn(
-            "group/row relative flex items-center max-md:pr-10 pointer-coarse:pr-10",
+            "group/row relative flex items-center pointer-coarse:pr-10",
             RADIUS.row,
             ROW_GAP,
             // A row whose menu is open wears the hover's own fill, as the
@@ -706,7 +706,7 @@ export function EntryBlock({
           </WithTooltip>
           <div
             data-row-menu=""
-            className={cn("absolute right-1 z-10", REVEALED)}
+            className={cn("absolute right-1 z-10", SWAP_IN)}
           >
             <BlockMenu entry={entry} />
           </div>

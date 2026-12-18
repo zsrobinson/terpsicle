@@ -130,6 +130,7 @@ function ScheduleButton({ termId }: { termId: TermId }) {
         <Button
           variant="ghost"
           size="icon-sm"
+          className="size-6"
           aria-label={viewWords("schedule")}
           aria-describedby={short ? shortId : undefined}
           render={scheduleLink(termId)}
@@ -163,6 +164,7 @@ export function TermLinkButton({
         <Button
           variant="ghost"
           size="icon-sm"
+          className="size-6"
           aria-label={viewWords("todo")}
           render={todosLink()}
         >

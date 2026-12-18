@@ -32,7 +32,7 @@ export function PlanFirstVisit({
       headingLevel={1}
       mark={<Mark id="plan" size={40} />}
       title="Start your four-year plan"
-      line="Start an empty plan, or import your transcript to fill in what you've taken."
+      line="Lay out your semesters, or import the ones you've finished."
       primary={{
         label: "Start your plan",
         icon: <Plus aria-hidden="true" />,

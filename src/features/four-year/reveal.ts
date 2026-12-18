@@ -1,17 +1,18 @@
 import { cn } from "cn";
 
-// A row's quiet control (a ⋯, Search's Add): out of sight until its row (the
-// nearest `group/row`) is pointed at, has the keyboard or has its menu open,
-// so a list at rest is only its words.
+// A row's ⋯ stands in the place of its credits: the two trade places, so a
+// row at rest has no empty column and nothing moves. The row is a
+// `group/row`, pointed at, with the keyboard in it, or with its menu open.
+// Touch shows both, side by side: the row leaves the room itself.
 
-/** The control: shown while its row is in use, and always on touch. */
-export const REVEALED = cn(
-  "opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-data-menu-open/row:opacity-100 group-has-[[aria-expanded=true]]/row:opacity-100",
-  "max-md:opacity-100 pointer-coarse:opacity-100",
+/** The ⋯: out of sight until its row is in use. */
+export const SWAP_IN = cn(
+  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-focus-visible/row:opacity-100",
+  "pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:group-has-[[aria-expanded=true]]/row:opacity-100",
 );
 
-/** What the revealed control stands over: it steps aside, in place. */
-export const YIELDS = cn(
-  "group-hover/row:opacity-0 group-has-focus-visible/row:opacity-0 group-data-menu-open/row:opacity-0 group-has-[[aria-expanded=true]]/row:opacity-0",
-  "max-md:opacity-100! pointer-coarse:opacity-100!",
+/** What it stands in for. */
+export const SWAP_OUT = cn(
+  "pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0",
+  "pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:group-has-[[aria-expanded=true]]/row:opacity-0",
 );
