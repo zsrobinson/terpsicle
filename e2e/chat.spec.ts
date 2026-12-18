@@ -339,19 +339,20 @@ test(
     await expect(message(classmate.page, edited)).toHaveCount(0);
     await expect(tombstone(page)).toContainText("Message deleted by author");
 
-    // The room's one button, Options: muting flips it (local runs may find
-    // it muted already), with no dialogs anywhere.
-    const options = page.getByRole("button", { name: /^(Options|Muted)$/ });
-    const wasMuted = (await options.textContent())?.includes("Muted") ?? false;
-    await options.click();
+    // Muting is in the room's Options, and its header says so (local runs
+    // may find it muted already), with no dialogs anywhere.
+    const inRoom = page.getByRole("region", {
+      name: `${course} · Section ${section}`,
+    });
+    const saysMuted = inRoom.getByText(/ · Muted$/);
+    const wasMuted = await saysMuted.isVisible();
+    await inRoom.getByRole("button", { name: "Options" }).click();
     await page
       .getByRole("menuitem", {
         name: wasMuted ? "Unmute this room" : "Mute this room",
       })
       .click();
-    await expect(
-      page.getByRole("button", { name: wasMuted ? "Options" : "Muted" }),
-    ).toBeVisible();
+    await expect(saysMuted).toHaveCount(wasMuted ? 0 : 1);
     // And the list marks a muted room with its bell.
     if (!isMobile)
       await expect(

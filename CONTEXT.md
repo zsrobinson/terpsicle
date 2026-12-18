@@ -517,7 +517,7 @@ What's left of a message its author deleted after the room saw it: "Message dele
 _Avoid_: "This message was removed" (that's moderation's, and only its author sees it)
 
 **Options**:
-A room's one button in its header (icon and label): mute or unmute the room, leave a course you joined, and What's allowed. It replaced room info.
+The ⋯ button in a room's header: what the room is, mute or unmute it, leave a course you joined, and What's allowed. It replaced room info.
 _Avoid_: room info, settings
 
 **Your rooms**:

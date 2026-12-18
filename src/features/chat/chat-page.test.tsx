@@ -343,14 +343,14 @@ describe("ChatPage", () => {
     expect(await within(list).findByText("Alex: anyone get 3b?")).toBeVisible();
     expect(within(list).getByText("Message deleted by author")).toBeVisible();
     expect(client.chat.latest).toHaveBeenCalledTimes(1);
-    // Unread in Chat's blue: a dot for one, the count for more; muted, a bell.
+    // Unread in Chat's blue, with its count; muted, a bell.
     const row = (id: string) =>
       document.querySelector(`[data-room-row="${id}"]`) as HTMLElement;
     expect(
       row(courseRoomId(fixtureTermId, "CMSC351")).querySelector(
-        '[data-unread-mark="dot"]',
+        "[data-unread-mark]",
       ),
-    ).not.toBeNull();
+    ).toHaveTextContent("1");
     expect(
       within(row(section0101)).getByText("3 unread", { exact: false }),
     ).toBeInTheDocument();
@@ -359,10 +359,10 @@ describe("ChatPage", () => {
     );
     expect(within(muted).getByLabelText("Muted")).toBeInTheDocument();
     expect(muted.querySelector("[data-unread-mark]")).toBeNull();
-    // Which plan, and which term: Schedule is usually on the next one.
+    // With one schedule there's no other to take rooms from.
     expect(
-      screen.getByText(`Rooms from Schedule A, your ${aTerm().name} schedule`),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /^Rooms from/ }),
+    ).not.toBeInTheDocument();
     await user.click(
       within(list).getByRole("button", { name: "Section 0101" }),
     );
@@ -577,7 +577,10 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
     const field = within(room).getByRole("textbox", { name: /^Message/ });
     expect(field).toBeEnabled();
-    expect(within(room).getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(within(room).getByRole("button", { name: "Send" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("on a phone, the room covers the list, which stays underneath for Back", async () => {

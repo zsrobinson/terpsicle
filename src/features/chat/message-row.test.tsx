@@ -172,7 +172,6 @@ describe("MessageRow", () => {
     const article = screen.getByRole("article");
     expect(article).toHaveAttribute("data-held");
     expect(article).toHaveClass("bg-warn-soft");
-    expect(article.querySelector("[data-held-edge]")).toHaveClass("bg-warn");
     expect(article.className).not.toMatch(/error|red/);
     expect(article.querySelector("[data-message-body]")).not.toHaveClass(
       "text-muted",

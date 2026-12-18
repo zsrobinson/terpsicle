@@ -1689,6 +1689,9 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(
         page.getByRole("textbox", { name: /^Message CMSC131/ }),
       ).toBeVisible(LOAD);
+      await expect(
+        page.getByRole("heading", { name: "No messages yet" }),
+      ).toBeVisible(LOAD);
     },
   },
   {
@@ -1803,35 +1806,7 @@ export type KnownFailure = {
 };
 
 export const KNOWN_FAILURES: readonly KnownFailure[] = [
-  // What's left of layout shift after the first run's fixes: content that
-  // arrives after the first paint and moves what's drawn. Each waits on its
-  // own change. The frame itself paints once (docs/PRODUCT-MODEL.md §2.2):
-  // its slots keep their widths from the first paint, so neither the
-  // scheduler's bar nor Plan's lists a frame shift any more.
-
-  // A room that already has messages (the reaction picker's, from the
-  // capture before it) can shift on a phone as its history lands: the day
-  // line, the join line and the newest message come in after the first
-  // paint. The empty room doesn't. Waits on the room's own loading fix:
-  // PR 4 (Chat) fixes it and removes this entry (the owner, review round 15).
-  {
-    route: "/chat/$course/$room",
-    state: "reaction picker",
-    viewport: "phone",
-    check: "cls",
-    reason: "a phone's room with history shifts as its messages arrive",
-  },
-  // The same bug in an empty room: about 2.2s in, the room's rows (44px)
-  // move up 122px as what's above them lands, now and then (review round
-  // 15, Screens). PR 4 (Chat) fixes it with the room's loading and removes
-  // this entry with the one above (the owner, review round 15).
-  {
-    route: "/chat/$course/$room",
-    state: "empty room",
-    viewport: "phone",
-    check: "cls",
-    reason: "a phone's empty room shifts as its contents land; PR 4",
-  },
+  // None: an entry here waits on the change that fixes it.
 ];
 
 /** A capture's name, the same in test titles, findings and pictures. */
