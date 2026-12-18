@@ -16,6 +16,7 @@ import {
   aReplyPreview,
   FIXTURE_NOW,
 } from "~/fixtures";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import {
@@ -497,5 +498,28 @@ describe("MessageRow", () => {
     expect(screen.queryByRole("button", { name: "React" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
+  });
+
+  it("opens its actions with a press in a window as narrow as a phone, never one on the quote", async () => {
+    const narrow = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === MOBILE_QUERY,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    const quote = aReplyPreview();
+    const { a, user } = row(
+      aChatMessage({ text: "me too", replyTo: quote.id, replyPreview: quote }),
+    );
+    const toolbar = screen.getByRole("button", { name: "More" }).parentElement;
+    await user.click(screen.getByRole("button", { name: /^Jump to/ }));
+    expect(a.jumpTo).toHaveBeenCalledWith(quote.id);
+    expect(toolbar).toHaveClass("hidden");
+    await user.click(screen.getByText("me too"));
+    expect(toolbar).not.toHaveClass("hidden");
+    narrow.mockRestore();
   });
 });

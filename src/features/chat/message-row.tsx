@@ -47,7 +47,7 @@ import {
   type ReplyPreview,
 } from "~/core/schema";
 import { Avatar } from "~/features/auth/avatar";
-import { useIsMobile } from "~/hooks/use-media-query";
+import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import {
   ActionContextMenu,
@@ -159,7 +159,12 @@ export const MessageRow = memo(function MessageRow({
       data-message-id={item.id}
       onPointerUp={(e) => {
         // A tap on a phone shows the message's actions; so does a long press.
-        if (e.pointerType !== "touch") return;
+        // A mouse hovers for them, except in a window as narrow as a phone.
+        if (
+          e.pointerType !== "touch" &&
+          (e.button !== 0 || !window.matchMedia(MOBILE_QUERY).matches)
+        )
+          return;
         if (
           (e.target as HTMLElement).closest("button, a, textarea, input, label")
         )
