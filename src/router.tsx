@@ -1,8 +1,12 @@
-import { createRouter, stringifySearchWith } from "@tanstack/react-router";
+import {
+  createRouter,
+  type LocationRewrite,
+  stringifySearchWith,
+} from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import type { PageRequestContext } from "~/core/routing";
+import { NOT_FOUND_PATH, type PageRequestContext } from "~/core/routing";
 import { CSP_NONCE_HEADER } from "~/core/schema";
 import {
   preloadRouteStates,
@@ -24,6 +28,18 @@ import { routeTree } from "./routeTree.gen";
 const cspNonce = createIsomorphicFn()
   .server(() => getRequestHeader(CSP_NONCE_HEADER))
   .client((): string | undefined => undefined);
+
+/** The 404 at an address the Worker refused, which the address bar keeps. */
+export function refusedAt(address: string): LocationRewrite {
+  const swap = (from: string, to: string) => (opts: { url: URL }) => {
+    if (opts.url.pathname === from) opts.url.pathname = to;
+    return opts.url;
+  };
+  return {
+    input: swap(address, NOT_FOUND_PATH),
+    output: swap(NOT_FOUND_PATH, address),
+  };
+}
 
 // TanStack Start calls this on the server and in the browser.
 export function getRouter() {
@@ -50,6 +66,22 @@ export function getRouter() {
     // Push, pop, tab or none for each navigation, drawn by
     // src/styles/transitions.css (~/lib/view-transition).
     defaultViewTransition: defaultViewTransition(),
+    // A page someone may not load is the 404, rendered at its own path while
+    // the address stays what they asked for (src/server/worker.ts). Matched
+    // by its address, the browser would hydrate the 404's HTML as the admin
+    // page: React throws the page away and it blinks. So the server says
+    // which it was, and the browser matches that address as the 404 too.
+    // Only then: a rewrite costs every other page's links a URL parse.
+    dehydrate: (): { refused: boolean } => ({
+      refused: router.latestLocation.pathname === NOT_FOUND_PATH,
+    }),
+    hydrate: ({ refused }) => {
+      if (refused)
+        router.update({
+          ...router.options,
+          rewrite: refusedAt(window.location.pathname),
+        });
+    },
     ...(nonce ? { ssr: { nonce } } : {}),
   });
   // Streams what a server render's queries fetched into the page, hydrates

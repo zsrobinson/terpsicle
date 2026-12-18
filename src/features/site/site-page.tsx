@@ -62,9 +62,10 @@ export function SiteHeader({
   heading?: boolean;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  // The Worker renders a 404 at its own path (NOT_FOUND_PATH) and the page
-  // hydrates at the address asked for (`/admin` for a non-admin), so a 404's
-  // bar reads nothing from the path: server and client draw the same one.
+  // The Worker renders a refused page's 404 at its own path (NOT_FOUND_PATH),
+  // and the admin gate draws one at the admin page's (`/admin` once an admin
+  // isn't one), so a 404's bar reads nothing from the path: both draw the
+  // same one.
   // It keeps Feedback and Support, filed as the site's: a broken link is
   // just what people report (the sheet sends the address they asked for).
   const current = notFound
