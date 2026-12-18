@@ -1,6 +1,7 @@
 import {
   type ReactNode,
   useCallback,
+  useDeferredValue,
   useEffect,
   useRef,
   useState,
@@ -43,6 +44,8 @@ export interface PlanetTerpRead {
 export interface DetailsApi {
   /** Scrolls Grades into view (the Sections bar's "Grades ↓"). */
   jumpToGrades: () => void;
+  /** The rest of the panel is drawn, not only its first frame. */
+  rest: boolean;
 }
 
 export function CourseDetails({
@@ -89,6 +92,10 @@ export function CourseDetails({
 }) {
   const ptLoading =
     planetTerp.state === "loading" || planetTerp.state === "idle";
+  // The title and facts draw first, with the first few sections; the rest
+  // of the panel follows in a render a tap interrupts, all of it under what's
+  // there (schedule/README.md, "Speed"). A link's jump needs it all to land.
+  const rest = useDeferredValue(true, Boolean(jumpTo));
   const gradesRef = useRef<HTMLElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
 
@@ -109,11 +116,12 @@ export function CourseDetails({
   // panel does (a first entry's view is settled in an effect).
   const jumped = useRef(false);
   useEffect(() => {
-    if (jumped.current || (jumpTo !== "grades" && jumpTo !== "about")) return;
+    if (!rest || jumped.current) return;
+    if (jumpTo !== "grades" && jumpTo !== "about") return;
     jumped.current = true;
     if (jumpTo === "about") setAboutOpen(true);
     else gradesRef.current?.scrollIntoView?.({ block: "start" });
-  }, [jumpTo]);
+  }, [jumpTo, rest]);
 
   return (
     <PanelBody>
@@ -141,45 +149,47 @@ export function CourseDetails({
           setAboutOpen(open);
         }}
       />
-      {children({ jumpToGrades })}
-      {wrapGrades(
-        <section
-          ref={gradesRef}
-          aria-label="Grades"
-          className="scroll-mt-0"
-          data-testid="grades"
-        >
-          <SectionHeader
-            sticky
-            title="Grades"
-            count={
-              planetTerp.source?.gradesThrough
-                ? `through ${termLabel(planetTerp.source.gradesThrough)}`
-                : undefined
-            }
-            right={
-              <WithTooltip label={`${course.code}'s reviews and grades`}>
-                <OutsideLink
-                  href={planetTerpCourseUrl(course.code)}
-                  className="text-muted text-xs underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-fg max-md:min-h-11"
-                >
-                  PlanetTerp
-                </OutsideLink>
-              </WithTooltip>
-            }
-          />
-          <div className="px-4 pt-2 pb-6">
-            <Grades
-              course={course}
-              planetTerp={planetTerp.data}
-              loading={ptLoading}
-              failed={planetTerp.state === "error"}
-              onRetry={planetTerp.retry}
-              stale={stale}
-            />
-          </div>
-        </section>,
-      )}
+      {children({ jumpToGrades, rest })}
+      {rest
+        ? wrapGrades(
+            <section
+              ref={gradesRef}
+              aria-label="Grades"
+              className="scroll-mt-0"
+              data-testid="grades"
+            >
+              <SectionHeader
+                sticky
+                title="Grades"
+                count={
+                  planetTerp.source?.gradesThrough
+                    ? `through ${termLabel(planetTerp.source.gradesThrough)}`
+                    : undefined
+                }
+                right={
+                  <WithTooltip label={`${course.code}'s reviews and grades`}>
+                    <OutsideLink
+                      href={planetTerpCourseUrl(course.code)}
+                      className="text-muted text-xs underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-fg max-md:min-h-11"
+                    >
+                      PlanetTerp
+                    </OutsideLink>
+                  </WithTooltip>
+                }
+              />
+              <div className="px-4 pt-2 pb-6">
+                <Grades
+                  course={course}
+                  planetTerp={planetTerp.data}
+                  loading={ptLoading}
+                  failed={planetTerp.state === "error"}
+                  onRetry={planetTerp.retry}
+                  stale={stale}
+                />
+              </div>
+            </section>,
+          )
+        : null}
     </PanelBody>
   );
 }
