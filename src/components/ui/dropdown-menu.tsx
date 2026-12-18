@@ -8,6 +8,7 @@ import {
   MENU_CHECK,
   MENU_CHECK_ROOM,
   MENU_ITEM,
+  MENU_LABEL,
   MENU_POPUP,
   MENU_SEPARATOR,
   POPUP_LAYER,
@@ -215,7 +216,7 @@ function DropdownMenuLabel({
     <div
       data-slot="dropdown-menu-label"
       data-glide-skip=""
-      className={cn("px-2 py-1 text-xs text-muted", className)}
+      className={cn(MENU_LABEL, className)}
       {...props}
     />
   );

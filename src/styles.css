@@ -158,7 +158,6 @@
   --color-foreground: var(--fg);
   --color-card: var(--raised);
   --color-card-foreground: var(--fg);
-  --color-popover: var(--raised);
   --color-popover-foreground: var(--fg);
   --color-primary-foreground: var(--primary-fg);
   --color-secondary: var(--hover);
@@ -949,6 +948,29 @@
 }
 
 /*
+ * The hairlines of a divided list (~/ui/list-row `RowList`), each in the
+ * gap over its row, from the text's left edge. A filled row (hovered, or the
+ * current one) has none above or below it: its fill is its edge.
+ */
+@layer utilities {
+  [data-divided] > [data-glide-item] ~ [data-glide-item]::before {
+    content: "";
+    position: absolute;
+    inset-inline: --spacing(2);
+    top: -3px;
+    height: 1px;
+    background: var(--hairline);
+    pointer-events: none;
+  }
+  [data-divided] > [data-glide-item]:is(:hover, [data-state])::before,
+  [data-divided]
+    > [data-glide-item]:is(:hover, [data-state])
+    + [data-glide-item]::before {
+    visibility: hidden;
+  }
+}
+
+/*
  * Inside a gliding group (~/ui/glide), the group's one fill is the hover:
  * an item's own `hover:bg-hover` would paint a second one, a beat ahead of
  * the slide. A current or selected item keeps its fill, above the glide's.
@@ -1169,12 +1191,30 @@
 }
 
 /*
+ * A section's label stands 24px off the section above it (its band holds
+ * 8px of it); the first in its panel sits under the header.
+ */
+@layer base {
+  [data-section-header] {
+    margin-top: --spacing(4);
+  }
+  [data-panel-body]
+    > :is(
+      [data-section-header]:first-child,
+      :first-child > [data-section-header]:first-child,
+      :first-child > :first-child > [data-section-header]:first-child
+    ) {
+    margin-top: 0;
+  }
+}
+
+/*
  * The section band's height (SECTION_BAND in src/components/ui/list-row.tsx):
- * 30px, and 44px on phones, where the band's controls are touch targets.
+ * 32px, and 44px on phones, where the band's controls are touch targets.
  * Sticky groups sit under a sticky section by it.
  */
 :root {
-  --band-height: 30px;
+  --band-height: 32px;
 }
 
 @media (max-width: 767px) {

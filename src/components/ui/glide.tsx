@@ -114,10 +114,13 @@ function focusTarget(item: Element): HTMLElement | null {
 export function GlideFill({
   items = ITEMS,
   deep = false,
+  group: kind = "parent",
   className,
 }: {
   items?: string;
   deep?: boolean;
+  /** Its group: its parent, or, in a `ul`, the list its `li` is in (`RowList`). */
+  group?: "parent" | "list";
   /** Its fill, where the weak hover isn't a step off the surface (a segmented control's track). */
   className?: string;
 }) {
@@ -129,7 +132,10 @@ export function GlideFill({
       fillRef.current = fill;
       cleanup.current?.();
       cleanup.current = null;
-      const group = fill?.parentElement;
+      const group =
+        kind === "list"
+          ? fill?.parentElement?.parentElement
+          : fill?.parentElement;
       if (!group) return;
       group.dataset.glide = "";
       if (deep) group.dataset.glideDeep = "";
@@ -429,7 +435,7 @@ export function GlideFill({
         group.removeEventListener("focusout", onFocusOut);
       };
     },
-    [items, deep],
+    [items, deep, kind],
   );
 
   return (

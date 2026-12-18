@@ -45,7 +45,7 @@ export function Workbench({
   mobile: boolean;
   /** The family bar, with the product's context. */
   bar: ReactNode;
-  /** Desktop: a `WorkbenchRail`. */
+  /** Desktop: a `WorkbenchRail`, or null where there's one tool. */
   rail: ReactNode;
   /** Desktop: a `WorkbenchSidebar`. */
   sidebar: ReactNode;
@@ -104,9 +104,9 @@ export function Workbench({
       ) : (
         <div className="flex min-h-0 flex-1">
           {rail}
-          {/* The sheet: the panel and the canvas are one raised surface on
-              the frame's chrome (docs/DESIGN.md §7, "The frame"). */}
-          <div data-sheet="" className={SHEET}>
+          {/* The sheet: the panel and the canvas, one surface on the chrome;
+              8px in on the left too where there's no rail. */}
+          <div data-sheet="" className={cn(SHEET, !rail && "ml-2")}>
             {sidebar}
             {main}
           </div>

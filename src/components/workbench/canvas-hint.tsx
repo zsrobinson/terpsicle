@@ -45,7 +45,7 @@ export function CanvasHint({
           // small button: the room the calendar holds for it from its first
           // paint (review r9: a hint with a button was 38px and moved the
           // grid 4px down as it came).
-          "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-keyline bg-raised px-3 py-1 text-xs shadow-pop max-md:px-2.5",
+          "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-hairline bg-popover px-3 py-1 text-xs shadow-pop max-md:px-2.5",
           RADIUS.container,
           className,
         )}

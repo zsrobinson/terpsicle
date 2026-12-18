@@ -1,48 +1,83 @@
 import { cn } from "cn";
 import { Check, ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { GLIDE_GROUP, GlideFill } from "./glide";
 import { RADIUS } from "./radius";
 import { WithTooltip } from "./tooltip";
 
-// One list row for every product (docs/COHESION.md §3, Phase 2; UX-REVIEW
-// §2.4): hairline-separated rows on one grid, never boxes around them.
+// The one row (docs/RULES.md §8):
 //
-//   lead · primary and secondary · trail (meta) · action
+//   lead · primary and secondary · trail (meta) · menu · action
 //
-// `lead` is a dot, a checkbox, a code or nothing; the row's children are the
-// primary line (the identity: a code in `ident`, a name), with `secondary`
-// muted at 14px under it; `trail` is right-aligned tabular facts; `action` is
-// one small button. Hover is `bg-hover` (the caller's, when the row does
-// something), and it stays while the row's own menu or popover is open:
-// `hover:bg-hover menu-open:bg-hover-weak` (the variant is in styles.css;
-// styles.css draws a row's hover at the weak strength, RULES C3). In a
-// list with a `GlideFill`, the list's one gliding fill is the hover instead.
-// The current row has the hover's own surface and a medium-weight primary
-// line, never a darker fill or a product tint (docs/RULES.md, C3); a picked
+// `lead` is a dot, a checkbox, a code or nothing; the children are the
+// primary line, with `secondary` muted at 12px under it; `trail` is
+// right-aligned tabular facts; `menu` is the row's ⋯, shown on hover and
+// focus and always on touch; `action` is the one control that always shows.
+//
+// A list is a `RowList`: it gives its rows the one gliding hover, and, where
+// they run to two lines or more, hairlines between them (`divided`). The
+// current row wears the hover's own fill and a medium primary line; a picked
 // choice adds a check at its end.
-// Groups get a `GroupHeader` band, never a card.
 
 /**
- * A section's label in the workbench products' sidebars (Schedule, Chat,
- * Plan, Todo; docs/DESIGN.md §7.8): Rhea's sidebar group label, small
- * medium-weight words at 70% ink on the panel's own surface, no tint and
- * no rules. Space and the label carry the hierarchy, not bands. It keeps
- * the panel's background so a sticky label covers the rows that scroll
- * under it. 30px, 44px on phones (`--band-height`).
+ * A section label's band (`SectionHeader` in ~/components/panel), and a
+ * group's: on the panel's own surface, so a sticky one covers the rows that
+ * scroll under it. 32px, 44px on phones (`--band-height`).
  */
 export const SECTION_BAND =
   "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
- * The space under every row: 4px, so two filled rows (the selected one and
- * a hovered neighbour under the gliding fill) read as two, each with its
- * own corners, never one block (review round 4). A bottom margin only, so
- * the pitch is the same inside a list, across lists and in a flex column.
+ * The space under every row: 4px, so a selected row and a hovered neighbour
+ * read as two. A bottom margin only, so the pitch is the same inside a
+ * list, across lists and in a flex column.
  */
 export const ROW_GAP = "mb-1";
 
+/** What shows on its row's hover or focus, and always on touch. */
+export const ROW_REVEAL =
+  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:has-data-popup-open:opacity-100";
+
 /** `ROW_GAP` in pixels, for a list that places its rows itself (a windowed one). */
 export const ROW_GAP_PX = 4;
+
+/**
+ * A list of `ListRow`s: the one hover that follows the pointer from row to
+ * row, the arrow keys between them, and, with `divided` (rows of two lines
+ * or more), a hairline between each two, inset to the text's left edge.
+ */
+export function RowList({
+  divided = false,
+  as: List = "div",
+  className,
+  children,
+  ...rest
+}: Omit<ComponentProps<"div">, "children"> & {
+  divided?: boolean;
+  as?: "div" | "ul" | "ol";
+  children: ReactNode;
+}) {
+  return (
+    <List
+      {...(rest as ComponentProps<"div"> &
+        ComponentProps<"ul"> &
+        ComponentProps<"ol">)}
+      data-divided={divided ? "" : undefined}
+      className={cn(GLIDE_GROUP, className)}
+    >
+      {List === "div" ? (
+        <GlideFill />
+      ) : (
+        // The fill's parent is its group: a list may only hold items, so
+        // its first one is the fill's, unseen by a screen reader.
+        <li aria-hidden="true" className="contents">
+          <GlideFill group="list" />
+        </li>
+      )}
+      {children}
+    </List>
+  );
+}
 
 /**
  * One row of any list. The rest of the props go to the row element (pointer
@@ -54,6 +89,7 @@ export function ListRow({
   secondary,
   trail,
   action,
+  menu,
   density = "regular",
   align = "center",
   state,
@@ -72,7 +108,13 @@ export function ListRow({
   trail?: ReactNode;
   /** One small button or a word, in a fixed-width column (`w-14`). */
   action?: ReactNode;
-  /** `compact`: one line, 28px; for long lists. */
+  /**
+   * The row's other actions, a ⋯ button: shown on hover, on focus and while
+   * its menu is open, and always on touch. Its room is always there, so
+   * nothing moves as it shows.
+   */
+  menu?: ReactNode;
+  /** `compact`: one line, 32px; for long lists. */
   density?: "regular" | "compact";
   /** `start` for rows of two or more lines, so the columns share a top. */
   align?: "center" | "start";
@@ -103,23 +145,17 @@ export function ListRow({
       // to a button inside it.
       data-glide-item=""
       className={cn(
-        // Rhea's item: no rules between rows. A row is inset 8px with 8px
-        // of its own padding, so its words line up with the panel's 16px
-        // gutter, and its hover and selected fills are rounded inside it at
-        // the one item corner, 10px (docs/RULES.md, R2).
-        "mx-2 flex gap-3 px-2",
+        // Inset 8px with 8px of its own padding, so its words line up with
+        // the panel's 16px gutter.
+        "group/row relative mx-2 flex gap-3 px-2",
         ROW_GAP,
         RADIUS.row,
         arrive
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
           : "transition-colors",
         align === "start" ? "items-start" : "items-center",
-        density === "compact" ? "min-h-7 py-1" : "py-2",
-        state === "current"
-          ? "bg-hover-weak"
-          : state === "previewed"
-            ? "bg-hover-weak"
-            : undefined,
+        density === "compact" ? "min-h-8 py-1" : "min-h-8 py-2",
+        state && "bg-hover-weak",
         className,
       )}
     >
@@ -133,10 +169,17 @@ export function ListRow({
         ) : null}
       </div>
       {trail !== undefined ? (
-        <div className="tnum shrink-0 text-right text-xs">{trail}</div>
+        <div className="tnum shrink-0 text-right text-xs leading-5">
+          {trail}
+        </div>
+      ) : null}
+      {menu !== undefined ? (
+        <div className={cn("-my-1 -mr-1 flex shrink-0", ROW_REVEAL)}>
+          {menu}
+        </div>
       ) : null}
       {action !== undefined ? (
-        <div className="flex w-14 shrink-0 justify-center">{action}</div>
+        <div className="-mr-1.5 flex w-14 shrink-0 justify-end">{action}</div>
       ) : null}
       {choice && state === "current" ? (
         <Check aria-hidden="true" className="size-4 shrink-0 self-center" />
@@ -146,10 +189,10 @@ export function ListRow({
 }
 
 /**
- * The tinted 30px bar over a group of rows (an instructor, a course, a day).
- * With `onToggle`, its left part collapses the group; `right` holds its own
- * controls (never inside the toggle). `sticky` pins it under a sticky
- * SectionHeader bar.
+ * A group's name over its rows (an instructor, a course, a day), a row's
+ * primary line in size. With `onToggle`, its left part collapses the group;
+ * `right` holds its own controls (never inside the toggle). `sticky` pins it
+ * under a sticky SectionHeader.
  */
 export function GroupHeader({
   open,
@@ -175,12 +218,7 @@ export function GroupHeader({
   sticky?: boolean;
   /** A plain group's heading level, when it heads a part of the page. */
   headingLevel?: 2 | 3 | 4;
-  /**
-   * A group inside a section (the instructors under a course's Sections):
-   * a step under the section's label, set off by its words and space, never
-   * a rule: the one rule is between sections (docs/RULES.md, R-D). Without
-   * it, the group is the section (Chat's courses, Plan's GenEd groups).
-   */
+  /** A group inside a section (the instructors under a course's Sections). */
   nested?: boolean;
   className?: string;
 } & (
@@ -206,20 +244,16 @@ export function GroupHeader({
   const placed = typeof title === "function";
   const label = (
     <>
-      {/* A group inside a section is a step under the section's label
-          (RULES T3): never heavier than what it sits in. */}
       <span
-        className={cn(nested ? "emph-secondary" : "emph-heading", "truncate")}
+        className={cn(
+          nested ? "emph-label" : "emph-heading",
+          "truncate text-sm",
+        )}
       >
         {placed ? title(chevron) : title}
       </span>
-      {/* The title keeps its room; the meta takes what's left and gives it
-          up first (QA S8: "Farid Kinc…" beside a whole rating and GPA). */}
-      {meta ? (
-        <span className="emph-secondary tnum min-w-0 flex-1 truncate">
-          {meta}
-        </span>
-      ) : null}
+      {/* The title keeps its room; the meta gives its up first. */}
+      {meta ? <span className="emph-meta min-w-0 truncate">{meta}</span> : null}
     </>
   );
   const Heading = headingLevel ? (`h${headingLevel}` as const) : "div";
@@ -238,9 +272,7 @@ export function GroupHeader({
       {onToggle ? (
         <WithTooltip label={toggleLabel}>
           {/* The chevron after the words, so the name starts where its
-              rows' codes and a single instructor's line do: before them, it
-              set a collapsible group's name 15px in from both (review
-              round 11). */}
+              rows do. */}
           <button
             type="button"
             aria-expanded={open}
@@ -253,7 +285,7 @@ export function GroupHeader({
           </button>
         </WithTooltip>
       ) : (
-        <Heading className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">
+        <Heading className="flex min-w-0 flex-1 items-center gap-1.5">
           {label}
         </Heading>
       )}

@@ -606,7 +606,7 @@ export function TodoSidebar({
       {/* The kit's 48px panel header, as every workbench's sidebar opens
           (docs/RULES.md, L5; review round 21). Its title alone, centred:
           no descriptive subhead (round 23). */}
-      <PageHeader size="panel" title="Your tasks" lone />
+      <PageHeader size="panel" title="Your tasks" />
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone
             asks over the week (./phone-week). */}

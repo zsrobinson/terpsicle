@@ -44,7 +44,7 @@ export function Checkbox({
         <input
           type="checkbox"
           disabled={disabled}
-          className="rhea-check size-4 shrink-0 rounded-[5px] border border-control-line bg-transparent outline-hidden transition-shadow checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rhea-check size-4 shrink-0 rounded-sm border border-control-line bg-transparent outline-hidden transition-shadow checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
           {...input}
         />
       </WithTooltip>

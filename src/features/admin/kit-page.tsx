@@ -52,7 +52,7 @@ import { EmptyState } from "~/ui/empty-state";
 import { FilterChips } from "~/ui/filter-chips";
 import { InlineError } from "~/ui/inline-error";
 import { Input, SearchField } from "~/ui/input";
-import { GroupHeader, ListRow } from "~/ui/list-row";
+import { GroupHeader, ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -72,6 +72,7 @@ import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
 import { type View, ViewSwitch } from "~/ui/view-switch";
 import { AdminNav } from "./admin-frame";
+import { BasicParts } from "./kit-basics";
 
 // Every piece of the page kit, in every state, for reviewing side by side in
 // both themes (docs/COHESION.md §3, Phase 2). The words are real product
@@ -83,6 +84,13 @@ export type KitView = KitPart | "all";
 
 const VIEWS: readonly View[] = [
   { id: "all", label: "Everything", to: ADMIN_KIT_PATH, search: {} },
+  {
+    id: "basics",
+    label: "Basics",
+    hint: "Type, color, corners, buttons, chips and labels",
+    to: ADMIN_KIT_PATH,
+    search: { view: "basics" },
+  },
   {
     id: "page",
     label: "Page",
@@ -174,6 +182,7 @@ export function KitPage({ view }: { view: KitView }) {
           ]}
         />
       </div>
+      {show("basics") ? <BasicParts /> : null}
       {show("page") ? <PageParts /> : null}
       {show("lists") ? <ListParts /> : null}
       {show("controls") ? <ControlParts /> : null}
@@ -194,7 +203,13 @@ function Demo({
 }) {
   return (
     <figure className="flex min-w-0 flex-col gap-2">
-      <div className={cn("border border-hairline bg-bg", className)}>
+      <div
+        className={cn(
+          "overflow-hidden ring-1 ring-hairline",
+          RADIUS.container,
+          className,
+        )}
+      >
         {children}
       </div>
       {caption ? (
@@ -306,7 +321,7 @@ function PageParts() {
 
       <PageSection title="Panel header" aside={'PageHeader size="panel"'}>
         <Pair>
-          <Demo caption="48px: 14/20 over a 12px line, the same slots. PanelHeader is this.">
+          <Demo caption="48px: a 16px title, with a 12px meta line or none. PanelHeader is this.">
             <PageHeader
               size="panel"
               title="Schedule A"
@@ -423,10 +438,9 @@ function PageParts() {
         <div className="grid gap-4 lg:grid-cols-3">
           <Demo
             className="flex min-h-72 p-4"
-            caption="On a canvas or in a pane it centers. Two paths are one filled button and one outline beside it."
+            caption="Centered in its region. Two paths are one filled button and one outline beside it."
           >
             <EmptyState
-              align="center"
               mark={<Mark id="schedule" size={40} />}
               title="Schedule A is empty"
               line="Search for a course, or tell Generate what you need."
@@ -444,7 +458,7 @@ function PageParts() {
           </Demo>
           <Demo
             className="min-h-72 p-4 lg:col-span-2"
-            caption="On a page it starts at the top. A question every path needs goes between the sentence and the actions; an example goes below, in flow, under its label."
+            caption="A question every path needs goes between the sentence and the actions; an example goes below, under its label."
           >
             <div className="flex flex-col gap-8">
               <EmptyState
@@ -597,12 +611,11 @@ function ListParts() {
   return (
     <>
       <PageSection title="List row" aside="ListRow · GroupHeader">
-        <Demo caption="lead · primary and secondary · trail · action. Hover is the gliding fill (bg-hover-weak); the selected row is the same fill with a medium-weight primary; previewed is bg-hover-weak.">
-          <ul>
+        <Demo caption="lead · primary and secondary · trail · action. Hover is the gliding fill; the selected row is the same fill with a medium primary line.">
+          <RowList as="ul" divided className="py-2">
             <ListRow
               as="li"
               align="start"
-              className="hover:bg-hover"
               lead={<span className="ident font-semibold">0301</span>}
               secondary="Dis M 2–2:50pm · IRB 1207"
               trail={<span className="text-muted">2 left</span>}
@@ -679,7 +692,7 @@ function ListParts() {
                 Project 2
               </span>
             </ListRow>
-          </ul>
+          </RowList>
         </Demo>
         <Pair>
           <Demo caption="A plain group bar (a heading) over compact rows.">
@@ -745,7 +758,7 @@ function ListParts() {
         <Pair>
           <Demo
             className="p-4"
-            caption="A card: one object you press or that floats. Keyline, 2px offset, paper."
+            caption="A card: one object you press. Paper and a hairline."
           >
             <Card className="max-w-md">
               <h3 className="emph-heading flex flex-wrap items-center gap-1.5">
@@ -1274,7 +1287,7 @@ function PopupParts() {
         <Pair>
           <Demo
             className="p-4"
-            caption="A popover: a raised card by its trigger, for a small task."
+            caption="A popover: a card by its trigger, for a small task."
           >
             <Popover>
               <WithTooltip label="Share a link to this schedule">

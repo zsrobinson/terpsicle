@@ -68,7 +68,7 @@ function Switch({
       >
         <SwitchPrimitive.Thumb
           className={cn(
-            "size-4 rounded-full bg-bg shadow-sm transition-transform duration-(--dur-base) ease-spring",
+            "size-4 rounded-full bg-bg transition-transform duration-(--dur-base) ease-spring",
             on ? "translate-x-3 dark:bg-primary-fg" : "translate-x-0",
           )}
         />

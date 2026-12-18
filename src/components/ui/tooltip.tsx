@@ -73,7 +73,7 @@ function TooltipContent({
             card
               ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-xs")
               : cn(
-                  "flex w-fit max-w-[min(var(--container-xs),var(--available-width))] items-center gap-1.5 rounded-xl bg-fg px-3 py-1.5 text-bg text-xs has-data-[slot=kbd]:pr-1.5",
+                  "flex w-fit max-w-[min(var(--container-xs),var(--available-width))] items-center gap-1.5 rounded-md bg-fg px-2 py-1 text-bg text-xs has-data-[slot=kbd]:pr-1",
                   // Lines of even length where it wraps: never one word
                   // alone on the last (review round 14: the term menu's
                   // "…in your four-year" over "plan").
@@ -82,7 +82,7 @@ function TooltipContent({
                   // (a cream slab over the dark cards; the owner,
                   // 2026-12-07): it takes the raised surface the app's other
                   // popups use, with their keyline and shadow.
-                  "dark:bg-raised dark:text-fg dark:shadow-pop dark:ring-1 dark:ring-keyline",
+                  "dark:bg-popover dark:text-fg dark:shadow-pop dark:ring-1 dark:ring-hairline",
                 ),
             // A fade in only (`--dur-quick`). No exit: a
             // closing tooltip would stay on screen over what comes next.

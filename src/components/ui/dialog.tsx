@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { DIALOG_MOTION } from "./popup";
 import { focusQuietly } from "./popup-focus";
 
-// The kit's dialog, on Base UI, as Rhea's: a raised card over the page as
+// The kit's dialog, on Base UI: a 16px card over the page as
 // it is (no wash, no scrim), with the same quick pop-in as popovers.
 // For things a person chose to open or a key moment offers; never to
 // confirm (DESIGN §5: use undo).
@@ -35,7 +35,7 @@ function DialogContent({
         initialFocus={focusQuietly(initialFocus)}
         finalFocus={focusQuietly(finalFocus)}
         className={cn(
-          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto grid gap-6 rounded-xl bg-popover p-6 text-sm text-fg shadow-xl outline-none ring-1 ring-fg/5 dark:ring-fg/10",
+          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto grid gap-5 rounded-2xl bg-popover p-6 text-sm text-fg shadow-pop outline-none ring-1 ring-hairline",
           DIALOG_WIDTH[size],
           DIALOG_MOTION,
           // Centered, so it grows from its middle, not from a trigger.
@@ -54,7 +54,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-medium text-base leading-none", className)}
+      className={cn("emph-title text-base", className)}
       {...props}
     />
   );

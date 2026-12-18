@@ -12,7 +12,7 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 //
 //   PanelHeader (48px, or the Back bar in a drill-in), outside the scroll
 //   PanelBody: the one scroll area
-//     SectionHeader: Rhea's group label, sticky at top-0,
+//     SectionHeader: the one section label, sticky at top-0,
 //       "Sections  3 of 14 fit  …"
 //       GroupHeader nested (~/ui): sticky under it, collapsible
 //       ("▾ Grace Kowalczyk …")
@@ -20,10 +20,9 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 //     SectionHeader: every section, forms too ("Filters"), the same label
 //   PanelFooter (optional): sticky at the bottom, the panel's primary action
 //
-// Labels and space carry the hierarchy (docs/DESIGN.md §7.8), never tinted
-// bands. One rule (docs/RULES.md, R-D): a 1px hairline between sections,
-// drawn by every SectionHeader but the first, and never inside a section.
-// At most two sticky levels inside a PanelBody: a section, then a group.
+// Space and the label carry the hierarchy: 24px between sections, no rules
+// and no tinted bands. At most two sticky levels inside a PanelBody: a
+// section, then a group.
 
 /**
  * The 48px header at the top of a tab panel: a title, an optional muted line,
@@ -104,21 +103,10 @@ export function PanelBody({
 }
 
 /**
- * The one rule between a panel's sections (docs/RULES.md, R-D): a 1px
- * hairline in the pixel above a section's label. It sits outside the label,
- * so the first section at the top of a PanelBody, and any label stuck to its
- * top, puts it above the scroll area, where the body clips it: no rule under
- * the panel's header, which has its own, and none ever doubled.
- */
-export const SECTION_RULE =
-  "relative before:pointer-events-none before:absolute before:inset-x-0 before:-top-px before:h-px before:bg-hairline";
-
-/**
- * A section's heading inside a panel: the kit's label (`SECTION_BAND`), the
- * same in every workbench product (docs/DESIGN.md §7.8), with the title,
- * a muted count and anything at its right, and an optional line under it
- * saying what the section does. `sticky` pins it to the top of the
- * PanelBody; a `GroupHeader nested` goes under it.
+ * The one section label (docs/RULES.md §4): its title, a muted count and
+ * anything at its right, with an optional line under it saying what the
+ * section does. 24px from the section above it (styles.css,
+ * `data-section-header`). `sticky` pins it to the top of the PanelBody.
  */
 export function SectionHeader({
   title,
@@ -151,12 +139,11 @@ export function SectionHeader({
       className={cn(
         SECTION_BAND,
         "whitespace-nowrap",
-        description === undefined && SECTION_RULE,
         description === undefined && sticky && "sticky top-0 z-20",
         description === undefined && className,
       )}
     >
-      <Heading className="font-medium text-fg/70 text-xs">{title}</Heading>
+      <Heading className="font-medium text-muted text-xs">{title}</Heading>
       {count !== undefined ? <span className="emph-meta">{count}</span> : null}
       {right ? (
         <div className="ml-auto flex min-w-0 items-center gap-3">{right}</div>
@@ -167,12 +154,7 @@ export function SectionHeader({
   return (
     <div
       data-section-header=""
-      className={cn(
-        "bg-bg pb-2",
-        SECTION_RULE,
-        sticky && "sticky top-0 z-20",
-        className,
-      )}
+      className={cn("bg-bg pb-2", sticky && "sticky top-0 z-20", className)}
     >
       {bar}
       <p className="-mt-1.5 px-4 text-muted text-xs">{description}</p>
@@ -209,7 +191,7 @@ export function PanelNote({
   className?: string;
 }) {
   return (
-    <div className={cn("emph-secondary px-4 py-3 text-xs", className)}>
+    <div className={cn("emph-secondary px-4 py-3 text-sm", className)}>
       <div>{children}</div>
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
