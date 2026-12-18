@@ -363,7 +363,7 @@ Busy time you add, with a name (Lunch, Work, Gym, Club) and no place. It counts 
 Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar.
 
 **Walks**:
-The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. Its first row says the settings they're worked out with and opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.
+The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. A line under its title says the settings they're worked out with, and its button opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.
 _Avoid_: Travel (as a tab), connections list
 
 **Accessible routes**:
@@ -371,7 +371,7 @@ The travel setting for routes without stairs.
 _Avoid_: step-free
 
 **Problem**:
-Something about a plan worth knowing: an error (not enough time, a cancelled or changed section), a warning (overlap, tight connection, full, few seats, restricted) or info (no set time, TBA). Listed in the Problems tab, never in a banner. Schedule's and Plan's Problems share one list (`ProblemList`): bands "Won't work as planned" (errors), "Worth a look" (warnings) and "Good to know" (info), each row led by its severity's mark, with its fix first among its buttons. Info items are **notes**: counts say "2 problems · 1 note", and notes never count as problems.
+Something about a plan worth knowing: an error (not enough time, a cancelled or changed section), a warning (overlap, tight connection, full, few seats, restricted) or info (no set time, TBA). Listed in the Problems tab, never in a banner. Schedule's and Plan's Problems share one list (`ProblemList`): bands "Won't work as planned" (errors), "Worth a look" (warnings) and "Good to know" (info), each labeled when there's more than one, and each row led by its severity's mark, with its fix first among its buttons. Info items are **notes**: counts say "2 problems · 1 note", and notes never count as problems.
 
 **Fix**:
 The one-click remedy a problem offers: "Switch to 0205" when a section solves it without new problems, or "Watch for a seat" for a full section. The owner calls this **auto-resolution**.

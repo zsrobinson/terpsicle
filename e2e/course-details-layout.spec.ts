@@ -264,8 +264,8 @@ for (const code of ["MATH240", "CMSC131"]) {
 
 // The Courses tab's rows (the owner, Dec 9: "why would the course name wrap
 // and not also the seat info"): every row's words get the same width, the
-// seats on a line of their own, and nothing in a row is cut short, so no
-// instructor or days are lost to an ellipsis.
+// seats on a line of their own, and nothing a choice turns on is cut short:
+// no days, times or seats are lost to an ellipsis.
 for (const width of [320, 360, 480]) {
   test(`every Courses row's words get the same width, none cut short, at ${width}px`, {
     tag: "@critical",
@@ -283,9 +283,10 @@ for (const width of [320, 360, 480]) {
           (e) => {
             // Words only: not the screen reader's copy or the meter's bar.
             if (e.closest(".sr-only, [aria-hidden=true], svg")) return false;
-            // The title alone is one line with an ellipsis, said whole in
-            // its tooltip (review round 11; the test below).
-            if (e.closest("[data-course-title]")) return false;
+            // The title and the instructor give way with an ellipsis, said
+            // whole in a tooltip: the times, the seats and the problem never.
+            if (e.closest("[data-course-title], [data-course-who]"))
+              return false;
             if (getComputedStyle(e).display === "inline") return false;
             // Words: an icon button's negative margin isn't a line cut short.
             if (e.innerText.trim() === "") return false;
@@ -762,13 +763,12 @@ for (const width of [320, 360, 480]) {
   });
 }
 
-// A list's rows are one height and paint at it (docs/RULES.md, R-E and
-// L2): every placed row has its problems line from the first frame (a
-// skeleton while they're worked out, "No problems" when there are none),
-// on one line of whole phrases, the rest behind "+N more". They painted at
-// 88px and grew to 104-136px as problems came in, wrapped mid-phrase
-// ("Tight / connection from CMSC330") and ended a line on "·" (review
-// round 10). Eight courses with several problems each, in a shared link.
+// A row paints at the height it keeps (docs/RULES.md, L2): three lines, and
+// a fourth only where there's a problem to say, there from the first frame
+// its row is. Problems that came in after their rows pushed the list down
+// (review round 10). Each says it on one line of whole phrases, the rest
+// behind "+N more". Eight courses with several problems each, in a shared
+// link.
 const EIGHT = encodeShare({
   v: 1,
   termId: "202701",
@@ -818,7 +818,7 @@ test("a shared row lays out as your own: the dot on the code's line, the words a
 });
 
 for (const width of [1100, 1280, 1920]) {
-  test(`the Courses tab's rows paint at one height and keep it, at ${width}px`, {
+  test(`the Courses tab's rows paint at the height they keep, at ${width}px`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar");
@@ -838,10 +838,6 @@ for (const width of [1100, 1280, 1920]) {
     });
     await page.goto(`/schedule/courses?plan=${EIGHT}`);
     const lines = page.locator("[data-problem-line]");
-    await expect(lines).toHaveCount(8);
-    await expect(
-      page.locator("[data-problem-line] [data-slot=skeleton]"),
-    ).toHaveCount(0);
     await expect(page.getByTestId("course-row-STAT400")).toContainText(
       "Overlaps",
     );
@@ -851,9 +847,18 @@ for (const width of [1100, 1280, 1920]) {
     );
     const last = frames.at(-1) ?? [];
     expect(last).toHaveLength(8);
-    // One height for every row.
-    expect(new Set(last).size, JSON.stringify(last)).toBe(1);
-    // And that height in every frame they showed in.
+    // Two heights, a row with a problem one line the taller.
+    const withProblem = await page
+      .locator('ul[aria-label^="Courses in"] > li')
+      .evaluateAll((rows) =>
+        rows.map((row) => row.querySelector("[data-problem-line]") !== null),
+      );
+    const short = Math.min(...last);
+    expect(
+      last.map((height) => height > short + 1),
+      JSON.stringify(last),
+    ).toEqual(withProblem);
+    // And its height in every frame it showed in.
     for (const frame of frames)
       if (frame.length === 8)
         expect(frame, JSON.stringify(frames.slice(0, 3))).toEqual(last);
@@ -887,10 +892,9 @@ for (const width of [1100, 1280, 1920]) {
 }
 
 // A long title is one line with an ellipsis, its whole words in a tooltip
-// (docs/RULES.md, R-E and K3), so the rows stay one height at every
-// sidebar width: wrapped, HIST200's "…Beginnings to / 1877" made its row
-// 120px beside 104s at the 320px sidebar (review round 11). GEOL204's is
-// the mock catalog's longest.
+// (docs/RULES.md, K3), at every sidebar width: wrapped, HIST200's
+// "…Beginnings to / 1877" made its row 120px beside 104s at the 320px
+// sidebar (review round 11). GEOL204's is the mock catalog's longest.
 const LONG = encodeShare({
   v: 1,
   termId: "202701",
@@ -906,16 +910,13 @@ for (const [window, side] of [
   [768, null],
   [1280, null],
 ] as const)
-  test(`every Courses row's title is two lines at most, then clamped, at a ${window}px window${side ? ` and the ${side}px sidebar` : ""}`, {
+  test(`every Courses row's title is one line, whole in its tooltip, at a ${window}px window${side ? ` and the ${side}px sidebar` : ""}`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar");
     await page.setViewportSize({ width: window, height: 900 });
     await page.goto(`/schedule/courses?plan=${LONG}`);
-    await expect(page.locator("[data-problem-line]")).toHaveCount(4);
-    await expect(
-      page.locator("[data-problem-line] [data-slot=skeleton]"),
-    ).toHaveCount(0);
+    await expect(page.locator("[data-testid^=course-row-]")).toHaveCount(4);
     if (side) await sidebarTo(page, side);
     await page.waitForTimeout(300);
     const rows = await page.evaluate(() =>
@@ -926,23 +927,19 @@ for (const [window, side] of [
       ].map((li) => {
         const title = li.querySelector<HTMLElement>("[data-course-title]");
         return {
-          height: Math.round(li.getBoundingClientRect().height),
           title: Math.round(title?.getBoundingClientRect().height ?? 0),
-          cut: title ? title.scrollHeight > title.clientHeight + 1 : false,
+          cut: title ? title.scrollWidth > title.clientWidth + 1 : false,
         };
       }),
     );
     expect(rows).toHaveLength(4);
-    // Two lines at most, then clamped, as Generate's list (the owner,
-    // review round 16: one rule for both lists).
     for (const row of rows)
-      expect(row.title, JSON.stringify(row)).toBeLessThanOrEqual(32);
+      expect(row.title, JSON.stringify(row)).toBeLessThanOrEqual(20);
 
-    // Clamped, its tooltip says it whole; whole, it has none (K3).
+    // Cut, its tooltip says it whole; whole, it has none (K3).
     const long = page
       .getByTestId("course-row-GEOL204")
       .locator("[data-course-title]");
-    // Clamped where two lines aren't enough for it (at the narrow widths).
     if (rows[1]?.cut) {
       await long.hover();
       await expect(page.getByRole("tooltip")).toHaveText(GEOL204);

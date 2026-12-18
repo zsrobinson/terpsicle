@@ -29,7 +29,7 @@ test("Problems' walks land where they stay, with the problems over them", async 
   await expect(walks.locator("li").first()).toBeVisible({ timeout: 30_000 });
   await expect(
     page.getByRole("button", {
-      name: "Tight connection from STAT400 to CMSC351",
+      name: "Tight connection: STAT400 to CMSC351",
     }),
   ).toBeVisible();
   await page.waitForTimeout(800);

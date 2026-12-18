@@ -43,17 +43,13 @@ const openProblems = (page: Page) =>
 
 test("pace changes the pills; a pill opens its details", async ({ page }) => {
   await openProblems(page);
-  // Every walk; the settings are one line that drills into their form.
+  // Every walk; the settings are a button over them, into their form.
   await expect(
     sidebar(page).getByRole("button", {
       name: /^STAT400 to CMSC351, Mon, Wed and Fri: Tight/,
     }),
   ).toBeVisible();
-  await sidebar(page)
-    .getByRole("button", {
-      name: /Typical pace · no extra time · standard routes/,
-    })
-    .click();
+  await sidebar(page).getByRole("button", { name: "Walk settings" }).click();
   await expect(mondayPill(page)).toHaveText("8 min");
   await expect(mondayPill(page)).toHaveAttribute("data-verdict", "tight");
 
@@ -113,11 +109,7 @@ test("details draw UMD's route; Accessible routes changes the estimate", async (
 // three are the settings' one label.
 test("the settings' three labels are one size and weight", async ({ page }) => {
   await openProblems(page);
-  await sidebar(page)
-    .getByRole("button", {
-      name: /Typical pace · no extra time · standard routes/,
-    })
-    .click();
+  await sidebar(page).getByRole("button", { name: "Walk settings" }).click();
   const looks = await Promise.all(
     ["Your pace", "Accessible routes", "Extra time per trip"].map((words) =>
       sidebar(page)

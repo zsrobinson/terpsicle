@@ -79,8 +79,8 @@ Nobody should have to touch the app when a new semester appears.
 - A new plan can start empty, as a copy of the current one, or from the generator.
 
 ### 3.2 Courses tab (formerly "Plan")
-- The courses in the current plan. Each row shows the dot in the course color, code, section, title, instructor and meeting days, the seats meter, and a warning icon if the course has a problem. A section with a seat watch on says "Watching" with a filled bell.
-- **Bookmarked:** courses you're considering but haven't placed (a bookmark icon). You add a section, not a course; a course is bookmarked from its details.
+- The courses in the current plan. Each row is three lines: the dot in the course color, code and title; section, instructor and times; the seats meter and words. A fourth says what's wrong, only when something is. A section with a seat watch on has a filled bell after its seats. "Add a course" is the list's last row, and the header's menu renames, duplicates, shares or deletes the schedule.
+- **Bookmarked:** courses you're considering but haven't placed (a bookmark icon). You add a section, not a course; a course is bookmarked from its details. A row's "+" adds the section that fits best.
 - **Course color:** clicking a course's color dot opens a small palette of preset colors. The color is per course and the same in every plan.
 - **First visit:** "Build your <term> schedule" with **two equally weighted paths**, stacked (same size and style; neither is secondary; the line under the heading reads "Two ways to start. You can switch anytime."). Each card is a title, a one-line summary and its button, short enough that both buttons fit in the phone drawer at half height:
   - **Build it yourself:** "Search, pick sections, fix what's flagged." Button: **Search for a course**.
@@ -170,18 +170,18 @@ Nobody should have to touch the app when a new semester appears.
 
 ### 3.7 Travel
 - **Walks**, the Problems tab's second group, under the problems:
-  - **Settings:** one line ("Typical pace · no extra time · standard routes"), which opens **Walk settings** (drill-in): pace (Slower 2.5 mph / Typical 3.0 / Faster 3.5), **Accessible routes** (never "step-free"), and extra time per trip (none, +2, +5).
+  - **Settings:** one line ("Typical pace · no extra time · standard routes"), and a button that opens **Walk settings** (drill-in): pace (Slower 2.5 mph / Typical 3.0 / Faster 3.5), **Accessible routes** (never "step-free"), and extra time per trip (none, +2, +5).
   - **Explanation**, in Walk settings: one line ("Estimates use campus paths at your pace.") with a **How?** link that shows the math for one real connection.
   - **Connections:** every one, the same walk on several days as one row: back to back first, then longer breaks. They never add to the problem count.
 - **Connection details** (drill-in):
   - the verdict ("Not enough time: 18 min to get there, 10 min between classes. You'd be about 8 min late.");
-  - leave and arrive times and places, distance, and the estimate math;
+  - leave and arrive times and places, and the estimate math, distance and all;
   - a **map of the actual route**: the path line from UMD's campus routing network (standard or accessible), on campus map tiles. **Never a straight line;** if route geometry is missing, the map is hidden;
   - "Sections that fix this", each previewable on the calendar.
 - Blocks have **no places**, and never affect travel time.
 
 ### 3.8 Blocks
-- The Courses tab's last group: a list of blocks, then "Add a block". Adding or editing one is a drill-in with the form: label with presets, days, start and end time. Saving, adding or removing goes back to where you were. Blocks can also be added by dragging on the calendar.
+- The Courses tab's last group: a list of blocks, then "Add a block". Adding or editing one is a drill-in with the form: name with suggestions, days, from and to. Saving, adding or removing goes back to where you were. Blocks can also be added by dragging on the calendar.
 - Blocks count as busy time for "Fits my plan", Problems and the generator. That's their whole job.
 
 ### 3.9 Generate (first-class, no sparkles)

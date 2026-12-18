@@ -3,8 +3,9 @@ import { expect, test } from "@playwright/test";
 // Review r11 (docs/RULES.md, L2): every Schedule load showed the Courses
 // tab's generic placeholder, rows at y96 46px apart, for ~200ms before the
 // courses landed at y124 108px apart. The placeholder is the shape of what
-// loads: the header's two lines, the seats' line, and rows of a course's
-// height at its pitch, from the same y. Every frame's rows, from the first.
+// loads: the header's line, then rows of a course's height, from the same y.
+// Every frame's rows, from the first. A course with a problem is a line
+// taller, which nothing knows until the courses are read.
 
 const RECORD = `(() => {
   const seen = { placeholder: [], loaded: [] };
@@ -51,12 +52,25 @@ test("the Courses tab's placeholder has its rows where the courses land", async 
   };
   expect(placeholder.length, "the placeholder showed").toBeGreaterThan(0);
   const rows = (loaded.at(-1) ?? "").split(",");
+  // A course with no problem: the placeholder's shape.
+  const plain = await page
+    .getByTestId("course-row-ECON200")
+    .locator("xpath=ancestor::li[1]")
+    .evaluate((row) => Math.round(row.getBoundingClientRect().height));
   for (const frame of new Set(placeholder)) {
-    const held = frame.split(",");
-    expect(held.length).toBe(3);
-    // Each placeholder row where a course's lands, at its height and pitch.
-    expect(held, `placeholder ${frame}; courses ${rows.join(",")}`).toEqual(
-      rows.slice(0, held.length),
+    const held = frame.split(",").map((row) => row.split(":").map(Number));
+    // Three before the schedule is read, then one for each of its courses
+    // while their problems are worked out.
+    expect([3, rows.length]).toContain(held.length);
+    // The first lands where the first course does, and each is a course's
+    // height (within its hairline).
+    expect(`${held[0]?.[0]}`, `placeholder ${frame}`).toBe(
+      rows[0]?.split(":")[0],
     );
+    for (const [, height] of held)
+      expect(
+        Math.abs((height ?? 0) - plain),
+        `placeholder ${frame}; a course ${plain}`,
+      ).toBeLessThanOrEqual(1);
   }
 });

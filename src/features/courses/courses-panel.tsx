@@ -53,8 +53,8 @@ export function CoursesPanel() {
     !checking && campus !== "idle" && campus !== "loading",
   );
   const catalogFailed = useCatalog((s) => s.termsState === "error");
-  // A course added after the plan has loaded settles in (§5, row 2).
-  const arrive = useSettled(current !== null);
+  // A course added after the rows are drawn settles in (§5, row 2).
+  const arrive = useSettled(current !== null && drawn);
   const fit = useFitContext();
   const rename = useRename(current);
 

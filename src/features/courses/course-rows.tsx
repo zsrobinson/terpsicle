@@ -139,7 +139,9 @@ export function PlacedRow({
           <span className="relative z-10 mt-0.5 flex overflow-hidden whitespace-pre text-muted text-xs">
             <span className="ident shrink-0">{sectionCode}</span>
             <span className="shrink-0"> · </span>
-            <span className="min-w-0 truncate">{who}</span>
+            <span data-course-who="" className="min-w-0 truncate">
+              {who}
+            </span>
             <span className="tnum shrink-0">
               {" · "}
               {times.first}

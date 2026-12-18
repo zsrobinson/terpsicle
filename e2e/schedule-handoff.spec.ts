@@ -94,7 +94,8 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
     );
 
   // Back to Plan, on Spring 2027: nothing placed yet.
-  await line.getByRole("link", { name: "View four-year plan" }).click();
+  await page.getByRole("button", { name: "Actions for Schedule A" }).click();
+  await page.getByRole("menuitem", { name: "View four-year plan" }).click();
   await expect(page).toHaveURL(/\/plan\?semester=202701/);
   const back = page.getByRole("region", { name: "Spring 2027", exact: true });
   await expect(
