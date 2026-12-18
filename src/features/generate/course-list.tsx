@@ -360,7 +360,7 @@ function RequiredButton({
   return (
     <WithTooltip label={tip}>
       {/* The kit's chip, as every toggle: the check and medium words say
-          it's on, not a fill alone (docs/RULES.md, C1). */}
+          it's on, not a fill alone (docs/RULES.md §7). */}
       <Chip
         on={required}
         aria-pressed={required}
@@ -404,7 +404,7 @@ function RemoveButton({
  * owner, review round 16), its whole name read out. The title gets the row's width rather
  * than the room beside a 96px "Required": beside it, "Introduction to
  * Linear Algebra" wrapped at the 320px sidebar while its neighbours didn't
- * (docs/RULES.md, R-E; review round 8).
+ * (docs/RULES.md §12; review round 8).
  */
 function Row({
   mark,

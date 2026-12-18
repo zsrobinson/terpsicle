@@ -99,7 +99,7 @@ const CODE_CHAR = 6.2;
 const BADGE_ROOM = BADGE_SIZE + 5;
 
 /**
- * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
+ * A course code in `room` px, in whole parts only: on
  * one line where it fits; else its department over its number ("CMSC" /
  * "330"), each part whole, in two rows; else nothing, never the number
  * alone (owner, round 12): the block
@@ -158,7 +158,7 @@ export function blockLinePx(): number {
 
 /**
  * How many whole lines of `line` px a block `height` px tall holds inside
- * its `border` and its 4px of padding top and bottom (docs/RULES.md, T8).
+ * its `border` and its 4px of padding top and bottom.
  * A block draws 2px shorter than its time (`laneStyle`), never under 8px.
  * A line that wouldn't fit whole isn't drawn: the block clips at its
  * padding's edge, and half a line showed letter tops (review round 11).
@@ -479,7 +479,7 @@ export function BusyBlock({
   /** Its width in px, for what the time line can fit; null before it's measured. */
   width?: number | null;
 }) {
-  // Whole lines only (docs/RULES.md, T8): its label, then its time.
+  // Whole lines only: its label, then its time.
   const [label = null, clock = null] = wholeLines(
     [entry.label, clockLabel(entry.start, entry.end, width, 14)],
     blockRows(height, 1, blockLinePx()),
@@ -517,12 +517,12 @@ export function BusyBlock({
  * What a "+N" block says, top to bottom, in `room` px and `rows` lines:
  * its first class named and the rest counted, "MATH240 +1", or "CMSC" /
  * "351 +2" where it's narrow, as a phone's lanes do (owner, review round
- * 15: a 30px block at 768px read only "+2"); a code's parts are whole
- * (T8), and the count goes beside the name's last line or under it, never
+ * 15: a 30px block at 768px read only "+2"); a code's parts are whole,
+ * and the count goes beside the name's last line or under it, never
  * first. Where the count doesn't fit beside or under the name, the name
  * alone (the block's label and tooltip count them); where not even the
  * name fits (one line in a lane narrower than the code), no words, as a
- * class's block too narrow for its code (T8). Its words never start with
+ * class's block too narrow for its code. Its words never start with
  * "+", nor are a bare number. `code` null: no class in it (blocks only),
  * no words.
  */
@@ -601,7 +601,7 @@ function sansWidth(text: string): number {
 }
 
 /**
- * A class's block's lines at its size (docs/RULES.md, T8), and whether a
+ * A class's block's lines at its size, and whether a
  * walk's badge (`badge`) fits its corner (`fitBadge`).
  */
 export function classBlockText(
@@ -630,7 +630,7 @@ export function classBlockText(
   // The narrowest lane (a three-way split at 768px) gives its padding to
   // the code, wherever the code's four letters would need it.
   const bare = tight && width !== null && width - 6 < 4 * CODE_CHAR;
-  // Whole lines only (docs/RULES.md, T8): the code first, then its time,
+  // Whole lines only: the code first, then its time,
   // then its place, each drawn only where the block's height holds it.
   const rows = blockRows(height, 1, line);
   // Inside its border, a narrow lane's code may use its 2px padding: the
@@ -878,12 +878,12 @@ export function Ghost({
       ? `Overlaps ${entry.overlapsWith}`
       : "Overlaps";
   const course = parseSectionKey(entry.sectionKey)?.courseCode ?? "";
-  // Its words in whole parts (docs/RULES.md, T8): "PSYC…" and "0301 ×" cut
+  // Its words in whole parts: "PSYC…" and "0301 ×" cut
   // by the edge read as other words (review round 10).
   const room = width === null ? null : width - (narrow ? 4 : 15);
   const whole = (text: string) =>
     room === null || text.length * CODE_CHAR <= room;
-  // Whole lines only (docs/RULES.md, T8): its course, its section, its
+  // Whole lines only: its course, its section, its
   // instructor, then Full or Overlaps, each where the height holds it.
   const rows = blockRows(height, 1.5, blockLinePx());
   // Its section is what's being chosen: with two lines or more, it keeps
@@ -1155,8 +1155,8 @@ function WalkWords({
 /**
  * The tight and not-enough walks into a class whose pills don't fit their
  * gap: one badge in the class's bottom-right corner, part of its block, the
- * worst walk's icon in the tone Problems gives it (docs/RULES.md,
- * T9; owner, review round 14: the 2px gap marks read as gridlines), filled
+ * worst walk's icon in the tone Problems gives it
+ * (owner, review round 14: the 2px gap marks read as gridlines), filled
  * so it reads at 1920 (round 15), never on the class's words. Its
  * name and tooltip say every walk into the class; a click opens the walk's
  * details (a list of them, for several), and a tap (no hover on a touch

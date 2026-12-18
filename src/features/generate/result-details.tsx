@@ -134,7 +134,7 @@ function SameTimes({ others }: { others: readonly string[] }) {
   const n = others.length;
   return (
     <div className="overflow-hidden text-muted text-xs">
-      {/* Between whole phrases only (R-E): "meet at the same / times ·
+      {/* Between whole phrases only (RULES §12): "meet at the same / times ·
           Show" at 320px (review round 18). */}
       <PhraseLine
         phrases={[
@@ -284,7 +284,7 @@ export function ResultDetails() {
               (review round 20). Still the page's heading for a screen
               reader. */}
           <h2 className="sr-only">{optionLabel(found.rank)}</h2>
-          {/* Between whole phrases only (R-E): "5 / days on campus" at
+          {/* Between whole phrases only (RULES §12): "5 / days on campus" at
               320px (review round 18). */}
           <p className="tnum overflow-hidden text-sm text-muted">
             <PhraseLine
@@ -380,7 +380,7 @@ export function ResultDetails() {
                 </div>
                 {/* Wraps rather than truncating: its end is the rating
                     and GPA, numbers a cut-off "3…" made useless. Between
-                    whole phrases only (R-E): "★" alone at a line's end,
+                    whole phrases only (RULES §12): "★" alone at a line's end,
                     its rating on the next (review round 17). */}
                 <div className="tnum overflow-hidden text-muted text-xs">
                   <PhraseLine

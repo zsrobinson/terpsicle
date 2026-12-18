@@ -9,11 +9,10 @@ import {
 import { RADIUS } from "~/ui/radius";
 
 // What the canvas is saying right now (Schedule's "Showing every section of
-// CMSC351…"), as a small card floating over the top of the canvas, just
-// under the calendar's day names: never a second bar under the family bar
-// (docs/decisions.md, "One bar at the top"). It floats; the calendar keeps
-// its room at the top of the grid, so it never covers the first classes,
-// and scrolls what it shows clear of it (`data-canvas-hint`). The card is
+// CMSC351…"), as a small card floating over the foot of the canvas: never
+// a second bar under the top bar (docs/decisions.md, "One bar at the top").
+// It holds no room and moves nothing as it comes or goes; the calendar can
+// scroll its last hours clear of it (`data-canvas-hint`). The card is
 // as wide as what it says (review round 14: Search's 703px card held 220px
 // of words), centred in the room a hint may take (`data-canvas-room`, at
 // most 44rem), and that room, not the card, is what a hint's container

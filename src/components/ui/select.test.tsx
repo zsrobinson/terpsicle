@@ -51,7 +51,7 @@ describe("Select", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("marks the chosen option medium beside its check (RULES C3)", async () => {
+  it("marks the chosen option medium beside its check (RULES §8)", async () => {
     render(<Term />);
     await userEvent.setup().click(trigger());
     const chosen = await screen.findByRole("option", { name: "Fall 2026" });

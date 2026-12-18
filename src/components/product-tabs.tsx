@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { type FocusEvent, type PointerEvent, useState } from "react";
+import { openNames } from "~/core/products";
 import { useAccount } from "~/features/auth/account-store";
 import {
   listedProducts,
@@ -11,7 +12,6 @@ import {
 import { GlideFill } from "~/ui/glide";
 import { OUTSIDE_TAB } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
 import { Mark } from "./brand/mark";
 
 // The five products, the same on every page from 768px: each its mark, the
@@ -23,19 +23,10 @@ import { Mark } from "./brand/mark";
 // The tab under the pointer never moves: only tabs to the right of a name
 // shift, so a name already open to the left stays until the pointer leaves
 // the tabs. And nothing outside them moves either: the row keeps its resting
-// width (`Rest`) and an open name slides over what's beside it.
+// width (`Rest`) and an open name slides over what's beside it. No tooltip:
+// the name that opens is what one would say (docs/RULES.md §7).
 
-/** The products' order, for "to the left of". */
 const ORDER: readonly ProductId[] = PRODUCTS.map((p) => p.id);
-
-/** The names open once the pointer or focus reaches `id`. */
-export function openNames(
-  open: readonly ProductId[],
-  id: ProductId,
-): readonly ProductId[] {
-  const at = ORDER.indexOf(id);
-  return [...open.filter((o) => ORDER.indexOf(o) < at), id];
-}
 
 const TAB = "flex h-7 w-whole shrink-0 items-center px-1 font-medium text-sm";
 const NAME = "block w-max whitespace-nowrap pr-1 pl-1.5";
@@ -48,7 +39,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   // by CSS: Todo's tab mustn't jump when the account answers.
   const listed = new Set(listedProducts(flags, current).map((p) => p.id));
   const [open, setOpen] = useState<readonly ProductId[]>([]);
-  const show = (id: ProductId) => setOpen((was) => openNames(was, id));
+  const show = (id: ProductId) => setOpen((was) => openNames(ORDER, was, id));
 
   return (
     <nav
@@ -112,22 +103,14 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
               </span>
             </>
           );
-          return (
-            <WithTooltip
-              key={p.id}
-              label={link.outside ? link.tooltip : p.hint}
-              side="bottom"
-            >
-              {link.outside ? (
-                <a {...props} {...OUTSIDE_TAB} href={link.href}>
-                  {body}
-                </a>
-              ) : (
-                <Link {...props} to={link.href}>
-                  {body}
-                </Link>
-              )}
-            </WithTooltip>
+          return link.outside ? (
+            <a key={p.id} {...props} {...OUTSIDE_TAB} href={link.href}>
+              {body}
+            </a>
+          ) : (
+            <Link key={p.id} {...props} to={link.href}>
+              {body}
+            </Link>
           );
         })}
       </div>

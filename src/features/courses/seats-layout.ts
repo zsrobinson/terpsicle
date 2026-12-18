@@ -1,6 +1,6 @@
 import { type RefCallback, useLayoutEffect, useState } from "react";
 
-// The Courses tab's seat lines lay out one way (docs/RULES.md, R-E): the
+// The Courses tab's seat lines lay out one way (docs/RULES.md §12): the
 // meter beside its words in every row, or over them in every row, never
 // one row's meter on a line of its own beside whole ones (review round 20:
 // at the 320px sidebar CMSC351's "Seats 150 · Open 0 · Waitlist unknown"

@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { frameHydrated } from "../account";
 
-// Review r11 (docs/RULES.md, P6): at 390px with a finger, holding a tab bar
+// Review r11: at 390px with a finger, holding a tab bar
 // item or a row of the More sheet showed no fill for 300ms: browsers hold
 // `:active` back from a touch while they wait to see if it scrolls. The
 // pressed fill shows on the first frame of a touch.

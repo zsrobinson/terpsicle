@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // The gliding hover fill clears within one frame of the pointer leaving its
-// list, on every surface that has one (docs/RULES.md, R-B): a 1-jump leave
+// list, on every surface that has one (docs/RULES.md §8): a 1-jump leave
 // and a 24-step one, from each visible glide group's first item. The fill
 // once stuck on the top bar's tabs until a reload.
 

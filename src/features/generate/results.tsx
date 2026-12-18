@@ -472,7 +472,7 @@ function ResultRow({
     ) : null;
 
   // The row being read, under the pointer or with focus in it: its lines
-  // are labels (`data-label`, docs/RULES.md K3), so neither of its tooltips
+  // are labels (`data-label`, docs/RULES.md §7), so neither of its tooltips
   // lies over its words. Each takes a side clear of them, over the
   // neighbouring row where it must ("75 ways" lay over the row's own title,
   // and the chevron's covered the row it opens; review round 19).
@@ -519,7 +519,7 @@ function ResultRow({
         </div>
       }
       secondary={
-        // Whole phrases, wrapping between them (R-E): at the 359px sidebar
+        // Whole phrases, wrapping between them (RULES §12): at the 359px sidebar
         // "1 hr 20 min gaps · Be…" and "· CM…" were cut (review round 18).
         <div
           className="overflow-hidden text-muted"

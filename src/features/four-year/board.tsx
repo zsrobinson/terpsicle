@@ -154,7 +154,7 @@ function AddButton({ term }: { term: FourYearTerm }) {
   const nav = usePlanNav();
   const label = `Add a course to ${fourYearTermLabel(term)}`;
   // A row of the list, not a pill: the rows' 10px corner and their weak
-  // hover (docs/RULES.md, R2, C3). No tooltip: it would repeat its words.
+  // hover (docs/RULES.md §3, §8). No tooltip: it would repeat its words.
   return (
     <button
       type="button"
@@ -555,8 +555,8 @@ function BeforeRow() {
           }
         >
           {/* A header row, not a button's pill: no fill at rest, open or
-              shut, and the weak hover in the row's 14px corner, 4px inside
-              the card's 18px (docs/RULES.md, R2 and R3). */}
+              shut, and the weak hover in the row's corner, concentric with
+              the card's (docs/RULES.md §3). */}
           <button
             type="button"
             aria-expanded={open}

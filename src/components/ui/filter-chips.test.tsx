@@ -6,7 +6,7 @@ import { FilterChips } from "./filter-chips";
 // A filter's chip says its label while off and what it picked while on
 // ("400s", "300s, 400s", "3 levels"; the owner, review round 11); its icon
 // turns into the check while it's on, in the same box. It holds no room
-// for words or a check it isn't showing (RULES C1, R-C).
+// for words or a check it isn't showing (RULES §1, §7).
 
 function chip(name: string, filters: Partial<SearchFilters>) {
   const { unmount } = render(

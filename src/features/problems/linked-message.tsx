@@ -79,7 +79,7 @@ function PartLink({
 }) {
   return (
     // No tooltip: "Open CMSC351" over "CMSC351" only repeats it, and it
-    // covered the row above (docs/RULES.md, K3). Its name says where it goes.
+    // covered the row above (docs/RULES.md §7). Its name says where it goes.
     <button
       type="button"
       aria-label={label}

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Review r11 (docs/RULES.md, F1): clicking the Search tab left focus on the
+// Review r11: clicking the Search tab left focus on the
 // rail's button, so typing went nowhere. Opening Search, by mouse or by
 // keyboard, focuses its field.
 

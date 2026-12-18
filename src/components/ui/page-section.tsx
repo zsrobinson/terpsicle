@@ -72,7 +72,7 @@ export function PageSection({
         className={cn(
           // A section narrower than 19rem (a phone at 320) puts the aside
           // under the title rather than squeezing it onto two lines (RULES
-          // L4). By the section's width, never its content's, so words
+          // §12). By the section's width, never its content's, so words
           // arriving late never move what's below. Not 22rem: Home's side
           // column (about 342px) then set its "View …" under the title while
           // the main column set it beside (review round 21).

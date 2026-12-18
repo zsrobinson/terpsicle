@@ -109,7 +109,7 @@ export function CoursesPanel() {
     );
   }
 
-  // The shape of what loads, where its rows will be (docs/RULES.md, L2).
+  // The shape of what loads, where its rows will be (docs/RULES.md §1).
   if (!current) return <CoursesSkeleton />;
 
   const { plan, readOnly, colors, blocks } = current;
@@ -208,7 +208,7 @@ export function CoursesPanel() {
 
 /**
  * The placed rows, whose seat lines lay out one way, meter beside words or
- * over them, in every row (`data-seats`, docs/RULES.md R-E).
+ * over them, in every row (`data-seats`, docs/RULES.md §12).
  */
 function PlacedList({
   label,
@@ -247,7 +247,7 @@ function problemsByCourse(
 
 /**
  * A row's main button covers the whole row, so the pointer and a click work
- * anywhere the hover fill shows (docs/RULES.md, C3): the seats' column
+ * anywhere the hover fill shows (docs/RULES.md §8): the seats' column
  * opens the course too.
  */
 const ROW_COVER = "after:absolute after:inset-0";
@@ -298,7 +298,7 @@ function PlacedRow({
   const row = (
     <ListRow
       arrive={arrive}
-      // Two or more lines: the multi-line corner (docs/RULES.md, R2).
+      // Two or more lines: the multi-line corner (docs/RULES.md §3).
       align="start"
       // Lit while its ⋯ menu, right-click menu or color dot is open. The
       // whole row opens the course: its button covers it (`ROW_COVER`).
@@ -327,7 +327,7 @@ function PlacedRow({
           <RowMenu courseCode={courseCode} placed={{ sectionCode, color }} />
         </span>
       )}
-      {/* No tooltip: the row's words say what it is (RULES K3), its
+      {/* No tooltip: the row's words say what it is (RULES §7), its
           problems whole on the row. One under it covered the next row. */}
       <button
         type="button"
@@ -462,7 +462,7 @@ function BookmarkRow({
         )
       }
     >
-      {/* No tooltip: its code and title say what it is (RULES K3). */}
+      {/* No tooltip: its code and title say what it is (RULES §7). */}
       <button
         type="button"
         onClick={() => openCourse(courseCode)}

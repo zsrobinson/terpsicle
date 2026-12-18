@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The pointer cursor on everything you can press (docs/RULES.md, P1–P3), on
+// The pointer cursor on everything you can press (docs/RULES.md §7), on
 // every product's first page, signed out, on `pnpm dev:mock`: every
 // interactive element shows the pointer, a disabled one shows not-allowed,
 // and nothing pressable is a bare div or span with an onclick of its own.
@@ -266,7 +266,7 @@ test("Generate's labels and the open plan's tab show the pointer edge to edge", 
   expect(dead).toEqual([]);
 });
 
-// Review r10 (docs/RULES.md, P1): Plan's course rows showed `grab` though a
+// Review r10 (docs/RULES.md §7): Plan's course rows showed `grab` though a
 // click opens the course's details. A row that opens on click shows the
 // pointer across it, round its ⋯ too; there's no drag handle to grab.
 test("Plan's course rows show the pointer, never grab", async ({

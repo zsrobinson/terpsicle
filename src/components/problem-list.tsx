@@ -118,7 +118,7 @@ export function ProblemRow({
         <div className="emph-secondary mt-0.5 text-xs">{detail}</div>
       ) : null}
       {/* Each control sits above the row's cover, not the line it's on:
-          the space beside them still opens the problem (RULES C5). */}
+          the space beside them still opens the problem (RULES §8). */}
       {extra ? <div className="mt-1.5 *:relative *:z-10">{extra}</div> : null}
       {actions ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 *:relative *:z-10">

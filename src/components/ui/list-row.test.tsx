@@ -100,7 +100,7 @@ describe("GroupHeader", () => {
   it("nested in a section, sets itself off with its words, not a rule or a tint", () => {
     render(<GroupHeader nested headingLevel={4} title="Grace Kowalczyk" />);
     const band = screen.getByRole("heading", { level: 4 }).parentElement;
-    // The one rule is between sections, never inside one (docs/RULES.md).
+    // Space and the label separate sections and groups (docs/RULES.md §8).
     expect(band?.className).not.toMatch(/border-t/);
     expect(band).not.toHaveClass("bg-band", "bg-band-soft");
   });

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// Review r9 (docs/RULES.md, M1): the gliding fill faded out over the open
+// Review r9 (docs/RULES.md §8): the gliding fill faded out over the open
 // product's tab (Schedule, Plan, Chat, Todo; Home's wordmark) and over the
 // open rail tab, and back in past it: 17 steps of fade crossing "Schedule",
 // 8 on a rail tab. It slides on under every selected item now, which keeps

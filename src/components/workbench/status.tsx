@@ -107,7 +107,7 @@ export function ProblemsStatus({
         )}
       >
         <Icon size={14} aria-hidden="true" className="shrink-0" />
-        <span className={cn("tnum", WORDS)}>
+        <span className={cn("tnum min-w-0 truncate", WORDS)}>
           {problemCountWords({ ...counts, info: n > 0 ? 0 : counts.info })}
         </span>
         {n > 0 ? <span className={cn("tnum", NUMBER)}>{n}</span> : null}

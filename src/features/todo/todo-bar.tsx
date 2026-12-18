@@ -87,7 +87,10 @@ export function WeekNav({
             role="link"
             aria-disabled="true"
             aria-current="page"
-            className={cn(BAR_BUTTON, "cursor-default hover:bg-transparent")}
+            className={cn(
+              BAR_BUTTON,
+              "cursor-not-allowed hover:bg-transparent",
+            )}
           >
             Today
           </a>

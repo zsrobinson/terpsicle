@@ -163,7 +163,7 @@ function useShellShortcuts() {
     (event) => {
       const tab = TABS.find((t) => t.shortcut === event.key);
       if (!tab) return false;
-      // Search's key opens it as `/` does, its field focused (F1).
+      // Search's key opens it as `/` does, its field focused.
       if (tab.id === "search") return searchFromKey();
       openTab(tab.id, "shortcut");
       return true;

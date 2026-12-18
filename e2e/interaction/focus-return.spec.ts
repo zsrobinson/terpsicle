@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// Review r10 (docs/RULES.md, P4): a bar's popup closed by a click outside
+// Review r10: a bar's popup closed by a click outside
 // handed focus back to its trigger, and the browser carried the focus ring
 // over from what had it inside (a text field always shows one): Feedback
 // stayed ringed and filled (:focus-visible true) after a mouse-only close.
