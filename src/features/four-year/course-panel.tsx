@@ -299,15 +299,13 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
   const { placed, resolving, mine } = usePlaced(course.code);
   const facts = usePlanCourseFacts(course, target);
   // Drawn once its facts and who taught it are in (or failed, or a moment
-  // has passed): drawn as they came, "Who taught it" grew 90 → 274px and
-  // pushed Grades 248px down, and the facts regrouped as "Offered" came
-  // (review round 15's Screens, at 1440).
+  // has passed): drawn as they came, each would push what's below it.
   const history = useOfferingHistory([course.code.slice(0, 4)]);
   const historyStatus = useOfferingHistoryStatus(course.code.slice(0, 4));
   const ready = useReadyOrLate(facts.settled && history !== null);
   // Drawn after the wait, what hadn't come waits behind one line, and
   // shows only when asked: what arrives may not move what's below it; a
-  // press may (owner, review round 15; docs/RULES.md, L6).
+  // press may.
   const drawn = useRef<{
     late: Record<LatePart, boolean>;
     course: CourseIndexEntry | Course;
@@ -378,8 +376,7 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
         }
         action={action}
         // Schedule's foot, words and times alike: "Seats as of Sep 24" and,
-        // while details may be behind, "Check Testudo" (review round 24:
-        // "Spring 2027's seats as of Sep 24 at 10:30 PM" here).
+        // while details may be behind, "Check Testudo".
         seatsFoot={
           facts.term && facts.seatsAsOf ? (
             <SeatsFreshnessRow
@@ -458,7 +455,8 @@ function InYourPlan({
   if (placed.length === 0) return null;
   return (
     <section aria-label="In your plan">
-      <SectionHeader title="In your plan" />
+      {/* h2: it comes before the course's own h2. */}
+      <SectionHeader title="In your plan" level={2} />
       <div className="space-y-2 px-4 pb-4">
         <ul className="space-y-1">
           {placed.map((e) => (
@@ -540,7 +538,7 @@ type LatePart = "facts" | "history" | "grades";
  * one line of the section header's fixed height, its title and where it
  * is ("Loading", "Couldn't load" with Retry), then Show once it's in. It
  * never opens on its own, so its arrival moves nothing below it; Show is
- * the person's own press, which may (owner, review round 15; RULES L6).
+ * the person's own press, which may.
  */
 function LateLine({
   title,

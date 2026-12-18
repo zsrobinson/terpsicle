@@ -92,16 +92,16 @@ test("Generate starts from the four-year plan's semester and generates", async (
   const spring = page.getByRole("region", { name: "Spring 2027", exact: true });
   // Plan tags its semesters the same way.
   await expect(spring.getByText("Next", { exact: true })).toBeVisible();
-  for (const [query, name] of [
-    ["CMSC351", "Add CMSC351 to Spring 2027"],
-    ["cmsc4xx", "Add CMSC4XX to Spring 2027"],
+  for (const [query, name, row] of [
+    ["CMSC351", "Add CMSC351 to Spring 2027", "CMSC351"],
+    ["cmsc4xx", "Add CMSC4XX to Spring 2027", "Any CMSC 400-level"],
   ] as const) {
     await spring
       .getByRole("button", { name: "Add a course to Spring 2027" })
       .click();
     await page.getByRole("searchbox", { name: "Search courses" }).fill(query);
     await page.getByRole("button", { name, exact: true }).click();
-    await expect(spring.getByText(query.toUpperCase())).toBeVisible();
+    await expect(spring.getByText(row)).toBeVisible();
   }
 
   await page.goto("/schedule/generate?term=202701");

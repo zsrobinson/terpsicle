@@ -271,8 +271,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           render={<a href={planetTerpCourseUrl(entry.code)} {...OUTSIDE_TAB} />}
         >
           {/* A flex box, not an inline one: an inline box sits on the
-              label's line and grows the row by its strut (review round 7:
-              37px among 32px rows). */}
+              label's line and grows the row by its strut. */}
           <span className="flex items-center gap-0.5">
             <IntegrationLabel product="reviews">
               Reviews on PlanetTerp

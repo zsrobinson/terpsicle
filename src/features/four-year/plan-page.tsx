@@ -439,9 +439,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
         // The first visit, and the moment before the plans are read.
         <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
           <SiteHeader />
-          {/* The footer once it's known to stay: drawn while the plans
-              were read, it sat at the window's bottom, then went as the
-              plan came (review round 17's load shifts). */}
+          {/* The footer once it's known to stay: a plan's page has none. */}
           <ProductPage
             width="app"
             footer={phase !== "loading"}

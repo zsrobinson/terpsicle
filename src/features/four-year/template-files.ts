@@ -4,19 +4,16 @@ import {
   FourYearTemplateSchema,
 } from "~/core/schema/four-year";
 
-// Sample plans (docs/V3.md §2.11): hand-curated JSON in ./templates, one file
-// per major. Vite's glob makes each file its own chunk, loaded by the
-// Samples route's loader (src/routes/plan.samples.tsx), so `/plan` doesn't
-// carry them. Each is validated on load, and one that doesn't validate is
-// skipped and logged, never fatal. A file that doesn't arrive throws, to the
-// route's error state.
+// The demo plan's template (docs/V3.md §2.11): hand-curated JSON in
+// ./templates. Vite's glob makes each file its own chunk, loaded only for
+// `/plan?demo=1`. One that doesn't validate is skipped and logged.
 
 const FILES = import.meta.glob<unknown>("./templates/*.json", {
   import: "default",
 });
 
 /**
- * Every sample plan, by name. The browser's module map caches each import,
+ * Every template, by name. The browser's module map caches each import,
  * so loading them again costs nothing.
  */
 export async function loadTemplates(): Promise<readonly FourYearTemplate[]> {
@@ -30,7 +27,7 @@ export async function loadTemplates(): Promise<readonly FourYearTemplate[]> {
       const parsed = FourYearTemplateSchema.safeParse(json);
       if (parsed.success) return parsed.data;
       console.warn(
-        `Skipped a sample plan that doesn't validate: ${path}`,
+        `Skipped a template that doesn't validate: ${path}`,
         parsed.error,
       );
       return null;

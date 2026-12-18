@@ -731,7 +731,7 @@ describe("a saved plan", () => {
     expect(within(writing).getByText("Academic Writing")).toBeVisible();
     // The whole row is the way in, its state in words.
     await user.click(
-      within(writing).getByRole("button", {
+      await within(writing).findByRole("button", {
         name: /^Academic Writing FSAW ?, Needed\. Find a course$/,
       }),
     );
