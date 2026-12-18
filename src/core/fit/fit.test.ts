@@ -263,9 +263,7 @@ describe("a schedule whose departments are still loading", () => {
       pendingDepts: new Set(["CMSC"]),
     });
     for (const s of cmsc351.sections)
-      expect(fitLabel(early, cmsc351, s)).toEqual(
-        fitLabel(whole, cmsc351, s),
-      );
+      expect(fitLabel(early, cmsc351, s)).toEqual(fitLabel(whole, cmsc351, s));
   });
 
   it("leaves out a section its loaded department no longer lists", () => {
