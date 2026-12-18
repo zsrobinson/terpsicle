@@ -990,20 +990,6 @@
 }
 
 /*
- * A selected item whose look is the hover's own fill (C3), with the gliding
- * fill over it (~/ui/glide, `data-glide-covered`): the fill stands in for
- * the item's copy, so the two never stack into a darker one. At once, so
- * the fill sliding in never meets a copy fading out; the item's own
- * transition brings its copy back once the fill moves on.
- */
-@layer utilities {
-  [data-glide] [data-glide-covered] {
-    background-color: transparent;
-    transition-duration: 0s;
-  }
-}
-
-/*
  * Rhea's checkbox on a native input (~/ui/checkbox): the box drops the
  * system's look and draws a check, in the primary's text color, when on.
  * Forced colors draw it in the system's own colors.

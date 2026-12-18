@@ -7,12 +7,10 @@ import { RailFace, railButtonClass } from "./rail-face";
 
 export { CountBadge } from "./rail-face";
 
-// A workbench's labeled rail (SPEC §2; docs/COHESION.md §4): its views, one
-// button each, with anything else (Install) at the foot. Clicking the open
-// view collapses the sidebar and any view reopens it; each product decides
-// what a click does. The open view is the hover's fill with its icon and
-// words in ink and medium, the rest muted (./rail-face), no ring or shadow,
-// kept light so the rail doesn't read like a chat app (DESIGN §5).
+// A workbench's rail (docs/RULES.md §2): its tools, one button each, on the
+// chrome beside the sheet, with anything else (Install) at the foot, all on
+// one centre line. Clicking the open tool hides the sidebar and any tool
+// brings it back; each product decides what a click does.
 
 export function WorkbenchRail({
   label,
@@ -27,23 +25,15 @@ export function WorkbenchRail({
   // On a short screen (a phone on its side gets this layout) the views run
   // past the bottom: the rail scrolls, with no scrollbar eating its width.
   return (
-    <div className="flex w-[62px] shrink-0 flex-col items-center overflow-y-auto py-2 [scrollbar-width:none]">
+    <div className="flex w-14 shrink-0 flex-col items-center overflow-y-auto pb-2 [scrollbar-width:none]">
       <nav
         aria-label={label}
-        // No gaps: items touch, so the pointer never crosses dead space
-        // (cursor auto under a fill that still shows an item).
-        className={cn("flex flex-col items-center", GLIDE_GROUP)}
+        className={cn("flex flex-col items-center gap-1", GLIDE_GROUP)}
       >
-        {/* Hover glides from view to view (4B). */}
         <GlideFill />
         {children}
       </nav>
-      <div
-        // Its 28px buttons 16px in, on a whole pixel: centred in the rail's
-        // 61px they sat at x 16.5, with blurred edges (docs/RULES.md, L6;
-        // review round 11).
-        className="mt-auto flex flex-col gap-1 self-stretch pl-4"
-      >
+      <div className="mt-auto flex flex-col items-center gap-1 pt-2">
         {footer}
       </div>
     </div>

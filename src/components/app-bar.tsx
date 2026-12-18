@@ -180,12 +180,14 @@ export function AppBar({
           <div
             className={cn(
               "flex min-h-7 min-w-0 flex-1 items-center gap-2 md:gap-3",
+              GLIDE_GROUP,
               // Leading the bar, it lines up with the page's text below.
               tabbed && "max-md:pl-1",
               // A page's trail says it from md; this is the phone's.
               trail && "md:hidden",
             )}
           >
+            <GlideFill deep />
             {context}
           </div>
         ) : null}

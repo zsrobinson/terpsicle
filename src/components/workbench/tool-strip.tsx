@@ -165,19 +165,14 @@ export function ToolStripItem({
         <SlidingPill
           current={current}
           rest=""
-          icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
+          icon={
+            <span className="relative flex">
+              <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+              {badge}
+            </span>
+          }
           label={label}
         />
-        {badge ? (
-          // The count sits on the icon's corner, where the icon alone has
-          // it, so a current tool's open name never runs under it.
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 h-11 w-[42px]"
-          >
-            {badge}
-          </span>
-        ) : null}
       </button>
     </WithTooltip>
   );

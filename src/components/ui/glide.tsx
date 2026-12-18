@@ -1,45 +1,25 @@
 import { cn } from "cn";
 import { type RefCallback, useCallback, useRef } from "react";
-import {
-  type Box,
-  GLIDE_STAY,
-  glideAxis,
-  glideIndex,
-  glideMove,
-  glideStep,
-} from "~/core/glide";
+import { glideFrom, glideMove, glideStep, nearBox } from "~/core/glide";
 
-// The gliding hover highlight (4B, the owner: "everywhere… anywhere we have
-// hover… (reasonably, like not for class lists)"). One fill per group that
-// slides from item to item under the pointer, and under the keyboard's
-// focus, instead of each item lighting up on its own. It fades in where the
-// pointer enters and out where it leaves; only the moves between items
-// slide. A touch never draws it (a finger has no hover), and Reduce Motion
-// turns the slide into a jump (styles.css).
+// The hover of every list (docs/RULES.md §8, §10): one soft fill per group.
+// It appears under the pointer at once, slides between neighbours, and goes
+// the moment the pointer isn't on an item. However fast the pointer moves,
+// the fill is never more than one item behind it (~/core/glide `glideFrom`).
+// A touch never draws it, and Reduce Motion turns the slide into a jump.
 //
 // The group is its parent element, which takes `GLIDE_GROUP` (`relative
-// isolate`); the fill sits under its items (z -1), so a selected item's own
-// fill and every label paint above it. Items inside a group have no hover
-// fill of their own (styles.css turns a glide item's `hover:bg-hover` off).
-//
-// Which item it sits under is geometry, not the element under the pointer
-// (~/core/glide): the gap between two rows belongs to the nearer
-// one, so the fill never blinks out between them. Over what isn't an item
-// (a group's label, a separator) it waits on the last item until the pointer reaches the next. It
-// hides only where the pointer leaves the group, or in the padding before
-// the first item or after the last.
+// isolate`); the fill sits under its items (z -1), so their labels paint
+// above it. Items inside a group have no hover fill of their own (styles.css
+// turns it off).
 //
 // The keyboard drives it too: focus that moves by arrow keys, and an item
-// highlighted without focus (a menu's or a listbox's active option), take
-// the fill wherever the pointer rests. That item draws no fill of its own
-// inside a group, so there's only ever one layer (styles.css).
-//
-// And the arrow keys move focus: every group is a roving list (~/core/glide
-// keys), item to item, Home and End to its ends, skipping what's disabled
-// or unseen, without scrolling the page. An item that isn't focusable
-// itself (a course's row) is reached at its main control, never the small
-// ones beside it (a color dot, a ⋯). Lists that move by arrow keys already
-// (a menu, a listbox, a radio group, a field) keep their own.
+// highlighted without focus (a menu's or a listbox's active option). And the
+// arrow keys move focus: every group is a roving list, item to item, Home
+// and End to its ends, skipping what's disabled or unseen. An item that
+// isn't focusable itself (a course's row) is reached at its main control.
+// Lists that move by arrow keys already (a menu, a listbox, a radio group,
+// a field) keep their own.
 
 /** The group's own classes, beside its layout. */
 export const GLIDE_GROUP = "relative isolate";
@@ -52,28 +32,18 @@ const ITEMS =
   "button:not(:disabled), a[href], [role^='menuitem']:not([data-disabled]), [role='option']:not([data-disabled]), [data-glide-item]";
 
 /**
- * What isn't an item and takes the gap it sits in: a separator, a group's
- * label (`data-glide-skip`: the kit's menu labels and group headers), a
- * heading. Items inside one aren't the group's.
- */
-const BLOCKERS =
-  "[role='separator'], [data-glide-skip], h2, h3, h4, h5, h6, [role='heading']";
-
-/** Controls inside a skipped row: the row is a place of its own. */
-const CONTROLS =
-  "button, a[href], input, select, [role^='menuitem'], [role='radio']";
-
-/**
- * An item that wears the hover's own fill as its selected look (a rail tab,
- * a current row, a chosen chip: docs/RULES.md, C3). The gliding fill slides
- * on under every selected item rather than fading around it (review r9:
- * crossing the open product or rail tab faded out and back in), so over one
- * of these the item lets go of its own copy (`data-glide-covered`,
- * styles.css) and the fill stands in for it: one layer, the same look, and
- * hovering it changes nothing. A selected item on a surface of its own (the
- * bar's open plan tab, Rhea's raised pill on paper) covers the fill.
+ * An item that wears the hover's own fill as its selected look. The gliding
+ * fill, once it's on one, steps aside (`data-resting`), so the two never
+ * stack into a darker one; it's back the moment it moves on.
  */
 const SAME_AS_FILL = ".bg-hover-weak";
+
+/** How long a slide takes, and its curve: most of the way in two frames. */
+const SLIDE_MS = 140;
+const SLIDE_EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+/** How far off its item, in px, a pointer still holds it: a list's gaps. */
+const GAP = 8;
 
 /** The attributes that say an item is selected, or isn't any more. */
 const SELECTION = [
@@ -101,6 +71,9 @@ const INERT =
  */
 const OWN_ARROWS =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='menu'], [role='menubar'], [role='listbox'], [role='radiogroup'], [role='tablist'], [role='grid'], [role='tree'], [role='treegrid'], [role='toolbar'], [role='combobox'], [role='slider'], [role='spinbutton']";
+
+const reducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Whether `el` is drawn: not `display: none`, nor `visibility: hidden`. */
 const seen = (el: Element) =>
@@ -162,94 +135,112 @@ export function GlideFill({
       if (deep) group.dataset.glideDeep = "";
       let pointerIn = false;
       let shown: Element | null = null;
+      let sliding: Animation | undefined;
 
-      // An item that changes size or place under the fill (a top bar tab
-      // whose name slides open) takes the fill with it, frame by frame.
-      // Only a real change: observing an item reports it once at the start,
-      // which mustn't cut short the slide onto it.
+      // An item that grows, or moves as the list around it does, takes the
+      // fill with it; one that's gone takes the fill away. Observing an item
+      // reports it once at the start, which mustn't cut short its slide.
       let placed = "";
       const follow =
         typeof ResizeObserver === "undefined"
           ? null
           : new ResizeObserver(() => {
-              if (shown && rect(shown) !== placed) place(shown, true);
+              if (!shown) return;
+              if (!shown.isConnected) hide();
+              else if (rect(shown) !== placed) place(shown, false);
             });
+      follow?.observe(group);
       const rect = (item: Element) => {
         const box = item.getBoundingClientRect();
-        return `${box.left},${box.top},${box.width},${box.height}`;
+        const home = group.getBoundingClientRect();
+        return `${box.left - home.left},${box.top - home.top},${box.width},${box.height}`;
       };
 
-      // The item the fill stands in for, while it's over one that wears
-      // the fill's own look; checked again when the item's state changes
-      // under it (a rail tab clicked while the pointer rests on it).
-      let covered: HTMLElement | null = null;
-      const cover = (item: Element | null) => {
-        const next =
-          item instanceof HTMLElement && item.matches(SAME_AS_FILL)
-            ? item
-            : null;
-        if (next === covered) return;
-        if (covered) delete covered.dataset.glideCovered;
-        covered = next;
-        if (covered) covered.dataset.glideCovered = "";
+      // On an item that wears the fill's own look, the fill rests once its
+      // slide, or the item's own change (a tab just clicked), is done.
+      let resting = 0;
+      const rest = (wait: number) => {
+        window.clearTimeout(resting);
+        const set = () => {
+          const fill = fillRef.current;
+          if (!fill) return;
+          if (shown?.matches(SAME_AS_FILL)) fill.dataset.resting = "";
+          else delete fill.dataset.resting;
+        };
+        if (wait === 0) set();
+        else resting = window.setTimeout(set, wait);
       };
       const selection =
         typeof MutationObserver === "undefined"
           ? null
-          : new MutationObserver(() => cover(shown));
+          : new MutationObserver(() => rest(SLIDE_MS));
 
-      // Clears at once (docs/RULES.md, R-B): nothing holds it. An item whose
-      // submenu is open draws its own fill (`data-popup-open`), as Rhea's
-      // open sub-trigger does, so it stays lit without the glide.
       const hide = () => {
         const fill = fillRef.current;
         if (shown) follow?.unobserve(shown);
         shown = null;
         selection?.disconnect();
-        cover(null);
-        if (fill) fill.dataset.shown = "false";
+        window.clearTimeout(resting);
+        if (!fill) return;
+        fill.dataset.shown = "false";
+        delete fill.dataset.resting;
+        sliding?.finish();
       };
-      /** Puts the fill over `item`: in a slide, or at once. */
-      const place = (item: Element, instant: boolean) => {
+      /** Puts the fill over `item`: in a slide from where it is, or at once. */
+      const place = (item: Element, slide: boolean) => {
         const fill = fillRef.current;
         if (!fill) return;
         const box = item.getBoundingClientRect();
         const home = group.getBoundingClientRect();
-        const x = box.left - home.left + group.scrollLeft;
-        const y = box.top - home.top + group.scrollTop;
-        if (instant) fill.dataset.instant = "";
+        // Where the fill is drawn now, part way through a slide or not.
+        const now = fill.getBoundingClientRect();
+        sliding?.finish();
+        const inGroup = (at: DOMRect) => ({
+          x: at.left - home.left + group.scrollLeft,
+          y: at.top - home.top + group.scrollTop,
+          width: at.width,
+          height: at.height,
+        });
+        const to = inGroup(box);
         // Inside the group's client box: a fill wider than a scroller's
         // content would give it a sideways scrollbar of its own.
-        const room = Math.min(
-          group.scrollWidth - x,
-          group.clientWidth + group.scrollLeft - x,
-        );
-        const width =
-          group.clientWidth > 0
-            ? Math.max(0, Math.min(box.width, room))
-            : box.width;
-        fill.style.transform = `translate(${x}px, ${y}px)`;
-        fill.style.width = `${width}px`;
-        fill.style.height = `${box.height}px`;
+        if (group.clientWidth > 0)
+          to.width = Math.max(
+            0,
+            Math.min(
+              to.width,
+              group.scrollWidth - to.x,
+              group.clientWidth + group.scrollLeft - to.x,
+            ),
+          );
+        const drawn = (at: typeof to) => ({
+          transform: `translate(${at.x}px, ${at.y}px)`,
+          width: `${at.width}px`,
+          height: `${at.height}px`,
+        });
+        Object.assign(fill.style, drawn(to));
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
         placed = rect(item);
-        if (instant) {
-          // Lands in place before the next change, which slides from there.
-          void fill.offsetWidth;
-          delete fill.dataset.instant;
-        }
+        if (slide && fill.animate && !reducedMotion())
+          sliding = fill.animate(
+            [drawn(glideFrom(inGroup(now), to)), drawn(to)],
+            {
+              duration: SLIDE_MS,
+              easing: SLIDE_EASE,
+            },
+          );
       };
       const show = (item: Element) => {
         const fill = fillRef.current;
         if (!fill || item === shown) return;
-        // From nothing, it appears in place (a fade); from another item, it
-        // slides.
-        place(item, !shown);
+        const from = shown;
+        place(item, from !== null);
         fill.dataset.shown = "true";
-        if (shown) follow?.unobserve(shown);
+        delete fill.dataset.resting;
+        if (from) follow?.unobserve(from);
         follow?.observe(item);
         shown = item;
-        cover(item);
+        rest(from ? SLIDE_MS : 0);
         selection?.disconnect();
         selection?.observe(item, {
           attributes: true,
@@ -283,66 +274,26 @@ export function GlideFill({
         if (!item || !group.contains(item)) return null;
         // An item of a list inside this one is that list's to fill.
         if (nested(item)) return null;
-        // An item inside a skipped row (a row with controls of its own) isn't one.
-        const skipped = item.closest(BLOCKERS);
-        return skipped && group.contains(skipped) ? null : item;
-      };
-      const boxOf = (el: Element): Box => el.getBoundingClientRect();
-
-      /**
-       * The item for a pointer at (x, y) over `target`; null for none (the
-       * fill hides), or "stay" (it waits on the item it's on).
-       */
-      const itemAt = (
-        target: Element,
-        x: number,
-        y: number,
-      ): Element | "stay" | null => {
-        const direct = itemOf(target);
-        if (direct) return direct;
-        // Over a list inside this one, which draws its own fill: this
-        // one goes, so there's never two.
-        if (nested(target)) return null;
-        // Over a label, a separator, a heading or a row of its own: wait.
-        const blocker = target.closest(BLOCKERS);
-        if (blocker && group.contains(blocker))
-          // A skipped row with controls of its own is somewhere else: the fill leaves the item above. Words alone (a
-          // label, a separator) it waits over.
-          return blocker.querySelector(CONTROLS) ? null : "stay";
-        // Over words that aren't in an item, nor around any (a hint line).
-        if (target !== group && !target.querySelector(items)) return "stay";
-        // In a gap, or the group's padding: the geometry decides.
-        // Only what's drawn: an item hidden at this width (a bar's phone
-        // control) has no box to be near.
-        const all = groupItems().filter(
-          (item) => itemOf(item) === item && seen(item),
-        );
-        const blockers = [...group.querySelectorAll(BLOCKERS)].map(boxOf);
-        const index = glideIndex({ x, y }, all.map(boxOf), blockers);
-        if (index === GLIDE_STAY) return "stay";
-        const item = all[index];
-        if (!item) return null;
-        // Empty space beside an item (a footer's room right of its last
-        // link) isn't that item's: only the gap between two items along
-        // the list is (R-B).
-        const box = boxOf(item);
-        const across = glideAxis(all.map(boxOf)) === "y";
-        const inside = across
-          ? x >= box.left && x <= box.right
-          : y >= box.top && y <= box.bottom;
-        return inside ? item : null;
+        // Nor is a control in a row that isn't one (a group's label).
+        const skipped = item.closest("[data-glide-skip]");
+        if (skipped && group.contains(skipped)) return null;
+        return item;
       };
 
       const onMove = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
         pointerIn = true;
-        const item =
-          e.target instanceof Element
-            ? itemAt(e.target, e.clientX, e.clientY)
-            : null;
-        if (item === "stay") return;
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        const item = itemOf(target);
         if (item) show(item);
-        else hide();
+        // In the gap beside the item it's on, it waits for the next one.
+        else if (
+          !shown ||
+          nested(target) ||
+          !nearBox(e.clientX, e.clientY, shown.getBoundingClientRect(), GAP)
+        )
+          hide();
       };
       const onLeave = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
@@ -468,7 +419,7 @@ export function GlideFill({
         follow?.disconnect();
         highlights?.disconnect();
         selection?.disconnect();
-        cover(null);
+        window.clearTimeout(resting);
         delete group.dataset.glide;
         delete group.dataset.glideDeep;
         group.removeEventListener("pointermove", onMove);
@@ -489,13 +440,8 @@ export function GlideFill({
       data-shown="false"
       className={cn(
         "-z-10 pointer-events-none absolute top-0 left-0 bg-hover-weak",
-        // Quick and decelerating: the fill reaches the row the pointer is
-        // already on, rather than easing in behind it. Four fifths of
-        // --dur-quick, so it lands within 1px under 120ms of the pointer's
-        // move even when the browser holds the event for a frame (measured
-        // in docs/RULES.md, M1).
-        "transition-[transform,width,height,opacity] duration-[calc(var(--dur-quick)*0.8)] ease-out",
-        "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
+        // Nothing of it fades: it's there the frame the pointer is.
+        "data-[resting]:opacity-0 data-[shown=false]:opacity-0",
         className,
       )}
     />

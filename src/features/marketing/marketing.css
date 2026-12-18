@@ -356,7 +356,7 @@
   .mk-screen {
     --mk-hour: 44px;
     --mk-bar: 44px;
-    --mk-rail: 62px;
+    --mk-rail: 56px;
     top: 72px;
     margin-inline: 0;
     /* Room for the cards that hang off the screen's foot, so the last
