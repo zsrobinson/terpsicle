@@ -904,7 +904,8 @@ describe("a saved plan", () => {
       for (const item of items) {
         const place = places.find(([words]) => words.test(item))?.[1];
         if (!place) throw new Error(`"${item}" is only in the row's menu`);
-        expect(place(), item).toBeVisible();
+        // What's below the title draws just after it.
+        await waitFor(() => expect(place(), item).toBeVisible());
       }
       expect(items.length).toBeGreaterThanOrEqual(4);
     },

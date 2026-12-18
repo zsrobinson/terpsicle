@@ -186,7 +186,10 @@ test("a section's row opens the same sheet, sign-in to watch it in its own pane"
   expect(await sizes()).toEqual(
     Array.from({ length: 2 }, () => ({ wide: true, tall: true })),
   );
-  await expect(page.getByRole("dialog")).toHaveCount(1);
+  // The drawer under the sheet can count as a dialog, its contents hidden: a
+  // sheet leaves whatever holds a live region, and Search's is there unseen.
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="action-sheet"]')).toHaveCount(1);
   await rows.first().tap();
   await sheet.getByRole("menuitem", { name: "Switch to 0101" }).tap();
   await expect(sheet).toBeHidden();
