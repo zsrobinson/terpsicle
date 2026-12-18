@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { RADIUS } from "./radius";
 
 // An example of what a page will hold, where one helps (docs/PRODUCT-MODEL.md
 // §4.4 rule 11): below an empty state or the signed-out template, in the
@@ -7,13 +8,17 @@ import type { ReactNode } from "react";
 // under one: it takes its own room, so nothing covers it and nothing is
 // clipped by it. It's a drawing, not your data: hidden from screen readers
 // and out of reach of the pointer and the keyboard. The drawing is the
-// product's own (Todo's week, Plan's semesters), drawn as the real thing is.
+// product's own (Todo's week), drawn as the real thing is; its frame, one
+// hairline at a container's corner, is drawn here, the same for every one.
 
 export function EmptyExample({
   children,
   className,
 }: {
-  /** The drawing: made-up content, drawn as the real page draws it. */
+  /**
+   * The drawing: made-up content, drawn as the real page draws it. No frame
+   * of its own: it meets this one's edges.
+   */
   children: ReactNode;
   className?: string;
 }) {
@@ -23,7 +28,14 @@ export function EmptyExample({
       className={cn("flex flex-col gap-2", className)}
     >
       <figcaption className="emph-secondary text-xs">Example</figcaption>
-      <div aria-hidden="true" inert className="pointer-events-none select-none">
+      <div
+        aria-hidden="true"
+        inert
+        className={cn(
+          "pointer-events-none select-none overflow-hidden border border-hairline",
+          RADIUS.container,
+        )}
+      >
         {children}
       </div>
     </figure>

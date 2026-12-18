@@ -17,5 +17,7 @@ describe("EmptyExample", () => {
     const picture = label.nextElementSibling;
     expect(picture).toHaveAttribute("aria-hidden", "true");
     expect(picture).toHaveAttribute("inert");
+    // The frame is the kit's, so every product's example has the same one.
+    expect(picture).toHaveClass("border", "border-hairline", "rounded-xl");
   });
 });

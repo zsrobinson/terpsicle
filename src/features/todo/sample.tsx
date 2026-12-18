@@ -1,6 +1,4 @@
-import { cn } from "cn";
 import type { CourseCode } from "~/core/schema";
-import { RADIUS } from "~/ui/radius";
 import { AgendaDay, CardList, DayName } from "./calendar";
 import { todoCourseColors } from "./course-colors";
 import { TaskFace } from "./task-card";
@@ -81,17 +79,12 @@ function SampleCards({ items }: { items: readonly SampleItem[] }) {
 
 /**
  * The week, made up: shown under the signed-out page's "Example" label
- * (`EmptyExample`), which hides it from screen readers and the pointer.
+ * (`EmptyExample`), which frames it and hides it from screen readers and the pointer.
  */
 export function SampleWeek() {
   return (
     <>
-      <div
-        className={cn(
-          "grid grid-cols-7 overflow-hidden border border-hairline max-lg:hidden",
-          RADIUS.inset,
-        )}
-      >
+      <div className="grid grid-cols-7 max-lg:hidden">
         {DAYS.map((day) => (
           <div
             key={day.name}
@@ -107,7 +100,7 @@ export function SampleWeek() {
         ))}
       </div>
       {/* Narrower, the list a phone shows: the days with something due. */}
-      <div className="lg:hidden">
+      <div className="px-3 lg:hidden">
         {DAYS.filter((day) => day.items.length > 0).map((day) => (
           <AgendaDay
             key={day.name}

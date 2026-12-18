@@ -751,8 +751,12 @@ _Avoid_: section bar, header strip
 How wide a page's column is, picked by how it's read: **note** (560), **reading** (720), **app** (1120) or **full** (edge to edge). A page picks one and never invents its own.
 
 **First visit**:
-What a product shows before there's anything of yours in it: its mark, a headline, one sentence and its actions, the same template in all five. Two paths are one filled button and one outlined, never two of a weight. Schedule's sits on the canvas of an empty plan ("Plan A is empty"); Plan's is "Start your four-year plan". Code says `EmptyState`.
+What a product shows before there's anything of yours in it: its mark, a headline, one sentence and its actions, the same template in all five. Where it's the whole page (Plan's), it's a **start page**, as a **signed-out page** is. Two paths are one filled button and one outlined, never two of a weight. Schedule's sits on the canvas of an empty plan ("Plan A is empty"); Plan's is "Start your four-year plan". Code says `EmptyState`, or `StartPage` for the whole page.
 _Avoid_: onboarding, welcome screen
+
+**Start page**:
+The one composition a **first visit** or a **signed-out page** takes when it's the whole page: the mark a fixed way down from the sheet's top, the title, one sentence, the actions, then words or an **example**. Code says `StartPage`.
+_Avoid_: landing page (that's `/`), hero, splash
 
 **Example**:
 A sample of what a product makes, drawn under its first visit with the label "Example" so it's never taken for yours: Todo's sample week. Nothing in it can be pressed. Code says `EmptyExample`.

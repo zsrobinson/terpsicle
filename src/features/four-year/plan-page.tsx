@@ -460,22 +460,23 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
       {doc && phase !== "loading" ? (
         <Workspace nav={nav} view={view} />
       ) : (
-        // The first visit is a page like Todo's front door: the app's
-        // width, for the example plan under the two ways in, and the
-        // site's footer. The moment before the plans are read is the
+        // The first visit is the page every product starts from
+        // (`StartPage`). The moment before the plans are read is the
         // route's loading frame still, past the rail where there's a plan.
         <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
           <SiteHeader heading={phase === "loading"} />
           {phase === "loading" ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
-            <ProductPage width="app" footer className="gap-8 pt-6">
-              <Suspense
-                fallback={<PageSkeleton label="Loading your four-year plans" />}
-              >
-                <PlanFirstVisit today={today} nav={nav} />
-              </Suspense>
-            </ProductPage>
+            <Suspense
+              fallback={
+                <ProductPage width="app" footer>
+                  <PageSkeleton label="Loading your four-year plans" />
+                </ProductPage>
+              }
+            >
+              <PlanFirstVisit today={today} nav={nav} />
+            </Suspense>
           )}
         </div>
       )}

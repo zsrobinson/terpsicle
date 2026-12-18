@@ -62,6 +62,39 @@ test("the head runs the app edge to edge, in the app's colors", {
   await expect(page.locator('meta[name="theme-color"][media]')).toHaveCount(2);
 });
 
+// A first visit and a signed-out page are one composition (the kit's
+// `StartPage`, docs/RULES.md §9): Plan's was centered in the height left
+// over, so its mark sat 230px below Todo's and Chat's, and moved with the
+// window.
+test("every product's start page begins at one place, whatever the window's height", {
+  tag: "@critical",
+}, async ({ page }) => {
+  const starts: Record<string, number[]> = {};
+  const size = page.viewportSize() ?? { width: 1440, height: 900 };
+  for (const [path, title] of [
+    ["/plan", "Start your four-year plan"],
+    ["/todo", "See what's due"],
+    ["/chat", "Chat rooms for your classes"],
+  ] as const) {
+    await page.setViewportSize(size);
+    await page.goto(path);
+    const heading = page.getByRole("heading", { level: 1, name: title });
+    await expect(heading).toBeVisible({ timeout: 20_000 });
+    const tops = async () => {
+      const mark = heading.locator("xpath=../preceding-sibling::div");
+      return [await mark.boundingBox(), await heading.boundingBox()].map(
+        (box) => Math.round(box?.y ?? -1),
+      );
+    };
+    const at = await tops();
+    starts[path] = at;
+    await page.setViewportSize({ ...size, height: size.height + 300 });
+    expect(await tops(), `${path}, 300px taller`).toEqual(at);
+  }
+  expect(starts["/todo"]).toEqual(starts["/plan"]);
+  expect(starts["/chat"]).toEqual(starts["/plan"]);
+});
+
 test("the toolbar color follows a picked theme, and the system on System", {
   tag: "@critical",
 }, async ({ page }) => {
