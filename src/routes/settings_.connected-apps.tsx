@@ -9,6 +9,7 @@ import { initAnalytics } from "~/lib/analytics";
 // (the `_` keeps it out of the settings route's layout), like
 // /settings/notifications.
 export const Route = createFileRoute("/settings_/connected-apps")({
+  staticData: { column: "text" },
   ssr: false,
   head: () => ({
     meta: [

@@ -1,11 +1,11 @@
-import { cn } from "cn";
 import { Check, Copy } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { copyText } from "~/features/share/clipboard";
 import { Button } from "~/ui/button";
+import { Input } from "~/ui/input";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
-import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
+import { PAGE_PROSE } from "~/ui/page-section";
 import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
 import { SitePage } from "./site-page";
 
@@ -64,31 +64,36 @@ export const AGENT_APPS: readonly AgentApp[] = [
 
 export function AgentsPage() {
   return (
-    <SitePage layout="note">
-      <PageHeader title="Use Terpsicle with AI agents" />
-      <article className="flex flex-col gap-6 leading-relaxed">
-        <p className="text-sm text-fg">
-          Terpsicle's course data is open to AI apps like Claude, ChatGPT and
-          Gemini through a free MCP server. Ask yours to find a gen-ed that fits
-          around your classes, compare professors, or build a schedule, and it
-          answers from the same data as Schedule.
+    <SitePage layout="text">
+      <PageHeader
+        size="reading"
+        title="Use Terpsicle with AI agents"
+        status="Ask Claude, ChatGPT or Gemini about UMD courses, from the same data as Schedule."
+      />
+      <article className="flex flex-col gap-8">
+        <p className={PAGE_PROSE}>
+          Terpsicle's course data is open to AI apps through a free MCP server.
+          Ask yours to find a gen-ed that fits around your classes, compare
+          professors, or build a schedule.
         </p>
 
         <LegalSection title="Connect it">
           <p>
-            Pick your app and add this address there. Course data needs no
-            sign-in.
+            Add this address to your app as a custom connector. Course data
+            needs no sign-in.
           </p>
-          <ul className="mt-1 border-hairline border-y">
+          <CopyField text={MCP_URL} label="Server address" />
+          <RowList
+            as="ul"
+            divided
+            glide={false}
+            aria-label="Where it goes in each app"
+            edge="column"
+          >
             {AGENT_APPS.map((app) => (
-              <li
-                key={app.name}
-                className="flex flex-col gap-2 border-hairline border-b py-3 last:border-b-0"
-              >
-                <AppEntry app={app} />
-              </li>
+              <AppRow key={app.name} app={app} />
             ))}
-          </ul>
+          </RowList>
         </LegalSection>
 
         <LegalSection title="What it can do">
@@ -185,58 +190,59 @@ export function AgentsPage() {
   );
 }
 
-/** One app: its name, where it goes, the address and its own help page. */
-function AppEntry({ app }: { app: AgentApp }) {
+/**
+ * One app: its name, where the address goes in it, and its own help page,
+ * a row of the kit's divided list (two lines, so a hairline between them,
+ * RULES §8). Not one thing to press, so no hover.
+ */
+function AppRow({ app }: { app: AgentApp }) {
   return (
-    <>
-      <h3 className="emph-heading text-sm">{app.name}</h3>
-      <p>{app.where}</p>
-      <CopyLine text={MCP_URL} what={`the address for ${app.name}`} />
-      <p className="text-xs">
+    <ListRow
+      as="li"
+      align="start"
+      secondary={app.where}
+      trail={
         <ProseOutsideLink
           href={app.help}
           tooltip={`Opens ${app.helpOf}'s help in a new tab`}
         >
-          {app.helpOf}'s help page
+          <span className="whitespace-nowrap">{app.helpOf}'s help page</span>
         </ProseOutsideLink>
-      </p>
-    </>
+      }
+    >
+      <h3 className="emph-label">{app.name}</h3>
+    </ListRow>
   );
 }
 
-/** Something to paste somewhere else, with its Copy button. */
-function CopyLine({ text, what }: { text: string; what: string }) {
+/**
+ * Something to paste somewhere else: the kit's field, read-only and in
+ * mono, and Copy beside it. Its words say what it does, so no tooltip.
+ */
+function CopyField({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
-  const block = text.includes("\n");
   return (
-    <span
-      className={cn(
-        "flex gap-2 border border-hairline bg-panel py-1 pr-1 pl-3",
-        RADIUS.denseContainer,
-        block ? "items-start" : "items-center",
-      )}
-    >
-      {block ? (
-        <pre className="min-w-0 flex-1 overflow-x-auto py-1 ident text-xs leading-snug">
-          <code>{text}</code>
-        </pre>
-      ) : (
-        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap ident text-xs">
-          {text}
-        </code>
-      )}
-      <WithTooltip label={copied ? "Copied" : `Copy ${what}`}>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Copy ${what}`}
-          onClick={async () => {
-            if (await copyText(text)) setCopied(true);
-          }}
-        >
-          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-        </Button>
-      </WithTooltip>
-    </span>
+    <div className="flex items-center gap-2">
+      <Input
+        readOnly
+        value={text}
+        aria-label={label}
+        onFocus={(e) => e.currentTarget.select()}
+        className="ident flex-1"
+      />
+      {/* Named by its words, beside the field they copy. */}
+      <Button
+        variant="outline"
+        onClick={async () => {
+          if (await copyText(text)) setCopied(true);
+        }}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        {copied ? "Copied" : "Copy"}
+      </Button>
+      <span role="status" className="sr-only">
+        {copied ? `${label} copied` : ""}
+      </span>
+    </div>
   );
 }

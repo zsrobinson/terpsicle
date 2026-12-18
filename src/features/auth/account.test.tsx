@@ -488,14 +488,24 @@ describe("/settings", () => {
       aSeatWatch({ sectionKey: "CMSC351-0201" }),
     ]);
     await settings();
+    // In their groups: the account and its data, what Terpsicle sends you,
+    // Schedule.
     expect(sectionRows()).toEqual([
       ["Account", "/settings/account"],
+      ["Connected apps", "/settings/connected-apps"],
+      ["Your data", "/settings/your-data"],
       ["Notifications", "/settings/notifications"],
       ["Seat alerts", "/settings/seat-alerts"],
       ["Travel times", "/settings/travel-times"],
-      ["Connected apps", "/settings/connected-apps"],
-      ["Your data", "/settings/your-data"],
     ]);
+    for (const group of [
+      "Account and data",
+      "Reminders and alerts",
+      "Schedule",
+    ])
+      expect(
+        screen.getByRole("heading", { name: group, level: 2 }),
+      ).toBeInTheDocument();
     // Who's signed in, under Account; how many watches, under Seat alerts.
     expect(
       screen.getByText("Testudo Terrapin · testudo@terpmail.umd.edu"),
@@ -504,6 +514,15 @@ describe("/settings", () => {
     expect(
       screen.getByText("Download it, add a file back, or delete your account"),
     ).toBeInTheDocument();
+    // Each row's link is named for its section and described by its line.
+    expect(
+      screen.getByRole("link", { name: "Account" }),
+    ).toHaveAccessibleDescription(
+      "Testudo Terrapin · testudo@terpmail.umd.edu",
+    );
+    expect(
+      screen.getByRole("link", { name: "Notifications" }),
+    ).toHaveAccessibleDescription("Choose what Terpsicle sends you, and where");
   });
 
   it("draws every row while the account answers, for CSS to show last time's", async () => {
@@ -513,11 +532,11 @@ describe("/settings", () => {
     // (~/lib/boot-hints), so the rows below them never drop.
     expect(sectionRows().map(([name]) => name)).toEqual([
       "Account",
+      "Connected apps",
+      "Your data",
       "Notifications",
       "Seat alerts",
       "Travel times",
-      "Connected apps",
-      "Your data",
     ]);
     const held = (name: string) =>
       screen
@@ -542,8 +561,8 @@ describe("/settings", () => {
     await settings();
     expect(sectionRows()).toEqual([
       ["Account", "/settings/account"],
-      ["Travel times", "/settings/travel-times"],
       ["Your data", "/settings/your-data"],
+      ["Travel times", "/settings/travel-times"],
     ]);
     expect(screen.getByText(SIGN_IN_PITCH)).toBeInTheDocument();
     expect(

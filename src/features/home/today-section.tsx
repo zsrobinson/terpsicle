@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { Footprints } from "lucide-react";
 import { Fragment } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -11,6 +10,7 @@ import {
   nextClassDay,
   startsInWords,
   type TodayClass,
+  type TodayWalk,
   walkWords,
 } from "~/core/home";
 import type {
@@ -22,9 +22,10 @@ import type {
 } from "~/core/schema";
 import { formatTime, formatTimeRange, spokenTimeRange } from "~/core/time";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
+import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { meetingKindWords } from "~/features/course-details/words";
+import { Badge } from "~/ui/badge";
 import { ListRow } from "~/ui/list-row";
-import { RADIUS } from "~/ui/radius";
 import type { HomeLocal } from "./local";
 import {
   HOME_ROW,
@@ -156,7 +157,7 @@ function TodayBody({
       <HomeNote>{note}</HomeNote>
       {later ? (
         <div className="flex flex-col">
-          <h3 className="emph-heading text-xs">
+          <h3 className="emph-heading text-sm">
             {laterDayWords(later.date, clock.today)}
           </h3>
           <ClassList
@@ -218,7 +219,9 @@ function ClassList({
   titles: Titles;
 }) {
   return (
-    <HomeList label={label}>
+    // Undivided: a walk sits between the two classes it joins, and
+    // hairlines on either side of it read as three things, not one day.
+    <HomeList label={label} divided={false}>
       {classes.map((c, i) => {
         const status = statusOf(c, i, classes);
         const walkFirst =
@@ -233,12 +236,10 @@ function ClassList({
               <ListRow
                 as="li"
                 density="compact"
-                className="-mx-2 text-muted text-xs"
-                lead={
-                  <span className="flex w-16 justify-end">
-                    <Footprints size={12} aria-hidden="true" />
-                  </span>
-                }
+                // A fact between two classes: muted, one line, at its
+                // place's size like every row on the page.
+                className="text-muted"
+                lead={<WalkIcon verdict={c.walk.verdict} />}
               >
                 <span className="block truncate">{walkWords(c.walk)}</span>
               </ListRow>
@@ -254,6 +255,23 @@ function ClassList({
         );
       })}
     </HomeList>
+  );
+}
+
+/** A walk's icon, as the week and Problems draw it, in its verdict's tone. */
+function WalkIcon({ verdict }: { verdict: TodayWalk["verdict"] }) {
+  const Icon = VERDICT_ICON[verdict];
+  return (
+    <span className="flex h-6 w-16 items-center justify-end">
+      <Icon
+        size={14}
+        aria-hidden="true"
+        className={cn(
+          verdict === "tight" && "text-warn",
+          verdict === "insufficient" && "text-error",
+        )}
+      />
+    </span>
   );
 }
 
@@ -283,7 +301,8 @@ function ClassRow({
       lead={
         <span
           className={cn(
-            "tnum block w-16 pt-px text-xs",
+            // The main line's 24px, so the time sits on its baseline.
+            "tnum block w-16 text-sm leading-6",
             soon ? "font-semibold text-fg" : "text-muted",
           )}
         >
@@ -291,7 +310,7 @@ function ClassRow({
         </span>
       }
       secondary={
-        <span className="block truncate">
+        <span className="block text-pretty">
           <span className="tnum">
             <span aria-hidden="true">{formatTimeRange(c.start, c.end)}</span>
             <span className="sr-only">{spokenTimeRange(c.start, c.end)}</span>
@@ -305,8 +324,17 @@ function ClassRow({
           {` · ${kind.long}`}
         </span>
       }
-      trail={<StatusTag status={status} />}
+      // On a phone the tag sits on the code's line, so the title under it
+      // has the row's whole width.
+      trail={
+        <span className="max-md:hidden">
+          <StatusTag status={status} />
+        </span>
+      }
     >
+      <span className="float-right ml-2 md:hidden">
+        <StatusTag status={status} />
+      </span>
       <HomeCourseLink
         code={c.courseCode}
         termId={termId}
@@ -318,30 +346,19 @@ function ClassRow({
   );
 }
 
-/** "Now", "Next · in 40 min" or "Done": the one word a glance needs. */
+/**
+ * "Now", "Next · in 40 min" or "Done": the one word a glance needs. Now and
+ * Next are the kit's badge: Next its soft fill, Now outlined in ink.
+ */
 function StatusTag({ status }: { status: Status }) {
   if (status === "over") return <span className="text-muted">Done</span>;
   if (status === "now")
-    return (
-      <span
-        className={cn(
-          "inline-flex h-[18px] items-center border border-fg px-1.5 text-fg text-xs",
-          RADIUS.control,
-        )}
-      >
-        Now
-      </span>
-    );
+    return <Badge className="border-fg bg-transparent text-fg">Now</Badge>;
   if (typeof status === "object")
     return (
-      <span
-        className={cn(
-          "inline-flex h-[18px] items-center bg-accent-soft px-1.5 font-medium text-fg text-xs",
-          RADIUS.control,
-        )}
-      >
+      <Badge className="text-fg">
         {status.next ? `Next · ${status.next}` : "Next"}
-      </span>
+      </Badge>
     );
   return null;
 }

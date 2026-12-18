@@ -7,7 +7,7 @@ import {
 } from "~/core/schema/keys";
 import { SiteHeader } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
@@ -52,7 +52,7 @@ function OutRow({
   return (
     <ListRow
       as="li"
-      className="relative px-0 hover:bg-hover"
+      className="relative"
       secondary={secondary}
       trail={
         <span
@@ -84,8 +84,8 @@ function YourClasses() {
   // section is for the classes you took, not a prompt.
   if (rows === null || rows.length === 0) return null;
   return (
-    <PageSection title="Your classes">
-      <ul aria-label="Your classes">
+    <PageSection size="reading" title="Your classes">
+      <RowList as="ul" aria-label="Your classes" edge="column" divided>
         {rows.map((r) => {
           const who = r.instructor;
           const href =
@@ -111,7 +111,7 @@ function YourClasses() {
             </OutRow>
           );
         })}
-      </ul>
+      </RowList>
     </PageSection>
   );
 }
@@ -127,8 +127,9 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
       <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
         <SiteHeader />
       </div>
-      <ProductPage width="reading" className="gap-6">
+      <ProductPage width="text">
         <PageHeader
+          size="reading"
           title="Reviews"
           status={
             <span>
@@ -149,8 +150,8 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
         <ReviewsSearch variant="page" outside />
         <YourClasses />
         {most.length > 0 ? (
-          <PageSection title="Most reviewed">
-            <ul aria-label="Most reviewed">
+          <PageSection size="reading" title="Most reviewed">
+            <RowList as="ul" aria-label="Most reviewed" edge="column" divided>
               {most.map(([slug, name, count, rating]) => (
                 <OutRow
                   key={slug}
@@ -165,7 +166,7 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
                   {name}
                 </OutRow>
               ))}
-            </ul>
+            </RowList>
           </PageSection>
         ) : null}
       </ProductPage>

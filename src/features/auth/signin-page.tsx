@@ -6,8 +6,8 @@ import {
 } from "~/core/auth";
 import type { SignInError } from "~/core/schema";
 import { track } from "~/lib/analytics";
+import { InlineError } from "~/ui/inline-error";
 import { RowSkeleton } from "~/ui/skeleton";
-import { WithTooltip } from "~/ui/tooltip";
 import { AccountPage } from "./account-page";
 import { useAccount } from "./account-store";
 import { SignInPanel } from "./sign-in-panel";
@@ -33,8 +33,31 @@ export function SignInPage({
   }, [error]);
 
   return (
-    <AccountPage title="Sign in" busy={status === "loading"}>
-      {error ? <p className="text-fg">{signInErrorMessage(error)}</p> : null}
+    <AccountPage
+      title="Sign in"
+      busy={status === "loading"}
+      foot={
+        <>
+          <p>
+            Google says your organization blocked Terpsicle? UMD's Google
+            settings stopped that account. Try your other UMD account if you
+            have one ({UMD_ACCOUNTS_WORDS}), or ask UMD's IT Service Desk to
+            allow Terpsicle. Schedule and Plan work without signing in.
+          </p>
+          <a
+            href={back}
+            className="hit w-fit font-medium text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+          >
+            Back to Terpsicle
+          </a>
+        </>
+      }
+    >
+      {error ? (
+        // The kit's error: its words in ink, no icon or red; the panel
+        // under it is the other try.
+        <InlineError message={signInErrorMessage(error)} className="py-0" />
+      ) : null}
       {status === "loading" ? (
         // The panel most visitors get holds its place unseen, so the words
         // below it don't drop when the answer comes.
@@ -61,20 +84,6 @@ export function SignInPage({
       ) : error === "unavailable" ? null : (
         <p className="text-muted">{signInErrorMessage("unavailable")}</p>
       )}
-      <p className="text-muted text-xs">
-        If Google says your organization blocked Terpsicle, UMD's Google
-        settings stopped that account. Try your other UMD account if you have
-        one ({UMD_ACCOUNTS_WORDS}), or ask UMD's IT Service Desk to allow
-        Terpsicle. Schedule and Plan work without signing in.
-      </p>
-      <WithTooltip label="Everything works without signing in">
-        <a
-          href={back}
-          className="w-fit text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
-        >
-          Back to Terpsicle
-        </a>
-      </WithTooltip>
     </AccountPage>
   );
 }

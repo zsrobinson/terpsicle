@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import * as React from "react";
+import { RowSize } from "./list-row";
 import {
   POPUP_CARD,
   POPUP_LAYER,
@@ -123,34 +124,36 @@ function PopoverContent({
   useDismissOnly(popup, toggle);
   return (
     <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Positioner
-        anchor={shared?.anchor}
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        alignOffset={alignOffset}
-        // Keeps popovers off the screen's edge on phones.
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
-      >
-        <PopoverPrimitive.Popup
-          ref={popup}
-          data-slot="popover-content"
-          // Opening moves focus inside, and closing moves it back. A tooltip
-          // opening on that focus would sit on top and take the first Esc.
-          initialFocus={noteOpener(initialFocus, opener)}
-          finalFocus={focusBackQuietly(finalFocus, popup, opener)}
-          // 16px of padding; what is inside sets its own gaps.
-          className={cn(
-            POPUP_CARD,
-            POPUP_MOTION,
-            "w-72 p-4 text-sm",
-            className,
-          )}
-          {...props}
-        />
-      </PopoverPrimitive.Positioner>
+      <RowSize size="panel">
+        <PopoverPrimitive.Positioner
+          anchor={shared?.anchor}
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          alignOffset={alignOffset}
+          // Keeps popovers off the screen's edge on phones.
+          collisionPadding={underBar(collisionPadding)}
+          {...POSITIONER}
+          className={POPUP_LAYER}
+        >
+          <PopoverPrimitive.Popup
+            ref={popup}
+            data-slot="popover-content"
+            // Opening moves focus inside, and closing moves it back. A tooltip
+            // opening on that focus would sit on top and take the first Esc.
+            initialFocus={noteOpener(initialFocus, opener)}
+            finalFocus={focusBackQuietly(finalFocus, popup, opener)}
+            // 16px of padding; what is inside sets its own gaps.
+            className={cn(
+              POPUP_CARD,
+              POPUP_MOTION,
+              "w-72 p-4 text-sm",
+              className,
+            )}
+            {...props}
+          />
+        </PopoverPrimitive.Positioner>
+      </RowSize>
     </PopoverPrimitive.Portal>
   );
 }

@@ -1,19 +1,20 @@
 import { cn } from "cn";
 import { Star } from "lucide-react";
 
-// Stars, every product's: gold with a darker gold line in light mode (the
-// fill alone is too pale on paper to read as a shape, and the old dark
-// yellow read as brown; owner, 2026-09-29), one gold in dark mode. A rating
-// fills as much of each star as it has: 4.6 is four stars and three fifths.
+// Stars, every product's: a rating is a signal, so its stars are the warm
+// amber (`star`, with the darker `star-line` holding the shape on paper at
+// 3.4:1; one amber in dark mode), kept small (12 to 14px) so it stays calm.
+// Empty ones are the strong hairline. A rating fills as much of each star
+// as it has: 4.6 is four stars and three fifths.
 
 /** A rating as it's read out: 4, 4.5, 4.6 (never 4.0). */
 export function starsWords(rating: number): string {
   return `${Number(rating.toFixed(1))} out of 5 stars`;
 }
 
-/** One gold star, beside a number ("★ 4.2"); decoration, since the number says it. */
+/** One amber star, beside a number ("★ 4.2"); decoration, since the number says it. */
 export function StarMark({
-  size = 11,
+  size = 12,
   className,
 }: {
   size?: number;
@@ -35,7 +36,7 @@ export function Stars({
   className,
 }: {
   rating: number;
-  /** 12 in a row; 14 over a review's words; 22 beside the big number. */
+  /** 12 in a row; 14 over a review's words and beside the big number. */
   size?: number;
   className?: string;
 }) {
@@ -52,7 +53,7 @@ export function Stars({
   );
 }
 
-/** One star, `fill` of it (0 to 1, clamped) in gold from the left. */
+/** One star, `fill` of it (0 to 1, clamped) filled from the left. */
 export function StarPart({ size, fill }: { size: number; fill: number }) {
   const part = Math.min(1, Math.max(0, fill));
   return (

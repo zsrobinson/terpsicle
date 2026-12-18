@@ -8,9 +8,10 @@ import {
   snapHeights,
   TAB_BAR_HEIGHT,
 } from "~/lib/drawer-heights";
+import { READING_ROW_TEXT } from "~/ui/list-row";
 import { DUR_MS } from "~/ui/motion";
 import { PAGE_TITLE } from "~/ui/page-header";
-import { PAGE_SECTION_TITLE } from "~/ui/page-section";
+import { PAGE_PROSE, PAGE_SECTION_TITLE } from "~/ui/page-section";
 
 // The design system as a test (docs/UX-REVIEW.md §2): every UI file uses the
 // type scale, the spacing rhythm and the color tokens, so a panel built next
@@ -236,7 +237,7 @@ const RULES = {
   },
   /**
    * max-w-[720px], max-w-4xl as a page's column: pick a width from the kit
-   * (ProductPage width="note" | "reading" | "app" | "full"; PAGE_WIDTH).
+   * (ProductPage width="text" | "wide" | "note" | "app" | "full"; PAGE_WIDTH).
    * The widths are the ones docs/cohesion-inventory.md §11 found, and any
    * step of the spacing scale from 400px up (`max-w-120`).
    */
@@ -331,11 +332,10 @@ const TODO_WEEK_FILE = "/src/features/todo/calendar.tsx";
 
 /**
  * Where a product's tint paints a surface or a mark, never a selection:
- * Reviews' rating band and the marketing story's Plan card. Never add a
+ * the marketing story's Plan card. Never add a
  * selected or current item here.
  */
 const TINT_SURFACE_FILES = new Set([
-  "/src/features/reviews/instructor-page.tsx",
   "/src/features/marketing/story/pieces.tsx",
 ]);
 
@@ -1913,10 +1913,12 @@ function typeSize(classes: string): number {
 }
 
 /**
- * What a section's content is set in: 14px body (`text-sm`) on Settings, Home and the
- * other note pages; 16px prose on a public reading page (`display`).
+ * What a section's content is set in: an app page's 14px body (`text-sm`);
+ * on a page of words, its rows' 16px main line (Home, Settings, Reviews)
+ * or the 16px prose of a long-form page (Privacy, AI agents).
  */
 const BODY = TYPE_SCALE.sm ?? 0;
+const READING_ROW = typeSize(READING_ROW_TEXT);
 const PROSE = TYPE_SCALE.prose ?? 0;
 
 describe("a reading page's hierarchy", () => {
@@ -1935,31 +1937,28 @@ describe("a reading page's hierarchy", () => {
 
   it("reads the type scale from styles.css", () => {
     expect(BODY).toBe(14);
+    expect(READING_ROW).toBe(16);
     expect(PROSE).toBe(16);
     expect(typeSize("emph-heading text-base")).toBe(16);
   });
 
   it("sets a section's title larger than its content", () => {
     expect(typeSize(PAGE_SECTION_TITLE.page)).toBeGreaterThan(BODY);
-    expect(typeSize(PAGE_SECTION_TITLE.side)).toBeGreaterThan(BODY);
-    expect(typeSize(PAGE_SECTION_TITLE.display)).toBeGreaterThan(PROSE);
+    expect(typeSize(PAGE_SECTION_TITLE.reading)).toBeGreaterThan(READING_ROW);
+    // A long-form page's words are the 16px step (docs/RULES.md §4).
+    expect(typeSize(PAGE_PROSE)).toBe(PROSE);
+    expect(typeSize(PAGE_SECTION_TITLE.prose)).toBeGreaterThan(PROSE);
   });
 
   it("sets a page's title larger than its sections' titles", () => {
     expect(typeSize(PAGE_TITLE.page)).toBeGreaterThan(
       typeSize(PAGE_SECTION_TITLE.page),
     );
-    expect(typeSize(PAGE_TITLE.display)).toBeGreaterThan(
-      typeSize(PAGE_SECTION_TITLE.display),
+    expect(typeSize(PAGE_TITLE.reading)).toBeGreaterThan(
+      typeSize(PAGE_SECTION_TITLE.prose),
     );
-  });
-
-  it("steps a narrow column's sections between a page's and a display page's", () => {
-    expect(typeSize(PAGE_SECTION_TITLE.side)).toBeGreaterThan(
-      typeSize(PAGE_SECTION_TITLE.page),
-    );
-    expect(typeSize(PAGE_SECTION_TITLE.side)).toBeLessThan(
-      typeSize(PAGE_SECTION_TITLE.display),
+    expect(typeSize(PAGE_TITLE.reading)).toBeGreaterThan(
+      typeSize(PAGE_SECTION_TITLE.reading),
     );
   });
 

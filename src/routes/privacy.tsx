@@ -3,6 +3,7 @@ import { PrivacyPage } from "~/features/site/privacy-page";
 
 // Google's OAuth consent screen links here, and checks that it loads.
 export const Route = createFileRoute("/privacy")({
+  staticData: { column: "text" },
   head: () => ({
     meta: [
       { title: "Privacy · Terpsicle" },

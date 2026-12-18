@@ -5,6 +5,7 @@ import { routeHead } from "~/lib/route-head";
 
 // What reviews can say, and how checks and removals work (V2.md §7.5).
 export const Route = createFileRoute("/reviews/policy")({
+  staticData: { column: "text" },
   head: () =>
     routeHead(
       pageHead({

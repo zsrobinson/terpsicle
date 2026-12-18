@@ -139,7 +139,7 @@ Shared `Button` (`components/ui/button.tsx`) in product code (excluding marketin
 
 ## 11. Page widths and containers
 
-- **SitePage layouts**: fixed in `v3/cohesion-settings-todo`. `SitePage` takes a `ProductPage` width: note (Settings, Notifications, sign-in, not found, coming soon, Todo's front door and connect page), reading (Privacy, Reviews), app (Todo's list). Plan's first visit is the kit's `EmptyState` on the workbench's canvas, with no example, and its board the same canvas; `wide` is gone.
+- **SitePage layouts**: fixed in `v3/cohesion-settings-todo`. `SitePage` takes a `ProductPage` width: note (sign-in, the consent page, not found, coming soon, Todo's front door and connect page), text (Settings and its sections, Privacy, Terms, AI agents, Plan's Import, a one-column Home), wide (Reviews, a two-column Home), app (Todo's list, admin). Note, text and wide are centred; a page's skeleton and its error take its own column (`staticData.column`). Plan's first visit is the kit's `EmptyState` on the workbench's canvas, with no example, and its board the same canvas. (changed 2026-12-18: `reading` is now `text`, and `wide` is back for pages of words in two columns.)
 - **Nested widths**:
 - **Schedule and Plan**: the full-bleed workbench (`components/workbench/layout.tsx`), sidebar `w-sidebar` 320–480, rail 62px.
 - **Others**: marketing uses `mk-wrap`. (Admin is on the kit's app width since `v3/cohesion-admin`.)

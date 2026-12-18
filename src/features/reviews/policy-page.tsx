@@ -1,6 +1,6 @@
 import { MODERATION_POLICY } from "~/core/moderation";
 import { PageHeader } from "~/ui/page-header";
-import { PageSection } from "~/ui/page-section";
+import { PAGE_PROSE, PageSection } from "~/ui/page-section";
 import { ReviewsFrame } from "./frame";
 
 // /reviews/policy (V2 §1.1, §7.5): what reviews can say, how checks work,
@@ -11,18 +11,18 @@ export function ReviewsPolicyPage() {
   const policy = MODERATION_POLICY.review;
   return (
     <ReviewsFrame>
-      <PageHeader title={policy.title} status={policy.intro} />
+      <PageHeader size="reading" title={policy.title} status={policy.intro} />
       {policy.sections.map((section) => (
-        <PageSection key={section.heading} title={section.heading}>
-          <ul className="list-disc space-y-1 pl-6 text-muted leading-relaxed">
+        <PageSection key={section.heading} size="prose" title={section.heading}>
+          <ul className={`list-disc space-y-1 pl-6 ${PAGE_PROSE}`}>
             {section.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
         </PageSection>
       ))}
-      <PageSection title="How checks work">
-        <div className="space-y-2 text-muted leading-relaxed">
+      <PageSection size="prose" title="How checks work">
+        <div className={`flex flex-col gap-4 ${PAGE_PROSE}`}>
           <p>{policy.process}</p>
           <p>
             We never change a review's words. We post it, hold it for a person,
@@ -37,14 +37,14 @@ export function ReviewsPolicyPage() {
           </p>
         </div>
       </PageSection>
-      <PageSection title="Who wrote it">
-        <p className="text-muted leading-relaxed">
+      <PageSection size="prose" title="Who wrote it">
+        <p className={PAGE_PROSE}>
           We store which account wrote a review so you can edit or delete it and
           so limits work. We never show it to readers or moderators.
         </p>
       </PageSection>
-      <PageSection title="PlanetTerp">
-        <p className="text-muted leading-relaxed">
+      <PageSection size="prose" title="PlanetTerp">
+        <p className={PAGE_PROSE}>
           Ratings and grade distributions include PlanetTerp's, with a link to
           read its reviews there. We don't show PlanetTerp's review text here.
         </p>

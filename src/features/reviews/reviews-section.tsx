@@ -33,7 +33,7 @@ import { forgetPageReviews } from "./data";
 import { PAGE_NOTE } from "./frame";
 import { type ReviewsLevel, useReviewsLevel, useSignedIn } from "./level";
 import { PlanetTerpReviewCard } from "./planetterp-review";
-import { OwnReviewCard, ReviewCard } from "./review-card";
+import { OwnReviewCard, ReviewCard, ReviewRows } from "./review-card";
 import { reviewsClient, useReviews } from "./reviews-store";
 
 // A page's reviews: ours and PlanetTerp's as one list, each of PlanetTerp's
@@ -186,7 +186,7 @@ export function ReviewList({
     return <PanelNote className={PAGE_NOTE}>{empty}</PanelNote>;
   return (
     <div className="flex flex-col gap-3">
-      <ul>
+      <ReviewRows>
         {shown.map((r) =>
           r.source === "terpsicle" ? (
             <ReviewCard
@@ -207,7 +207,7 @@ export function ReviewList({
             />
           ),
         )}
-      </ul>
+      </ReviewRows>
       {more.state === "error" ? (
         <InlineError
           message="Couldn't load more reviews. Check your connection."
@@ -265,7 +265,7 @@ export function ReviewsSection({
 
   return (
     <PageSection
-      size="display"
+      size="reading"
       title={<ReviewsTitle count={count} course={course} />}
       aside={
         <div className={FILTER_ROW}>
@@ -275,7 +275,7 @@ export function ReviewsSection({
       }
     >
       {waiting.length > 0 ? (
-        <ul>
+        <ReviewRows>
           {waiting.map((r) => (
             <OwnReviewCard
               key={r.id}
@@ -285,7 +285,7 @@ export function ReviewsSection({
               onEdit={onEdit}
             />
           ))}
-        </ul>
+        </ReviewRows>
       ) : null}
       <ReviewList
         reviews={reviews}

@@ -1,12 +1,11 @@
 import type { IsoDate, SyncedPrefs, TermId } from "../schema";
 
-// Home's setup callouts (docs/V3.md §1.5; the owner, 2026-09-28: "a good
-// way to drive adoption of those other features if we'd then have a
-// callout to set them up from there"; docs/PRODUCT-MODEL.md §3, "/home":
-// one at a time, decided before paint or on the next visit). For a product
-// you haven't set up, one quiet card saying what you'd get there. Each one
-// you close stays closed, on every device once you're signed in (a synced
-// pref). Pure: the page gathers the facts and the date.
+// Home's setup rows (docs/V3.md §1.5; the owner, 2026-09-28: "a good way
+// to drive adoption of those other features if we'd then have a callout to
+// set them up from there"). For each product you haven't set up, a row in
+// Home's "Set up" group saying what you'd get there. Each one you close
+// stays closed, on every device once you're signed in (a synced pref).
+// Pure: the page gathers the facts and the date.
 
 /** The setup callouts Home can show, one per thing to set up. */
 export type SetupCalloutId =
@@ -25,18 +24,6 @@ export type SetupCalloutId =
  * Reviews where they're ours).
  */
 export type CalloutId = SetupCalloutId | "sign-in";
-
-const SETUP_CALLOUTS: readonly SetupCalloutId[] = [
-  "todo",
-  "chat",
-  "next-term",
-  "plan",
-];
-
-/** A remembered string that names a setup callout (storage is checked going in and out). */
-export function isSetupCallout(value: unknown): value is SetupCalloutId {
-  return SETUP_CALLOUTS.includes(value as SetupCalloutId);
-}
 
 /** What Home knows about what's set up. `null`: not known yet, so no callout. */
 export type CalloutFacts = {
@@ -103,22 +90,6 @@ export function showsSignIn(
   dismissed: ReadonlySet<string>,
 ): boolean {
   return !account.signedIn && account.signInOn && !dismissed.has("sign-in");
-}
-
-/**
- * The setup callout this visit shows: the one the last visit chose
- * (`remembered`), while it still applies. `candidates` is
- * `setupCallouts`' answer, or null while the facts are still coming in, when
- * the remembered one stands. A callout that only now applies waits for the
- * next visit, so nothing appears after the first paint.
- */
-export function calloutThisVisit(
-  remembered: unknown,
-  candidates: readonly SetupCalloutId[] | null,
-): SetupCalloutId | null {
-  if (!isSetupCallout(remembered)) return null;
-  if (candidates === null) return remembered;
-  return candidates.includes(remembered) ? remembered : null;
 }
 
 /** Longest list of closed callouts kept: a few ids, room for later ones. */

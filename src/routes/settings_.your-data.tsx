@@ -8,6 +8,7 @@ import { initAnalytics } from "~/lib/analytics";
 // account. Its own page, beside /settings rather than inside it (the `_`
 // keeps it out of the settings route's layout), like /settings/notifications.
 export const Route = createFileRoute("/settings_/your-data")({
+  staticData: { column: "text" },
   ssr: false,
   head: () => ({
     meta: [

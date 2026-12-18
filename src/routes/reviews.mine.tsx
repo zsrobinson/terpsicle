@@ -6,6 +6,7 @@ import { routeHead } from "~/lib/route-head";
 // Your reviews and where each stands (V2.md §1.1). Signed in only; nothing
 // here is worth rendering on the server, and search engines leave it out.
 export const Route = createFileRoute("/reviews/mine")({
+  staticData: { column: "text" },
   ssr: false,
   head: () =>
     routeHead(

@@ -2,26 +2,38 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { STAY_PARAM } from "~/core/routing";
+import { RowSize } from "./list-row";
 import { WithTooltip } from "./tooltip";
 
 // A page picks a width by how it's read; it never invents one
 // (docs/COHESION.md §1.4). This is the page under the app bar: the frame
 // draws the bar, and this draws `main` and, on pages you read, the footer.
 //
-//   note     560  one thing to read or one form: Settings, sign-in, not found
-//   reading  720  prose and lists read top to bottom: Reviews, Privacy
+//   text     720  a page of words: Settings, Reviews' pages, the legal
+//                  pages, one-column Home, Plan's Import
+//   wide    1120  a page of words in two columns: Home, Reviews' landing
+//                  and its course and instructor pages
+//   note     560  one thing to read or one form: sign-in
 //   app     1120  a list you scan across columns: Todo
 //   full          a tool with panes, edge to edge: Chat's split
 //
-// Every width starts 16px under the bar, keeps a 16px gutter and never
-// scrolls sideways; a canvas scrolls inside its own pane.
+// One column, centred on the sheet, at the kit's three widths
+// (docs/RULES.md §2). A page of words (`text`, `wide`) starts 32px under
+// the bar (16px on a phone) and its column is the named width, with the
+// gutter outside it; the others start 16px under the bar. Every width
+// keeps a gutter and never scrolls sideways; a canvas scrolls inside its
+// own pane.
 
-export type PageWidth = "note" | "reading" | "app" | "full";
+export type PageWidth = "text" | "wide" | "note" | "app" | "full";
+
+/** A page of words' gutter, outside its column. */
+const READING_GUTTER = "w-full px-4 md:px-6";
 
 /** The column's max width, by page kind. */
 export const PAGE_WIDTH: Record<Exclude<PageWidth, "full">, string> = {
+  text: "max-w-[720px]",
+  wide: "max-w-[1120px]",
   note: "max-w-[560px]",
-  reading: "max-w-[720px]",
   app: "max-w-[1120px]",
 };
 
@@ -38,7 +50,7 @@ type ProductPageProps = {
   className?: string;
 } & (
   | {
-      width: "note" | "reading";
+      width: "text" | "note";
       /** Privacy, Terms and About Terpsicle; on by default. */
       footer?: boolean;
     }
@@ -47,7 +59,7 @@ type ProductPageProps = {
        * App pages have no footer unless they're read like a website
        * (Reviews' two-column pages); nothing sits under a canvas.
        */
-      width: "app";
+      width: "app" | "wide";
       footer?: boolean;
     }
   | {
@@ -74,9 +86,37 @@ export function ProductPage(props: ProductPageProps) {
       </main>
     );
   const footer =
-    props.width === "note" || props.width === "reading"
+    props.width === "note" || props.width === "text"
       ? (props.footer ?? true)
       : (props.footer ?? false);
+  if (width === "text" || width === "wide")
+    return (
+      <div
+        data-sheet=""
+        className={cn(
+          "flex min-h-0 flex-1 flex-col pb-[max(var(--safe-bottom),var(--tab-bar-space))]",
+          PAGE_SHEET,
+        )}
+      >
+        <div className={cn(READING_GUTTER, "flex flex-1 flex-col")}>
+          <main
+            data-reading-column={width}
+            className={cn(
+              "mx-auto flex w-full flex-1 flex-col gap-6 pt-4 pb-8 md:pt-8",
+              PAGE_WIDTH[width],
+              className,
+            )}
+          >
+            <RowSize size="reading">{children}</RowSize>
+          </main>
+        </div>
+        {footer ? (
+          <div className={READING_GUTTER}>
+            <PageFooter className={cn(PAGE_WIDTH[width], "px-0")} />
+          </div>
+        ) : null}
+      </div>
+    );
   return (
     // The page's end scrolls up clear of the tab bar and the home indicator.
     <div
@@ -93,7 +133,12 @@ export function ProductPage(props: ProductPageProps) {
           className,
         )}
       >
-        {children}
+        {/* A note is read like a page; an app's lists are scanned. */}
+        {width === "note" ? (
+          <RowSize size="reading">{children}</RowSize>
+        ) : (
+          children
+        )}
       </main>
       {footer ? <PageFooter className={PAGE_WIDTH[width]} /> : null}
     </div>

@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { HapticTap } from "./haptic";
+import { RowSize } from "./list-row";
 import { RADIUS } from "./radius";
 import { usePageIndent } from "./sheet-indent";
 import { WithTooltip } from "./tooltip";
@@ -205,7 +206,7 @@ function Sheet({
                 onStep={() => setSnap(large ? first : SNAP.large)}
               />
               <Drawer.Content className="flex min-h-0 flex-1 flex-col">
-                {children}
+                <RowSize size="panel">{children}</RowSize>
               </Drawer.Content>
             </Drawer.Popup>
           </Drawer.Viewport>
