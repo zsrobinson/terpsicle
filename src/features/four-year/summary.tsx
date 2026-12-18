@@ -111,8 +111,9 @@ export function PlanSummary({ className }: { className?: string }) {
       )}
     >
       {/* One line on a desktop, the meter between its credits and the rest;
-          a phone's meter is as wide as the page, under them. */}
-      <p className="flex min-w-0 items-baseline md:contents">
+          a phone's meter is as wide as the page, under them. A div, as a
+          loading figure's skeleton can't sit in a paragraph. */}
+      <div className="flex min-w-0 items-baseline md:contents">
         <Figure
           label={
             <>
@@ -153,7 +154,7 @@ export function PlanSummary({ className }: { className?: string }) {
             </>
           )}
         </span>
-      </p>
+      </div>
       <Meter
         earned={known ? totals.earned : 0}
         total={known ? totals.total : 0}
