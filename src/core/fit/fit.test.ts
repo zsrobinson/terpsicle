@@ -255,6 +255,28 @@ describe("fitLabel", () => {
   });
 });
 
+describe("a schedule whose departments are still loading", () => {
+  it("fits around a placed section as the plan remembers it", () => {
+    const whole = buildFitContext(input([cmsc330, cmsc351]));
+    const early = buildFitContext({
+      ...input([cmsc351]),
+      pendingDepts: new Set(["CMSC"]),
+    });
+    for (const s of cmsc351.sections)
+      expect(fitLabel(early, cmsc351, s)).toEqual(
+        fitLabel(whole, cmsc351, s),
+      );
+  });
+
+  it("leaves out a section its loaded department no longer lists", () => {
+    const gone = buildFitContext({
+      ...input([cmsc351]),
+      pendingDepts: new Set(),
+    });
+    expect(fitLabel(gone, cmsc351, section("0101"))).toEqual({ kind: "fits" });
+  });
+});
+
 describe("counts and the search filter", () => {
   it("counts fitting sections", () => {
     const ctx = buildFitContext(input([cmsc330, cmsc351]));

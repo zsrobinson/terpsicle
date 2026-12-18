@@ -5,7 +5,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -46,7 +45,6 @@ import {
   type CurrentPlan,
   useActiveTerm,
   useChatTerm,
-  useCoursesKnown,
   useCurrentPlan,
   useFitContext,
   useTermCatalog,
@@ -97,18 +95,7 @@ export function ScheduleCourseDetails() {
     catalog?.depts[dept] === "ready" ||
     (catalog?.manifest &&
       !catalog.manifest.departments.some((d) => d.code === dept));
-  // Which sections overlap turns on the schedule's other courses: waiting for
-  // them, no row grows a line once it's drawn.
-  const placed = useMemo(
-    () =>
-      (current?.plan.courses ?? [])
-        .filter((c) => c.sectionCode !== null)
-        .map((c) => c.courseCode),
-    [current?.plan.courses],
-  );
-  const placedKnown = useCoursesKnown(termId, placed);
-  if (!termId || !catalog || !placedKnown || (!course && !settled))
-    return <DetailsSkeleton />;
+  if (!termId || !catalog || (!course && !settled)) return <DetailsSkeleton />;
   if (!course)
     return (
       <NotOffered

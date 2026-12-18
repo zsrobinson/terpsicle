@@ -57,9 +57,7 @@ for (const width of [320, 360]) {
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar's widths");
     await openAt(page, "/schedule/course/CMSC330?demo=1", width);
-    await expect(page.locator("[data-section]").first()).toBeVisible({
-      timeout: 20_000,
-    });
+    await expect(page.locator("[data-section]").first()).toBeVisible();
 
     const layout = await page.evaluate(() => {
       const lines = (e: Element) =>
