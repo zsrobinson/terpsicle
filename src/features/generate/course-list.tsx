@@ -38,8 +38,9 @@ import { newLocalId } from "~/state/ids";
 import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { Chip } from "~/ui/chip";
+import { ListRow, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
 import type { DraftUpdate } from "./use-draft";
@@ -48,9 +49,8 @@ import type { DraftUpdate } from "./use-draft";
 // rows, each Required or Optional, plus "pick N of these" groups. Pointing
 // at a course's row, or tabbing to it, draws its sections on the calendar
 // as ghosts, as Search does, so the canvas answers while the form is filled
-// in (the rail test). A row says its state in words
-// on its own button ("Required" / "Optional") rather than in a solid or
-// dashed outline: the state is the thing a person changes here, so it reads
+// in (the rail test). A row says its state in words,
+// in the field that changes it ("Required" / "Optional"), so it reads
 // without a legend (the owner, 2026-12-07: "everything ... should be
 // rethought").
 
@@ -66,9 +66,6 @@ export function CourseList({
   complete,
   termName,
   colors,
-  plan,
-  prefilledFrom,
-  fourYear,
   needsCourse = false,
   inputRef,
 }: {
@@ -79,22 +76,6 @@ export function CourseList({
   complete: boolean;
   termName: string;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
-  /** The open plan, for "Add Plan A's courses". */
-  plan: Plan | null;
-  /**
-   * Where the list came from, while it's still those courses untouched:
-   * "Plan A", "your four-year plan", "Plan A and your four-year plan".
-   */
-  prefilledFrom?: string | null;
-  /**
-   * The four-year plan's semester for this term, when it has anything:
-   * "Generate from four-year plan" fills the list from it and generates.
-   */
-  fourYear?: {
-    readonly courses: readonly CourseCode[];
-    readonly placeholders: readonly Wildcard[];
-    readonly onGenerate: () => void;
-  } | null;
   /** Generate plans was pressed with nothing to fit: say what's missing. */
   needsCourse?: boolean;
   inputRef?: Ref<HTMLInputElement>;
@@ -106,15 +87,9 @@ export function CourseList({
     change: (items: GenerateDraftItem[]) => GenerateDraftItem[],
   ) => update((d) => ({ ...d, items: change([...d.items]) }));
 
-  const fromPlan = (plan?.courses ?? []).filter(
-    (c) => !listed.has(c.courseCode),
-  );
   // Courses without a stored color still come out distinct in the list.
   const resolved = courseColors(
-    [...listed, ...fromPlan.map((c) => c.courseCode)].map((courseCode) => ({
-      courseCode,
-      meetings: [],
-    })),
+    [...listed].map((courseCode) => ({ courseCode, meetings: [] })),
     colors,
   );
   const facts = (code: CourseCode): Facts => ({
@@ -131,7 +106,8 @@ export function CourseList({
         index={index}
         exclude={listed}
         label="Add a course"
-        placeholder="Add a course"
+        // What it takes besides a course, said in the field itself.
+        placeholder="Add a course, CMSC4XX or DSHS"
         inputRef={inputRef}
         onAdd={(courseCode) =>
           setItems((xs) => [
@@ -156,7 +132,7 @@ export function CourseList({
         </p>
       ) : null}
       {rows.length > 0 ? (
-        <ul aria-label="Courses" className="-mx-2 flex flex-col">
+        <RowList as="ul" divided aria-label="Courses" className="-mx-4">
           {rows.map((item) =>
             item.kind === "wildcard" ? (
               <WildcardRow
@@ -214,7 +190,7 @@ export function CourseList({
               />
             ) : null,
           )}
-        </ul>
+        </RowList>
       ) : null}
       {items.map((item) =>
         item.kind === "pick" ? (
@@ -237,31 +213,11 @@ export function CourseList({
           />
         ) : null,
       )}
-      {rows.length > 0 ? (
+      {anyOptional ? (
         <p className="text-muted text-xs">
-          {prefilledFrom ? `From ${prefilledFrom}. ` : null}
-          {/* Says what's on screen: a word about optional courses beside
-              none sent people looking for one. */}
-          {anyOptional
-            ? "Required courses are in every schedule. Optional ones join when they fit."
-            : "Every schedule will have all of these."}
+          Optional courses join when they fit.
         </p>
       ) : null}
-      <AddFrom
-        plan={plan}
-        fromPlan={fromPlan}
-        fourYear={fourYear ?? null}
-        termName={termName}
-        onAddPlan={() =>
-          setItems((xs) => [...xs, ...planCourseItems(fromPlan)])
-        }
-        onAddPick={() =>
-          setItems((xs) => [
-            ...xs,
-            { kind: "pick", id: newLocalId(), count: 1, courses: [] },
-          ])
-        }
-      />
     </div>
   );
 }
@@ -273,39 +229,49 @@ function listWords(names: readonly string[]): string {
 }
 
 /**
- * Every other way to fill the list, in one menu: the open plan's courses,
- * the four-year plan's semester (which also generates), and a pick-one
- * group. One button with room for its words, where three buttons cut
- * theirs short ("Registered's cours…").
+ * Every other way to fill the list, in one menu beside its label: the open
+ * plan's courses, the four-year plan's semester (which also generates), and
+ * a pick-one group.
  */
-function AddFrom({
+export function AddFrom({
+  items,
+  update,
   plan,
-  fromPlan,
   fourYear,
   termName,
-  onAddPlan,
-  onAddPick,
 }: {
+  items: readonly GenerateDraftItem[];
+  update: DraftUpdate;
   plan: Plan | null;
-  fromPlan: readonly { courseCode: CourseCode }[];
+  /**
+   * The four-year plan's semester for this term, when it has anything: it
+   * fills the list and generates.
+   */
   fourYear: {
     readonly courses: readonly CourseCode[];
     readonly placeholders: readonly Wildcard[];
     readonly onGenerate: () => void;
   } | null;
   termName: string;
-  onAddPlan: () => void;
-  onAddPick: () => void;
 }) {
+  const listed = new Set(draftCourseCodes(items));
+  const fromPlan = (plan?.courses ?? []).filter(
+    (c) => !listed.has(c.courseCode),
+  );
+  const add = (more: readonly GenerateDraftItem[]) =>
+    update((d) => ({ ...d, items: [...d.items, ...more] }));
   return (
-    <div className="flex" data-testid="add-from">
+    <div className="-mr-2 flex" data-testid="add-from">
       <ActionMenu
         title="Add courses from"
         tooltip="Add courses from a schedule or your four-year plan, or a group to pick from"
-        align="start"
+        align="end"
         trigger={
-          <Button variant="ghost" size="sm" className="-ml-2 text-muted">
-            <Plus />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="whitespace-nowrap px-2 text-muted"
+          >
             Add from…
           </Button>
         }
@@ -315,7 +281,7 @@ function AddFrom({
             icon={<CalendarDays />}
             hint={listWords(fromPlan.map((c) => c.courseCode))}
             tooltip="Placed courses come in required, bookmarked ones optional"
-            onSelect={onAddPlan}
+            onSelect={() => add(planCourseItems(fromPlan))}
           >
             {plan.name}'s courses
           </ActionMenuItem>
@@ -336,7 +302,9 @@ function AddFrom({
         <ActionMenuItem
           icon={<ListChecks />}
           hint="For a requirement like any 1 of 3 humanities courses"
-          onSelect={onAddPick}
+          onSelect={() =>
+            add([{ kind: "pick", id: newLocalId(), count: 1, courses: [] }])
+          }
         >
           Pick one of several
         </ActionMenuItem>
@@ -345,8 +313,12 @@ function AddFrom({
   );
 }
 
-/** A row's state, on its own button: what a click changes, in words. */
-function RequiredButton({
+/**
+ * Whether every schedule has the course: a choice of two, in a field as every
+ * other setting of the form. One width for either word, so nothing in the
+ * row moves.
+ */
+function RoleSelect({
   name,
   required,
   tip,
@@ -358,20 +330,26 @@ function RequiredButton({
   onToggle: () => void;
 }) {
   return (
-    <WithTooltip label={tip}>
-      {/* The kit's chip, as every toggle: the check and medium words say
-          it's on, not a fill alone (docs/RULES.md §7). */}
-      <Chip
-        on={required}
-        aria-pressed={required}
-        aria-label={`${name}, ${required ? "required" : "optional"}`}
-        onClick={onToggle}
-        // Room for the longer word and the check, so toggling moves nothing.
-        className="min-w-24"
-      >
-        {required ? "Required" : "Optional"}
-      </Chip>
-    </WithTooltip>
+    <Select
+      value={required ? "required" : "optional"}
+      onValueChange={(next) => {
+        if ((next === "required") !== required) onToggle();
+      }}
+    >
+      <WithTooltip label={tip}>
+        <SelectTrigger
+          size="sm"
+          aria-label={`${name}: ${required ? "required" : "optional"}`}
+          className="w-26"
+        >
+          <span>{required ? "Required" : "Optional"}</span>
+        </SelectTrigger>
+      </WithTooltip>
+      <SelectContent align="end">
+        <SelectItem value="required">Required</SelectItem>
+        <SelectItem value="optional">Optional</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -386,7 +364,7 @@ function RemoveButton({
     <WithTooltip label={label}>
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-xs"
         aria-label={label}
         onClick={onRemove}
         className="text-muted"
@@ -398,13 +376,8 @@ function RemoveButton({
 }
 
 /**
- * A row of the list: a mark and the code, with its state and Remove at the
- * right of that line, then its title under them, across the whole row,
- * on two lines at most and then clamped, as the Courses list has it (the
- * owner, review round 16), its whole name read out. The title gets the row's width rather
- * than the room beside a 96px "Required": beside it, "Introduction to
- * Linear Algebra" wrapped at the 320px sidebar while its neighbours didn't
- * (docs/RULES.md §12; review round 8).
+ * A row of the list: a mark, the code with its state at the right, and its
+ * title under both. Remove shows with the pointer or the keyboard.
  */
 function Row({
   mark,
@@ -413,6 +386,7 @@ function Row({
   struck = false,
   testId,
   ghost,
+  remove,
   children,
 }: {
   mark: ReactNode;
@@ -422,20 +396,16 @@ function Row({
   testId: string;
   /** The course whose sections the calendar draws while this row is pointed at or focused. */
   ghost?: CourseCode;
-  children: ReactNode;
+  remove: ReactNode;
+  children?: ReactNode;
 }) {
   const show = (code: CourseCode | null) => {
     if (ghost !== undefined) useUi.getState().setHoverCourse(code);
   };
   return (
-    <li
-      className={cn(
-        // 8px above and below: between one row's chip and the next's,
-        // a tooltip's 28px and 2px either side, so a row's Remove has its
-        // tooltip 2px off it, never touching it (review round 15).
-        "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-2 hover:bg-hover",
-        RADIUS.rowMulti,
-      )}
+    <ListRow
+      as="li"
+      align="start"
       data-testid={testId}
       // A finger's tap is for the row's buttons; only a mouse previews.
       onPointerEnter={(e) => {
@@ -444,29 +414,46 @@ function Row({
       onPointerLeave={() => show(null)}
       onFocus={() => show(ghost ?? null)}
       onBlur={() => show(null)}
+      lead={
+        <span className="flex h-5 w-3 items-center justify-center">{mark}</span>
+      }
+      secondary={
+        detail ? (
+          // Two lines at most. A name cut there is whole in its tooltip, and
+          // always to a screen reader, as the Courses list's is.
+          <WithTooltip label={detail} wordless>
+            <span data-row-detail="" className="line-clamp-2 text-pretty">
+              {detail}
+            </span>
+          </WithTooltip>
+        ) : undefined
+      }
     >
-      <span className="flex size-4 items-center justify-center">{mark}</span>
-      <span
-        data-row-name=""
-        className={cn(
-          "ident min-w-0 font-medium text-sm",
-          struck && "text-muted line-through",
-        )}
-      >
-        {name}
-      </span>
-      <span data-row-actions="" className="flex items-center gap-1">
-        {children}
-      </span>
-      {detail ? (
+      {/* The controls share the code's line, so the title under them has the
+          row's whole width and never wraps beside them. They reach up into
+          the row's padding to sit centered on the code. */}
+      <span className="flex items-start justify-between gap-3">
         <span
-          data-row-detail=""
-          className="col-start-2 col-end-4 line-clamp-2 text-pretty text-muted text-xs"
+          data-row-name=""
+          className={cn(
+            "ident min-w-0 font-medium text-sm",
+            struck && "text-muted line-through",
+          )}
         >
-          {detail}
+          {name}
         </span>
-      ) : null}
-    </li>
+        <span
+          data-row-actions=""
+          className={cn(
+            "flex shrink-0 items-center",
+            children ? "-mt-1 max-md:-mt-2" : "-mt-0.5 -mr-1.5",
+          )}
+        >
+          <span className={cn("flex", ROW_REVEAL)}>{remove}</span>
+          {children}
+        </span>
+      </span>
+    </ListRow>
   );
 }
 
@@ -497,20 +484,18 @@ function CourseRow({
       name={courseCode}
       detail={missing ? `Not offered in ${termName}` : title}
       struck={missing}
+      remove={
+        <RemoveButton label={`Remove ${courseCode}`} onRemove={onRemove} />
+      }
     >
       {onToggle && required !== null ? (
-        <RequiredButton
+        <RoleSelect
           name={courseCode}
           required={required}
-          tip={
-            required
-              ? "Every schedule includes it. Click to make it optional."
-              : "Added when it fits. Click to make it required."
-          }
+          tip={required ? "Every schedule includes it" : "Added when it fits"}
           onToggle={onToggle}
         />
       ) : null}
-      <RemoveButton label={`Remove ${courseCode}`} onRemove={onRemove} />
     </Row>
   );
 }
@@ -538,8 +523,8 @@ function wildcardStatus(
         : `${many} of ${matches} ${noun(matches)}`;
   return {
     text: item.required
-      ? `Required: every schedule includes ${which}. Click to make it optional.`
-      : `Optional: ${which}, added when it fits. Click to make it required.`,
+      ? `Every schedule includes ${which}`
+      : `Adds ${which} when it fits`,
     missing: false,
   };
 }
@@ -586,14 +571,14 @@ function WildcardRow({
       }
       detail={detail}
       struck={status.missing}
+      remove={<RemoveButton label={removeLabel} onRemove={onRemove} />}
     >
-      <RequiredButton
+      <RoleSelect
         name={`${label}${item.count > 1 ? ` ×${item.count}` : ""}`}
         required={item.required}
         tip={status.text}
         onToggle={onToggle}
       />
-      <RemoveButton label={removeLabel} onRemove={onRemove} />
     </Row>
   );
 }
@@ -660,7 +645,12 @@ function PickGroup({
         </span>
       </div>
       {group.courses.length > 0 ? (
-        <ul aria-label="Courses to pick from" className="flex flex-col">
+        <RowList
+          as="ul"
+          divided
+          aria-label="Courses to pick from"
+          className="-mx-2"
+        >
           {group.courses.map((c) => (
             <CourseRow
               key={c.courseCode}
@@ -678,7 +668,7 @@ function PickGroup({
               }
             />
           ))}
-        </ul>
+        </RowList>
       ) : null}
       <CourseField
         index={index}

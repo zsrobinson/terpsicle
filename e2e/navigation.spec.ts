@@ -176,7 +176,9 @@ test.describe("desktop", () => {
   }) => {
     await page.keyboard.press("/");
     await page.getByRole("combobox", { name: "Search courses" }).fill("cmsc");
-    await page.getByRole("button", { name: "Open seats" }).click();
+    await page.getByRole("button", { name: "Filters" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Open seats" }).click();
+    await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/openSeats=1/);
 
     await reload(page);
@@ -184,14 +186,14 @@ test.describe("desktop", () => {
       page.getByRole("combobox", { name: "Search courses" }),
     ).toHaveValue("cmsc");
     await expect(
-      page.getByRole("button", { name: "Open seats" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("button", { name: "Filters: Open seats" }),
+    ).toBeVisible();
 
     await page.goBack();
     await expect(page).not.toHaveURL(/openSeats/);
     await expect(
-      page.getByRole("button", { name: "Open seats" }),
-    ).toHaveAttribute("aria-pressed", "false");
+      page.getByRole("button", { name: "Filters", exact: true }),
+    ).toBeVisible();
   });
 
   test("a link straight to a course has the app under it, so Back stays in the app", async ({
@@ -233,8 +235,9 @@ test.describe("phone", () => {
       drawer.getByRole("button", { name: "Back to Courses" }),
     ).toBeVisible();
 
-    await block(page, "CMSC330").click();
-    await expect(openView(page)).toHaveText("CMSC330");
+    // A class no section of CMSC351's is drawn over, on a phone's narrow days.
+    await block(page, "ECON200").click();
+    await expect(openView(page)).toHaveText("ECON200");
     // It took CMSC351's place (the owner, Dec 9): Back is still to Courses.
     await expect(back(page, "Courses")).toBeVisible();
     await expect(back(page, "CMSC351")).toHaveCount(0);
@@ -242,7 +245,7 @@ test.describe("phone", () => {
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
     await page.goForward();
-    await expect(openView(page)).toHaveText("CMSC330");
+    await expect(openView(page)).toHaveText("ECON200");
 
     await back(page, "Courses").click();
     await expect(openView(page)).toHaveCount(0);

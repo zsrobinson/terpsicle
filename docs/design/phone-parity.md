@@ -107,7 +107,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 ### Courses (the courses sheet)
 - [x] **Open a course** — desktop: Courses row — phone: courses sheet row, or a class on the calendar → course details at half, over the calendar — `courses-panel.tsx:241` (390 ✓ 360 ✓)
 - [ ] **Change course color** — both: the row's dot and the course page's header — `courses/color-picker.tsx`
-- [x] **Row ⋯: See sections and details, Bookmark instead, Remove** — desktop: ⋯ or right-click — phone: ⋯ (sheet) or long-press — `courses-panel.tsx:385-464` (390 ✓ 360 ✓)
+- [x] **Row ⋯: Sections, Color, Bookmark instead, Copy section number, Remove** — desktop: ⋯ or right-click — phone: long-press (sheet), or a tap, which opens the course: Color, Bookmark instead and Remove are at its top and a tap on its section has Copy section number — `courses/course-rows.tsx`, `courses/course-menu.tsx` (390 ✓ 360 ✓)
 - [ ] **Bookmarked: pick a section, remove** — both — `courses-panel.tsx:324`
 - [x] **Seat meter, Watching mark, problem words; the full problem text** — desktop: tooltip — phone: the problem's words on the row — `courses-panel.tsx:201-322` (390 ✓ 360 ✓)
 - [x] **First visit: Search for a course, Generate plans** — both — `courses/first-visit.tsx` (390 ✓ 360 ✓)
@@ -128,19 +128,19 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 ### Search (page)
 - [x] **Search text with typed chips; `/`** — desktop: field, `/` — phone: the strip's Search, and the Tools menu — `search-panel.tsx:144` (390 ✓ 360 ✓)
-- [x] **Filter chips: GenEds, Credits, Level, Fits my plan, Open seats; Clear; drop one or all filters** — both — `filter-chips.tsx`, `search-panel.tsx:216, 762` (390 ✓ 360 ✓)
+- [x] **Filters: Fits my schedule and Gen-eds as chips; Open seats, Credits and Level in the Filters menu; Clear; drop one or all filters** — both (menus are sheets on a phone) — `filter-chips.tsx`, `search-panel.tsx` (390 ✓ 360 ✓)
 - [ ] **Sort** — both (sheet on a phone) — `search-panel.tsx:251`
-- [x] **Example queries; open a result; In plan / Bookmarked; sort note** — both — `search-panel.tsx:404-733` (390 ✓ 360 ✓)
+- [x] **What the box takes, before a search; open a result; On your schedule; sort note** — both — `search-panel.tsx` (390 ✓ 360 ✓)
 
 ### Course page (`/schedule/course/$code`)
 - [x] **Back** — both — `sidebar.tsx:124` (390 ✓ 360 ✓)
-- [ ] **Color dot; More about this course; cross-listed links; Usually offered (a Terpsicle estimate)** — both — `header.tsx`, `about.tsx`, `offering.tsx`
-- [ ] **Bookmark, Remove, Bookmark instead** — both — `header.tsx:177`
-- [ ] **Course chat ("Join CMSC351 chat")** — both: the header's chat button and the row — `header.tsx:146`
+- [ ] **Color dot; Show more of the description; cross-listed links; Offered (a Terpsicle estimate)** — both — `header.tsx`, `description.tsx`, `facts.tsx`, `offering.tsx`
+- [ ] **Bookmark, Remove, Bookmark instead** — both — `schedule-course.tsx`
+- [ ] **Course chat ("Join CMSC351 chat")** — both, under the course's actions, on a shared schedule too — `schedule-course.tsx`, `chat/course-entry.tsx`
 - [ ] **Sections: Testudo's fields verbatim, seats as of the fetch time, Only fits, Show every section, instructor groups** — both — `sections.tsx`
 - [ ] **Add, Switch, Remove a section** — both — `sections.tsx:575`
 - [ ] **Section summary and seat detail** — desktop: tooltip — phone: in the row's words (seats as Testudo prints them) — `sections.tsx:497`
-- [ ] **Watch for a seat / stop; signed-out sign-in** — both — `seat-bell.tsx`
+- [ ] **Watch for a seat / stop; signed-out sign-in; Copy section number** — desktop: on the row, on hover or focus — phone: a tap on the row opens them — `sections.tsx`, `section-sheet.tsx`, `seat-bell.tsx`
 - [ ] **Reviews: per instructor, labelled "From PlanetTerp, not UMD", Reviews page or PlanetTerp ↗** — both — `course-details/reviews.tsx`, `reviews-preview-sheet.tsx`
 - [ ] **Grades: whose grades, bars, Shades; segment counts** — desktop: tooltip — phone: in the bar's text alternative and a tap — `grades.tsx`
 - [ ] **Deep links `?tab=`** — both — `course-details.tsx:96`
@@ -259,45 +259,43 @@ As built in `v3/hybrid-plan`: the page is the credits card (earned solid, in pro
 
 ## Todo
 
-New phone layout: header "Todo" with the week's controls (Back, Today, Ahead) and the ELMS sync slot; the composer under it; then the week as day sections. The drawer's contents become a "This week" summary card at the top (progress by course) and the Reminders and ELMS rows at the foot. No drawer.
-
-As built in `v3/hybrid-todo`: no drawer. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. Under the bar the composer is pinned while the week scrolls (not on a short screen). Then No date and the week's card: what's done and its bar, View schedule, and By course, which opens each course's bar with View chat and Hide. Then the week as day cards (Today and Tomorrow by name, today's card ringed in Todo's yellow, each day with its +), then where the deadlines come from and the evening reminder. A row's tap opens its details in a sheet: Mark done, Open in ELMS, and for your own task Edit, A day earlier, A day later and Delete. Rows carry no icons, so their titles have the room.
+As built (since 2026-12-18): the week is the page, and the panel is the workbench's bottom drawer, as Schedule's and Four-year's. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. The week is a list of its days with something due, and today, today first, each listed day with its +, then what has no date, then "Earlier this week". The drawer at rest says "Your tasks · 3 of 10 done" with a +; raised, it's the desktop's panel: the composer, the week by course (a press shows that course alone; its ⋯ has View chat and Hide), ELMS's link while it's missing or broken, and the evening reminder. An item's tap opens its details in a sheet: Mark done, Open in ELMS, Hide its course, and for your own task Edit, A day earlier, A day later and Delete.
 
 ### Week
-- [x] **Week page with `?date=` and `?day=`** — both — `routes/todo.index.tsx:17` (390 ✓ 360 ✓)
+- [x] **Week page with `?date=`, `?day=` and `?course=`** — both — `routes/todo.index.tsx` (390 ✓ 360 ✓)
 - [x] **Back a week / Today / Ahead a week** — desktop: bar, keys P / T / N — phone: the bar's segments (44px hit areas); at large text, the top of the page — `features/todo/todo-bar.tsx` (390 ✓ 360 ✓)
 - [x] **Week title** — both: header — `todo-bar.tsx:112` (390 ✓ 360 ✓)
-- [x] **Week as 7 columns** — desktop (wide) — phone: day cards (same items) — `calendar.tsx` (390 ✓ 360 ✓)
-- [x] **Week as a day list; Today marked; Nothing due** — both: day cards, Today and Tomorrow by name, today's card ringed — `calendar.tsx` (390 ✓ 360 ✓)
-- [x] **Skip links** — both (a phone's has Skip to week; it has no sidebar) — `todo-page.tsx` (390 ✓ 360 ✓)
+- [x] **Week as 7 columns** — desktop (wide) — phone: the list of days (same cards) — `calendar.tsx`, `task-card.tsx` (390 ✓ 360 ✓)
+- [x] **Week as a day list; Today marked; Nothing due** — both: each day by name, today first with its date filled — `calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Skip links** — both — `todo-page.tsx` (390 ✓ 360 ✓)
 - [ ] **Load error with Retry; offline hint** — both — `todo-page.tsx:516, 603`
 - [ ] **Signed-out front door and sample week; Todo-off page** — both — `todo-page.tsx:118-155`, `sample.tsx`
 
 ### Adding a task
-- [x] **Composer with natural-language parsing and highlights** — desktop: sidebar — phone: pinned under the bar — `composer.tsx`, `phone-week.tsx` (390 ✓ 360 ✓)
-- [ ] **Date, time and course pickers** — both — `composer.tsx:349-426`
-- [x] **"What you can type"** — both: a button that opens it (a popover), with a tooltip — `composer.tsx` (390 ✓ 360 ✓)
+- [x] **Composer with natural-language parsing, read back under the field** — desktop: sidebar — phone: the drawer — `composer.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
+- [x] **Date, time and course** — both: typed with the task, each put back in the title with a press; pickers are in an own task's Edit — `composer.tsx`, `task-form.tsx` (390 ✓ 360 ✓)
+- [x] **"What you can type"** — both: the field's example, and its description for a screen reader; desktop: its tooltip too — `composer.tsx` (390 ✓ 360 ✓)
 - [ ] **Add with Enter or the button; Esc clears; "Added for Friday" toast; save errors** — both — `composer.tsx:204-238`, `task-form.tsx:52`
-- [x] **Start a task (Q)** — desktop: Q — phone: the pinned composer — `todo-page.tsx` (390 ✓ 360 ✓)
-- [x] **Start a task on a day** — desktop: click a day — phone: "+" on each day's heading — `calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Start a task (Q)** — desktop: Q — phone: the drawer's + — `todo-page.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
+- [x] **Start a task on a day** — desktop: click a day — phone: "+" on each listed day's heading (a day with something due, today, and the day a link opened) — `calendar.tsx` (390 ✓ 360 ✓)
 
 ### An item
 - [ ] **Check off, with Undo, haptic, confetti** — both — `todo-item.tsx:37`
 - [x] **Item details** (title, due, course, source "From ELMS" / "Yours" / "From a file", Mark done, Open in ELMS) — desktop: popover — phone: tap the row → details sheet — `calendar.tsx`, `item-sheet.tsx` (390 ✓ 360 ✓)
 - [x] **Context menu: Mark done, Open in ELMS, Edit, Move a day earlier / later, Delete** — desktop: right-click — phone: the details sheet (and a long press) — `task-menu.tsx`, `calendar.tsx` (390 ✓ 360 ✓)
-- [x] **Own-task ⋯ (Edit, Delete)** — desktop: ⋯ — phone: the details sheet — `todo-lists.tsx` (390 ✓ 360 ✓)
+- [x] **Own-task ⋯ (Edit, Delete)** — desktop: ⋯ — phone: the details sheet — `task-menu.tsx` (390 ✓ 360 ✓)
 - [ ] **Edit an own task** — desktop: its details — phone: its details sheet — `task-form.tsx`
 - [x] **Delete with Undo** — both — `todo-page.tsx:383` (390 ✓ 360 ✓)
-- [x] **Open in ELMS** — desktop: the row's icon and its details — phone: the details sheet — `todo-item.tsx` (390 ✓ 360 ✓)
-- [ ] **"Due in 3 hours"** — both — `todo-item.tsx:171`
-- [x] **No date section** — desktop: sidebar — phone: a card over the week's — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Open in ELMS** — desktop: the card's ⋯ and its details — phone: the details sheet — `item-details.tsx`, `task-menu.tsx` (390 ✓ 360 ✓)
+- [x] **"Due in 3 hours"** — both: the list of days; the exact time is in its tooltip, its details and for a screen reader — `task-card.tsx` (390 ✓ 360 ✓)
+- [x] **No date section** — desktop: sidebar — phone: in the week's list — `sidebar.tsx`, `todo-page.tsx` (390 ✓ 360 ✓)
 
-### By course
-- [x] **Week progress ("3 of 5 done")** — desktop: sidebar — phone: the week's card — `sidebar.tsx` (390 ✓ 360 ✓)
-- [x] **Per-course progress** — desktop: sidebar — phone: the week's card, By course — `sidebar.tsx` (390 ✓ 360 ✓)
-- [x] **Per-course "View chat"** — desktop: sidebar — phone: By course — `sidebar.tsx` (390 ✓ 360 ✓)
-- [x] **Hide / show a course, with Undo** — desktop: sidebar — phone: By course — `sidebar.tsx` (390 ✓ 360 ✓)
-- [x] **View schedule** — desktop: the week's section — phone: the week's card — `calendar.tsx` (390 ✓ 360 ✓)
+### The week by course
+- [x] **Week progress ("3 of 5")** — desktop: sidebar — phone: the drawer, and its line at rest — `sidebar.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
+- [x] **Per-course progress, and the week narrowed to a course** — desktop: sidebar — phone: the drawer — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Per-course "View chat"** — desktop: its row's ⋯ — phone: the same, in the drawer — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Hide / show a course, with Undo** — desktop: its row's ⋯, or an item's — phone: its row's ⋯ in the drawer, or an item's details — `sidebar.tsx`, `task-menu.tsx`, `item-details.tsx` (390 ✓ 360 ✓)
+- [x] **View schedule** — desktop: the panel's ⋯ — phone: the same, in the drawer — `sidebar.tsx` (390 ✓ 360 ✓)
 - [ ] **Empty hint** — both — `sidebar.tsx`
 
 ### ELMS
@@ -308,7 +306,7 @@ As built in `v3/hybrid-todo`: no drawer. The bar keeps Back, Today and Ahead, th
 - [ ] **`/todo/connect`: sign in, connect, status, Disconnect with Undo, add an .ics file** — both (a file picker on a phone) — `connect-page.tsx`, `file-drop.tsx`
 
 ### Reminders
-- [ ] **Due tomorrow reminder: state, Turn on, Settings** — desktop: sidebar foot — phone: the page's foot — `reminder.tsx`
+- [ ] **Due tomorrow reminder: a switch, Turn on here, Settings** — desktop: sidebar foot, Settings in the panel's ⋯ — phone: the same, in the drawer — `reminder.tsx`, `sidebar.tsx`
 
 ## Chat
 

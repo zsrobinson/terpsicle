@@ -137,11 +137,12 @@ const RULES = {
   /**
    * max-w-[720px], max-w-4xl as a page's column: pick a width from the kit
    * (ProductPage width="note" | "reading" | "app" | "full"; PAGE_WIDTH).
-   * The widths are the ones docs/cohesion-inventory.md §11 found.
+   * The widths are the ones docs/cohesion-inventory.md §11 found, and any
+   * step of the spacing scale from 400px up (`max-w-120`).
    */
   pageWidth: {
     pattern:
-      /(?<![\w-])max-w-(?:\[(?:440|560|720|1040|1120|1600)px\]|[2-7]xl|screen-[a-z0-9]+)(?![\w-])/g,
+      /(?<![\w-])max-w-(?:\[(?:440|560|720|1040|1120|1600)px\]|[2-7]xl|screen-[a-z0-9]+|[1-9]\d{2,})(?![\w-])/g,
     tsxOnly: true,
   },
   /**
@@ -224,6 +225,9 @@ const ROUND_FULL_FILES = new Set([
  * that looks like it.
  */
 const SECTION_LABEL_FILE = "/src/components/panel.tsx";
+
+/** Todo's week: its day names are past, today or ahead, in three inks. */
+const TODO_WEEK_FILE = "/src/features/todo/calendar.tsx";
 
 /**
  * Where a product's tint paints a surface or a mark, never a selection:
@@ -427,6 +431,77 @@ function scan(sources: Record<string, string>, rule: Rule): string[] {
   return found;
 }
 
+/**
+ * `lightBold` written in pieces: the words of each `cn(…)` call put
+ * together, its own strings with each one a condition picks in turn. The
+ * week's day names said "font-medium text-xs" in one string and
+ * "text-muted" in the next, which is the section label's look.
+ */
+function lightBoldInPieces(sources: Record<string, string>): string[] {
+  const found: string[] = [];
+  for (const [file, source] of Object.entries(sources)) {
+    if (!file.endsWith(".tsx")) continue;
+    for (const m of source.matchAll(/\bcn\(/g)) {
+      const end = callEnd(source, m.index + 2);
+      const args = source.slice(m.index + 3, end);
+      const always: string[] = [];
+      const picked: string[] = [];
+      for (const part of topLevelArgs(args)) {
+        const own = /^\s*(["'`])([^"'`]*)\1\s*$/.exec(part)?.[2];
+        if (own !== undefined) always.push(own);
+        else
+          for (const s of part.matchAll(/(["'`])([^"'`\n]*)\1/g))
+            picked.push(s[2] ?? "");
+      }
+      for (const one of ["", ...picked]) {
+        const words = `"${[...always, one].join(" ").trim()}"`;
+        if (/\btext-xs\b/.test(words) && !RULES.lightBold.allow(words)) {
+          const line = source.slice(0, m.index).split("\n").length;
+          found.push(`${file}:${line}: ${words}`);
+          break;
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/** Where the call whose `(` is at `from` closes. */
+function callEnd(source: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === "(") depth++;
+    else if (source[i] === ")" && --depth === 0) return i;
+  }
+  return source.length;
+}
+
+/** A call's arguments, split at the commas outside any bracket or string. */
+function topLevelArgs(args: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let quote: string | null = null;
+  let start = 0;
+  for (let i = 0; i < args.length; i++) {
+    const c = args[i] ?? "";
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (args.startsWith("//", i)) {
+      // A comment's apostrophes aren't quotes.
+      const to = args.indexOf("\n", i);
+      if (to < 0) break;
+      args = args.slice(0, i) + " ".repeat(to - i) + args.slice(to);
+    } else if (/["'`]/.test(c)) quote = c;
+    else if (/[([{]/.test(c)) depth++;
+    else if (/[)\]}]/.test(c)) depth--;
+    else if (c === "," && depth === 0) {
+      out.push(args.slice(start, i));
+      start = i + 1;
+    }
+  }
+  return [...out, args.slice(start)];
+}
+
 describe("the rules", () => {
   // The rules themselves, on made-up lines: a rule that matches nothing
   // would pass forever.
@@ -484,6 +559,29 @@ describe("the rules", () => {
         `"font-medium text-muted hover:text-fg" "font-medium aria-[current=page]:text-fg text-muted" "emph-heading text-muted-x" "font-semibold text-fg" "text-muted text-xs"`,
         RULES.lightBold,
       ),
+    ).toBe(0);
+  });
+
+  it("catch the section label's look in pieces", () => {
+    const pieces = (source: string) =>
+      lightBoldInPieces({ "x.tsx": source }).length;
+    // The week's day names, as they were.
+    expect(
+      pieces(
+        `className={cn(
+           "flex px-2 font-medium text-xs",
+           day === today ? "text-fg" : "text-muted",
+         )}`,
+      ),
+    ).toBe(1);
+    expect(pieces(`cn("text-muted text-xs", on && "font-medium")`)).toBe(1);
+    // A control, which darkens as you use it; another size; either alone.
+    expect(
+      pieces(`cn("font-medium text-xs hover:text-fg", !on && "text-muted")`),
+    ).toBe(0);
+    expect(pieces(`cn("font-medium text-sm", !on && "text-muted")`)).toBe(0);
+    expect(
+      pieces(`cn("text-xs", on ? "font-medium text-fg" : "text-muted")`),
     ).toBe(0);
   });
 
@@ -773,6 +871,14 @@ describe("the UI", () => {
     expect(scan({ [SECTION_LABEL_FILE]: label }, RULES.lightBold)).toHaveLength(
       1,
     );
+    // Todo's week is the one exception: its day names say past, today and
+    // ahead by weight of ink, which a section label doesn't.
+    const { [TODO_WEEK_FILE]: week = "", ...others } = rest;
+    expect(lightBoldInPieces(others)).toEqual([]);
+    expect(
+      lightBoldInPieces({ [TODO_WEEK_FILE]: week }),
+      `${TODO_WEEK_FILE} no longer needs its exception: delete it`,
+    ).toHaveLength(1);
   });
 
   it("keeps the list of pages with their own h1 honest", () => {

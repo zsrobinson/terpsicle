@@ -13,12 +13,20 @@ const COLORS = [{ token: "course-blue-dot", weight: 1 }];
 
 function Bar({
   quiet,
+  celebrated,
   ...count
 }: BarCount & {
   quiet?: boolean;
+  celebrated?: Set<string>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useCelebrate(ref, { ...count, colors: COLORS, size: "large", quiet });
+  useCelebrate(ref, {
+    ...count,
+    colors: COLORS,
+    size: "large",
+    quiet,
+    celebrated,
+  });
   return (
     <div>
       <div ref={ref} data-testid="bar" />
@@ -119,6 +127,25 @@ describe("useCelebrate", () => {
     rerender(<Bar {...week(3, 3, "2026-10-05")} />);
     vi.advanceTimersByTime(400);
     expect(burstConfetti).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends it once from two places that share what's celebrated", () => {
+    const celebrated = new Set<string>();
+    // The same week twice, one quiet at a time, as a phone's drawer has it.
+    const both = (done: number, up: boolean) => (
+      <>
+        <Bar {...week(done)} quiet={up} celebrated={celebrated} />
+        <Bar {...week(done)} quiet={!up} celebrated={celebrated} />
+      </>
+    );
+    const { rerender } = render(both(4, false));
+    rerender(both(5, false));
+    vi.advanceTimersByTime(400);
+    expect(burstConfetti).toHaveBeenCalledTimes(1);
+    rerender(both(4, true));
+    rerender(both(5, true));
+    vi.advanceTimersByTime(400);
+    expect(burstConfetti).toHaveBeenCalledTimes(1);
   });
 
   it("still sends it after a check comes off before the fill got there", () => {

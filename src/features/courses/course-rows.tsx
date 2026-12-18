@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bell, Bookmark, Plus } from "lucide-react";
+import { Bookmark, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CatalogIndex } from "~/core/catalog";
 import type {
@@ -7,12 +7,11 @@ import type {
   CourseColor,
   PlanCourse,
   Problem,
-  SectionKey,
   TermId,
 } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
-import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { WatchingMark } from "~/features/alerts/watching-mark";
 import { ListRow, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
@@ -108,7 +107,7 @@ export function PlacedRow({
         <span
           className={cn(
             "flex items-baseline gap-2 text-sm",
-            !readOnly && "pr-7",
+            !readOnly && "pointer-fine:pr-7",
           )}
         >
           <span className="ident font-medium">{courseCode}</span>
@@ -155,9 +154,10 @@ export function PlacedRow({
       {/* In the corner, not a column of its own: the lines under the first
           keep the row's whole width. */}
       {readOnly ? null : (
+        // Not on touch: a tap opens the course, which has these actions.
         <span
           className={cn(
-            "absolute top-1.5 right-1 flex max-md:top-0.5",
+            "absolute top-1.5 right-1 flex pointer-coarse:hidden",
             ROW_REVEAL,
           )}
         >
@@ -186,29 +186,6 @@ function RowProblems({
     <span className="mt-0.5 block">
       <ProblemLine phrases={phrases} worst={worst} />
     </span>
-  );
-}
-
-/** A filled bell after the seats while the section's watch is on. */
-function WatchingMark({
-  termId,
-  sectionKey: key,
-}: {
-  termId: TermId;
-  sectionKey: SectionKey;
-}) {
-  const watch = useSeatWatch(termId, key);
-  if (watch.kind !== "watching") return null;
-  return (
-    <WithTooltip label="Watching for a seat">
-      <span
-        className="relative z-10 shrink-0 text-muted"
-        data-testid={`watching-${key}`}
-      >
-        <Bell className="size-3" fill="currentColor" aria-hidden />
-        <span className="sr-only">Watching</span>
-      </span>
-    </WithTooltip>
   );
 }
 

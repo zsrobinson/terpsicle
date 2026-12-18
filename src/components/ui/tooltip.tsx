@@ -379,6 +379,29 @@ export function chooseTooltipPlace(
     }
     if (clearOfControls) return clearOfControls;
   }
+  // Nowhere is clear at its full width: beside its trigger, its words
+  // wrapped into the room before the nearest control on that side (a section
+  // row's check and bell, across from the row's own copy button).
+  // A line taller than its trigger either way, as a wrapped one is.
+  const reach = 16;
+  const level = keep.filter(
+    (c) => c.top < trigger.bottom + reach && c.bottom > trigger.top - reach,
+  );
+  for (const side of sideways) {
+    // Field by field: a DOMRect's are getters, which a spread leaves behind.
+    const { left, top, right, bottom } = region;
+    const room = { left, top, right, bottom };
+    for (const c of level) {
+      if (side === "left" && c.right <= trigger.left)
+        room.left = Math.max(room.left, c.right);
+      if (side === "right" && c.left >= trigger.right)
+        room.right = Math.min(room.right, c.left);
+    }
+    const place = { side, align: "center", offset: OFFSETS[0] } as const;
+    const box = tooltipBox(trigger, size, room, place);
+    if (box && !keep.some((c) => overlap(box, c) > 0))
+      return { ...place, width: box.right - box.left };
+  }
   return best;
 }
 

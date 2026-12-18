@@ -81,7 +81,7 @@ export function Week({
             (hour) => (
               <span
                 key={hour}
-                className="ident absolute right-1 text-2xs text-muted"
+                className="tnum absolute right-1 text-2xs text-muted lg:text-xs"
                 style={{ top: y(hour * 60) }}
               >
                 {clock(hour * 60)}
@@ -120,7 +120,7 @@ export function Week({
                           : "s"
                     }
                     className={cn(
-                      "mk-block absolute flex flex-col overflow-hidden border px-1.5 py-1",
+                      "mk-block absolute flex flex-col overflow-hidden border px-1.5 py-1 text-2xs lg:text-xs",
                       RADIUS.block,
                     )}
                     style={{
@@ -137,10 +137,10 @@ export function Week({
                         room for it: there the walk is Problems' alone
                         (marketing.css), as the scheduler keeps it where a
                         block can't hold its badge. */}
-                    <span className="flex items-baseline gap-1 text-2xs">
+                    <span className="flex items-baseline gap-1">
                       {/* Side by side on a phone, the code stacks, as
                           the scheduler's narrow blocks do. */}
-                      <span className="mk-code ident shrink-0 font-semibold">
+                      <span className="mk-code ident shrink-0 font-medium">
                         <span>{e.course.code.slice(0, 4)}</span>
                         <span>{e.course.code.slice(4)}</span>
                       </span>
@@ -172,7 +172,7 @@ export function Week({
                       // the code alone, and the label says the kind.
                       <span
                         data-kind=""
-                        className="mk-block-line mk-kind-below whitespace-nowrap text-2xs opacity-80"
+                        className="mk-block-line mk-kind-below whitespace-nowrap opacity-80"
                       >
                         {meetingKindWords(e.kind).long}
                       </span>
@@ -183,26 +183,21 @@ export function Week({
                       // scheduler's blocks say it; never "9:30a…", and
                       // never digits alone beside "10–10:50am" (review
                       // rounds 12 and 13; marketing.css).
-                      <span className="mk-block-line mk-block-time tnum whitespace-nowrap text-2xs opacity-80">
+                      <span className="mk-block-line mk-block-time tnum whitespace-nowrap opacity-80">
                         {clock(e.start)}
                       </span>
                     ) : (
-                      <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
+                      <span className="mk-block-line mk-block-time tnum truncate opacity-80">
                         <span className="mk-time-range">
                           {clockRange(e.start, e.end)}
                         </span>
-                        {/* Beside a walk's badge in a narrow block, the
-                            start alone, as the scheduler gives way: the
-                            range ran 3px under the badge at 1024px (review
-                            round 15; marketing.css). */}
-                        {badged ? (
-                          <span className="mk-time-start">
-                            {clock(e.start)}
-                          </span>
-                        ) : null}
+                        {/* In a block too narrow for the range, or with a
+                            walk's badge beside it, the start alone, whole,
+                            as the scheduler gives way (marketing.css). */}
+                        <span className="mk-time-start">{clock(e.start)}</span>
                       </span>
                     )}
-                    <span className="mk-block-line mk-block-place truncate text-2xs opacity-80">
+                    <span className="mk-block-line mk-block-place truncate opacity-80">
                       {e.place}
                     </span>
                     {badged ? (
@@ -222,7 +217,7 @@ export function Week({
             {day === WORK_BLOCK.day ? (
               <div
                 className={cn(
-                  "stripes absolute flex flex-col overflow-hidden border border-hairline bg-panel px-1.5 py-1 text-muted",
+                  "stripes absolute flex flex-col overflow-hidden border border-hairline bg-panel px-1.5 py-1 text-2xs text-muted lg:text-xs",
                   RADIUS.block,
                 )}
                 style={{
@@ -232,10 +227,8 @@ export function Week({
                   right: 2,
                 }}
               >
-                <span className="truncate font-semibold text-2xs">
-                  {WORK_BLOCK.label}
-                </span>
-                <span className="mk-block-line tnum truncate text-2xs">
+                <span className="truncate font-medium">{WORK_BLOCK.label}</span>
+                <span className="mk-block-line tnum truncate">
                   {clockRange(WORK_BLOCK.start, WORK_BLOCK.end)}
                 </span>
               </div>

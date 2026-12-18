@@ -749,9 +749,9 @@ test("a course from a term that isn't Chat's has no Join, and the server won't j
   await page.clock.setFixedTime(new Date("2026-07-01T16:00:00Z"));
   await signInNewUser(page, "/schedule");
   await page.goto(`/schedule?term=${TERM}&course=${course}`);
-  await expect(
-    page.getByRole("button", { name: "More about this course" }),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("course-facts")).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(
     page.getByRole("link", { name: new RegExp(`^Join ${course} chat`) }),
   ).toHaveCount(0);

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import {
   type ComponentProps,
+  Fragment,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
@@ -18,6 +19,7 @@ import {
   withoutLastChip,
 } from "~/core/search/tokens";
 import type { WildcardSearchInfo } from "~/core/search/wildcards";
+import { PhraseLine } from "~/ui/phrase-line";
 import { SearchField } from "./input";
 import { Kbd } from "./kbd";
 import { ListRow } from "./list-row";
@@ -88,7 +90,7 @@ export function CourseSearchField({
   onPick: (index: number) => void;
   label?: string;
   placeholder: string;
-  tooltip: string;
+  tooltip?: string;
   /**
    * The page's key for the box (`/`), drawn inside it with its own tooltip.
    * `field` is the key the box's tooltip shows instead, where the product
@@ -239,7 +241,8 @@ export function CourseSearchField({
     <>
       {/* Above the field, so it never covers the filters or results. */}
       <WithTooltip
-        label={tooltip}
+        label={tooltip ?? ""}
+        disabled={!tooltip}
         shortcut={shortcut?.field ?? shortcut?.key}
         side="top"
       >
@@ -258,17 +261,17 @@ export function creditsLabel(min: number, max: number): string {
 }
 
 /**
- * One course in any product's results: the code, credits and GenEds, then
- * the title, then what that product knows about it (`meta`: sections and
- * fit in Schedule). `compact` is one line (its title wrapping under itself
- * where it must), for a suggestion list. The rest of the props go to the
- * kit's `ListRow`.
+ * One course in any product's results: its code in a column of its own, its
+ * title beside it, and under the title what that product knows about it
+ * (`meta`: sections and fit in Schedule) after its credits and GenEds.
+ * `compact` is one line, for a suggestion list. The rest of the props go to
+ * the kit's `ListRow`.
  */
 export function CourseResultRow({
   code,
   title,
   credits,
-  genEds,
+  genEds = [],
   note,
   meta,
   density = "regular",
@@ -280,60 +283,54 @@ export function CourseResultRow({
   title: string;
   credits?: { readonly min: number; readonly max: number };
   genEds?: readonly string[];
-  /** Right of the code line: "In Fall 2026". */
+  /** First on the meta line: "In Fall 2026", "★ 4.6". */
   note?: ReactNode;
-  /** The third line, muted. */
-  meta?: ReactNode;
+  /** The meta line's last phrases, muted. */
+  meta?: ReactNode | readonly ReactNode[];
   density?: "regular" | "compact";
   /** Replaces the lines: a row that wraps them in its own button. */
   children?: (lines: ReactNode) => ReactNode;
 }) {
+  const phrases = [
+    note,
+    credits ? creditsLabel(credits.min, credits.max) : null,
+    genEds.length > 0 ? (
+      <span key="gen-eds">
+        {genEds.slice(0, 3).map((code, i) => (
+          <Fragment key={code}>
+            {i > 0 ? ", " : null}
+            <span className="ident">{code}</span>
+          </Fragment>
+        ))}
+      </span>
+    ) : null,
+    ...(Array.isArray(meta) ? meta : [meta]),
+  ].filter((phrase) => phrase !== null && phrase !== undefined);
   const lines =
     density === "compact" ? (
-      <span className="flex min-w-0 items-baseline gap-2">
-        <span className="ident shrink-0 font-semibold text-sm">{code}</span>
-        {/* Whole, wrapping under itself: a title is never cut. */}
-        <span className="min-w-0 text-muted text-xs">{title}</span>
+      <span className="flex min-w-0 items-baseline gap-2 text-sm">
+        <span className="ident shrink-0 font-medium">{code}</span>
+        <span className="min-w-0 text-muted">{title}</span>
         {meta ? (
           <span className="ml-auto shrink-0 text-muted text-xs">{meta}</span>
         ) : null}
       </span>
     ) : (
-      <>
-        <span className="flex items-baseline gap-2">
-          <span className="ident font-semibold text-sm">{code}</span>
-          {credits ? (
-            <span className="tnum text-muted text-xs">
-              {creditsLabel(credits.min, credits.max)}
-            </span>
-          ) : null}
-          {genEds?.slice(0, 3).map((g) => (
-            <span
-              key={g}
-              className="ident rounded-md border border-hairline px-1 text-muted text-xs"
-            >
-              {g}
-            </span>
-          ))}
-          {note ? (
-            <span className="ml-auto min-w-0 truncate text-muted text-xs">
-              {note}
-            </span>
-          ) : null}
-        </span>
-        {/* Whole, on as many lines as it takes: never "Special Topics in
-            History; Global Environmental H…" (review round 20). */}
-        <span data-result-title="" className="mt-0.5 block text-sm">
-          {title}
-        </span>
-        {meta ? (
-          // Whole too: a meta line wraps between its phrases, never cut
-          // ("· Overlaps CM…", review round 21).
-          <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs leading-4">
-            {meta}
+      <span className="flex min-w-0 gap-3 text-sm">
+        {/* Room for the longest code ("CMSC250H"), so titles share an edge. */}
+        <span className="ident w-17 shrink-0 font-medium">{code}</span>
+        <span className="min-w-0 flex-1">
+          {/* Whole, on as many lines as it takes. */}
+          <span data-result-title="" className="block text-pretty">
+            {title}
           </span>
-        ) : null}
-      </>
+          {phrases.length > 0 ? (
+            <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs">
+              <PhraseLine phrases={phrases} />
+            </span>
+          ) : null}
+        </span>
+      </span>
     );
   return (
     <ListRow

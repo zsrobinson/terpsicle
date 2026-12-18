@@ -178,8 +178,9 @@ export function PageHeader({
   inline?: boolean;
   /**
    * `panel` only: a one-line header, for a product with no tools to switch
-   * (Chat, in all of its panels, so their titles share a line). The status
-   * comes after the title and is cut first, and no room is kept under them.
+   * (Chat, in all of its panels, so their titles share a line; Todo's one).
+   * The status comes after the title and is cut first, and no room is kept
+   * under them, so the title is level with the actions.
    */
   oneLine?: boolean;
   className?: string;

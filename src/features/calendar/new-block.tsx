@@ -58,7 +58,7 @@ export function draftLabel(draft: BlockDraft): string {
 
 /**
  * The outline of the time being blocked, in one day column, with the range
- * it covers drawn in it as it grows (review r8: the times showed only in
+ * it covers drawn in it as it grows (the times showed only in
  * the popup, after letting go). `range` only in the drag's first day.
  */
 export function DraftOutline({
@@ -81,7 +81,7 @@ export function DraftOutline({
       {range ? (
         <span
           data-draft-range=""
-          className="tnum block truncate px-1.5 pt-0.5 font-medium text-2xs text-fg leading-4"
+          className="tnum block truncate px-1.5 pt-1.5 font-medium text-fg text-xs"
         >
           {formatTimeRange(range.start, range.end)}
         </span>

@@ -93,7 +93,7 @@ export function meetingWords(
 
 /**
  * A meeting's kind as the app says it: the whole word ("Discussion"),
- * never "Dis" or any piece of one (owner, review round 15). Where a row
+ * never "Dis" or any piece of one. Where a row
  * has no room for it, the row leaves it out rather than cut it.
  */
 export function meetingKindWords(kind: Meeting["kind"]): { long: string } {

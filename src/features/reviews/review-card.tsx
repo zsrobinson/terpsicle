@@ -38,7 +38,7 @@ export function ReviewRows({
     <RowList
       as="ul"
       divided
-      hover={false}
+      glide={false}
       className={cn("-mx-2", className)}
       {...(rest as ComponentProps<"div">)}
     >

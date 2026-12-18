@@ -282,7 +282,7 @@ for (const code of ["CMSC351", "GEOL204"])
       page,
       `/plan/course/${code}?tab=search`,
       '[data-testid="course-facts"]',
-      'aside [data-testid="course-facts"], aside section[aria-label], aside [data-testid="course-ways-out"]',
+      'aside [data-testid="course-facts"], aside section[aria-label]',
     );
     expect(frames.length).toBeGreaterThan(10);
     expect([...new Set(frames)]).toEqual([frames[frames.length - 1]]);
@@ -321,11 +321,7 @@ async function holdHistory(page: Page): Promise<Route[]> {
 /** What's below "Who taught it": its boxes, top to bottom. */
 const below = (page: Page) =>
   page.evaluate(() =>
-    [
-      ...document.querySelectorAll(
-        'aside section[aria-label="Grades"], aside [data-testid="course-ways-out"]',
-      ),
-    ]
+    [...document.querySelectorAll('aside section[aria-label="Grades"]')]
       .map((el) => {
         const r = el.getBoundingClientRect();
         return `${el.getAttribute("aria-label") ?? el.getAttribute("data-testid")} ${Math.round(r.top)}+${Math.round(r.height)}`;
@@ -356,7 +352,7 @@ test("a section that comes after course details is drawn waits behind its line, 
       frames.push(
         [
           ...document.querySelectorAll(
-            'aside section[aria-label="Who taught it"], aside section[aria-label="Grades"], aside [data-testid="course-ways-out"]',
+            'aside section[aria-label="Who taught it"], aside section[aria-label="Grades"]',
           ),
         ]
           .map((el) => {

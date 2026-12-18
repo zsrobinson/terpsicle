@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   ChartColumn,
   Check,
+  Copy,
   Minus,
   Plus,
 } from "lucide-react";
@@ -38,11 +39,11 @@ import {
   countFittingSections,
   evaluateFit,
   type FitContext,
-  fitLabel,
   sectionFits,
 } from "~/core/fit";
 import {
   type Course,
+  type CourseCode,
   type Meeting,
   type PlanetTerpDept,
   type Section,
@@ -52,52 +53,50 @@ import {
   type TermId,
   testudoCourseUrl,
 } from "~/core/schema";
-import {
-  canWatchSeats,
-  type SeatStatus,
-  type SeatsMap,
-  seatCounts,
-  seatStatus,
-} from "~/core/seats";
+import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
 import { formatDateSpan } from "~/core/time";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { WatchingMark } from "~/features/alerts/watching-mark";
 import { removeCourse } from "~/features/courses/actions";
+import { copySectionNumber } from "~/features/courses/copy-section";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { switchSection } from "~/features/schedule/actions";
+import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
-import { TEXT, TONE_TEXT } from "~/lib/emphasis";
+import { TONE_TEXT } from "~/lib/emphasis";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { Kbd } from "~/ui/kbd";
+import { ROW_REVEAL, RowList } from "~/ui/list-row";
 import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
+import { InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
 import { SeatBell } from "./seat-bell";
+import { SeatWords } from "./seat-words";
 import {
   deliveryWords,
-  fitTone,
   fitWords,
   meetingKindWords,
   meetingWords,
   saysMeetingKinds,
   sectionNoteParts,
 } from "./words";
-import { instructorsWrap, meetingsWrap } from "./wrap-together";
+import { meetingsWrap } from "./wrap-together";
 
 // Sections (SPEC §3.4): one list for every course, whether it has one
-// section or ninety. One level of grouping, by professor, and only when
-// there's more than one; section codes already say which sections go
-// together. Every row shows all of its meetings (lecture, discussion, lab),
-// its fit and its seats, and an icon button that adds it, switches to it,
-// or takes it back out. Full sections can be added: their bell watches for
-// a seat. Many sections add "Only fits" and pin the plan's own section on
-// top. Rows preview on the calendar when hovered; ↑/↓/↵ there move the same
-// highlight.
+// section or ninety, grouped by instructor. A row is its section's code,
+// times and rooms, then its seats, then what's wrong with it if anything is.
+// The whole row adds or switches to it, full or not; the plan's own has a
+// check, which takes it back out. On a touch screen that's the row's button,
+// and a tap on the row opens the rest of its actions (./section-sheet). Many sections add "Only fits" and pin the
+// plan's own on top. Rows preview on the calendar when hovered; ↑/↓/↵ there
+// move the same highlight.
 
 export interface SectionsProps {
   course: Course;
@@ -131,30 +130,17 @@ export interface SectionsProps {
  */
 const SECTION_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
-/** Seat words' colors: the same as the seat meter's. */
-const SEAT_TONE: Record<SeatStatus["level"], string> = {
-  open: TONE_TEXT.muted,
-  low: TONE_TEXT.warn,
-  full: TONE_TEXT.error,
-  unknown: TEXT.tertiary,
-};
-
 function GradesJump({ onJump }: { onJump: () => void }) {
   return (
-    <WithTooltip label="Jump to this course's grades">
-      {/* The kit's outline button at the chips' 28px and 14px, beside
-          "Only fits": one size in the bar (docs/RULES.md §7). A jump, not
-          a toggle, so a button rather than a chip; every jump and menu in
-          course details is this button ("Reviews" too). Where the bar is
-          narrow (the 320px sidebar beside a classic scrollbar) it's its
-          mark alone, and the bar fits (review round 8). */}
+    <WithTooltip label="Jump to this course's grades" wordless>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={onJump}
-        // Its old words, which other tests and habits know it by.
         aria-label="Grades ↓"
-        className="@max-[21rem]/sections:px-1.5"
+        // Its words end on the panel's edge. Where the bar is narrow (the
+        // 320px sidebar) it's a chart alone: a bare arrow reads as sort.
+        className="-mr-2 px-2 text-muted"
       >
         <span aria-hidden="true" className="@max-[21rem]/sections:hidden">
           Grades
@@ -163,8 +149,6 @@ function GradesJump({ onJump }: { onJump: () => void }) {
           aria-hidden="true"
           className="@max-[21rem]/sections:hidden"
         />
-        {/* Alone, a bare arrow read as sort or download: a chart of grades
-            says what it jumps to (review round 9). */}
         <ChartColumn
           aria-hidden="true"
           data-icon="grades"
@@ -211,18 +195,14 @@ function SectionList(props: SectionsProps) {
       <section
         aria-label="Sections"
         data-testid="sections"
-        // Its header's jump keeps to its arrow where the bar is narrow.
         className="@container/sections"
       >
-        {/* When the seats are from is on the facts card above (./facts). */}
         <SectionHeader
           sticky
           level={props.level}
           title="Sections"
           count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
           right={
-            // Chips and their row's jump 4px apart, as chips in a row are
-            // (docs/RULES.md §7).
             <span className="flex items-center gap-1">
               {n >= ONLY_FITS_FROM ? (
                 <WithTooltip
@@ -232,7 +212,6 @@ function SectionList(props: SectionsProps) {
                       : "Hide sections that don't fit your schedule"
                   }
                 >
-                  {/* The one chip size, as every chip (docs/RULES.md §7). */}
                   <Chip
                     on={onlyFits}
                     aria-pressed={onlyFits}
@@ -276,7 +255,6 @@ function SectionList(props: SectionsProps) {
                   onToggle={() =>
                     toggleGroup(collapsedGroupKey(course.code, g))
                   }
-                  fits={fits}
                 />
               ))
             : only
@@ -307,11 +285,11 @@ function SectionList(props: SectionsProps) {
 function rows(props: SectionsProps, sections: readonly Section[]): ReactNode {
   if (sections.length === 0) return null;
   return (
-    <ul>
+    <RowList as="ul" divided glide={false}>
       {[...sections].sort(bySectionCode).map((s) => (
         <SectionRow key={s.code} {...props} section={s} />
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -320,7 +298,6 @@ function InstructorGroupRows({
   sections,
   closed,
   onToggle,
-  fits,
   ...props
 }: SectionsProps & {
   group: InstructorGroup;
@@ -328,77 +305,37 @@ function InstructorGroupRows({
   sections: readonly Section[];
   closed: boolean;
   onToggle: () => void;
-  fits: (s: Section) => boolean;
 }) {
-  const { course, fit, planetTerp } = props;
   if (sections.length === 0) return null;
-  const key = collapsedGroupKey(course.code, group);
-  const instructor =
-    group.instructors.length === 1 ? (group.instructors[0] ?? null) : null;
-  const inGroup = fit ? sections.filter(fits).length : null;
-  const reviewsOpen = instructor !== null && props.openReviews.has(instructor);
+  const n = sections.length;
   return (
-    <div data-group={key}>
+    <div
+      data-group={collapsedGroupKey(props.course.code, group)}
+      className="not-first:mt-3"
+    >
+      {/* The name alone sticks; what's said of them scrolls with the rows. */}
       <GroupHeader
         nested
         sticky
+        // Its words are the toggle, so its tooltip has room beside them.
+        className="[&>[data-group-toggle]]:flex-initial"
         open={!closed}
         onToggle={onToggle}
         toggleLabel={`${closed ? "Show" : "Hide"} ${group.name ? `${group.name}'s sections` : "the TBA sections"}`}
-        // Two lines where any instructor's facts don't fit beside their
-        // name: every header then (`useMeetingsLayout`), never one alone.
-        className="h-auto min-h-(--band-height) group-data-[instructors=stacked]/meetings:py-1"
-        // The chevron right after the name, on the name's line, beside or
-        // over the facts: after them, it sat after "GPA 2.96", centred
-        // between the two lines (review round 12).
-        title={(chevron) => (
-          <span
-            data-instructor-title=""
-            className="flex min-w-0 items-center gap-x-1.5 group-data-[instructors=stacked]/meetings:flex-col group-data-[instructors=stacked]/meetings:items-start"
-          >
-            <span data-part="" className="flex shrink-0 items-center gap-1.5">
-              {group.name || "Professor TBA"}
-              {chevron}
-            </span>
-            {instructor ? (
-              <span data-part="" className="flex shrink-0 font-normal">
-                {props.ptLoading ? (
-                  // The facts' room while PlanetTerp loads, "★ 4.3 (84) ·
-                  // GPA 3.32" wide: every header decides beside or under
-                  // its name from the first paint, as it will with them
-                  // (review round 10: a header grew to two lines as they
-                  // came, pushing the sections down).
-                  <span
-                    data-instructor-meta=""
-                    className="flex h-5 items-center"
-                  >
-                    <Skeleton className="h-2.5 w-32" />
-                  </span>
-                ) : (
-                  <InstructorMeta
-                    name={group.name}
-                    course={course}
-                    planetTerp={planetTerp}
-                  />
-                )}
-              </span>
-            ) : null}
+        title={
+          <span className="font-medium text-fg text-sm">
+            {group.name || "Professor TBA"}
           </span>
-        )}
+        }
         right={
-          <>
+          closed ? (
             <span className="tnum">
-              {inGroup !== null
-                ? `${inGroup} of ${sections.length} fit`
-                : sections.length}
+              {n} {n === 1 ? "section" : "sections"}
             </span>
-            {instructor &&
-            (reviewsOpen || hasReviews(planetTerp, instructor)) ? (
-              <ReviewsButton {...props} name={instructor} open={reviewsOpen} />
-            ) : null}
-          </>
+          ) : null
         }
       />
+      <InstructorFacts group={group} {...props} />
       <Collapse open={!closed} speed="slow">
         {rows(props, sections)}
       </Collapse>
@@ -406,61 +343,65 @@ function InstructorGroupRows({
   );
 }
 
-/**
- * One professor (or nobody named yet): no group header, just who teaches,
- * with their rating, GPA and "Reviews" (UX review §3.5).
- */
+/** One instructor (or nobody named yet): the same lines, with nothing to collapse. */
 function GroupNote({
   group,
   ...props
 }: SectionsProps & { group: InstructorGroup }) {
-  const one = group.instructors.length === 1 ? group.name : null;
-  const open = one !== null && props.openReviews.has(one);
   return (
-    <div
-      data-instructor-line=""
-      className="mx-2 flex min-h-9 items-center gap-2 px-2 py-1 text-xs text-muted"
-    >
+    <div data-instructor-line="" className="pt-1">
       {group.name ? (
-        <InstructorLine
-          name={group.name}
-          course={props.course}
-          planetTerp={props.planetTerp}
-        />
+        <p className="px-4 font-medium text-sm">{group.name}</p>
       ) : (
-        "Testudo hasn't named a professor for these sections yet."
+        <p className="px-4 pb-1 text-muted text-xs">
+          Testudo hasn't named a professor for these sections yet.
+        </p>
       )}
-      {one && (open || hasReviews(props.planetTerp, one)) ? (
-        <span className="ml-auto shrink-0">
-          <ReviewsButton {...props} name={one} open={open} />
-        </span>
-      ) : null}
+      <InstructorFacts group={group} {...props} />
     </div>
   );
 }
 
 /**
- * "Reviews", with Reviews' mark: a preview of what students say, over the
- * list (a sheet on a phone), and the way to all of it (./reviews-preview).
+ * Under an instructor's name: their rating, their reviews, which open a
+ * preview (./reviews-preview), and their GPA in this course. One line for
+ * every instructor, from the first paint, so the rows under it never move.
  */
-function ReviewsButton({
-  name,
-  open,
+function InstructorFacts({
+  group,
   ...props
-}: SectionsProps & { name: string; open: boolean }) {
+}: SectionsProps & { group: InstructorGroup }) {
+  const name = group.instructors.length === 1 ? group.instructors[0] : null;
+  if (!name) return null;
+  const open = props.openReviews.has(name);
   return (
-    <ReviewsPreviewButton
-      name={name}
-      course={props.course}
-      planetTerp={props.planetTerp}
-      loading={props.ptLoading}
-      open={open}
-      onOpenChange={(next) => {
-        if (next === open) return;
-        if (next) track("course_details_tab", { tab: "instructors" });
-        props.onToggleReviews(name);
-      }}
-    />
+    <div className="flex h-6 items-center px-4 pb-2 text-muted text-xs">
+      {/* An open preview keeps its trigger while its file loads again. */}
+      {props.ptLoading && !open ? (
+        <Skeleton className="h-2.5 w-36" />
+      ) : (
+        <InstructorMeta
+          name={name}
+          course={props.course}
+          planetTerp={props.planetTerp}
+          reviews={(words) => (
+            <ReviewsPreviewButton
+              name={name}
+              words={words}
+              course={props.course}
+              planetTerp={props.planetTerp}
+              loading={props.ptLoading}
+              open={open}
+              onOpenChange={(next) => {
+                if (next === open) return;
+                if (next) track("course_details_tab", { tab: "instructors" });
+                props.onToggleReviews(name);
+              }}
+            />
+          )}
+        />
+      )}
+    </div>
   );
 }
 
@@ -481,7 +422,7 @@ function useWatchable(
  * when one line's room wouldn't fit beside its time, in any row, every
  * line's room goes under its time, in every row. Decided for the whole list
  * (`data-meetings` on it), never row by row: 0211 inline beside 0231
- * stacked made rows of two heights at 320px (review round 7). Measured
+ * stacked made rows of two heights at 320px. Measured
  * again whenever the list's size changes, either way: as the sidebar
  * widens, rows go back inline.
  */
@@ -493,28 +434,13 @@ function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
     const watched = new Set<Element>();
     let watch: ResizeObserver | null = null;
     const measure = () => {
-      setKindsFit(
-        kindsFitBeside(
-          box.querySelectorAll<HTMLElement>("[data-meeting-lines]"),
-        ),
-      );
-      box.setAttribute(
-        "data-meetings",
-        meetingsWrap(box.querySelectorAll<HTMLElement>("[data-meeting-lines]"))
-          ? "stacked"
-          : "inline",
-      );
-      box.setAttribute(
-        "data-instructors",
-        instructorsWrap(
-          box.querySelectorAll<HTMLElement>("[data-instructor-title]"),
-        )
-          ? "stacked"
-          : "inline",
-      );
+      const lines = box.querySelectorAll<HTMLElement>("[data-meeting-lines]");
+      const stacked = meetingsWrap(lines);
+      box.setAttribute("data-meetings", stacked ? "stacked" : "inline");
+      setKindsFit(stacked || !meetingsWrap(lines, KIND_WIDTH));
       // Every part's own width too: the words widen when the web font
       // arrives without the list changing size, which left one row
-      // wrapping on its own beside whole ones (CI, review round 7).
+      // wrapping on its own beside whole ones (CI).
       for (const part of box.querySelectorAll("[data-part]"))
         if (!watched.has(part)) {
           watched.add(part);
@@ -551,64 +477,16 @@ function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
   return [setBox, kindsFit];
 }
 
-/**
- * A meeting's kind, as its whole word, in a column this wide (`w-17`):
- * "Discussion" at 12px, the longest, with room to spare.
- */
+/** "Discussion" at 12px, the longest kind, with room to spare. */
 const KIND_WIDTH = 68;
 
-/**
- * Whether every row's lines hold the kind's whole word before the time:
- * never "Dis" or any piece of a word (owner, review round 15), so where
- * one line can't, no line says it (RULES §12), and the row's name and the
- * section's details still do. Decided from the times alone, so saying or
- * dropping the kinds never changes the answer.
- */
-function kindsFitBeside(boxes: Iterable<HTMLElement>): boolean {
-  for (const box of boxes) {
-    const style = getComputedStyle(box);
-    const width =
-      box.clientWidth -
-      (Number.parseFloat(style.paddingLeft) || 0) -
-      (Number.parseFloat(style.paddingRight) || 0);
-    if (width <= 0) continue;
-    for (const line of box.querySelectorAll<HTMLElement>("[data-line]")) {
-      const time = line.querySelector("[data-time]");
-      if (!time) continue;
-      const gap = Number.parseFloat(getComputedStyle(line).columnGap) || 0;
-      if (KIND_WIDTH + gap + time.getBoundingClientRect().width > width - 1)
-        return false;
-    }
-  }
-  return true;
-}
-
-/** Whether section rows may say their meetings' kinds (`kindsFitBeside`). */
+/** Whether every row's lines have room for their meetings' kinds, whole. */
 const KindsFit = createContext(true);
 
 /**
- * A section's meetings, one to a line: "Lecture  MWF 10–10:50am  IRB 0324",
- * with the room under the time when the list says so (`useMeetingsLayout`).
+ * One meeting: "Tu 2–2:50pm  ESJ 2101  Discussion", its room (and kind)
+ * under its time when the list says so (`useMeetingsLayout`).
  */
-function MeetingLines({
-  meetings,
-  kind,
-}: {
-  meetings: readonly Meeting[];
-  /** Say "Lecture", "Discussion", "Lab" before the time (`saysMeetingKinds`, `kindsFitBeside`). */
-  kind: boolean;
-}) {
-  return (
-    <div data-meeting-lines="">
-      {meetings.map((m, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
-        <MeetingLine key={i} meeting={m} kind={kind} />
-      ))}
-    </div>
-  );
-}
-
-/** One meeting: its kind, its time, then its room (under the time when stacked). */
 function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
   const when = meetingWords(meeting, { kind: false, place: false });
   const place = meeting.online
@@ -617,49 +495,33 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
       : ""
     : [meeting.building, meeting.room].filter(Boolean).join(" ");
   return (
-    <span
-      className={cn(
-        "flex min-w-0 flex-wrap items-baseline gap-x-1.5",
-        // Stacked under a kind: two columns, the room on the next line in
-        // the time's column, so it starts under the time, not the kind.
-        kind &&
-          "group-data-[meetings=stacked]/meetings:grid group-data-[meetings=stacked]/meetings:grid-cols-[auto_minmax(0,1fr)]",
-      )}
-      data-line=""
-    >
-      {kind ? (
-        <span
-          className="w-17 shrink-0 whitespace-nowrap text-muted text-xs"
-          data-part=""
-          data-kind=""
-        >
-          {meetingKindWords(meeting.kind).long}
-        </span>
-      ) : null}
-      {/* Each part measured by its words, an inline span: a grid's cell
-          stretches to its column, and measured so, a stacked line never
-          fit again as the sidebar widened (review round 7). */}
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2" data-line="">
+      {/* Each part measured by its words, an inline span. */}
       <span className="tnum shrink-0">
         <span data-part="" data-time="">
           {when}
         </span>
       </span>
-      {place ? (
-        <span
-          className={cn(
-            "min-w-0 text-muted",
-            // Under the time (stacked), not the kind.
-            kind
-              ? "group-data-[meetings=stacked]/meetings:col-start-2"
-              : "group-data-[meetings=stacked]/meetings:basis-full",
-          )}
-        >
-          <span data-part="">{place}</span>
+      {place || kind ? (
+        <span className="flex min-w-0 items-baseline gap-x-2 text-muted group-data-[meetings=stacked]/meetings:basis-full">
+          {place ? <span data-part="">{place}</span> : null}
+          {kind ? (
+            <span className="text-xs" data-kind="">
+              {meetingKindWords(meeting.kind).long}
+            </span>
+          ) : null}
         </span>
       ) : null}
-    </span>
+    </div>
   );
 }
+
+/** A touch screen's row actions, loaded with the first tap. */
+const SectionSheet = lazyComponent(
+  () => import("./section-sheet").then((m) => m.SectionSheet),
+  () => null,
+  { Loading: null },
+);
 
 const SectionRow = memo(function SectionRow({
   section,
@@ -682,7 +544,7 @@ const SectionRow = memo(function SectionRow({
   const ref = useRef<HTMLDivElement>(null);
   const current = section.code === placedCode;
   const counts = seatCounts(seats, key);
-  const { bell } = useWatchable(termId, key, readOnly, counts);
+  const { bell, watching } = useWatchable(termId, key, readOnly, counts);
   const delivery = deliveryWords(section.delivery);
   const says = useMemo(() => saysMeetingKinds(course), [course]);
   const kindsFit = useContext(KindsFit);
@@ -698,7 +560,8 @@ const SectionRow = memo(function SectionRow({
   // The whole row adds or switches to it (its button covers the row), so
   // it's the list's hover item, and the gliding fill is its hover and its
   // preview (~/ui/glide).
-  const wholeRow = !readOnly && !current;
+  const touch = useMediaQuery(COARSE_POINTER);
+  const wholeRow = !readOnly && !current && !touch;
   useEffect(() => {
     if (previewed && !pinned && !pointerOn.current)
       ref.current?.scrollIntoView?.({ block: "nearest" });
@@ -713,12 +576,9 @@ const SectionRow = memo(function SectionRow({
         : { "data-section": section.code })}
       aria-current={current ? "true" : undefined}
       data-row-target={wholeRow ? "" : undefined}
-      // Two or more lines: the multi-line corner (docs/RULES.md §3).
       align="start"
-      className={cn("group/row gap-2", wholeRow && "relative")}
+      className="gap-2"
       state={previewed ? "previewed" : current ? "current" : undefined}
-      // No `choice` check: the plan's section says so with its own button's
-      // check, one check in the same column as every other row's button.
       onPointerEnter={() => {
         pointerOn.current = true;
         setPreview(current ? null : key);
@@ -728,78 +588,110 @@ const SectionRow = memo(function SectionRow({
         if (useUi.getState().previewSection === key) setPreview(null);
       }}
       lead={
-        // The primary words: the plan's own section's code in ink at
-        // medium weight, every other row's muted and regular, hovered or
-        // not, as the rail's tabs (docs/RULES.md §8). Weight alone barely
-        // shows in a four-digit mono code, so a hovered row read as the
-        // placed one, told apart only by the check (review rounds 17 and
-        // 20). In a fixed 36px box, so the weight moves nothing.
-        <span
-          data-section-code=""
-          className={cn(
-            "block w-9 ident text-sm leading-5",
-            current ? "font-medium text-fg" : "font-normal text-muted",
+        // The plan's own in ink at medium weight, every other muted and
+        // regular, hovered or not. In a fixed box, so the weight moves nothing.
+        <span className="block w-9">
+          <span
+            data-section-code=""
+            className={cn(
+              "block ident text-sm",
+              current ? "font-medium text-fg" : "font-normal text-muted",
+            )}
+          >
+            {section.code}
+          </span>
+          {touch ? null : (
+            <CopyNumber courseCode={course.code} code={section.code} />
           )}
-        >
-          {section.code}
         </span>
       }
     >
-      {/* No tooltip: it would only repeat the row (docs/RULES.md §7).
-          Regular weight, placed or not: the row's medium words would
-          rewrap its lines as it's picked (docs/RULES.md §1). */}
-      {/* A grid: its meetings in the first column with its buttons beside
-          them (placed top right, last in reading and Tab order, after the
-          section's own words), and every line under them across both
-          columns, its seats and "In Plan A" at the row's whole width: in a
-          column of their own they left those lines 183px at the 320px
-          sidebar, and "In Engineering heavy option (copy)" took two
-          (review round 16). */}
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 font-normal text-xs leading-5">
-        <div className="col-start-1 row-start-1 min-w-0">
-          {section.meetings.length === 0 ? (
-            <span className="text-muted">Contact the department for times</span>
-          ) : (
-            <MeetingLines meetings={section.meetings} kind={kinds} />
+      {touch ? (
+        <TouchActions
+          course={course}
+          section={section}
+          placedCode={placedCode}
+          planName={planName}
+          readOnly={readOnly}
+          termId={termId}
+          bell={bell}
+          full={counts?.open === 0}
+        />
+      ) : null}
+      <div className="font-normal text-sm">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1" data-meeting-lines="">
+            {section.meetings.length === 0 ? (
+              <span className="text-muted">
+                Contact the department for times
+              </span>
+            ) : (
+              section.meetings.map((m, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
+                <MeetingLine key={i} meeting={m} kind={kinds} />
+              ))
+            )}
+          </div>
+          {readOnly ? null : (
+            <RowAction
+              course={course}
+              section={section}
+              placedCode={placedCode}
+              planName={planName}
+              previewed={previewed}
+              touch={touch}
+            />
           )}
         </div>
-        <div className="col-span-2 min-w-0 font-normal">
+        <div className="mt-1 flex items-start gap-2">
           <SectionMeta
             course={course}
             section={section}
             fit={fit}
             current={current}
             planName={planName}
-            readOnly={readOnly}
             seats={seats}
             sectionKey={key}
             extras={[delivery, dates]}
           />
+          {touch ? (
+            <WatchingMark termId={termId} sectionKey={key} />
+          ) : bell ? (
+            // Over the row's cover, its 24px just under the row's button. Off,
+            // it shows on hover and focus.
+            <span
+              className={cn(
+                "-mt-0.5 -mb-1.5 relative z-10 shrink-0 transition-opacity duration-(--dur-quick)",
+                !watching && ROW_REVEAL,
+              )}
+            >
+              <SeatBell
+                termId={termId}
+                sectionKey={key}
+                compact
+                full={counts?.open === 0}
+              />
+            </span>
+          ) : null}
         </div>
-        {/* Testudo's notes, whole: who can register (amber, as before),
-              then the rest, which can be all that tells two sections apart
-              ("based on the Android platform"). */}
+        {/* Testudo's notes, whole: who can register, then the rest, which
+            can be all that tells two sections apart. */}
         {notes.restriction || notes.other || notes.more ? (
           <p
-            className="col-span-2 mt-0.5 text-xs leading-4"
+            className="mt-0.5 text-pretty text-muted text-xs"
             data-testid={`section-notes-${key}`}
           >
             {notes.restriction ? (
               <span className="text-warn">{notes.restriction}</span>
             ) : null}
-            {notes.other ? (
-              <span className="text-muted">
-                {notes.restriction ? " " : ""}
-                {notes.other}
-              </span>
-            ) : null}
+            {notes.other ? `${notes.restriction ? " " : ""}${notes.other}` : ""}
             {notes.more ? (
               <>
                 {notes.restriction || notes.other ? " " : ""}
                 <OutsideLink
                   href={testudoCourseUrl(termId, course.code)}
                   // Above the row's cover: a link of its own.
-                  className="relative z-10 text-muted underline underline-offset-2 hover:text-fg"
+                  className="relative z-10 underline underline-offset-2 hover:text-fg"
                 >
                   More on Testudo
                 </OutsideLink>
@@ -807,67 +699,142 @@ const SectionRow = memo(function SectionRow({
             ) : null}
           </p>
         ) : null}
-        <span
-          data-section-trail=""
-          className="col-start-2 row-start-1 self-start"
-        >
-          <span className="flex items-center gap-0.5">
-            {bell ? (
-              // Above the row's cover: the bell is its own button.
-              <span className="relative z-10">
-                <SeatBell
-                  termId={termId}
-                  sectionKey={key}
-                  compact
-                  full={counts?.open === 0}
-                />
-              </span>
-            ) : null}
-            {readOnly ? null : (
-              // ↵ takes the previewed row (the calendar's keys) or presses
-              // the focused button: shown then, in room the row always keeps,
-              // so showing it moves nothing (docs/RULES.md §1). Not on the
-              // plan's own section, where ↵ would take it out.
-              <Kbd
-                aria-hidden="true"
-                data-row-enter=""
-                className={cn(
-                  "transition-opacity duration-(--dur-quick)",
-                  current
-                    ? "invisible"
-                    : previewed
-                      ? "opacity-100"
-                      : "opacity-0 group-focus-within/row:opacity-100",
-                )}
-              >
-                ↵
-              </Kbd>
-            )}
-            {readOnly ? null : (
-              <RowAction
-                course={course}
-                section={section}
-                placedCode={placedCode}
-                planName={planName}
-                cover={wholeRow}
-              />
-            )}
-          </span>
-        </span>
       </div>
     </ListRow>
   );
 });
 
-/** The meta line's classes: the same placed or not (RULES §1). */
-export const SECTION_META = "text-pretty font-normal text-xs leading-4";
+/**
+ * On a touch screen, the row under its one button: a tap opens what else it
+ * can do, its number's copy and its seat bell among them.
+ */
+function TouchActions({
+  course,
+  section,
+  placedCode,
+  planName,
+  readOnly,
+  termId,
+  bell,
+  full,
+}: {
+  course: Course;
+  section: Section;
+  placedCode: SectionCode | null;
+  planName: string;
+  readOnly: boolean;
+  termId: TermId;
+  bell: boolean;
+  full: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  // Once opened, it stays mounted so it can slide away.
+  const [opened, setOpened] = useState(false);
+  const { code } = section;
+  const placed = code === placedCode;
+  const words = placed
+    ? `Remove from ${planName}`
+    : placedCode
+      ? `Switch to ${code}`
+      : `Add to ${planName}`;
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Actions for ${code}`}
+        data-row-open=""
+        onPointerDown={() => void SectionSheet.preload()}
+        onClick={() => {
+          setOpened(true);
+          setOpen(true);
+        }}
+        className={cn("absolute inset-0", RADIUS.row)}
+      />
+      {opened ? (
+        <SectionSheet
+          open={open}
+          onOpenChange={setOpen}
+          courseCode={course.code}
+          section={section}
+          termId={termId}
+          bell={bell}
+          full={full}
+          action={
+            readOnly ? null : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setOpen(false);
+                  if (placed) removeCourse(course.code, "details");
+                  else switchSection(course.code, code, "list");
+                }}
+              >
+                {placed ? (
+                  <Minus aria-hidden="true" />
+                ) : placedCode ? (
+                  <ArrowRightLeft aria-hidden="true" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                {words}
+              </Button>
+            )
+          }
+        >
+          {section.meetings.length === 0 ? (
+            <span className="text-muted">Contact the department for times</span>
+          ) : (
+            section.meetings.map((m, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
+              <div key={i}>{meetingWords(m)}</div>
+            ))
+          )}
+        </SectionSheet>
+      ) : null}
+    </>
+  );
+}
 
 /**
- * Under a section's meetings: its seats, delivery and dates, then its fit
- * on a line of its own. Wraps when the row is narrow, never cuts the seats
- * short (docs/RULES.md §12). Placing the section turns its fit ("Fits",
- * "Overlaps CMSC330") into "In Plan A", in a slot as wide as the widest of
- * the two, so the change never rewraps the line or resizes the row (RULES §1).
+ * Copies the section's number, from the empty line under it: what Testudo's
+ * form asks for once you've chosen. Over the row's cover, so a press copies
+ * and never switches.
+ */
+function CopyNumber({
+  courseCode,
+  code,
+}: {
+  courseCode: CourseCode;
+  code: SectionCode;
+}) {
+  return (
+    <WithTooltip label={`Copy section number ${code}`} side="bottom">
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Copy section number ${code}`}
+        data-copy-section=""
+        onClick={() => void copySectionNumber(courseCode, code)}
+        // Its 24px on the row's second line, its mark under the number's
+        // first digit.
+        className={cn(
+          "-mb-1.5 -ml-1.5 relative z-10 block! text-muted [&_svg]:mx-auto",
+          ROW_REVEAL,
+        )}
+      >
+        <Copy aria-hidden="true" />
+      </Button>
+    </WithTooltip>
+  );
+}
+
+/**
+ * Under a section's meetings: its seats, delivery and dates, and a problem
+ * on a line of its own when there is one. The plan's own section says so
+ * with its check, and here to a screen reader.
  */
 export function SectionMeta({
   course,
@@ -875,7 +842,6 @@ export function SectionMeta({
   fit,
   current,
   planName,
-  readOnly,
   seats,
   sectionKey: key,
   extras,
@@ -886,143 +852,121 @@ export function SectionMeta({
   /** The plan's own section. */
   current: boolean;
   planName: string;
-  readOnly: boolean;
   seats: SeatsMap | null;
   sectionKey: SectionKey;
   /** Delivery and dates, when there are any. */
   extras: readonly (string | null | undefined)[];
 }) {
-  const label = fit ? fitLabel(fit, course, section) : null;
-  const status = seatStatus(seatCounts(seats, key));
-  // Its fit as it would be if it weren't the plan's (the rest of the plan
-  // only), and "In Plan A": every face the slot can show, placed or not.
-  const own = fit ? evaluateFit(fit, course, section) : null;
-  const faces = [
-    own ? fitWords(own) : null,
-    // A row you can place, beside its fit: never room held for nothing.
-    current || (own && !readOnly) ? `In ${planName}` : null,
-  ].filter((w): w is string => w !== null);
-  const shown =
-    label && label.kind !== "in-plan" ? (
-      <span className={TONE_TEXT[fitTone(label)]}>{fitWords(label)}</span>
-    ) : current ? (
-      <span>In {planName}</span>
-    ) : null;
+  const label = fit ? evaluateFit(fit, course, section) : null;
+  const problem =
+    label?.kind === "overlaps" || label?.kind === "not-enough-time"
+      ? fitWords(label)
+      : null;
   return (
-    <>
-      <div className={SECTION_META} data-section-meta="">
-        <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
-          <span className={SEAT_TONE[status.level]}>{status.words}</span>
-        </WithTooltip>
-        {extras.filter(Boolean).map((w) => (
-          <span key={w} className="text-muted">
-            {" · "}
-            {w}
-          </span>
-        ))}
-      </div>
-      {faces.length > 0 ? (
-        // Its own line, after the seats: the fit is never a line's tail
-        // that wraps to start the next one with a "· " (review round 6).
-        // A slot as wide as its widest face, so placing the section never
-        // rewraps it or resizes the row (RULES §1).
-        <div className={SECTION_META} data-section-status="">
-          <span className="inline-grid align-top" data-status-slot="">
-            {faces.map((w) => (
-              <span
-                key={w}
-                aria-hidden="true"
-                className="invisible col-start-1 row-start-1"
-              >
-                {w}
-              </span>
-            ))}
-            <span className="col-start-1 row-start-1">{shown}</span>
-          </span>
+    <div
+      className="tnum min-w-0 flex-1 text-pretty text-muted text-xs"
+      data-section-meta=""
+    >
+      <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
+        <span>
+          <SeatWords seats={seats} sectionKey={key} />
+        </span>
+      </WithTooltip>
+      {extras.filter(Boolean).map((w) => (
+        <span key={w}> · {w}</span>
+      ))}
+      {current ? <span className="sr-only"> In {planName}</span> : null}
+      {problem ? (
+        <div data-section-status="" className={TONE_TEXT.warn}>
+          {problem}
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
 /**
- * The row's one button, an icon (SPEC §3.4: you add a section, not a
- * course): plus adds it, arrows switch to it from the plan's other section,
- * and a check (a minus on hover) takes the plan's own section back out.
- * Full sections are addable like any other; Problems then offers the watch.
+ * What a click on the row does, as its button: a plus adds it, arrows switch
+ * to it from the plan's other section. That button covers the row and shows
+ * its icon on hover. The plan's own has a check that stays (a minus on
+ * hover), which takes it back out.
  */
 function RowAction({
   course,
   section,
   placedCode,
   planName,
-  cover,
+  previewed,
+  touch,
 }: {
   course: Course;
   section: Section;
   placedCode: SectionCode | null;
   planName: string;
-  /**
-   * Covers its row, so a click anywhere on the row presses it. Positioned
-   * by the row, and with no press nudge: a nudge would shrink the cover to
-   * the button mid-click and lose the click.
-   */
-  cover: boolean;
+  /** The calendar's keys are on it: ↵ does this. */
+  previewed: boolean;
+  /** A finger's row opens its other actions, so this is the button alone. */
+  touch: boolean;
 }) {
   const code = section.code;
   const kind = code === placedCode ? "remove" : placedCode ? "switch" : "add";
-  const words =
-    kind === "remove"
-      ? `Remove ${code} from ${planName}`
-      : kind === "switch"
-        ? `Switch to ${code} (replaces ${placedCode})`
-        : `Add ${course.code} ${code} to ${planName}`;
-  const aria =
-    kind === "remove"
-      ? `Remove ${code} from ${planName}`
-      : kind === "switch"
-        ? `Switch to ${code}`
-        : `Add ${code}`;
+  if (kind === "remove")
+    return (
+      // Short enough for one line beside it at the narrowest sidebar, where
+      // a longer one lay over the reviews above or the copy button across.
+      <WithTooltip label={`Remove ${code}. You can undo this`} side="left">
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={`Remove ${code} from ${planName}`}
+          data-row-action="remove"
+          className={cn(
+            "group/action -my-0.5 [&_svg]:size-4",
+            touch && "relative z-10 hit",
+          )}
+          onClick={() => removeCourse(course.code, "details")}
+        >
+          <Check
+            aria-hidden="true"
+            className="group-hover/action:hidden group-focus-visible/action:hidden"
+          />
+          <Minus
+            aria-hidden="true"
+            className="hidden group-hover/action:block group-focus-visible/action:block"
+          />
+        </Button>
+      </WithTooltip>
+    );
   return (
     <WithTooltip
-      // What it does, not the row again (docs/RULES.md §7); beside the
-      // button, over its own row, never the row above. A button that covers
-      // its row shows it to the keyboard only: under the pointer it would
-      // sit over the row's times, and the row's ↵ says the rest.
-      // One line in the 320px sidebar, so it fits under its row clear of
-      // the next row's button (review round 9).
-      label={`${words}${kind === "remove" ? ". You can undo this." : ""}`}
+      label={
+        kind === "switch"
+          ? `Switch to ${code} (replaces ${placedCode})`
+          : `Add ${course.code} ${code} to ${planName}`
+      }
+      shortcut="↵"
       side="left"
-      hover={!cover}
+      // It covers the row: under the pointer it would sit over the row's
+      // own words, so it shows to the keyboard only.
+      hover={false}
     >
       <Button
-        variant={kind === "remove" ? "default" : "outline"}
-        size="icon-sm"
-        aria-label={aria}
+        variant="ghost"
+        size="icon-xs"
+        aria-label={kind === "switch" ? `Switch to ${code}` : `Add ${code}`}
         data-row-action={kind}
+        // Positioned by the row, and with no press nudge, which would shrink
+        // the cover to the icon mid-click and lose the click.
         className={cn(
-          "group/action",
-          cover &&
-            "static before:absolute before:inset-0 active:not-aria-[haspopup]:translate-none",
+          "-my-0.5 text-muted [&_svg]:size-4",
+          touch
+            ? "relative z-10 hit"
+            : "static! before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+          !touch && !previewed && ROW_REVEAL,
         )}
-        onClick={() =>
-          kind === "remove"
-            ? removeCourse(course.code, "details")
-            : switchSection(course.code, code, "list")
-        }
+        onClick={() => switchSection(course.code, code, "list")}
       >
-        {kind === "remove" ? (
-          <>
-            <Check
-              aria-hidden="true"
-              className="group-hover/action:hidden group-focus-visible/action:hidden"
-            />
-            <Minus
-              aria-hidden="true"
-              className="hidden group-hover/action:block group-focus-visible/action:block"
-            />
-          </>
-        ) : kind === "switch" ? (
+        {kind === "switch" ? (
           <ArrowRightLeft aria-hidden="true" />
         ) : (
           <Plus aria-hidden="true" />

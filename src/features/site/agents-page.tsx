@@ -86,7 +86,7 @@ export function AgentsPage() {
           <RowList
             as="ul"
             divided
-            hover={false}
+            glide={false}
             aria-label="Where it goes in each app"
             className="-mx-2"
           >

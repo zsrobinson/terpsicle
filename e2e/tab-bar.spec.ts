@@ -225,7 +225,7 @@ test("a sheet covers it, even one opened from inside the drawer", {
   // Course details' Reviews preview: a sheet opened inside the workbench
   // drawer, which Base UI would nest under the tab bar.
   await drawer(page)
-    .getByRole("button", { name: "Reviews", exact: true })
+    .getByRole("button", { name: /^\d+ reviews? of / })
     .first()
     .tap();
   const sheet = page.locator("[data-slot=sheet]");

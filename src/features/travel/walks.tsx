@@ -7,7 +7,6 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
-import { PhraseLine } from "~/components/phrase-line";
 import { parseSectionKey } from "~/core/schema";
 import { formatDays, formatDuration } from "~/core/time";
 import { verdictMessage } from "~/core/travel";
@@ -17,6 +16,7 @@ import { useScheduleView } from "~/features/schedule/schedule-view";
 import { usePlanConnections, useTravel } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
 import {

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { peopleWords } from "~/core/chat";
 import { chatPath } from "~/core/chat/room-paths";
@@ -44,7 +45,8 @@ export function CourseChatEntry({
         href={chatPath(
           inPlan ? { course: courseCode } : { course: courseCode, join: 1 },
         )}
-        className={buttonVariants({ variant: "outline", size: "sm" })}
+        // Merged, or the base's clear border wins over the outline's.
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
       >
         <IntegrationLabel product="chat">{label}</IntegrationLabel>
         {signedIn && people ? (

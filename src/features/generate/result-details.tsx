@@ -1,13 +1,7 @@
 import { cn } from "cn";
 import { useEffect, useMemo, useState } from "react";
 import { MessageText } from "~/components/message-text";
-import {
-  ListRow,
-  PanelBody,
-  PanelFooter,
-  SectionHeader,
-} from "~/components/panel";
-import { PhraseLine } from "~/components/phrase-line";
+import { PanelBody, PanelFooter, SectionHeader } from "~/components/panel";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
 import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
@@ -17,13 +11,15 @@ import { planProblems } from "~/core/problems";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
+import { countWords } from "~/core/words";
+import { Fact, Sub } from "~/features/course-details/facts";
+import { SeatWords } from "~/features/course-details/seat-words";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import {
   meetingKindWords,
   meetingWords,
   saysMeetingKinds,
 } from "~/features/course-details/words";
-import { SeatMeter } from "~/features/courses/seat-meter";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { closeDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
@@ -36,20 +32,18 @@ import {
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
-import { RADIUS } from "~/ui/radius";
+import { ListRow, RowList } from "~/ui/list-row";
+import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
-import { optionLabel, statsPhrases } from "./labels";
-import { MiniWeek, type MiniWeekMark } from "./mini-week";
+import { optionLabel } from "./labels";
 import { useGenerateRun } from "./run-store";
 import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
-import { ScoreBar } from "./score-bar";
 
-// One generated plan, drilled into by its row's arrow (SPEC §3.9, prototype
-// screenshot 09): the calendar previews it while this is open. Here is every
-// course and section with what we know of it (instructor, rating, grades,
-// times, seats), what it changes from the open plan, the walks between
-// classes and its problems, and at the bottom one action: "Add as Plan C".
+// One generated schedule, drilled into from its row (SPEC §3.9): the calendar
+// previews it while this is open. Here is how it compares, every course and
+// section with what we know of it, the walks between classes and its
+// problems, and at the bottom one action: "Add as Schedule C".
 
 /** The result and its rank in the latest run, if it's still there. */
 function useResult(resultId: string) {
@@ -80,7 +74,7 @@ function changeWords(change: PlanChange | undefined): string | null {
 
 /** A detail row's lead: the course code, one width down the list. */
 function Code({ code }: { code: string }) {
-  return <span className="block w-16 ident font-semibold">{code}</span>;
+  return <span className="block w-17 ident font-medium text-sm">{code}</span>;
 }
 
 /** One meeting on its own line: "Lecture  MWF 10–10:50am  IRB 0324". */
@@ -101,8 +95,7 @@ function MeetingLine({
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
       {kind ? (
-        // The kind's whole word, never "Dis" or any piece of one (owner,
-        // review round 15): a 68px column holds "Discussion", the longest.
+        // The kind's whole word, never "Dis" or any piece of one: a 68px column holds "Discussion", the longest.
         <span
           className="w-17 shrink-0 whitespace-nowrap text-muted text-xs"
           data-kind=""
@@ -111,7 +104,7 @@ function MeetingLine({
         </span>
       ) : null}
       {/* The room under its time where both don't fit, never cut
-          ("ARM …", review round 17). */}
+          ("ARM …"). */}
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         <span className="tnum whitespace-nowrap">{when}</span>
         {place ? (
@@ -126,7 +119,7 @@ function MeetingLine({
 
 /**
  * "28 other sections meet at the same times · Show", opening the section
- * numbers in place (UX-REVIEW §4.8): a wall of codes up front buried the
+ * numbers in place: a wall of codes up front buried the
  * rest of the details.
  */
 function SameTimes({ others }: { others: readonly string[] }) {
@@ -134,8 +127,8 @@ function SameTimes({ others }: { others: readonly string[] }) {
   const n = others.length;
   return (
     <div className="overflow-hidden text-muted text-xs">
-      {/* Between whole phrases only (RULES §12): "meet at the same / times ·
-          Show" at 320px (review round 18). */}
+      {/* Between whole phrases only: "meet at the same / times ·
+          Show" at 320px. */}
       <PhraseLine
         phrases={[
           `${n === 1 ? "1 other section meets" : `${n} other sections meet`} at the same times`,
@@ -260,10 +253,6 @@ export function ResultDetails() {
     );
 
   const { result, request } = found;
-  const marks = new Map<SectionKey, MiniWeekMark>();
-  for (const c of changes)
-    if (c.kind === "added" || c.kind === "switched" || c.kind === "placed")
-      marks.set(`${c.courseCode}-${c.to}`, "changed");
   const changeOf = new Map(changes.map((c) => [c.courseCode, c]));
   const left = changes.filter(
     (c) => c.kind === "dropped" || c.kind === "unplaced",
@@ -271,83 +260,57 @@ export function ResultDetails() {
   const filledFor = new Map(result.filled.map((f) => [f.courseCode, f]));
   const chosen = new Set<string>(result.sections);
   const s = result.stats;
-  const why = [preferenceOf(request.rankBy)];
+  const why = preferenceOf(request.rankBy);
   const name = nextPlanNameIn(request.termId);
   const planName = current.plan.name;
 
   return (
     <>
       <PanelBody className="pb-6">
-        <div className="px-4 pt-4 pb-4">
-          {/* Named once on screen, by the header's "Option 2" beside Back:
-              a heading saying it again 50px under it read as a stutter
-              (review round 20). Still the page's heading for a screen
-              reader. */}
+        <div className="px-4 pt-3 pb-2">
+          {/* The header beside Back says which option this is. */}
           <h2 className="sr-only">{optionLabel(found.rank)}</h2>
-          {/* Between whole phrases only (RULES §12): "5 / days on campus" at
-              320px (review round 18). */}
-          <p className="tnum overflow-hidden text-sm text-muted">
-            <PhraseLine
-              phrases={[
-                `${problems.length === 1 ? "1 problem" : `${problems.length} problems`} (vs ${before} in ${planName})`,
-                `${s.daysOnCampus} ${s.daysOnCampus === 1 ? "day" : "days"} on campus`,
-              ]}
-            />
-          </p>
-          <div className="mt-3 h-[88px]">
-            <MiniWeek
-              sections={result.sections}
-              index={catalog.index}
-              colors={current.colors}
-              marks={marks}
-            />
-          </div>
-          {/* "3.40 / average GPA" broke at 320px (review round 18). */}
-          <p className="tnum mt-2 overflow-hidden text-muted text-xs">
-            <PhraseLine
-              phrases={[
-                ...(s.firstClass !== null && s.lastClass !== null
-                  ? [
-                      `${formatTime(s.firstClass)} to ${formatTime(s.lastClass)}`,
-                    ]
-                  : []),
-                ...statsPhrases(s),
-              ]}
-            />
-          </p>
-          {why.length > 0 ? (
-            <ul
-              aria-label="How it ranks"
-              className="mt-2 flex flex-col gap-0.5 text-xs"
-            >
-              {why.map((f) => {
-                const m = preferenceMark(f, result.breakdown, s);
-                return (
-                  <li key={f} className="flex items-center gap-2">
-                    <ScoreBar score={m.score} />
-                    <span className="w-24 shrink-0 text-muted">
-                      {PREFERENCE_LABELS[f]}
-                    </span>
-                    <span className="tnum min-w-0 truncate">{m.words}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+          <dl>
+            <Fact label="Week">
+              {countWords(s.daysOnCampus, "day")} on campus
+              {s.firstClass !== null && s.lastClass !== null ? (
+                <>
+                  {" "}
+                  <Sub>
+                    {formatTime(s.firstClass)} to {formatTime(s.lastClass)}
+                  </Sub>
+                </>
+              ) : null}
+            </Fact>
+            <Fact label={PREFERENCE_LABELS[why]}>
+              {preferenceMark(why, result.breakdown, s).words}
+            </Fact>
+            <Fact label="Credits">{s.credits}</Fact>
+            {s.avgRating !== null && why !== "best-rated" ? (
+              <Fact label="Average rating">★ {s.avgRating.toFixed(1)}</Fact>
+            ) : null}
+            {s.avgGpa !== null && why !== "higher-gpa" ? (
+              <Fact label="Average GPA">{s.avgGpa.toFixed(2)}</Fact>
+            ) : null}
+            {s.fewestOpenSeats !== null && why !== "safest-seats" ? (
+              <Fact label="Fewest seats">
+                {s.fewestOpenSeats === 0 ? "Full" : `${s.fewestOpenSeats} open`}
+              </Fact>
+            ) : null}
+            <Fact label="Problems">
+              {problems.length === 0 ? "None" : problems.length}{" "}
+              <Sub>
+                {planName} has {before === 0 ? "none" : before}
+              </Sub>
+            </Fact>
+          </dl>
         </div>
 
-        {/* Its rows quote seats: when Testudo counted them. */}
-        <SeatsFreshnessRow termId={request.termId} />
         <SectionHeader
           title="Courses"
-          count={refs.length}
-          right={
-            <span className="truncate text-muted text-xs">
-              Compared with {planName}
-            </span>
-          }
+          count={`${refs.length}, compared with ${planName}`}
         />
-        <ul aria-label="Courses and sections">
+        <RowList as="ul" divided aria-label="Courses and sections">
           {refs.map(({ course, section }) => {
             const key: SectionKey = `${course.code}-${section.code}`;
             const q = quality.get(key);
@@ -374,28 +337,21 @@ export function ResultDetails() {
                     section it's about ("0303 Was 0103"), where beside the
                     title it cut "Organization of Programmin…" short. */}
                 {/* Pretty: no last line of one short word ("Statistics /
-                    I", review round 17). */}
+                    I"). */}
                 <div className="line-clamp-2 text-pretty" title={course.title}>
                   {course.title}
                 </div>
                 {/* Wraps rather than truncating: its end is the rating
                     and GPA, numbers a cut-off "3…" made useless. Between
-                    whole phrases only (RULES §12): "★" alone at a line's end,
-                    its rating on the next (review round 17). */}
+                    whole phrases only: "★" alone at a line's end,
+                    its rating on the next. */}
                 <div className="tnum overflow-hidden text-muted text-xs">
                   <PhraseLine
                     phrases={[
                       <span key="code">
                         <span className="ident text-fg">{section.code}</span>
                         {change ? (
-                          <span
-                            className={cn(
-                              "ml-1.5 bg-accent-soft px-1 text-muted text-xs",
-                              RADIUS.control,
-                            )}
-                          >
-                            {change}
-                          </span>
+                          <span className="ml-1.5 text-fg">{change}</span>
                         ) : null}
                       </span>,
                       section.instructors.length > 0
@@ -404,7 +360,6 @@ export function ResultDetails() {
                       ...(q?.rating != null
                         ? [`★ ${q.rating.toFixed(1)}`]
                         : []),
-                      ...(q?.gpa != null ? [`${q.gpa.toFixed(2)} GPA`] : []),
                     ]}
                   />
                 </div>
@@ -421,11 +376,9 @@ export function ResultDetails() {
                   )}
                 </div>
                 <div className="text-xs">
-                  {/* The seat words course details and Register show, in their colors. */}
-                  <SeatMeter
+                  <SeatWords
                     seats={catalog.seats?.seats ?? null}
                     sectionKey={key}
-                    meter={false}
                   />
                   {wildcard ? (
                     <span className="text-muted">
@@ -450,12 +403,14 @@ export function ResultDetails() {
                 : "Left out of this schedule"}
             </ListRow>
           ))}
-        </ul>
+        </RowList>
+        {/* The rows quote seats: when Testudo counted them. */}
+        <SeatsFreshnessRow termId={request.termId} />
 
         {walks.length > 0 ? (
           <>
             <SectionHeader title="Walks" count={walks.length} />
-            <ul aria-label="Walks between classes">
+            <RowList as="ul" divided aria-label="Walks between classes">
               {walks.map((c) => (
                 <ListRow
                   as="li"
@@ -463,7 +418,7 @@ export function ResultDetails() {
                   align="start"
                   className="text-sm"
                   lead={
-                    <span className="block w-16 text-muted">
+                    <span className="block w-17 text-muted">
                       {DAY_SHORT_NAMES[c.day]}
                     </span>
                   }
@@ -483,14 +438,14 @@ export function ResultDetails() {
                   </div>
                 </ListRow>
               ))}
-            </ul>
+            </RowList>
           </>
         ) : null}
 
         {problems.length > 0 ? (
           <>
             <SectionHeader title="Problems" count={problems.length} />
-            <ul aria-label="Problems">
+            <RowList as="ul" divided aria-label="Problems">
               {problems.map((p) => (
                 <ListRow as="li" key={p.id} className="text-sm">
                   <div>
@@ -501,7 +456,7 @@ export function ResultDetails() {
                   </div>
                 </ListRow>
               ))}
-            </ul>
+            </RowList>
           </>
         ) : null}
       </PanelBody>

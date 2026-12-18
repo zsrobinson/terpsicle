@@ -60,8 +60,9 @@ export function OfferingStrip({
                     : "not on record"
               }`}
               className={cn(
-                "block h-2.5 w-2 border",
-                RADIUS.mark,
+                "block h-3 w-2 border",
+                // A year is one mark split in two, so only its ends round.
+                cell.termId.endsWith("01") ? RADIUS.markRight : RADIUS.markLeft,
                 cell.state === "offered" &&
                   (quiet ? "border-muted bg-muted" : "border-fg bg-fg"),
                 cell.state === "not-offered" && "border-hairline-strong",

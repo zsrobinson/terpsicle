@@ -157,7 +157,7 @@ test.describe("desktop", () => {
   }) => {
     await open(page);
     await openCourse(page, "cmsc 351", "CMSC351");
-    await page.getByRole("button", { name: "More about this course" }).focus();
+    await page.getByRole("button", { name: "Grades ↓" }).focus();
     await page.keyboard.press("ArrowDown");
     await expect(
       activeLayer(page).locator("[data-section][data-state='previewed']"),
@@ -342,9 +342,9 @@ test.describe("reflow", () => {
     await page
       .getByRole("combobox", { name: "Search courses" })
       .fill("cmsc 330");
-    // The filter chips wrap rather than hide off the edge.
-    const level = page.getByRole("button", { name: "Level" });
-    await expect(level).toBeInViewport({ ratio: 1 });
+    // The last of the filters is on screen, not off the edge.
+    const last = page.getByRole("button", { name: "Filters" });
+    await expect(last).toBeInViewport({ ratio: 1 });
     expect(await noSidewaysScroll(page)).toBe(true);
     await page.locator('[data-course-result="CMSC330"]').click();
     // The drawer's details are the same Sections list, test id and all

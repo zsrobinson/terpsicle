@@ -514,12 +514,12 @@ describe("/settings", () => {
     ).toBeInTheDocument();
     // Each row's link is named for its section and described by its line.
     expect(
-      screen.getByRole("link", { name: "Account", exact: true }),
+      screen.getByRole("link", { name: "Account" }),
     ).toHaveAccessibleDescription(
       "Testudo Terrapin · testudo@terpmail.umd.edu",
     );
     expect(
-      screen.getByRole("link", { name: "Notifications", exact: true }),
+      screen.getByRole("link", { name: "Notifications" }),
     ).toHaveAccessibleDescription("Choose what Terpsicle sends you, and where");
   });
 

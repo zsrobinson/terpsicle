@@ -265,7 +265,7 @@ function Strip({
               )}
             >
               {/* 16px, in its 6px each side: 28px square, as every icon
-                  button (review round 11: 27 × 28). */}
+                  button (27 × 28). */}
               <Icon size={16} aria-hidden />
               {/* Clipped, never hidden: it's still the button's name. */}
               <span

@@ -23,30 +23,25 @@ export function tintStyle(color: CourseColor): CSSProperties {
   };
 }
 
+/** The open course's own blocks: a ring in its hue, for a `ring-2`. */
+export function ringStyle(color: CourseColor): CSSProperties {
+  return {
+    "--tw-ring-color": cssVar(courseColorTokens(color).border),
+    borderColor: "transparent",
+  } as CSSProperties;
+}
+
 /**
- * A ghost: the course's border and text on a paler fill. Opaque, so the
- * dimmed classes under it don't show through its label.
+ * A ghost: the course's outline and words on the page itself. Opaque, so
+ * what lies under it in a narrow day doesn't show through its words.
  */
 export function ghostStyle(color: CourseColor): CSSProperties {
   const t = courseColorTokens(color);
   return {
-    backgroundColor: `color-mix(in oklab, ${cssVar(t.bg)} 55%, var(--bg))`,
-    borderColor: cssVar(t.border),
+    backgroundColor: "var(--bg)",
+    // Halfway from the ring to the hue: the ring alone is lost on paper.
+    borderColor: `color-mix(in oklab, ${cssVar(t.border)} 50%, ${cssVar(t.ring)})`,
     color: cssVar(t.fg),
-  };
-}
-
-/**
- * A class dimmed while another course's sections show: a faded fill and
- * border with muted text. Fading the whole block with opacity would take
- * its words below AA contrast, and it's still a button.
- */
-export function dimmedStyle(color: CourseColor): CSSProperties {
-  const t = courseColorTokens(color);
-  return {
-    backgroundColor: `color-mix(in oklab, ${cssVar(t.bg)} 40%, var(--bg))`,
-    borderColor: `color-mix(in oklab, ${cssVar(t.border)} 35%, var(--bg))`,
-    color: "var(--muted)",
   };
 }
 

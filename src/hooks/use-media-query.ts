@@ -27,6 +27,9 @@ export function useIsMobile(): boolean {
 /** A touch screen, where copy says "tap" rather than "click" or "hover". */
 export const COARSE_POINTER = "(pointer: coarse)";
 
+/** A pointer that can rest on something without pressing it. */
+export const HOVERS = "(hover: hover)";
+
 /** The word for pressing something here: "Tap" on a touch screen. */
 export function usePressWord(): "Tap" | "Click" {
   return useMediaQuery(COARSE_POINTER) ? "Tap" : "Click";

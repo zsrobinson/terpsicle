@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { Check, Copy } from "lucide-react";
-import { MetaSep } from "~/components/panel";
+import { Copy } from "lucide-react";
+import { Fragment } from "react";
+import { MessageText } from "~/components/message-text";
 import type { SectionRef } from "~/core/catalog";
 import type { FitContext } from "~/core/fit";
-import type { LocalId, SectionKey, TermId } from "~/core/schema";
+import type { LocalId, Section, SectionKey, TermId } from "~/core/schema";
 import {
   backupSection,
   canWatchSeats,
@@ -13,13 +14,15 @@ import {
 } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { SeatBell } from "~/features/course-details/seat-bell";
-import { ProblemLine } from "~/features/courses/problem-line";
+import { SeatWords } from "~/features/course-details/seat-words";
 import { problemWords } from "~/features/courses/problem-words";
-import { SeatMeter } from "~/features/courses/seat-meter";
 import { instructorsLabel } from "~/features/courses/section-words";
+import { TONE_TEXT } from "~/lib/emphasis";
 import { usePlanProblems } from "~/state/hooks";
+import { Button } from "~/ui/button";
 import { Checkbox } from "~/ui/checkbox";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_REVEAL, RowList } from "~/ui/list-row";
+import { PhraseLine } from "~/ui/phrase-line";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyCode, setRegistered } from "./actions";
@@ -50,13 +53,8 @@ export function RegistrationChecklist({
   readOnly: boolean;
 }) {
   const ordered = registrationOrder(sections, seats);
-  // A row isn't a target (review r10, the owner's call: a press on a
-  // row's words checked it, the row shrank, and a second press at the
-  // same spot checked the next one). Its controls are: the Registered
-  // check, the two codes and the bell, each with its own hover, so the
-  // row takes no fill of its own (docs/RULES.md §8).
   return (
-    <ol aria-label="Registration checklist">
+    <RowList as="ol" divided aria-label="Registration checklist">
       {ordered.map((ref, i) => (
         <Row
           key={ref.key}
@@ -70,7 +68,7 @@ export function RegistrationChecklist({
           readOnly={readOnly}
         />
       ))}
-    </ol>
+    </RowList>
   );
 }
 
@@ -114,8 +112,7 @@ function Row({
     );
     if (!mine) return [];
     const words = problemWords(p, ref.course.code);
-    // In the warning's color, as it always was here.
-    return words ? [{ words, severity: "warning" as const }] : [];
+    return words ? [words] : [];
   });
   return (
     <ListRow
@@ -124,12 +121,12 @@ function Row({
       data-testid={`checklist-${ref.key}`}
       data-registered={done ? "" : undefined}
       lead={
-        // Fixed width, so codes line up with or without the checkbox.
-        <span className="flex w-9 items-center gap-2 pt-1">
+        <span className="flex h-5 items-center gap-3">
+          <span className="tnum w-3 text-right text-muted text-xs">
+            {index + 1}
+          </span>
           {readOnly ? null : (
-            // The kit's check, so it draws itself like Todo's (§5, row 4),
-            // in a 28px target that fills on hover, laid out at the box's
-            // 16px so the codes keep their place.
+            // The kit's check in a 28px target, laid out at the box's 16px.
             <Checkbox
               tooltip={done ? "Mark as not registered" : "Mark as registered"}
               aria-label={`Registered for ${name}`}
@@ -142,100 +139,128 @@ function Row({
               )}
             />
           )}
-          <span className="tnum ml-auto text-faint text-xs">{index + 1}</span>
         </span>
       }
       trail={
-        // The bell's slot is kept on every row, so the seats' words line
-        // up whether a row has a bell or not ("2 left" stopped at the bell,
-        // "12 of 36 open" ran to the edge).
-        readOnly ? undefined : (
-          <span className="flex w-6 items-center justify-center pt-0.5">
-            {bell ? (
+        <span className="-my-0.5 -mr-1 flex min-w-6 items-center justify-end gap-1">
+          <span className={cn("flex", ROW_REVEAL)}>
+            <CopyButton name={name} />
+          </span>
+          {bell ? (
+            <span className={cn("flex", !watching && ROW_REVEAL)}>
               <SeatBell
                 termId={termId}
                 sectionKey={ref.key}
                 compact
                 full={counts?.open === 0}
               />
-            ) : null}
+            </span>
+          ) : null}
+        </span>
+      }
+      secondary={
+        <span className="block text-pretty">
+          {/* One line in either state, so a check moves nothing. */}
+          <span className="block">
+            {done ? (
+              "Registered"
+            ) : (
+              <SeatWords seats={seats} sectionKey={ref.key} />
+            )}
           </span>
-        )
+          {/* Testudo refuses a class that overlaps one you have: said here,
+              where the order is, and kept, quieter, once it's registered. */}
+          {overlaps.length > 0 ? (
+            <span
+              data-testid={`overlap-${ref.key}`}
+              className={cn("block", !done && TONE_TEXT.warn)}
+            >
+              {overlaps.map((words, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: phrases are positional
+                <Fragment key={i}>
+                  {i > 0 ? " · " : null}
+                  <MessageText message={words} />
+                </Fragment>
+              ))}
+            </span>
+          ) : null}
+          {ref.course.sections.length === 1 ? (
+            // "No backup fits" would read as a scheduling problem.
+            "The only section"
+          ) : backup ? (
+            // The separator leads what follows it, out of sight where that
+            // starts a line of its own: no line ends on one.
+            <span className="block overflow-hidden">
+              <PhraseLine
+                phrases={[
+                  <Fragment key="backup">
+                    Backup <span className="ident">{backup.code}</span>
+                  </Fragment>,
+                  <Names key="names" of={backup} />,
+                ]}
+              />
+            </span>
+          ) : fit ? (
+            "No backup fits"
+          ) : (
+            // Its line, while the schedule's fit is worked out.
+            <span className="invisible">Backup</span>
+          )}
+        </span>
       }
     >
       <span
         className={cn(
-          "-ml-1.5 flex items-baseline gap-1 font-semibold text-sm",
+          "-ml-1 flex items-baseline font-medium text-sm",
           done && "text-muted",
         )}
       >
         <CopyCode code={ref.course.code} what="course" />
         <CopyCode code={ref.section.code} what="section" />
       </span>
-      {/* The seats, or "Registered", on a line of their own under the
-          codes, in both states: beside the codes, the seats' longer words
-          wrapped where "Registered" fit, so a check shrank the row by a
-          line and moved every row under the pointer (review r10, RULES §1).
-          The backup below gets the row's width. */}
-      <div className="flex items-center">
-        {done ? (
-          <span className="flex items-center gap-1 text-muted text-xs">
-            <Check size={13} aria-hidden="true" />
-            Registered
-          </span>
-        ) : (
-          <SeatMeter seats={seats} sectionKey={ref.key} meter={false} />
-        )}
-      </div>
-      {/* Testudo refuses a class that overlaps one you have: said here,
-          where the order is, on one line as Courses says a row's problems
-          (`ProblemLine`: "+1 more" for the ones that don't fit), and on
-          every row, so the rows are one height (review round 11: listed
-          one a line, they were 68, 84 and 100px). Kept once it's
-          registered, quieter, so the row keeps its height. */}
-      <div data-testid={overlaps.length > 0 ? `overlap-${ref.key}` : undefined}>
-        <ProblemLine
-          phrases={overlaps}
-          worst={overlaps.length > 0 ? "warning" : null}
-          empty="No overlaps"
-          quiet={done}
-        />
-      </div>
-      <div className="truncate text-muted text-xs">
-        {ref.course.sections.length === 1 ? (
-          // "No backup fits" would read as a scheduling problem.
-          "The only section"
-        ) : backup ? (
-          // "Also fits" is in the intro above, so the row leads with
-          // what differs; the instructor gives way when it's narrow.
-          // Its tooltip shows the cut words.
-          <WithTooltip
-            label={`Backup: ${backup.code}, ${instructorsLabel(backup)}. It also fits your schedule.`}
-          >
-            <span>
-              Backup: <span className="ident">{backup.code}</span>
-              <MetaSep />
-              {backup.instructors.length > 1
-                ? `${backup.instructors[0]} +${backup.instructors.length - 1}`
-                : instructorsLabel(backup)}
-            </span>
-          </WithTooltip>
-        ) : fit ? (
-          "No backup fits"
-        ) : (
-          " "
-        )}
-      </div>
     </ListRow>
   );
 }
 
+/** A section's instructors, breaking between two of them and never inside one. */
+function Names({ of }: { of: Section }) {
+  const names = instructorsLabel(of).split(", ");
+  return (
+    // Less the separator's room before it (`PhraseLine`).
+    <span className="inline-block max-w-[calc(100%-(--spacing(3)))] whitespace-normal align-top">
+      {names.map((name, i) => (
+        <Fragment key={name}>
+          {i > 0 ? " " : null}
+          <span className="whitespace-nowrap">
+            {name}
+            {i < names.length - 1 ? "," : null}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** Copies both codes, as "Copy all" does for every row. */
+function CopyButton({ name }: { name: string }) {
+  return (
+    <WithTooltip label={`Copy ${name}`}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Copy ${name}`}
+        onClick={() => void copyCode(name)}
+        className="text-muted"
+      >
+        <Copy />
+      </Button>
+    </WithTooltip>
+  );
+}
+
 /**
- * A code Testudo's Drop/Add asks for; a click copies it. It looks like a
- * button at rest, on every device (review round 12: a mark shown only on
- * hover left a stray gap at rest and nothing at all on a phone): a quiet
- * fill and a muted copy mark always, which hover and focus strengthen in
- * the same box, so nothing beside it moves (docs/RULES.md §1, §8).
+ * A code Testudo's Drop/Add asks for, in a field of its own there; a click
+ * copies just it.
  */
 function CopyCode({
   code,
@@ -252,17 +277,11 @@ function CopyCode({
         data-copy-code=""
         onClick={() => void copyCode(code)}
         className={cn(
-          "group/copy ident inline-flex items-center gap-1 bg-hover-weak px-1.5 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
+          "ident px-1 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
           RADIUS.control,
         )}
       >
         {code}
-        <Copy
-          size={12}
-          aria-hidden="true"
-          data-copy-mark=""
-          className="shrink-0 text-muted transition-colors group-hover/copy:text-fg group-focus-visible/copy:text-fg"
-        />
       </button>
     </WithTooltip>
   );

@@ -156,7 +156,7 @@ test("every menu in the scheduler is one column of labels", {
   await openScheduleTool(page, false, "Search");
   await page.getByRole("combobox", { name: "Search courses" }).fill("cmsc");
   const filters = page.getByTestId("search-filters");
-  for (const chip of ["Gen-eds", "Credits", "Level"]) {
+  for (const chip of ["Gen-eds", "Filters"]) {
     await filters.getByRole("button", { name: chip, exact: true }).click();
     await expectOneColumn(page, chip);
   }

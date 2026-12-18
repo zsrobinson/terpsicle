@@ -112,12 +112,12 @@ One 48px bar, as merged in #364 and #373. Left to right:
 
 - **Bottom tab bar**, 17B's form (icons, the current tab a named pill, its animation kept; #398): Home, Schedule, Four-year, Todo, Chat. Reviews is reached from Home, as today.
 - **Top bar**: the context slot only (the left is never empty), then Share where there is one, then the account. No magnifier.
-- **A workbench on a phone** is the canvas with the panel as a bottom **drawer**, only where you need to see the canvas while using the panel (Schedule, Four-year). The drawer has three detents and rules for each:
+- **A workbench on a phone** is the canvas with the panel as a bottom **drawer**, only where you need to see the canvas while using the panel (Schedule, Four-year, Todo). The drawer has three detents and rules for each:
   - **Peek** (56px above the tab bar): one row, the tool's name and its one-line status ("Courses · 4 courses, 14 credits"). The drawer rests here whenever its tool is empty or you've just navigated. It never covers an empty state.
   - **Half**: the panel, with the canvas above still showing what the panel previews (ghost sections).
   - **Full**: the panel alone; the tab bar steps aside.
 - **The drawer's header is one row.** Base view: the **tool strip**, which is the rail turned sideways, drawn with the same component as the tab bar (icons, current tool a named pill, the same sliding motion). Five tools fit 390px. Drill-in: Back and the object's name, replacing the strip. Today a drill-in stacks two header rows ("‹ Search ▾" over "‹ Search CMSC351"); that goes. Replace the "Courses ▾" tool menu and the separate Search button: a menu hides the tools, and the strip shows them.
-- **Chat on a phone** doesn't need both at once, so the panel is the page (your rooms) and a room pushes over it. **Todo on a phone** folds the panel's parts around the week, as built. Both are the same rule applied honestly: a drawer only when the canvas must stay visible.
+- **Chat on a phone** doesn't need both at once, so the panel is the page (your rooms) and a room pushes over it. **Todo on a phone** has the drawer: the week's list is the page, and the panel ("Your tasks · 3 of 10 done", with a +) rests under it. Both are the same rule applied honestly: a drawer only when the canvas must stay visible.
 - Push and pop are the only navigation that moves (§5).
 
 ### 2.4 ⌘K
@@ -166,11 +166,11 @@ No avatar picture, no plan or badge, and the Early access words sit in its About
 
 1. Header: code (mono, semibold), credits, title as the `<h2>` (the page's one `<h1>` is the product's).
 2. The product's one action for this course. Schedule: none filled; each section row has its own add control. Four-year: "Add to Fall 2027" (the semester you came from, or the first that fits), outline until it's the screen's only action.
-3. Facts card (#389): Usually offered, Average GPA, Open seats, with "Seats as of 2:10 PM".
+3. The facts, one to a row: Gen-eds, Offered, Avg GPA, Open seats, then "Seats as of 10 minutes ago · Check Testudo" under them.
 4. Prerequisites, restrictions, the description (clamped, "More" expands on click).
-5. Sections, grouped by instructor, each group with the instructor's rating and GPA beside the name (Schedule only; Four-year shows who usually teaches it).
+5. Sections, grouped by instructor, each group with the instructor's rating, reviews and GPA on a line under the name (Schedule only; Four-year shows who usually teaches it).
 6. Grades (PlanetTerp, credited), then the reviews preview with "Read reviews on PlanetTerp".
-7. Ways out: On Testudo, On PlanetTerp. The "Course page" link is gone.
+7. Ways out where their facts are: Check Testudo under the facts, PlanetTerp with the grades. The "Course page" link is gone.
 
 An **instructor** opens the same way: a drill-in from a section group's name, one Back.
 
@@ -266,7 +266,7 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 ### `/todo`, `/todo/connect`
 - **Purpose**: this week's deadlines and your own tasks.
 - **Desktop**: panel (ELMS state, Add a task, the week by course) and the week as the canvas, seven columns, or a list when seven don't fit. The context slot moves the week.
-- **Phone**: the panel's parts fold around the week; no drawer.
+- **Phone**: the week as a list of its days, each with a + that starts a task on it, and the panel in the bottom drawer, at rest "Your tasks · 3 of 10 done" and a +.
 - **Primary**: none when filled (checking off is the action). In `/todo/connect`, "Connect ELMS".
 - **States**. *Signed out*: the shared template, with an example week below it in flow. *Empty week*: "Nothing's due this week." in the canvas, the grid still drawn. *No ELMS yet*: one row in the panel ("Connect ELMS", outline), decided from the snapshot before paint. *Loading*: the grid is fixed; tasks fill columns that scroll inside themselves, so the week never moves. *Error* (feed failed): `InlineError` in the panel with Try again; own tasks still show. *Offline*: check-offs and own tasks work and sync later; ELMS items show "as of" once in the panel. *Full*: a day with 9 or more shows 6 and "3 more", expanding on click inside the column.
 - **Changes**: the panel takes the shared anatomy and width; the three `cls` known failures are fixed by the fixed grid and the snapshot. Confetti on finishing the week stays (an owner decision), and only here.
