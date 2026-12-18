@@ -225,11 +225,15 @@ describe("words", () => {
     // An estimate, and it says so.
     expect(walkWords(walk({}))).toBe("About 6 min walk from IRB");
     expect(walkWords(walk({ verdict: "tight" }))).toBe(
-      "Tight: about 6 min walk from IRB",
+      "Tight: about 6 min walk, 15 min between",
+    );
+    // A narrow line.
+    expect(walkWords(walk({ verdict: "tight" }), true)).toBe(
+      "Tight: about 6 min walk",
     );
     expect(
       walkWords(walk({ minutes: 18, gapMinutes: 10, verdict: "insufficient" })),
-    ).toBe("Not enough time: about 18 min walk from IRB, 10 min between");
+    ).toBe("Not enough time: about 18 min walk, 10 min between");
     expect(walkWords(walk({ minutes: null, verdict: "unknown" }))).toBe(
       "From IRB",
     );

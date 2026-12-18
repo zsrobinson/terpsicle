@@ -104,7 +104,7 @@ export function CourseFacts({
           ) : null}
           {strip && offering ? (
             <OfferingStrip
-              className="mt-1 mb-1 flex"
+              className="mt-1.5 mb-1"
               cells={offering.cells}
               label={offering.record ?? "When it was offered, fall and spring"}
             />

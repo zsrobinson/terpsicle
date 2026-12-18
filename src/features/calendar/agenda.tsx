@@ -1,12 +1,6 @@
 import { cn } from "cn";
 import { CalendarDays, List, MapPin, Undo2 } from "lucide-react";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import {
@@ -25,7 +19,7 @@ import {
   spokenTimeRange,
 } from "~/core/time/format";
 import { dateSpansIntersect, timesOverlap } from "~/core/time/week";
-import { VERDICT_WORDS } from "~/core/travel";
+import { walkPhrase, walkWarning } from "~/core/travel";
 import { openBlock } from "~/features/blocks/actions";
 import { undo } from "~/features/schedule/actions";
 import { openDrill } from "~/features/schedule/schedule-nav";
@@ -33,6 +27,7 @@ import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
 import { useCampus, useClockValue } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
+import { FittingLine } from "~/ui/fitting-line";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
@@ -631,16 +626,13 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 
 /**
  * The walk between two classes, on one line from 320 to 430px, its icon
- * at one left edge whatever the verdict (lines
- * wrapped an orphan "time" or "Tight", 32px tall, and a tight line's
- * words started 17px right of a fine one's). The words are the longest
- * form that fits, as measured (`OneLine`): "~8 min walk · 10 min between
- * · Tight", else "~8 of 10 min · Tight", from a class other than the card
- * above with its code ("From ENGL101 · …", else "ENGL101 · …", else at
- * 320px "ENGL101 · Not enough time", its minutes a tap away). Tight and
- * not enough time are said in words, the verdict's icon and its tone
- * (Problems'), never colour alone. An estimate, so "~" and
- * "About". Opens the connection's details, as the grid's pill does.
+ * at one left edge whatever the verdict. The words are the longest form
+ * that fits, as measured (`FittingLine`): "Tight: about 8 min walk, 10 min
+ * between", else "Tight: about 8 min walk" (`walkPhrase`), from a class
+ * other than the card above with its code ("From ENGL101 · …", else
+ * "ENGL101 · …", else "ENGL101 · Not enough time", its minutes a tap
+ * away). The verdict is in words and an icon, never color alone. Opens the
+ * connection's details, as the grid's pill does.
  */
 function WalkLine({
   connection: c,
@@ -649,17 +641,9 @@ function WalkLine({
   connection: Connection;
   from: CourseCode | null;
 }) {
-  const worry = c.verdict === "tight" || c.verdict === "insufficient";
-  const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
+  const warning = walkWarning(c.verdict);
   const Icon = VERDICT_ICON[c.verdict];
-  const walk = c.walkMinutes;
-  const about = (
-    <>
-      <span aria-hidden="true">~</span>
-      <span className="sr-only">About </span>
-    </>
-  );
-  const tail = verdict ? ` · ${verdict}` : "";
+  const minutes = c.walkMinutes;
   const origin = (long: boolean) =>
     from ? (
       <>
@@ -667,34 +651,37 @@ function WalkLine({
         <span className="ident">{from}</span> ·{" "}
       </>
     ) : null;
+  const phrase = (short: boolean) =>
+    minutes === null
+      ? ""
+      : walkPhrase({
+          minutes,
+          gap: short ? null : c.gapMinutes,
+          verdict: c.verdict,
+        });
   const forms: ReactNode[] =
-    walk === null
+    minutes === null
       ? [`${c.from.building} to ${c.to.building}: no walk time`]
       : [
           <>
             {origin(true)}
-            {about}
-            {walk} min walk · {c.gapMinutes} min between{tail}
+            {phrase(false)}
           </>,
           <>
             {origin(true)}
-            {about}
-            {walk} of {c.gapMinutes} min{tail}
+            {phrase(true)}
           </>,
           <>
             {origin(false)}
-            {about}
-            {walk} of {c.gapMinutes} min{tail}
+            {phrase(true)}
           </>,
           // The narrowest phone, from another class: where from and the
           // verdict; its minutes are a tap away.
-          ...(from && verdict
+          ...(from && warning
             ? [
                 <>
-                  <span className="ident">{from}</span> · {verdict}
-                  <span className="sr-only">
-                    , about {walk} of {c.gapMinutes} min
-                  </span>
+                  <span className="ident">{from}</span> · {warning}
+                  <span className="sr-only">, about {minutes} min walk</span>
                 </>,
               ]
             : []),
@@ -714,52 +701,13 @@ function WalkLine({
           className={cn(
             "hit my-1 flex min-h-8 min-w-0 max-w-full items-center gap-1.5 self-start px-1.5 text-left text-xs",
             RADIUS.control,
-            worry ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
+            warning ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
           <Icon size={14} aria-hidden="true" className="shrink-0" />
-          <OneLine forms={forms} />
+          <FittingLine forms={forms} />
         </button>
       </WithTooltip>
     </div>
-  );
-}
-
-/**
- * The first of `forms` that fits its line whole, as laid out: each is
- * tried in order before the browser paints, and the room it's weighed in
- * is the line's own, so a phone turned or a window resized weighs them
- * again. Never wrapped, never cut while a shorter form fits.
- */
-function OneLine({ forms }: { forms: readonly ReactNode[] }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [pick, setPick] = useState(0);
-  const [room, setRoom] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() =>
-      setRoom(el.parentElement?.parentElement?.clientWidth ?? 0),
-    );
-    if (el.parentElement?.parentElement)
-      observer.observe(el.parentElement.parentElement);
-    return () => observer.disconnect();
-  }, []);
-  // A new room: weigh them again from the longest.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `room` is the trigger
-  useLayoutEffect(() => setPick(0), [room]);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || pick >= forms.length - 1) return;
-    if (el.scrollWidth > el.clientWidth + 0.5) setPick(pick + 1);
-  });
-  return (
-    <span
-      ref={ref}
-      className="min-w-0 overflow-hidden whitespace-nowrap"
-      data-walk-form={pick}
-    >
-      {forms[pick]}
-    </span>
   );
 }

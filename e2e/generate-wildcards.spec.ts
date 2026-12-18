@@ -63,9 +63,7 @@ test("generate with CMSC4XX and any DSHS course", async ({
   const results = page.getByRole("list", { name: "Generated schedules" });
   const first = results.getByTestId("generated-plan").first();
   // Each plan names the course it took for each wildcard.
-  await expect(first).toContainText(
-    /with CMSC4\d\d[A-Z]? \+ [A-Z]{4}\d{3}[A-Z]?/,
-  );
+  await expect(first).toContainText(/CMSC4\d\d[A-Z]? \+ [A-Z]{4}\d{3}[A-Z]?/);
 
   await first.getByRole("button").click();
   await expect(page.locator(OPEN_VIEW)).toContainText("Option 1");

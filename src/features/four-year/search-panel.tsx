@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { Check, ChevronDown, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
@@ -48,7 +48,9 @@ import {
   CourseResultRow,
   CourseSearchField,
   enterRow,
+  SEARCH_EMPTY_PLACE,
 } from "~/ui/course-search";
+import { EmptyState } from "~/ui/empty-state";
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
@@ -603,15 +605,11 @@ export function SearchView() {
         <RowSkeleton rows={4} label="Loading the course list" />
       ) : result.total === 0 ? (
         offer || unlisted ? null : (
-          <PanelNote>
-            {resolving
-              ? `Nothing in Testudo matches ${entryName(resolving)}${query.trim() ? ` and "${query.trim()}"` : ""}.`
-              : query.trim()
-                ? `Nothing matches "${query.trim()}".`
-                : isFiltering(filters)
-                  ? "Nothing matches these filters. Turn one off to see more."
-                  : "Find any course in Testudo by its code or title, or add a placeholder like CMSC4XX."}
-          </PanelNote>
+          <EmptyState
+            headingLevel={3}
+            className={SEARCH_EMPTY_PLACE}
+            {...nothingFound(query.trim(), resolving, isFiltering(filters))}
+          />
         )
       ) : (
         <>
@@ -682,6 +680,45 @@ export function SearchView() {
       )}
     </PlanView>
   );
+}
+
+/**
+ * What Search says with no rows: where to start, before you've typed, else
+ * what it looked for. The same empty state as Schedule's Search, in the
+ * words of one that searches every term and takes placeholders.
+ */
+function nothingFound(
+  query: string,
+  resolving: FourYearWildcardEntry | null,
+  filtering: boolean,
+): { title: string; line: ReactNode } {
+  if (resolving)
+    return {
+      title: query ? `No courses match "${query}"` : "No courses match",
+      line: `Nothing in Testudo matches ${entryName(resolving)}${query ? " and that" : ""}.`,
+    };
+  if (query)
+    return {
+      title: `No courses match "${query}"`,
+      line: filtering
+        ? "Your filters may be why."
+        : "Try another code, or a word from its title.",
+    };
+  if (filtering)
+    return {
+      title: "No courses match",
+      line: "Turn a filter off to see more.",
+    };
+  return {
+    title: "Find a course",
+    line: (
+      <>
+        Type a code or title from any term. A placeholder like{" "}
+        <span className="ident">CMSC4XX</span> or{" "}
+        <span className="ident">DSHS</span> holds a spot.
+      </>
+    ),
+  };
 }
 
 /**

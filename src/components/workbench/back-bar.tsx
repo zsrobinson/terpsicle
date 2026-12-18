@@ -1,12 +1,14 @@
 import { cn } from "cn";
 import { BackButton, PANEL_HEADER_ROW } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
+import { useScrolledTitle } from "./drill-title";
 
 /**
  * A drill-in's header in a workbench sidebar: "‹ Search   CMSC351". One
  * Back, to wherever you came from (the browser's Back does the same),
  * labeled with that view's short name, then this view's name. Going from
- * course to course never builds a trail to aim at.
+ * course to course never builds a trail to aim at. A course's own title is
+ * right under this; once it has scrolled away, its code and title are here.
  */
 export function DrillBackBar({
   back,
@@ -24,8 +26,10 @@ export function DrillBackBar({
 }) {
   // From one plan's CMSC351 back to another's: "Back", not "CMSC351".
   const same = back.label === name;
+  const { bar, title } = useScrolledTitle();
   return (
     <div
+      ref={bar}
       // One row, in place of the panel's header (the gate's panel-anatomy).
       data-panel-header="drill"
       className={cn("flex items-center gap-2 px-4", PANEL_HEADER_ROW)}
@@ -58,6 +62,18 @@ export function DrillBackBar({
       >
         {name}
       </span>
+      {title ? (
+        // The name above and the title itself say it to a screen reader. No
+        // tooltip where it's cut: the whole title is the panel's own heading,
+        // and whatever has scrolled under this bar would be covered.
+        <span
+          aria-hidden="true"
+          data-scrolled-title=""
+          className="min-w-0 truncate text-sm"
+        >
+          <span className="ident font-medium">{title.code}</span> {title.title}
+        </span>
+      ) : null}
     </div>
   );
 }

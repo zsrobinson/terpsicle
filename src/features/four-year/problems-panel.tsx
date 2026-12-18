@@ -83,7 +83,6 @@ function Row({ problem }: { problem: FourYearProblem }) {
       extra={
         offering && offerings ? (
           <OfferingStrip
-            className="flex"
             cells={offeringStrip({
               offered: offering.offered,
               recorded: offerings.recorded,

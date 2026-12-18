@@ -16,6 +16,9 @@ import {
   differencesFrom,
   freeWeekdays,
   hasChoices,
+  movedFrom,
+  type ResultFacts,
+  tellApart,
 } from "./describe";
 import { generatePlans } from "./generate";
 import { mergeSameWeek } from "./merge";
@@ -213,5 +216,97 @@ describe("describing a result", () => {
         start: 780,
       },
     ]);
+  });
+});
+
+describe("movedFrom", () => {
+  const lecture = aMeeting({ days: ["Tu", "Th"], start: 600, end: 675 });
+  const discussion = (start: number) =>
+    aMeeting({
+      days: ["F"],
+      start,
+      end: start + 50,
+      kind: "discussion",
+    });
+  const course = aCourse({
+    code: "CMSC330",
+    sections: [
+      aSection({ code: "0101", meetings: [lecture, discussion(720)] }),
+      aSection({ code: "0102", meetings: [lecture, discussion(840)] }),
+      aSection({ code: "0103", meetings: [discussion(720), lecture] }),
+      aSection({ code: "0104", meetings: [anUntimedMeeting()] }),
+    ],
+  });
+  const catalog = buildCatalogIndex(fixtureTermId, [course]);
+  const moved = (to: string) =>
+    movedFrom(
+      { sections: [`CMSC330-${to}`] },
+      { sections: ["CMSC330-0101"] },
+      catalog,
+    );
+
+  it("says only the meetings that moved", () => {
+    expect(moved("0102")).toEqual([
+      {
+        courseCode: "CMSC330",
+        sectionCode: "0102",
+        days: "F",
+        onlineDays: "",
+        start: 840,
+      },
+    ]);
+  });
+
+  it("leaves out another section at the same times, and says one gone online", () => {
+    expect(moved("0103")).toEqual([]);
+    expect(moved("0104")).toMatchObject([{ days: "", start: null }]);
+  });
+});
+
+describe("tellApart", () => {
+  const row = (patch: Partial<ResultFacts> = {}): ResultFacts => ({
+    courses: "",
+    shape: "No Friday · 9am to 3pm",
+    mark: "2 hr of gaps",
+    apart: "1 section differs",
+    ...patch,
+  });
+
+  it("says what every result shares once, and leads each with what's its own", () => {
+    const { shared, rows } = tellApart([
+      row(),
+      row({ mark: "3 hr of gaps" }),
+      row({ mark: "4 hr of gaps", apart: "2 sections differ" }),
+    ]);
+    expect(shared).toEqual(["shape"]);
+    expect(rows.map((r) => [r.lead, r.rest])).toEqual([
+      ["mark", ["apart"]],
+      ["mark", ["apart"]],
+      ["mark", ["apart"]],
+    ]);
+  });
+
+  it("leads with the courses a result took before its days, and those before its mark", () => {
+    const { rows } = tellApart([
+      row({ courses: "CMSC420" }),
+      row({ courses: "CMSC421", mark: "3 hr of gaps" }),
+      row({ courses: "CMSC421", shape: "9am to 5pm" }),
+    ]);
+    expect(rows.map((r) => r.lead)).toEqual(["courses", "courses", "shape"]);
+  });
+
+  it("leads with sections where an earlier result says all the same", () => {
+    const { rows } = tellApart([row(), row({ shape: "9am to 5pm" }), row()]);
+    expect(rows[2]).toEqual({
+      lead: "sections",
+      like: 0,
+      rest: ["shape"],
+    });
+  });
+
+  it("shares nothing in a list of one, and skips a fact with no words", () => {
+    const { shared, rows } = tellApart([row({ apart: "" })]);
+    expect(shared).toEqual([]);
+    expect(rows).toEqual([{ lead: "shape", like: null, rest: ["mark"] }]);
   });
 });

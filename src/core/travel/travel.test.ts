@@ -9,12 +9,7 @@ import {
 } from "../schema";
 import { type CampusMap, campusMap, EMPTY_CAMPUS } from "./campus";
 import { connectionsByDay, planConnections } from "./connections";
-import {
-  connectionToExplain,
-  travelMath,
-  VERDICT_WORDS,
-  verdictMessage,
-} from "./explain";
+import { connectionToExplain, travelMath, verdictMessage } from "./explain";
 import {
   decodeRoutes,
   encodeRoutes,
@@ -29,6 +24,7 @@ import {
   travelMode,
   walkMinutes,
 } from "./walk";
+import { VERDICT_WORDS, walkPhrase } from "./walk-words";
 
 const typical = DEFAULT_TRAVEL_SETTINGS;
 
@@ -570,5 +566,29 @@ describe("explanations", () => {
     expect(connectionToExplain([ok, c])).toBe(c);
     expect(connectionToExplain([ok])).toBe(ok);
     expect(connectionToExplain([{ ...ok, verdict: "unknown" }])).toBeNull();
+  });
+});
+
+describe("walkPhrase", () => {
+  it("says a walk one way: the verdict, about how long, the time between", () => {
+    expect(walkPhrase({ minutes: 9, gap: 10, verdict: "tight" })).toBe(
+      "Tight: about 9 min walk, 10 min between",
+    );
+    expect(walkPhrase({ minutes: 15, gap: 10, verdict: "insufficient" })).toBe(
+      "Not enough time: about 15 min walk, 10 min between",
+    );
+    // Beside words that have said the verdict.
+    expect(walkPhrase({ minutes: 15, gap: 10 })).toBe(
+      "About 15 min walk, 10 min between",
+    );
+  });
+
+  it("is the same phrase shorter without the time between", () => {
+    expect(walkPhrase({ minutes: 9, gap: null, verdict: "tight" })).toBe(
+      "Tight: about 9 min walk",
+    );
+    expect(
+      walkPhrase({ minutes: 8, gap: null, verdict: "ok", from: "IRB" }),
+    ).toBe("About 8 min walk from IRB");
   });
 });

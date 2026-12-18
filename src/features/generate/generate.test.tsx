@@ -853,11 +853,10 @@ describe("Generate", () => {
     const list = await screen.findByRole("list", {
       name: "Generated schedules",
     });
-    // The row says how many ways give the same week; the details list them.
-    expect(
-      within(list).getAllByText(/^same week \d+ ways$/)[0],
-    ).toBeInTheDocument();
+    // How many ways give the same week is the details' to say.
+    expect(list).not.toHaveTextContent(/same week/i);
     await user.click(screen.getByRole("button", { name: /^Option 1: / }));
+    expect(screen.getByText("Same week")).toBeInTheDocument();
     const sections = screen.getByRole("list", {
       name: "Courses and sections",
     });
@@ -1008,8 +1007,17 @@ describe("Generate", () => {
     const includes = screen.getByRole("combobox", { name: "Includes: any" });
     await user.click(includes);
     await user.click(await screen.findByRole("option", { name: /^PHIL140/ }));
-    for (const row of within(list).getAllByTestId("generated-plan"))
-      expect(row).toHaveTextContent("PHIL140");
+    // What every one listed takes is said once, over the list, and each
+    // still names it whole.
+    expect(screen.getByTestId("results-shared")).toHaveTextContent(
+      /^All: .*with PHIL140/,
+    );
+    for (const row of within(list).getAllByTestId("generated-plan")) {
+      expect(row).not.toHaveTextContent("PHIL140");
+      expect(
+        within(row).getByRole("button", { name: /PHIL140/ }),
+      ).toBeVisible();
+    }
     await user.click(
       screen.getByRole("combobox", { name: "Includes: PHIL140" }),
     );
@@ -1129,8 +1137,7 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    for (const row of rows)
-      expect(row).toHaveTextContent(/with CMSC4\d\d[A-Z]?/);
+    for (const row of rows) expect(row).toHaveTextContent(/CMSC4\d\d[A-Z]?/);
     expect(track).toHaveBeenCalledWith(
       "generate_run",
       expect.objectContaining({ courses: 1, wildcards: ["pattern"] }),

@@ -164,7 +164,7 @@ When a course usually runs, read from the instructor history: every fall and spr
 A course Schedule's search matches that the term doesn't have, after the term's own results, greyed and with nothing to add: "Not offered in Spring 2027 · Usually fall only · Next likely Fall 2027". From the offered file (DATA.md §3.5). Opening it shows its details, which offer "Open Fall 2026" when a term Testudo lists has it.
 
 **Offering strip**:
-A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record. Under course details' "Usually offered" fact, and in Plan's problem rows: always beside its words. A list of courses says the words alone ("3 cr · Fall only").
+A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record, its first and last terms named under its ends. Under course details' "Usually offered" fact, and in Plan's problem rows: always beside its words. A list of courses says the words alone ("3 cr · Fall only").
 
 **GenEd**:
 A UMD General Education code (DSHS, DSNL, FSAW, …). A course can count for one of several ("DSHS or DSHU"). The search chip reads "Gen-eds".
@@ -354,13 +354,14 @@ One section in a list: its code, every meeting, seats, its **Fit** only when som
 Whether a section works with the plan: no overlap, enough time to get there, and clear of blocks. Fit labels are words ("Fits", "Overlaps ENGL393", "Not enough time after CMSC330").
 
 **Ghost**:
-A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections").
+A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost, which says its codes and, after a run of them, how many that is ("0101–0106 6 sections"); a few are named each ("0701, 1501"). Where that doesn't fit it's the first and how many more ("0101 +5"), as the week's "+N" blocks count.
 
 **Block**:
 Busy time you add, with a name (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel. The Courses tab lists them last, under **Blocks**, where you add one.
 
 **Connection**:
-Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar.
+Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar. In a line of words a walk is "Tight: about 9 min walk, 10 min between", or without the time between where there's no room (`walkPhrase`, `src/core/travel/walk-words.ts`).
+_Avoid_: "~9 min", "9 of 10 min" in visible words
 
 **Walks**:
 The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. A line under its title says the settings they're worked out with, and its button opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.

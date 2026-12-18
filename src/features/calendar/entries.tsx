@@ -34,6 +34,7 @@ import {
   type ClassEntry,
   clockLabel,
   type GhostEntry,
+  ghostCountFits,
   ghostLabel,
   type MoreEntry,
   type Pill,
@@ -89,49 +90,57 @@ const KIND_CHAR = 7;
 const CODE_CHAR = 7.3;
 
 /**
- * A block's side padding and border, both sides, in px: 6px a side; 4px
- * where only that keeps the code on one line (a phone's day); 2px in a lane
- * that has to stack it.
+ * A block's side padding and border, both sides, in px: 6px a side, then
+ * 4px, then 2px, in the narrow lanes where only that keeps the code whole.
  */
-const PAD = { roomy: 14, snug: 10, tight: 4 } as const;
-
-function blockPad(code: string, width: number | null): keyof typeof PAD {
-  if (width === null) return "roomy";
-  const word = code.length * CODE_CHAR;
-  if (word + PAD.roomy <= width) return "roomy";
-  if (word + PAD.snug <= width) return "snug";
-  return width < 4 * CODE_CHAR + PAD.roomy ? "tight" : "roomy";
-}
+const PAD = { roomy: 14, snug: 10, tight: 6 } as const;
 
 const PAD_CLASS = { roomy: "px-1.5", snug: "px-1", tight: "px-0.5" } as const;
+
+/** `text-2xs` against `text-xs`: its letters, and its line. */
+const SMALL = { char: 10 / 12, line: 13 / 16 } as const;
+
+/** How a block sets its words: its side padding, and 10px where 12px can't hold its code. */
+export type BlockFace = { pad: keyof typeof PAD; small: boolean };
+
+/** The faces a block tries, the most comfortable first. */
+const FACES: readonly BlockFace[] = [
+  { pad: "roomy", small: false },
+  { pad: "snug", small: false },
+  { pad: "tight", small: false },
+  { pad: "snug", small: true },
+  { pad: "tight", small: true },
+];
+
+/** The room a block's words have in `face`, as 12px text would measure it; null before it's measured. */
+function faceRoom(face: BlockFace, width: number | null): number | null {
+  if (width === null) return null;
+  return (width - PAD[face.pad]) / (face.small ? SMALL.char : 1);
+}
+
+/** A line of a block's text in `face`, in px, from its 12px line. */
+const faceLine = (face: BlockFace, line: number) =>
+  face.small ? line * SMALL.line : line;
+
+/**
+ * The face a course code fits whole on one line in, in a block this wide: a
+ * code is one word and never wraps ("STAT" over "400"). Null where not even
+ * 10px holds it: the block says nothing, and its label and tooltip name it.
+ */
+export function codeFace(code: string, width: number | null): BlockFace | null {
+  return (
+    FACES.find((face) => {
+      const room = faceRoom(face, width);
+      return room === null || code.length * CODE_CHAR <= room;
+    }) ?? null
+  );
+}
 
 /**
  * What a walk's badge takes from its block's head row, in px: the badge
  * (`BADGE_SIZE`, 1px in from the block's edge) and a 4px gap before it.
  */
 const BADGE_ROOM = BADGE_SIZE + 5;
-
-/**
- * A course code in `room` px, in whole parts only: on
- * one line where it fits; else its department over its number ("CMSC" /
- * "330"), each part whole, in two rows; else nothing, never the number
- * alone: the block keeps its colour, and its label and tooltip name it. A
- * lane too narrow for 12px shows no words rather than smaller ones.
- */
-export function codeLines(
-  code: string,
-  room: number | null,
-  rows = Number.POSITIVE_INFINITY,
-): string[] {
-  const fits = (text: string) =>
-    room === null || text.length * CODE_CHAR <= room;
-  if (rows < 1) return [];
-  if (fits(code)) return [code];
-  const dept = code.slice(0, 4);
-  const number = code.slice(4);
-  if (rows >= 2 && fits(dept) && fits(number)) return [dept, number];
-  return [];
-}
 
 /**
  * About a line of the calendar's 12px sans in px ("10am", "SYM 0215"), a
@@ -207,26 +216,6 @@ export function wholeLines<T>(
   });
 }
 
-/** A code's lines, each whole and on its own line. */
-function CodeLines({
-  code,
-  className,
-}: {
-  code: string[];
-  className?: string;
-}) {
-  if (code.length === 0) return null;
-  return (
-    <span className={cn("ident flex shrink-0 flex-col", className)}>
-      {code.map((line) => (
-        <span key={line} data-code-line="" className="whitespace-nowrap">
-          {line}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /**
  * Where a class's kind goes, whole ("'Dis': no cut
  * words anywhere"): beside its code where both fit one line ("CMSC330
@@ -236,24 +225,17 @@ function CodeLines({
  */
 export function kindPlace(
   kind: keyof typeof KIND_WORDS,
-  code: readonly string[],
-  courseCode: string,
-  width: number | null,
+  code: string | null,
+  room: number | null,
   rows: number,
-  pad: number,
 ): { word: string; at: "beside" | "below" } | null {
   const word = KIND_WORDS[kind];
-  if (code.length === 0) return null;
-  if (width === null) return { word, at: "beside" };
+  if (code === null) return null;
+  if (room === null) return { word, at: "beside" };
   const long = word.length * KIND_CHAR;
   // After the code and its 4px gap.
-  if (
-    code.length === 1 &&
-    long <= width - pad - courseCode.length * CODE_CHAR - 4
-  )
-    return { word, at: "beside" };
-  if (rows >= code.length + 1 && long <= width - pad)
-    return { word, at: "below" };
+  if (long <= room - code.length * CODE_CHAR - 4) return { word, at: "beside" };
+  if (rows >= 2 && long <= room) return { word, at: "below" };
   return null;
 }
 
@@ -362,13 +344,13 @@ export function ClassBlock({
   open: boolean;
   style: CSSProperties;
 }) {
-  const { code, kind, clock, where, pad, padY } = classBlockText(
+  const { code, kind, clock, where, face, padY } = classBlockText(
     entry,
     width,
     height,
     badge,
   );
-  const tight = pad === "tight";
+  const tight = face.pad === "tight";
   const soft = "opacity-80";
   const action = selected
     ? `Your current section, ${entry.sectionCode}`
@@ -381,7 +363,6 @@ export function ClassBlock({
   // term; two can share a weekday and time without overlapping.
   const dates = entry.dates ? formatDateSpan(entry.dates) : null;
   // Without a code line, the row of "discussion" and marks goes too.
-  const head = code.length > 0;
   return (
     <WithTooltip
       label={
@@ -419,9 +400,10 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
+          "absolute z-[1] flex flex-col justify-start overflow-hidden border text-left transition-colors duration-(--dur-quick)",
+          face.small ? "text-2xs" : "text-xs",
           RADIUS.block,
-          PAD_CLASS[pad],
+          PAD_CLASS[face.pad],
           // In the course's own hue (`tintStyle`'s `--tw-ring-color`).
           (selected || changed) && "ring-2",
         )}
@@ -432,11 +414,16 @@ export function ClassBlock({
           paddingBlock: padY,
         }}
       >
-        {head ? (
+        {code ? (
           <div className="flex items-baseline gap-1">
             {/* The code wins the space; its kind, whole, goes beside it,
                 else on the line under it, else only in its label. */}
-            <CodeLines code={code} className="font-medium" />
+            <span
+              data-code-line=""
+              className="ident shrink-0 whitespace-nowrap font-medium"
+            >
+              {code}
+            </span>
             {kind?.at === "beside" ? (
               <span data-kind="" className={cn("whitespace-nowrap", soft)}>
                 {kind.word}
@@ -524,42 +511,40 @@ export function BusyBlock({
 }
 
 /**
- * What a "+N" block says, top to bottom, in `room` px and `rows` lines:
- * its first class named and the rest counted, "MATH240 +1", or "CMSC" /
- * "351 +2" where it's narrow, as a phone's lanes do (a 30px block at 768px read only "+2"); a code's parts are whole
- *, and the count goes beside the name's last line or under it, never
- * first. Where the count doesn't fit beside or under the name, the name
- * alone (the block's label and tooltip count them); where not even the
- * name fits (one line in a lane narrower than the code), no words, as a
- * class's block too narrow for its code. Its words never start with
- * "+", nor are a bare number. `code` null: no class in it (blocks only),
- * no words.
+ * What a "+N" block says, top to bottom, in a block this wide and `rows`
+ * lines tall at each size: its first class named and the rest counted,
+ * "MATH240 +1", or the count on its own line under the name. Where the
+ * count fits neither way, the name alone (the block's label and tooltip
+ * count them); where the name doesn't fit, no words, as a class's block.
+ * Its words never start with "+". `code` null: no class in it (blocks
+ * only), no words.
  */
 export function moreLines(
   code: string | null,
   n: number,
-  room: number | null,
-  rows: number,
-): string[] {
-  // No line's room (a section drawn over it, `textRoom`), or no class.
-  if (rows < 1 || code === null) return [];
-  const fits = (text: string) =>
-    room === null || text.length * CODE_CHAR <= room;
-  const dept = code.slice(0, 4);
-  const number = code.slice(4);
+  width: number | null,
+  rowsIn: (face: BlockFace) => number,
+): { lines: string[]; face: BlockFace } {
+  const none = { lines: [], face: { pad: "tight", small: false } as const };
+  if (code === null) return none;
   const count = `+${n - 1}`;
-  const ways =
-    n > 1
-      ? [
-          [`${code} ${count}`],
-          [dept, `${number} ${count}`],
-          [code, count],
-          [dept, number, count],
-          [code],
-          [dept, number],
-        ]
-      : [[code], [dept, number]];
-  return ways.find((lines) => lines.length <= rows && lines.every(fits)) ?? [];
+  // Its name and count, beside each other or under, at 12px and then at
+  // 10px; then its name alone.
+  const named: string[][] = [[code]];
+  const tries =
+    n > 1 ? [[[`${code} ${count}`], [code, count]], named] : [named];
+  for (const ways of tries)
+    for (const small of [false, true])
+      for (const lines of ways) {
+        const face: BlockFace = { pad: "tight", small };
+        const room = faceRoom(face, width);
+        if (
+          lines.length <= rowsIn(face) &&
+          lines.every((l) => room === null || l.length * CODE_CHAR <= room)
+        )
+          return { lines, face };
+      }
+  return none;
 }
 
 /**
@@ -612,11 +597,11 @@ export function classBlockText(
   badge: boolean,
   line: number = blockLinePx(),
 ): {
-  code: string[];
+  code: string | null;
   kind: { word: string; at: "beside" | "below" } | null;
   clock: string | null;
   where: string | null;
-  pad: keyof typeof PAD;
+  face: BlockFace;
   /** Its padding top and bottom, in px. */
   padY: number;
   badge: boolean;
@@ -624,59 +609,49 @@ export function classBlockText(
   const place = entry.online
     ? "Online"
     : [entry.building, entry.room].filter(Boolean).join(" ");
-  // Two classes side by side on a narrow day (a wide sidebar, a phone):
-  // "CMSC" over "330" reads where "CMSC3" wouldn't.
-  const side = blockPad(entry.courseCode, width);
-  const pad = PAD[side];
-  const stacked =
-    width !== null && width < entry.courseCode.length * CODE_CHAR + pad;
+  const fits = codeFace(entry.courseCode, width);
+  const face = fits ?? { pad: "tight", small: true };
+  const room = faceRoom(face, width);
+  const drawn = faceLine(face, line);
   // Whole lines only: the code first, then its time, then its place, each
   // drawn only where the block's height holds it.
-  const { rows, pad: padY } = blockFit(height, line);
-  const code = codeLines(
-    entry.courseCode,
-    width === null ? null : width - pad,
-    rows,
-  );
+  const { rows, pad: padY } = blockFit(height, drawn);
+  const code = fits && rows > 0 ? entry.courseCode : null;
   // Its kind whole, beside the code or on the line under it (`kindPlace`).
   const kind =
     entry.meetingKind === "discussion" || entry.meetingKind === "lab"
-      ? kindPlace(entry.meetingKind, code, entry.courseCode, width, rows, pad)
+      ? kindPlace(entry.meetingKind, code, room, rows)
       : null;
   const below = kind?.at === "below" ? 1 : 0;
-  // A lane that stacks the code has no room for a place worth reading, and
-  // a place is whole or not drawn.
+  // A place is whole or not drawn.
   const [clock = null, where = null] = wholeLines(
     [
-      clockLabel(entry.start, entry.end, width, pad),
-      stacked || !fitsPlace(place, width === null ? null : width - pad)
-        ? null
-        : place || null,
+      clockLabel(entry.start, entry.end, room, 0),
+      fitsPlace(place, room) ? place || null : null,
     ],
-    rows - code.length - below,
+    code ? rows - 1 - below : 0,
   );
-  if (!badge)
-    return { code, kind, clock, where, pad: side, padY, badge: false };
+  if (!badge) return { code, kind, clock, where, face, padY, badge: false };
   const lines = [
-    ...code.map((c) => c.length * CODE_CHAR),
+    ...(code ? [code.length * CODE_CHAR] : []),
     ...(kind?.at === "below" ? [kind.word.length * KIND_CHAR] : []),
     ...(clock ? [sansWidth(clock)] : []),
     ...(where ? [sansWidth(where)] : []),
   ];
   const fit = fitBadge(
     lines,
-    code.length,
-    rowsAboveBadge(height, line),
-    width === null ? null : width - pad - BADGE_ROOM,
+    1,
+    rowsAboveBadge(height, drawn),
+    width === null ? null : faceRoom(face, width - BADGE_ROOM),
   );
-  const after = fit.keep - code.length - below;
+  const after = fit.keep - 1 - below;
   return {
     code,
     // A kind under the code goes whole where the badge would meet it.
-    kind: below && fit.keep < code.length + 1 ? null : kind,
+    kind: below && fit.keep < 2 ? null : kind,
     clock: after >= 1 ? clock : null,
     where: after >= (clock ? 2 : 1) ? where : null,
-    pad: side,
+    face,
     padY,
     badge: fit.badge,
   };
@@ -689,23 +664,26 @@ export function moreBlockText(
   height: number | null,
   badge: boolean,
   line: number = blockLinePx(),
-): { lines: string[]; badge: boolean } {
+): { lines: string[]; face: BlockFace; badge: boolean } {
   const first = entry.items.find((e) => e.kind === "class");
-  const lines = moreLines(
+  const { lines, face } = moreLines(
     first ? first.courseCode : null,
     entry.items.length,
-    width === null ? null : width - 4,
-    height === null ? Number.POSITIVE_INFINITY : blockFit(height, line).rows,
+    width,
+    (f) =>
+      height === null
+        ? Number.POSITIVE_INFINITY
+        : blockFit(height, faceLine(f, line)).rows,
   );
-  if (!badge || height === null) return { lines, badge: false };
+  if (!badge || height === null) return { lines, face, badge: false };
   // Its name and its count both stay, or the badge isn't drawn.
   const fit = fitBadge(
     lines.map((l) => l.length * CODE_CHAR),
     lines.length,
-    rowsAboveBadge(height, line),
-    width === null ? null : width - 4 - BADGE_ROOM,
+    rowsAboveBadge(height, faceLine(face, line)),
+    width === null ? null : faceRoom(face, width - BADGE_ROOM),
   );
-  return { lines, badge: fit.badge };
+  return { lines, face, badge: fit.badge };
 }
 
 /**
@@ -738,7 +716,7 @@ export function MoreBlock({
   );
   const label = `${entry.alone ? n : `${n} more`} at this time: ${names.join(", ")}`;
   const first = entry.items.find((e) => e.kind === "class");
-  const { lines } = moreBlockText(entry, width, height, badge);
+  const { lines, face } = moreBlockText(entry, width, height, badge);
   return (
     <Popover>
       <WithTooltip label={names.join(", ")}>
@@ -758,13 +736,17 @@ export function MoreBlock({
               aria-label={label}
               {...nav}
               className={cn(
-                "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised px-0.5 font-medium text-fg text-xs",
+                "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised px-0.5 font-medium text-fg",
+                face.small ? "text-2xs" : "text-xs",
                 RADIUS.block,
               )}
               style={{
                 ...style,
                 ...(first ? tintStyle(first.color) : null),
-                paddingBlock: blockFit(height ?? 0, blockLinePx()).pad,
+                paddingBlock: blockFit(
+                  height ?? 0,
+                  faceLine(face, blockLinePx()),
+                ).pad,
               }}
             />
           }
@@ -888,23 +870,23 @@ export function Ghost({
     rows,
   );
   const count =
-    text && label.count && whole(`${text} ${label.count}`) ? label.count : null;
+    text && label.count && ghostCountFits(text, label.count, room)
+      ? label.count
+      : null;
   const body = (
     <>
       {text ? (
-        <div className="ident flex items-baseline gap-1 font-medium">
+        <div className="flex items-baseline gap-1">
           {/* The code must read: it never gives way to "×3". */}
           <span
             data-code-line=""
             data-ghost-section=""
-            className="shrink-0 whitespace-nowrap"
+            className="ident shrink-0 whitespace-nowrap font-medium"
           >
             {text}
           </span>
           {count ? (
-            <span className="whitespace-nowrap font-normal opacity-80">
-              {count}
-            </span>
+            <span className="tnum whitespace-nowrap opacity-80">{count}</span>
           ) : null}
         </div>
       ) : null}

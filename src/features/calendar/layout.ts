@@ -94,8 +94,6 @@ export interface GhostEntry extends Timed {
   /** The group's first section; switching picks it unless one is chosen. */
   sectionKey: SectionKey;
   sectionCodes: readonly SectionCode[];
-  /** "0101" or "0101–0106 · 6 sections". */
-  label: string;
   /**
    * Every section in it meets at the same times all week. False for ghosts
    * merged only because the day got too crowded to read.
@@ -325,7 +323,6 @@ function ghostEntries(input: CalendarInput): {
         end: item.end,
         sectionKey: key,
         sectionCodes: group.sections.map((s) => s.code),
-        label: ghostGroupLabel(group.sections.map((s) => s.code)),
         sameTimes: true,
         instructors: rep.instructors.join(", "),
         meetingKind: rep.meetings[item.source.meetingIndex]?.kind ?? "lecture",
@@ -418,7 +415,6 @@ function mergeGhosts(
     // Hovering previews a section inside, so the box stays put under the pointer.
     sectionKey: (previewed ?? first).sectionKey,
     sectionCodes: codes,
-    label: ghostGroupLabel(codes),
     sameTimes: false,
     instructors: [...new Set(ghosts.map((g) => g.instructors))].join(", "),
     meetingKind: ghosts.every((g) => g.meetingKind === first.meetingKind)
@@ -584,22 +580,33 @@ export function packDay(
 
 /** One character of the ghosts' 12px mono, and a ghost's padding and border, in px. */
 const GHOST_CHAR = 7.3;
-const GHOST_PAD = 16;
+const GHOST_PAD = 14;
+
+/** About a letter of the count's 12px sans, with room to spare, and the gap before it. */
+const COUNT_CHAR = 6.8;
+const COUNT_GAP = 4;
+
+/** Whether a ghost's count fits whole beside its codes in `room` px. */
+export function ghostCountFits(
+  text: string,
+  count: string,
+  room: number | null,
+): boolean {
+  return (
+    room === null ||
+    text.length * GHOST_CHAR + COUNT_GAP + count.length * COUNT_CHAR <= room
+  );
+}
 
 interface GhostLabel {
-  /** The part that must read: a code, or a range of codes. */
+  /** The part that must read: a code, a few, or a run of them, in the code face. */
   text: string;
-  /** "×6" or "+2", muted, given up first. */
+  /** What the codes leave unsaid, in words: "5 sections", or "+4" where those don't fit. */
   count: string | null;
   /** Room for the instructor's line. */
   instructor: boolean;
 }
 
-/**
- * What a ghost says at its width. The section codes win the space: first
- * the "· 6 sections" goes, then the instructor, then the range shrinks to
- * its first code. Width null: not measured, so everything.
- */
 /** Section numbers that follow on one another: 0101, 0102, 0103. */
 function consecutive(codes: readonly SectionCode[]): boolean {
   return codes.every((code, i) => {
@@ -610,47 +617,43 @@ function consecutive(codes: readonly SectionCode[]): boolean {
 }
 
 /**
- * The codes, shortest honest way: "0101–0105" for a run, "0102 · 0201 ·
+ * The codes, shortest honest way: "0101–0105" for a run, "0102, 0201,
  * 0302" for a few that aren't (a range would claim 0103–0301 too), and
  * first–last past three.
  */
 export function codeSpan(codes: readonly SectionCode[]): string {
   if (codes.length <= 1) return codes[0] ?? "";
-  if (codes.length <= 3 && !consecutive(codes)) return codes.join(" · ");
+  if (codes.length <= 3 && !consecutive(codes)) return codes.join(", ");
   return `${codes[0]}–${codes[codes.length - 1]}`;
 }
 
-/** "0101", "0101–0106 · 6 sections", "0102 · 0201 · 0302 · 3 sections". */
-export function ghostGroupLabel(codes: readonly SectionCode[]): string {
-  if (codes.length <= 1) return codes[0] ?? "";
-  return `${codeSpan(codes)} · ${codes.length} sections`;
-}
-
+/**
+ * What a ghost says at its width, one notation for every group: its codes
+ * and, after a run, how many that is ("0101–0105  5 sections"). A few
+ * codes named each ("0701, 1501") need no count. Where either is too long,
+ * the first code and how many more ("0101 +4"), as the week's "+N" blocks
+ * say it. Width null: not measured, so everything.
+ */
 export function ghostLabel(
-  entry: Pick<GhostEntry, "sectionCodes" | "label" | "previewCode">,
+  entry: Pick<GhostEntry, "sectionCodes" | "previewCode">,
   width: number | null,
 ): GhostLabel {
   const codes = entry.sectionCodes;
   const first = codes[0] ?? "";
+  const room = width === null ? null : width - GHOST_PAD;
   const fits = (text: string) =>
-    width === null || text.length * GHOST_CHAR + GHOST_PAD <= width;
+    room === null || text.length * GHOST_CHAR <= room;
   if (codes.length <= 1)
     return { text: first, count: null, instructor: fits(first) };
+  const more = `+${codes.length - 1}`;
   // One of them is previewed: name it, not the group.
   if (entry.previewCode)
-    return {
-      text: entry.previewCode,
-      count: `+${codes.length - 1}`,
-      instructor: false,
-    };
-  if (fits(entry.label))
-    return { text: entry.label, count: null, instructor: true };
-  const range = codeSpan(codes);
-  const times = `×${codes.length}`;
-  if (fits(`${range} ${times}`))
-    return { text: range, count: times, instructor: false };
-  if (fits(range)) return { text: range, count: null, instructor: false };
-  return { text: first, count: times, instructor: false };
+    return { text: entry.previewCode, count: more, instructor: false };
+  const span = codeSpan(codes);
+  const count = span.includes("–") ? `${codes.length} sections` : null;
+  if (count ? ghostCountFits(span, count, room) : fits(span))
+    return { text: span, count, instructor: true };
+  return { text: first, count: more, instructor: false };
 }
 
 /**
@@ -1177,10 +1180,13 @@ export function placePills(
 
 /**
  * The narrowest lane, in px inside its 2px margins, whose block can show a
- * course code: department over number ("CMSC" / "330", 4 letters of the
- * 12px mono and the block's 2px padding a side; `codeLines` in entries.tsx).
+ * course code whole: seven letters of the 10px mono and the block's 2px of
+ * padding and 1px border a side (`codeFace` in entries.tsx).
  */
-export const MIN_READABLE_LANE = 34;
+export const MIN_READABLE_LANE = 49;
+
+/** The same for a section being compared: its four-figure code at 12px. */
+export const MIN_GHOST_LANE = 34;
 
 /** Classes and blocks folded into one "+N" block, where their lanes are too narrow to name them. */
 export interface MoreEntry extends Timed {
@@ -1272,9 +1278,12 @@ export function foldColumn(
 } {
   if (column.ghosts.length === 0)
     return { ...foldLanes(column.entries, colWidth), ghosts: [] };
-  const reads = (e: Lane<Timed>) =>
-    colWidth <= 0 || colWidth / e.lanes - 4 >= MIN_READABLE_LANE;
-  if (column.entries.every(reads) && column.ghosts.every(reads))
+  const reads = (min: number) => (e: Lane<Timed>) =>
+    colWidth <= 0 || colWidth / e.lanes - 4 >= min;
+  if (
+    column.entries.every(reads(MIN_READABLE_LANE)) &&
+    column.ghosts.every(reads(MIN_GHOST_LANE))
+  )
     return { entries: column.entries, ghosts: column.ghosts, more: [] };
   const own = (e: ClassEntry | BlockEntry) =>
     e.kind === "class" && e.courseCode === ownCourse;
@@ -1318,4 +1327,21 @@ export function textRoom(
     room = room === null ? above : Math.min(room, above);
   }
   return room;
+}
+
+/**
+ * The sections a previewed schedule outlines as changes from the open one.
+ * None when most of them are: an outline on every block says nothing about
+ * what changed. `differ` says which of the three it is, for the hint's words.
+ */
+export function previewChanges(
+  open: readonly SectionKey[],
+  previewed: readonly SectionKey[],
+): { outlined: ReadonlySet<SectionKey>; differ: "none" | "some" | "most" } {
+  const mine = new Set(open);
+  const changed = previewed.filter((key) => !mine.has(key));
+  if (changed.length === 0) return { outlined: new Set(), differ: "none" };
+  if (changed.length * 2 > previewed.length)
+    return { outlined: new Set(), differ: "most" };
+  return { outlined: new Set(changed), differ: "some" };
 }

@@ -25,6 +25,7 @@ import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { meetingKindWords } from "~/features/course-details/words";
 import { Badge } from "~/ui/badge";
+import { FittingLine } from "~/ui/fitting-line";
 import { ListRow } from "~/ui/list-row";
 import type { HomeLocal } from "./local";
 import {
@@ -241,7 +242,9 @@ function ClassList({
                 className="text-muted"
                 lead={<WalkIcon verdict={c.walk.verdict} />}
               >
-                <span className="block truncate">{walkWords(c.walk)}</span>
+                <FittingLine
+                  forms={[walkWords(c.walk), walkWords(c.walk, true)]}
+                />
               </ListRow>
             ) : null}
             <ClassRow
