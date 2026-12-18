@@ -1,7 +1,10 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type JSX, useCallback, useEffect, useState } from "react";
 // Not the barrel: the route tree carries this schema to every page.
-import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
+import {
+  type ScheduleSearch,
+  ScheduleSearchSchema,
+} from "~/core/schema/schedule-url";
 import { scheduleHead } from "~/core/seo/products";
 import { App } from "~/features/schedule/app";
 import { initAnalytics, track } from "~/lib/analytics";
@@ -53,11 +56,16 @@ export const Route = createFileRoute("/schedule")({
 });
 
 function SchedulePage() {
-  const { plan, from, term } = Route.useSearch();
+  // Only the shared plan redraws the page: every other param is a tool's or
+  // the stores' (README.md, "Speed").
+  const plan = Route.useSearch({ select: (search) => search.plan });
   const router = useRouter();
   // Plan's "View schedule" (docs/V3.md §2.12), as the page was opened: the
   // term in the URL can change before the handoff runs.
-  const [handoff] = useState(() => (from === "plan" ? { termId: term } : null));
+  const [handoff] = useState(() => {
+    const { from, term } = router.state.location.search as ScheduleSearch;
+    return from === "plan" ? { termId: term } : null;
+  });
   const dropFrom = useCallback(() => {
     void router.navigate({
       to: router.state.location.pathname,

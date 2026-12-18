@@ -247,7 +247,7 @@ function WeekRow({
           <span
             className={cn(
               menu &&
-                "transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0",
+                "transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0 pointer-fine:row-popup-open:opacity-0",
             )}
           >
             {count}

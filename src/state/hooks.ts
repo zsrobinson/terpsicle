@@ -45,7 +45,7 @@ import { type TermCatalog, useCatalog } from "./catalog-store";
 import { useAcademicCalendars, useCampus } from "./data-hooks";
 import { activePlanId, plansInTerm } from "./plan-ops";
 import { useWatchedSections } from "./query/seat-watches";
-import { sharedPlanColors, useShare } from "./share-store";
+import { type SharedView, sharedPlanColors, useShare } from "./share-store";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
 
@@ -173,20 +173,45 @@ export type CurrentPlan = {
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
 };
 
+/**
+ * One cached result per input set, shared by every component: core asks for
+ * contexts built once per plan state, not once per render (core/README.md).
+ */
+function lastResult<A extends readonly unknown[], R>(
+  compute: (...args: A) => R,
+): (...args: A) => R {
+  let lastArgs: A | null = null;
+  let last: R;
+  return (...args: A) => {
+    if (
+      lastArgs?.length === args.length &&
+      lastArgs.every((a, i) => a === args[i])
+    )
+      return last;
+    last = compute(...args);
+    lastArgs = args;
+    return last;
+  };
+}
+
 const EPOCH = new Date(0).toISOString();
 
-export function useCurrentPlan(): CurrentPlan | null {
-  const { termId } = useActiveTerm();
-  const shared = useShare((s) => s.shared);
-  const plans = useWorkspace((s) => s.plans);
-  const blocks = useWorkspace((s) => s.blocks);
-  const colors = useWorkspace((s) => s.colors);
-  const activeId = useActivePlanId(termId);
-  const index = useCatalog((s) =>
-    termId ? s.byTerm[termId]?.index : undefined,
-  );
-
-  return useMemo((): CurrentPlan | null => {
+/**
+ * One object per state, shared by every component that reads the plan: the
+ * caches below key on its plan and blocks, and one made by each component
+ * would miss them all (docs: src/features/schedule/README.md, "Speed").
+ */
+const currentPlanFor = lastResult(
+  (
+    termId: TermId | null,
+    shared: SharedView | null,
+    plans: readonly Plan[],
+    blocks: readonly Block[],
+    colors: Readonly<Partial<Record<CourseCode, CourseColor>>>,
+    activeId: string | undefined,
+    /** Read for a shared plan only: its sections come from the catalog. */
+    index: CatalogIndex | undefined,
+  ): CurrentPlan | null => {
     if (!termId) return null;
     if (shared) {
       const { payload } = shared;
@@ -221,33 +246,25 @@ export function useCurrentPlan(): CurrentPlan | null {
       blocks: blocks.filter((b) => b.termId === termId),
       colors: planCourseColors(plan, colors),
     };
-  }, [termId, shared, plans, blocks, colors, activeId, index]);
+  },
+);
+
+export function useCurrentPlan(): CurrentPlan | null {
+  const { termId } = useActiveTerm();
+  const shared = useShare((s) => s.shared);
+  const plans = useWorkspace((s) => s.plans);
+  const blocks = useWorkspace((s) => s.blocks);
+  const colors = useWorkspace((s) => s.colors);
+  const activeId = useActivePlanId(termId);
+  const index = useCatalog((s) =>
+    shared && termId ? s.byTerm[termId]?.index : undefined,
+  );
+  return currentPlanFor(termId, shared, plans, blocks, colors, activeId, index);
 }
 
 /** The loaded catalog of a term: its index, seats, changes, and whether it's complete. */
 export function useTermCatalog(termId: TermId | null): TermCatalog | undefined {
   return useCatalog((s) => (termId ? s.byTerm[termId] : undefined));
-}
-
-/**
- * One cached result per input set, shared by every component: core asks for
- * contexts built once per plan state, not once per render (core/README.md).
- */
-function lastResult<A extends readonly unknown[], R>(
-  compute: (...args: A) => R,
-): (...args: A) => R {
-  let lastArgs: A | null = null;
-  let last: R;
-  return (...args: A) => {
-    if (
-      lastArgs?.length === args.length &&
-      lastArgs.every((a, i) => a === args[i])
-    )
-      return last;
-    last = compute(...args);
-    lastArgs = args;
-    return last;
-  };
 }
 
 const placedFor = lastResult(

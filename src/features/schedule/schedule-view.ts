@@ -2,9 +2,10 @@ import {
   type AnyRoute,
   type AnyRouter,
   type ParsedLocation,
+  replaceEqualDeep,
   useRouter,
 } from "@tanstack/react-router";
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import {
   BLOCK_PATH,
   CONNECTION_PATH,
@@ -126,47 +127,108 @@ export function viewAt(
   return null;
 }
 
+/** The URL's location, read once per move and shared by everything below. */
+interface Place {
+  raw: AnyRouter["history"]["location"];
+  location: ParsedLocation;
+  /** The route's id. */
+  route: string | undefined;
+  view: ScheduleView | null;
+}
+
+const places = new WeakMap<AnyRouter, Place>();
+
 /**
- * The URL's location as soon as it changes: the history tells its
+ * What a location says. A part that says the same as at the last move keeps
+ * its identity (the router's own structural sharing), so nothing that reads
+ * it renders again.
+ */
+function placeAt(router: AnyRouter, raw: Place["raw"]): Place {
+  const last = places.get(router);
+  if (last && last.raw === raw) return last;
+  const parsed = router.parseLocation(raw, last?.location);
+  const view = viewAt(router, parsed);
+  const place: Place = {
+    raw,
+    location: parsed,
+    route: routeAt(router, parsed.pathname).id,
+    view: last ? replaceEqualDeep(last.view, view) : view,
+  };
+  places.set(router, place);
+  return place;
+}
+
+/**
+ * A part of the URL's place, as soon as it changes: the history tells its
  * subscribers at once, while the router's state follows once the route has
  * loaded. The sidebar answers a click in the same frame (a route whose chunk
  * is still coming shows its skeleton), except that a move with a view
  * transition waits for the transition to capture the page it leaves
  * (`historyFollower`, ~/lib/view-transition).
+ *
+ * `select` returns a string, number or boolean, or an object `placeAt`
+ * keeps; a component renders again only when that changes, so ask for the
+ * least you draw.
  */
-export function useLatestLocation(): ParsedLocation {
+function usePlace<T>(select: (place: Place) => T): T {
   const router = useRouter();
   const follower = historyFollower(router);
-  const raw = useSyncExternalStore(
+  return useSyncExternalStore(
     follower.subscribe,
-    follower.getSnapshot,
-    () => router.history.location,
+    () => select(placeAt(router, follower.getSnapshot())),
+    () => select(placeAt(router, router.history.location)),
   );
-  return useMemo(() => router.parseLocation(raw), [router, raw]);
 }
+
+/** A part of the history entry's state (Back's label, the entry's index). */
+export function useEntryState<T extends string | number | boolean | undefined>(
+  select: (state: unknown) => T,
+): T {
+  return usePlace((place) => select(place.location.state));
+}
+
+/** The saved view, while a plain `/schedule` opens it: one object per tab. */
+const SAVED_VIEWS = Object.fromEntries(
+  Object.keys(TAB_PATHS).map((tab) => [tab, { tab, drill: null }]),
+) as Record<RailTab, ScheduleView>;
+
+const whole = (view: ScheduleView): ScheduleView => view;
 
 /** The view on screen: the URL's, or the saved one while `/schedule` opens it. */
 export function useScheduleView(): ScheduleView {
-  const router = useRouter();
-  const location = useLatestLocation();
-  const lastTab = useUi((s) => s.lastTab);
-  return useMemo(
-    () => viewAt(router, location) ?? { tab: lastTab, drill: null },
-    [router, location, lastTab],
-  );
+  return useInView(whole);
+}
+
+/**
+ * One fact about the view on screen ("is Generate open?"). A component that
+ * draws the same on every tab asks for only what it draws, so a tool switch
+ * never renders it (README.md, "Speed").
+ */
+export function useInView<T>(select: (view: ScheduleView) => T): T {
+  const named = useViewInUrl();
+  const fromUrl = usePlace(({ view }) => (view ? select(view) : null));
+  const saved = useUi((s) => (named ? null : select(SAVED_VIEWS[s.lastTab])));
+  return (named ? fromUrl : saved) as T;
 }
 
 /** Whether the URL itself names a view (not plain `/schedule`). */
 export function useViewInUrl(): boolean {
-  const router = useRouter();
-  const location = useLatestLocation();
-  return viewAt(router, location) !== null;
+  return usePlace((place) => place.view !== null);
 }
+
+const openCourseOf = ({ drill }: ScheduleView): string | null =>
+  drill?.kind === "course" ? drill.courseCode : null;
 
 /** The course open in the sidebar (course details on top), if any. */
 export function useOpenCourse(): string | null {
-  const { drill } = useScheduleView();
-  return drill?.kind === "course" ? drill.courseCode : null;
+  return useInView(openCourseOf);
+}
+
+/** The walk whose details are open, if any: its connection's id. */
+export function useOpenConnection(): string | null {
+  return useInView(({ drill }) =>
+    drill?.kind === "connection" ? drill.connectionId : null,
+  );
 }
 
 /**
@@ -183,11 +245,9 @@ export function useGhostCourse(): string | null {
  * Generate's results), else null. Hidden panels keep what they last showed.
  */
 export function useTabSearch(tab: RailTab): Record<string, unknown> | null {
-  const router = useRouter();
-  const location = useLatestLocation();
-  return routeAt(router, location.pathname).id === TAB_PATHS[tab]
-    ? location.search
-    : null;
+  return usePlace(({ location, route }) =>
+    route === TAB_PATHS[tab] ? location.search : null,
+  );
 }
 
 /** A drill-in's short name: "CMSC351", "Connection", "Option 3". */

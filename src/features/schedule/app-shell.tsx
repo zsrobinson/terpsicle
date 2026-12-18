@@ -63,13 +63,24 @@ export interface AppShellProps {
 }
 
 export function AppShell(props: AppShellProps) {
-  useScheduleNavigation(useScheduleView());
   useSeatWatchesSync();
   return (
     <SidebarStackProvider>
+      <FollowsTheView />
       <Shell {...props} />
     </SidebarStackProvider>
   );
+}
+
+/**
+ * What follows every move without drawing: the URL's side of navigation and
+ * the tab's title. In its own component, so a tool switch renders this and
+ * not the bar, the week and every panel (README.md, "Speed").
+ */
+function FollowsTheView() {
+  useScheduleNavigation(useScheduleView());
+  useDocumentTitle();
+  return null;
 }
 
 function Shell({
@@ -81,7 +92,6 @@ function Shell({
   const mobile = useIsMobile();
 
   useShellShortcuts();
-  useDocumentTitle();
   const handingOff = usePlanHandoff(handoff, onHandoffDone);
   useDefaultPlan(Boolean(sharedParam) || handingOff);
   useTermData();

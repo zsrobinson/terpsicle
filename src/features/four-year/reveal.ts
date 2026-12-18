@@ -8,12 +8,12 @@ import { cn } from "cn";
 
 /** The ⋯: out of sight until its row is in use. */
 export const SWAP_IN = cn(
-  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-focus-visible/row:opacity-100",
-  "pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:group-has-[[aria-expanded=true]]/row:opacity-100",
+  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:row-focus-visible:opacity-100",
+  "pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:row-expanded:opacity-100",
 );
 
 /** What it stands in for. */
 export const SWAP_OUT = cn(
-  "pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0",
-  "pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:group-has-[[aria-expanded=true]]/row:opacity-0",
+  "pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0",
+  "pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:row-expanded:opacity-0",
 );

@@ -3,6 +3,7 @@ import { cn } from "cn";
 import {
   type ComponentType,
   lazy,
+  memo,
   type ReactNode,
   type RefObject,
   Suspense,
@@ -31,7 +32,7 @@ import { useShortcut } from "~/lib/shortcuts";
 import type { DrillEntry, DrillKind } from "~/state/drill";
 import { goBack } from "./actions";
 import { DrillEntryProvider } from "./drill-entry";
-import { drillMono, drillName, useLatestLocation } from "./schedule-view";
+import { drillMono, drillName, useEntryState } from "./schedule-view";
 import { useSidebarStack } from "./sidebar-stack";
 import { tabById } from "./tabs";
 
@@ -308,7 +309,12 @@ const TAB_SKELETONS: Partial<Record<RailTab, () => ReactNode>> = {
   courses: () => <CoursesSkeleton />,
 };
 
-function TabPanel({ tab }: { tab: RailTab }) {
+/**
+ * Memoized: every tool visited stays mounted, and a switch changes which one
+ * shows, not what any of them draws. (Not React's `<Activity>`: hiding with
+ * it is `display: none`, which loses each list's scroll position.)
+ */
+const TabPanel = memo(function TabPanel({ tab }: { tab: RailTab }) {
   const Panel = useRouteComponent(TAB_PATHS[tab]);
   const Skeleton = TAB_SKELETONS[tab];
   const skeleton = Skeleton ? (
@@ -325,7 +331,7 @@ function TabPanel({ tab }: { tab: RailTab }) {
       </Suspense>
     </PanelLoadBoundary>
   );
-}
+});
 
 function DrillLayer({
   tab,
@@ -381,8 +387,12 @@ function BackBar({
   active: boolean;
 }) {
   // The entry before this one, when it's the app's, labels Back.
-  const state = useLatestLocation().state;
-  const { backLabel, backMono } = ScheduleHistoryStateSchema.parse(state);
+  const backLabel = useEntryState(
+    (state) => ScheduleHistoryStateSchema.parse(state).backLabel,
+  );
+  const backMono = useEntryState(
+    (state) => ScheduleHistoryStateSchema.parse(state).backMono,
+  );
   const to =
     active && backLabel ? { label: backLabel, mono: backMono ?? false } : under;
   return (

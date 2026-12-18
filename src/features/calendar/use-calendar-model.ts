@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { placedSections } from "~/core/catalog";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import {
+  useOpenConnection,
+  useOpenCourse,
+} from "~/features/schedule/schedule-view";
 import {
   type CurrentPlan,
   useCurrentPlan,
@@ -31,13 +34,11 @@ export function useCalendarModel(): CalendarView {
   const catalog = useTermCatalog(current?.termId ?? null);
   const connections = usePlanConnections();
   const fit = useFitContext();
-  const top = useScheduleView().drill;
-  const openCourse = top?.kind === "course" ? top.courseCode : null;
+  const openCourse = useOpenCourse();
   const ghostCode = useUi((s) => s.hoverCourse) ?? openCourse;
   const preview = useUi((s) => s.previewSection);
   const planPreview = useUi((s) => s.previewPlan);
-  const selectedConnection =
-    top?.kind === "connection" ? top.connectionId : null;
+  const selectedConnection = useOpenConnection();
   const removedState = useRemovedInPlace((s) => s.removed);
   const removed =
     current && !current.readOnly

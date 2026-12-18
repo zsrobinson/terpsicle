@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+  memo,
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -33,7 +34,9 @@ import {
   preloadDrill,
 } from "~/features/schedule/schedule-nav";
 import {
-  useScheduleView,
+  useInView,
+  useOpenConnection,
+  useOpenCourse,
   useTabSearch,
 } from "~/features/schedule/schedule-view";
 import { useTermSearch } from "~/features/search/search-store";
@@ -135,7 +138,11 @@ export function Calendar() {
   // On the Search and Generate tabs, hovering a result shows it here: the
   // hint's row is there before the first hover, so no hover ever moves the
   // grid, and the day names stay in view.
-  const place = useScheduleView();
+  // Null on every other tool, which the week doesn't care about: switching
+  // between those never renders it.
+  const tool = useInView(({ tab, drill }) =>
+    !drill && (tab === "search" || tab === "generate") ? tab : null,
+  );
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   // The hint waits for something to hover: Search's results, Generate's.
   // Before that it only takes the grid's top (the empty Search panel says
@@ -146,10 +153,9 @@ export function Calendar() {
   const searching = search.query.trim() !== "" || isFiltering(search.filters);
   const previewing =
     sidebarOpen &&
-    !place.drill &&
-    ((place.tab === "search" && searching) ||
-      (place.tab === "generate" && generateResults))
-      ? place.tab
+    ((tool === "search" && searching) ||
+      (tool === "generate" && generateResults))
+      ? tool
       : null;
   // Pointing at a result is what its hint is about: no result, or no
   // pointer that hovers, and it has nothing to say.
@@ -246,7 +252,7 @@ export function Calendar() {
   // keeps the form out of sight, so there the week keeps its way in until
   // the drawer is raised to show it.
   const formShown = mobile ? drawerSnap !== "peek" : sidebarOpen;
-  const onGenerate = formShown && !place.drill && place.tab === "generate";
+  const onGenerate = formShown && tool === "generate";
   const firstVisit =
     empty &&
     current.plan.courses.length === 0 &&
@@ -612,7 +618,11 @@ interface DragState {
   current: number;
 }
 
-function Grid({
+/**
+ * The classes, ghosts and walks. Memoized: most of the week's cost is here,
+ * and a hint coming or going over the grid's foot changes none of it.
+ */
+const Grid = memo(function Grid({
   model,
   layout,
   readOnly,
@@ -637,8 +647,8 @@ function Grid({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const stackTop = useScheduleView().drill;
-  const openCode = stackTop?.kind === "course" ? stackTop.courseCode : null;
+  const openCode = useOpenCourse();
+  const openWalk = useOpenConnection();
   const { travel } = useTravel();
   const [drag, setDrag] = useState<DragState | null>(null);
   const [pending, setPending] = useState<BlockDraft | null>(null);
@@ -768,7 +778,7 @@ function Grid({
   // Looking through a course's sections (its details open, its ghosts on
   // the calendar): a click or tap on empty space ends that, as Esc does,
   // rather than starting a block. Blocks are drawn outside it.
-  const browsing = stackTop?.kind === "course";
+  const browsing = openCode !== null;
   const canDrag = !readOnly && !pending && !browsing;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -1156,10 +1166,7 @@ function Grid({
                   verdict={placed.verdict}
                   box={placed.box}
                   travel={travel}
-                  selected={
-                    stackTop?.kind === "connection" &&
-                    ids.includes(stackTop.connectionId)
-                  }
+                  selected={openWalk !== null && ids.includes(openWalk)}
                   onOpen={openConnection}
                   onIntent={preloadConnection}
                   nav={nav(`p:${column.day}:${placed.key}`)}
@@ -1169,9 +1176,7 @@ function Grid({
             continue;
           }
           const { pill } = placed;
-          const selected =
-            stackTop?.kind === "connection" &&
-            stackTop.connectionId === pill.connection.id;
+          const selected = openWalk === pill.connection.id;
           things.push({
             start: pill.at,
             lane: 0,
@@ -1258,7 +1263,7 @@ function Grid({
       ) : null}
     </div>
   );
-}
+});
 
 /** The calendar's keys, described to a screen reader as focus first arrives. */
 const KEYS_ID = "calendar-keys";
