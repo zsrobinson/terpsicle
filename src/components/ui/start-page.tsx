@@ -16,8 +16,8 @@ import { PAGE_WIDTH, PageFooter, ProductPage } from "./product-page";
 // window. An empty state in a region of a workbench (a canvas, a room) is
 // centered there instead: that's a plain `EmptyState`.
 
-/** How far the mark stands from the sheet's top: 64px, 32px on a phone. */
-const START = "flex flex-col gap-8 pt-8 md:pt-16";
+/** The mark's place from the sheet's top is a token (styles.css). */
+const START = "flex flex-col gap-8 pt-(--start-top)";
 
 export type StartPageProps = {
   /** The product's `Mark` at 40px. */

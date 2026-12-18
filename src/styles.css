@@ -1474,6 +1474,19 @@
 }
 
 /*
+ * How far a start page's mark stands from the sheet's top (the kit's
+ * StartPage, docs/RULES.md §9): one place in every product, at any height.
+ */
+:root {
+  --start-top: 2rem;
+}
+@media (width >= 48rem) {
+  :root {
+    --start-top: 4rem;
+  }
+}
+
+/*
  * The phone's tab bar (~/components/tab-bar): below `md`, 3.125rem (50px at
  * the default text size, growing with it, as its rows do) over the home
  * indicator. `--tab-bar-height` is the bar alone (TAB_BAR_HEIGHT in
