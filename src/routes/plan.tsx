@@ -36,6 +36,7 @@ import { routeHead } from "~/lib/route-head";
 // renders in the browser only.
 export const Route = createFileRoute("/plan")({
   ssr: false,
+  staticData: { pending: "plan" },
   validateSearch: PlanSearchSchema,
   // Rendered on the server though the page isn't; every view is /plan.
   head: () => routeHead(planHead()),

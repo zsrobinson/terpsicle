@@ -5,11 +5,11 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
+import { PendingSheet } from "~/components/workbench/pending-sheet";
 import { ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
 import {
@@ -23,7 +23,6 @@ import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
-import { RADIUS } from "~/ui/radius";
 import { PageSkeleton } from "~/ui/skeleton";
 import { TooltipProvider } from "~/ui/tooltip";
 import { SiteHeader } from "./site-page";
@@ -50,19 +49,26 @@ declare module "@tanstack/react-router" {
      *   loader can be slow on a client-side visit (Reviews).
      * - `schedule`: the scheduler's own bar, its term and schedules on
      *   their way, so a straight load doesn't change the bar's shape.
+     * - `plan`: the bar, and the sheet past Plan's rail where this browser
+     *   has a four-year plan.
      * - `none`: nothing, for a page with a frame of its own (none today:
      *   admin had one until it moved under the family bar).
      */
-    pending?: "bar" | "reading" | "schedule" | "none";
+    pending?: "bar" | "reading" | "schedule" | "plan" | "none";
   }
 }
 
-/** The nearest route's match id, and what it says about loading. */
+/**
+ * The nearest route's match id, and how the page loads: what the deepest
+ * route on it says, so a child that's a page of its own (Plan's Import) can
+ * say other than its layout.
+ */
 function useRouteMatch() {
   const id = useMatch({ strict: false, select: (m) => m.id });
-  const pending = useMatch({
-    strict: false,
-    select: (m) => m.staticData?.pending ?? "bar",
+  const pending = useRouterState({
+    select: (s) =>
+      s.matches.findLast((m) => m.staticData.pending)?.staticData.pending ??
+      "bar",
   });
   return { id, pending };
 }
@@ -175,26 +181,6 @@ function ScheduleBarPlaceholder() {
   );
 }
 
-/**
- * The page's sheet before the page, empty and where it will be: 8px in, or
- * past Schedule's rail.
- */
-function PendingSheet({ rail = false }: { rail?: boolean }) {
-  return (
-    <div aria-hidden="true" className="flex min-h-0 flex-1 max-md:hidden">
-      {/* The rail's own width, so the sheet starts where it will. */}
-      {rail ? <div className="w-14 shrink-0" /> : null}
-      <div
-        className={cn(
-          "mr-2 mb-2 flex-1 border border-hairline bg-bg",
-          RADIUS.container,
-          !rail && "ml-2",
-        )}
-      />
-    </div>
-  );
-}
-
 /** Loading: the bar, and a skeleton where the route asks for one. */
 export function RoutePending() {
   const { id, pending } = useRouteMatch();
@@ -205,6 +191,12 @@ export function RoutePending() {
     return (
       <Frame placeholder>
         <PendingSheet />
+      </Frame>
+    );
+  if (pending === "plan")
+    return (
+      <Frame placeholder>
+        <PendingSheet rail="planned" />
       </Frame>
     );
   if (pending === "schedule")

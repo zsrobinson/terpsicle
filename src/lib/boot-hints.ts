@@ -9,7 +9,7 @@
 // `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
 // `:root[data-boot-term]` with
 // `var(--boot-term)` and `:root[data-boot-term-tag]`,
-// `:root[data-boot-sidebar="closed"]` and
+// `:root[data-boot-sidebar="closed"]`, `:root[data-boot-four-year]` and
 // `var(--boot-initials)`; and the scheduler's term and tabs at the widths
 // they last held (`:root[data-boot-term-w]` with `var(--boot-w-term)`,
 // `var(--boot-w-plans)`). The bar's own form is CSS's alone, by the
@@ -48,6 +48,8 @@ export type FrameSnapshot = {
    * from the first frame (review round 9).
    */
   term?: { name: string; short: string; tag?: "now" | "next" };
+  /** This browser has a four-year plan: Plan opens as its workbench. */
+  fourYear?: true;
   /** The scheduler's sidebar, where it was last closed. */
   sidebar?: "closed";
   /**
@@ -100,6 +102,7 @@ export const BOOT_ATTRS = {
   termShort: "--boot-term-short",
   termTag: "data-boot-term-tag",
   sidebar: "data-boot-sidebar",
+  fourYear: "data-boot-four-year",
   /** The term picker's first width. */
   termWidth: "data-boot-term-w",
   termWidthVar: "--boot-w-term",
@@ -184,6 +187,7 @@ function applyBootHints(
       if (term.tag === "now" || term.tag === "next")
         root.setAttribute(attrs.termTag, term.tag);
     }
+    if (frame.fourYear === true) root.setAttribute(attrs.fourYear, "");
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
     // The slots' widths as they last settled.
     const widths = frame.widths ?? {};
@@ -263,6 +267,7 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
       term.tag === "now" || term.tag === "next"
         ? { name: term.name, short: term.short, tag: term.tag }
         : { name: term.name, short: term.short };
+  if (record.fourYear === true) out.fourYear = true;
   if (record.sidebar === "closed") out.sidebar = "closed";
   const number = (n: unknown): n is number =>
     typeof n === "number" && Number.isFinite(n);
@@ -310,6 +315,17 @@ export function rememberFrame(patch: Partial<FrameSnapshot>): void {
   } catch {
     // Storage blocked: the next visit waits for the app.
   }
+}
+
+/**
+ * Whether this browser has a four-year plan, for Plan's loading frame: past
+ * the rail where it does (~/components/workbench/pending-sheet). Marked on
+ * this page too, for the next time Plan opens in it.
+ */
+export function rememberFourYear(has: boolean): void {
+  document.documentElement.toggleAttribute(BOOT_ATTRS.fourYear, has);
+  if ((readFrame().fourYear ?? false) !== has)
+    rememberFrame({ fourYear: has ? true : undefined });
 }
 
 /**
