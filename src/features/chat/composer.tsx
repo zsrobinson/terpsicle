@@ -2,7 +2,6 @@ import { cn } from "cn";
 import { ArrowUp, X } from "lucide-react";
 import {
   type KeyboardEvent,
-  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -19,12 +18,12 @@ import {
 import { answersHint, MODERATION_POLICY } from "~/core/moderation";
 import { CHAT_TEXT_MAX } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
 import { FIELD_BOX, FIELD_BOX_TEXT } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
-import { Sheet, SheetTitle } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -407,6 +406,12 @@ function useMentions(
   };
 }
 
+const AllowedSheet = lazyComponent(
+  () => import("./allowed-sheet").then((m) => m.AllowedSheet),
+  () => null,
+  { Loading: null },
+);
+
 const ALLOWED_TRIGGER =
   "shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit";
 
@@ -431,6 +436,9 @@ export function Allowed({
   const { title } = MODERATION_POLICY.chat;
   const titleId = useId();
   const phone = useIsMobile();
+  // Once opened, the sheet stays mounted so it can slide away.
+  const [used, setUsed] = useState(false);
+  if (open && !used) setUsed(true);
   if (phone)
     return (
       <>
@@ -439,21 +447,16 @@ export function Allowed({
           aria-haspopup="dialog"
           aria-expanded={open}
           className={ALLOWED_TRIGGER}
+          onPointerDown={() => void AllowedSheet.preload()}
           onClick={() => change(true)}
         >
           {title}
         </button>
-        <Sheet open={open} onOpenChange={change}>
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-6 text-sm">
-            <AllowedRules
-              title={
-                <SheetTitle className="font-semibold text-base tracking-tight">
-                  {title}
-                </SheetTitle>
-              }
-            />
-          </div>
-        </Sheet>
+        {used ? (
+          <AllowedSheet open={open} onOpenChange={change} title={title}>
+            <AllowedRules />
+          </AllowedSheet>
+        ) : null}
       </>
     );
   return (
@@ -468,26 +471,20 @@ export function Allowed({
         className="flex max-h-(--available-height) w-96 flex-col gap-3 overflow-y-auto"
         aria-labelledby={titleId}
       >
-        <AllowedRules
-          title={
-            <h2 id={titleId} className="emph-title text-base">
-              {title}
-            </h2>
-          }
-        />
+        <h2 id={titleId} className="-mb-2 emph-title text-base">
+          {title}
+        </h2>
+        <AllowedRules />
       </PopoverContent>
     </Popover>
   );
 }
 
-function AllowedRules({ title }: { title: ReactNode }) {
+function AllowedRules() {
   const policy = MODERATION_POLICY.chat;
   return (
     <>
-      <div className="flex flex-col gap-1">
-        {title}
-        <p className="text-muted">{policy.intro}</p>
-      </div>
+      <p className="text-muted">{policy.intro}</p>
       {policy.sections.map((section) => (
         <div key={section.heading} className="flex flex-col gap-1">
           <h3 className="emph-label">{section.heading}</h3>
