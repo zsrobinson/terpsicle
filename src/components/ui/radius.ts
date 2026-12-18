@@ -19,10 +19,6 @@ export const RADIUS = {
   rowMulti: "rounded-lg",
   /** `row` on a row's `after:` overlay: the press target over the whole row. */
   rowAfter: "after:rounded-lg",
-  /** 8px: a small floating toolbar, 2px around its buttons. */
-  toolbar: "rounded-lg",
-  /** 6px: a button in one, concentric with it. */
-  toolbarButton: "rounded-md",
   /** 12px: a card, a popover, a menu, a toast, the sheet. */
   container: "rounded-xl",
   /** `container`, forced over a library's own corner (sonner's toast). */

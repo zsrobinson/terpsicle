@@ -4,7 +4,13 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { mainPlanFor } from "~/core/plans/main-plan";
-import type { ChatUnreadRoom, CourseCode, RoomId, TermId } from "~/core/schema";
+import {
+  type ChatUnreadRoom,
+  type CourseCode,
+  courseRoomId,
+  type RoomId,
+  type TermId,
+} from "~/core/schema";
 import { refetchWhenRunSettles } from "~/lib/settle-run";
 import { chatClient } from "./chat-client";
 import {
@@ -15,7 +21,7 @@ import {
   updateUnread,
   useChatHome,
 } from "./chat-home";
-import { chatKeys } from "./queries";
+import { chatKeys, roomJoinsQuery } from "./queries";
 import { chatUnreadQuery } from "./unread-query";
 
 // Joining, leaving and muting from Chat (V2.md §8.6), as mutations over
@@ -114,6 +120,18 @@ export function unfollowMutation() {
       chatClient().chat.unfollow({ termId, courseCode }),
     onMutate: async ({ termId, courseCode }, { client }) => {
       await holdUnread(client, termId);
+      // The room's answer from before you left would keep the course again
+      // (`useJoined`), as it opens or as it lands.
+      const { queryKey } = roomJoinsQuery({
+        id: courseRoomId(termId, courseCode),
+        termId,
+        courseCode,
+      });
+      await client.cancelQueries({ queryKey });
+      client.setQueryData(
+        queryKey,
+        (entry) => entry && { ...entry, following: false },
+      );
       const had = followsIn(termId).includes(courseCode);
       changeFollows(termId, (codes) => codes.filter((c) => c !== courseCode));
       // The rows would bring its rooms back until the counts are asked again.
@@ -141,7 +159,7 @@ export function unfollowMutation() {
         ]);
     },
     onSettled: (_data, _error, { termId }, _context, { client }) => {
-      // A room's joins say you're in it (`useJoined`): they're asked again.
+      // A room's joins have you in them, and say you follow: asked again.
       void client.invalidateQueries({ queryKey: chatKeys.joins });
       settleUnread(client, termId, followKey);
     },

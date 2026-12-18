@@ -19,6 +19,7 @@ import {
   chatMessageRef,
   dayWords,
   HELP_LINE_TEXT,
+  type Join,
   type JoinGroup,
   joinGroups,
   joinWords,
@@ -51,10 +52,10 @@ import {
 import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
 import { type EmptyAction, EmptyState } from "~/ui/empty-state";
+import { InlineError } from "~/ui/inline-error";
 import { type BackTo, PageHeader } from "~/ui/page-header";
 import { PAGE_WIDTH } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
-import { reloadPage } from "~/ui/reload";
 import { Skeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -77,6 +78,8 @@ import { dismissUndo, showNote, showUndo, useNow } from "./undo";
 // jump): the header, the messages' pane and the composer are there while
 // the room connects, with message-shaped bars at the bottom where the
 // latest messages will land.
+
+const NO_JOINS: readonly Join[] = [];
 
 /** A room's one column, its messages and its composer both. */
 const COLUMN = cn("mx-auto w-full", PAGE_WIDTH.reading);
@@ -226,7 +229,7 @@ export function RoomView({
     ...roomJoinsQuery(room),
     enabled: readable || room.kind === "course",
   });
-  const joined = useJoined(courseCode, joins);
+  const joined = useJoined(room, joins);
   // Joining puts you in the field, where the bar was.
   const [justJoined, setJustJoined] = useState(false);
   const queryClient = useQueryClient();
@@ -417,7 +420,7 @@ export function RoomView({
           you={conversation?.you ?? null}
           helpFor={helpFor}
           now={now}
-          joins={joins.data ?? []}
+          joins={joins.data?.joins ?? NO_JOINS}
           writable={roomState.writable && joined === true}
           reading={joined === false}
           actions={actions}
@@ -461,6 +464,7 @@ export function RoomView({
               <Composer
                 key={room.id}
                 focusFirst={justJoined}
+                onFocused={() => setJustJoined(false)}
                 label={`Message ${room.label}`}
                 // A phone's header names the course: the room's own name is
                 // enough, and stays one line at large text.
@@ -651,34 +655,32 @@ function Connecting({
 }) {
   if (status === "signed-out")
     return (
-      <RoomMoment
-        title="You're signed out"
-        line="Sign in again to see this room."
-        // Signed out, the page it loads is Chat's sign-in, which comes back.
-        primary={{ label: "Sign in", onClick: () => reloadPage() }}
+      <InlineError
+        centered
+        // The page it loads is Chat's sign-in, which comes back here.
+        message="You're signed out. Reload to sign in and see this room."
+        reload
+        retryTooltip="Reload to Chat's sign-in"
       />
     );
   if (status === "outdated")
     return (
-      <RoomMoment
-        title="Chat has a new version"
-        line={chatErrorWords("old-client")}
-        primary={{ label: "Reload", onClick: () => reloadPage() }}
-      />
+      <InlineError centered message={chatErrorWords("old-client")} reload />
     );
   if (status === "unavailable")
     return (
-      <RoomMoment
-        title="We can't reach this room"
-        line="This course's chat isn't reachable right now."
-        primary={{ label: "Try again", onClick: onReconnect }}
+      <InlineError
+        centered
+        message="This course's chat isn't reachable right now."
+        onRetry={onReconnect}
+        retryTooltip="Connect to this course's chat again"
       />
     );
   if (status === "offline")
     return (
-      <RoomMoment
-        title="You're offline"
-        line="The room opens when you're back."
+      <InlineError
+        centered
+        message="You're offline. The room opens when you're back."
       />
     );
   return <MessagesSkeleton />;
@@ -975,9 +977,11 @@ function Messages({
         </div>
       </div>
       {loaded && (newBelow || far) ? (
-        // The place is the wrapper's: a phone's button is `relative` for its
+        // At the right edge: toasts take the middle, over the composer. On a
+        // phone a toast is the screen's width, so it rises over one. The
+        // place is the wrapper's: a phone's button is `relative` for its
         // touch area.
-        <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
+        <div className="absolute right-4 bottom-3 z-10 max-md:in-[:root:has([data-sonner-toast])]:bottom-18">
           <WithTooltip label="Go to the newest message">
             <Button
               variant="outline"

@@ -1,13 +1,12 @@
 import { cn } from "cn";
 import { type ReactNode, useEffect, useState } from "react";
-import type { Join } from "~/core/chat";
+import type { Room } from "~/core/chat";
 import type { CourseCode } from "~/core/schema";
-import { useAccount } from "~/features/auth/account-store";
 import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
 import { changeFollows, useChatHome, useMainPlan } from "./chat-home";
 import { followCourse } from "./chat-mutations";
+import type { RoomJoins } from "./queries";
 import { showNote } from "./undo";
 
 // A course room is open to anyone signed in (V2.md §8.2), and only Join
@@ -16,32 +15,34 @@ import { showNote } from "./undo";
 // yours. Leave is in the room's Options.
 
 /**
- * Whether the course is yours: from your main plan, or joined. Joins are
- * kept per browser, so one made on another device is read from the room's
- * own joins and kept here too; null until those have come.
+ * Whether you write here or only read. Your schedules' sections give you
+ * the other rooms, so only a course's own room waits for Join, unless
+ * your main plan has the course. A join is kept per browser: one made on
+ * another device is the server's `following`, kept here too (being in the
+ * room's joins isn't enough, since your main plan puts you there). Null
+ * until that has come.
  */
 export function useJoined(
-  courseCode: CourseCode,
-  joins: { data?: readonly Join[]; isPending: boolean },
+  room: Room,
+  { data, isPending }: { data?: RoomJoins; isPending: boolean },
 ): boolean | null {
-  const you = useAccount((s) => s.user?.id ?? null);
-  const termId = useChatHome((s) => s.termId);
+  const { termId, courseCode } = room;
   const followed = useChatHome((s) =>
-    termId ? (s.follows[termId] ?? []).includes(courseCode) : false,
+    (s.follows[termId] ?? []).includes(courseCode),
   );
   const plan = useMainPlan();
   const inPlan =
     plan?.courses.some((c) => c.courseCode === courseCode) ?? false;
-  const { data } = joins;
+  const course = room.kind === "course";
   useEffect(() => {
-    if (!termId || !data?.some((j) => j.author.directoryId === you)) return;
+    if (!course || !data?.following) return;
     changeFollows(termId, (codes) =>
       codes.includes(courseCode) ? [...codes] : [...codes, courseCode],
     );
-    // Only as the joins come: leaving isn't undone by the ones already here.
-  }, [termId, courseCode, data, you]);
-  if (followed || inPlan) return true;
-  return joins.isPending ? null : false;
+    // Only as the answer comes: leaving isn't undone by the one already here.
+  }, [course, termId, courseCode, data]);
+  if (!course || followed || inPlan) return true;
+  return isPending ? null : false;
 }
 
 /** The composer's place in a room you haven't joined, at its height. */
@@ -88,16 +89,14 @@ export function JoinBar({
         <p className="min-w-0 flex-1 truncate text-muted text-sm">
           You're reading <span className="text-fg">{label}</span>
         </p>
-        <WithTooltip label={`Keep ${courseCode}'s course room in your list`}>
-          <Button
-            // As tall as Send, which takes its place.
-            className="max-md:hit max-md:min-h-10"
-            disabled={busy}
-            onClick={() => void join()}
-          >
-            Join
-          </Button>
-        </WithTooltip>
+        <Button
+          // As tall as Send, which takes its place.
+          className="max-md:hit max-md:min-h-10"
+          disabled={busy}
+          onClick={() => void join()}
+        >
+          Join
+        </Button>
       </section>
       <div className="mt-1.5 flex min-h-4 items-center gap-3 px-3 text-muted text-xs max-md:min-h-8">
         {children}

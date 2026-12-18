@@ -11,6 +11,7 @@ import { type ReactElement, useState } from "react";
 import { CourseCode as CourseCodeLink } from "~/components/course-code";
 import type { Room } from "~/core/chat";
 import type { CourseCode } from "~/core/schema";
+import { useIsMobile } from "~/hooks/use-media-query";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -91,20 +92,24 @@ export function RoomMenu({
   );
   // Chat's term, the one in session: the course opens in Schedule there.
   const termId = useChatHome((s) => s.termId);
+  const phone = useIsMobile();
   return (
     <ActionMenu
       title={room.label}
-      tooltip="Options"
+      tooltip={phone ? "Options" : null}
       align="end"
       trigger={
+        // Its word beside the icon from `md`; a phone's header gives the
+        // room's name that room, so there it's the icon, named.
         <Button
           variant="ghost"
-          size="icon-sm"
+          size="sm"
           disabled={busy}
           aria-label="Options"
-          className="-mr-1.5"
+          className="-mr-1.5 max-md:size-9 max-md:px-0"
         >
           <Ellipsis />
+          <span className="max-md:hidden">Options</span>
         </Button>
       }
     >

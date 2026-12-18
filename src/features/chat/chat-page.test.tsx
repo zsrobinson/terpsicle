@@ -142,7 +142,11 @@ function fakeClient(
       mute: vi.fn(async () => ({ status: "ok" as const })),
       members: vi.fn(),
       latest: vi.fn(async () => ({ latest })),
-      joins: vi.fn(async () => ({ status: "ok" as const, joins: [] })),
+      joins: vi.fn(async () => ({
+        status: "ok" as const,
+        following: false,
+        joins: [],
+      })),
     },
     reports: { create: vi.fn() },
   };
@@ -797,20 +801,79 @@ describe("ChatPage", () => {
       more: false,
       docs: [],
     });
-    vi.spyOn(chatApi, "joins").mockResolvedValue({
-      status: "ok",
-      joins: [
-        { author: aChatAuthor({ directoryId: USER.id }), at: FIXTURE_NOW },
-      ],
-    });
+    joinedRoom({ following: true });
     await page({ course: "CMSC351", room: "everyone" });
     expect(
       await screen.findByRole("textbox", { name: /^Message/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
     expect(client.chat.follow).not.toHaveBeenCalled();
+    expect(useChatHome.getState().follows).toEqual({
+      [fixtureTermId]: ["CMSC351"],
+    });
+  });
+
+  it("keeps no join for a class your main schedule already has", async () => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    // Its course room lists you, as everyone whose main plan has it.
+    const joins = joinedRoom({ following: false });
+    await page({ course: "CMSC351", room: "everyone" });
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(joins).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.all(joins.mock.results.map((r) => r.value));
+    });
+    expect(useChatHome.getState().follows[fixtureTermId] ?? []).toEqual([]);
+  });
+
+  it("lets you write in a section's room your drafts give you, without joining the course", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    const plan = (
+      order: number,
+      id: string,
+      courses: ReturnType<typeof aPlanCourse>[],
+    ) => ({
+      kind: "plan" as const,
+      id,
+      rev: 1,
+      updatedAt: FIXTURE_NOW,
+      body: aPlan({ id, order, courses }),
+    });
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 1,
+      more: false,
+      docs: [
+        // The first is main.
+        plan(0, "plan_main", []),
+        plan(1, "plan_draft", [
+          aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" }),
+        ]),
+      ],
+    });
+    joinedRoom({ following: false });
+    await page({ course: "CMSC351", room: "0101" });
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Join this room" })).toBeNull();
   });
 });
+
+/** The open room's joins have you in them. */
+function joinedRoom({ following }: { following: boolean }) {
+  return vi.spyOn(chatApi, "joins").mockResolvedValue({
+    status: "ok",
+    following,
+    joins: [{ author: aChatAuthor({ directoryId: USER.id }), at: FIXTURE_NOW }],
+  });
+}
 
 describe("ChatPage, live", () => {
   const everyone = courseRoomId(fixtureTermId, "CMSC351");

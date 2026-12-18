@@ -2,7 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronDown, Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Mark } from "~/components/brand/mark";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, PanelNote, SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import type { ChatListCourse } from "~/core/chat";
@@ -22,8 +22,8 @@ import {
   ActionMenuText,
 } from "~/ui/action-menu";
 import { BAR_PICKER, Button } from "~/ui/button";
-import { EmptyState } from "~/ui/empty-state";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { InlineError } from "~/ui/inline-error";
 import { ROW_GAP } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { Skeleton } from "~/ui/skeleton";
@@ -220,17 +220,12 @@ export function RoomList({
 /** Your classes didn't load: where they'd be, with the one way on. */
 export function ClassesFailed() {
   return (
-    <div role="status" className="m-auto px-4 py-8">
-      <EmptyState
-        mark={<Mark id="chat" size={40} />}
-        title="We couldn't load your classes"
-        line="Check your connection and try again."
-        primary={{
-          label: "Try again",
-          onClick: () => void useChatHome.getState().load(),
-        }}
-      />
-    </div>
+    <InlineError
+      centered
+      message="We couldn't load your classes. Check your connection and try again."
+      onRetry={() => void useChatHome.getState().load()}
+      retryTooltip="Load your classes again"
+    />
   );
 }
 
@@ -379,7 +374,9 @@ function RoomsFrom() {
           aria-label={`Rooms from ${main.name}, your main schedule`}
           className={cn(BAR_PICKER, "max-md:hit")}
         >
-          <span className="truncate">{main.name}</span>
+          <IntegrationLabel product="schedule" className="truncate">
+            {main.name}
+          </IntegrationLabel>
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </button>
       }

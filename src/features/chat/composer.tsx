@@ -26,6 +26,7 @@ import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import { showNote } from "./undo";
 
 // The composer (V2.md §8.6): plain text, Enter to send and Shift+Enter for a
 // new line, and "What's allowed" one tap away. Nothing here says a message
@@ -74,6 +75,7 @@ export function Composer({
   replyingTo = null,
   onCancelReply,
   focusFirst = false,
+  onFocused,
 }: {
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
@@ -100,6 +102,8 @@ export function Composer({
   onCancelReply?: () => void;
   /** Starts in the field: you've just joined, to write. */
   focusFirst?: boolean;
+  /** The field has taken that focus, so a later one doesn't take it again. */
+  onFocused?: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [caret, setCaret] = useState(0);
@@ -132,8 +136,10 @@ export function Composer({
   }, [replyId]);
 
   useEffect(() => {
-    if (focusFirst) field.current?.focus();
-  }, [focusFirst]);
+    if (!focusFirst || !field.current) return;
+    field.current.focus();
+    onFocused?.();
+  }, [focusFirst, onFocused]);
 
   if (disabledReason)
     return (
@@ -408,9 +414,32 @@ function useMentions(
 
 const AllowedSheet = lazyComponent(
   () => import("./allowed-sheet").then((m) => m.AllowedSheet),
-  () => null,
+  AllowedFailed,
   { Loading: null },
 );
+
+/**
+ * The sheet's code didn't come: there's no sheet to say so in, so a note
+ * does, and "What's allowed" goes back to closed.
+ */
+function AllowedFailed({
+  open,
+  onOpenChange,
+  title,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    onOpenChange(false);
+    showNote(`${title} didn't load. Check your connection and try again.`);
+    // For the next press: by then it may be here.
+    void AllowedSheet.preload();
+  }, [open, onOpenChange, title]);
+  return null;
+}
 
 const ALLOWED_TRIGGER =
   "shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit";
