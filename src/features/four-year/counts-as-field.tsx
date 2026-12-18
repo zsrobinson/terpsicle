@@ -7,7 +7,7 @@ import {
 import { fitsEquivalentPattern } from "~/core/four-year/transcript";
 import type { CourseCode, CourseSearchRow } from "~/core/schema";
 import { NO_FILTERS } from "~/core/search/filters";
-import { useSearchEngine } from "~/state/search-engine";
+import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import { Button } from "~/ui/button";
 import {
   CourseResultRow,
@@ -54,7 +54,7 @@ export function CountsAsField({
   const [query, setQuery] = useState("");
   const [pointed, setActive] = useState(0);
   const rows = useSearchRows();
-  const engine = useSearchEngine();
+  const index = useSearchIndex(rows, rowDocs);
   const byCode = useMemo(
     () => new Map((rows ?? []).map((r) => [r[0], r] as const)),
     [rows],
@@ -62,8 +62,8 @@ export function CountsAsField({
   const results = useMemo(() => {
     if (!rows) return [];
     if (query.trim() !== "")
-      return engine
-        ? searchFourYearCourses(engine, rows, query, NO_FILTERS, {}, SHOWN).rows
+      return index
+        ? searchFourYearCourses(index, rows, query, NO_FILTERS, {}, SHOWN).rows
         : [];
     const offered = suggested.flatMap((c) => {
       const row = byCode.get(c);
@@ -73,7 +73,7 @@ export function CountsAsField({
       ? rows.filter((r) => fitsEquivalentPattern(r[0], pattern))
       : [];
     return [...offered, ...fitting].slice(0, SHOWN);
-  }, [rows, engine, byCode, query, suggested, pattern]);
+  }, [rows, index, byCode, query, suggested, pattern]);
 
   // What Enter picks is always the marked row, and the fill is on it.
   const active = enterRow(pointed, results.length);
@@ -145,7 +145,7 @@ export function CountsAsField({
       <p id={`${id}-note`} className="text-muted text-xs">
         Leave it empty if it doesn't count as a UMD course.
       </p>
-      {rows === null || (searching && engine === null) ? (
+      {rows === null || (searching && index === null) ? (
         <Skeleton className="h-8 w-full" />
       ) : results.length > 0 ? (
         <div

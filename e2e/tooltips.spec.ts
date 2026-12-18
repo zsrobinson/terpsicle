@@ -532,7 +532,11 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       .poll(async () => Math.round((await sidebar.boundingBox())?.width ?? 0))
       .toBe(360);
     // Not the resize handle: it's the sidebar's edge, its tooltip over the canvas.
-    const triggers = sidebar.locator("[data-tooltip]:not([role=separator])");
+    // Only what's shown: the other tools are drawn ahead, hidden, at any
+    // moment, and would move which trigger `nth` means mid-loop.
+    const triggers = sidebar
+      .locator("[data-tooltip]:not([role=separator])")
+      .filter({ visible: true });
     const n = await triggers.count();
     for (let i = 0; i < n; i++) {
       const trigger = triggers.nth(i);

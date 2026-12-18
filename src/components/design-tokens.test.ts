@@ -1921,6 +1921,29 @@ const BODY = TYPE_SCALE.sm ?? 0;
 const READING_ROW = typeSize(READING_ROW_TEXT);
 const PROSE = TYPE_SCALE.prose ?? 0;
 
+describe("what the browser looks at again when the page changes", () => {
+  // `.part:is(.group:has(…) *)` is "anything on the page" to a browser: with
+  // `<html>`'s own `:has()` rules, one element added anywhere restyled the
+  // whole document, three times a keystroke (styles.css, `@custom-variant`).
+  it("reads a group's state with the app's variants, never Tailwind's `group-has-*`", () => {
+    const found = Object.entries(SOURCES).flatMap(([file, source]) =>
+      (source.match(/\b(?:group|peer)-has-[[\w-]+/g) ?? []).map(
+        (name) => `${file}: ${name}`,
+      ),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("ends no selector that has a `:has()` in a bare `*`", () => {
+    const found = Object.entries(STYLESHEETS).flatMap(([file, css]) =>
+      (strip(css).match(/[^{};]*:has\([^{};]*\s\*\s*(?=[,{)])/g) ?? []).map(
+        (selector) => `${file}: ${selector.trim()}`,
+      ),
+    );
+    expect(found).toEqual([]);
+  });
+});
+
 describe("a reading page's hierarchy", () => {
   it("has no step under 10px: text-2xs is the floor (owner, review round 10)", () => {
     const small = Object.entries(TYPE_SCALE).filter(([, px]) => px < 10);

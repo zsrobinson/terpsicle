@@ -170,6 +170,9 @@ async function sectionLayout(page: Page) {
   await expect(page.locator("[data-section]").first()).toBeVisible({
     timeout: 15_000,
   });
+  // Its first few rows draw with the course's title; the rest of a list this
+  // long comes with Grades, under it.
+  await expect(page.getByTestId("grades")).toBeVisible();
   // A frame for the list to measure itself after a resize.
   await page.waitForTimeout(300);
   return page.evaluate(() =>

@@ -206,7 +206,8 @@ function useDrawn(
   courses: boolean,
   walks: boolean,
 ): boolean {
-  const [drawn, setDrawn] = useState<TermId | null>(null);
+  // Everything in already (back from another product): drawn from the start.
+  const [drawn, setDrawn] = useState(courses && walks ? termId : null);
   const ready = termId !== null && ((courses && walks) || drawn === termId);
   useEffect(() => {
     if (!termId || (!courses && !ready)) return;
