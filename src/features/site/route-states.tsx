@@ -181,14 +181,17 @@ function ScheduleBarPlaceholder() {
  */
 function PendingSheet({ rail = false }: { rail?: boolean }) {
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "mr-2 mb-2 flex-1 border border-hairline bg-bg max-md:hidden",
-        RADIUS.container,
-        rail ? "ml-14" : "ml-2",
-      )}
-    />
+    <div aria-hidden="true" className="flex min-h-0 flex-1 max-md:hidden">
+      {/* The rail's own width, so the sheet starts where it will. */}
+      {rail ? <div className="w-14 shrink-0" /> : null}
+      <div
+        className={cn(
+          "mr-2 mb-2 flex-1 border border-hairline bg-bg",
+          RADIUS.container,
+          !rail && "ml-2",
+        )}
+      />
+    </div>
   );
 }
 
