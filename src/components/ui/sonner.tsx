@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { RADIUS } from "~/ui/radius";
 import { NOTE_MS } from "~/ui/toast";
@@ -49,14 +49,40 @@ function useHoverByMoving() {
   }, []);
 }
 
+/**
+ * Tab goes to a toast's button, never to the toast. Sonner makes each one a
+ * stop where no key does anything, and it can leave with the focus on it:
+ * what it says is read out, and its Undo is the stop that holds it.
+ */
+function useNoStopOnToasts() {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    const unstop = () => {
+      for (const toast of el.querySelectorAll<HTMLElement>(
+        '[data-sonner-toast][tabindex="0"]',
+      ))
+        toast.tabIndex = -1;
+    };
+    unstop();
+    const observer = new MutationObserver(unstop);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  return section;
+}
+
 // Pop-up messages (undo, errors). Themed from our tokens; `theme="system"`
 // only picks sonner's icon set, colors come from the CSS variables. Sonner's
 // own stylesheet sets a system font stack and roomy padding, so the app font
 // and the prototype's compact toast (12.5px, py-2 pr-2 pl-3) are forced here.
 function Toaster(props: ToasterProps) {
   useHoverByMoving();
+  const section = useNoStopOnToasts();
   return (
     <Sonner
+      ref={section}
       theme="system"
       position="bottom-center"
       // Twice sonner's default, so a message can be read to the end (WCAG

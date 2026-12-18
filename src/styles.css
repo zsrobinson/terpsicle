@@ -63,9 +63,6 @@
  */
 @custom-variant group-focus-visible-in (:where(.group):has(:focus-visible) &);
 @custom-variant row-focus-visible (:where(.group\/row):has(:focus-visible) &);
-@custom-variant row-expanded (
-  :where(.group\/row):has([aria-expanded="true"]) &
-);
 @custom-variant row-popup-open (:where(.group\/row):has([data-popup-open]) &);
 
 @theme inline {
@@ -780,6 +777,11 @@
   body {
     height: 100%;
   }
+  /* Under a bar that stays (~/features/site/site-page), what's focused or
+     scrolled to stops clear of it. */
+  html:has([data-bar-stays]) {
+    scroll-padding-top: calc(--spacing(14) + var(--safe-top));
+  }
   body {
     background: var(--bg);
     color: var(--fg);
@@ -914,15 +916,19 @@
     background: var(--accent-soft);
   }
   /*
-   * The focus ring. On kit controls the border turns `ring` and
-   * a soft 3px halo of it grows around them (`focus-visible:ring-3`), with
-   * the outline off. Anything else falls back to a 2px `ring` line, 2px out,
+   * The focus ring. A kit control, a row and the top bar's controls draw the
+   * one below (`focus-ring`): a line and a soft halo. Anything else falls back to a 2px `ring` line, 2px out,
    * following its own corners. `ring` is control-line's gray, which clears
    * 3:1 on every surface, the hover fill included.
    */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* A link in a sentence has no corners of its own: it gets a mark's. Never
+     a scroller, whose corners would clip what's in them. */
+  :is(a, button):focus-visible {
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -989,11 +995,80 @@
     background: var(--hairline);
     pointer-events: none;
   }
-  [data-divided] > [data-glide-item]:is(:hover, [data-state])::before,
   [data-divided]
-    > [data-glide-item]:is(:hover, [data-state])
+    > [data-glide-item]:is(
+      :hover,
+      [data-state],
+      :has(.row-cover:focus-visible)
+    )::before,
+  [data-divided]
+    > [data-glide-item]:is(:hover, [data-state], :has(.row-cover:focus-visible))
     + [data-glide-item]::before {
     visibility: hidden;
+  }
+}
+
+/*
+ * A row's one control (`ROW_COVER`, ~/ui/list-row): it covers the row, so a
+ * click lands wherever the row's fill shows.
+ */
+@utility row-cover {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/*
+ * The one focus ring: a line, which clears 3:1 and survives forced colors,
+ * and a soft halo, never the halo alone. A kit control asks for it with
+ * `focus-ring`, and a box round a field that has focus with
+ * `focus-ring-within`. The line is drawn on the control's own border;
+ * `--ring-line: 0px` puts it just outside, for one whose border is that gray
+ * already (a checkbox) or isn't ours to paint over (Google's button).
+ *
+ * Where a fill glides (~/ui/glide) it's on the fill's own box and corners,
+ * whether the item is the control or a row with a `row-cover` in it, never a
+ * box around a row's words. It's the item's, not the fill's: the fill goes
+ * where the pointer goes, and the ring stays with the keyboard. The family
+ * bar's controls all take it, whatever they're made of. A menu's items
+ * don't: there the fill alone marks the place, on a link as on a button.
+ */
+@layer utilities {
+  .focus-ring,
+  .focus-ring-within,
+  [data-glide-item] {
+    /* There from the start, so a row's color transition never fades a ring
+       in from the text's own color. */
+    outline-color: var(--ring);
+  }
+  [data-glide-item] .row-cover:focus-visible {
+    border-color: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+  .focus-ring:focus-visible,
+  .focus-ring-within:has(:is(input, textarea):focus-visible),
+  [data-glide-item]:focus-visible,
+  [data-glide]:not([role="menu"], [role="listbox"])
+    > :is(button, a[href]):focus-visible,
+  [data-slot="app-bar"] :is(a[href], button):not(.row-cover):focus-visible,
+  [data-glide-item]:has(.row-cover:focus-visible):not(
+    :has([data-glide-item] .row-cover:focus-visible)
+  ) {
+    outline: 1px solid var(--ring);
+    outline-offset: var(--ring-line, -1px);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+    /* Forced colors drop the halo, so the line is drawn in its room, outside
+       the item, where a current one's own line (below) is inside it. */
+    @media (forced-colors: active) {
+      /* Beats the current item's line, which is outside the layers. */
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      outline: 2px solid Highlight !important;
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      outline-offset: 1px !important;
+    }
   }
 }
 
@@ -1397,16 +1472,6 @@
 }
 
 /*
- * One focus ring for every control in the family bar: the kit's buttons'
- * (~/ui/button), on the wordmark, the tabs, the term, the plans and the
- * status too (review round 9: the browser's dark outline on some, the
- * kit's halo on the rest).
- */
-[data-slot="app-bar"] :is(a[href], button):focus-visible {
-  @apply outline-hidden ring-3 ring-ring/30;
-}
-
-/*
  * Touch targets in the family bar (docs/ACCESSIBILITY.md, "Touch targets").
  * The bar is 48px tall and full of small icons; drawing them all at 44px
  * would push the scheduler's term and plans off a phone. On a touch screen
@@ -1467,11 +1532,14 @@
  */
 @media (forced-colors: active) {
   /* Pressed, current and selected controls: rail tabs, plan tabs, chips,
-     day toggles, the current section row and a list's highlighted option. */
+     day toggles, the current section row, a menu's item under the keyboard
+     and a list's highlighted option. */
   button[aria-pressed="true"],
   button[role="radio"][aria-checked="true"],
   [aria-current]:not([aria-current="false"]):is(button, li, a),
   [role="option"][aria-selected="true"],
+  [role^="menuitem"][data-highlighted],
+  [role="option"][data-highlighted],
   [data-state="current"],
   [data-state="previewed"] {
     outline: 2px solid Highlight;

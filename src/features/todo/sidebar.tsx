@@ -33,6 +33,7 @@ import {
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { crossLinkClicked } from "~/lib/cross-link";
 import {
+  ActionContextMenu,
   ActionMenu,
   ActionMenuItem,
   ActionMenuLinkItem,
@@ -40,7 +41,13 @@ import {
 import { Button } from "~/ui/button";
 import { useCelebrate } from "~/ui/celebrate";
 import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
-import { ListRow, RowList } from "~/ui/list-row";
+import {
+  ListRow,
+  ROW_COVER,
+  ROW_REVEAL,
+  ROW_YIELD,
+  RowList,
+} from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -233,8 +240,8 @@ function WeekRow({
           aria-pressed={action ? undefined : picked}
           onClick={onPick}
           className={cn(
-            "min-w-0 flex-1 truncate text-left text-sm outline-hidden after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-            RADIUS.rowAfter,
+            "min-w-0 flex-1 truncate text-left text-sm",
+            ROW_COVER,
             code && "ident",
             muted && "text-muted",
           )}
@@ -244,16 +251,16 @@ function WeekRow({
         {/* The count gives its place to the ⋯ under a pointer; a finger sees
             both. */}
         <span className="relative flex shrink-0 items-center gap-1">
-          <span
-            className={cn(
-              menu &&
-                "transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0 pointer-fine:row-popup-open:opacity-0",
-            )}
-          >
+          <span className={cn(menu && "transition-opacity", menu && ROW_YIELD)}>
             {count}
           </span>
           {menu ? (
-            <span className="-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100">
+            <span
+              className={cn(
+                "-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:transition-opacity",
+                ROW_REVEAL,
+              )}
+            >
               {menu}
             </span>
           ) : null}
@@ -264,16 +271,15 @@ function WeekRow({
   );
 }
 
-/** A course's ⋯: its chat room, and hiding it. */
-function CourseMenu({
-  row,
-  name,
-  onHide,
-}: {
+interface CourseMenuProps {
   row: CourseRow;
   name: string;
   onHide: (row: CourseRow, hide: boolean) => void;
-}) {
+}
+
+/** A course's ⋯, which its row's right click holds too. */
+function CourseMenu(props: CourseMenuProps) {
+  const { name } = props;
   return (
     <ActionMenu
       title={name}
@@ -290,6 +296,15 @@ function CourseMenu({
         </Button>
       }
     >
+      <CourseMenuItems {...props} />
+    </ActionMenu>
+  );
+}
+
+/** What you can do with a course in Todo: its chat room, and hiding it. */
+function CourseMenuItems({ row, name, onHide }: CourseMenuProps) {
+  return (
+    <>
       {row.chatTerm && row.code && !row.hidden ? (
         <ActionMenuLinkItem
           render={
@@ -309,7 +324,7 @@ function CourseMenu({
       >
         {row.hidden ? `Show ${name}` : `Hide ${name}`}
       </ActionMenuItem>
-    </ActionMenu>
+    </>
   );
 }
 
@@ -332,7 +347,9 @@ function CourseLine({
   celebrated: Set<string>;
 }) {
   const name = row.code ?? row.key;
-  return (
+  // Work with no course is a row to narrow to, with nothing of its own to do.
+  const menu = row.key === NO_COURSE_KEY ? null : { row, name, onHide };
+  const line = (
     <WeekRow
       name={name}
       action={row.hidden ? `Show ${name}` : undefined}
@@ -370,12 +387,14 @@ function CourseLine({
           />
         )
       }
-      menu={
-        row.key === NO_COURSE_KEY ? undefined : (
-          <CourseMenu row={row} name={name} onHide={onHide} />
-        )
-      }
+      menu={menu ? <CourseMenu {...menu} /> : undefined}
     />
+  );
+  if (!menu) return line;
+  return (
+    <ActionContextMenu target={line} title={name}>
+      <CourseMenuItems {...menu} />
+    </ActionContextMenu>
   );
 }
 

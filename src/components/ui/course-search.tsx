@@ -344,8 +344,8 @@ export function CourseResultRow({
   genEds?: readonly string[];
   /** First on the meta line: "In Fall 2026", "★ 4.6". */
   note?: ReactNode;
-  /** The meta line's last phrases, muted. */
-  meta?: ReactNode | readonly ReactNode[];
+  /** The meta line's last phrases, muted; a list in it wraps as one. */
+  meta?: ReactNode | readonly (ReactNode | readonly ReactNode[])[];
   /**
    * What's in the way of taking it ("Overlaps STAT400"), on a line of its
    * own under the meta line, so it starts with a capital at every width.

@@ -6,7 +6,6 @@ import {
   lazy,
   memo,
   type ReactNode,
-  type RefObject,
   Suspense,
   useEffect,
   useRef,
@@ -19,6 +18,7 @@ import {
 } from "~/components/panel-load-boundary";
 import { DrillBackBar } from "~/components/workbench/back-bar";
 import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
+import { useDrillFocus } from "~/components/workbench/drill-focus";
 import {
   BLOCK_PATH,
   CONNECTION_PATH,
@@ -147,7 +147,7 @@ export function SidebarContent() {
 
   const ahead = useTermSettled() && !savesData();
   const containerRef = useRef<HTMLDivElement>(null);
-  useDrillFocus(containerRef, stack);
+  useDrillFocus(containerRef, stack.map(drillIdentity));
 
   return (
     <div
@@ -191,84 +191,6 @@ export function SidebarContent() {
       ))}
     </div>
   );
-}
-
-/**
- * Keyboard focus follows drill-ins: opening one moves focus into it, and going
- * back (Esc, Back) returns focus to whatever opened it, such as the
- * search result, section row or calendar block. Opening with nothing focused
- * (a restored or deep-linked drill-in) leaves focus alone.
- */
-function useDrillFocus(
-  containerRef: RefObject<HTMLDivElement | null>,
-  stack: readonly DrillEntry[],
-) {
-  // What had focus when each level opened, by depth.
-  const openers = useRef<(Element | null)[]>([]);
-  // Focus as the URL moved: the history tells its subscribers at once, while
-  // focus is still on the control that opened (or closed) the level; the
-  // views change a moment later, once the route has loaded.
-  const atMove = useRef<{ focused: Element | null; inside: boolean }>({
-    focused: null,
-    inside: false,
-  });
-  const router = useRouter();
-  useEffect(
-    () =>
-      router.history.subscribe(() => {
-        const focused = document.activeElement;
-        const somewhere = focused !== null && focused !== document.body;
-        atMove.current = {
-          focused: somewhere ? focused : null,
-          inside: containerRef.current?.contains(focused) ?? false,
-        };
-      }),
-    [router, containerRef],
-  );
-
-  const previous = useRef(stack);
-  useEffect(() => {
-    const prev = previous.current;
-    previous.current = stack;
-    if (prev === stack) return;
-    const { focused, inside } = atMove.current;
-    atMove.current = { focused: null, inside: false };
-    let move: "into" | "back" | null = null;
-    if (stack.length > prev.length) {
-      openers.current[stack.length - 1] = focused;
-      move = focused ? "into" : null;
-    } else if (stack.length < prev.length) {
-      openers.current.length = stack.length + 1;
-      // A rail tab or shortcut from outside keeps focus where it is.
-      move = inside || !focused ? "back" : null;
-    } else if (inside && !sameView(stack.at(-1), prev.at(-1))) {
-      // Replaced by a different view; a sub-tab change keeps focus.
-      move = "into";
-    }
-    const container = containerRef.current;
-    if (!move || !container) return;
-    const active = container.querySelector<HTMLElement>(
-      ":scope > [data-layer][data-active]",
-    );
-    if (move === "back") {
-      const opener = openers.current[stack.length];
-      openers.current.length = stack.length;
-      if (
-        opener instanceof HTMLElement &&
-        opener.isConnected &&
-        !opener.closest("[inert]")
-      ) {
-        opener.focus({ preventScroll: false });
-        return;
-      }
-    }
-    active?.focus({ preventScroll: true });
-  }, [stack, containerRef]);
-}
-
-function sameView(a: DrillEntry | undefined, b: DrillEntry | undefined) {
-  if (!a || !b) return a === b;
-  return drillIdentity(a) === drillIdentity(b);
 }
 
 /** The part of an entry that decides whether it's the same view (not its sub-tab). */

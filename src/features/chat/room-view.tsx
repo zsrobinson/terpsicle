@@ -844,7 +844,7 @@ function Messages({
         // it where its messages have nothing focusable of their own.
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log needs a focus stop to scroll by keyboard
         tabIndex={0}
-        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain focus-visible:-outline-offset-2"
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;

@@ -66,7 +66,7 @@ const CLASSES =
   // shadow, focus draws the ring outside it and a press moves it down a
   // pixel, so nothing ever tints the fill around the G
   // (docs/PRODUCT-MODEL.md §6.4; the gate's `brand-fill` check).
-  "inline-flex min-h-9 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[box-shadow,translate] select-none hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px max-md:min-h-11";
+  "inline-flex min-h-9 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[box-shadow,translate] select-none hover:shadow-sm focus-ring [--ring-line:0px] active:translate-y-px max-md:min-h-11";
 
 /** "Sign in with Google": a link, since starting sign-in leaves the page. */
 export function GoogleButton({

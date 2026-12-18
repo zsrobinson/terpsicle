@@ -138,9 +138,14 @@ function rememberFlags(flags: Flags): void {
   }
 }
 
-/** "Sign out and remove plans from this device" is for a shared computer (V2.md §4.7). */
-export const REMOVE_TOOLTIP =
-  "For a shared computer. Your plans stay on your account.";
+/** What Sign out leaves, said beside it. */
+export const SIGN_OUT_NOTE = "Your schedules and plans stay on this device.";
+
+/**
+ * What "Sign out and remove plans from this device" leaves, for a shared
+ * computer (V2.md §4.7).
+ */
+export const REMOVE_NOTE = "Your schedules and plans stay on your account.";
 
 /** Why a sign-out didn't go through, in words for the person. */
 export function signOutFailure(error: unknown): string {

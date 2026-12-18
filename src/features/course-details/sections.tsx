@@ -74,9 +74,8 @@ import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_REVEAL, RowList } from "~/ui/list-row";
+import { ROW_COVER, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { OutsideLink } from "~/ui/outside-link";
-import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { InstructorMeta } from "./reviews";
@@ -825,7 +824,7 @@ function TouchActions({
       data-row-open=""
       onPointerDown={() => void SectionSheet.preload()}
       onClick={onClick}
-      className={cn("absolute inset-0", RADIUS.row)}
+      className={cn("absolute inset-0", ROW_COVER)}
     />
   );
   if (!opened)
@@ -1013,7 +1012,8 @@ function RowAction({
           "-my-0.5 text-muted [&_svg]:size-4",
           touch
             ? "relative z-10 hit"
-            : "static! before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+            : "static! hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+          !touch && ROW_COVER,
           !touch && !previewed && ROW_REVEAL,
         )}
         onClick={() => switchSection(course.code, code, "list")}

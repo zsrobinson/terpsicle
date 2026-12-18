@@ -626,9 +626,10 @@ function SheetTrigger({
 const menuItemClass = MENU_ITEM;
 
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
-// one marked by its check alone, never a darker fill (docs/RULES.md).
+// one marked by its check alone, never a darker fill (docs/RULES.md). A
+// sheet's rows are Tab's, not a menu's arrows', so each has the row's ring.
 const sheetItemClass =
-  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
+  "focus-ring relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
 /** The label, with an optional muted line under it. */
 function ItemText({

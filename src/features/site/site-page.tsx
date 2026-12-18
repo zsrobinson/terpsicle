@@ -30,14 +30,35 @@ export function SitePage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <SiteHeader notFound={notFound} />
       {layout === "full" ? (
-        <ProductPage width="full">{children}</ProductPage>
+        <>
+          <SiteHeader notFound={notFound} />
+          <ProductPage width="full">{children}</ProductPage>
+        </>
       ) : (
-        <ProductPage width={layout} footer={footer}>
-          {children}
-        </ProductPage>
+        <>
+          <StayingBar>
+            <SiteHeader notFound={notFound} />
+          </StayingBar>
+          <ProductPage width={layout} footer={footer}>
+            {children}
+          </ProductPage>
+        </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Keeps a page of words' bar at the top as the page scrolls under it, so the
+ * bar can say the page's name once its title is out of sight (docs/RULES.md
+ * §2). What's scrolled to, or focused, stops clear of it (styles.css,
+ * `data-bar-stays`).
+ */
+export function StayingBar({ children }: { children: ReactNode }) {
+  return (
+    <div data-bar-stays="" className="sticky top-0 z-20 bg-bg md:bg-chrome">
+      {children}
     </div>
   );
 }
@@ -49,7 +70,6 @@ export function SitePage({
  */
 export function SiteHeader({
   notFound = false,
-  borderOnScroll = false,
   context,
   wideContext,
   save,
@@ -57,8 +77,6 @@ export function SiteHeader({
   heading = false,
 }: {
   notFound?: boolean;
-  /** Reviews' public pages: the bar's rule shows once the page scrolls. */
-  borderOnScroll?: boolean;
   /** A product's own context in the bar (Todo's views and week), for the path's. */
   context?: ReactNode;
   /** Context from `md` only, hidden below by CSS (AppBar's `wideContext`). */
@@ -94,7 +112,8 @@ export function SiteHeader({
       save={save}
       status={status}
       heading={heading}
-      borderOnScroll={borderOnScroll}
+      // Reviews' pages have their name as a title; a phone's bar waits for it.
+      stays={current === "reviews"}
       phoneTitle={notFound ? undefined : phoneTitle(path)}
     />
   );
@@ -106,25 +125,20 @@ export function SiteHeader({
  * the bar names the product.
  */
 function phoneTitle(path: string): ReactNode | undefined {
-  const page = /^\/courses\/([A-Za-z]{4}\d{3}[A-Za-z]?)\/?$/.exec(path)?.[1];
-  if (page) return <span className="ident">{page.toUpperCase()}</span>;
   const slug = /^\/reviews\/([^/]+)\/?$/.exec(path)?.[1];
   const code = slug ? courseFromSlug(slug) : null;
   return code ? <span className="ident">{code}</span> : undefined;
 }
 
 /**
- * The bar's context on pages that aren't a product: Settings, and the
- * owner's admin pages. Neither is in the product menu, so the name says
- * where you are.
+ * The bar's context off the products: nothing, because a page says its own
+ * name (docs/RULES.md §2), but for the owner's admin pages, whose titles
+ * are the queue's or the feedback's and never "Admin".
  */
 function pageContext(path: string): ReactNode {
-  const label = path.startsWith("/settings")
-    ? "Settings"
-    : isAdminPath(path)
-      ? "Admin"
-      : null;
-  return label ? <span className="emph-label text-sm">{label}</span> : null;
+  return isAdminPath(path) ? (
+    <span className="emph-label text-sm">Admin</span>
+  ) : null;
 }
 
 /**

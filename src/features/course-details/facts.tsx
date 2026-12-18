@@ -206,7 +206,7 @@ export function Fact({
     <div
       tabIndex={tip ? 0 : undefined}
       className={cn(
-        "grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-2 py-1 outline-none focus-visible:bg-hover",
+        "grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-2 py-1",
         RADIUS.mark,
       )}
       data-testid={testId}

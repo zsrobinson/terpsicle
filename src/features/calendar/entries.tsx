@@ -1214,7 +1214,7 @@ export function TravelBadge({
               className={cn(
                 // The landing page's demo draws the same face (./walk-face).
                 WALK_BADGE_CLASS,
-                "z-[2] cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                "z-[2] cursor-pointer",
                 BADGE_TONE[verdict],
                 selected && "ring-2 ring-ring",
               )}

@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { ChevronLeft } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { buttonVariants } from "./button";
+import { watchPageTitle } from "./page-title";
 import { WithTooltip } from "./tooltip";
 
 // The top of every page and panel (docs/COHESION.md §1.4): a title, one
@@ -24,7 +25,7 @@ const BACK =
 /**
  * The one back affordance: a chevron and the name of where you came from,
  * never a trail. On phones its target grows to 44px without moving anything.
- * Its tooltip says where it goes ("Back to Settings").
+ * Its tooltip says where it goes ("Back to Todo").
  */
 export function BackLink({
   label,
@@ -244,7 +245,10 @@ export function PageHeader({
           {/* The actions on the title's own line, centred on it, at the
               frame's right edge. */}
           <div className="flex min-w-0 items-center gap-4">
-            <h1 className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}>
+            <h1
+              ref={watchPageTitle}
+              className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}
+            >
               {title}
             </h1>
             {actions ? (
@@ -315,7 +319,9 @@ export function PageHeader({
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         {back ? <BackLink {...back} className="mb-1" /> : null}
-        <h1 className={PAGE_TITLE.page}>{title}</h1>
+        <h1 ref={watchPageTitle} className={PAGE_TITLE.page}>
+          {title}
+        </h1>
         {status ? (
           <div className="emph-meta flex flex-wrap items-center gap-1.5">
             {status}

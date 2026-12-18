@@ -4,7 +4,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // docs/RULES.md §8): focus goes from an item to the next one, the page and
 // its panels don't scroll, and the fill follows focus as it follows the
 // pointer. A course's row is reached at its own button, never the color dot
-// or ⋯ beside it. Menus, listboxes and fields keep their own arrows.
+// or ⋯ beside it. Menus, listboxes and fields keep their own arrows. The
+// focus ring is on the item too, its own box, as the fill is.
 
 const LOAD = 20_000;
 
@@ -60,6 +61,11 @@ async function roves(
             item = up;
           const a = fill.getBoundingClientRect();
           const b = item.getBoundingClientRect();
+          const ring = getComputedStyle(item);
+          if (ring.outlineStyle !== "solid" || ring.boxShadow === "none")
+            return "no ring on the item";
+          if (item !== el && getComputedStyle(el).outlineStyle !== "none")
+            return "a second ring, round its words";
           return Math.max(
             Math.abs(a.left - b.left),
             Math.abs(a.top - b.top),
@@ -133,6 +139,29 @@ test.describe("arrow keys", () => {
   });
 });
 
+test("Generate's courses move with the arrows too, past the list each row's Required opens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/schedule/generate?demo=1");
+  const required = page.getByRole("combobox", { name: /: required$/ });
+  await expect(required.nth(1)).toBeVisible({ timeout: LOAD });
+  await required.nth(0).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(required.nth(1)).toBeFocused();
+  const list = page.getByRole("listbox");
+  await expect(list).toHaveCount(0);
+  // Enter, Space and Alt+Down open it, as they open any select
+  // (docs/ACCESSIBILITY.md, "Focus").
+  for (const key of ["Enter", "Space", "Alt+ArrowDown"]) {
+    await page.keyboard.press(key);
+    await expect(list, key).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(list, key).toHaveCount(0);
+    await expect(required.nth(1), key).toBeFocused();
+  }
+});
+
 test("the menu's Theme row is a row to Up and Down, and a radio group to Left and Right", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -195,7 +224,13 @@ test("the menu's Theme row is a row to Up and Down, and a radio group to Left an
   await page.keyboard.press("ArrowUp");
   await expect(segment("System")).toBeFocused();
   await page.keyboard.press("ArrowUp");
-  await expect(menu.getByRole("menuitem", { name: above })).toBeFocused();
+  const link = menu.getByRole("menuitem", { name: above });
+  await expect(link).toBeFocused();
+  // It's a link, and like every item in a menu the fill alone marks it: no
+  // ring, which a list's links do draw (docs/RULES.md §8).
+  expect(await link.evaluate((el) => el.matches("a:focus-visible"))).toBe(true);
+  await expect(link).toHaveCSS("outline-style", "none");
+  await expect(link).toHaveCSS("box-shadow", "none");
 });
 
 // Generate's suggestions: what Enter adds is marked by the list's fill

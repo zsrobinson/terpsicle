@@ -4,12 +4,12 @@ import type { SignInError } from "../schema";
 /** The accounts we take, as people read them. */
 export const UMD_ACCOUNTS_WORDS = "@terpmail.umd.edu or @umd.edu";
 
-/** The front door (V2.md §4.1): the Sign in button's tooltip and the sheet. */
+/** The front door (V2.md §4.1): what the sign-in page says first. */
 export const SIGN_IN_PITCH =
   "Sign in to join your class chats. Your schedules and plans sync too.";
 
 /**
- * The account menu's pitch on each product's pages: what signing in adds
+ * The pitch when you came from a product's page: what signing in adds
  * there (Todo needs your ELMS calendar link next). Elsewhere, the general
  * one.
  */
@@ -27,7 +27,7 @@ const PRODUCT_PITCHES: readonly [string, string][] = [
   ],
 ];
 
-/** The sign-in pitch for the page at `pathname`. */
+/** The sign-in pitch for someone who came from the page at `pathname`. */
 export function signInPitch(pathname: string): string {
   return (
     PRODUCT_PITCHES.find(([route]) => isUnderRoute(pathname, route))?.[1] ??

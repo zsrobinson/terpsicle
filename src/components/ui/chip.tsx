@@ -58,7 +58,7 @@ export const chipClass = (selected: boolean, reserve = false) =>
   cn(
     "inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-sm outline-hidden has-data-[icon=inline-end]:pr-1.5 [&_svg:not([class*='size-'])]:size-4",
     "transition-[padding,color,background-color,border-color] duration-(--dur-quick) ease-out motion-reduce:transition-none",
-    "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+    "focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     CHIP_TOUCH,
     selected ? cn(CHIP_SELECTED, !reserve && "pl-1.5") : CHIP_UNSELECTED,
   );

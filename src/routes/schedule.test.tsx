@@ -132,7 +132,7 @@ it("Plan's View schedule opens the semester's schedule, and drops ?from=", async
   );
 });
 
-it("saves the plan a first visit makes, when the term list is in before the saved plans are", async () => {
+it("saves the plan a first visit makes, and marks the browser returning, when the term list is in before the saved plans are", async () => {
   const reads = holdReads();
   openSchedule("/schedule/courses");
   await reads.waiting(1);
@@ -152,10 +152,15 @@ it("a page left before its saved plans were read changes nothing in the next one
   openSchedule("/schedule/courses");
   await reads.waiting(2);
 
-  // The first one's read comes in: nobody's there to keep what it'd start.
+  // The first one's read comes in, with a term to make a plan for: nobody's
+  // there to save it, or to mark the browser returning, so none is made.
+  await waitFor(() => expect(useCatalog.getState().termsState).toBe("ready"));
   await reads.letGo(0);
-  expect(useWorkspace.getState()).toMatchObject({ hydrated: false, plans: [] });
-  expect(returning()).toBeNull();
+  expect({
+    plans: useWorkspace.getState().plans.length,
+    returning: returning(),
+  }).toEqual({ plans: 0, returning: null });
+  expect(useWorkspace.getState().hydrated).toBe(false);
 
   await reads.letGo(1);
   await waitFor(() => expect(openPlanNow()).toBeDefined());
