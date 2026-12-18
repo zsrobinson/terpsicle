@@ -430,7 +430,7 @@ export function PlanBar({
   compact: boolean;
   onOpenProblems: () => void;
 }) {
-  const { deptsLoading: checking } = useModel();
+  const { problemsState } = useModel();
   const counts = useProblemCounts();
   // Where an admin's pinned notes are looked up: the view's own path.
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -455,7 +455,8 @@ export function PlanBar({
         <ProblemsSlot>
           <ProblemsStatus
             counts={counts}
-            checking={checking}
+            checking={problemsState === "checking"}
+            missing={problemsState === "missing"}
             shortcut={planToolShortcut("problems")}
             onOpen={onOpenProblems}
           />

@@ -199,6 +199,8 @@ export interface IndexDepts {
   loading: boolean;
   /** Departments whose file didn't load (not "no such department"). */
   failed: ReadonlySet<DeptCode>;
+  /** Asks again for what failed. */
+  retry: () => void;
 }
 
 /**
@@ -212,6 +214,7 @@ export function useIndexDepts(depts: readonly DeptCode[]): IndexDepts {
     ...courseIndexManifestQuery(source),
     enabled: depts.length > 0,
   });
+  const { refetch: refetchManifest } = manifest;
   const key = depts.join(",");
   // Stable while nothing it reads changes, so Query keeps the same result
   // (and the plan's model doesn't recompute) between renders.
@@ -239,9 +242,26 @@ export function useIndexDepts(depts: readonly DeptCode[]): IndexDepts {
           else failed.add(dept);
         } else loading = true;
       });
-      return { lookup: fourYearCourses(entries, ready), loading, failed };
+      const down = files.filter((file) => file.isError);
+      const noManifest = manifest.data === undefined && manifest.isError;
+      return {
+        lookup: fourYearCourses(entries, ready),
+        loading,
+        failed,
+        retry: () => {
+          if (noManifest) void refetchManifest();
+          else for (const file of down) void file.refetch();
+        },
+      };
     },
-    [key, manifest.data, manifest.isError, manifest.isFetching, source],
+    [
+      key,
+      manifest.data,
+      manifest.isError,
+      manifest.isFetching,
+      refetchManifest,
+      source,
+    ],
   );
   return useQueries({
     queries: depts.map((dept) =>
@@ -251,10 +271,18 @@ export function useIndexDepts(depts: readonly DeptCode[]): IndexDepts {
   });
 }
 
-/** The departments a doc's courses need, loaded, and what they know. */
+/**
+ * The departments a doc's courses need, loaded, and what they know. Loading
+ * until each has answered, the moment before there's a data source included:
+ * a doc whose courses aren't known yet has no credits or problems to show.
+ */
 export function useDocDepts(doc: FourYearDoc | null): IndexDepts {
   const depts = useMemo(() => docDepts(doc), [doc]);
-  return useIndexDepts(depts);
+  const index = useIndexDepts(depts);
+  const answered = depts.every(
+    (dept) => index.lookup.loadedDepts.has(dept) || index.failed.has(dept),
+  );
+  return { ...index, loading: index.loading || !answered };
 }
 
 /**

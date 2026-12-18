@@ -59,14 +59,20 @@ function SearchField({
   onClear,
   clearLabel = "Clear the search",
   hint,
+  size = "regular",
   ...props
-}: Omit<React.ComponentProps<"input">, "type"> & {
+}: Omit<React.ComponentProps<"input">, "type" | "size"> & {
   /**
    * A page's one main thing (Reviews' search): the kit's largest control,
    * 36px with a page of words' 16px from a tablet up (docs/RULES.md §7), as
    * a `Button` at `lg`. A phone's field is 44px at 16px either way.
    */
   large?: boolean;
+  /**
+   * `band`: in a panel header's 48px band (`PanelSearchHeader`). On a phone
+   * the box is 36px, for its ring to fit, and what you tap is still 44px.
+   */
+  size?: "regular" | "band";
   /** Shows Clear while there's text. Esc in the field is the caller's. */
   onClear?: () => void;
   clearLabel?: string;
@@ -81,6 +87,7 @@ function SearchField({
         FIELD,
         "flex items-center gap-2 pl-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 has-disabled:opacity-50",
         large && "md:h-9 md:text-base",
+        size === "band" && "max-md:h-9",
         className,
       )}
     >
@@ -89,7 +96,10 @@ function SearchField({
         type="search"
         value={value}
         // A placeholder longer than a phone's field ends in "…", not mid-word.
-        className="h-full min-w-0 flex-1 text-ellipsis bg-transparent outline-hidden placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+        className={cn(
+          "h-full min-w-0 flex-1 text-ellipsis bg-transparent outline-hidden placeholder:text-muted [&::-webkit-search-cancel-button]:hidden",
+          size === "band" && "max-md:h-11",
+        )}
         {...props}
       />
       {onClear && hasText ? (

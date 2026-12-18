@@ -12,7 +12,7 @@ import { usePlanWorkbench } from "./workbench-store";
  * from here isn't scoped to a semester: a semester card's "Add a course" is
  * what scopes it.
  */
-function go(nav: PlanNav, tab: PlanTab): void {
+function go(nav: PlanNav, tab: PlanTab, replace = false): void {
   if (tab !== nav.search.tab || isDrilled(nav.search))
     nav.go({
       tab,
@@ -21,15 +21,18 @@ function go(nav: PlanNav, tab: PlanTab): void {
         ? { semester: undefined }
         : {}),
     });
-  if (tab === "search") focusSearch();
+  if (tab === "search") focusSearch("search", replace);
 }
 
-/** A shortcut, or the bar's problem count: the view, where it can be seen. */
-export function openView(nav: PlanNav, tab: PlanTab): void {
+/**
+ * A shortcut, or the bar's problem count: the view, where it can be seen. The
+ * search shortcut also selects what's in the box (`replace`).
+ */
+export function openView(nav: PlanNav, tab: PlanTab, replace = false): void {
   const ui = usePlanWorkbench.getState();
   ui.setSidebarOpen(true);
   if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
-  go(nav, tab);
+  go(nav, tab, replace);
 }
 
 /**

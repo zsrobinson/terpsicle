@@ -31,7 +31,12 @@ import {
   isRepeatable,
   isUnknownCourse,
 } from "./course-lookup";
-import { columnSummary, earnedNothing, FULL_TIME_CREDITS } from "./credits";
+import {
+  columnSummary,
+  creditsKnown,
+  earnedNothing,
+  FULL_TIME_CREDITS,
+} from "./credits";
 import { displayTitle } from "./display-title";
 import { allocateGenEds, genEdRequirementOf } from "./gen-ed";
 import type { CourseOffering, FourYearOfferings } from "./offerings";
@@ -44,6 +49,7 @@ import { moveEntry, removeEntry, setEntryDetails } from "./reducer";
 import type { StatusOf } from "./status";
 import {
   compareFourYearTerms,
+  entriesInTerm,
   fourYearColumns,
   fourYearTermLabel,
   isSemester,
@@ -182,6 +188,9 @@ function lightSemesterProblems({
   const out: FourYearProblem[] = [];
   for (const term of fourYearColumns(doc)) {
     if (!isSemester(term) || statusOf(term) !== "planned") continue;
+    // A course whose department hasn't loaded counts nothing yet, which would
+    // call a full semester light.
+    if (!creditsKnown(entriesInTerm(doc, term), lookup)) continue;
     const { credits, creditsMax } = columnSummary(doc, term, lookup);
     if (credits <= 0 || credits >= FULL_TIME_CREDITS) continue;
     // A variable-credit course with none picked: the range, as the column says.

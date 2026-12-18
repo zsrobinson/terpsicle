@@ -161,7 +161,13 @@ function Shape() {
   );
 }
 
-const VARIANTS = ["default", "outline", "ghost", "destructive"] as const;
+const VARIANTS = [
+  "default",
+  "outline",
+  "ghost",
+  "destructive",
+  "ghost-destructive",
+] as const;
 const SIZES = [
   ["lg", "36"],
   ["default", "32"],
@@ -379,7 +385,7 @@ function Lists() {
     <PageSection title="Panels and lists">
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel>
-          <PanelHeader title="Sections" sub="3 of 14 fit" />
+          <PanelHeader title="Sections" facts={["3 of 14 fit"]} />
           <SectionHeader title="Open seats" count="3" />
           <RowList divided>
             {ROWS.map(([id, who, when, seats], i) => (

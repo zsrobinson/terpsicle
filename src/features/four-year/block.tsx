@@ -8,9 +8,9 @@ import {
   GraduationCap,
   Hash,
   Info,
+  Minus,
   MoreHorizontal,
   Search,
-  Trash2,
   TriangleAlert,
 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
@@ -372,7 +372,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
-        icon={<Trash2 aria-hidden="true" />}
+        icon={<Minus aria-hidden="true" />}
         onSelect={() => removeFromSemester(doc, entry)}
       >
         Remove from {fourYearTermLabel(entry.term)}

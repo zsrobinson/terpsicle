@@ -84,15 +84,19 @@ export function CoursesPanel() {
   const bookmarked = plan.courses.filter((c) => c.sectionCode === null);
   const seats = catalog?.seats?.seats ?? null;
   const index = catalog?.index;
+  // A phone's bar has room for a shared plan's pill alone, so the term it's
+  // for is said here.
+  const sharedTerm = current.source === "shared" && phone ? term?.name : null;
   const facts = [
-    // A phone's bar has room for a shared plan's pill alone, so the term
-    // it's for is said here.
-    current.source === "shared" && phone ? term?.name : null,
+    sharedTerm,
     ...(plan.courses.length === 0
       ? ["No courses yet"]
       : [
-          `${placed.length} ${placed.length === 1 ? "course" : "courses"}`,
+          // Credits first: nothing else on the page says them, so they're
+          // never cut. What goes is the count of the rows under it, then the
+          // end of the name, which the bar says too.
           credits,
+          `${placed.length} ${placed.length === 1 ? "course" : "courses"}`,
         ]),
   ].filter((fact) => fact != null);
 
@@ -106,6 +110,7 @@ export function CoursesPanel() {
             ? undefined
             : facts.map((fact) => <Digits key={fact} text={fact} />)
         }
+        keep={sharedTerm ? 2 : 1}
         right={
           current.source === "own" ? (
             <ScheduleMenu current={current} onRename={rename.start} />

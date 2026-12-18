@@ -386,6 +386,27 @@ describe("detectFourYearProblems", () => {
     ]);
   });
 
+  it("doesn't call a semester light while a course's department is on its way", () => {
+    const entries = [
+      course("250", "CMSC250", "202708"),
+      course("140", "MATH140", "202708"),
+    ];
+    const light = (withMath: boolean) =>
+      detectFourYearProblems(
+        input(entries, {
+          lookup: withMath
+            ? lookup
+            : fourYearCourses(
+                [...lookup.courses.values()].filter(
+                  (c) => !c.code.startsWith("MATH"),
+                ),
+              ),
+        }),
+      ).filter((p) => p.kind === "light-semester");
+    expect(light(true)).toHaveLength(1);
+    expect(light(false)).toEqual([]);
+  });
+
   it("flags a light planned semester, not an empty one or a summer", () => {
     const problems = detectFourYearProblems(
       input([

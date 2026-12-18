@@ -159,7 +159,6 @@ export function RoomList({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        oneLine
         title="Your classes"
         actions={
           listed ? (

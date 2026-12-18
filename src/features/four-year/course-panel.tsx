@@ -449,7 +449,7 @@ function InYourPlan({
           {placed.map((e) => (
             <li key={e.id} className="space-y-2">
               <div className="flex flex-wrap items-center gap-x-1">
-                <TermField entry={e} className="-ml-2 px-2 max-md:min-h-11" />
+                <TermField entry={e} />
                 <OrderButtons entry={e} />
                 <span className="ml-auto flex">
                   <GradeField

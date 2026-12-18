@@ -32,7 +32,7 @@ export function currentPath(): string {
 }
 
 /** What signing in uses, for the button's tooltip. */
-function signInHint(testMode: boolean): string {
+export function signInHint(testMode: boolean): string {
   return testMode
     ? "Pick a test person instead of a Google account"
     : `Use your ${UMD_ACCOUNTS_WORDS} account`;

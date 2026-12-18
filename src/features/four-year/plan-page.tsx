@@ -163,7 +163,7 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
     return true;
   });
   const search = () => {
-    openView(nav, "search");
+    openView(nav, "search", true);
     return true;
   };
   useShortcut({ key: "/" }, search);
@@ -173,7 +173,8 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
     (event) => {
       const view = PLAN_VIEWS.find((v) => v.shortcut === event.key);
       if (!view) return false;
-      openView(nav, view.tab);
+      // Search's key selects what's in the box, as `/` does.
+      openView(nav, view.tab, true);
       return true;
     },
   );

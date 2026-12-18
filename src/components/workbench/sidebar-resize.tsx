@@ -11,6 +11,7 @@ import { useMediaQuery } from "~/hooks/use-media-query";
 import {
   applySidebarWidth,
   COMPACT_SIDEBAR_QUERY,
+  holdToastsBeside,
   setSidebarWidthVar,
   shownSidebarWidth,
 } from "~/lib/sidebar-width";
@@ -67,7 +68,13 @@ export function SidebarResizeHandle({
 
   // The saved width (and every change to it) reaches the layout here.
   useEffect(() => applySidebarWidth(saved, width), [saved, width]);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      if (drag.current) holdToastsBeside(null);
+    },
+    [],
+  );
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -75,6 +82,7 @@ export function SidebarResizeHandle({
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, start: width, next: width };
     setDragging(true);
+    holdToastsBeside(width);
     // The pointer can outrun the 9px handle: keep the cursor and stop text
     // selection everywhere until release.
     const root = document.documentElement.style;
@@ -103,6 +111,7 @@ export function SidebarResizeHandle({
     cancelAnimationFrame(frame.current);
     frame.current = 0;
     setDragging(false);
+    holdToastsBeside(null);
     const root = document.documentElement.style;
     root.cursor = "";
     root.userSelect = "";

@@ -142,7 +142,7 @@ function Row({
         </span>
       }
       trail={
-        <span className="-my-0.5 -mr-1 flex min-w-6 items-center justify-end gap-1">
+        <span className="-my-1 -mr-1.5 flex min-w-7 items-center justify-end gap-1">
           <span className={cn("flex", ROW_REVEAL)}>
             <CopyButton name={name} />
           </span>
@@ -247,7 +247,7 @@ function CopyButton({ name }: { name: string }) {
     <WithTooltip label={`Copy ${name}`}>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label={`Copy ${name}`}
         onClick={() => void copyCode(name)}
         className="text-muted"

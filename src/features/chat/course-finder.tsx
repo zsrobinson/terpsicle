@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { PanelNote } from "~/components/panel";
 import { matchCourses } from "~/core/reviews/find";
 import { type CourseCode, courseRoomId } from "~/core/schema";
-import { searchKeyWords } from "~/lib/shortcuts";
+import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
 import { ListRow, RowList } from "~/ui/list-row";
@@ -24,13 +24,22 @@ import { ROW_LINK } from "./room-row";
 /** As many as fit under the box without scrolling past the scheduler link. */
 const SHOWN = 8;
 
+/** A request for the finder's box: the search key's also selects what's in it. */
+export interface FinderFocus {
+  seq: number;
+  replace: boolean;
+}
+
+/** The finder on the page with nobody asking for its box. */
+export const NOT_ASKED: FinderFocus = { seq: 0, replace: false };
+
 export function CourseFinder({
   go,
-  focus = 0,
+  focus = NOT_ASKED,
 }: {
   go: ChatGo;
-  /** Focuses the box each time it goes up ("Find a course"). */
-  focus?: number;
+  /** Focuses the box each time it's asked anew ("Find a course"). */
+  focus?: FinderFocus;
 }) {
   const termId = useChatHome((s) => s.termId);
   const termName = useChatHome(
@@ -54,7 +63,9 @@ export function CourseFinder({
   );
 
   useEffect(() => {
-    if (focus > 0) box.current?.focus();
+    if (focus.seq === 0) return;
+    if (focus.replace) focusToReplace(box.current);
+    else box.current?.focus();
   }, [focus]);
 
   // After a failure, typing, focusing or Try again asks again.

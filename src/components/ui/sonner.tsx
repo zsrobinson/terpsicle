@@ -66,14 +66,15 @@ function Toaster(props: ToasterProps) {
       // its tabs or panel: styles.css sets --toast-lift while one is there.
       // Elsewhere, clear of the home indicator and Safari's toolbar. Pages
       // with the footer add its height, so a toast never covers its links
-      // on a short page (styles.css sets --toast-footer).
+      // on a short page (styles.css sets --toast-footer). Above a canvas's
+      // hint while one is up (src/lib/toasts-above-hint.ts).
       offset={{
         bottom:
-          "calc(var(--toast-lift, calc(24px + var(--safe-bottom))) + var(--toast-footer, 0px))",
+          "calc(max(var(--toast-lift, calc(24px + var(--safe-bottom))), var(--toast-over-hint, 0px)) + var(--toast-footer, 0px))",
       }}
       mobileOffset={{
         bottom:
-          "calc(var(--toast-lift, calc(16px + var(--safe-bottom))) + var(--toast-footer, 0px))",
+          "calc(max(var(--toast-lift, calc(16px + var(--safe-bottom))), var(--toast-over-hint, 0px)) + var(--toast-footer, 0px))",
       }}
       toastOptions={{
         classNames: {

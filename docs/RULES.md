@@ -18,7 +18,7 @@ Rewritten 2026-12-18 (owner: "extremely solid design fundamentals, both a UI and
 - **Chrome and sheet.** From 768px up, every page is a *sheet* (paper, 1px hairline, 12px corners) inset 8px from the window's edges, on the *chrome* (`bg-chrome`). The top bar and a workbench's rail sit on the chrome and have no borders of their own. Phones have no chrome: the page is the screen.
 - **Top bar**: 48px. Left to right: wordmark (Home), the five products, a divider, the product's context (which thing of yours, at which time), then at the far right status, Share and the account cluster. The same structure on every page; only the context and status change.
 - **Workbench** (Schedule, Plan, Todo, Chat): rail (only where there is more than one tool), panel (360px default, resizable), canvas. The panel and canvas share one sheet, divided by a hairline.
-- **Panel anatomy**: a 48px header (a title, or Back and a title), one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px.
+- **Panel anatomy**: a 48px header, one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px. The header is one line, the same in every product: Back if there is one, the title, its status after it, and the actions, all level. Words after a title are cut before it. Of its counts, the first is never cut: the later ones go first, each whole, then the title shortens to its floor, with a tooltip. No room is kept for a status that isn't there, so a title never moves as you switch tools or products.
 - **Reading pages** (Home, Settings, Reviews, legal, AI agents, sign-in): one centered column in the sheet, at the kit's widths (560, 720, 1120), the same from the first paint: a page's loading skeleton and its error stand in its own column.
 
 ## 3. Shape
@@ -65,6 +65,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Text**: `fg`, `muted`, `faint` are the three levels. All clear WCAG AA on every surface they sit on, in both themes.
 - **The product's hue** (`primary`) fills that product's one primary action and marks today or now. It never marks selection.
 - **State**: warning, error and success each have a text color and a soft fill. A state always has words or an icon with it, never color alone. State color is for the problem itself, not for neutral facts near it.
+- **A course is one color**: the one Schedule gives it, which Todo and Home follow. A course on no schedule takes a default. On a browser that has never heard from the account, Todo's dot waits for the answer rather than show a default first.
 - **Course tints**: a soft fill, a ring one step deeper, dark ink of the same hue. No accent bar down an edge, anywhere in the app (owner: left edges "remind me of early early ai slop").
 - One hairline color for every divider and edge.
 
@@ -77,12 +78,19 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 ## 7. Controls
 
 - **Heights**: 32px by default; 28px inside panels and bars; 36px for a page's or empty state's main action. One height per row of controls.
-- **Buttons**: `default` (filled, the product's hue) for the one primary action in a view; `outline` for other actions; `ghost` for actions inside rows and bars; `destructive` only at the moment of deleting. At most one filled button in a view or popup.
+- **Buttons**: `default` (filled, the product's hue) for the one primary action in a view; `outline` for other actions; `ghost` for actions inside rows and bars; `destructive` only at the moment of deleting, and `ghost-destructive` for a quiet Delete (a sheet's foot, with Undo). A menu item is `destructive` only when it deletes. Remove, Leave, Hide, Clear and Sign out are never red, and no page writes its own red on a button. At most one filled button in a view or popup.
 - **Icon buttons** always have a tooltip naming them (and their shortcut). A control with visible words has no tooltip unless it adds the shortcut.
 - **Chips** toggle. Off: hairline border, muted words. On: hover fill, ink medium words and a check. A chip never changes width when toggled.
 - **Selects and inputs** are fields: a hairline border on paper, never a gray filled pill (which reads as disabled). Focus is the ring.
 - **Segmented control** for two to four views of one thing; tabs for places.
 - Everything pressable shows the pointer cursor; disabled shows not-allowed.
+- **One icon per idea**: an action has the same icon in a row, a menu, a tool strip and a sheet. A bookmark is the bookmark, filled when it's on; a minus takes something off (a course off a schedule, your plans off this device); the bin only deletes; two sheets copy words and the chain copies a link; the small arrow leaves the site.
+- **A search shortcut** selects what's in the field, so typing replaces it, and so does a tool's own key when the tool is Search.
+- **On a phone**, a row's actions open in the kit's menu sheet (`ActionMenu`, `ActionSheet`), whatever the row is: its name as the title, its facts under it, then the same rows its menu has on a desktop.
+- **Search's header is its field**, in the panel header's 48px band, in Schedule and in Plan: the rule under it stays put from tool to tool. The title is there for a screen reader.
+- **A toast** is centered on the canvas where there's a sidebar, over the hint's own center, whether or not a hint is up; on a reading page and a phone, on the window. It only slides up and down: when the canvas's center moves (the sidebar opens or shuts, another product), it's at the new one at once, and while a sidebar's edge is dragged it stays put until the edge is let go.
+- **A section** is written as its codes, "CMSC351 0101", in the mono face in a row and a title. A toast says it in its own sentence, in the toast's face.
+- **A time** says "ET" when the reader's clock isn't New York's, on every screen size.
 
 ## 8. Lists and rows
 

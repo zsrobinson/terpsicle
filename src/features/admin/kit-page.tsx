@@ -321,7 +321,7 @@ function PageParts() {
 
       <PageSection title="Panel header" aside={'PageHeader size="panel"'}>
         <Pair>
-          <Demo caption="48px: a 16px title, with a 12px meta line or none. PanelHeader is this.">
+          <Demo caption="48px, one line: a 16px title, its 12px status after it, actions level with both. PanelHeader is this.">
             <PageHeader
               size="panel"
               title="Schedule A"

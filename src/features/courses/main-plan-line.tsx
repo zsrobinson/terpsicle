@@ -29,12 +29,16 @@ export function PlanHeading({
 }) {
   const standing = useStanding(current);
   // Neutral, never the product's hue, which reads as an error beside the
-  // name; 16px tall, so the title sits where every panel's does.
+  // name, and in its own ink wherever the heading is (a title, a status);
+  // 16px tall, so the title sits where every panel's does.
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate">{planLabel(current)}</span>
+      {/* Cut short, its tooltip says the whole name. */}
+      <WithTooltip label={planLabel(current)} wordless>
+        <span className="truncate">{planLabel(current)}</span>
+      </WithTooltip>
       {standing?.isMain ? (
-        <Badge className="h-4 px-1.5 font-normal">
+        <Badge className="h-4 px-1.5 font-normal text-fg">
           <MainPlanMark className="size-1.5" />
           Main<span className="sr-only"> schedule</span>
         </Badge>

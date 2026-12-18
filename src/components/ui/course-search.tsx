@@ -79,12 +79,15 @@ export function CourseSearchField({
   shortcut,
   combobox,
   inputRef,
+  size,
   className,
   ...rest
 }: Omit<
   ComponentProps<"input">,
-  "value" | "onChange" | "onKeyDown" | "ref" | "role"
+  "value" | "onChange" | "onKeyDown" | "ref" | "role" | "size"
 > & {
+  /** As `SearchField`'s: `band` in a panel's header. */
+  size?: ComponentProps<typeof SearchField>["size"];
   query: string;
   onQueryChange: (next: string) => void;
   /** Filter tokens become chips (a product with filter chips). */
@@ -200,6 +203,7 @@ export function CourseSearchField({
   const field = (
     <SearchField
       {...rest}
+      size={size}
       ref={(el: HTMLInputElement | null) => {
         own.current = el;
         if (typeof inputRef === "function") inputRef(el);

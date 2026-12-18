@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bookmark, BookmarkCheck } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -353,7 +353,7 @@ function Actions({
             }
           >
             {entry ? (
-              <BookmarkCheck aria-hidden="true" />
+              <Bookmark fill="currentColor" aria-hidden="true" />
             ) : (
               <Bookmark aria-hidden="true" />
             )}
