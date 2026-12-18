@@ -16,7 +16,7 @@ import {
 import { type InstructorId, instructorNameKey } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -137,7 +137,7 @@ export function YourReviewsColumn() {
         aside={rows.length > 0 ? <ClassesFrom rows={rows} /> : undefined}
       >
         {rows.length > 0 ? (
-          <ul aria-label="Classes to review" className={BANDS}>
+          <RowList as="ul" aria-label="Classes to review" className={BANDS}>
             {rows.map((r) => (
               <ClassRow
                 key={reviewedKey(r.course, r.instructor ?? "")}
@@ -145,7 +145,7 @@ export function YourReviewsColumn() {
                 write={writing && signedIn === true}
               />
             ))}
-          </ul>
+          </RowList>
         ) : mineHere && yours.length > 0 ? (
           <p className="text-muted">
             You've reviewed every class from your plans. Thanks.
@@ -185,7 +185,7 @@ export function YourReviewsColumn() {
             </WithTooltip>
           }
         >
-          <ul aria-label="Your reviews" className={BANDS}>
+          <RowList as="ul" aria-label="Your reviews" className={BANDS}>
             {yours.slice(0, SHOWN).map((r) => (
               <ListRow
                 key={r.id}
@@ -209,7 +209,7 @@ export function YourReviewsColumn() {
                 </WithTooltip>
               </ListRow>
             ))}
-          </ul>
+          </RowList>
         </PageSection>
       ) : null}
     </>
@@ -219,13 +219,11 @@ export function YourReviewsColumn() {
 /**
  * The column's lists: each item its own soft band, no rules between
  * (owner, 2026-09-30: "no more separator lines between items but keep
- * visually distinct").
+ * visually distinct"). Their hover is the list's one gliding fill: a band
+ * under the pointer drops its own for it.
  */
 const BANDS = "flex flex-col gap-2";
-const BAND = cn(
-  "relative border-b-0 bg-band px-3 hover:bg-hover",
-  RADIUS.rowMulti,
-);
+const BAND = cn("relative border-b-0 bg-band px-3", RADIUS.rowMulti);
 
 /** The column's shape while it finds out whose it is. */
 function ColumnPlaceholder() {

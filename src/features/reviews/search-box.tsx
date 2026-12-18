@@ -12,6 +12,7 @@ import {
 } from "~/core/schema/keys";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { searchKeyWords } from "~/lib/shortcuts";
+import { GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
@@ -208,8 +209,11 @@ export function SearchBox({
     go(hit);
   };
 
+  // Its container is the fill's group (`relative isolate`), the popup's or
+  // the sheet's: the highlighted result wears the one gliding fill.
   const list = (
     <>
+      <GlideFill />
       {status === "error" ? (
         <div className="p-2">
           <InlineError
@@ -252,7 +256,9 @@ export function SearchBox({
                     )
                   }
                   className={cn(
-                    "flex min-h-9 w-full select-none items-center gap-2 px-2 py-1.5 text-left outline-none data-highlighted:bg-hover max-md:min-h-11",
+                    // The highlight is the list's gliding fill; a finger, which the
+                    // fill skips, gets its own.
+                    "flex min-h-9 w-full select-none items-center gap-2 px-2 py-1.5 text-left outline-none pointer-coarse:data-highlighted:bg-hover-weak max-md:min-h-11",
                     RADIUS.row,
                     "text-sm",
                   )}
@@ -350,7 +356,7 @@ export function SearchBox({
         )}
       </div>
       {inline ? (
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain py-2">
+        <div className="relative isolate min-h-0 flex-1 overflow-y-auto overscroll-y-contain py-2">
           {typed === "" ? (
             <p className="px-2 py-3 text-muted">
               An instructor's name, or a course's code, title or department.
@@ -374,7 +380,7 @@ export function SearchBox({
               className={cn(
                 POPUP_CARD,
                 POPUP_MOTION,
-                "max-h-[min(30rem,var(--available-height))] w-(--anchor-width) max-w-(--available-width) overflow-y-auto overscroll-contain p-1",
+                "relative isolate max-h-[min(30rem,var(--available-height))] w-(--anchor-width) max-w-(--available-width) overflow-y-auto overscroll-contain p-1",
                 variant === "bar" && "min-w-[26rem]",
               )}
             >

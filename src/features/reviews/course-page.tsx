@@ -40,6 +40,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "~/ui/dropdown-menu";
+import { RowList } from "~/ui/list-row";
 import { PAGE_EYEBROW, PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -568,11 +569,11 @@ function TermGroup({
         ) : null}
         <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
       </h3>
-      <ul aria-label={`Taught ${code} in ${label}`}>
+      <RowList as="ul" aria-label={`Taught ${code} in ${label}`} edge="column">
         {group.rows.map((row) => (
           <InstructorRow key={row.id ?? row.name} row={row} code={code} />
         ))}
-      </ul>
+      </RowList>
     </div>
   );
 }

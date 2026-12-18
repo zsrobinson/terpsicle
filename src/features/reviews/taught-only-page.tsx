@@ -10,6 +10,7 @@ import {
   tookHere,
 } from "~/core/reviews";
 import { type CourseCode, instructorNameKey, type TermId } from "~/core/schema";
+import { RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
@@ -207,7 +208,11 @@ function WhatTheyTaught({ data }: { data: TaughtOnlyPageData }) {
               <span className="shrink-0">{termLabel(termId)}</span>
               <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
             </h3>
-            <ul aria-label={`Taught in ${termLabel(termId)}`}>
+            <RowList
+              as="ul"
+              aria-label={`Taught in ${termLabel(termId)}`}
+              edge="column"
+            >
               {rows.map((row) => (
                 <FilterRow
                   key={row.course}
@@ -222,7 +227,7 @@ function WhatTheyTaught({ data }: { data: TaughtOnlyPageData }) {
                   }}
                 />
               ))}
-            </ul>
+            </RowList>
           </div>
         ))}
       </div>

@@ -9,6 +9,8 @@ import { ROW_LINK } from "./frame";
 // 2026-09-29: "instructors by courses, or courses by instructor"): the
 // kit's rows, one link each, the one you're on marked as the kit marks a
 // current row. Each is an address of its own, so search engines follow them.
+// Its list is a `RowList` on the column's edge, whose one gliding fill is
+// the rows' hover.
 
 export function FilterRow({
   current = false,
@@ -32,12 +34,8 @@ export function FilterRow({
       state={current ? "current" : undefined}
       secondary={secondary}
       trail={trail}
-      className={cn(
-        // A nav, not a table: no rules between, and the highlight bleeds
-        // past the text so the names line up with the heading.
-        "relative -mx-2 border-b-0 px-2 [li:not(:last-child)>&]:border-b-0",
-        !current && "hover:bg-hover",
-      )}
+      // A nav, not a table: no rules between.
+      className="relative border-b-0 [li:not(:last-child)>&]:border-b-0"
     >
       <WithTooltip label={tooltip}>
         <Link
