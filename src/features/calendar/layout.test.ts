@@ -1252,7 +1252,7 @@ describe("placePills", () => {
 
   it("draws nothing for a walk with time to spare, even where its pill fits", () => {
     // Owner, review round 14: plenty-of-time walks get no mark on the
-    // calendar; Travel lists them.
+    // calendar; Problems' Walks list them.
     const entries = [
       aClass("STAT400-0101", 600, 650),
       aClass("CMSC351-0301", 665, 715),

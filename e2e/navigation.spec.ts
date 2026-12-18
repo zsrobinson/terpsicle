@@ -51,7 +51,7 @@ const historyLength = (page: Page) =>
 const courseInUrl = (page: Page) =>
   new URL(page.url()).pathname.match(/^\/schedule\/course\/([^/]+)$/)?.[1] ??
   null;
-/** A rail tab's own URL: `/schedule/travel?…`. */
+/** A rail tab's own URL: `/schedule/problems?…`. */
 const tabUrl = (tab: string) => new RegExp(`/schedule/${tab}\\?`);
 
 test.describe("desktop", () => {
@@ -109,8 +109,8 @@ test.describe("desktop", () => {
     page,
   }) => {
     const tabs = page.getByRole("navigation", { name: "Sidebar tabs" });
-    await tabs.getByRole("button", { name: "Travel" }).click();
-    await expect(page).toHaveURL(tabUrl("travel"));
+    await tabs.getByRole("button", { name: "Problems" }).click();
+    await expect(page).toHaveURL(tabUrl("problems"));
     const plans = page.getByRole("navigation", { name: "Schedules" });
     await plans
       .getByRole("button", { name: "Schedule B", exact: true })

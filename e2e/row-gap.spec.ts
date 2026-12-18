@@ -56,7 +56,7 @@ test("rows sit 4px apart in every list of the scheduler", {
     timeout: 20_000,
   });
   const found: string[] = [];
-  for (const tab of ["Courses", "Problems", "Travel", "Register"]) {
+  for (const tab of ["Courses", "Problems", "Register"]) {
     await openScheduleTool(page, false, tab);
     await expect(page.locator("[data-slot=row-skeleton]")).toHaveCount(0, {
       timeout: 20_000,

@@ -6,6 +6,7 @@ import { missingFromPlan } from "~/core/four-year/handoff";
 import type { Plan } from "~/core/schema";
 import { listWords } from "~/core/words";
 import { addFromFourYear } from "~/features/plan-handoff/handoff";
+import { tabById } from "~/features/schedule/tabs";
 import {
   fourYearLinkDb,
   readFourYearColumn,
@@ -35,7 +36,7 @@ const GENERATE: EmptyAction = {
   label: "Generate schedules",
   icon: <Layers aria-hidden="true" />,
   hint: "Open Generate",
-  shortcut: "6",
+  shortcut: tabById("generate").shortcut,
   onClick: () => chooseFirstVisitPath("generate"),
 };
 

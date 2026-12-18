@@ -140,13 +140,16 @@ test("the fill slides under the open rail tab, in both directions", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
+  await page.goto("/schedule/generate?demo=1");
   const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
-  const selected = rail.getByRole("button", { name: /^Travel/, pressed: true });
+  const selected = rail.getByRole("button", {
+    name: /^Generate/,
+    pressed: true,
+  });
   await expect(selected).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500);
-  const before = rail.getByRole("button", { name: /^Problems/ });
-  const after = rail.getByRole("button", { name: /^Blocks/ });
+  const before = rail.getByRole("button", { name: /^Search/ });
+  const after = rail.getByRole("button", { name: /^Problems/ });
   expect(await sweep(page, before, selected, after, "y")).toEqual({
     faded: [],
     passed: true,

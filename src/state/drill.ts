@@ -1,4 +1,9 @@
-import type { CourseCode, CourseDetailsTab, DrillTarget } from "~/core/schema";
+import type {
+  CourseCode,
+  CourseDetailsTab,
+  DrillTarget,
+  LocalId,
+} from "~/core/schema";
 import { DrillTargetSchema } from "~/core/schema";
 
 /**
@@ -10,6 +15,9 @@ import { DrillTargetSchema } from "~/core/schema";
 export type DrillEntry =
   | { kind: "course"; courseCode: CourseCode; tab?: CourseDetailsTab }
   | { kind: "connection"; connectionId: string }
+  /** A block's form; null adds a new one. */
+  | { kind: "block"; blockId: LocalId | null }
+  | { kind: "walk-settings" }
   | { kind: "generated-plan"; resultId: string };
 
 export type DrillKind = DrillEntry["kind"];

@@ -122,7 +122,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [ ] **Hover previews (search result, ghost, section row, Generate result, Travel fix)** — desktop: hover — phone: a tap opens or switches, with Undo (by design) — various
 - [ ] **↑ ↓ ↵ section preview, roving arrows** — desktop: keys — phone: taps — `calendar.tsx:339-631`
 - [ ] **Ghost hint card; Previewing a generated plan; untimed strip "See X's sections"; registered and watching marks** — both — `strips.tsx`, `entries.tsx:145`
-- [ ] **A block: Edit in Blocks** — both — `entries.tsx:250`
+- [ ] **A block: opens its form** — both — `entries.tsx:250`
 - [ ] **Travel pill → connection** — both (Week); Day's walk line links to the same connection — `entries.tsx:523`
 - [ ] **Weekend days and hours appear when something meets then** — both — `calendar/layout.ts:729`
 
@@ -150,11 +150,11 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [x] **Filters and preferences** — both (sheets, press-and-hold cards) — `generate/chips.tsx` (390 ✓ 360 ✓)
 - [ ] **Generate, again, Stop, See N plans, earlier plans, Edit courses; Includes chips; Show 50 more; open a result; result details; Add as Plan X; nothing fits** — both — `generate-panel.tsx`, `results.tsx`, `result-details.tsx`, `nothing-fits.tsx`
 
-### Blocks (page)
-- [x] **Add a block (presets, label, days, times); edit; remove with Undo** — both — `blocks/blocks-panel.tsx`, `block-form.tsx` (390 ✓ 360 ✓)
+### Blocks (Courses' last group, and a block's form)
+- [x] **Add a block (presets, label, days, times); edit; remove with Undo** — both — `blocks/blocks-group.tsx`, `block-details.tsx` (390 ✓ 360 ✓)
 - [ ] **Drag on empty time to block it** — desktop: drag — phone: the form (by design) — `calendar.tsx:508`
 
-### Travel (page; connection page)
+### Walks (Problems' second group; Walk settings; connection page)
 - [x] **Connections list; settings: pace, Accessible routes, extra time; connection details with route map and See the math; fixes with Switch and Undo** — both — `travel/*` (390 ✓ 360 ✓)
 
 ### Register (page)
@@ -168,7 +168,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 ### Share, undo, shortcuts, the rest
 - [ ] **Share** (native share on touch, popover otherwise) — both: ⋯ → Share on a phone — `features/share/*`
 - [x] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts, and Undo and Redo in the strip's Tools menu, each naming the change (a lasting way, new) — `undo-toasts.tsx`, `drawer-strip.tsx` (390 ✓ 360 ✓)
-- [x] **Shortcuts `/`, `1`–`7`, Esc** — desktop — phone: each has a control (the strip's Search, the Tools menu, Back to Courses) — `app-shell.tsx:145` (390 ✓ 360 ✓)
+- [x] **Shortcuts `/`, `1`–`5`, Esc** — desktop — phone: each has a control (the strip's Search, the Tools menu, Back to Courses) — `app-shell.tsx:145` (390 ✓ 360 ✓)
 - [ ] **Skip links** — both — `schedule/skip-links.tsx`
 - [ ] **Resize the sidebar** — desktop only (no sidebar on a phone) — `sidebar-resize.tsx`
 - [ ] **Offline note; catalog error with Try again / Reload** — both — `top-bar.tsx:408`, `catalog-error.tsx`

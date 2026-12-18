@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { TravelPanel } from "~/features/travel/travel-panel";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// The Travel tab (SPEC §3.7). Its panel shows in the sidebar
-// (src/features/schedule/sidebar.tsx), in its own chunk, loaded on first use or on intent
-// (hovering its rail tab).
+// Travel was a tab until December 2026 (docs/decisions.md, "Schedule has five
+// tools"): its walks are a group in Problems, so old links land there,
+// replacing the entry.
 export const Route = createFileRoute("/schedule/travel")({
-  component: TravelPanel,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/schedule/problems", search, replace: true });
+  },
 });

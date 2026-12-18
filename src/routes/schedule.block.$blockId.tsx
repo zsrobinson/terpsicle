@@ -1,0 +1,12 @@
+import { createFileRoute } from "@tanstack/react-router";
+// Not the barrel: the route tree carries this schema to every page.
+import { DrillSearchSchema } from "~/core/schema/schedule-url";
+import { BlockDetails } from "~/features/blocks/block-details";
+
+// A block's form (SPEC §3.8), drilled in over `?tab=` (Courses when absent):
+// `/schedule/block/new` adds one, `/schedule/block/<id>` edits it. Opened from
+// Courses' Blocks group, the calendar and Problems.
+export const Route = createFileRoute("/schedule/block/$blockId")({
+  validateSearch: DrillSearchSchema,
+  component: BlockDetails,
+});

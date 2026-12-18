@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { OPEN_VIEW } from "./sidebar";
 
-// Courses, Problems, Blocks and Export on `pnpm dev:mock` (M4 part B): the
+// Courses, Problems and Register on `pnpm dev:mock` (M4 part B): the
 // first-visit paths, remove with undo, a one-click fix, a block from the
-// form, and everything Export hands off (codes, .ics, share link).
+// form, and everything Register hands off (codes, .ics, share link).
 
 test.skip(({ isMobile }) => isMobile, "desktop interactions");
 
@@ -132,10 +132,9 @@ test("fix a problem with one click", { tag: "@critical" }, async ({ page }) => {
   ).toBeVisible();
 });
 
-test("add a block from the Blocks form", async ({ page }) => {
+test("add a block from Courses", async ({ page }) => {
   await openDemo(page);
-  await openTab(page, "Blocks");
-  // The demo has a block, so the form waits behind "Add a block".
+  await openTab(page, "Courses");
   await page.getByRole("button", { name: "Add a block" }).click();
   const form = page.getByRole("form", { name: "Add block" });
   await form.getByRole("radio", { name: "Lunch" }).click();
@@ -144,6 +143,8 @@ test("add a block from the Blocks form", async ({ page }) => {
   await form.getByRole("combobox", { name: "Ends" }).click();
   await page.getByRole("option", { name: "1pm" }).click();
   await form.getByRole("button", { name: "Add block" }).click();
+  // Back in Courses, where the new one is listed.
+  await expect(page).toHaveURL(/\/schedule\/courses\?/);
   await expect(
     page.getByRole("list", { name: "Blocks" }).getByText("Lunch"),
   ).toBeVisible();

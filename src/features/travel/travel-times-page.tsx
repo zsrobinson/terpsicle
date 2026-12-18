@@ -10,7 +10,7 @@ import { TravelSettingsForm } from "./travel-settings";
 /**
  * `/settings/travel-times` (SPEC §3.7), one of Settings' sections: your
  * pace, Accessible routes and extra time per trip, the same form as
- * Schedule's Travel tab. They're this browser's (and, signed in, your
+ * Schedule's Walk settings. They're this browser's (and, signed in, your
  * account's) workspace settings, so the page loads the plans and prefs as
  * a course's page does, and saves each change the same way.
  */

@@ -6,15 +6,7 @@ import { openScheduleTool, raiseDrawer, scheduleTools } from "./sidebar";
 // Problems' count sat on its name's last letter, and in dark the drawer's
 // panes were a step darker than the drawer, its scrim a light wash).
 
-const TOOLS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TOOLS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 /**
  * Every visible row that could scroll sideways and does: a strip, a chip
@@ -70,30 +62,28 @@ for (const scheme of ["light", "dark"] as const)
         for (const problem of await sideways(page))
           found.push(`${tool}: ${problem}`);
         // The current tool's count, beside its name, never on it.
-        // Travel and Blocks are More's pill, which has no count.
-        const current = scheduleTools(page).locator("[aria-pressed=true]");
-        const overlap = !(await current.count())
-          ? 0
-          : await current.evaluate((button) => {
-              const name = button.querySelector("[data-tab-label]");
-              const count = button.querySelector(".tnum");
-              if (!name || !count) return 0;
-              const a = name.getBoundingClientRect();
-              const b = count.getBoundingClientRect();
-              if (a.width === 0) return 0;
-              const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-              const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-              return x > 0 && y > 0 ? x : 0;
-            });
+        const overlap = await scheduleTools(page)
+          .locator("[aria-pressed=true]")
+          .evaluate((button) => {
+            const name = button.querySelector("[data-tab-label]");
+            const count = button.querySelector(".tnum");
+            if (!name || !count) return 0;
+            const a = name.getBoundingClientRect();
+            const b = count.getBoundingClientRect();
+            if (a.width === 0) return 0;
+            const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            return x > 0 && y > 0 ? x : 0;
+          });
         if (overlap > 0)
           found.push(`${tool}: its count covers ${overlap}px of its name`);
-        // Every tool and More inside the strip.
+        // Every tool and the menu after them inside the strip.
         const strip = await scheduleTools(page).boundingBox();
-        const more = await scheduleTools(page)
-          .getByRole("button", { name: /More tools$/ })
+        const menu = await scheduleTools(page)
+          .getByRole("button", { name: "Undo and Redo" })
           .boundingBox();
-        if (strip && more && more.x + more.width > strip.x + strip.width + 0.5)
-          found.push(`${tool}: More ends at ${more.x + more.width}`);
+        if (strip && menu && menu.x + menu.width > strip.x + strip.width + 0.5)
+          found.push(`${tool}: the menu ends at ${menu.x + menu.width}`);
       }
       expect(found).toEqual([]);
     });
@@ -127,9 +117,9 @@ test("a phone's drawer is one surface, and its scrim darkens", {
   });
   expect(panes).toEqual([]);
 
-  // More's menu is a sheet over the page: its scrim is black, never white.
+  // The strip's menu is a sheet over the page: its scrim is black, never white.
   await scheduleTools(page)
-    .getByRole("button", { name: /More tools$/ })
+    .getByRole("button", { name: "Undo and Redo" })
     .tap();
   await expect(page.getByRole("dialog")).toBeVisible();
   const scrim = await page

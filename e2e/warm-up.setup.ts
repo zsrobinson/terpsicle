@@ -21,11 +21,11 @@ test("the dev server has compiled the scheduler, its views and the marketing pag
   for (const view of [
     "search",
     "problems",
-    "travel",
-    "blocks",
     "generate",
     "register",
     "course/CMSC351",
+    "block/new",
+    "walk-settings",
   ]) {
     await page.goto(`/schedule/${view}?demo=1`);
     await expect(
