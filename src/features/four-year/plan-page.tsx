@@ -68,8 +68,9 @@ import {
 // bar with the plan's name, a rail of Plan's three tools (Progress, Search,
 // Problems), the open view in the sidebar and the four-year grid as the
 // canvas (./board.tsx) under the plan's totals. A phone stacks the grid's
-// cards, with the sidebar in the same drawer as the scheduler's. The first visit, with no plan yet, is a page of its own, and
-// so is Import, a reading page (docs/PRODUCT-MODEL.md §3).
+// cards, with the sidebar in the same drawer as the scheduler's. The first
+// visit, with no plan yet, is a page of its own, and so is Import, a reading
+// page (docs/PRODUCT-MODEL.md §3).
 
 // The phone drawer (Base UI's Drawer) is its own chunk, fetched at once on phones only.
 const PlanDrawer = lazyDrawer(() =>

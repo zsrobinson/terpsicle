@@ -80,9 +80,9 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   const before = page.getByRole("region", {
     name: "Before UMD, from your transcript",
   });
-  await expect(before.getByText("Exam", { exact: true })).toBeVisible();
+  await expect(before.getByText(/Exam credit/)).toBeVisible();
   await expect(
-    before.getByText("Introduction to Global Issues", { exact: true }),
+    before.getByText(/^Introduction to Global Issues/),
   ).toBeVisible();
   await expect(
     before.getByText(/UMD hasn't finished evaluating it/),

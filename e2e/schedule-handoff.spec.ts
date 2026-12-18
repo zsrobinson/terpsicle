@@ -44,7 +44,9 @@ async function add(page: Page, isMobile: boolean, query: string, name: string) {
   await expect(search).toBeFocused();
   await search.fill(query);
   await page.getByRole("button", { name, exact: true }).click();
-  await expect(column.getByText(query.toUpperCase())).toBeVisible();
+  // A placeholder reads in words where a course has its code.
+  const row = query === "cmsc4xx" ? "Any CMSC 400-level" : query;
+  await expect(column.getByText(row)).toBeVisible();
   if (isMobile) await lowerPlanDrawer(page);
 }
 
