@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { SidebarResizeHandle } from "~/components/workbench/sidebar-resize";
 import {
@@ -403,7 +404,7 @@ function NoClasses({ onFind }: { onFind?: () => void }) {
       title="Your rooms come from your schedule"
       line="Add classes to a schedule in Schedule, or find any course to open its room."
       primary={{
-        label: "Open Schedule",
+        label: <IntegrationLabel product="schedule" />,
         hint: "Add classes to a schedule",
         to: SCHEDULE_PATH,
       }}

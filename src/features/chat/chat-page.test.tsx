@@ -540,9 +540,9 @@ describe("ChatPage", () => {
         name: "Your rooms come from your schedule",
       }),
     ).toBeInTheDocument();
-    // The first-visit template: Open Schedule filled, Find a course beside it.
+    // The first-visit template: View schedule filled, Find a course beside it.
     expect(
-      screen.getByRole("link", { name: "Open Schedule" }),
+      screen.getByRole("link", { name: "View schedule" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Find a course" }));
@@ -645,7 +645,7 @@ describe("ChatPage", () => {
         name: "Your rooms come from your schedule",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Schedule" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "View schedule" })).toHaveAttribute(
       "href",
       "/schedule",
     );
