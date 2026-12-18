@@ -855,7 +855,7 @@ describe("a saved plan", () => {
           /^Reviews on PlanetTerp/,
           () =>
             within(panel).getByRole("link", {
-              name: /^(On|Reviews on) PlanetTerp/,
+              name: /^(Reviews on )?PlanetTerp/,
             }),
         ],
         [
