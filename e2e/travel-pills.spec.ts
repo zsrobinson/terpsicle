@@ -5,7 +5,7 @@ import { encodeShare } from "../src/core/share/share";
 // between the two classes it joins, across the part of the column both of
 // them span, touching no block, or, where that doesn't fit, a warning
 // badge in the top-right corner of the class it goes to. A walk with time
-// to spare draws nothing on the grid: Problems' Walks list it (docs/RULES.md, T9;
+// to spare draws nothing on the grid: Problems' Walks list it (the
 // owner, review rounds 13 and 14). Pills moved aside sat under MATH140 and
 // read "MATH140, 6 min, CMSC351"; a pill between classes in lanes that
 // don't overlap sat over a third class ("14 min" from ECON200 to CMSC298C

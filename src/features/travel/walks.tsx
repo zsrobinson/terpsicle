@@ -76,7 +76,7 @@ export function Walks() {
                 headingLevel={4}
                 title="Longer breaks"
                 right={
-                  // No tooltip: its words say it (docs/RULES.md, K3), and
+                  // No tooltip: its words say it (docs/RULES.md §7), and
                   // between two rows one had nowhere to go but over them.
                   <span className="text-muted text-xs">
                     Over {BACK_TO_BACK_MINUTES} min · not on the calendar
@@ -96,12 +96,12 @@ export function Walks() {
 function SettingsRow() {
   const { travel } = useTravel();
   return (
-    // A list row of one, as every row in the panel (RULES R2, M1): inset 8px
+    // A list row of one, as every row in the panel (RULES §3, §8): inset 8px
     // with the row's corner and the gliding fill, never a square band edge
     // to edge (review round 7).
     <div className={cn(GLIDE_GROUP, "px-2")}>
       <GlideFill />
-      {/* No tooltip: "Typical pace · … Change" says what it opens (RULES K3). */}
+      {/* No tooltip: "Typical pace · … Change" says what it opens (RULES §7). */}
       <button
         type="button"
         onClick={() => openDrill({ kind: "walk-settings" })}
@@ -173,7 +173,7 @@ function ConnectionRow({
       className="relative"
     >
       {/* No tooltip: the row says it, and its name reads the sentence
-          (RULES K3). The list's gliding fill is its hover. */}
+          (RULES §7). The list's gliding fill is its hover. */}
       <button
         type="button"
         onClick={() => openConnection(c)}

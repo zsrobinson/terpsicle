@@ -72,7 +72,7 @@ const chipFits = (page: Page) =>
       ].reduce((sum, v) => sum + Number.parseFloat(v), 0);
       // What medium words take over regular ones, in the font the page is
       // drawn in (Geist, or its fallback on a first visit): the room an off
-      // chip keeps for its "on" face (docs/RULES.md, R-C).
+      // chip keeps for its "on" face (docs/RULES.md §1).
       const probe = (weight: string) => {
         const span = document.createElement("span");
         span.textContent = face?.textContent ?? "";
@@ -184,7 +184,7 @@ test.describe("desktop", () => {
   });
 
   // A result's title is whole, wrapping to as many lines as it takes, at
-  // every width (docs/RULES.md, R-E; review round 20: "Special Topics in
+  // every width (docs/RULES.md §12; review round 20: "Special Topics in
   // History; Global Environmental H…" cut at 327px of 353 from 1024 to
   // 1920), and its row grows to hold it, never into the next.
   test("every result's title is whole, its row holding it, at every width", async ({
@@ -359,15 +359,15 @@ test.describe("desktop", () => {
       lines.add(Math.round(box.y));
     }
     // They wrap where they don't fit, never a sideways scroll: two lines at
-    // the sidebar's usual width (docs/RULES.md, C1).
+    // the sidebar's usual width (docs/RULES.md §7).
     expect(lines.size).toBeLessThanOrEqual(2);
   });
 
   // A chip holds no blank room for a check or a word it isn't showing,
-  // and toggling it changes no chip's size (docs/RULES.md, R-C). Off,
+  // and toggling it changes no chip's size (docs/RULES.md §1). Off,
   // "Open" was 73px for 36px of words, with room for a check and " 0"
   // (review round 8). A pick-many chip says its picks instead of its label
-  // (C1; review round 11: "Level" alone said nothing), so it alone takes
+  // (RULES §7; review round 11: "Level" alone said nothing), so it alone takes
   // its words' new width, and the summary line says only the count.
   test("filter chips hug their words, say their picks, and the toggles keep their size", async ({
     page,
@@ -421,7 +421,7 @@ test.describe("desktop", () => {
   // menu's row saying what was picked, and the results bar keeps its
   // height, so the list stays put; the chip says its picks, at their width,
   // as the menu closes, the row settling in one step (the owner, round 13;
-  // docs/RULES.md, R-A; review round 12: "2 credits" widened Credits 103 to
+  // docs/RULES.md §1; review round 12: "2 credits" widened Credits 103 to
   // 113px under the menu and moved the results 32px; round 13: words cut to
   // "2 cred…" read as broken, and the count going from two lines to one
   // moved the first result 216 to 200).
@@ -767,7 +767,7 @@ test.describe("phone", () => {
     ).toBeVisible();
     await expect(drawer.getByTestId("sections")).toBeVisible();
     // A phone says tap (QA S12), in the hint's short form: its one line
-    // has no room for the whole words (docs/RULES.md, L9).
+    // has no room for the whole words.
     await expect(
       page.getByText("Every section of CMSC351 · tap one to switch"),
     ).toBeVisible();

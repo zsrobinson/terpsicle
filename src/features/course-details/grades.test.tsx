@@ -71,7 +71,7 @@ describe("Grades", () => {
       screen.getAllByRole("menuitemradio").map((i) => i.textContent),
     ).toEqual(["Ben Cole", "Cy Ames"]);
     await user.click(screen.getByRole("menuitemradio", { name: "Ben Cole" }));
-    // The menu's chip keeps its words (R-C) and names the pick; no chip
+    // The menu's chip keeps its words (RULES §1) and names the pick; no chip
     // is checked, and the line under the bars says whose grades these are.
     expect(
       within(chips).getByRole("button", { name: "Past instructors: Ben Cole" }),

@@ -100,7 +100,7 @@ function Piece({
   );
 }
 
-/** A floating card: keyline and offset, at a container's corner (R3). */
+/** A floating card: keyline and offset, at a container's corner (RULES §3). */
 function Card({
   product,
   title,
@@ -667,7 +667,7 @@ function TodoPiece() {
 }
 
 /**
- * One of Todo's cards: a row's corner (R2), the kit's check (as Todo's), and
+ * One of Todo's cards: a row's corner (RULES §3), the kit's check (as Todo's), and
  * its words as the check's label, so the whole card takes the click.
  */
 function TodoCard({

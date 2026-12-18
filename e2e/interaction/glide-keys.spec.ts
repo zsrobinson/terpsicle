@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // The arrow keys rove through every list with a gliding fill (~/ui/glide;
-// docs/RULES.md, M1): focus goes from an item to the next one, the page and
+// docs/RULES.md §8): focus goes from an item to the next one, the page and
 // its panels don't scroll, and the fill follows focus as it follows the
 // pointer. A course's row is reached at its own button, never the color dot
 // or ⋯ beside it. Menus, listboxes and fields keep their own arrows.

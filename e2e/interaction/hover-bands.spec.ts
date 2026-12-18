@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "../sidebar";
 
 // A row's hover is the list's gliding fill at the row's corner, inset in
-// the panel (docs/RULES.md, R2 and M1), never a square band from edge to
+// the panel (docs/RULES.md §3, §8), never a square band from edge to
 // edge (review round 7: Walks' "Typical pace… Change" row and Register's
 // "Copy all…" and "Add to your calendar" rows). This hovers every row-like
 // control in each of the scheduler's sidebar tabs and lists any fill the

@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-// Review r9 (docs/RULES.md, C4): every segmented control has the kit's own
+// Review r9 (docs/RULES.md §7): every segmented control has the kit's own
 // segment hover. Walk settings' Slower, Faster and "+2 min" matched :hover but
 // stayed transparent: the kit's segment had no hover fill at all, only
 // darker words. A hovered segment is a step off the track within a frame,
 // in both themes; the current one stays raised. Since review r11 that step
-// is the track's gliding fill (M1), shown under the segment: what's
+// is the track's gliding fill (RULES §8), shown under the segment: what's
 // measured is the fill there.
 
 /**
@@ -66,7 +66,7 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-// Review r10 (docs/RULES.md, C4): in dark, a hovered segment (L 0.316 on
+// Review r10 (docs/RULES.md §7): in dark, a hovered segment (L 0.316 on
 // the 0.27 track) sat so near the current one (0.345) that hover read as
 // selected. Hover is the weaker step: its lightness is at most half as far
 // from the track's as the current segment's is (OKLab L, measured on the
@@ -118,7 +118,7 @@ test("Walk settings' segments in dark: hover is clearly weaker than the current 
   ).toBeLessThanOrEqual(currentStep / 2);
 });
 
-// Review r10 (docs/RULES.md, L6): segments sat on half pixels (y = 161.5),
+// Review r10: segments sat on half pixels (y = 161.5),
 // 1px short of the track's inner height and centred in it.
 test("segments sit on whole pixels", async ({ page, isMobile }) => {
   test.skip(isMobile, "Walk settings' pace on a desktop");

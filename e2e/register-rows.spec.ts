@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Review r10, the owner's call (docs/RULES.md, C5, R-A): a Register row
+// Review r10, the owner's call (docs/RULES.md §1, §8): a Register row
 // isn't a target. Its Registered check toggles it, by pointer or keyboard;
 // a press on its words does nothing; and a row keeps its height either
 // way, so nothing moves under the pointer (a click on ENGL393 shrank its
@@ -77,7 +77,7 @@ test("Register: the check works from the keyboard, and the row takes no fill", a
 // Review round 11: Register's rows were 84, 84, 84, 100, 84, 84, 68 and
 // 84px, its overlaps listed one a line (none on a row without one). Now
 // they're on one line on every row, as Courses says a row's problems
-// (docs/RULES.md, R-E), so every row is one height.
+// (docs/RULES.md §12), so every row is one height.
 for (const side of [320, 360, 480] as const)
   test(`Register: every row is one height at the ${side}px sidebar`, async ({
     page,

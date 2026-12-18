@@ -81,7 +81,7 @@ import { useNotOffered } from "./use-not-offered";
 
 /**
  * A result row's height with its title on one line, and the least any row
- * takes. A longer title wraps, whole (docs/RULES.md, R-E; review round 20:
+ * takes. A longer title wraps, whole (docs/RULES.md §12; review round 20:
  * "Special Topics in History; Global Environmental H…" at every width), so
  * the windowed list measures each row it draws (`~/lib/row-window`).
  */
@@ -100,7 +100,7 @@ export function SearchPanel() {
   const [active, setActive] = useState(-1);
   // While a chip's menu is open, the results bar keeps the height and lines
   // it had as the menu opened, so the list under the menu never moves as
-  // the picks narrow it (docs/RULES.md, R-A; review round 13: "2 credits"
+  // the picks narrow it (docs/RULES.md §1; review round 13: "2 credits"
   // took the count from two lines to one and moved the first result 216 to
   // 200). A count that would need another line shows the lines it had until
   // the menu closes.
@@ -378,7 +378,7 @@ function SortMenu({
       className="w-64"
       trigger={
         // The kit's outline button at the chips' 28px and 14px, as every
-        // jump and menu in a sidebar's header bands is (docs/RULES.md, C1).
+        // jump and menu in a sidebar's header bands is (docs/RULES.md §7).
         <button
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
@@ -823,7 +823,7 @@ function ResultSummaryLine({
       );
     case "one": {
       const words = summary.fit ? resultFitWords(summary.fit) : null;
-      // Each meeting and the fit its own phrase, wrapping whole (R-E).
+      // Each meeting and the fit its own phrase, wrapping whole (RULES §12).
       return (
         <PhraseLine
           phrases={[

@@ -604,8 +604,8 @@ export function TodoSidebar({
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
       {/* The kit's 48px panel header, as every workbench's sidebar opens
-          (docs/RULES.md, L5; review round 21). Its title alone, centred:
-          no descriptive subhead (round 23). */}
+          (docs/RULES.md §2; review round 21). Its title alone, on the line
+          every panel's title sits on: no descriptive subhead (round 23). */}
       <PageHeader size="panel" title="Your tasks" />
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone

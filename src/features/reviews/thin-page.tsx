@@ -33,7 +33,7 @@ const MOST_SHOWN = 8;
 const NONE: ReadonlySet<string> = new Set();
 
 /**
- * A row's one action, a way out to PlanetTerp, is the whole row (RULES C5):
+ * A row's one action, a way out to PlanetTerp, is the whole row (RULES §8):
  * its words are the link, stretched over the row, and "On PlanetTerp ↗" at
  * its end says where it goes (review of the thin page: only the small
  * trailing words worked, 575px from the name).
