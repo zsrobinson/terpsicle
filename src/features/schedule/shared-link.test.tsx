@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { deflateSync, strToU8 } from "fflate";
 import { describe, expect, it, vi } from "vitest";
 import { encodeShare, toBase64Url } from "~/core/share";
-import { archivedFixtureTermId, aSharePayload, mockCourse } from "~/fixtures";
+import { archivedFixtureTermId, aSharePayload } from "~/fixtures";
 import { track } from "~/lib/analytics";
 import { plansInTerm } from "~/state/plan-ops";
 import { locationWith } from "~/state/testing";
