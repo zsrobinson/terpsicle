@@ -60,7 +60,7 @@ function SchedulePage() {
   // Plan's "View schedule" (docs/V3.md §2.12), as the page was opened: the
   // term in the URL can change before the handoff runs.
   const [handoff] = useState(() => {
-    // The router's own copy is the URL's raw words (`202701` is a number):
+    // The router's own copy is the URL's raw words (a term id is a number):
     // only `useSearch` hands back what the schema made of them.
     const { from, term } = ScheduleSearchSchema.parse(
       router.state.location.search,
