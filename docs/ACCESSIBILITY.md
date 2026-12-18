@@ -39,7 +39,8 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 - **The phone drawer:** the grabber is a button ("Raise the panel" / "Lower the panel") that steps peek → half → full → peek. Tapping a tab raises it; focusing anything inside raises it.
 
 ### Focus
-- Every focused control shows a 2px ring.
+- Every Tab stop shows a ring (`docs/RULES.md` §8), and every one is drawn. A row, and anything else a fill glides to, draws it on the row: a 1px `ring` line, which clears 3:1, and a 3px halo. The kit's controls turn their border `ring` with the same halo. Anything else gets a 2px `ring` outline, 2px out. The Screens gate tabs through every state to hold it.
+- A course row's color dot isn't a Tab stop: Color is in the row's ⋯.
 - **Never hidden (2.4.11):** panel bodies keep `scroll-padding` under their two sticky levels (the Sections bar and a group header), and the calendar under its sticky day names and a phone's drawer, so focus scrolls clear of them.
 - Drill-ins take focus as they open and give it back to what opened them on `Esc` or Back (the browser's Back too). Menus and popovers return focus to their trigger, without a tooltip popping up over it. A popover opens without a tooltip on what it focuses, too, so the first `Esc` closes it. A text field opens its tooltip when you Tab to it, not when the app puts the caret there ("Add a task", a shortcut, a form opening), where it would cover the heading above until you type.
 - No focus traps: there are no modal dialogs.

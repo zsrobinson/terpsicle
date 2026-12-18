@@ -17,7 +17,11 @@ export function PlanCourseDrill({ code }: { code: CourseCode }) {
   return (
     <section
       aria-label={`About ${code}`}
-      className="flex min-h-0 flex-1 flex-col"
+      // Focus lands here as it opens (~/components/workbench/drill-focus).
+      data-layer=""
+      data-active=""
+      tabIndex={-1}
+      className="flex min-h-0 flex-1 flex-col outline-none"
     >
       <DrillBackBar
         back={back}

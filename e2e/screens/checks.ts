@@ -10,7 +10,8 @@ import type {
 // The gate's checks that read the page itself (docs/QUALITY-GATE.md): text
 // covered or clipped, filled buttons per view, sideways scroll, the
 // level-1 headings, a phone panel's anatomy, a figure shown twice, the
-// cursor over what you can press, and the layout shifts since the page started loading.
+// cursor over what you can press, the focus ring at every Tab stop, and the
+// layout shifts since the page started loading.
 // Axe runs beside them (../axe.ts). Each returns findings rather than
 // asserting, so one capture lists everything wrong with it.
 

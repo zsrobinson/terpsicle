@@ -93,6 +93,10 @@ const INERT =
 const OWN_ARROWS =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='menu'], [role='menubar'], [role='listbox'], [role='radiogroup'], [role='tablist'], [role='grid'], [role='tree'], [role='treegrid'], [role='toolbar'], [role='combobox'], [role='slider'], [role='spinbutton']";
 
+/** What opens a menu or a select's list, which ↑ and ↓ open too. */
+const POPUP_BUTTON =
+  "button:is([aria-haspopup='menu'], [aria-haspopup='listbox'])";
+
 /** Whether `el` is drawn: not `display: none`, nor `visibility: hidden`. */
 const seen = (el: Element) =>
   typeof el.checkVisibility === "function"
@@ -101,15 +105,13 @@ const seen = (el: Element) =>
 
 /**
  * Where focus lands on `item`: the item, when it takes focus; else its
- * main control, the one that covers it (`row-cover`) or is marked
- * `data-glide-focus`, or the largest (not the color dot or the ⋯ beside it).
+ * main control, the one that covers it (`row-cover`) or the largest, not the
+ * color dot or the ⋯ beside it.
  */
 function focusTarget(item: Element): HTMLElement | null {
   if (item.matches(FOCUSABLE)) return item instanceof HTMLElement ? item : null;
-  const marked = item.querySelector<HTMLElement>(
-    "[data-glide-focus], .row-cover",
-  );
-  if (marked && seen(marked)) return marked;
+  const cover = item.querySelector<HTMLElement>(".row-cover");
+  if (cover && seen(cover)) return cover;
   let best: HTMLElement | null = null;
   let most = -1;
   for (const el of item.querySelectorAll<HTMLElement>(FOCUSABLE)) {
@@ -375,7 +377,19 @@ export function GlideFill({
       // On the window, after the page's own handlers (React's, at the
       // root), so a key one of them took (`preventDefault`: a field's
       // Enter, a menu trigger's arrow) is theirs.
-      const onKeyDown = (e: KeyboardEvent) => {
+      const onKeyDown = (e: KeyboardEvent) => rove(e);
+      // But ↑ and ↓ on a button that opens a list of its own inside a row
+      // (its ⋯, Generate's "Required") are this list's, before the button
+      // takes them to open it: in a list they move, and Enter opens.
+      const onRowPopupKey = (e: KeyboardEvent) => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        if (!(e.target instanceof Element)) return;
+        if (!e.target.matches(POPUP_BUTTON)) return;
+        if (!e.target.parentElement?.closest("[data-glide-item]")) return;
+        rove(e);
+        if (e.defaultPrevented) e.stopPropagation();
+      };
+      const rove = (e: KeyboardEvent) => {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.shiftKey) return;
         const move = glideMove(e.key);
@@ -383,7 +397,10 @@ export function GlideFill({
         if (!move || !(target instanceof Element)) return;
         // A list inside this one (a menu's submenu) moves itself.
         if (target.closest("[data-glide]") !== group) return;
-        if (target.closest(OWN_ARROWS)) return;
+        const own = target.matches(POPUP_BUTTON)
+          ? target.parentElement
+          : target;
+        if (own?.closest(OWN_ARROWS)) return;
         const current = itemOf(target);
         if (!current) return;
         const stops = groupItems().filter(
@@ -492,8 +509,10 @@ export function GlideFill({
       group.addEventListener("pointerleave", onLeave);
       group.addEventListener("focusin", onFocusIn);
       group.addEventListener("focusout", onFocusOut);
+      group.addEventListener("keydown", onRowPopupKey, true);
       window.addEventListener("keydown", onKeyDown);
       cleanup.current = () => {
+        group.removeEventListener("keydown", onRowPopupKey, true);
         window.removeEventListener("keydown", onKeyDown);
         follow?.disconnect();
         highlights?.disconnect();

@@ -108,6 +108,7 @@ function Row({ problem }: { problem: FourYearProblem }) {
             {describe ? (
               <ProblemAction
                 tooltip={`Say what ${describe} was: its title, credits, GenEds and what it counts as`}
+                opens={`course:${describe}`}
                 onClick={() =>
                   nav.go(
                     { course: describe, credit: undefined },
@@ -121,6 +122,7 @@ function Row({ problem }: { problem: FourYearProblem }) {
             {credit ? (
               <ProblemAction
                 tooltip={`Say which UMD course ${credit.title} counts as, if any`}
+                opens={`credit:${credit.id}`}
                 onClick={() =>
                   nav.go(
                     { credit: credit.id, course: undefined },

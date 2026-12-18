@@ -62,9 +62,3 @@ export function ReviewsFrame({
  * to sit among rows; on a page that padding reads as a gap.
  */
 export const PAGE_NOTE = "p-0 text-sm";
-
-/**
- * A row's one link, answering for the whole row: its `::after` covers the
- * row, which must be `relative`.
- */
-export const ROW_LINK = "after:absolute after:inset-0";

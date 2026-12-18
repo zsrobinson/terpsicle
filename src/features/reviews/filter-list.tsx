@@ -1,9 +1,8 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
-import { ROW_LINK } from "./frame";
 
 // The side column's filter on an instructor's or a course's page (owner,
 // 2026-09-29: "instructors by courses, or courses by instructor"): the
@@ -47,7 +46,7 @@ export function FilterRow({
           {...link}
           aria-current={current ? "page" : undefined}
           activeOptions={{ exact: true, includeSearch: true }}
-          className={cn(ROW_LINK, "block truncate text-sm")}
+          className={cn(ROW_COVER, "block truncate text-sm")}
         >
           {label}
         </Link>

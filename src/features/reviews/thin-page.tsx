@@ -7,13 +7,12 @@ import {
 } from "~/core/schema/keys";
 import { SiteHeader } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { ProductPage } from "~/ui/product-page";
 import { WithTooltip } from "~/ui/tooltip";
-import { ROW_LINK } from "./frame";
 import type { ReviewsHomeData } from "./page-data";
 import { ReviewsSearch } from "./search";
 import { useYourClasses } from "./to-review";
@@ -69,7 +68,7 @@ function OutRow({
           href={href}
           {...OUTSIDE_TAB}
           aria-label={`${label} on PlanetTerp`}
-          className={ROW_LINK}
+          className={ROW_COVER}
         >
           {children}
         </a>

@@ -4,6 +4,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
+import { opensDrill } from "~/components/workbench/drill-focus";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
   fourYearSearchInfo,
@@ -213,6 +214,7 @@ function ResultRow({
       {(lines) => (
         <button
           type="button"
+          {...opensDrill(`course:${code}`)}
           onClick={() =>
             nav.go({ course: code, credit: undefined }, { drill: true })
           }

@@ -4,7 +4,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // docs/RULES.md §8): focus goes from an item to the next one, the page and
 // its panels don't scroll, and the fill follows focus as it follows the
 // pointer. A course's row is reached at its own button, never the color dot
-// or ⋯ beside it. Menus, listboxes and fields keep their own arrows.
+// or ⋯ beside it. Menus, listboxes and fields keep their own arrows. The
+// focus ring is on the item too, its own box, as the fill is.
 
 const LOAD = 20_000;
 
@@ -60,6 +61,11 @@ async function roves(
             item = up;
           const a = fill.getBoundingClientRect();
           const b = item.getBoundingClientRect();
+          const ring = getComputedStyle(item);
+          if (ring.outlineStyle !== "solid" || ring.boxShadow === "none")
+            return "no ring on the item";
+          if (item !== el && getComputedStyle(el).outlineStyle !== "none")
+            return "a second ring, round its words";
           return Math.max(
             Math.abs(a.left - b.left),
             Math.abs(a.top - b.top),
@@ -131,6 +137,21 @@ test.describe("arrow keys", () => {
       .getByRole("button");
     await roves(page, connections.nth(0), connections.nth(1), "ArrowDown");
   });
+});
+
+test("Generate's courses move with the arrows too, past the list each row's Required opens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/schedule/generate?demo=1");
+  const required = page.getByRole("combobox", { name: /: required$/ });
+  await expect(required.nth(1)).toBeVisible({ timeout: LOAD });
+  await required.nth(0).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(required.nth(1)).toBeFocused();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
 });
 
 test("the menu's Theme row is a row to Up and Down, and a radio group to Left and Right", {
