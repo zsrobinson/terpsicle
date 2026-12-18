@@ -133,8 +133,8 @@ test("fix a problem with one click", { tag: "@critical" }, async ({ page }) => {
 });
 
 test("add a block from Courses", async ({ page }) => {
+  // The demo opens on Courses; its tool again would close the sidebar.
   await openDemo(page);
-  await openTab(page, "Courses");
   await page.getByRole("button", { name: "Add a block" }).click();
   const form = page.getByRole("form", { name: "Add block" });
   await form.getByRole("radio", { name: "Lunch" }).click();
