@@ -118,19 +118,9 @@ describe("leadDifferences", () => {
     start,
   });
 
-  it("leads with a course that moved, never one at the same time", () => {
-    const lead = leadDifferences(
-      [d("ENGL101", 600), d("CMSC330", 840)],
-      [d("ENGL101", 600), d("CMSC330", 660)],
-      new Set(),
-    );
-    expect(leadWords(lead)).toBe("CMSC330 TuTh 2pm");
-  });
-
   it("says a time before online", () => {
     const lead = leadDifferences(
       [d("ENGL101", null, ""), d("CMSC330", 840)],
-      [],
       new Set(),
     );
     expect(leadWords(lead)).toBe("CMSC330 TuTh 2pm");
@@ -139,9 +129,7 @@ describe("leadDifferences", () => {
   it("never leads two rows with the same words while it can tell them apart", () => {
     const used = new Set<string>();
     const rows = [0, 1, 2].map(() =>
-      leadWords(
-        leadDifferences([d("ENGL101", 600), d("CMSC330", 840)], [], used),
-      ),
+      leadWords(leadDifferences([d("ENGL101", 600), d("CMSC330", 840)], used)),
     );
     expect(rows).toEqual([
       "ENGL101 TuTh 10am",

@@ -16,6 +16,7 @@ import {
   differencesFrom,
   freeWeekdays,
   hasChoices,
+  movedFrom,
   type ResultFacts,
   tellApart,
 } from "./describe";
@@ -218,6 +219,50 @@ describe("describing a result", () => {
   });
 });
 
+describe("movedFrom", () => {
+  const lecture = aMeeting({ days: ["Tu", "Th"], start: 600, end: 675 });
+  const discussion = (start: number) =>
+    aMeeting({
+      days: ["F"],
+      start,
+      end: start + 50,
+      kind: "discussion",
+    });
+  const course = aCourse({
+    code: "CMSC330",
+    sections: [
+      aSection({ code: "0101", meetings: [lecture, discussion(720)] }),
+      aSection({ code: "0102", meetings: [lecture, discussion(840)] }),
+      aSection({ code: "0103", meetings: [discussion(720), lecture] }),
+      aSection({ code: "0104", meetings: [anUntimedMeeting()] }),
+    ],
+  });
+  const catalog = buildCatalogIndex(fixtureTermId, [course]);
+  const moved = (to: string) =>
+    movedFrom(
+      { sections: [`CMSC330-${to}`] },
+      { sections: ["CMSC330-0101"] },
+      catalog,
+    );
+
+  it("says only the meetings that moved", () => {
+    expect(moved("0102")).toEqual([
+      {
+        courseCode: "CMSC330",
+        sectionCode: "0102",
+        days: "F",
+        onlineDays: "",
+        start: 840,
+      },
+    ]);
+  });
+
+  it("leaves out another section at the same times, and says one gone online", () => {
+    expect(moved("0103")).toEqual([]);
+    expect(moved("0104")).toMatchObject([{ days: "", start: null }]);
+  });
+});
+
 describe("tellApart", () => {
   const row = (patch: Partial<ResultFacts> = {}): ResultFacts => ({
     courses: "",
@@ -251,8 +296,12 @@ describe("tellApart", () => {
   });
 
   it("leads with sections where an earlier result says all the same", () => {
-    const { rows } = tellApart([row(), row({ mark: "3 hr of gaps" }), row()]);
-    expect(rows[2]).toMatchObject({ lead: "sections", like: 0 });
+    const { rows } = tellApart([row(), row({ shape: "9am to 5pm" }), row()]);
+    expect(rows[2]).toEqual({
+      lead: "sections",
+      like: 0,
+      rest: ["shape"],
+    });
   });
 
   it("shares nothing in a list of one, and skips a fact with no words", () => {

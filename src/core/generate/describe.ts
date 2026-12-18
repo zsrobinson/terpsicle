@@ -77,21 +77,74 @@ export function differencesFrom(
   return result.sections.flatMap((key): SectionDifference[] => {
     if (topSections.has(key)) return [];
     const ref = index.sections.get(key);
+    return ref ? [differenceOf(ref, timesOf(ref.section.meetings))] : [];
+  });
+}
+
+type SectionRef = NonNullable<ReturnType<CatalogIndex["sections"]["get"]>>;
+type Meeting = SectionRef["section"]["meetings"][number];
+type MeetingTime = { day: Day; start: Minutes; end: Minutes; online: boolean };
+
+/** Each day a section meets at a set time, in its meetings' order. */
+function timesOf(meetings: readonly Meeting[]): MeetingTime[] {
+  return meetings.flatMap((m) =>
+    m.timed
+      ? m.days.map((day) => ({
+          day,
+          start: m.start,
+          end: m.end,
+          online: m.online,
+        }))
+      : [],
+  );
+}
+
+function differenceOf(
+  ref: SectionRef,
+  times: readonly MeetingTime[],
+): SectionDifference {
+  const daysOf = (online: boolean) =>
+    [...new Set(times.flatMap((t) => (t.online === online ? [t.day] : [])))]
+      .sort((a, b) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b))
+      .join("");
+  return {
+    courseCode: ref.course.code,
+    sectionCode: ref.section.code,
+    days: daysOf(false),
+    onlineDays: daysOf(true),
+    start: times[0]?.start ?? null,
+  };
+}
+
+/**
+ * The classes this result holds at a time `other` doesn't, each with only
+ * the times that moved: a section whose discussion alone changed says the
+ * discussion's. A section with no times where `other`'s has them is online.
+ */
+export function movedFrom(
+  result: Pick<GeneratedPlan, "sections">,
+  other: Pick<GeneratedPlan, "sections">,
+  index: CatalogIndex,
+): SectionDifference[] {
+  const sign = (t: MeetingTime) =>
+    `${t.day} ${t.start} ${t.end} ${t.online ? "online" : ""}`;
+  const before = new Map<string, Set<string>>();
+  for (const key of other.sections) {
+    const ref = index.sections.get(key);
+    if (ref)
+      before.set(
+        ref.course.code,
+        new Set(timesOf(ref.section.meetings).map(sign)),
+      );
+  }
+  return result.sections.flatMap((key): SectionDifference[] => {
+    const ref = index.sections.get(key);
     if (!ref) return [];
-    const timed = ref.section.meetings.flatMap((m) => (m.timed ? [m] : []));
-    const daysOf = (online: boolean) =>
-      [...new Set(timed.flatMap((m) => (m.online === online ? m.days : [])))]
-        .sort((a, b) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b))
-        .join("");
-    return [
-      {
-        courseCode: ref.course.code,
-        sectionCode: ref.section.code,
-        days: daysOf(false),
-        onlineDays: daysOf(true),
-        start: timed[0]?.start ?? null,
-      },
-    ];
+    const was = before.get(ref.course.code);
+    const times = timesOf(ref.section.meetings);
+    const moved = times.filter((t) => !was?.has(sign(t)));
+    const wentOnline = times.length === 0 && was?.size !== 0;
+    return moved.length > 0 || wentOnline ? [differenceOf(ref, moved)] : [];
   });
 }
 
@@ -118,7 +171,10 @@ export type ResultRowFacts = {
    */
   lead: ResultFact | "sections";
   like: number | null;
-  /** The facts under it, without those every result shares. */
+  /**
+   * The facts under it, without those every result shares. Under "sections",
+   * its days and hours alone: the rest is what that earlier row says.
+   */
   rest: ResultFact[];
 };
 
@@ -159,7 +215,10 @@ export function tellApart(list: readonly ResultFacts[]): {
     return {
       lead,
       like,
-      rest: ([...LEADS, "apart"] as const).filter(
+      rest: (lead === "sections"
+        ? (["shape"] as const)
+        : ([...LEADS, "apart"] as const)
+      ).filter(
         (kind) => kind !== lead && !shared.includes(kind) && said(facts, kind),
       ),
     };

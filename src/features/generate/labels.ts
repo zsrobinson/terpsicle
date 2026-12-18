@@ -42,22 +42,19 @@ export function differenceWhen(d: SectionDifference): string {
 export type LeadDifference = { courseCode: string; when: string };
 
 /**
- * The difference a row leads with when an earlier row (`like`) has the same
- * days and hours: one course and when it meets now, and where an earlier row
- * has led with those same words, two courses and their start times. `used`
- * is what the rows before it led with, and takes this one's words.
+ * What a row leads with when an earlier row has the same days and hours:
+ * one class that moved (`movedFrom`) and when it meets now, and where a row
+ * above has led with those same words, two classes and their start times.
+ * `used` is what the rows above led with, and takes this one's words.
  */
 export function leadDifferences(
   differences: readonly SectionDifference[],
-  like: readonly SectionDifference[],
   used: Set<string>,
 ): LeadDifference[] {
-  const before = new Map(like.map((d) => [d.courseCode, differenceWhen(d)]));
-  const moved = differences
-    // Another section at the same time isn't what sets the week apart.
-    .filter((d) => before.get(d.courseCode) !== differenceWhen(d))
-    // One with a time says more than one online.
-    .sort((a, b) => Number(a.start === null) - Number(b.start === null));
+  // One with a time says more than one online.
+  const moved = [...differences].sort(
+    (a, b) => Number(a.start === null) - Number(b.start === null),
+  );
   const one = moved.map((d) => [
     { courseCode: d.courseCode, when: differenceWhen(d) },
   ]);

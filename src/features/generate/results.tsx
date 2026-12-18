@@ -16,6 +16,7 @@ import {
   differencesFrom,
   freeWeekdays,
   hasChoices,
+  movedFrom,
   type ResultFact,
   type ResultFacts,
   tellApart,
@@ -186,18 +187,14 @@ export function Results({
       rows: says.map(({ lead, like, rest }, i) => {
         const result = visible[i]?.result;
         const other = visible[like ?? -1]?.result;
-        return {
-          lead,
-          rest,
-          sections:
-            lead === "sections" && result && other
-              ? leadDifferences(
-                  differencesFrom(result, other, index),
-                  differencesFrom(other, result, index),
-                  used,
-                )
-              : [],
-        };
+        const sections =
+          lead === "sections" && result && other
+            ? leadDifferences(movedFrom(result, other, index), used)
+            : [];
+        // Nothing moved that has a time: its days and hours lead, once.
+        return lead === "sections" && sections.length === 0
+          ? { lead: "shape" as const, rest: [], sections }
+          : { lead, rest, sections };
       }),
     };
   }, [visible, index]);
@@ -465,12 +462,7 @@ function ResultRow({
   const { result, rank, facts } = row;
   const label = optionLabel(rank);
   const preview = usePreview(plan, result, request, label);
-  const said =
-    lead !== "sections"
-      ? facts[lead]
-      : sections.length > 0
-        ? leadWords(sections)
-        : facts.shape;
+  const said = lead !== "sections" ? facts[lead] : leadWords(sections);
 
   return (
     <ListRow
@@ -493,11 +485,15 @@ function ResultRow({
         rest.length > 0 ? (
           <span className="tnum block overflow-hidden">
             <PhraseLine
-              phrases={rest.map((kind) => (
-                <span key={kind} data-testid={FACT_TEST_ID[kind]}>
-                  <FactWords kind={kind} facts={facts} />
-                </span>
-              ))}
+              phrases={rest.flatMap((kind) =>
+                kind === "shape"
+                  ? facts.shape.split(" · ")
+                  : [
+                      <span key={kind} data-testid={FACT_TEST_ID[kind]}>
+                        <FactWords kind={kind} facts={facts} />
+                      </span>,
+                    ],
+              )}
             />
           </span>
         ) : undefined
@@ -523,7 +519,7 @@ function ResultRow({
       >
         <PhraseLine
           phrases={
-            lead === "sections" && sections.length > 0
+            lead === "sections"
               ? sections.map((d) => (
                   <Fragment key={d.courseCode}>
                     <span className="ident">{d.courseCode}</span> {d.when}
