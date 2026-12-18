@@ -638,13 +638,16 @@ test("on the board, a card's course keeps clear of its dot, and the panel's titl
       dueTime: 23 * 60 + 59,
     }),
   ).toBe(200);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/todo");
+  await expect(
+    page.getByRole("checkbox", { name: "Done: Problem set" }),
+  ).toBeVisible({ timeout: 20_000 });
   // A laptop, then the narrowest board: less room than "CMSC216 11:59pm" needs.
   for (const width of [1440, 1290]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/todo");
-    await expect(
-      page.getByRole("checkbox", { name: "Done: Problem set" }),
-    ).toBeVisible({ timeout: 20_000 });
+    // Seven columns, not the list, which shows only days with something due.
+    await expect(page.locator("main [id^=day-]")).toHaveCount(7);
     const cards = await page.getByTestId("todo-chip").evaluateAll((chips) =>
       chips.flatMap((chip) => {
         const code = chip.querySelector("p .ident");
