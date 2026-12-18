@@ -100,11 +100,11 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
   // Nothing of the account's shows signed out.
   await expect(section(page, /^This week/)).toHaveCount(0);
   await expect(section(page, /^Unread chat/)).toHaveCount(0);
-  // Nobody to review yet (none of the demo's classes is over): the part is
-  // still there, a phone's way to Reviews, with one quiet line.
+  // The demo's summer classes are over: their instructors, to review.
   const review = section(page, "To review");
-  await expect(review).toContainText("Nobody to review.");
-  await expect(review.getByRole("link")).toHaveCount(1);
+  await expect(
+    review.getByRole("list", { name: "Instructors to review" }),
+  ).toBeVisible();
   // Near to far: the next term, then reviews, then what isn't set up.
   const tops = await Promise.all(
     [next, review, setup].map(
@@ -410,7 +410,11 @@ test("a first visit, signed in: nothing painted moves, and the columns are the f
 
   // Everything in: Todo's and Chat's answers, and who's left to review.
   await expect(callout(page, "todo")).toBeVisible({ timeout: 10_000 });
-  await expect(section(page, "To review")).toContainText("Nobody to review.");
+  await expect(
+    section(page, "To review").getByRole("list", {
+      name: "Instructors to review",
+    }),
+  ).toBeVisible();
 
   type Shape = {
     parts: { column: string; title: string; top: number }[];
@@ -492,6 +496,11 @@ test("signed in: this week by class, checked off with Undo", async ({
   await expect(today.getByText(/Build your .*schedule/)).toHaveCount(1);
   await expect(page.locator('[data-slot="empty-state"]')).toHaveCount(0);
   await expect(callout(page, "sign-in")).toHaveCount(0);
+  // No classes over, so nobody to review: To review is still there, a
+  // phone's way to Reviews, its title, its link and one quiet line.
+  const review = section(page, "To review");
+  await expect(review).toContainText("Nobody to review.");
+  await expect(review.getByRole("link")).toHaveCount(1);
 });
 
 test("the four-year plan's row is its loaded height from the first frame", async ({
