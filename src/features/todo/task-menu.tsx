@@ -3,20 +3,24 @@ import {
   CalendarArrowUp,
   Check,
   ExternalLink,
+  EyeOff,
+  MoreHorizontal,
   Pencil,
   Trash2,
   Undo2,
 } from "lucide-react";
-import type { ReactElement } from "react";
+import { type ReactElement, useRef } from "react";
 import { addDays } from "~/core/ics/dates";
 import type { TodoItem } from "~/core/schema";
 import { isElmsUrl, shortDayLabel, taskFieldsOf } from "~/core/todo";
 import {
   ActionContextMenu,
+  ActionMenu,
   ActionMenuItem,
   ActionMenuLinkItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
+import { Button } from "~/ui/button";
 import { undoToast } from "~/ui/toast";
 import { saveFailedNote, TASK_TOAST_ID } from "./task-form";
 import type { CheckedVia, ViewProps } from "./todo-lists";
@@ -56,12 +60,9 @@ export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
 }
 
 /**
- * An item's actions, the same in its right-click (or long-press) menu and
- * its ⋯ (./todo-lists, TaskMenu), in the same order: check it off, open it
- * in ELMS, and for your own task Edit, a day earlier or later, and Delete.
- * Each also shows without a menu: the checkbox, the row's ELMS link, and a
- * phone's details sheet (docs/COHESION.md, "Click first, right-click as a
- * shortcut").
+ * An item's actions, for its ⋯ and its right-click (or long-press) menu:
+ * check it off, open it in ELMS, change or move your own task, hide its
+ * course, delete your own task.
  */
 export function TaskMenuItems({
   item,
@@ -80,6 +81,9 @@ export function TaskMenuItems({
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
   const own = item.source === "own";
   const move = useMoveTask(item);
+
+  const { course } = props.look(item);
+  const courseName = course ?? item.courseLabel;
 
   return (
     <>
@@ -120,6 +124,21 @@ export function TaskMenuItems({
               </ActionMenuItem>
             </>
           ) : null}
+        </>
+      ) : null}
+      {courseName !== null ? (
+        <>
+          <ActionMenuSeparator />
+          <ActionMenuItem
+            icon={<EyeOff aria-hidden />}
+            onSelect={() => props.onHideCourse(item)}
+          >
+            Hide {courseName}
+          </ActionMenuItem>
+        </>
+      ) : null}
+      {own ? (
+        <>
           <ActionMenuSeparator />
           <ActionMenuItem icon={<Trash2 aria-hidden />} onSelect={onDelete}>
             Delete
@@ -127,6 +146,58 @@ export function TaskMenuItems({
         </>
       ) : null}
     </>
+  );
+}
+
+/** An item's ⋯: its right-click menu's actions, in the same order. */
+export function TaskMenu({
+  item,
+  props,
+  via,
+  onEdit,
+  onDelete,
+  size = "icon-sm",
+}: {
+  item: TodoItem;
+  props: ViewProps;
+  via: CheckedVia;
+  onEdit: () => void;
+  onDelete?: () => void;
+  size?: "icon-sm" | "icon-xs";
+}) {
+  const editing = useRef(false);
+  return (
+    <ActionMenu
+      title={item.title}
+      tooltip="Actions for this task"
+      align="end"
+      // Edit's fields take focus, in the row's place: not back to the ⋯.
+      finalFocus={() => {
+        const sent = editing.current;
+        editing.current = false;
+        return sent ? false : null;
+      }}
+      trigger={
+        <Button
+          variant="ghost"
+          size={size}
+          aria-label={`${item.title} options`}
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      }
+    >
+      <TaskMenuItems
+        item={item}
+        props={props}
+        via={via}
+        onEdit={() => {
+          editing.current = true;
+          onEdit();
+        }}
+        onDelete={onDelete}
+      />
+    </ActionMenu>
   );
 }
 

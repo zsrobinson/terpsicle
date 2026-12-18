@@ -9,6 +9,7 @@ import {
   dueWords,
   feedWords,
   fetchProblemWords,
+  isOverdue,
   isStale,
   itemCourse,
   listRange,
@@ -28,6 +29,19 @@ describe("listRange", () => {
     expect(listRange(TODAY)).toEqual({ from: "2026-09-01", to: "2026-12-29" });
     const { from, to } = listRange(TODAY);
     expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBeLessThan(120);
+  });
+});
+
+describe("isOverdue", () => {
+  it("is past its time, or past its day when it has none", () => {
+    const at = (dueAt: string | null, dueDate: string | null) =>
+      isOverdue(aTodoItem({ dueAt, dueDate }), NOW, TODAY);
+    expect(at("2026-09-29T15:59:00.000Z", TODAY)).toBe(true);
+    expect(at("2026-09-29T16:01:00.000Z", TODAY)).toBe(false);
+    // Due any time today: not late until tomorrow.
+    expect(at(null, TODAY)).toBe(false);
+    expect(at(null, "2026-09-28")).toBe(true);
+    expect(at(null, null)).toBe(false);
   });
 });
 

@@ -94,20 +94,25 @@ async function openElms(page: Page) {
   return dialog;
 }
 
-/**
- * Each course's row: the sidebar's on a desktop; on a phone, under the
- * week's card's By course, which opens them.
- */
-async function showCourses(page: Page, isMobile: boolean) {
+/** Your tasks: the sidebar on a desktop; on a phone, its drawer, raised. */
+async function showPanel(page: Page, isMobile: boolean) {
   if (!isMobile) return;
-  const toggle = page.getByRole("button", { name: "By course" });
-  await expect(toggle).toBeVisible({ timeout: 20_000 });
-  if ((await toggle.getAttribute("aria-expanded")) === "true") return;
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.locator("[data-drawer-peek]").click({ timeout: 20_000 });
+  await expect(page.locator("[data-workbench-drawer]")).not.toHaveAttribute(
+    "data-snap",
+    "peek",
+  );
 }
 
-/** The whole week's bar: the sidebar's, or the week's card on a phone. */
+/** Hides a course, from its row's ⋯. */
+async function hideCourse(page: Page, code: string) {
+  const row = page.getByRole("listitem", { name: code, exact: true });
+  await row.hover();
+  await row.getByRole("button", { name: `${code} options` }).click();
+  await page.getByRole("menuitem", { name: `Hide ${code}` }).click();
+}
+
+/** The whole week's bar, in the panel. */
 const weekBar = (page: Page) =>
   page.getByRole("progressbar", { name: /, every course$/ });
 
@@ -116,12 +121,12 @@ test("signed out, /todo is the front door", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Your ELMS deadlines and your own tasks",
+      name: "See what's due",
     }),
   ).toBeVisible();
   // What Todo does, said before signing in, over a sample week.
   await expect(
-    page.getByText(/Connect ELMS and your assignments and quizzes/),
+    page.getByText(/^Your assignments from ELMS and your own tasks/),
   ).toBeVisible();
   await expect(page.getByText("Example", { exact: true })).toBeVisible();
   await expect(
@@ -136,21 +141,21 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   test.setTimeout(120_000);
   await signInNewUser(page, "/todo");
 
-  // The first visit: the empty week, what lands there, and its two ways in.
-  await expect(page.getByText(/^Connect ELMS to see what's due/)).toBeVisible();
+  // The first visit: what lands here, and its two ways in.
+  await expect(
+    page.getByRole("heading", { name: "See what's due" }),
+  ).toBeVisible();
   // The week's range: "Sep 28 – Oct 4", or a phone's "Dec 14–20" within a
   // month.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\d ?– ?\w/);
   await expect(elms(page)).toContainText("ELMS isn't connected");
   await axe(page, "first visit");
 
-  // The first visit's Connect ELMS opens the sync's paste.
-  await page
-    .getByRole("main")
-    .getByRole("button", { name: "Connect ELMS" })
-    .click();
-  const connect = page.getByRole("dialog", { name: "Sync" });
-  await expect(connect).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Connect ELMS" }),
+  ).toHaveAttribute("href", "/todo/connect");
+  // The bar's sync takes the link too.
+  const connect = await openElms(page);
   const link = connect.getByLabel("ELMS calendar link");
   const submit = connect.getByRole("button", { name: "Connect ELMS" });
   // Once the popover's pop-in has settled.
@@ -268,7 +273,7 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await expect(page.getByText(/ELMS is connected/)).toBeVisible();
   await axe(page, "connect page");
   await page.getByRole("button", { name: "Disconnect" }).click();
-  await expect(page.getByLabel("ELMS calendar link")).toBeVisible();
+  await expect(page.getByLabel(/ELMS calendar link/)).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText(/ELMS is connected/)).toBeVisible();
 
@@ -278,7 +283,7 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
     timeout: 15_000,
   });
   await page.reload();
-  await expect(page.getByLabel("ELMS calendar link")).toBeVisible();
+  await expect(page.getByLabel(/ELMS calendar link/)).toBeVisible();
 
   // A calendar file instead: read here, only its items sent.
   await page.getByTitle("Choose a calendar file (.ics)").setInputFiles({
@@ -343,12 +348,12 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   // The week Reading response 3 (ENGL101, in three days) is in.
   await page.goto(`/todo?date=${shift(today(), 3)}`);
   await expect(page.getByText("Reading response 3").first()).toBeVisible();
-  await showCourses(page, isMobile);
+  await showPanel(page, isMobile);
 
   // Each course: its words and its bar, in its color.
   const courses = page.getByRole("list", { name: "Courses" });
   const engl = courses.getByRole("listitem", { name: "ENGL101" });
-  await expect(engl.getByText("0 of 1 done")).toBeVisible();
+  await expect(engl.getByText(/^0 of 1/)).toBeVisible();
   await expect(
     engl.getByRole("progressbar", { name: "ENGL101 this week" }),
   ).toHaveAttribute("aria-valuetext", "0 of 1 done");
@@ -356,8 +361,8 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
 
   // Hide a course from its row: its items go, with Undo.
   const before = Number(await weekBar(page).getAttribute("aria-valuemax"));
-  await engl.getByRole("button", { name: "Hide ENGL101" }).click();
-  await expect(engl.getByText("Hidden everywhere in Todo")).toBeVisible();
+  await hideCourse(page, "ENGL101");
+  await expect(engl.getByText("Hidden")).toBeVisible();
   await expect(weekBar(page)).toHaveAttribute(
     "aria-valuemax",
     String(before - 1),
@@ -366,13 +371,13 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   await expect(weekBar(page)).toHaveAttribute("aria-valuemax", String(before));
 
   // Hidden again, it stays hidden: it's the account's, like done marks.
-  await engl.getByRole("button", { name: "Hide ENGL101" }).click();
-  await expect(engl.getByText("Hidden everywhere in Todo")).toBeVisible();
+  await hideCourse(page, "ENGL101");
+  await expect(engl.getByText("Hidden")).toBeVisible();
   await page.reload();
-  await showCourses(page, isMobile);
-  await expect(engl.getByText("Hidden everywhere in Todo")).toBeVisible();
+  await showPanel(page, isMobile);
+  await expect(engl.getByText("Hidden")).toBeVisible();
   await expect(page.getByText("Reading response 3")).toHaveCount(0);
-  await engl.getByRole("button", { name: "Show ENGL101" }).click();
+  await engl.getByRole("button", { name: "ENGL101", exact: true }).click();
   await expect(page.getByText("Reading response 3").first()).toBeVisible();
   expect(await post(page, "todo/disconnect")).toBe(200);
 });
@@ -384,8 +389,8 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   test.setTimeout(120_000);
   await signInNewUser(page, "/todo");
 
-  // Without ELMS, the first visit's "Add a task" focuses the composer: the
-  // sidebar's, or the top of a phone's page.
+  // Without ELMS, the first visit's "Add a task" focuses the composer,
+  // raising a phone's drawer.
   await page
     .getByRole("main")
     .getByRole("button", { name: "Add a task", exact: true })
@@ -394,18 +399,25 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(composer).toBeFocused();
   await composer.fill("Email my advisor");
   await composer.press("Enter");
-  // No date: under No date, under the composer, which is ready again.
+  // No date: under No date, in the panel or a phone's list.
   const noDate = page.getByRole("region", { name: "No date" });
   await expect(noDate.getByText("Email my advisor")).toBeVisible();
   await expect(composer).toHaveValue("");
 
-  // The date and time read from the words, marked, and filled in below.
+  // The date and time read from the words, said under the field.
+  // The drawer went down to show it; its own button, after the page's.
+  if (isMobile)
+    await page
+      .getByRole("button", { name: "Add a task", exact: true })
+      .last()
+      .click();
   await composer.fill("Office hours tomorrow 3pm");
   const form = page.getByRole("form", { name: "Add a task" });
-  const dateField = form.getByLabel("Due date");
-  await expect(dateField).toHaveValue(shift(today(), 1));
-  await expect(form.getByLabel("Time")).toHaveValue("15:00");
-  await expect(page.locator("mark")).toHaveText(["tomorrow", "3pm"]);
+  const due = form.getByRole("button", { name: "Not the due date" });
+  await expect(due).toHaveText(
+    // "ET" for a browser in another time zone.
+    new RegExp(`${Number(shift(today(), 1).slice(8))}, 3pm( ET)?$`),
+  );
   await axe(page, "the composer");
   await composer.press("Enter");
 
@@ -415,17 +427,21 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   const day = page.locator(`#day-${tomorrow}`);
   await expect(day.getByText("Office hours")).toBeVisible();
 
-  // A day's + (a desktop's empty space under its cards) starts a task there.
-  const other = shift(today(), 2);
-  await page.goto(`/todo?date=${other}`);
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^Add a task on .+ ${Number(other.slice(8))}$`),
-    })
-    .click();
-  await expect(composer).toBeFocused();
-  await expect(dateField).toHaveValue(other);
-  await page.keyboard.press("Escape");
+  // A click on a day's empty space starts a task there.
+  if (!isMobile) {
+    const other = shift(today(), 2);
+    await page.goto(`/todo?date=${other}`);
+    await page
+      .getByRole("button", {
+        name: new RegExp(`^Add a task on .+ ${Number(other.slice(8))}$`),
+      })
+      .click();
+    await expect(composer).toBeFocused();
+    await expect(form.getByRole("button", { name: "No due date" })).toHaveText(
+      new RegExp(` ${Number(other.slice(8))}$`),
+    );
+    await page.keyboard.press("Escape");
+  }
 
   // Change it from its details: a new title, and no date.
   await page.goto(`/todo?date=${tomorrow}`);
@@ -441,9 +457,13 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
     await axe(page, "an item's details");
     await sheet.getByRole("button", { name: "Edit" }).click();
   } else {
-    // The card is named by its words: its title, then its time.
-    await day.getByRole("button", { name: /^Office hours \d/ }).click();
-    await page.getByRole("button", { name: "Office hours options" }).click();
+    await day
+      .getByRole("button", { name: "Office hours", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Office hours options" })
+      .click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
   }
   // In the details: a desktop's popover, a phone's sheet.
@@ -459,13 +479,17 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   // phone's details sheet.
   if (isMobile) {
     await noDate
-      .getByRole("button", { name: "Office hours, bring Project 2" })
+      .getByRole("button", {
+        name: "Office hours, bring Project 2",
+        exact: true,
+      })
       .click();
     await page
       .getByRole("dialog", { name: "Office hours, bring Project 2" })
       .getByRole("button", { name: "Delete" })
       .click();
   } else {
+    await noDate.getByText("Office hours, bring Project 2").hover();
     await noDate
       .getByRole("button", { name: "Office hours, bring Project 2 options" })
       .click();
@@ -477,8 +501,13 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(
     liveToasts(page).getByText("Deleted Office hours, bring Project 2"),
   ).toBeVisible();
-  // No dialog asks first (a phone's details sheet has gone with it).
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // No dialog asks first, and a phone's details sheet has gone with it: at
+  // most its drawer is left.
+  await expect(
+    page
+      .getByRole("dialog")
+      .filter({ hasNot: page.getByRole("heading", { name: "Sidebar" }) }),
+  ).toHaveCount(0);
   await liveToasts(page).getByRole("button", { name: "Undo" }).click();
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
   await page.reload();
@@ -598,13 +627,13 @@ test("on a phone, every control on the week is thumb-sized", async ({
   await expect(
     page.getByRole("checkbox", { name: "Done: Project 2" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "By course" }).click();
+  await showPanel(page, true);
   // Each control's target: its box, or the `hit` area around it.
   const targets = await page.evaluate(() =>
     [
-      ...(document
-        .querySelector("main")
-        ?.querySelectorAll<HTMLElement>("a[href], button, label, input") ?? []),
+      ...document.querySelectorAll<HTMLElement>(
+        ":is(main, [data-drawer-panel]) :is(a[href], button, label, input)",
+      ),
     ]
       // A checkbox's own input sits inside its label, which is the target;
       // a field's label for a screen reader alone isn't one.
@@ -624,7 +653,6 @@ test("on a phone, every control on the week is thumb-sized", async ({
             el.textContent?.trim().slice(0, 40) ??
             "",
           check: el.tagName === "LABEL" && el.querySelector("[role=checkbox]"),
-          add: /^Add a task on /.test(el.getAttribute("aria-label") ?? ""),
           // Words inside a sentence are exempt (WCAG 2.5.8, inline).
           inline: getComputedStyle(el).display === "inline",
           width: Math.max(box.width, around ? Number.parseFloat(hit.width) : 0),
@@ -640,7 +668,7 @@ test("on a phone, every control on the week is thumb-sized", async ({
     (t) =>
       !t.inline &&
       (Math.min(t.width, t.height) < 24 ||
-        ((t.check || t.add) && Math.min(t.width, t.height) < 44)),
+        (t.check && Math.min(t.width, t.height) < 44)),
   );
   expect(small).toEqual([]);
   expect(await post(page, "todo/disconnect")).toBe(200);
