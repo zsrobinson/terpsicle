@@ -741,14 +741,7 @@ function TodoWorkbench({
             signedIn ? (
               <TodoBarContext
                 anchor={anchor}
-                status={
-                  week.phase === "failed" ? null : (
-                    <SyncLine
-                      now={week.props.now}
-                      ready={week.phase === "ready"}
-                    />
-                  )
-                }
+                status={<SyncLine now={week.props.now} phase={week.phase} />}
               />
             ) : status === "loading" && bootSignedIn() ? (
               // While the account answers, where this browser was last
@@ -779,7 +772,7 @@ function TodoWorkbench({
               <TodoSyncButton
                 hasFileItems={week.hasFileItems}
                 now={week.props.now}
-                ready={week.phase === "ready"}
+                phase={week.phase}
               />
             ) : status === "loading" ? (
               <TodoSyncPlaceholder />

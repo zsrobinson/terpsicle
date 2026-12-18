@@ -22,6 +22,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { ConnectForm, ConnectSteps } from "./connect-form";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { syncTodoNow } from "./todo-mutations";
+import type { TodoPhase } from "./todo-queries";
 import { useElmsSync, useOnline, useTodoList } from "./use-todo";
 import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 
@@ -50,7 +51,14 @@ const NO_SERVER =
 export const SYNC_NAME = "Sync";
 
 /** How Todo's sync is doing, for the bar's line and its slot. */
-type SyncState = "loading" | "syncing" | "none" | "broken" | "stale" | "ok";
+type SyncState =
+  | "loading"
+  | "failed"
+  | "syncing"
+  | "none"
+  | "broken"
+  | "stale"
+  | "ok";
 
 /**
  * How it reads: `line` in full ("ELMS last synced 3 hours ago"), and
@@ -71,12 +79,20 @@ interface SyncWords {
   tiny: string;
 }
 
-function useSyncState(now: number, ready: boolean): SyncWords {
+function useSyncState(now: number, phase: TodoPhase): SyncWords {
+  const ready = phase === "ready";
   const online = useOnline();
   const words = syncState(now, ready, useElmsSync());
   // Offline, the save dot says so (docs/PRODUCT-MODEL.md §6.1): ELMS's line
   // keeps the time it last read, a stale fact's time, and its glyph says
   // it's stale. With nothing read yet, the deadlines need a connection.
+  if (online && phase === "failed")
+    return {
+      state: "failed",
+      line: "Your deadlines didn't load",
+      short: "Didn't load",
+      tiny: "Didn't load",
+    };
   if (online) return words;
   if (!ready)
     return {
@@ -163,8 +179,8 @@ function useSpokenSync(state: SyncState, line: string): string {
 }
 
 /** The bar's line under the week: "ELMS synced 3 minutes ago". */
-export function SyncLine({ now, ready }: { now: number; ready: boolean }) {
-  const { state, line, short, tiny } = useSyncState(now, ready);
+export function SyncLine({ now, phase }: { now: number; phase: TodoPhase }) {
+  const { state, line, short, tiny } = useSyncState(now, phase);
   const mobile = useIsMobile();
   const spoken = useSpokenSync(state, line);
   return (
@@ -192,6 +208,7 @@ export function SyncLine({ now, ready }: { now: number; ready: boolean }) {
 
 const ICONS: Record<SyncState, typeof CalendarCheck> = {
   loading: CalendarSync,
+  failed: CalendarClock,
   syncing: CalendarSync,
   none: CalendarOff,
   broken: CalendarX,
@@ -376,16 +393,16 @@ function SyncSettings({
 export function TodoSyncButton({
   hasFileItems,
   now,
-  ready,
+  phase,
 }: {
   hasFileItems: boolean;
   now: number;
-  /** The week on screen has loaded. */
-  ready: boolean;
+  /** How the week on screen is doing. */
+  phase: TodoPhase;
 }) {
   const open = useTodoWorkbench((s) => s.elmsOpen);
   const mobile = useIsMobile();
-  const { state, line } = useSyncState(now, ready);
+  const { state, line } = useSyncState(now, phase);
   const Icon = ICONS[state];
   const trigger = (
     <button

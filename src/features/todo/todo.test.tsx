@@ -893,6 +893,12 @@ describe("the week", () => {
     expect(
       await within(main).findByText(/^We couldn't load your deadlines/),
     ).toBeVisible();
+    // The bar's line says so too, rather than loading for good.
+    expect(
+      within(screen.getByRole("banner")).getByText(
+        "Your deadlines didn't load",
+      ),
+    ).toBeVisible();
     client.list.mockRestore();
     fakeClient({ items });
     await userEvent
