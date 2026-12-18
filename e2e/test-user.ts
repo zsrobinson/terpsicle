@@ -68,7 +68,19 @@ export async function signInContext(
     .map((h) => h.value.split(";")[0])
     .join("; ");
   await context.route("**/api/**", async (route) => {
-    const headers = { ...(await route.request().allHeaders()), cookie };
-    await route.fulfill({ response: await route.fetch({ headers }) });
+    try {
+      const headers = { ...(await route.request().allHeaders()), cookie };
+      await route.fulfill({ response: await route.fetch({ headers }) });
+    } catch (error) {
+      if (!(error instanceof Error && ENDED.test(error.message))) throw error;
+    }
   });
 }
+
+/**
+ * What Playwright says of a call still on its way when its test or its page
+ * ends: a poll's, with nobody left to answer. Thrown from a route's handler,
+ * it fails the run after every test in it has passed.
+ */
+const ENDED =
+  /Test ended|(?:page|context|browser) has been closed|context disposed/i;

@@ -28,11 +28,16 @@ import { useWorkspace } from "./workspace-store";
 /**
  * Reads everything into the stores. Invalid rows are skipped, never fatal.
  * `hold` leaves the workspace's `hydrated` false, for a caller that has
- * more to put in first (`?demo=1`, ./demo.ts) and sets it then.
+ * something to do first (save what changes next, `?demo=1`) and sets it then.
+ * `cancelled`: the page that asked has gone, so what was read is dropped. It
+ * would land over the next page's stores, and anything done there since.
  */
 export async function hydrate(
   db: TerpsicleDb,
-  { hold = false }: { hold?: boolean } = {},
+  {
+    hold = false,
+    cancelled = () => false,
+  }: { hold?: boolean; cancelled?: () => boolean } = {},
 ): Promise<void> {
   const [plans, blocks, colors, settings] = await db.transaction(
     "r",
@@ -45,6 +50,7 @@ export async function hydrate(
         db.settings.toArray(),
       ]),
   );
+  if (cancelled()) return;
   const rows = validRows("settings", SettingsRowSchema, settings);
   const ui =
     rows.find((r) => r.key === "ui")?.value ??
@@ -69,6 +75,8 @@ export async function hydrate(
     ),
     rows.some((r) => r.key === "colorsFrozen"),
   );
+
+  if (cancelled()) return;
 
   // Back from another product, what's saved is nearly always what's here
   // already. The same rows keep their objects, so nothing worked out from
@@ -190,9 +198,9 @@ export function startPersisting(
     queue = queue.then(write).catch(onError);
   };
 
-  // Empty, so the row is written once now: React can run effects between
-  // `hydrate` and this call (a deep link opening a course), and a change made
-  // then would otherwise never reach storage.
+  // Empty, so the row is written once now: the UI store was filled before
+  // this call, and what React did with it in between (a deep link opening a
+  // course) would otherwise never reach storage.
   let lastUi = "";
   const writeUiIfChanged = () => {
     const row = uiRow();
