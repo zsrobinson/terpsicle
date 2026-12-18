@@ -148,7 +148,7 @@ export function DayAgenda({
   // The walks come with the campus map. The list draws once they're in,
   // or after the cut-off without them: a walk known later never inserts a
   // line (one came at 4.3s and dropped MATH240 40px); it's
-  // a badge on the class it goes to, as on the week (docs/RULES.md, T9).
+  // a badge on the class it goes to, as on the week.
   const { state: campus } = useCampus(false);
   const classes = (column?.entryItems ?? []).filter(
     (e) => e.kind === "class" && !e.removed,
@@ -341,8 +341,8 @@ const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
   e.start === c.to.time;
 
 /**
- * A phone's day, in order, each class with the walks into it above it
- * (docs/RULES.md, T9). Classes at the same time go in the order that puts
+ * A phone's day, in order, each class with the walks into it above it.
+ * Classes at the same time go in the order that puts
  * each walk between its own two classes where it can. A walk sits between
  * its own two cards; one whose earlier class isn't the card above (two
  * classes at once leave two ways) names it, and only when it's tight or

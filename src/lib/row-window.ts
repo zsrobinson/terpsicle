@@ -1,5 +1,5 @@
 // A windowed list whose rows have their own heights (Search's results, whose
-// titles wrap whole rather than being cut: docs/RULES.md, R-E): where each
+// titles wrap whole rather than being cut: docs/RULES.md §12): where each
 // row starts, and which rows are in view. Pure, so the list's arithmetic is
 // tested without a browser.
 

@@ -181,7 +181,7 @@ export interface CalendarModel {
    * The hours the plan's own classes and blocks span: what the hours'
    * height fits to. Ghosts (a course's sections, arriving with its
    * department) widen the grid past them without changing that height,
-   * so the hour lines never move as they come in (docs/RULES.md, L2).
+   * so the hour lines never move as they come in (docs/RULES.md §1).
    */
   fitStartMinute: Minutes;
   fitEndMinute: Minutes;
@@ -715,7 +715,7 @@ function clusters<T>(packed: readonly Lane<T & Timed>[]): Lane<T & Timed>[][] {
 /**
  * The hours the plan's own classes and blocks span, from what it saved
  * (each placed section's snapshot), so the week can paint at its fitted
- * hours before the catalog is in (docs/RULES.md, L2). Null while a placed
+ * hours before the catalog is in (docs/RULES.md §1). Null while a placed
  * course has no snapshot yet (a shared link's, until its department loads).
  * The loaded model's `fitStartMinute`/`fitEndMinute` agree with it.
  */
@@ -1020,12 +1020,12 @@ const meets = (a: Box, b: Box) =>
 
 const WORSE = { insufficient: 2, tight: 1 } as const;
 
-/** A walk the grid draws: tight, or not enough time (T9). */
+/** A walk the grid draws: tight, or not enough time. */
 const worrying = (c: Connection) =>
   c.verdict === "tight" || c.verdict === "insufficient";
 
 /**
- * The walks a day's column draws, and where (docs/RULES.md, T9). Only a tight or not-enough walk is drawn. Its
+ * The walks a day's column draws, and where. Only a tight or not-enough walk is drawn. Its
  * pill goes only in the gap between the
  * two classes it joins: below the earlier one's box, above the later
  * one's, and across the part of the column both span, at least 1px from
@@ -1034,7 +1034,7 @@ const worrying = (c: Connection) =>
  * over a third class's lane (ECON200 to CMSC298C, over
  * MATH240's discussion). A tight or not-enough walk whose pill doesn't fit
  * is a warning badge in the later class's bottom-right corner (one per class,
- * its worst walk showing; a class folded into a "+N" block, T8, badges
+ * its worst walk showing; a class folded into a "+N" block, badges
  * that block). A walk with time to spare (or no walk time yet) draws
  * nothing on the grid, pill or badge, at any width: Problems' Walks list it. The
  * 2px gap marks are gone: they read as gridlines. In a long gap the pill sits just
@@ -1194,7 +1194,7 @@ export interface MoreEntry extends Timed {
 
 /**
  * Side-by-side classes in lanes too narrow to name them fold into one
- * "+N" block (docs/RULES.md, T8; three blank coloured
+ * "+N" block (three blank coloured
  * lozenges at Thursday 9:30 at 768px, and four at Friday 10am at 1024).
  * A cluster keeps as many lanes as are each at least
  * `MIN_READABLE_LANE` wide, less one: the last lane holds a "+N" for

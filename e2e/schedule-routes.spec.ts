@@ -190,7 +190,7 @@ test.describe("old-style URLs redirect to their routes, replacing the entry", ()
 test.describe("history", () => {
   test.skip(({ isMobile }) => isMobile, "desktop layout");
   // Its walks open from their pills: a week tall enough to draw them
-  // whole in their 10-minute gaps (docs/RULES.md, T9).
+  // whole in their 10-minute gaps.
   test.use({ viewport: { width: 1280, height: 1300 } });
 
   test("Back and Forward go across tabs and drill-ins", async ({ page }) => {
@@ -264,7 +264,7 @@ test("a tab's route loads on hover, before the click", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "the rail is desktop's");
-  // A week tall enough to draw the demo's walk pills (docs/RULES.md, T9).
+  // A week tall enough to draw the demo's walk pills.
   await page.setViewportSize({ width: 1280, height: 1300 });
   // The tab's component, split out of its route file by the router: in dev,
   // the route file with `?tsr-split=component`; in a build, its own chunk.

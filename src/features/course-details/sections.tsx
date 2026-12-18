@@ -410,7 +410,7 @@ function useWatchable(
 }
 
 /**
- * Every section's meetings in a list lay out one way (docs/RULES.md, R-E):
+ * Every section's meetings in a list lay out one way (docs/RULES.md §12):
  * when one line's room wouldn't fit beside its time, in any row, every
  * line's room goes under its time, in every row. Decided for the whole list
  * (`data-meetings` on it), never row by row: 0211 inline beside 0231

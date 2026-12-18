@@ -1,6 +1,12 @@
 import { cn } from "cn";
 import { type RefCallback, useCallback, useRef } from "react";
-import { glideFrom, glideMove, glideStep, nearBox } from "~/core/glide";
+import {
+  GLIDE_GAP,
+  glideFrom,
+  glideMove,
+  glideStep,
+  nearBox,
+} from "~/core/glide";
 
 // The hover of every list (docs/RULES.md §8, §10): one soft fill per group.
 // It appears under the pointer at once, slides between neighbours, and goes
@@ -45,9 +51,6 @@ const SAME_AS_FILL = ".bg-hover-weak:not([data-state='previewed'])";
  * way in two frames.
  */
 const SLIDE_MS = 140;
-
-/** How far off its item, in px, a pointer still holds it: a list's gaps. */
-const GAP = 8;
 
 /** The attributes that say an item is selected, or isn't any more. */
 const SELECTION = [
@@ -304,7 +307,12 @@ export function GlideFill({
         else if (
           !shown ||
           nested(target) ||
-          !nearBox(e.clientX, e.clientY, shown.getBoundingClientRect(), GAP)
+          !nearBox(
+            e.clientX,
+            e.clientY,
+            shown.getBoundingClientRect(),
+            GLIDE_GAP,
+          )
         )
           hide();
       };

@@ -320,7 +320,7 @@ function SwitchSetting({
     // so hovering the words says what it does too, not just the switch. A disabled switch gets no pointer events; the row
     // still keeps the tooltip. It sits beside the switch, centred on it:
     // above or below the row it lay over "Days off" or "More filters"
-    // (docs/RULES.md, K3).
+    // (docs/RULES.md §7).
     <WithTooltip
       label={checked ? `${countTip(count)}${tip}` : tip}
       card={card}
@@ -426,7 +426,7 @@ export function FilterFields({
         label="Only open seats"
         checked={mustHaves.openSeatsOnly}
         // One line, short enough to sit left of its switch clear of the
-        // row's own label (docs/RULES.md, K3).
+        // row's own label (docs/RULES.md §7).
         tip="Every section has a seat open"
         count={count("open-seats-only")}
         card={cardFor("open-seats-only", mustHaves.openSeatsOnly, {
@@ -436,7 +436,7 @@ export function FilterFields({
         })}
         onChange={(on) => set({ openSeatsOnly: on }, "open-seats-only", on)}
       />
-      {/* No tooltip: "More filters" says what it does (docs/RULES.md, K3),
+      {/* No tooltip: "More filters" says what it does (docs/RULES.md §7),
           and between two rows of controls one had nowhere to go. */}
       <button
         type="button"

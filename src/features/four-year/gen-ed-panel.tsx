@@ -52,7 +52,7 @@ function Pips({ p }: { p: GenEdProgress }) {
 /**
  * What the GenEds' gliding fill goes to: only a row that does something (a
  * short category, whose whole row is its "Find"). A met category's row does
- * nothing, so it takes no fill (docs/RULES.md, C3).
+ * nothing, so it takes no fill (docs/RULES.md §8).
  */
 export const GEN_ED_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
@@ -181,8 +181,8 @@ export function GenEdPanel({
                 <GroupHeader
                   // Under Progress's "GenEds", a step under it: the same
                   // small size, a step lighter in weight and ink, so a group
-                  // never outweighs the section that holds it (docs/RULES.md,
-                  // T3).
+                  // never outweighs the section that holds it (docs/RULES.md
+                  // §4).
                   title={
                     nested ? (
                       <span className="emph-secondary">{group}</span>
@@ -194,7 +194,7 @@ export function GenEdPanel({
                   nested={nested}
                   // Groups inside a section are set apart by space and their
                   // label, not a rule: the one rule is between Progress's
-                  // sections (docs/RULES.md, S1, S2).
+                  // sections (docs/RULES.md §8).
                   className={cn(nested && i > 0 && "mt-1")}
                 />
               ) : null}

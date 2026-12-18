@@ -192,7 +192,7 @@ for (const width of [768, 1024, 1280, 1440])
     );
     expect(frames.length).toBeGreaterThan(10);
     const last = frames[frames.length - 1];
-    // A tablet's sidebar is held at its minimum (T8).
+    // A tablet's sidebar is held at its minimum.
     if (width < 1024) expect(last).toMatch(/sidebar \d+,320$/);
     expect([...new Set(frames)], "every frame from the board's first").toEqual([
       last,

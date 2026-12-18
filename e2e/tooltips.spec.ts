@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "./sidebar";
 
-// Tooltips where they add something (docs/RULES.md, K3): every control with
+// Tooltips where they add something (docs/RULES.md §7): every control with
 // no words of its own (an icon) has one, and no tooltip only repeats its
 // control's visible words. The kit's `WithTooltip` is the one way to give
 // one: it marks its trigger with `data-tooltip`, holding its words. This
@@ -474,7 +474,7 @@ for (const side of [320, 360, 480])
   });
 
 // A sidebar tooltip stays in the sidebar and covers none of its controls
-// (docs/RULES.md, K3): the facts card's "Offered" one sat over the course's
+// (docs/RULES.md §7): the facts card's "Offered" one sat over the course's
 // Remove and Bookmark and ran over the rail. Every trigger in the sidebar
 // is hovered in turn, in the middle of the panel, on the Courses tab,
 // Generate and course details (its facts, sections and grades). A row is

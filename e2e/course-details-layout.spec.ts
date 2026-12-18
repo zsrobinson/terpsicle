@@ -5,7 +5,7 @@ import { meetingKindWords } from "../src/features/course-details/words";
 import { openScheduleTool, raiseDrawer } from "./sidebar";
 
 // Course details and the Courses tab at the sidebar's narrowest and default
-// widths, on `pnpm dev:mock` (docs/RULES.md, R-C and R-E): neighbours wrap
+// widths, on `pnpm dev:mock` (docs/RULES.md §1, §12): neighbours wrap
 // together or none do, a separator never starts a line, the course's code
 // never moves as a section goes in or out, and a row's problems are whole
 // on the row with no tooltip over the next one.
@@ -393,7 +393,7 @@ test("course details fit the 320px sidebar beside a classic scrollbar", {
         page.getByTestId("sections").getByRole("button", { name: "Only fits" }),
       ).toBeVisible({ timeout: 20_000 });
       // Below 1024px the sidebar holds 320px and has no edge to drag
-      // (docs/RULES.md, T8; owner, review round 14).
+      // (owner, review round 14).
       if (width >= 1024) {
         await page.getByRole("separator", { name: "Sidebar width" }).focus();
         await page.keyboard.press("Home");
@@ -448,7 +448,7 @@ test("course details fit the 320px sidebar beside a classic scrollbar", {
   }
 });
 
-// Generate's course rows give their words the room (docs/RULES.md, R-E):
+// Generate's course rows give their words the room (docs/RULES.md §12):
 // "Introduction to / Linear Algebra" wrapped beside an 88px "Required"
 // (review round 8). Nothing on a line beside a row's chip wraps.
 for (const width of [320, 360]) {
@@ -739,8 +739,7 @@ for (const width of [320, 360, 480]) {
   });
 }
 
-// A list's rows are one height and paint at it (docs/RULES.md, R-E and
-// L2): every placed row has its problems line from the first frame (a
+// A list's rows are one height and paint at it (docs/RULES.md §1, §12): every placed row has its problems line from the first frame (a
 // skeleton while they're worked out, "No problems" when there are none),
 // on one line of whole phrases, the rest behind "+N more". They painted at
 // 88px and grew to 104-136px as problems came in, wrapped mid-phrase
@@ -761,7 +760,7 @@ const EIGHT = encodeShare({
   ],
 });
 
-// A shared link's rows are your own rows, read-only (docs/RULES.md, R2;
+// A shared link's rows are your own rows, read-only (docs/RULES.md §3;
 // review round 13): its dot sat on the title's line with the words at 98px,
 // where your own rows put it on the code's line and the words at 102px.
 test("a shared row lays out as your own: the dot on the code's line, the words at one x", async ({
@@ -864,7 +863,7 @@ for (const width of [1100, 1280, 1920]) {
 }
 
 // A long title is one line with an ellipsis, its whole words in a tooltip
-// (docs/RULES.md, R-E and K3), so the rows stay one height at every
+// (docs/RULES.md §7, §12), so the rows stay one height at every
 // sidebar width: wrapped, HIST200's "…Beginnings to / 1877" made its row
 // 120px beside 104s at the 320px sidebar (review round 11). GEOL204's is
 // the mock catalog's longest.
@@ -915,7 +914,7 @@ for (const [window, side] of [
     for (const row of rows)
       expect(row.title, JSON.stringify(row)).toBeLessThanOrEqual(32);
 
-    // Clamped, its tooltip says it whole; whole, it has none (K3).
+    // Clamped, its tooltip says it whole; whole, it has none (RULES §7).
     const long = page
       .getByTestId("course-row-GEOL204")
       .locator("[data-course-title]");
@@ -1027,7 +1026,7 @@ for (const width of [320, 360, 480])
     }
   });
 
-// Course details paint in their loaded shape (docs/RULES.md, L2): the
+// Course details paint in their loaded shape (docs/RULES.md §1): the
 // facts' rows, every instructor's header and the first section sit where
 // they'll stay from the first frame they show in. The facts' rows shrank
 // 2-4px as their values came, a header grew from one line to two as its
@@ -1082,7 +1081,7 @@ for (const code of ["PSYC100", "CMSC351"])
     expect(shapes, shapes.join(" | ")).toHaveLength(1);
   });
 
-// A calendar block's code is whole in a split column (docs/RULES.md, T8):
+// A calendar block's code is whole in a split column:
 // at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
 // ×", parts cut by the block's edge (review round 10). Every code line on
 // the week sits inside its block's padding edge, where the block clips,
@@ -1171,7 +1170,7 @@ for (const width of [768, 1280])
     if (width >= 1000)
       expect(blocks.some((b) => !b.more && b.width < 60)).toBe(true);
     // No class or section in a lane too narrow to name it (34px inside its
-    // margins): those fold into "+N" (docs/RULES.md, T8).
+    // margins): those fold into "+N".
     for (const b of blocks.filter((b) => !b.more))
       expect(b.width, b.text).toBeGreaterThanOrEqual(34);
     if (width >= 1000) return;
@@ -1199,7 +1198,7 @@ for (const width of [768, 1280])
   });
 
 // A block's course code is the whole code, its department over its number,
-// or nothing: never the number alone (docs/RULES.md, T8; owner, round 12).
+// or nothing: never the number alone (owner, round 12).
 // At 320px course details' week read "351", "400", "240" in 15 of its 25
 // blocks, a number that names no course. Every class's and ghost's code
 // lines, at every width from a phone's to a laptop's, windows 640 to 900px
@@ -1250,7 +1249,7 @@ for (const width of [320, 390, 768, 1024, 1280])
       }
     });
 
-// A block shows only whole lines (docs/RULES.md, T8; owner, round 11): no
+// A block shows only whole lines (owner, round 11): no
 // line cut by the block's height or width. At 1280 a three-way split read
 // "CMSC" / "330" over a time line cut in half, at 1024 and 768 nearly every
 // split block did, and MATH240's preview showed "MATH" / "240" / "0221"

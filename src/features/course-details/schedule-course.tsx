@@ -252,7 +252,7 @@ function ColorMark({
   ) : (
     // The picker's room (its 24px target, -6px each side: 12px), so the
     // code beside it never moves as the course goes in or out of the plan
-    // (docs/RULES.md, R-C).
+    // (docs/RULES.md §1).
     <span
       aria-hidden="true"
       className="flex size-3 shrink-0 items-center justify-center"

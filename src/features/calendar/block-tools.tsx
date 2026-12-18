@@ -139,7 +139,7 @@ export function BlockTools({
         // 4px under the block, to the next whole pixel, and from its start's
         // next whole pixel: a block's edges fall where its times do, and the
         // strip and its buttons sat on half pixels (y 190.5, review round
-        // 11; docs/RULES.md, L6).
+        // 11).
         sideOffset={() => 4 + toWhole(anchor.current, "bottom")}
         alignOffset={() => toWhole(anchor.current, "left")}
         aria-label={`${courseCode} tools`}

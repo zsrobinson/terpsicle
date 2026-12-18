@@ -3,7 +3,7 @@ import { MeetingKindSchema } from "../src/core/schema";
 import { encodeShare } from "../src/core/share/share";
 import { meetingKindWords } from "../src/features/course-details/words";
 
-// Every class on the week says something, whole (docs/RULES.md, T8):
+// Every class on the week says something, whole:
 // side-by-side classes too narrow to name fold into one "+N" block, never
 // blank coloured lozenges (review round 13: three at Thursday 9:30 at
 // 768px), and a place or a time is whole or not drawn ("SYM 02…").

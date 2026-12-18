@@ -22,8 +22,8 @@ export function SharedPill({
 }) {
   // The bar draws a shared link's own way from its first frame (the head
   // script sets this for a `?plan=` visit, ~/lib/boot-hints): its term
-  // read-only, and below 1024px the wordmark's name and the term's tag
-  // folded for this pill's room. Opened in the app it's set here, and it
+  // read-only, and on a tablet the problem count and the save dot gone for
+  // this pill's room (./top-bar). Opened in the app it's set here, and it
   // goes when the pill does, so the bar after it is your own again.
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -31,10 +31,9 @@ export function SharedPill({
     return () => root.removeAttribute(BOOT_ATTRS.shared);
   }, []);
   return (
-    // The actions keep their size. Below 1024px the label is its icon (its
-    // words for a screen reader) and "Save a copy" is "Save": the bar has
-    // the product menu, the term and its status beside it there (review
-    // round 13: at 768px "Save a copy" drew under Share). On a phone the
+    // The actions keep their size, so the label gives way: its icon alone
+    // below 1280px (its words for a screen reader), where the bar's end drew
+    // over Close, and "Save a copy" is "Save" below 1024px. On a phone the
     // drawer's header says "Shared plan" right under it.
     <div className="flex min-w-0 items-center gap-1.5">
       {/* The kit's badge, a pill like every other tag in the bar (review
@@ -43,7 +42,7 @@ export function SharedPill({
         {/* A link, for where it came from: Share's own icon sits in the
             same bar (the redesign report: two Share icons on a phone). */}
         <Link2 aria-hidden="true" />
-        <span className="max-lg:sr-only">Shared schedule</span>
+        <span className="max-xl:sr-only">Shared schedule</span>
       </Badge>
       <WithTooltip label="Add this schedule to your own">
         <Button
@@ -53,9 +52,7 @@ export function SharedPill({
           disabled={saving}
           className="shrink-0"
         >
-          {/* "Save" below 1024px, where the bar's problem count and Share
-              sit beside it and the full words drew under them. Its name
-              stays "Save a copy". */}
+          {/* Its name stays "Save a copy". */}
           Save<span className="max-lg:sr-only"> a copy</span>
         </Button>
       </WithTooltip>

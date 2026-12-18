@@ -700,7 +700,7 @@ export function EntryBlock({
     );
 
   // The row's own words say what it is, so it has no tooltip of its own
-  // (docs/RULES.md, K3): one that named the row again ("Pick a course for
+  // (docs/RULES.md §7): one that named the row again ("Pick a course for
   // Any DSHS course") sat over the row above. A row with a problem says
   // which, the one thing it doesn't show ("CMSC452 is usually spring
   // only"), to its right, clear of its neighbours.
@@ -718,24 +718,24 @@ export function EntryBlock({
             dragging = null;
           }}
           // The semester's gliding fill goes to the whole row (~/ui/glide),
-          // and slides on under the open course, standing in for its own
-          // fill while it's there (data-glide-covered).
+          // and rests on the open course, which wears the same fill
+          // (data-resting).
           data-glide-item=""
           data-state={open ? "current" : undefined}
           className={cn(
             "group/block flex items-center",
             RADIUS.row,
-            // The kit's 4px between rows, as in every list (RULES R2).
+            // The kit's 4px between rows, as in every list (RULES §6).
             ROW_GAP,
             // The open course and a row whose ⋯ menu is open: the hover's
-            // own fill, as under the pointer (RULES C3); the open course's
+            // own fill, as under the pointer (RULES §8); the open course's
             // title is medium.
             "menu-open:bg-hover-weak",
             open && "bg-hover-weak",
             // A click opens the course, so the row shows the pointer, edge
-            // to edge (its button's overlay, C5), never `grab`: there's no
+            // to edge (its button's overlay, RULES §8), never `grab`: there's no
             // handle, and dragging shows the browser's own (review r10,
-            // docs/RULES.md P1).
+            // docs/RULES.md §7).
             "relative",
           )}
         >

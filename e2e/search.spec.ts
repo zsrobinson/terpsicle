@@ -72,7 +72,7 @@ const chipFits = (page: Page) =>
       ].reduce((sum, v) => sum + Number.parseFloat(v), 0);
       // What medium words take over regular ones, in the font the page is
       // drawn in (Geist, or its fallback on a first visit): the room an off
-      // chip keeps for its "on" face (docs/RULES.md, R-C).
+      // chip keeps for its "on" face (docs/RULES.md §1).
       const probe = (weight: string) => {
         const span = document.createElement("span");
         span.textContent = face?.textContent ?? "";
@@ -192,7 +192,7 @@ test.describe("desktop", () => {
   });
 
   // A result's title is whole, wrapping to as many lines as it takes, at
-  // every width (docs/RULES.md, R-E; review round 20: "Special Topics in
+  // every width (docs/RULES.md §12; review round 20: "Special Topics in
   // History; Global Environmental H…" cut at 327px of 353 from 1024 to
   // 1920), and its row grows to hold it, never into the next.
   test("every result's title is whole, its row holding it, at every width", async ({
@@ -376,7 +376,7 @@ test.describe("desktop", () => {
   });
 
   // A chip holds no blank room for a check or a word it isn't showing, and
-  // toggling it doesn't change its size (docs/RULES.md, R-C).
+  // toggling it doesn't change its size (docs/RULES.md §1).
   test("filter chips hug their words, say their picks, and the toggle keeps its size", async ({
     page,
   }) => {
@@ -404,7 +404,7 @@ test.describe("desktop", () => {
 
   // A pick in an open menu moves nothing beside or under it: the chip keeps
   // its words and width and turns on at once, and the list stays put; the
-  // chip says its picks as the menu closes (docs/RULES.md, R-A).
+  // chip says its picks as the menu closes (docs/RULES.md §1).
   test("a chip's row and the results hold still while its menu is open, and the chip says its picks as it closes", async ({
     page,
   }) => {
@@ -665,7 +665,7 @@ test.describe("phone", () => {
     ).toBeVisible();
     await expect(drawer.getByTestId("sections")).toBeVisible();
     // A phone says tap (QA S12), in the hint's short form: its one line
-    // has no room for the whole words (docs/RULES.md, L9).
+    // has no room for the whole words.
     await expect(
       page.getByText("Every section of CMSC351 · tap one to switch"),
     ).toBeVisible();

@@ -111,7 +111,7 @@ const PAD_CLASS = { roomy: "px-1.5", snug: "px-1", tight: "px-0.5" } as const;
 const BADGE_ROOM = BADGE_SIZE + 5;
 
 /**
- * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
+ * A course code in `room` px, in whole parts only: on
  * one line where it fits; else its department over its number ("CMSC" /
  * "330"), each part whole, in two rows; else nothing, never the number
  * alone: the block keeps its colour, and its label and tooltip name it. A
@@ -526,11 +526,11 @@ export function BusyBlock({
  * What a "+N" block says, top to bottom, in `room` px and `rows` lines:
  * its first class named and the rest counted, "MATH240 +1", or "CMSC" /
  * "351 +2" where it's narrow, as a phone's lanes do (a 30px block at 768px read only "+2"); a code's parts are whole
- * (T8), and the count goes beside the name's last line or under it, never
+ *, and the count goes beside the name's last line or under it, never
  * first. Where the count doesn't fit beside or under the name, the name
  * alone (the block's label and tooltip count them); where not even the
  * name fits (one line in a lane narrower than the code), no words, as a
- * class's block too narrow for its code (T8). Its words never start with
+ * class's block too narrow for its code. Its words never start with
  * "+", nor are a bare number. `code` null: no class in it (blocks only),
  * no words.
  */
@@ -601,7 +601,7 @@ export function fitBadge(
 }
 
 /**
- * A class's block's lines at its size (docs/RULES.md, T8), and whether a
+ * A class's block's lines at its size, and whether a
  * walk's badge (`badge`) fits its corner (`fitBadge`).
  */
 export function classBlockText(

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// One chip size (docs/RULES.md, C1), and nothing in a row of chips that
+// One chip size (docs/RULES.md §7), and nothing in a row of chips that
 // looks like a smaller one: every control beside a chip shares its height
 // and its type size. `chip.test.tsx` keeps every `<Chip>` at the one size;
 // this catches what isn't a `<Chip>` at all.

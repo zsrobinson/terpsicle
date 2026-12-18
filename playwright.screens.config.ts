@@ -10,7 +10,7 @@ const isCI = Boolean(process.env.CI);
 const servers = Array.isArray(base.webServer) ? base.webServer : [];
 
 // The states' clocks are College Park's (`clock` in the registry), and Home
-// reads today on the person's own clock (review round 10, docs/RULES.md D1):
+// reads today on the person's own clock (review round 10):
 // on CI's UTC, Monday 9am was 2pm and Home's day of classes was over.
 const CAMPUS_TIME = "America/New_York";
 

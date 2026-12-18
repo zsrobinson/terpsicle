@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Review r10, the owner's call (docs/RULES.md, C5, R-A): a Register row
+// Review r10, the owner's call (docs/RULES.md §1, §8): a Register row
 // isn't a target. Its Registered check toggles it, by pointer or keyboard;
 // a press on its words does nothing; and a row keeps its height either
 // way, so nothing moves under the pointer.

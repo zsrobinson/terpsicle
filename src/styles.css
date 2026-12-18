@@ -606,20 +606,22 @@
  * `courseColorTokens()` names them; the four retired ids paint with their
  * stand-in's tokens (`RETIRED_COURSE_COLORS`). A soft tint, a ring a step
  * deeper and a readable ink (docs/RULES.md §5):
- *   -bg      the fill: oklch(0.918 0.065 h) (dark: oklch(0.295 0.09 h)),
- *            h the hue of the course's -border, sRGB-clipped. One
- *            lightness for all six, so every course weighs the same: 1.2:1
- *            off the page, and every two deltaEOK 0.045 apart
- *            (src/features/calendar/tint-palette.test.ts)
- *   -ring    a placed block's 1px ring: oklch(0.862 0.08 h) (dark:
- *            oklch(0.43 0.1 h)), louder than the grid's hairlines, every
- *            two 0.07 apart
+ *   -bg      the fill. Dark: oklch(0.295 0.09 h), h the hue of the
+ *            course's -border, sRGB-clipped. Light: as soft as six can be
+ *            and still stand 1.25:1 off the page and deltaEOK 0.06 apart
+ *            (src/features/calendar/tint-palette.test.ts): lightness 0.90
+ *            (pink) to 0.916 (orange), chroma 0.075 at most, each hue
+ *            within 8° of its -border's. One lightness for all six holds
+ *            only 0.051 there, since sRGB has little chroma that light
+ *   -ring    a placed block's 1px ring: in light, its fill's hue 0.055
+ *            darker (dark: oklch(0.43 0.1 h)), louder than the grid's
+ *            hairlines, every two 0.07 apart
  *   -fg      the code and words on it: 900 (dark: 100), 10:1 or better
  *   -border  a ghost's dashed edge, and what marks a course small: 500 (dark:
  *            400), every two 0.10 apart
  *   -dot     the course dot in lists: the same color
  * Six hues, not more: at a fill's lightness sRGB has too little chroma
- * round blue, violet, pink and orange for a seventh to stay apart from its
+ * round blue, violet, pink and orange for a seventh to stay 0.06 from its
  * neighbours. Red means an error here; the rest are Flexoki's,
  * four of them oklab mixes nudged to even out the gaps:
  *   orange  orange                  blue    cyan + blue (45/55)
@@ -627,33 +629,33 @@
  *   green   green + cyan (60/40)    pink    magenta
  */
 :root {
-  --course-orange-bg: #ffdccb;
-  --course-orange-ring: #fdc3a6;
+  --course-orange-bg: #ffdacc;
+  --course-orange-ring: #ffc1a8;
   --course-orange-fg: #40200d;
   --course-orange-border: #cb6120;
   --course-orange-dot: #cb6120;
-  --course-amber-bg: #f0e5b4;
-  --course-amber-ring: #e5d484;
+  --course-amber-bg: #f1e3aa;
+  --course-amber-ring: #e0d191;
   --course-amber-fg: #2e2604; /* past 900, so a 70% line clears 4.5:1 */
   --course-amber-border: #ad9112;
   --course-amber-dot: #ad9112;
-  --course-green-bg: #cbf0c8;
-  --course-green-ring: #b3e0b0;
+  --course-green-bg: #c4edc8;
+  --course-green-ring: #aadfaf;
   --course-green-fg: #1e2e1a;
   --course-green-border: #609257;
   --course-green-dot: #609257;
-  --course-blue-bg: #beecff;
-  --course-blue-ring: #9fdcf4;
+  --course-blue-bg: #b0ecff;
+  --course-blue-ring: #8dddf5;
   --course-blue-fg: #122a35;
   --course-blue-border: #2f83a2;
   --course-blue-dot: #2f83a2;
-  --course-violet-bg: #e1e0ff;
-  --course-violet-ring: #cecbfe;
+  --course-violet-bg: #dee0ff;
+  --course-violet-ring: #c9ccff;
   --course-violet-fg: #241d39;
   --course-violet-border: #6e60b5;
   --course-violet-dot: #6e60b5;
-  --course-pink-bg: #ffd7e8;
-  --course-pink-ring: #f9bed8;
+  --course-pink-bg: #ffcdeb;
+  --course-pink-ring: #f4b7dc;
   --course-pink-fg: #39172b;
   --course-pink-border: #b74583;
   --course-pink-dot: #b74583;
@@ -917,12 +919,12 @@
 }
 
 /*
- * A row's hover is the weak hover (C3), whatever `hover:bg-hover` its caller
+ * A row's hover is the weak hover (RULES §8), whatever `hover:bg-hover` its caller
  * wrote; a row that asks for no hover (it does nothing) gets none. A
  * selected row keeps its own fill. A list row's current one (`ListRow`'s
  * `data-state="current"`, whose fill is the weak hover) keeps it under the
  * pointer too: its caller's `hover:bg-hover` turned it solid, darker than
- * a hovered neighbour (Plan's Samples, review r10; C3: hovering a selected
+ * a hovered neighbour (Plan's Samples, review r10; RULES §8: hovering a selected
  * row changes nothing).
  */
 @layer utilities {

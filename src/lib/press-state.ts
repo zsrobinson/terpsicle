@@ -1,4 +1,4 @@
-// A finger's press shows on the first frame it touches (docs/RULES.md, P6).
+// A finger's press shows on the first frame it touches.
 // Browsers hold `:active` back from a touch: Chrome on Android waits to see
 // whether the finger scrolls (no fill for the first ~100ms, and none at all
 // in a test's touch), and iOS Safari sets it only on a page that listens for

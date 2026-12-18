@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
 
-// The Courses tab's seat lines lay out one way (docs/RULES.md, R-E): every
+// The Courses tab's seat lines lay out one way (docs/RULES.md §12): every
 // row's meter beside its words, or every row's over them. Review round 20:
 // at 1280 with the sidebar at its narrowest, CMSC351's "Seats 150 · Open 0
 // · Waitlist unknown" put its meter on a line of its own (a 114px row)

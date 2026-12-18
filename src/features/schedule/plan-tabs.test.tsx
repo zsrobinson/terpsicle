@@ -161,7 +161,7 @@ describe("plan tabs", () => {
       name: /Make main schedule/,
     });
     // One line, a 32px item like the menu's others: what it does is its
-    // tooltip, not a two-line hint under it (review r10; RULES K5).
+    // tooltip, not a two-line hint under it (review r10).
     expect(makeMain.querySelector("[data-item-hint]")).toBeNull();
     await user.click(makeMain);
     expect(marked()).toEqual(["Schedule B"]);

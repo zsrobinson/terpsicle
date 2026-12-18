@@ -609,7 +609,7 @@
   bottom: 0;
 }
 /* Below a desktop the panel sits in the frame's lower corners: it takes
-   the frame's corner (RADIUS.container, R3), so no square corner pokes past
+   the frame's corner (RADIUS.container, RULES §3), so no square corner pokes past
    it. On a desktop it sits a pixel inside, a sidebar, square. */
 @media (max-width: 1023px) {
   .mk-piece-problems > * {

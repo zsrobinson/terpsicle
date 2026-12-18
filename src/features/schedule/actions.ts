@@ -173,7 +173,7 @@ export { goBack } from "./schedule-nav";
  * A click on a rail tab (SPEC §2): another tab opens it; the open tab
  * collapses the sidebar, or first goes back to the tab's own view if drilled
  * in; a collapsed sidebar reopens. Search comes up with its field focused,
- * so typing goes there (docs/RULES.md, F1), except under a finger
+ * so typing goes there, except under a finger
  * (`touch`), where a focused field would pop the keyboard over the panel.
  */
 export function clickRailTab(tab: RailTab, touch = false): void {

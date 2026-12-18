@@ -1059,7 +1059,7 @@ describe("ghostScrollDelta", () => {
   });
 });
 
-// Review r11 (docs/RULES.md, L2): the week painted 8am–5pm while the
+// Review r11 (docs/RULES.md §1): the week painted 8am–5pm while the
 // schedule loaded, then 8am–6pm once the catalog was in, and fitted to the
 // departments that came first before the last one arrived: the hour lines
 // moved twice. The plan's saved sections give its hours from the start.
@@ -1128,7 +1128,7 @@ describe("the plan's hours before the catalog is in", () => {
 // A walk's pill is drawn only in its own gap, whole, across the part of
 // the column both its classes span; else a tight or not-enough walk is a
 // badge in the later class's corner, and a fine one isn't drawn
-// (docs/RULES.md, T9; owner, review rounds 13 and 14: a pill moved aside
+// (owner, review rounds 13 and 14: a pill moved aside
 // sat under MATH140 and read "MATH140, 6 min, CMSC351"; at 1920 "14 min"
 // from ECON200 to CMSC298C sat over MATH240's discussion; the 2px gap
 // marks read as gridlines).
@@ -1484,8 +1484,8 @@ describe("placePills", () => {
   });
 });
 
-// Side-by-side classes too narrow to name fold into "+N" (docs/RULES.md,
-// T8; review round 13: three blank coloured lozenges at 768px).
+// Side-by-side classes too narrow to name fold into "+N"
+// (review round 13: three blank coloured lozenges at 768px).
 describe("foldLanes", () => {
   const at = (
     key: string,

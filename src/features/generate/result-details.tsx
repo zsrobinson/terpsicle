@@ -127,7 +127,7 @@ function SameTimes({ others }: { others: readonly string[] }) {
   const n = others.length;
   return (
     <div className="overflow-hidden text-muted text-xs">
-      {/* Between whole phrases only (R-E): "meet at the same / times ·
+      {/* Between whole phrases only: "meet at the same / times ·
           Show" at 320px. */}
       <PhraseLine
         phrases={[
@@ -343,7 +343,7 @@ export function ResultDetails() {
                 </div>
                 {/* Wraps rather than truncating: its end is the rating
                     and GPA, numbers a cut-off "3…" made useless. Between
-                    whole phrases only (R-E): "★" alone at a line's end,
+                    whole phrases only: "★" alone at a line's end,
                     its rating on the next. */}
                 <div className="tnum overflow-hidden text-muted text-xs">
                   <PhraseLine

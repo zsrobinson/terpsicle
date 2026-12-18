@@ -2,8 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "./sidebar";
 
 // The sidebar's panels (docs/RULES.md): space separates sections, never a
-// line, and every panel's header is one height, so its rule lines up with
-// the next tab's and the calendar's. This walks the scheduler's tabs, a
+// line, and every panel's title sits on one line, with a status under it or
+// not, so switching tools never moves it. This walks the scheduler's tabs, a
 // course's details and Plan's Progress at 1440.
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -64,25 +64,26 @@ async function ruleProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * The y of the foot of the panel header at the top of the sidebar, to the
- * half pixel: one for every tab, a status line under its title or not.
+ * The y of the title of the panel header at the top of the sidebar, to the
+ * half pixel: one for every tab, a status line under it or not.
  */
-function headerFoot(page: Page): Promise<number | null> {
+function titleY(page: Page): Promise<number | null> {
   return page.evaluate(() => {
     const header = document
       .elementFromPoint(250, 60)
       ?.closest<HTMLElement>("[data-panel-header]");
-    if (!header?.querySelector("h2")) return null;
-    return Math.round(header.getBoundingClientRect().bottom * 2) / 2;
+    const title = header?.querySelector("h2");
+    if (!title) return null;
+    return Math.round(title.getBoundingClientRect().y * 2) / 2;
   });
 }
 
-test("the scheduler's panels draw no rule between sections, under headers of one height", {
+test("the scheduler's panels draw no rule between sections, and put their titles on one line", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the sidebar's panels at 1440");
   const found: string[] = [];
-  const feet = new Map<string, number>();
+  const titles = new Map<string, number>();
   await page.goto("/schedule?demo=1");
   // A second plan, so the panels' plan headings carry "Main schedule": a
   // heading with a badge sits where one without does.
@@ -100,20 +101,20 @@ test("the scheduler's panels draw no rule between sections, under headers of one
     await expect(
       page.locator("[data-slot=row-skeleton], [data-slot=page-skeleton]"),
     ).toHaveCount(0, { timeout: 20_000 });
-    // With a status line under the title or without: one height.
-    const y = await headerFoot(page);
-    if (y !== null) feet.set(tab, y);
+    // With a status line under it (Courses) or without (Generate).
+    const y = await titleY(page);
+    if (y !== null) titles.set(tab, y);
     for (const problem of await ruleProblems(page))
       found.push(`${tab}: ${problem}`);
   }
   // Search opens on its field, with no title; every other tab has one.
   expect(
-    [...feet.keys()],
-    `panel headers end at ${JSON.stringify(Object.fromEntries(feet))}`,
+    [...titles.keys()],
+    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
   ).toEqual(TABS.filter((tab) => tab !== "Search"));
   expect(
-    new Set(feet.values()).size,
-    `panel headers end at ${JSON.stringify(Object.fromEntries(feet))}`,
+    new Set(titles.values()).size,
+    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
   ).toBe(1);
 
   await page.goto("/schedule/course/CMSC330?demo=1");
@@ -129,7 +130,7 @@ test("the scheduler's panels draw no rule between sections, under headers of one
   expect(found).toEqual([]);
 });
 
-test("Plan's panels draw no rule between sections, under headers of one height", {
+test("Plan's panels draw no rule between sections, and put their titles on one line", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the sidebar's panels at 1440");
@@ -146,8 +147,8 @@ test("Plan's panels draw no rule between sections, under headers of one height",
   ).toHaveCount(3);
   expect(await ruleProblems(page)).toEqual([]);
   // Progress (no status line), Search and Problems (one) alike.
-  const feet = new Map<string, number | null>();
-  feet.set("Progress", await headerFoot(page));
+  const titles = new Map<string, number | null>();
+  titles.set("Progress", await titleY(page));
   for (const tool of ["Search", "Problems", "Progress"]) {
     await page
       .getByRole("navigation", { name: "Plan views" })
@@ -156,12 +157,12 @@ test("Plan's panels draw no rule between sections, under headers of one height",
     await expect(
       page.locator("[data-panel-header] h2", { hasText: tool }),
     ).toBeVisible();
-    feet.set(`${tool} after`, await headerFoot(page));
+    titles.set(`${tool} after`, await titleY(page));
   }
-  const ys = [...new Set(feet.values())];
+  const ys = [...new Set(titles.values())];
   expect(
     ys.length === 1 && ys[0] !== null,
-    `panel headers end at ${JSON.stringify(Object.fromEntries(feet))}`,
+    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
   ).toBe(true);
   // The GenEd rows keep one pitch, the unlabelled groups (I-Series,
   // Diversity) too: no space stands in for a label or a rule.

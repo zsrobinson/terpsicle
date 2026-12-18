@@ -2,8 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "../sidebar";
 
 // Within one menu, every item has an icon or none does, and every row is
-// one height (docs/RULES.md, K5); the same action has the same icon in every
-// menu (K6); and no menu scrolls sideways. A menu is as tall as its rows
+// one height; the same action has the same icon in every
+// menu; and no menu scrolls sideways. A menu is as tall as its rows
 // up to the room it has, and when it scrolls it shows a shade at the cut
 // edge. This opens the app's menus, every ActionMenu a signed-out person
 // can reach, and lists any that break one. (Chat's rooms and Todo's tasks
@@ -12,7 +12,7 @@ import { openScheduleTool } from "../sidebar";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 /**
- * The same action wears the same icon in every menu (docs/RULES.md, K6):
+ * The same action wears the same icon in every menu:
  * lucide's class for it, by the words its item starts with.
  */
 const ACTION_ICONS: Record<string, string> = {
@@ -87,12 +87,12 @@ async function expectOneColumn(page: Page, menu: string) {
   expect(found, menu).not.toBeNull();
   const rows = found?.rows ?? [];
   const xs = new Set(rows.map((s) => s.x));
-  // One icon column (K5): every label starts at one x.
+  // One icon column: every label starts at one x.
   expect(
     xs.size,
     `${menu}: labels start at ${[...xs].join(", ")}: ${JSON.stringify(rows)}`,
   ).toBe(1);
-  // One row height (K5): every one-line item, the Theme row included.
+  // One row height: every one-line item, the Theme row included.
   const heights = new Set(
     rows.filter((r) => r.lines === 1).map((r) => r.height),
   );
@@ -102,7 +102,7 @@ async function expectOneColumn(page: Page, menu: string) {
   ).toBeLessThanOrEqual(1);
   // Never a sideways scroll in a menu.
   expect(found?.sideways, `${menu} scrolls sideways`).toEqual([]);
-  // The same action has the same icon everywhere (K6).
+  // The same action has the same icon everywhere.
   for (const row of rows)
     for (const [words, icon] of Object.entries(ACTION_ICONS))
       if (row.name.startsWith(words))

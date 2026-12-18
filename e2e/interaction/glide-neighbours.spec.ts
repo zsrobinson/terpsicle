@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// Review r8 (docs/RULES.md, M1): the gliding fill reaches every list, one
+// Review r8 (docs/RULES.md §8): the gliding fill reaches every list, one
 // per group, and moving from one item to its neighbour it stays shown (never
 // fading over the gap) and slides there. Plan's semester card faded between
 // "Add a course" and "View schedule"; Walk settings' Accessible routes row had no
@@ -102,7 +102,7 @@ test("Plan's semester card: one fill from Add a course to its links", async ({
   }
 });
 
-// Review r8 (docs/RULES.md, R1–R3): "Add a course", "View schedule" and
+// Review r8 (docs/RULES.md §3): "Add a course", "View schedule" and
 // "View todos" are row actions, so they're rows of the card's list: its
 // rows' height, corner and width. The ⋯ beside a row is a control, with a
 // control's corner.
@@ -169,7 +169,7 @@ test("Walk settings' Accessible routes row: a list of one, under the gliding fil
   expect(result).toEqual({ sameList: true, hid: [], under: "under" });
 });
 
-// Review r11 (docs/RULES.md, C4, M1): Walk settings' segmented controls had no
+// Review r11 (docs/RULES.md §7, §8): Walk settings' segmented controls had no
 // sliding fill, each segment lighting on its own. The track's one fill
 // slides from segment to segment, under the current one too, never hiding.
 test("Walk settings' segments: one fill slides across each track", async ({
