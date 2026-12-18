@@ -42,12 +42,12 @@ export const Route = createFileRoute("/schedule/problems")({
 
 Use the pieces in `~/components/panel` so every panel matches the prototype:
 
-- `PanelHeader({ title, facts?, sub?, right? })`: the 48px header ("Schedule A  5 courses · 16 credits": `facts` after the title, whole or out of sight; `sub`, a line under it).
+- `PanelHeader({ title, facts?, status?, right? })`: the 48px header, one line ("Schedule A  5 courses · 16 credits"): `facts` after the title, each whole or out of sight; `status`, words there instead, cut before the title.
 - `PanelBody`: the scroll area under the header.
 - `PanelLabel`: a small section label ("Bookmarked").
 - `PanelNote`: what an empty list says ("No blocks in this plan."), with at most one action.
 - `ListRow` and `GroupHeader` come from the page kit in `src/components/ui` (re-exported here), which every product shares; so does `PageHeader`, whose panel size `PanelHeader` is. `/admin/kit` shows the whole kit.
-- `useFocusRequest(tab)` (in `focus-request.ts`, so `~/components/panel` stays free of the scheduler's stores): a ref the shell focuses on request; `/` focuses Search's field with `useFocusRequest<HTMLInputElement>("search")`.
+- `useFocusRequest(tab)` (in `focus-request.ts`, so `~/components/panel` stays free of the scheduler's stores): a ref the shell focuses on request; `/` focuses Search's field with `useFocusRequest("search")`, selecting what's in it (`focusToReplace`, `~/lib/shortcuts`).
 
 Panels and drill levels stay mounted while hidden, so going back (Back, `Esc` or the browser's Back) returns to exactly where the person was: scroll position, typed text, open groups. Don't reset local state on mount.
 

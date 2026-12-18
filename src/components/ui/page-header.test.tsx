@@ -113,18 +113,25 @@ describe("PageHeader at panel size", () => {
     expect(bar.nextElementSibling?.contains(views)).toBe(true);
   });
 
-  it("holds the status line's room without one, so its title never moves", async () => {
-    renderInRouter(<PageHeader size="panel" title="Generate" />);
-    const h2 = await screen.findByRole("heading", { level: 2 });
-    expect(h2.parentElement).toHaveClass("min-h-9");
-  });
-
-  it("is one line with oneLine, with no room kept under the title", async () => {
+  it("is one line: the title, then its status, which is cut first", async () => {
     renderInRouter(
-      <PageHeader size="panel" oneLine title="Everyone" status="CMSC351" />,
+      <PageHeader size="panel" title="Everyone" status="CMSC351" />,
     );
     const h2 = await screen.findByRole("heading", { level: 2 });
-    expect(h2.parentElement).not.toHaveClass("min-h-9");
-    expect(h2.parentElement).toContainElement(screen.getByText("CMSC351"));
+    const line = h2.parentElement as HTMLElement;
+    const status = screen.getByText("CMSC351");
+    expect(line).toContainElement(status);
+    // No room kept under the title, so it's level with the actions.
+    expect(line).toHaveClass("flex", "items-baseline");
+    expect(line.className).not.toMatch(/min-h-/);
+    expect(h2).toHaveClass("shrink-0", "truncate");
+    expect(status).toHaveClass("min-w-0", "truncate");
+    expect(status).not.toHaveClass("shrink-0");
+  });
+
+  it("gives a title alone the whole line", async () => {
+    renderInRouter(<PageHeader size="panel" title="Generate" />);
+    const h2 = await screen.findByRole("heading", { level: 2 });
+    expect(h2).toHaveClass("flex-1", "min-w-0");
   });
 });

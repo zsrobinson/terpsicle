@@ -104,6 +104,17 @@ export const SEARCH_KEY: Chord = { key: "k", mod: true, whileTyping: true };
 /** How the search key reads in a tooltip: "⌘K", or "Ctrl+K". */
 export const searchKeyWords = (): string => modKey("K");
 
+/**
+ * Takes the keyboard to a search field, as the search key and `/` do: what's
+ * in it is selected, so typing replaces it and → or End keeps it, like a
+ * browser's address bar. Only for a shortcut: a click or Tab into the field
+ * leaves the caret where it was.
+ */
+export function focusToReplace(field: HTMLInputElement | null): void {
+  field?.focus();
+  field?.select();
+}
+
 /** Binds ⌘K to this product's search; `focus` returns true when it acted. */
 export function useSearchKey(focus: ShortcutHandler, enabled = true): void {
   useShortcut(SEARCH_KEY, focus, enabled);

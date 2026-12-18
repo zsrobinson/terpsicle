@@ -411,6 +411,8 @@ describe("Course details", () => {
     it("keeps one button on a touch screen's row, and the rest where a tap on it opens", async () => {
       const desktop = window.matchMedia;
       window.matchMedia = ((query: string) => ({
+        // A tablet: the kit's menu on the row. A phone's sheet of the same
+        // rows is e2e/phone-menus.spec.ts.
         matches: query === "(pointer: coarse)",
         media: query,
         addEventListener: () => {},
@@ -427,14 +429,19 @@ describe("Course details", () => {
         await user.click(
           within(row("0101")).getByRole("button", { name: "Actions for 0101" }),
         );
-        const sheet = await screen.findByRole("dialog");
-        expect(sheet).toHaveTextContent("CMSC351 0101");
+        const menu = await screen.findByRole("menu", {
+          name: "CMSC351 · 0101",
+        });
+        // The kit's rows, the one that changes the schedule first.
         expect(
-          within(sheet).getByRole("button", { name: "Switch to 0101" }),
-        ).toBeInTheDocument();
-        expect(
-          within(sheet).getByRole("button", { name: /watch|seat/i }),
-        ).toBeInTheDocument();
+          within(menu)
+            .getAllByRole("menuitem")
+            .map((item) => item.textContent),
+        ).toEqual([
+          "Switch to 0101",
+          "Copy section number",
+          "Watch for a seatWe'll let you know when one opens",
+        ]);
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.defineProperty(window.navigator, "clipboard", {
           configurable: true,
@@ -442,7 +449,7 @@ describe("Course details", () => {
         });
         const before = openPlanNow()?.courses;
         await user.click(
-          within(sheet).getByRole("button", { name: "Copy section number" }),
+          within(menu).getByRole("menuitem", { name: "Copy section number" }),
         );
         expect(writeText).toHaveBeenCalledWith("0101");
         expect(openPlanNow()?.courses).toEqual(before);

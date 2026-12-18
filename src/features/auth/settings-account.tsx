@@ -1,4 +1,3 @@
-import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { signInStartHref } from "~/core/auth";
 import { SIGN_IN_START_PATH } from "~/core/schema";
@@ -9,6 +8,7 @@ import { track } from "~/lib/analytics";
 import { usePressTwice } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
+import { OutsideLink } from "~/ui/outside-link";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -75,15 +75,12 @@ function AccountDetails() {
           Your name comes from your Google account. Change it there, then sign
           in again to update it. Terpsicle doesn't use your Google photo.{" "}
           <WithTooltip label="Opens Google's account page">
-            <a
+            <OutsideLink
               href={GOOGLE_PROFILE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+              className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
             >
               Google Account
-              <ExternalLink size={12} aria-hidden="true" />
-            </a>
+            </OutsideLink>
           </WithTooltip>
         </p>
         <AccountActions />
@@ -233,15 +230,10 @@ export function DeleteAccount() {
           }
         >
           <Button
-            variant="outline"
+            variant={armed ? "destructive" : "outline"}
             size="sm"
             disabled={working}
             data-armed={armed || undefined}
-            className={
-              armed
-                ? "border-transparent bg-error-soft text-error hover:bg-error-soft"
-                : undefined
-            }
             onClick={() => {
               if (press()) void run();
             }}

@@ -101,7 +101,7 @@ export function SearchPanel() {
   const setFilters = pickFilters;
   const results = useCourseResults(termId, query, filters, sort);
   const info = useSearchInfo(termId);
-  const inputRef = useFocusRequest<HTMLInputElement>("search");
+  const inputRef = useFocusRequest("search");
   const [active, setActive] = useState(-1);
   // While a filter's menu is open, the results bar keeps the height and lines
   // it had as the menu opened, so the list under it never moves as the picks

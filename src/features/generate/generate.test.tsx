@@ -585,11 +585,9 @@ describe("Generate", () => {
     ).not.toBeInTheDocument();
     const heading = screen.getByRole("heading", { name: /^\d+ schedules?$/ });
     expect(heading).toBeVisible();
-    // A status line under the title, as every other tab's header has, so the
-    // title's block centres beside Edit (review round 17: the title sat 8px
-    // above "‹ Edit" and "Best of").
+    // Its status after the title, on the header's one line.
     expect(heading.nextElementSibling?.textContent).toMatch(
-      /^(Best of [\d,]+\+?|Every combination that fits)$/,
+      /^(Best of [\d,]+\+?|All that fit)$/,
     );
     // One filled button at a time: the form's isn't here.
     expect(
@@ -645,11 +643,9 @@ describe("Generate", () => {
       screen.getByRole("button", { name: "Generate schedules" }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Generating schedules" }),
+      await screen.findByRole("heading", { name: "Generating" }),
     ).toBeVisible();
-    expect(
-      await screen.findByText(/^1,240 combinations checked$/),
-    ).toBeVisible();
+    expect(await screen.findByText(/^1,240 checked$/)).toBeVisible();
     expect(
       screen.getByRole("status", { name: "Generating schedules" }),
     ).toBeInTheDocument();

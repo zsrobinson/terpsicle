@@ -124,9 +124,10 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
- * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 16px, with
- *   a 12px meta line under it or that line's room, so the title is on one
- *   line in every panel, actions at the right, and a view switch under it all.
+ * - `panel`: the 48px panel header (`PanelHeader`), one line in every
+ *   product: an `h2` at 16px, its 12px status after it, actions at the right
+ *   and level with them, and a view switch under it all. The status is cut
+ *   before the title.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -142,8 +143,6 @@ export function PageHeader({
   size = "page",
   eyebrow,
   lead,
-  inline = false,
-  oneLine = false,
   className,
 }: {
   title: ReactNode;
@@ -161,18 +160,6 @@ export function PageHeader({
    * that steps back within it (Generate's results: "‹ Edit").
    */
   lead?: ReactNode;
-  /**
-   * `panel` only: the status after the title on its line, not under it. The
-   * title is cut first: a long name is said elsewhere, its facts nowhere.
-   */
-  inline?: boolean;
-  /**
-   * `panel` only: a one-line header, for a product with no tools to switch
-   * (Chat, in all of its panels, so their titles share a line; Todo's one).
-   * The status comes after the title and is cut first, and no room is kept
-   * under them, so the title is level with the actions.
-   */
-  oneLine?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -211,7 +198,7 @@ export function PageHeader({
           // holds it to 48px on phones (docs/QUALITY-GATE.md).
           data-panel-header=""
           className={cn(
-            // One height with a status line or without, at every size.
+            // One height with a status or without, at every size.
             "flex items-center gap-2 px-4",
             PANEL_HEADER_ROW,
             className,
@@ -219,33 +206,20 @@ export function PageHeader({
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
-          {/* The title over its status line's room (20 + 16px), held with a
-              status under it, beside it or none: the title sits on one line
-              in every panel, so switching tools never moves it. */}
-          <div
-            className={cn(
-              "min-w-0 flex-1",
-              !oneLine && "min-h-9",
-              (inline || oneLine) && "flex items-baseline gap-2",
-            )}
-          >
+          {/* One line, so the title is level with the actions and stays put
+              as you switch tools, a status after it or none. */}
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
             <h2
               className={cn(
                 "emph-title truncate text-base leading-5",
-                oneLine ? "max-w-full shrink-0" : "min-w-0",
+                // Alone it has the line (a rename's field fills it).
+                status ? "max-w-full shrink-0" : "min-w-0 flex-1",
               )}
             >
               {title}
             </h2>
             {status ? (
-              <div
-                className={cn(
-                  "emph-meta truncate",
-                  inline ? "max-w-full shrink-0" : "min-w-0",
-                )}
-              >
-                {status}
-              </div>
+              <div className="emph-meta min-w-0 truncate">{status}</div>
             ) : null}
           </div>
           {actions}

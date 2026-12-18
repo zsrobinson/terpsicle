@@ -1155,7 +1155,7 @@ export const SCREENS: readonly ScreenState[] = [
     hold: "**/data/courses/dept/**",
     ready: async (page, viewport) => {
       await pressGenerate(page, viewport);
-      await heading("Generating schedules")(page);
+      await heading("Generating")(page);
       await loadingShown(page);
     },
   },

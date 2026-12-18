@@ -1,9 +1,9 @@
-import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import type { TodoItem } from "~/core/schema";
 import { dueWords, isElmsUrl, taskFieldsOf } from "~/core/todo";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { Button } from "~/ui/button";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { TaskEditor } from "./task-form";
 import { TaskMenu, useMoveTask } from "./task-menu";
@@ -90,10 +90,10 @@ export function ItemDetails({
         size={sheet ? "default" : "sm"}
         variant={sheet ? "outline" : "ghost"}
         className={sheet ? "w-full" : undefined}
-        render={<a href={link} target="_blank" rel="noopener noreferrer" />}
+        render={<a href={link} {...OUTSIDE_TAB} />}
       >
-        <ExternalLink aria-hidden="true" />
         Open in ELMS
+        <OutsideArrow />
       </Button>
     </WithTooltip>
   ) : null;
@@ -159,9 +159,9 @@ export function ItemDetails({
         {item.source === "own" ? (
           <div className="-mx-4 border-hairline border-t px-4 pt-2">
             <Button
-              variant="ghost"
+              variant="ghost-destructive"
               size="sm"
-              className="-ml-3 text-error hover:text-error"
+              className="-ml-3"
               onClick={() => {
                 onClose();
                 props.onDeleteTask(item);

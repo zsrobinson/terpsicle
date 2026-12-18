@@ -5,6 +5,7 @@ import { useAccount } from "~/features/auth/account-store";
 import { notificationSettingsQuery } from "~/features/notifications/settings-queries";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
+import { WatchHeadline } from "./watch-words";
 
 // Its own chunk (seat-bell.tsx loads it on the term's first watch): the
 // notification settings it reads pull in Notifications' client, which pages
@@ -24,24 +25,38 @@ export function WatchExplainer({
   full: boolean;
   onWatch: () => void;
 }) {
+  return (
+    <div className="text-xs">
+      <WatchHow label={label} full={full} />
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <WithTooltip label="Choose how seat alerts reach you">
+          <Link
+            to="/settings/notifications"
+            className="text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
+          >
+            Change how
+          </Link>
+        </WithTooltip>
+        <WithTooltip label={`Start watching ${label}`}>
+          <Button size="sm" onClick={onWatch}>
+            <Bell size={14} aria-hidden="true" />
+            Watch for a seat
+          </Button>
+        </WithTooltip>
+      </div>
+    </div>
+  );
+}
+
+/** What a watch does: the words, for the bell's popover and a phone's sheet. */
+export function WatchHow({ label, full }: { label: string; full: boolean }) {
   const email = useAccount((s) => s.user?.email ?? null);
   const settings = useQuery(notificationSettingsQuery()).data?.settings;
   // Until the settings answer, the defaults: both on.
   const channels = settings?.seatOpen ?? { push: true, email: true };
   return (
-    <div className="text-xs">
-      <div className="font-medium text-sm">
-        {full ? (
-          <>
-            Find out when <span className="ident">{label}</span> has a seat
-          </>
-        ) : (
-          <>
-            Find out if <span className="ident">{label}</span> fills and a seat
-            opens again
-          </>
-        )}
-      </div>
+    <>
+      <WatchHeadline label={label} full={full} />
       <p className="mt-1 text-muted" data-testid="watch-explainer-how">
         {channels.email && email ? (
           <>
@@ -65,24 +80,8 @@ export function WatchExplainer({
       </p>
       <p className="mt-1 text-muted">
         Seats go fast, so register right away. We check Testudo every few
-        minutes, and a watch ends with the term. Stop it anytime from this bell.
+        minutes, and a watch ends with the term. Stop it here anytime.
       </p>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <WithTooltip label="Choose how seat alerts reach you">
-          <Link
-            to="/settings/notifications"
-            className="text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
-          >
-            Change how
-          </Link>
-        </WithTooltip>
-        <WithTooltip label={`Start watching ${label}`}>
-          <Button size="sm" onClick={onWatch}>
-            <Bell size={14} aria-hidden="true" />
-            Watch for a seat
-          </Button>
-        </WithTooltip>
-      </div>
-    </div>
+    </>
   );
 }

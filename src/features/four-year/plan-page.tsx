@@ -162,7 +162,7 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
     return true;
   });
   const search = () => {
-    openView(nav, "search");
+    openView(nav, "search", true);
     return true;
   };
   useShortcut({ key: "/" }, search);

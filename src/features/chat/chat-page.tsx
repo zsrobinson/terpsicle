@@ -42,7 +42,7 @@ import {
   useChatSynced,
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
-import { CourseFinder } from "./course-finder";
+import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
 import { useLiveList } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import {
@@ -129,7 +129,7 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
           {bootSignedIn() ? (
             <>
               <div className="flex min-w-0 flex-col max-md:flex-1 md:w-sidebar md:shrink-0 md:border-hairline md:border-r">
-                <PageHeader size="panel" inline title="Your classes" />
+                <PageHeader size="panel" title="Your classes" />
                 <RoomListSkeleton />
               </div>
               <div className="flex min-w-0 flex-1 flex-col max-md:hidden">
@@ -154,7 +154,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   const termId = useChatHome((s) => s.termId);
   const homeStatus = useChatHome((s) => s.status);
   // Each "Find a course" focuses the finder (and, on a phone, shows it).
-  const [finding, setFinding] = useState(0);
+  const [finding, setFinding] = useState(NOT_ASKED);
   // Try again on a room whose socket gave up opens a new one.
   const [attempt, setAttempt] = useState(0);
 
@@ -278,17 +278,18 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     useChatHome.getState().setViewing(room);
     return () => useChatHome.getState().setViewing(null);
   }, [room]);
-  const findCourse = () => setFinding((n) => n + 1);
+  const findCourse = (replace = false) =>
+    setFinding((was) => ({ seq: was.seq + 1, replace }));
 
   // No classes yet: on a desktop the list holds the finder and the room's
   // pane says what Chat is; on a phone the list is the only pane, so it
   // says it there, and "Find a course" swaps the finder in.
   const empty = mobile ? (
-    finding > 0 ? (
+    finding.seq > 0 ? (
       <CourseFinder go={go} focus={finding} />
     ) : (
       <div className="m-auto px-4 py-8">
-        <NoClasses onFind={findCourse} />
+        <NoClasses onFind={() => findCourse()} />
       </div>
     )
   ) : (
@@ -305,21 +306,30 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   // above them, until another room opens.
   const [topFinder, setTopFinder] = useState<{
     at: RoomId | null;
-    seq: number;
+    focus: FinderFocus;
   } | null>(null);
   useSearchKey(() => {
     if (homeStatus !== "ready" || listHidden) return false;
-    if (noClasses) findCourse();
-    else setTopFinder((was) => ({ at: room, seq: (was?.seq ?? 0) + 1 }));
+    if (noClasses) findCourse(true);
+    else
+      setTopFinder((was) => ({
+        at: room,
+        focus: { seq: (was?.focus.seq ?? 0) + 1, replace: true },
+      }));
     return true;
   });
   const finderShown = topFinder !== null && topFinder.at === room && !noClasses;
   const finder = finderShown ? (
-    <CourseFinder go={go} focus={topFinder.seq} />
+    <CourseFinder go={go} focus={topFinder.focus} />
   ) : null;
   const toggleFinder = () =>
     setTopFinder((was) =>
-      finderShown ? null : { at: room, seq: (was?.seq ?? 0) + 1 },
+      finderShown
+        ? null
+        : {
+            at: room,
+            focus: { seq: (was?.focus.seq ?? 0) + 1, replace: false },
+          },
     );
   const [listWidth, setListWidth] = useSidebarWidth();
   // With no classes and no room, the room's pane says so, and the list
@@ -514,7 +524,6 @@ function CourseRoom({
           <>
             <PageHeader
               size="panel"
-              oneLine
               back={mobile ? backToList : undefined}
               title={<span className="ident">{courseCode}</span>}
             />

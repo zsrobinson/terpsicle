@@ -18,7 +18,7 @@ Rewritten 2026-12-18 (owner: "extremely solid design fundamentals, both a UI and
 - **Chrome and sheet.** From 768px up, every page is a *sheet* (paper, 1px hairline, 12px corners) inset 8px from the window's edges, on the *chrome* (`bg-chrome`). The top bar and a workbench's rail sit on the chrome and have no borders of their own. Phones have no chrome: the page is the screen.
 - **Top bar**: 48px. Left to right: wordmark (Home), the five products, a divider, the product's context (which thing of yours, at which time), then at the far right status, Share and the account cluster. The same structure on every page; only the context and status change.
 - **Workbench** (Schedule, Plan, Todo, Chat): rail (only where there is more than one tool), panel (360px default, resizable), canvas. The panel and canvas share one sheet, divided by a hairline.
-- **Panel anatomy**: a 48px header (a title, or Back and a title), one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px.
+- **Panel anatomy**: a 48px header, one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px. The header is one line, the same in every product: Back if there is one, the title, its status after it, and the actions, all level. The status is cut before the title, and no room is kept for one that isn't there, so a title never moves as you switch tools or products.
 - **Reading pages** (Home, Settings, Reviews, legal): one centered column in the sheet, at the kit's widths (560, 720, 1120).
 
 ## 3. Shape
@@ -74,7 +74,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 ## 7. Controls
 
 - **Heights**: 32px by default; 28px inside panels and bars; 36px for a page's or empty state's main action. One height per row of controls.
-- **Buttons**: `default` (filled, the product's hue) for the one primary action in a view; `outline` for other actions; `ghost` for actions inside rows and bars; `destructive` only at the moment of deleting. At most one filled button in a view or popup.
+- **Buttons**: `default` (filled, the product's hue) for the one primary action in a view; `outline` for other actions; `ghost` for actions inside rows and bars; `destructive` only at the moment of deleting, and `ghost-destructive` for a quiet Delete (a sheet's foot, with Undo). A menu item is `destructive` only when it deletes. Remove, Leave, Hide, Clear and Sign out are never red, and no page writes its own red on a button. At most one filled button in a view or popup.
 - **Icon buttons** always have a tooltip naming them (and their shortcut). A control with visible words has no tooltip unless it adds the shortcut.
 - **Chips** toggle. Off: hairline border, muted words. On: hover fill, ink medium words and a check. A chip never changes width when toggled.
 - **Selects and inputs** are fields: a hairline border on paper, never a gray filled pill (which reads as disabled). Focus is the ring.

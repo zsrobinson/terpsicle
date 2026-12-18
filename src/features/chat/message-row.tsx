@@ -482,6 +482,7 @@ function MessageMenu({
       ) : null}
       {mine ? (
         <ActionMenuItem
+          variant="destructive"
           icon={<Trash2 aria-hidden="true" />}
           onSelect={() => actions.remove(item)}
         >
@@ -950,6 +951,7 @@ function Toolbar({
         ) : null}
         {mine ? (
           <ActionMenuItem
+            variant="destructive"
             icon={<Trash2 aria-hidden="true" />}
             onSelect={() => actions.remove(item)}
           >

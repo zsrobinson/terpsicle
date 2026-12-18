@@ -2,7 +2,6 @@ import {
   CalendarArrowDown,
   CalendarArrowUp,
   Check,
-  ExternalLink,
   EyeOff,
   MoreHorizontal,
   Pencil,
@@ -21,6 +20,7 @@ import {
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { undoToast } from "~/ui/toast";
 import { saveFailedNote, TASK_TOAST_ID } from "./task-form";
 import type { CheckedVia, ViewProps } from "./todo-lists";
@@ -95,9 +95,9 @@ export function TaskMenuItems({
       </ActionMenuItem>
       {link ? (
         <ActionMenuLinkItem
-          icon={<ExternalLink aria-hidden />}
+          icon={<OutsideArrow className="size-4" />}
           href={link}
-          render={<a href={link} target="_blank" rel="noopener noreferrer" />}
+          render={<a href={link} {...OUTSIDE_TAB} />}
         >
           Open in ELMS
         </ActionMenuLinkItem>
@@ -140,7 +140,11 @@ export function TaskMenuItems({
       {own ? (
         <>
           <ActionMenuSeparator />
-          <ActionMenuItem icon={<Trash2 aria-hidden />} onSelect={onDelete}>
+          <ActionMenuItem
+            variant="destructive"
+            icon={<Trash2 aria-hidden />}
+            onSelect={onDelete}
+          >
             Delete
           </ActionMenuItem>
         </>

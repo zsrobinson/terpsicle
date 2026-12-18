@@ -256,7 +256,7 @@ for (const screen of SCREENS)
         ["page", () => page.evaluate(inspectPage)],
         ["Google's button", () => page.evaluate(inspectBrandFill)],
         ["headings", () => oneH1(page)],
-        ["panel", () => panelAnatomy(page, viewport)],
+        ["panel", () => panelAnatomy(page)],
         ["figures", () => figureRepeats(page)],
         ["layout shifts", () => layoutShifts(page)],
         ["frame", () => frameSame(page, loaded)],

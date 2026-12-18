@@ -746,6 +746,11 @@ describe("ChatPage", () => {
     expect(box).toHaveAttribute("data-shortcut", "Ctrl+K");
     await user.keyboard("{Control>}k{/Control}");
     expect(box).toHaveFocus();
+    // Again with words in it: they're selected, so typing replaces them.
+    await user.keyboard("cmsc351");
+    await user.keyboard("{Control>}k{/Control}");
+    await user.keyboard("stat4");
+    expect(box).toHaveValue("stat4");
   });
 
   it("⌘K brings the finder in above your classes, focused, until a room opens", async () => {
@@ -763,6 +768,11 @@ describe("ChatPage", () => {
     expect(
       box.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    await user.keyboard("cmsc351");
+    await user.keyboard("{Control>}k{/Control}");
+    await user.keyboard("stat4");
+    expect(box).toHaveValue("stat4");
+    await user.clear(box);
     await user.type(box, "algorithms{Enter}");
     await vi.waitFor(() =>
       expect(go).toHaveBeenCalledWith({

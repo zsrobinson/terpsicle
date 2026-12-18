@@ -254,8 +254,7 @@ export function BestOf({
   request: GenerateRequest;
   result: GenerateResult;
 }) {
-  if (!result.capped && !result.truncated)
-    return <>Every combination that fits</>;
+  if (!result.capped && !result.truncated) return <>All that fit</>;
   return (
     <WithTooltip
       label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}

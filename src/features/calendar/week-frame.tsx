@@ -9,6 +9,7 @@ import {
 import { flushSync } from "react-dom";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
+import { useToastsAboveHint } from "~/lib/toasts-above-hint";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 
@@ -207,6 +208,7 @@ export function WeekFrame({
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
   const bottomTaken = Math.max(bottomRoom, bottomHold);
+  useToastsAboveHint(overlayBox, bottomTaken + bottomInset);
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - bottomTaken);
   const hourHeight = fitHourHeight(
     available,

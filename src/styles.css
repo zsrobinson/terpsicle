@@ -1600,6 +1600,18 @@
     var(--safe-bottom) +
     16px
   );
+  /* The canvas and its hint are under the drawer (toasts-above-hint.ts). */
+  --toast-over-hint: 0px !important;
+}
+
+/*
+ * Where toasts rest can change while one is up (a hint comes, a drawer goes
+ * down): it slides there, on the drawer's own curve.
+ */
+:root [data-sonner-toaster] {
+  transition:
+    bottom var(--dur-base) var(--ease-sheet),
+    transform var(--dur-base) var(--ease-sheet);
 }
 
 /*

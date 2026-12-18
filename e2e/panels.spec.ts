@@ -1,9 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openScheduleTool } from "./sidebar";
+import { openScheduleTool, raiseDrawer } from "./sidebar";
+import { signInNewUser } from "./test-user";
 
 // The sidebar's panels (docs/RULES.md): space separates sections, never a
-// line, and every panel's title sits on one line, with a status under it or
-// not, so switching tools never moves it. This walks the scheduler's tabs, a
+// line, and every panel's header is one line, its status after its title, so
+// switching tools or products never moves it. This walks the scheduler's tabs, a
 // course's details and Plan's Progress at 1440.
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -65,7 +66,7 @@ async function ruleProblems(page: Page): Promise<string[]> {
 
 /**
  * The y of the title of the panel header at the top of the sidebar, to the
- * half pixel: one for every tab, a status line under it or not.
+ * half pixel: one for every tab, with a status after it or none.
  */
 function titleY(page: Page): Promise<number | null> {
   return page.evaluate(() => {
@@ -101,7 +102,7 @@ test("the scheduler's panels draw no rule between sections, and put their titles
     await expect(
       page.locator("[data-slot=row-skeleton], [data-slot=page-skeleton]"),
     ).toHaveCount(0, { timeout: 20_000 });
-    // With a status line under it (Courses) or without (Generate).
+    // With facts after it (Courses) or without (Generate).
     const y = await titleY(page);
     if (y !== null) titles.set(tab, y);
     for (const problem of await ruleProblems(page))
@@ -146,7 +147,7 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
       .locator("[data-figure]"),
   ).toHaveCount(3);
   expect(await ruleProblems(page)).toEqual([]);
-  // Progress (no status line), Search and Problems (one) alike.
+  // Progress (no status), Search and Problems (one) alike.
   const titles = new Map<string, number | null>();
   titles.set("Progress", await titleY(page));
   for (const tool of ["Search", "Problems", "Progress"]) {
@@ -181,4 +182,103 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
     ),
   );
   expect([...pitches]).toHaveLength(1);
+});
+
+/**
+ * Every panel header on screen: its title, how far the title's centre is from
+ * its own header's top, from the window's, and from each control beside it.
+ */
+function headerLines(page: Page) {
+  return page.evaluate(() => {
+    const middle = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    return [
+      ...document.querySelectorAll<HTMLElement>("[data-panel-header]"),
+    ].flatMap((header) => {
+      const title = header.querySelector("h2");
+      if (!title || header.closest("[inert]") || !title.checkVisibility())
+        return [];
+      if (header.getBoundingClientRect().height === 0) return [];
+      return [
+        {
+          title: title.innerText.split("\n")[0] ?? "",
+          y: middle(title),
+          into: middle(title) - header.getBoundingClientRect().top,
+          off: [...header.querySelectorAll("button, a[href]")]
+            .filter((el) => el.checkVisibility())
+            .map((el) => Math.abs(middle(el) - middle(title))),
+        },
+      ];
+    });
+  });
+}
+
+test("a panel's header is one line, the same in every product", async ({
+  page,
+  isMobile,
+}) => {
+  // Pages loaded in a loop: three times one journey's budget.
+  test.slow();
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  const seen: (Awaited<ReturnType<typeof headerLines>>[number] & {
+    where: string;
+  })[] = [];
+  const look = async (where: string, title: string | RegExp) => {
+    await expect(
+      page
+        .locator("[data-panel-header] h2")
+        .filter({ hasText: title, visible: true }),
+    ).toBeVisible({ timeout: 20_000 });
+    for (const line of await headerLines(page)) seen.push({ where, ...line });
+  };
+  const raised = async () => {
+    if (isMobile) await raiseDrawer(page);
+  };
+
+  await page.goto("/schedule?demo=1");
+  await raised();
+  for (const [tool, title] of [
+    ["Courses", /^Schedule A/],
+    ["Generate", "Generate"],
+    ["Problems", "Problems"],
+    ["Register", "Register"],
+  ] as const) {
+    await openScheduleTool(page, isMobile, tool);
+    await look(`Schedule, ${tool}`, title);
+  }
+  // Generate's results: a Back before the title, its status after it.
+  await openScheduleTool(page, isMobile, "Generate");
+  await page
+    .getByRole("button", { name: "Generate schedules", exact: true })
+    .filter({ visible: true })
+    .click();
+  await look("Schedule, results", /^\d+ schedules?$/);
+
+  await signInNewUser(page, "/todo");
+  if (!isMobile) await look("Todo", "Your tasks");
+  await page.goto("/chat/CMSC351/everyone");
+  await look("Chat", "Everyone");
+  await page.goto("/plan");
+  await page.getByLabel("I started at UMD in").click();
+  await page.getByRole("option", { name: "Fall 2025" }).click();
+  await page.goto("/plan/problems?demo=1");
+  await raised();
+  await look("Plan, Problems", "Problems");
+
+  const at = JSON.stringify(seen, null, 1);
+  expect(
+    seen.filter((line) => line.off.some((off) => off > 1)),
+    at,
+  ).toEqual([]);
+  // One place in the header everywhere, so one y on a desktop, where every
+  // panel starts under the bar.
+  for (const line of seen)
+    expect(Math.abs(line.into - 23.5), at).toBeLessThanOrEqual(1);
+  if (!isMobile)
+    expect(
+      Math.max(...seen.map((l) => l.y)) - Math.min(...seen.map((l) => l.y)),
+      at,
+    ).toBeLessThanOrEqual(1);
 });

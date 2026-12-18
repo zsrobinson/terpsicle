@@ -79,6 +79,7 @@ import { InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
 import { SeatBell } from "./seat-bell";
 import { SeatWords } from "./seat-words";
+import type { SectionSheetProps } from "./section-sheet";
 import {
   deliveryWords,
   fitWords,
@@ -519,8 +520,9 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
 /** A touch screen's row actions, loaded with the first tap. */
 const SectionSheet = lazyComponent(
   () => import("./section-sheet").then((m) => m.SectionSheet),
-  () => null,
-  { Loading: null },
+  // The row keeps its button while the code comes, and if it can't.
+  ({ trigger }: SectionSheetProps) => trigger,
+  { Loading: ({ trigger }: SectionSheetProps) => trigger },
 );
 
 const SectionRow = memo(function SectionRow({
@@ -728,73 +730,39 @@ function TouchActions({
   full: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  // Once opened, it stays mounted so it can slide away.
+  // A menu on the row once it's been tapped, not on every row of a list.
   const [opened, setOpened] = useState(false);
-  const { code } = section;
-  const placed = code === placedCode;
-  const words = placed
-    ? `Remove from ${planName}`
-    : placedCode
-      ? `Switch to ${code}`
-      : `Add to ${planName}`;
+  const button = (onClick?: () => void) => (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-label={`Actions for ${section.code}`}
+      data-row-open=""
+      onPointerDown={() => void SectionSheet.preload()}
+      onClick={onClick}
+      className={cn("absolute inset-0", RADIUS.row)}
+    />
+  );
+  if (!opened)
+    return button(() => {
+      setOpened(true);
+      setOpen(true);
+    });
   return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={`Actions for ${code}`}
-        data-row-open=""
-        onPointerDown={() => void SectionSheet.preload()}
-        onClick={() => {
-          setOpened(true);
-          setOpen(true);
-        }}
-        className={cn("absolute inset-0", RADIUS.row)}
-      />
-      {opened ? (
-        <SectionSheet
-          open={open}
-          onOpenChange={setOpen}
-          courseCode={course.code}
-          section={section}
-          termId={termId}
-          bell={bell}
-          full={full}
-          action={
-            readOnly ? null : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setOpen(false);
-                  if (placed) removeCourse(course.code, "details");
-                  else switchSection(course.code, code, "list");
-                }}
-              >
-                {placed ? (
-                  <Minus aria-hidden="true" />
-                ) : placedCode ? (
-                  <ArrowRightLeft aria-hidden="true" />
-                ) : (
-                  <Plus aria-hidden="true" />
-                )}
-                {words}
-              </Button>
-            )
-          }
-        >
-          {section.meetings.length === 0 ? (
-            <span className="text-muted">Contact the department for times</span>
-          ) : (
-            section.meetings.map((m, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
-              <div key={i}>{meetingWords(m)}</div>
-            ))
-          )}
-        </SectionSheet>
-      ) : null}
-    </>
+    <SectionSheet
+      trigger={button()}
+      open={open}
+      onOpenChange={setOpen}
+      courseCode={course.code}
+      section={section}
+      termId={termId}
+      placedCode={placedCode}
+      planName={planName}
+      readOnly={readOnly}
+      bell={bell}
+      full={full}
+    />
   );
 }
 

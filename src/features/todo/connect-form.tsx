@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ExternalLink } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import {
   type ConnectAnswer,
@@ -12,6 +11,7 @@ import { askForPush } from "~/features/notifications/push-ask";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
+import { OutsideLink } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { connectElms } from "./todo-mutations";
 
@@ -41,15 +41,12 @@ export function ConnectSteps({ children }: { children?: ReactNode }) {
     <p key="open">
       Open{" "}
       <WithTooltip label="Opens your ELMS calendar in a new tab">
-        <a
+        <OutsideLink
           href={ELMS_CALENDAR_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+          className="underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
         >
           your ELMS calendar
-          <ExternalLink size={12} aria-hidden="true" />
-        </a>
+        </OutsideLink>
       </WithTooltip>
       .
     </p>,

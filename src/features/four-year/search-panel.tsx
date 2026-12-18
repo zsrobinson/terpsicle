@@ -35,7 +35,7 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
-import { searchKeyWords } from "~/lib/shortcuts";
+import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
 import { useSearchEngine } from "~/state/search-engine";
 import {
@@ -103,12 +103,17 @@ export const useSearchFocus = create<{
    * and with it the drawer, over the semesters.
    */
   answered: number;
+  /** The last request was the search shortcut's: select what's in the box. */
+  replace: boolean;
   /** Where Search was opened from, for `four_year_course_added`. */
   via: "search" | "column";
-}>()(() => ({ asked: 0, answered: 0, via: "search" }));
+}>()(() => ({ asked: 0, answered: 0, replace: false, via: "search" }));
 
-export function focusSearch(via: "search" | "column" = "search"): void {
-  useSearchFocus.setState((s) => ({ asked: s.asked + 1, via }));
+export function focusSearch(
+  via: "search" | "column" = "search",
+  replace = false,
+): void {
+  useSearchFocus.setState((s) => ({ asked: s.asked + 1, via, replace }));
 }
 
 /** Enter in the box acts on the highlighted result, else the top one. */
@@ -343,9 +348,11 @@ export function SearchPanel() {
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
     // On a phone the panel is in the drawer: focus raises it too.
-    if (asked <= useSearchFocus.getState().answered) return;
+    const { answered, replace } = useSearchFocus.getState();
+    if (asked <= answered) return;
     useSearchFocus.setState({ answered: asked });
-    input.current?.focus();
+    if (replace) focusToReplace(input.current);
+    else input.current?.focus();
   }, [asked]);
 
   const result = useMemo(

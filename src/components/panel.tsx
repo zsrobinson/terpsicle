@@ -26,24 +26,25 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 // section, then a group.
 
 /**
- * The 48px header at the top of a tab panel: a title, its facts after it or a
- * muted line under it, and actions. The page kit's `PageHeader` at panel size.
+ * The 48px header at the top of a tab panel, one line: a title, its facts or
+ * its status after it, and actions. The page kit's `PageHeader` at panel size.
  */
 export function PanelHeader({
   title,
-  sub,
   facts,
+  status,
   right,
   lead,
 }: {
   title: ReactNode;
-  sub?: ReactNode;
   /**
    * Counts after the title ("5 courses", "16 credits"), joined by " · ".
-   * A long title gives way to them; only where they alone outgrow the
-   * line does a fact go out of sight, whole and never cut ("16 cre…").
+   * One the title leaves no room for goes out of sight whole, never cut
+   * ("16 cre…").
    */
   facts?: readonly ReactNode[];
+  /** Words after the title, in place of facts: which schedule, how far along. */
+  status?: ReactNode;
   right?: ReactNode;
   /** A `BackButton` before the title, for a view that steps back in the panel. */
   lead?: ReactNode;
@@ -52,8 +53,7 @@ export function PanelHeader({
     <PageHeader
       size="panel"
       title={title}
-      inline={facts !== undefined}
-      status={facts?.length ? <HeaderFacts facts={facts} /> : sub}
+      status={facts?.length ? <HeaderFacts facts={facts} /> : status}
       actions={right}
       lead={lead}
     />

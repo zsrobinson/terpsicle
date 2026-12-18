@@ -78,7 +78,10 @@ export function RegisterPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelHeader title="Register" sub={<PlanHeading current={current} />} />
+      <PanelHeader
+        title="Register"
+        status={<PlanHeading current={current} />}
+      />
       <PanelBody className={cn("pb-4", empty && "flex flex-col")}>
         <DraftLine current={current} />
         {empty ? (

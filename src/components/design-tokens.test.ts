@@ -368,6 +368,70 @@ function filledOutsideTheKit(sources: Record<string, string>): string[] {
   return found;
 }
 
+/** The source with its comments blank, line for line: prose isn't code. */
+const withoutComments = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, (c) =>
+    c.replace(/[^\n]/g, " "),
+  );
+
+/**
+ * "file:line: <Button …>" for every `Button` outside the kit that writes its
+ * own red. Red is a delete's (docs/RULES.md §7), and the kit has both looks:
+ * `destructive` and, for words alone, `ghost-destructive`.
+ */
+function redButtonsByClass(sources: Record<string, string>): string[] {
+  const found: string[] = [];
+  for (const [file, raw] of Object.entries(sources)) {
+    if (!file.endsWith(".tsx") || file.startsWith("/src/components/ui/"))
+      continue;
+    const source = withoutComments(raw);
+    for (const m of source.matchAll(/<Button\b/g)) {
+      const start = m.index + m[0].length;
+      const red = source
+        .slice(start, tagEnd(source, start))
+        .match(/[\w:-]*\btext-error\b/g);
+      if (red)
+        found.push(
+          `${file}:${source.slice(0, start).split("\n").length}: <Button ${red.join(" ")}>`,
+        );
+    }
+  }
+  return found;
+}
+
+/**
+ * "file:line: words" for every menu item whose look and act disagree: one in
+ * red (`variant="destructive"`) that doesn't say Delete, or one that says
+ * Delete and isn't. Remove, Leave, Hide, Clear and Sign out are undone by
+ * doing the other thing, so they stay in ink.
+ */
+function menuItemsMiscolored(sources: Record<string, string>): string[] {
+  const found: string[] = [];
+  for (const [file, raw] of Object.entries(sources)) {
+    if (!file.endsWith(".tsx") || file.startsWith("/src/components/ui/"))
+      continue;
+    const source = withoutComments(raw);
+    for (const m of source.matchAll(
+      /<((?:Action|Dropdown)Menu(?:Link)?Item)\b/g,
+    )) {
+      const start = m.index + m[0].length;
+      const end = tagEnd(source, start);
+      const close = source.indexOf(`</${m[1]}>`, end);
+      if (close < 0) continue;
+      const words = source
+        .slice(end + 1, close)
+        .replace(/\s+/g, " ")
+        .trim();
+      const red = /variant="destructive"/.test(source.slice(start, end));
+      if (red !== /^Delete\b/.test(words))
+        found.push(
+          `${file}:${source.slice(0, start).split("\n").length}: ${words}`,
+        );
+    }
+  }
+  return found;
+}
+
 /**
  * Google's "G", by its first path and its color tokens, and the old file
  * it lived in: a third party's mark is drawn by its component, never copied.
@@ -697,6 +761,42 @@ describe("the rules", () => {
     ).toEqual([]);
   });
 
+  it("find a button that writes its own red", () => {
+    const red = (source: string) =>
+      redButtonsByClass({ "/src/features/x.tsx": source });
+    expect(
+      red(
+        `<Button\n  variant="ghost"\n  className="-ml-3 text-error hover:text-error"\n>\n  Remove\n</Button>`,
+      ),
+    ).toEqual(["/src/features/x.tsx:1: <Button text-error hover:text-error>"]);
+    expect(
+      red(`<Button className={cn(armed && "text-error")} />`),
+    ).toHaveLength(1);
+    expect(
+      red(
+        `<Button variant="ghost-destructive">Delete</Button> <p className="text-error">No</p>`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("find a menu item red for anything but a delete", () => {
+    const off = (source: string) =>
+      menuItemsMiscolored({ "/src/features/x.tsx": source }).length;
+    expect(
+      off(
+        `<ActionMenuItem variant="destructive" onSelect={() => go()}>\n  Remove\n</ActionMenuItem>`,
+      ),
+    ).toBe(1);
+    expect(off(`<ActionMenuItem onSelect={go}>Delete</ActionMenuItem>`)).toBe(
+      1,
+    );
+    expect(
+      off(
+        `<ActionMenuItem variant="destructive">Delete {name}</ActionMenuItem> <ActionMenuItem>Leave</ActionMenuItem>`,
+      ),
+    ).toBe(0);
+  });
+
   it("find headings off the emphasis ladder", () => {
     const off = (source: string) =>
       headingsOffTheLadder({ "x.tsx": source }).length;
@@ -802,6 +902,12 @@ describe("the UI", () => {
   // which marks it, so the screens gate can count one per view.
   it("fills a button only through the kit's Button", () => {
     expect(filledOutsideTheKit(SOURCES)).toEqual([]);
+  });
+
+  // docs/RULES.md §7: red is for deleting, and the kit draws it.
+  it("keeps red buttons and menu items for deletes", () => {
+    expect(redButtonsByClass(SOURCES)).toEqual([]);
+    expect(menuItemsMiscolored(SOURCES)).toEqual([]);
   });
 
   // A third party's mark is drawn by its component and nowhere else
@@ -1212,6 +1318,12 @@ describe("the palette", () => {
     const at = (needle: string) => STYLES.indexOf(needle);
     expect(at('[data-snap="full"]) {\n  --toast-lift')).toBeGreaterThan(
       at('[data-snap="half"]) {'),
+    );
+  });
+
+  it("lets go of the canvas's hint over a full drawer, which covers it", () => {
+    expect(STYLES).toMatch(
+      /\[data-snap="full"\]\) \{[^}]*--toast-over-hint: 0px !important;/,
     );
   });
 

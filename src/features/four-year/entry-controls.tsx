@@ -214,7 +214,7 @@ export function RemoveFooter({
           key={entry.id}
           variant="ghost"
           size="sm"
-          className="text-error first:-ml-3 hover:text-error"
+          className="first:-ml-3"
           onClick={() => {
             removeFromSemester(doc, entry);
             if (entries.length > 1) return;
