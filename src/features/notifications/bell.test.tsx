@@ -334,11 +334,15 @@ describe("Notifications", () => {
       next: "cursor-1",
     });
     await open();
-    /** The words it shows: a screen reader's own aren't any. */
+    // The bell as it ends up: its count drawn, which comes with the inbox.
+    const bell = screen.getByTestId("notifications-bell");
+    await waitFor(() => expect(bell).toHaveTextContent("2"));
+    /** The words it shows: not a screen reader's own, nor a badge's count. */
     const words = (el: HTMLElement) => {
       const seen = el.cloneNode(true) as HTMLElement;
       for (const hidden of seen.querySelectorAll(".sr-only")) hidden.remove();
-      return seen.textContent?.trim() ?? "";
+      const shown = seen.textContent?.trim() ?? "";
+      return /\p{L}/u.test(shown) ? shown : "";
     };
     const controls = [
       ...document.querySelectorAll<HTMLElement>("button, a[href]"),
@@ -352,7 +356,7 @@ describe("Notifications", () => {
         "Notification settings",
       ]),
     );
-    expect(icons).toContain(screen.getByTestId("notifications-bell"));
+    expect(icons).toContain(bell);
     const tipped = (el: HTMLElement) => el.closest("[data-tooltip]") !== null;
     expect(worded.filter(tipped).map(words)).toEqual([]);
     expect(icons.filter((el) => !tipped(el)).map((el) => el.ariaLabel)).toEqual(
