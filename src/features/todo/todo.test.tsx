@@ -56,7 +56,6 @@ import {
 import { burstConfetti, flashDone } from "~/ui/confetti";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
-import { Composer } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
@@ -271,23 +270,22 @@ describe("who's looking", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Your ELMS deadlines and your own tasks",
+        name: "See what's due",
       }),
     ).toBeVisible();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByRole("heading", {
         level: 1,
-        name: "Your ELMS deadlines and your own tasks",
+        name: "See what's due",
       }),
     );
     expect(document.querySelector('[data-mark="todo"]')).not.toBeNull();
-    expect(screen.getByText(/Connect ELMS and your assignments/)).toBeVisible();
+    expect(screen.getByText(/Your assignments from ELMS/)).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Sign in with Google" }),
     ).toHaveAttribute("href", expect.stringContaining("return=%2Ftodo"));
     // The example below it in flow, under its "Example" label.
     expect(screen.getByText("Example")).toBeVisible();
-    expect(screen.getByText("Before you sign in")).toBeVisible();
     // A picture: nothing in it can be pressed, and no sidebar yet.
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
@@ -310,12 +308,13 @@ describe("who's looking", () => {
     expect(screen.getByText(/Coming soon/)).toBeVisible();
   });
 
-  it("says what Todo does on the first visit, over the empty week, with its two ways in", async () => {
+  it("says what Todo does on the first visit, with its two ways in", async () => {
     fakeClient({ feed: null });
     signedIn();
     renderTodo();
+    const main = await screen.findByRole("main");
     expect(
-      await screen.findByText(/^Connect ELMS to see what's due/),
+      await within(main).findByRole("heading", { name: "See what's due" }),
     ).toBeVisible();
     expect(
       screen.getByRole("heading", { level: 1, name: "Sep 28 – Oct 4" }),
@@ -324,42 +323,38 @@ describe("who's looking", () => {
     expect(
       within(screen.getByRole("banner")).getByText("ELMS isn't connected"),
     ).toBeVisible();
+    expect(
+      within(main).getByRole("link", { name: "Connect ELMS" }),
+    ).toHaveAttribute("href", "/todo/connect");
     const user = userEvent.setup();
-    const main = screen.getByRole("main");
     await user.click(within(main).getByRole("button", { name: "Add a task" }));
     const field = screen.getByRole("textbox", { name: "New task" });
     await waitFor(() => expect(field).toHaveFocus());
-    // Connect ELMS opens the sync's paste.
-    await user.click(
-      within(main).getByRole("button", { name: "Connect ELMS" }),
-    );
-    const connect = await screen.findByRole("dialog", { name: "Sync" });
-    expect(within(connect).getByLabelText("ELMS calendar link")).toBeVisible();
-    expect(within(connect).getByText(/Click Calendar Feed/)).toBeVisible();
-    // The hint steps aside while Sync says the same thing, and is back if
-    // Sync closes without a link.
-    const hint = () =>
-      screen.getByText(/^Connect ELMS to see what's due/).closest(".invisible");
-    expect(hint()).not.toBeNull();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(hint()).toBeNull());
   });
 
-  it("starts a week without ELMS from the sidebar's composer", async () => {
+  it("starts without ELMS from the composer, and offers ELMS at the panel's foot", async () => {
     fakeClient({ feed: null, items: [] });
     signedIn();
     renderTodo();
     const user = userEvent.setup();
+    const panel = await screen.findByRole("complementary", { name: "Sidebar" });
+    expect(
+      within(panel).queryByRole("link", { name: /Connect ELMS/ }),
+    ).toBeNull();
     await user.type(
-      await within(
-        await screen.findByRole("region", { name: "Add task" }),
-      ).findByRole("textbox", { name: "New task" }),
+      within(panel).getByRole("textbox", { name: "New task" }),
       "Email my advisor{Enter}",
     );
-    // No date: under No date, right under the composer.
     const noDate = await screen.findByRole("region", { name: "No date" });
     expect(within(noDate).getByText("Email my advisor")).toBeVisible();
-    expect(screen.queryByText(/^Connect ELMS to see what's due/)).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "See what's due" }),
+    ).toBeNull();
+    expect(
+      await within(panel).findByRole("link", {
+        name: "Connect ELMS to see your assignments",
+      }),
+    ).toHaveAttribute("href", "/todo/connect");
   });
 });
 
@@ -531,11 +526,6 @@ describe("syncing, in the bar", () => {
     expect(
       await within(bar).findByText("ELMS synced 14 minutes ago"),
     ).toBeVisible();
-    // No sync header in the sidebar: its panel header names it, and Add a
-    // task comes next (review round 21).
-    const headings = within(sidebar()).getAllByRole("heading", { level: 2 });
-    expect(headings[0]).toHaveTextContent(/^Your tasks$/);
-    expect(headings[1]).toHaveTextContent("Add task");
     const user = userEvent.setup();
     const settings = await openElms(user);
     // Both syncs: ELMS, and the account's own tasks.
@@ -740,7 +730,7 @@ describe("syncing, in the bar", () => {
     }
   });
 
-  it("says, in place, when ELMS stopped sharing the link, and takes a new one", async () => {
+  it("says when ELMS stopped sharing the link, with the way to a new one, and keeps the week", async () => {
     fakeClient({
       feed: aTodoFeedState({ status: "broken" }),
       items: [aTodoItem()],
@@ -750,22 +740,13 @@ describe("syncing, in the bar", () => {
     expect(
       await screen.findByText("ELMS stopped sharing your calendar"),
     ).toBeVisible();
-    // Said over the week too, with what fixes it; what came from ELMS stays.
-    const main = screen.getByRole("main");
     expect(
-      within(main).getByText(/won't update until you paste a new link/),
+      within(screen.getByRole("main")).getByText("Project 2"),
     ).toBeVisible();
-    expect(within(main).getByText("Project 2")).toBeVisible();
-    const user = userEvent.setup();
-    await user.click(
-      within(main).getByRole("button", { name: "Paste a new link" }),
-    );
-    const settings = await screen.findByRole("dialog", { name: "Sync" });
     expect(
-      within(settings).getByText(
-        "ELMS stopped sharing your calendar. Paste a new link.",
-      ),
-    ).toBeVisible();
+      within(sidebar()).getByRole("link", { name: /Paste a new ELMS link/ }),
+    ).toHaveAttribute("href", "/todo/connect");
+    const settings = await openElms(userEvent.setup());
     expect(within(settings).getByLabelText("ELMS calendar link")).toBeVisible();
   });
 
@@ -865,34 +846,65 @@ describe("the week", () => {
     expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
   });
 
-  it("heads every day a step darker than its body, and hovers under the heading", async () => {
-    fakeClient({ items });
+  it("marks today, and shows a late item's time as late", async () => {
+    vi.setSystemTime(new Date("2026-10-02T18:00:00.000Z"));
+    fakeClient({ items, done: ["event-assignment-2"] });
     signedIn();
     renderTodo();
-    await screen.findByRole("heading", { level: 1, name: "Sep 28 – Oct 4" });
-    const day = (date: string) => {
-      const el = document.getElementById(`day-${date}`);
-      if (!el) throw new Error(`no ${date}`);
-      return el;
-    };
-    const head = (date: string) =>
-      within(day(date)).getByRole("heading", { level: 2 });
-    const add = (date: string) =>
-      within(day(date)).getByRole("button", { name: /^Add a task on / });
-    // A weekday: one step on its heading, none on its body.
-    expect(head("2026-09-29")).toHaveClass("bg-panel");
-    expect(day("2026-09-29")).not.toHaveClass("bg-panel", "bg-hover");
-    expect(add("2026-09-29")).toHaveClass("hover:bg-panel/50");
-    // The weekend: two steps over one.
-    for (const date of ["2026-10-03", "2026-10-04"]) {
-      expect(head(date)).toHaveClass("bg-hover");
-      expect(day(date)).toHaveClass("bg-panel");
-      expect(add(date)).toHaveClass("hover:bg-hover/40");
-    }
-    // Today (Monday, Sep 28): two steps on its heading, none on its body.
-    expect(head("2026-09-28")).toHaveClass("bg-hover");
-    expect(day("2026-09-28")).not.toHaveClass("bg-panel", "bg-hover");
-    expect(day("2026-09-28")).toHaveAttribute("data-day", "today");
+    // Friday at 2pm: Tuesday's project and this afternoon's midterm are past.
+    await screen.findByText("Midterm 1");
+    const friday = document.getElementById("day-2026-10-02");
+    if (!friday) throw new Error("no Friday");
+    expect(
+      within(friday).getByRole("heading", { name: /^Fri2Today, Oct 2|Today/ }),
+    ).toBeInTheDocument();
+    const late = screen
+      .getAllByText(", overdue")
+      .map(
+        (el) => el.closest("li")?.querySelector("[data-private]")?.textContent,
+      );
+    expect(late).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
+  });
+
+  it("says once that nothing's due, with the way to add a task", async () => {
+    fakeClient({ items });
+    signedIn();
+    renderTodo("2026-12-07");
+    const main = await screen.findByRole("main");
+    expect(
+      await within(main).findByRole("heading", {
+        name: "Nothing due the week of Dec 7",
+      }),
+    ).toBeVisible();
+    expect(within(main).queryByTestId("todo-chip")).toBeNull();
+    const user = userEvent.setup();
+    await user.click(within(main).getByRole("button", { name: "Add a task" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
+    );
+  });
+
+  it("says when the week didn't load, and tries again", async () => {
+    const client = fakeClient({ items });
+    client.list.mockRejectedValue(new ApiCallError("bad-response"));
+    signedIn();
+    renderTodo();
+    const main = await screen.findByRole("main");
+    expect(
+      await within(main).findByText(/^We couldn't load your deadlines/),
+    ).toBeVisible();
+    // The bar's line says so too, rather than loading for good.
+    expect(
+      within(screen.getByRole("banner")).getByText(
+        "Your deadlines didn't load",
+      ),
+    ).toBeVisible();
+    client.list.mockRestore();
+    fakeClient({ items });
+    await userEvent
+      .setup()
+      .click(within(main).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Project 2")).toBeVisible();
   });
 
   it("moves a week at a time with one group of links in the bar, so each week is a URL", async () => {
@@ -1059,9 +1071,9 @@ describe("the week", () => {
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    const card = await screen.findByRole("button", { name: /^Project 2 / });
-    // Its name is what it shows, so a screen reader hears when it's due.
-    expect(card).toHaveAccessibleName("Project 2 CMSC216 11:59pm");
+    const card = await screen.findByRole("button", { name: "Project 2" });
+    // A screen reader hears its course and when it's due, too.
+    expect(card).toHaveAccessibleDescription(/CMSC216\s*11:59pm/);
     await user.click(card);
     const details = await screen.findByRole("dialog");
     expect(within(details).getByText("Tomorrow · 11:59pm")).toBeVisible();
@@ -1073,7 +1085,7 @@ describe("the week", () => {
       "https://elms.umd.edu/courses/1300001/assignments/4410001",
     );
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: /^Midterm 1 / }));
+    await user.click(screen.getByRole("button", { name: "Midterm 1" }));
     // Not an ELMS link: never offered.
     expect(
       within(await screen.findByRole("dialog")).queryByRole("link"),
@@ -1132,105 +1144,39 @@ describe("Home and Todo", () => {
 });
 
 describe("the week in a narrow window", () => {
-  /** Layout happy-dom doesn't have: the canvas 700 wide, each day 100 tall. */
-  function fakeLayout(canvasHeight: number) {
-    const spies = [
-      vi
-        .spyOn(HTMLElement.prototype, "clientWidth", "get")
-        .mockImplementation(function (this: HTMLElement) {
-          return this.id === "todo-calendar" ? 700 : 0;
-        }),
-      vi
-        .spyOn(HTMLElement.prototype, "clientHeight", "get")
-        .mockImplementation(function (this: HTMLElement) {
-          return this.id === "todo-calendar" ? canvasHeight : 0;
-        }),
-      vi
-        .spyOn(HTMLElement.prototype, "scrollHeight", "get")
-        .mockImplementation(function (this: HTMLElement) {
-          return this.id === "todo-calendar" ? 1000 : 0;
-        }),
-      vi
-        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-        .mockImplementation(function (this: HTMLElement) {
-          const canvas = document.getElementById("todo-calendar");
-          const days = [
-            ...(canvas?.querySelectorAll('[id^="day-"]') ?? []),
-          ] as HTMLElement[];
-          const index = days.indexOf(this);
-          const top = index < 0 ? 0 : index * 100 - (canvas?.scrollTop ?? 0);
-          return DOMRect.fromRect({ x: 0, y: top, width: 700, height: 100 });
-        }),
-    ];
-    return () => {
-      for (const spy of spies) spy.mockRestore();
-    };
-  }
-
-  it("is its days in a list, empty ones saying so in their band", async () => {
-    fakeClient({ items: [aTodoItem()] });
-    signedIn();
-    const restore = fakeLayout(600);
-    try {
-      renderTodo();
-      // Seven columns wouldn't fit: a list, as on a phone.
-      const today = await screen.findByRole("region", {
-        name: /^Today\s?Mon, Sep 28/,
+  /** A canvas 700 wide, which happy-dom doesn't lay out. */
+  const narrow = () =>
+    vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.id === "todo-calendar" ? 700 : 0;
       });
-      expect(today).toHaveAttribute("id", "day-2026-09-28");
-      const wednesday = screen.getByRole("region", {
-        name: /^Wednesday, Sep 30/,
-      });
-      expect(within(wednesday).getByText("Nothing due")).toBeVisible();
-      expect(within(wednesday).queryByRole("list")).toBeNull();
-      const tuesday = screen.getByRole("region", { name: /^Tomorrow/ });
-      expect(within(tuesday).getByText("Project 2")).toBeVisible();
-    } finally {
-      restore();
-    }
-  });
 
-  it.each([
-    // Room below: Saturday's heading at the top.
-    [300, 500],
-    // Not enough below Saturday: Friday's edge, never part of a card.
-    [600, 400],
-  ])(
-    "opens later in the week at today (a %ipx-tall list scrolls to %i)",
-    async (height, scrolled) => {
-      vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
-      fakeClient({ items: [aTodoItem()] });
-      signedIn();
-      const restore = fakeLayout(height);
-      try {
-        renderTodo();
-        await screen.findByRole("region", { name: /^Today\s?Sat, Oct 3/ });
-        const canvas = document.getElementById("todo-calendar");
-        await waitFor(() => expect(canvas?.scrollTop).toBe(scrolled));
-      } finally {
-        restore();
-      }
-    },
-  );
-
-  it("stays at the top, where the card is, when ELMS stopped sharing", async () => {
+  it("is a list of the days with something on them, today first", async () => {
+    // Saturday: Tuesday's project has gone by, and Sunday's is to come.
     vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
     fakeClient({
-      feed: aTodoFeedState({ status: "broken" }),
-      items: [aTodoItem()],
+      feed: aTodoFeedState({ lastSuccessAt: "2026-10-03T15:46:00.000Z" }),
+      items: [
+        aTodoItem(),
+        aTodoItem({ uid: "sun", title: "Lab 5", dueDate: "2026-10-04" }),
+      ],
     });
     signedIn();
-    const restore = fakeLayout(300);
+    const layout = narrow();
     try {
       renderTodo();
-      expect(
-        await screen.findByText(/won't update until you paste a new link/),
-      ).toBeVisible();
-      const canvas = document.getElementById("todo-calendar");
-      await new Promise((r) => setTimeout(r, 50));
-      expect(canvas?.scrollTop ?? 0).toBe(0);
+      const today = await screen.findByRole("region", { name: /Today/ });
+      expect(within(today).getByText("Nothing due")).toBeVisible();
+      const days = [...document.querySelectorAll('[id^="day-"]')];
+      expect(days.map((d) => d.id)).toEqual([
+        "day-2026-10-03",
+        "day-2026-10-04",
+        "day-2026-09-29",
+      ]);
+      expect(screen.getByText("Earlier this week")).toBeVisible();
     } finally {
-      restore();
+      layout.mockRestore();
     }
   });
 });
@@ -1252,14 +1198,14 @@ describe("offline", () => {
     ).toHaveAttribute("data-save-shape", "unsaved");
     expect(within(bar).queryByText("Offline")).toBeNull();
     expect(
-      await screen.findByText(/^This week shows once you're connected again/),
+      await screen.findByText(/^You're offline\. This week shows once/),
     ).toBeVisible();
     expect(screen.queryByText("Nothing due")).toBeNull();
     expect(screen.queryByText(/nothing due/)).toBeNull();
     // Back online, the week loads by itself.
     act(() => onlineManager.setOnline(true));
     expect(await screen.findByText("Project 2")).toBeVisible();
-    expect(screen.queryByText("You're offline.")).toBeNull();
+    expect(screen.queryByText(/^You're offline/)).toBeNull();
   });
 });
 
@@ -1298,7 +1244,7 @@ describe("the week's progress in the sidebar", () => {
     expect(fillOf(all)).toBe("25%");
     const courses = within(section).getByRole("list", { name: "Courses" });
     const cmsc = within(courses).getByRole("listitem", { name: "CMSC216" });
-    expect(within(cmsc).getByText("1 of 2 done")).toBeVisible();
+    expect(within(cmsc).getByText(/^1 of 2/)).toBeVisible();
     expect(
       within(cmsc).getByRole("progressbar", { name: "CMSC216 this week" }),
     ).toHaveAttribute("aria-valuetext", "1 of 2 done");
@@ -1320,10 +1266,7 @@ describe("the week's progress in the sidebar", () => {
     expect(fillOf(cmsc)).toBe("100%");
     expect(cmsc).toHaveAttribute("aria-valuetext", "All 2 done");
     const row = within(section).getByRole("listitem", { name: "CMSC216" });
-    expect(within(row).getByText("All 2 done")).toBeVisible();
-    // The words keep one height with or without the check, so finishing
-    // a course (or the week) moves nothing.
-    expect(within(row).getByText("All 2 done")).toHaveClass("h-5");
+    expect(within(row).getByText(/^2 of 2/)).toBeVisible();
     expect(
       within(section).getByRole("progressbar", {
         name: "This week, every course",
@@ -1408,7 +1351,10 @@ describe("the week's progress in the sidebar", () => {
     );
     const user = userEvent.setup();
     await user.click(
-      within(section).getByRole("button", { name: "Hide MATH240" }),
+      within(section).getByRole("button", { name: "MATH240 options" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Hide MATH240" }),
     );
     expect(
       within(section).getByRole("progressbar", {
@@ -1466,13 +1412,41 @@ describe("the week's progress in the sidebar", () => {
     ).toHaveAttribute("aria-valuetext", "Done");
   });
 
+  it("narrows the week to a course and back, from its row", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const course = await screen.findByRole("button", { name: "MATH240" });
+    const all = screen.getByRole("button", { name: "All courses" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    await user.click(course);
+    expect(course).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen
+        .getAllByTestId("todo-chip")
+        .map((c) => c.querySelector("[data-private]")?.textContent),
+    ).toEqual(["WebAssign 5"]);
+    // The counts are still the whole week's.
+    expect(
+      screen.getByRole("progressbar", { name: "This week, every course" }),
+    ).toHaveAttribute("aria-valuetext", "0 of 4 done");
+    await user.click(all);
+    expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
+  });
+
   it("hides a course with Undo, and shows it again from its row", async () => {
     const client = fakeClient({ items: week });
     signedIn();
     renderTodo();
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Hide Terps Robotics Club" }),
+      await screen.findByRole("button", {
+        name: "Terps Robotics Club options",
+      }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Hide Terps Robotics Club" }),
     );
     expect(client.hideCourse).toHaveBeenCalledWith({
       key: "Terps Robotics Club",
@@ -1497,9 +1471,10 @@ describe("the week's progress in the sidebar", () => {
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    expect(await screen.findByText("Hidden everywhere in Todo")).toBeVisible();
+    const row = await screen.findByRole("listitem", { name: "MATH240" });
+    expect(within(row).getByText("Hidden")).toBeVisible();
     expect(screen.queryByText("WebAssign 5")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Show MATH240" }));
+    await user.click(within(row).getByRole("button", { name: "MATH240" }));
     expect(client.hideCourse).toHaveBeenCalledWith({
       key: "MATH240",
       hidden: false,
@@ -1511,9 +1486,11 @@ describe("the week's progress in the sidebar", () => {
     fakeClient({ items: week });
     signedIn(true, "on");
     renderTodo();
-    const link = await screen.findByRole("link", {
-      name: "View chat for CMSC216",
-    });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "CMSC216 options" }),
+    );
+    const link = await screen.findByRole("menuitem", { name: "View chat" });
     expect(link).toHaveAttribute("href", "/chat/CMSC216/everyone");
     expect(link.querySelector('[data-mark="chat"]')).not.toBeNull();
   });
@@ -1522,17 +1499,24 @@ describe("the week's progress in the sidebar", () => {
     fakeClient({ items: week });
     signedIn();
     renderTodo();
-    await screen.findByRole("list", { name: "Courses" });
-    expect(screen.queryByRole("link", { name: /^View chat/ })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "CMSC216 options" }),
+    );
+    await screen.findByRole("menuitem", { name: "Hide CMSC216" });
+    expect(screen.queryByRole("menuitem", { name: "View chat" })).toBeNull();
   });
 
   it("links the week to its classes in Schedule", async () => {
     fakeClient({ items: week });
     signedIn();
     renderTodo();
-    const section = await screen.findByRole("region", { name: "This week" });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Todo options" }),
+    );
     expect(
-      within(section).getByRole("link", { name: "View schedule" }),
+      await screen.findByRole("menuitem", { name: "View schedule" }),
     ).toHaveAttribute("href", "/schedule?term=202608");
   });
 });
@@ -1572,21 +1556,14 @@ describe("the composer", () => {
     const field = await screen.findByRole("textbox", { name: "New task" });
     expect(field).toHaveAttribute("data-private");
     await user.type(field, "PS3 due tomorrow 11:59pm cmsc216");
-    // No chips: the words fill in the pickers.
-    expect(screen.queryByRole("list", { name: "The task will be" })).toBeNull();
-    expect(screen.getByLabelText("Due date")).toHaveValue("2026-09-29");
-    // The day in words beside it, as the field's description.
-    expect(screen.getByLabelText("Due date")).toHaveAccessibleDescription(
-      "· Tue, Sep 29",
+    // How it was read, under the field.
+    const form = screen.getByRole("form", { name: "Add a task" });
+    expect(field).toHaveAccessibleDescription(
+      /^PS3 .*Tue, Sep 29, 11:59pm .*CMSC216/,
     );
-    expect(screen.getByLabelText("Time")).toHaveValue("23:59");
-    expect(screen.getByRole("combobox", { name: "Course" })).toHaveTextContent(
-      "CMSC216",
-    );
-    // The recognized words are marked in the layer behind the field.
     expect(
-      [...document.querySelectorAll("mark")].map((m) => m.textContent),
-    ).toEqual(["due tomorrow", "11:59pm", "cmsc216"]);
+      within(form).getByRole("button", { name: "Not the due date" }),
+    ).toBeVisible();
     await user.keyboard("{Enter}");
     expect(client.saveTask).toHaveBeenCalledWith({
       uid: expect.stringMatching(/^own-/),
@@ -1608,18 +1585,16 @@ describe("the composer", () => {
     expect(await screen.findByText("PS3")).toBeVisible();
   });
 
-  it("takes a part off by clearing its picker, leaving its words in the title", async () => {
+  it("puts words it read wrong back in the title", async () => {
     const client = fakeClient({ items: [aTodoItem()] });
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    await user.type(
-      await screen.findByRole("textbox", { name: "New task" }),
-      "Read the Sun Also Rises sun",
-    );
-    const date = screen.getByLabelText("Due date");
-    expect(date).toHaveValue("2026-10-04");
-    await user.clear(date);
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Read the Sun Also Rises sun");
+    expect(field).toHaveAccessibleDescription(/Sun, Oct 4/);
+    await user.click(screen.getByRole("button", { name: "Not the due date" }));
+    expect(field).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Add task" }));
     expect(client.saveTask).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1627,30 +1602,6 @@ describe("the composer", () => {
         dueDate: null,
       }),
     );
-  });
-
-  it("sets the date, time and course with pickers too", async () => {
-    const client = fakeClient({ items: [aTodoItem()] });
-    signedIn();
-    renderTodo();
-    const user = userEvent.setup();
-    await user.type(
-      await screen.findByRole("textbox", { name: "New task" }),
-      "Return library books fri",
-    );
-    const date = screen.getByLabelText("Due date");
-    await user.clear(date);
-    await user.type(date, "2026-10-06");
-    await user.type(screen.getByLabelText("Time"), "15:30");
-    await user.click(screen.getByRole("button", { name: "Add task" }));
-    expect(client.saveTask).toHaveBeenCalledWith({
-      uid: expect.stringMatching(/^own-/),
-      // The picker won over "fri", which stays in the title.
-      title: "Return library books fri",
-      courseCode: null,
-      dueDate: "2026-10-06",
-      dueTime: 15 * 60 + 30,
-    });
   });
 
   it("says where a task went when it's in another week", async () => {
@@ -1679,8 +1630,9 @@ describe("the composer", () => {
     // The sidebar's composer takes the day.
     const field = screen.getByRole("textbox", { name: "New task" });
     await waitFor(() => expect(field).toHaveFocus());
-    expect(screen.getByLabelText("Due date")).toHaveValue("2026-09-30");
+    expect(field).toHaveAccessibleDescription(/Wed, Sep 30/);
     await user.keyboard("{Escape}");
+    expect(field).not.toHaveAccessibleDescription(/Wed, Sep 30/);
     field.blur();
     await user.keyboard("q");
     await waitFor(() => expect(field).toHaveFocus());
@@ -1698,39 +1650,6 @@ describe("the composer", () => {
     );
     expect(await screen.findByText("That task didn't save")).toBeVisible();
     expect(screen.queryByText("Buy a lab coat")).toBeNull();
-  });
-});
-
-describe("the composer, folded", () => {
-  it("is the field alone until it's in use, then opens its pickers", async () => {
-    fakeClient();
-    render(
-      <QueryClientProvider client={queries}>
-        <TooltipProvider delayDuration={0}>
-          <Composer courses={["CMSC216"]} colors={{}} compact />
-          <button type="button">elsewhere</button>
-        </TooltipProvider>
-      </QueryClientProvider>,
-    );
-    const user = userEvent.setup();
-    const field = screen.getByRole("textbox", { name: "New task" });
-    // What it understands is its info icon's tooltip, and the field's description.
-    expect(field).toHaveAccessibleDescription(
-      /like “PS3 due fri 11:59pm cmsc351”/,
-    );
-    expect(
-      screen.getByRole("button", { name: "What you can type" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText("Due date")).not.toBeVisible();
-    await user.click(field);
-    expect(screen.getByLabelText("Due date")).toBeVisible();
-    // Left empty, it folds up again.
-    await user.click(screen.getByRole("button", { name: "elsewhere" }));
-    expect(screen.queryByLabelText("Due date")).not.toBeVisible();
-    // With words in it, it stays open.
-    await user.type(field, "PS3 tomorrow");
-    await user.click(screen.getByRole("button", { name: "elsewhere" }));
-    expect(screen.getByLabelText("Due date")).toHaveValue("2026-09-29");
   });
 });
 
@@ -1763,7 +1682,7 @@ describe("your own tasks", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((m) => m.textContent),
-    ).toEqual(["Mark done", "Open in ELMS"]);
+    ).toEqual(["Mark done", "Open in ELMS", "Hide CMSC216"]);
     await user.click(within(menu).getByRole("menuitem", { name: "Mark done" }));
     expect(client.done).toHaveBeenCalledWith({
       uid: "event-assignment-4410001",
@@ -1781,6 +1700,7 @@ describe("your own tasks", () => {
       "Edit",
       "Move a day earlier",
       "Move a day later",
+      "Hide CMSC216",
       "Delete",
     ]);
     await user.click(
@@ -1817,16 +1737,37 @@ describe("your own tasks", () => {
     ).toBeVisible();
   });
 
+  it("keeps a task with no date in its place when it's checked, with Undo", async () => {
+    const client = fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const title = "Email Dr. Kim about the lab";
+    await user.click(
+      await screen.findByRole("checkbox", { name: `Done: ${title}` }),
+    );
+    const section = screen.getByRole("region", { name: "No date" });
+    expect(within(section).getByText(title)).toBeVisible();
+    await user.click(
+      within(section).getByRole("button", { name: `Undo: ${title}` }),
+    );
+    expect(client.done).toHaveBeenLastCalledWith(
+      expect.objectContaining({ done: false }),
+    );
+  });
+
   it("changes a task's title and date from its details", async () => {
     const client = fakeClient({ items: [office] });
     signedIn();
     renderTodo();
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: /^Office hours / }),
+      await screen.findByRole("button", { name: "Office hours" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Office hours options" }),
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Office hours options",
+      }),
     );
     // The ⋯ holds the right-click menu's actions, in its order.
     expect(
@@ -1838,6 +1779,7 @@ describe("your own tasks", () => {
       "Edit",
       "Move a day earlier",
       "Move a day later",
+      "Hide CMSC216",
       "Delete",
     ]);
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
@@ -1865,10 +1807,12 @@ describe("your own tasks", () => {
     renderTodo();
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: /^Office hours / }),
+      await screen.findByRole("button", { name: "Office hours" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Office hours options" }),
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Office hours options",
+      }),
     );
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(screen.queryByText("Office hours")).toBeNull();
@@ -1900,7 +1844,7 @@ describe("the connect page", () => {
     wrap(<ConnectPage />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
-    expect(screen.getByLabelText("ELMS calendar link")).toBeVisible();
+    expect(screen.getByLabelText(/ELMS calendar link/)).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(await screen.findByText("ELMS disconnected")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Undo" }));
@@ -1940,13 +1884,13 @@ describe("the connect page", () => {
     wrap(<ConnectPage />);
     const user = userEvent.setup();
     await user.type(
-      await screen.findByLabelText("ELMS calendar link"),
+      await screen.findByLabelText(/ELMS calendar link/),
       testFeedLink(TEST_FEED_TOKENS.calendar),
     );
     // Said in a region that was on the page before, so a screen reader
     // hears it (the form's own goes with the form).
     const regions = screen.getAllByRole("status");
-    await user.click(screen.getByRole("button", { name: "Connect ELMS" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(await screen.findByText(/^Connected\./)).toBeVisible();
     expect(
       regions.some(
@@ -1956,6 +1900,21 @@ describe("the connect page", () => {
     expect(
       screen.getByRole("link", { name: "Back to your week" }),
     ).toHaveAttribute("href", "/todo");
+  });
+
+  it("says under the field what's wrong with a link, and asks ELMS nothing", async () => {
+    const client = fakeClient({ feed: null });
+    signedIn();
+    wrap(<ConnectPage />);
+    const user = userEvent.setup();
+    const field = await screen.findByLabelText(/ELMS calendar link/);
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription("Paste your link first.");
+    await user.type(field, "https://example.com/feed.ics");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(field).toHaveAccessibleDescription(/^That link isn't from ELMS\./);
+    expect(client.connect).not.toHaveBeenCalled();
   });
 
   it("is named Connect ELMS while there's no link", async () => {
@@ -2049,35 +2008,42 @@ describe("on a phone", () => {
     dueAt: "2026-09-29T18:00:00.000Z",
   });
 
-  it("is one page: the composer, the week's card and its days, no drawer", async () => {
-    fakeClient({ items: [aTodoItem(), office] });
+  it("is a list of days, with the panel in a drawer that its + opens", async () => {
+    fakeClient({ items: [aTodoItem(), office, anOwnTask()] });
     signedIn();
     renderTodo();
     await screen.findByRole("checkbox", { name: "Done: Project 2" });
-    expect(document.querySelector("[data-workbench-drawer]")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
-    expect(screen.getByRole("form", { name: "Add a task" })).toBeVisible();
-    // The week's bar, and By course opens each course's.
+    // What has no date is in the list too, not only in the drawer.
+    const main = screen.getByRole("main");
     expect(
-      screen.getByRole("progressbar", { name: "This week, every course" }),
-    ).toHaveAttribute("aria-valuetext", "0 of 2 done");
-    expect(screen.queryByRole("list", { name: "Courses" })).toBeNull();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "By course" }));
+      within(main).getByRole("region", { name: "No date" }),
+    ).toBeInTheDocument();
+    const drawer = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>("[data-workbench-drawer]");
+      if (!el) throw new Error("no drawer yet");
+      return el;
+    });
     expect(
-      within(screen.getByRole("list", { name: "Courses" })).getByRole(
-        "listitem",
-        { name: "CMSC216" },
-      ),
+      within(drawer).getByRole("button", {
+        name: "Your tasks, 0 of 2 done. Raise the panel",
+      }),
     ).toBeVisible();
-    // A day's + starts a task there, in the composer.
+    const user = userEvent.setup();
     await user.click(
-      screen.getByRole("button", { name: "Add a task on Wed, Sep 30" }),
+      within(drawer).getByRole("button", { name: "Add a task" }),
     );
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
     );
-    expect(screen.getByLabelText("Due date")).toHaveValue("2026-09-30");
+    expect(drawer).not.toHaveAttribute("data-snap", "peek");
+    expect(
+      within(drawer).getByRole("listitem", { name: "CMSC216" }),
+    ).toBeInTheDocument();
+    // Added, the drawer steps out of the way.
+    await user.keyboard("Buy a lab coat{Enter}");
+    expect(await within(main).findByText("Buy a lab coat")).toBeInTheDocument();
+    expect(drawer).toHaveAttribute("data-snap", "peek");
   });
 
   it("opens an item's details in a sheet, with what its menus hold", async () => {
@@ -2085,8 +2051,7 @@ describe("on a phone", () => {
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    // An ELMS item: check it off, or open it in ELMS. Its row has no icons:
-    // the sheet has them.
+    // An ELMS item: check it off, or open it in ELMS.
     await user.click(await screen.findByRole("button", { name: "Project 2" }));
     let sheet = await screen.findByRole("dialog", { name: "Project 2" });
     expect(within(sheet).getByText("From ELMS")).toBeVisible();
@@ -2101,7 +2066,11 @@ describe("on a phone", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Project 2" })).toBeNull(),
     );
-    // Your own task: change it, move it a day, or delete it.
+    // The sheet has every action, so the card shows no ⋯.
+    expect(
+      screen.queryByRole("button", { name: "Project 2 options" }),
+    ).toBeNull();
+    // Your own task: change it, move it a day, hide its course, or delete it.
     await user.click(screen.getByRole("button", { name: "Office hours" }));
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
     expect(
@@ -2114,6 +2083,7 @@ describe("on a phone", () => {
         "Edit",
         "A day earlier",
         "A day later",
+        "Hide CMSC216",
         "Delete",
       ]),
     );
@@ -2133,20 +2103,6 @@ describe("on a phone", () => {
     expect(
       await within(sheet).findByRole("textbox", { name: "Title" }),
     ).toHaveValue("Office hours");
-  });
-
-  it("says what the composer understands on a tap, not only in a tooltip", async () => {
-    fakeClient({ items: [aTodoItem()] });
-    signedIn();
-    renderTodo();
-    const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "What you can type" }),
-    );
-    const popup = await screen.findByRole("dialog");
-    expect(
-      within(popup).getByText(/PS3 due fri 11:59pm cmsc351/),
-    ).toBeVisible();
   });
 
   it("at large text, leads the page with Back, Today and Ahead, and keeps the week's dates in the bar", async () => {
