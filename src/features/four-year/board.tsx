@@ -99,7 +99,7 @@ function AddButton({
       data-state={picked ? "current" : undefined}
       onClick={() => add(term)}
       className={cn(
-        "flex h-8 w-full items-center gap-2 px-2 text-left text-sm transition-[color,opacity] hover:text-fg max-md:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex h-8 w-full items-center gap-2 px-2 text-left text-sm outline-offset-0 transition-[color,opacity] hover:text-fg max-md:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
         picked ? "bg-hover-weak font-medium text-fg" : "text-muted",
         RADIUS.row,
         className,
@@ -167,7 +167,10 @@ function TermList({
       {entries.length > 0 || !readOnly ? (
         <ul
           aria-label={`${fourYearTermLabel(term)} courses`}
-          className={cn("relative", columns && "grid gap-x-6 @lg:grid-cols-2")}
+          className={cn(
+            "relative",
+            columns && "grid grid-cols-1 gap-x-6 @lg:grid-cols-2",
+          )}
         >
           {entries.map((entry, index) => (
             <EntryBlock
@@ -496,7 +499,7 @@ function YearGroup({ row, index }: { row: FourYearRow; index: number }) {
       <GroupHeading name={name} detail={years}>
         {readOnly ? null : <YearOpenings year={row.year} label={name} />}
       </GroupHeading>
-      <div className="grid gap-3 @lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
         {row.terms.map((term) => (
           <TermColumn
             key={term}

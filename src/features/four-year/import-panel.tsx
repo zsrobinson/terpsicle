@@ -639,12 +639,10 @@ function ImportSteps() {
         ) : null}
       </PageSection>
       {recognized ? (
-        <PageSection
-          title="3. Check what will be added"
-          aside={<span role="status">{importScope(included)} to add</span>}
-        >
+        <PageSection title="3. Check what will be added">
           <p className="emph-secondary text-sm">
-            Untick anything you'd rather leave out.
+            <span role="status">{importScope(included)}.</span> Untick anything
+            you'd rather leave out.
           </p>
           <ImportCheck />
           <div className="space-y-3 pt-1">

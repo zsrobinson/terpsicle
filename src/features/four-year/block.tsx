@@ -555,7 +555,7 @@ function RowCredits({ entry }: { entry: FourYearEntry }) {
 }
 
 const ROW =
-  "flex h-8 min-w-0 flex-1 items-center gap-3 px-2 text-left text-sm max-md:h-11";
+  "flex h-8 min-w-0 flex-1 items-center gap-3 px-2 text-left text-sm outline-offset-0 max-md:h-11";
 
 export function EntryBlock({
   entry,
