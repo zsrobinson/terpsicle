@@ -1882,7 +1882,9 @@ describe("the URL", () => {
       await screen.findByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
     // PlanetTerp's page for it, and no page of its own.
-    expect(screen.getByRole("link", { name: /^PlanetTerp/ })).toBeVisible();
+    expect(
+      await screen.findByRole("link", { name: /^PlanetTerp/ }),
+    ).toBeVisible();
     expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back to Problems" }));
     await waitFor(() =>

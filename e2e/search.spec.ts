@@ -473,8 +473,12 @@ test.describe("desktop", () => {
     const lines = async () =>
       // Its 6px above and below, then 16px lines.
       Math.round((((await count.boundingBox())?.height ?? 0) - 12) / 16);
-    const before = { top: await top(), lines: await lines() };
-    expect(before.lines, "the count takes two lines to begin with").toBe(2);
+    // The courses the term doesn't have come in after its own, and their
+    // words are the second line: the top is read once they're there.
+    await expect
+      .poll(lines, { message: "the count takes two lines to begin with" })
+      .toBe(2);
+    const before = { top: await top() };
     await page.getByRole("button", { name: "Filters" }).click();
     await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
     await expect(count).toHaveText(/^\d+ courses?\s*· 2 credits$/);
@@ -630,6 +634,8 @@ test.describe("desktop", () => {
       "In Schedule A",
     );
     const rows = sections.locator("[data-section]");
+    // The rows past the first few come in just after the course's title.
+    await expect(rows).toHaveCount(92);
     const before = await rows.count();
     await page.getByRole("button", { name: "Only fits" }).click();
     await expect.poll(() => rows.count()).toBeLessThan(before);
