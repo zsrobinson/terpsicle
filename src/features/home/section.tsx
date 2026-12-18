@@ -247,6 +247,7 @@ export function HomeCourseLink({
 }: {
   code: Code;
   termId: TermId | null;
+  /** Null while the catalog loads, or where it has none; left out where the row never shows one. */
   title?: string | null;
   color: CourseColor | null;
   /** A class that's over today: quieter, never faded. */
@@ -264,10 +265,13 @@ export function HomeCourseLink({
         onClick={() => homeLinkClicked("schedule")}
         // From a tablet up, one line: the title cut short. A phone has no
         // room for that, so there it's running text, dot, code and title
-        // wrapping under each other, whole (three lines beside a badge).
+        // wrapping onto a second line. The title comes with the catalog,
+        // after the row is drawn, so the row holds both lines from the
+        // start and the title fills them without moving anything under it.
         className={cn(
           stretch && ROW_LINK,
-          "min-w-0 max-md:line-clamp-3 md:flex md:items-center md:gap-2",
+          "min-w-0 max-md:line-clamp-2 md:flex md:items-center md:gap-2",
+          title !== undefined && "max-md:min-h-12",
         )}
       >
         <CourseDot
