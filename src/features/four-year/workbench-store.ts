@@ -81,17 +81,20 @@ export function showBoard(term?: string): void {
   if (!window.matchMedia(MOBILE_QUERY).matches) return;
   usePlanWorkbench.setState({ drawerSnap: "peek", keepDrawer: true });
   document.getElementById(PLAN_BOARD_ID)?.scrollTo({ top: 0 });
-  if (term) scrollToTermOnceShown(term);
+  if (term) scrollToTerm(term);
 }
 
-/** Import is drawn in the board's place, so the card comes a few frames on. */
-function scrollToTermOnceShown(term: string, frames = 60): void {
-  const card = document.querySelector(
-    `#${PLAN_BOARD_ID} [data-term="${term}"]`,
-  );
-  if (card) card.scrollIntoView({ block: "start" });
-  else if (frames > 0)
-    requestAnimationFrame(() => scrollToTermOnceShown(term, frames - 1));
+/**
+ * Import is drawn in the board's place, so the card comes a few frames on,
+ * and a phone mounts the board again once its drawer has loaded: each new
+ * card is scrolled to, once.
+ */
+function scrollToTerm(term: string, last?: Element, frames = 120): void {
+  const card =
+    document.querySelector(`#${PLAN_BOARD_ID} [data-term="${term}"]`) ?? last;
+  if (card !== last) card?.scrollIntoView({ block: "start" });
+  if (frames > 0)
+    requestAnimationFrame(() => scrollToTerm(term, card, frames - 1));
 }
 
 /** The sidebar's panel: skip links and focus land there. */
