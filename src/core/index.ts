@@ -17,6 +17,7 @@ export * from "./moderation";
 export * from "./plans";
 export * from "./prefs";
 export * from "./problems";
+export * from "./products";
 export * from "./pwa";
 export * from "./reviews";
 export * from "./routing";

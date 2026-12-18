@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 export const PHRASE_LINE_PX = 16;
 
 /**
- * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md,
- * R-E): "Fits my / schedule" broke one at the 360px sidebar (review round
+ * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md
+ * §12): "Fits my / schedule" broke one at the 360px sidebar (review round
  * 10). Each separator leads its phrase in a 12px slot, and the line is
  * pulled 12px left inside a box that clips there, so the separator of a
  * phrase that starts a line is out of sight: no line starts or ends on one.

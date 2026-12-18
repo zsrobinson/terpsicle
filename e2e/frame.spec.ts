@@ -137,7 +137,7 @@ test("a press shows at once, in the soft gray, where hovering can't", {
       probe.remove();
       return painted;
     }, token);
-  // A row's hover is the weak hover (docs/RULES.md, C3); its press, the
+  // A row's hover is the weak hover (docs/RULES.md §8); its press, the
   // soft gray itself.
   const hover = await color("--color-hover-weak");
   const press = await color("--hover");

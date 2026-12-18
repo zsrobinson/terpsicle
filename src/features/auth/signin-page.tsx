@@ -67,11 +67,24 @@ export function SignInPage({
         </p>
       ) : null}
       {status === "loading" ? (
-        <RowSkeleton
-          rows={1}
-          inset={false}
-          label="Checking whether you're signed in"
-        />
+        // The panel most visitors get holds its place unseen, so the words
+        // below it don't drop when the answer comes.
+        <div className="grid">
+          <div
+            aria-hidden="true"
+            inert
+            className="invisible col-start-1 row-start-1"
+          >
+            <SignInPanel returnTo={back} from="signin-page" pitch={!error} />
+          </div>
+          <div className="col-start-1 row-start-1">
+            <RowSkeleton
+              rows={1}
+              inset={false}
+              label="Checking whether you're signed in"
+            />
+          </div>
+        </div>
       ) : status === "signed-in" ? (
         <p className="text-muted">You're signed in.</p>
       ) : signInOn ? (

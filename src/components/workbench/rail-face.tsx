@@ -65,7 +65,8 @@ const COUNT_TONE = {
 /**
  * A count on an icon's top right corner (problems on the rail and the
  * drawer's strip, unread on the bell): a round 16px counter, drawn inside
- * the icon's own `relative` box. The control says it in words; this is a
+ * the icon's own `relative` box, 4px onto it, so two digits don't cover its
+ * drawing. The control says it in words; this is a
  * glance.
  */
 export function CountBadge({
@@ -84,7 +85,7 @@ export function CountBadge({
       aria-hidden="true"
       data-count-badge=""
       className={cn(
-        "tnum pointer-events-none absolute -top-1.5 left-3 h-4 min-w-4 px-1 text-center font-medium text-2xs leading-4",
+        "tnum pointer-events-none absolute -top-1.5 left-4 h-4 min-w-4 px-0.5 text-center font-medium text-2xs leading-4",
         RADIUS.dot,
         COUNT_TONE[tone],
         className,

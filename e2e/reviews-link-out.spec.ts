@@ -49,8 +49,6 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   isMobile,
 }) => {
   test.skip(isMobile, "the phone's tab bar has its own test");
-  // Wide enough for the scheduler's product tabs, which come back after
-  // its cheaper parts (docs/RULES.md, L6; ~/lib/boot-hints' FIRST_BAR).
   await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   const tabs = page.getByRole("navigation", { name: "Products" });
@@ -74,7 +72,7 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   );
   await expect(out).toHaveAttribute("target", "_blank");
   await expect(out).toHaveAttribute("rel", "noopener noreferrer");
-  // The whole row is the link (C5); its end says where, with the arrow.
+  // The whole row is the link (RULES §8); its end says where, with the arrow.
   await expect(
     most.getByRole("listitem").first().locator("[data-outside-arrow]"),
   ).toBeVisible();

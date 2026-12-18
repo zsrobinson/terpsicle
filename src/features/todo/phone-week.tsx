@@ -30,7 +30,7 @@ import { openItemDetails } from "./workbench-store";
 
 /**
  * The phone week's own scroll area, under the composer: the days scroll
- * here, so nothing passes beneath the field (docs/RULES.md, L1).
+ * here, so nothing passes beneath the field (docs/RULES.md §1).
  */
 export const WEEK_SCROLL_ID = "todo-phone-week";
 

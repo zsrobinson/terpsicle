@@ -9,8 +9,11 @@ export interface GlideBox {
   height: number;
 }
 
-/** The most the fill can be off its item, past the item's own size. */
-const GAP = 8;
+/**
+ * A list's gaps, in px: how far off its item a pointer still holds the fill,
+ * and the most a slide starts off it, past the item's own size.
+ */
+export const GLIDE_GAP = 8;
 
 const within = (value: number, most: number) =>
   Math.max(-most, Math.min(most, value));
@@ -23,8 +26,8 @@ const within = (value: number, most: number) =>
 export function glideFrom(now: GlideBox, to: GlideBox): GlideBox {
   return {
     ...now,
-    x: to.x + within(now.x - to.x, to.width + GAP),
-    y: to.y + within(now.y - to.y, to.height + GAP),
+    x: to.x + within(now.x - to.x, to.width + GLIDE_GAP),
+    y: to.y + within(now.y - to.y, to.height + GLIDE_GAP),
   };
 }
 

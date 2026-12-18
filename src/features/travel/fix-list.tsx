@@ -93,7 +93,7 @@ export function FixList({
         ))}
       </ul>
       {fixes.length > SHOWN ? (
-        // No tooltip: "Show 3 more" says it (docs/RULES.md, K3).
+        // No tooltip: "Show 3 more" says it (docs/RULES.md §7).
         <button
           type="button"
           onClick={() => setAll(!all)}

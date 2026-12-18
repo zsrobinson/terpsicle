@@ -63,7 +63,7 @@ test.describe("desktop", () => {
   test("the calendar is one Tab stop, with arrows between days and times", {
     tag: "@critical",
   }, async ({ page }) => {
-    // Tall enough that Monday's 10-minute walk draws its pill (T9).
+    // Tall enough that Monday's 10-minute walk draws its pill.
     await page.setViewportSize({ width: 1280, height: 1300 });
     await open(page);
     // Skip to the calendar; the next Tab lands on the week's first class

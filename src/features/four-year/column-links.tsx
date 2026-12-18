@@ -29,9 +29,9 @@ import { useModel } from "./model";
 // term menu ends with "View four-year plan", the way back.
 
 // Items of the card's list: the card's gliding fill is their hover, at
-// the rows' corner (docs/RULES.md, R2, M1), with the rows' 8px padding.
+// the rows' corner (docs/RULES.md §3, §8), with the rows' 8px padding.
 // Row actions, as "Add a course" is: each a row of the card's list, as
-// wide as it, 28px, the rows' 10px corner (R2), so the fill slides from
+// wide as it, 28px, the rows' corner (RULES §3), so the fill slides from
 // one to the next and never meets empty space beside a short link (review
 // r8: it faded between "Add a course" and "View schedule").
 const LINK = cn(
@@ -143,7 +143,7 @@ export function SemesterFoot({
   if (!schedule && !todos) return null;
   return (
     // 4px in, so the links' words, inside their own 8px, line up with the
-    // courses' dots; a row each, 4px apart as the list's rows are (R2).
+    // courses' dots; a row each, 4px apart as the list's rows are (RULES §6).
     <div className="flex flex-col gap-1 px-1 pb-1 text-xs">
       {schedule ? <ViewSchedule termId={termId} /> : null}
       {todos ? <ViewTodos /> : null}

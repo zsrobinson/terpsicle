@@ -7,7 +7,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { severityTone } from "./problem-words";
 
 // A placed course's problems, on one line of its row in the Courses tab
-// (docs/RULES.md, R-E): every row of the list has it, so the rows are one
+// (docs/RULES.md §12): every row of the list has it, so the rows are one
 // height and paint at it. Wrapped, the line took one to three lines a row
 // (104/120/136px beside each other; review round 10), broke inside a
 // phrase ("Tight / connection from CMSC330") and could end on its "·".

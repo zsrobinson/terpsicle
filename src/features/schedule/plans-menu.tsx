@@ -244,7 +244,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
                   <MainPlanMark />
                 </span>
               }
-              // Its tooltip in a menu (one 32px item, docs/RULES.md K5);
+              // Its tooltip in a menu (one 32px item);
               // a phone's sheet shows it as its line.
               tooltip={`Chat, Plan, Todo and your calendar will use it for ${termLabel(active.termId)}.`}
               onSelect={() => makeMainPlan(active.id, "menu")}

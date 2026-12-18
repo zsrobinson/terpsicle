@@ -284,7 +284,7 @@ describe("Search tab", () => {
     );
     await user.keyboard("{Escape}");
     // The chip says what it picked and is on; the summary line says only
-    // how many (RULES C1: review round 11, it repeated the chips).
+    // how many (RULES §7: review round 11, it repeated the chips).
     const level = screen.getByRole("button", { name: "Level: 400s" });
     expect(
       level.querySelector(":scope > :not([aria-hidden])"),

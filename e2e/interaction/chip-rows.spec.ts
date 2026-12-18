@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// One chip size (docs/RULES.md, C1), and nothing in a row of chips that
+// One chip size (docs/RULES.md §7), and nothing in a row of chips that
 // looks like a smaller one: every control beside a chip shares its height
 // and its type size. `chip.test.tsx` keeps every `<Chip>` at the one size;
 // this catches what isn't a `<Chip>` at all (review round 7: the Sections
@@ -151,8 +151,8 @@ function headerControls(page: Page, selector: string) {
   }, selector);
 }
 
-// One size and one look per role in course details' headers (docs/RULES.md,
-// C1): "Only fits" a chip, "Grades ↓" and every instructor's "Reviews" the
+// One size and one look per role in course details' headers (docs/RULES.md
+// §7): "Only fits" a chip, "Grades ↓" and every instructor's "Reviews" the
 // kit's outline button, all at the chips' 28px and 14px (review round 8:
 // "Reviews" at 24px and 12px under "Grades ↓" at 28px and 14px). Search's
 // results bar ("Clear filters", "Sort") too.

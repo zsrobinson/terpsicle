@@ -133,8 +133,8 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 16px, with
- *   a 12px meta line under it or none, actions at the right, and a view
- *   switch under it all.
+ *   a 12px meta line under it or that line's room, so the title is on one
+ *   line in every panel, actions at the right, and a view switch under it all.
  * - `reading`: a reading page's (`ProductPage` width `text` or `wide`): an
  *   optional 12px meta line, the `h1` at 20/28 semibold with the actions
  *   centred on its line at the right, one muted 14px line under it, and no
@@ -250,7 +250,10 @@ export function PageHeader({
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
-          <div className="min-w-0 flex-1">
+          {/* The title over its status line's room (20 + 16px), held with a
+              status or without: the title sits on one line in every panel,
+              so switching tools never moves it. */}
+          <div className="min-h-9 min-w-0 flex-1">
             <h2 className="emph-title truncate text-base leading-5">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}
           </div>

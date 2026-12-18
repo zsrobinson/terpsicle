@@ -43,8 +43,8 @@ export function TravelSettingsForm({
     <div className={cn("flex flex-col gap-3 px-4 pt-2", className)}>
       {/*
         The kit's segmented control, as every one is: concentric corners and
-        one size of words (docs/RULES.md, C4, R3). The chosen pace's speed is
-        said under it in words, never only in a tooltip (RULES K3).
+        one size of words (docs/RULES.md §7). The chosen pace's speed is
+        said under it in words, never only in a tooltip (RULES §7).
       */}
       <Field label="Your pace" labelId={`${id}-pace`}>
         <SegmentedControl<Pace>
@@ -67,12 +67,12 @@ export function TravelSettingsForm({
         </p>
       </Field>
 
-      {/* No tooltip: its name and line say what it does (RULES K3). A row
+      {/* No tooltip: its name and line say what it does (RULES §7). A row
           of its own, so a list of one: inset 8px with the row's corner and
-          the gliding fill (RULES R2, M1; review r8: it had a fill of its
+          the gliding fill (RULES §8; review r8: it had a fill of its
           own that faded). The pace and extra-time controls keep the kit's
-          segment hover: a segmented control is Rhea's tabs (C4), as a
-          menu's Theme row's segments only darken their words (M1). */}
+          segment hover: a segmented control is Rhea's tabs (RULES §7), as a
+          menu's Theme row's segments only darken their words. */}
       <div className={cn(GLIDE_GROUP, "-mx-2")}>
         <GlideFill />
         <Switch
@@ -112,7 +112,7 @@ export function TravelSettingsForm({
         />
         {/* What it's for, in words under it as the pace's speed is, not in
             each segment's tooltip: between the field's label and "How?"
-            one had nowhere to sit centred on its segment (RULES K3;
+            one had nowhere to sit centred on its segment (RULES §7;
             review round 10). */}
         <p className="mt-1.5 text-muted text-xs">
           Added to every trip, for stairs, crowds or finding the room
@@ -138,7 +138,7 @@ function Field({
 }) {
   return (
     <div>
-      {/* `data-label`: a tooltip never covers it (docs/RULES.md, K3). */}
+      {/* `data-label`: a tooltip never covers it (docs/RULES.md §7). */}
       <FieldLabel id={labelId} data-label="" className="mb-1.5 block">
         {label}
       </FieldLabel>
@@ -149,7 +149,7 @@ function Field({
 
 /**
  * The one label every walk setting has, the switch's name too
- * (docs/RULES.md, T3).
+ * (docs/RULES.md §4).
  */
 function FieldLabel({
   className,

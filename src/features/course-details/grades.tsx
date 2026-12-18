@@ -123,17 +123,17 @@ export function Grades({
   const summary = gradeSummary(record.counts);
   const sentence = gradeSentence(summary);
   // Whose grades these are, when they're one instructor's: a menu's chip
-  // keeps its own words (R-C), so the line under the bars names them.
+  // keeps its own words (RULES §1), so the line under the bars names them.
   const shown =
     who === "all" ? null : (people.find((p) => p.slug === who)?.name ?? null);
 
   return (
     <div>
       {people.length > 1 ? (
-        // One pick-one group of chips (docs/RULES.md, C1), and one gliding
-        // fill for hover across them and the menus' chips (M1). No
+        // One pick-one group of chips (docs/RULES.md §7), and one gliding
+        // fill for hover across them and the menus' chips (RULES §8). No
         // tooltips: a chip's words are whole, and a tooltip over them
-        // covered the Grades header (K3).
+        // covered the Grades header (RULES §7).
         <RadioGroup
           aria-label="Whose grades"
           // An instructor picked from a menu is no chip's: every chip off.
@@ -226,7 +226,7 @@ function WhoMenu({
       tooltip={tooltip}
       className="max-h-72"
       trigger={
-        // Its words stay put whoever is picked (docs/RULES.md, R-C): the
+        // Its words stay put whoever is picked (docs/RULES.md §1): the
         // check and its name say an instructor from it is shown.
         <Chip
           on={chosen !== undefined}
