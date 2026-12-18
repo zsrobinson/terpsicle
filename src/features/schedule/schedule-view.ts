@@ -5,7 +5,7 @@ import {
   replaceEqualDeep,
   useRouter,
 } from "@tanstack/react-router";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import {
   BLOCK_PATH,
   CONNECTION_PATH,
@@ -202,13 +202,27 @@ export function useScheduleView(): ScheduleView {
 /**
  * One fact about the view on screen ("is Generate open?"). A component that
  * draws the same on every tab asks for only what it draws, so a tool switch
- * never renders it (README.md, "Speed").
+ * never renders it (README.md, "Speed"). `select` follows `usePlace`'s rule.
  */
 export function useInView<T>(select: (view: ScheduleView) => T): T {
-  const named = useViewInUrl();
-  const fromUrl = usePlace(({ view }) => (view ? select(view) : null));
-  const saved = useUi((s) => (named ? null : select(SAVED_VIEWS[s.lastTab])));
-  return (named ? fromUrl : saved) as T;
+  const router = useRouter();
+  const follower = historyFollower(router);
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const stops = [follower.subscribe(onChange), useUi.subscribe(onChange)];
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
+    [follower],
+  );
+  const at = (raw: Place["raw"]) =>
+    select(placeAt(router, raw).view ?? SAVED_VIEWS[useUi.getState().lastTab]);
+  return useSyncExternalStore(
+    subscribe,
+    () => at(follower.getSnapshot()),
+    () => at(router.history.location),
+  );
 }
 
 /** Whether the URL itself names a view (not plain `/schedule`). */

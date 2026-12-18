@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import type { TermId } from "~/core/schema";
 import { useSeatWatchesSync } from "~/features/alerts/seat-watches";
 import { usePlanHandoff } from "~/features/plan-handoff/use-plan-handoff";
@@ -135,7 +135,7 @@ function Shell({
  * the head script has already drawn the saved width, and the store's
  * default would flash it back first.
  */
-function SchedulerSidebar() {
+const SchedulerSidebar = memo(function SchedulerSidebar() {
   // Until the saved prefs are read, closed if the last visit left it so
   // (the frame snapshot's head-script mark), so it never closes after the
   // first paint and pulls the calendar left.
@@ -152,7 +152,7 @@ function SchedulerSidebar() {
       <SidebarContent />
     </WorkbenchSidebar>
   );
-}
+});
 
 /** Search opened with its box focused: `/`, or ⌘K from anywhere in Schedule. */
 function searchFromKey() {

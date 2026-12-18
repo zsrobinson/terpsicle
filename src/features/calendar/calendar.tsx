@@ -619,6 +619,13 @@ interface DragState {
 }
 
 /**
+ * The grid's width when it was last measured: what a new one lays out for,
+ * so the week isn't drawn twice (for no width, then its own) each time
+ * Schedule opens. Measured again before it paints.
+ */
+let lastWidth = 0;
+
+/**
  * The classes, ghosts and walks. Memoized: most of the week's cost is here,
  * and a hint coming or going over the grid's foot changes none of it.
  */
@@ -646,7 +653,7 @@ const Grid = memo(function Grid({
   registered: ReadonlySet<string>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [width, setWidth] = useState(lastWidth);
   const openCode = useOpenCourse();
   const openWalk = useOpenConnection();
   const { travel } = useTravel();
@@ -729,7 +736,10 @@ const Grid = memo(function Grid({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
+    const measure = () => {
+      lastWidth = el.clientWidth;
+      setWidth(lastWidth);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);

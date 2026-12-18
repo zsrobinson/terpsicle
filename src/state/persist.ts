@@ -1,3 +1,4 @@
+import { replaceEqualDeep } from "@tanstack/react-query";
 import { freezeCourseColors, freezeOrder } from "~/core/color";
 import {
   BlockSchema,
@@ -69,13 +70,20 @@ export async function hydrate(
     rows.some((r) => r.key === "colorsFrozen"),
   );
 
+  // Back from another product, what's saved is nearly always what's here
+  // already. The same rows keep their objects, so nothing worked out from
+  // them (the week, its problems) is worked out and drawn again.
+  const here = useWorkspace.getState();
   useWorkspace.setState({
-    plans: savedPlans,
-    blocks: validRows("blocks", BlockSchema, blocks),
-    colors: savedColors,
-    activePlanByTerm: ui.activePlanByTerm,
-    mainPlans,
-    travel,
+    plans: sameRows(here.plans, savedPlans),
+    blocks: sameRows(here.blocks, validRows("blocks", BlockSchema, blocks)),
+    colors: replaceEqualDeep(here.colors, savedColors),
+    activePlanByTerm: replaceEqualDeep(
+      here.activePlanByTerm,
+      ui.activePlanByTerm,
+    ),
+    mainPlans: replaceEqualDeep(here.mainPlans, mainPlans),
+    travel: replaceEqualDeep(here.travel, travel),
     hydrated: !hold,
     past: [],
     future: [],
@@ -94,6 +102,18 @@ export async function hydrate(
     collapsedGroups: ui.collapsedGroups,
     sidebarWidth: ui.sidebarWidth,
   });
+}
+
+/** `next`, with each row that says the same as before kept as it was. */
+function sameRows<T extends { id: string }>(
+  before: readonly T[],
+  next: readonly T[],
+): readonly T[] {
+  const known = new Map(before.map((row) => [row.id, row]));
+  return replaceEqualDeep(
+    before,
+    next.map((row) => replaceEqualDeep(known.get(row.id), row) as T),
+  );
 }
 
 /**

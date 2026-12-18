@@ -153,13 +153,18 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
     })();
 
     void (async () => {
-      const source = await createDataSource(config);
-      if (cancelled) return;
       const catalog = useCatalog.getState();
-      // Every published file is a query in the page's client, saved on this
-      // device (DATA.md §5.5); mock and live keep apart by their keys.
-      catalog.connect(client, source, { onEvent: trackCatalogEvent });
-      connectPublished(source);
+      // Back from another product: the catalog is still here, and connecting
+      // again would throw it away and build it again, department by
+      // department, under the week. What's behind, its poll brings.
+      if (catalog.client !== client) {
+        const source = await createDataSource(config);
+        if (cancelled) return;
+        // Every published file is a query in the page's client, saved on this
+        // device (DATA.md §5.5); mock and live keep apart by their keys.
+        catalog.connect(client, source, { onEvent: trackCatalogEvent });
+        connectPublished(source);
+      }
       // A failure shows in place of the calendar, with a retry (catalog-error.tsx).
       await catalog.loadTerms();
     })();

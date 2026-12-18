@@ -469,9 +469,10 @@ export function usePlanProblemsState(): PlanProblemsState {
   // Before the plans (this browser's) or the terms have loaded, there's no
   // plan yet to check: checking, never "no problems" (review round 6, a
   // slow phone showed the no-problems check for 2.6s, then 13).
-  const plansLoaded = useWorkspace((s) => s.hydrated);
+  // With a plan, neither says anything, so neither renders anyone.
+  const plansLoaded = useWorkspace((s) => current !== null || s.hydrated);
   const termsLoaded = useCatalog(
-    (s) => s.terms !== null || s.termsState === "error",
+    (s) => current !== null || s.terms !== null || s.termsState === "error",
   );
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();
