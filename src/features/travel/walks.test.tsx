@@ -1,10 +1,10 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderPlanTab } from "~/features/courses/testing";
+import { ProblemsPanel } from "~/features/problems/problems-panel";
 import { currentView } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import {
-  aConnection,
   aPlan,
   fixtureTermId,
   mockDataSource,
@@ -23,47 +23,53 @@ import { createTestQueryClient } from "~/state/query/testing";
 import { loadCampus } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
 import { ConnectionDetails } from "./connection-details";
-import { useTravelSettingsOpen } from "./settings-store";
-import { TravelPanel, travelSummary } from "./travel-panel";
+import { WalkSettings } from "./walk-settings";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
 const panels: ShellRoutes = {
-  tabs: { travel: TravelPanel },
-  drills: { connection: ConnectionDetails },
+  tabs: { problems: ProblemsPanel },
+  drills: { connection: ConnectionDetails, "walk-settings": WalkSettings },
 };
 
-/** The Travel tab on the demo plan, with routes loaded. */
-async function renderTravel(options?: { demo?: boolean }) {
-  const view = await renderPlanTab([panels], "travel", options);
+/** Problems on the demo plan, with routes loaded. */
+async function renderWalks(options?: { demo?: boolean }) {
+  const view = await renderPlanTab([panels], "problems", options);
   await act(async () => {
     await loadCampus(view.queryClient);
   });
   // The list, once it's worked out: the query cache tells the panel on
   // its next tick, not within the load.
-  await screen.findByRole("region", { name: "Connections" });
+  await screen.findByRole("region", { name: "Walks" });
   return view;
 }
 
-const connections = () => screen.getByRole("region", { name: "Connections" });
+const walks = () => screen.getByRole("region", { name: "Walks" });
 const calendar = () => screen.getByRole("region", { name: "Week calendar" });
-const openSettings = (user: { click: (e: Element) => Promise<void> }) =>
-  user.click(screen.getByRole("button", { name: /^Typical pace ·|pace ·/ }));
+type User = { click: (e: Element) => Promise<void> };
+/** Walk settings, drilled in from Walks' line of them. */
+async function openSettings(user: User) {
+  await user.click(
+    within(walks()).getByRole("button", { name: /^Typical pace ·|pace ·/ }),
+  );
+  await screen.findByRole("switch", { name: /Accessible routes/ });
+}
+const back = (user: User) =>
+  user.click(screen.getByRole("button", { name: "Back to Problems" }));
 
-describe("Travel tab", () => {
+describe("Problems' Walks", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.mocked(track).mockClear();
-    useTravelSettingsOpen.setState({ open: false });
   });
 
-  it("lists connections first, the same walk on several days as one row", async () => {
-    await renderTravel();
-    const list = connections();
-    const back = await within(list).findByRole("region", {
+  it("lists every walk, the same walk on several days as one row", async () => {
+    await renderWalks();
+    const list = walks();
+    const near = await within(list).findByRole("region", {
       name: "Back to back",
     });
-    const tight = within(back).getAllByRole("button", {
+    const tight = within(near).getAllByRole("button", {
       name: /^STAT400 to CMSC351, Mon, Wed and Fri: Tight: 8 min to get there, 10 min between classes/,
     });
     expect(tight).toHaveLength(1);
@@ -71,22 +77,22 @@ describe("Travel tab", () => {
       "MWF · ESJ → CSI · ~About 8 min walk · 10 min between",
     );
     // The tight one comes first, with its status on the right.
-    const rows = within(back).getAllByRole("listitem");
+    const rows = within(near).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent(/^STAT400 → CMSC351\s*Tight\s*MWF/);
-    // The settings are one line until opened.
+    // The settings are one line, their form a view of its own.
     expect(
-      screen.getByRole("button", {
+      within(list).getByRole("button", {
         name: /Typical pace · no extra time · standard routes/,
       }),
-    ).toHaveAttribute("aria-expanded", "false");
+    ).toBeVisible();
     expect(
       screen.queryByRole("switch", { name: /Accessible routes/ }),
     ).toBeNull();
   });
 
   it("keeps longer breaks, under their own heading", async () => {
-    await renderTravel();
-    const apart = await within(connections()).findByRole("region", {
+    await renderWalks();
+    const apart = await within(walks()).findByRole("region", {
       name: "Longer breaks",
     });
     // CMSC330 (IRB) ends at 10:45, ECON200 (VMH) starts at 2pm.
@@ -99,8 +105,8 @@ describe("Travel tab", () => {
   });
 
   it("updates verdicts, here and on the calendar, when a setting changes", async () => {
-    const { user } = await renderTravel();
-    await within(connections()).findAllByRole("button", {
+    const { user } = await renderWalks();
+    await within(walks()).findAllByRole("button", {
       name: /^STAT400 to CMSC351, .*: Tight/,
     });
     await openSettings(user);
@@ -117,13 +123,14 @@ describe("Travel tab", () => {
     await user.click(screen.getByRole("radio", { name: "+5 min" }));
     expect(useWorkspace.getState().travel.extraMinutes).toBe(5);
     expect(
-      within(connections()).getByRole("button", {
+      calendar().querySelector('[data-verdict="insufficient"]'),
+    ).toHaveTextContent("13 min");
+    await back(user);
+    expect(
+      within(walks()).getByRole("button", {
         name: /^STAT400 to CMSC351, .*: Not enough time: 13 min to get there/,
       }),
     ).toBeInTheDocument();
-    expect(
-      calendar().querySelector('[data-verdict="insufficient"]'),
-    ).toHaveTextContent("13 min");
     expect(track).toHaveBeenCalledWith("travel_settings_changed", {
       setting: "extraMinutes",
       value: 5,
@@ -131,17 +138,13 @@ describe("Travel tab", () => {
     expect(
       screen.getByRole("button", { name: /Typical pace · \+5 min a trip/ }),
     ).toBeInTheDocument();
+    await openSettings(user);
 
     // Faster and no extra: 7 min is plenty.
     await user.click(screen.getByRole("radio", { name: "No extra time" }));
     await user.click(
       screen.getByRole("radio", { name: "Faster, 3.5 mph walking" }),
     );
-    expect(
-      within(connections()).getByRole("button", {
-        name: /^STAT400 to CMSC351, .*: Plenty of time: 7 min to get there/,
-      }),
-    ).toBeInTheDocument();
     expect(
       screen.getByRole("radio", { name: "Faster, 3.5 mph walking" }),
     ).toBeChecked();
@@ -153,10 +156,16 @@ describe("Travel tab", () => {
       setting: "pace",
       value: "faster",
     });
+    await back(user);
+    expect(
+      within(walks()).getByRole("button", {
+        name: /^STAT400 to CMSC351, .*: Plenty of time: 7 min to get there/,
+      }),
+    ).toBeInTheDocument();
   });
 
   it("switches to accessible routes", async () => {
-    const { user } = await renderTravel();
+    const { user } = await renderWalks();
     await openSettings(user);
     const toggle = screen.getByRole("switch", { name: /Accessible routes/ });
     expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -171,8 +180,8 @@ describe("Travel tab", () => {
   });
 
   it("shows the math for one real connection under How?", async () => {
-    const { user } = await renderTravel();
-    await within(connections()).findAllByRole("button", {
+    const { user } = await renderWalks();
+    await within(walks()).findAllByRole("button", {
       name: /^STAT400 to CMSC351/,
     });
     await openSettings(user);
@@ -191,8 +200,8 @@ describe("Travel tab", () => {
   });
 
   it("opens connection details from a row", async () => {
-    const { user } = await renderTravel();
-    const [row] = await within(connections()).findAllByRole("button", {
+    const { user } = await renderWalks();
+    const [row] = await within(walks()).findAllByRole("button", {
       name: /^STAT400 to CMSC351/,
     });
     if (!row) throw new Error("no row");
@@ -201,10 +210,14 @@ describe("Travel tab", () => {
       kind: "connection",
       connectionId: "M:STAT400-0101#0>CMSC351-0301#0",
     });
+    await back(user);
+    await waitFor(() =>
+      expect(currentView()).toEqual({ tab: "problems", drill: null }),
+    );
   });
 
   it("says why there's nothing to list", async () => {
-    await renderTravel({ demo: false });
+    await renderWalks({ demo: false });
     act(() => {
       const plan = aPlan({
         id: "plan_one",
@@ -223,7 +236,7 @@ describe("Travel tab", () => {
       });
     });
     await waitFor(() =>
-      expect(connections()).toHaveTextContent(
+      expect(walks()).toHaveTextContent(
         "No back-to-back classes in different buildings.",
       ),
     );
@@ -249,8 +262,9 @@ describe("a routes file that doesn't decode", () => {
     await waitFor(() =>
       expect(screen.queryByLabelText("Working out travel times")).toBeNull(),
     );
+    const list = await screen.findByRole("region", { name: "Walks" });
     expect(
-      within(connections()).getAllByRole("button", {
+      within(list).getAllByRole("button", {
         name: /^STAT400 to CMSC351.*No route data yet/,
       }).length,
     ).toBeGreaterThan(0);
@@ -272,7 +286,7 @@ describe("a routes file that doesn't decode", () => {
 
   it("from the server: Schedule stays up, travel shows no route data, and nothing's saved", async () => {
     serveBrokenRoutes();
-    await renderPlanTab([panels], "travel");
+    await renderPlanTab([panels], "problems");
     await expectTravelWithoutRoutes();
     await flushQueryStorage();
     expect(routesRows(storage)).toEqual([]);
@@ -291,20 +305,9 @@ describe("a routes file that doesn't decode", () => {
     // And the server's is broken too, so there's nothing good to fall back on.
     serveBrokenRoutes();
 
-    await renderPlanTab([panels], "travel");
+    await renderPlanTab([panels], "problems");
     await expectTravelWithoutRoutes();
     await flushQueryStorage();
     expect(routesRows(storage)).toEqual([]);
-  });
-});
-
-describe("travelSummary", () => {
-  it("counts the back-to-back connections and the tight ones", () => {
-    expect(travelSummary([])).toBeUndefined();
-    // The fixture's STAT400 → CMSC351: a 10 min gap, tight.
-    expect(travelSummary([aConnection()])).toBe("1 back to back · 1 tight");
-    expect(travelSummary([aConnection({ verdict: "ok" })])).toBe(
-      "1 back to back",
-    );
   });
 });

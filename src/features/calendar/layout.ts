@@ -1040,7 +1040,7 @@ const worrying = (c: Connection) =>
  * is a warning badge in the later class's bottom-right corner (one per class,
  * its worst walk showing; a class folded into a "+N" block, T8, badges
  * that block). A walk with time to spare (or no walk time yet) draws
- * nothing on the grid, pill or badge, at any width: Travel lists it. The
+ * nothing on the grid, pill or badge, at any width: Problems' Walks list it. The
  * 2px gap marks are gone: they read as gridlines (owner, review round 14). In a long gap the pill sits just
  * under the earlier class, so it reads as leaving it. Pure. A column not
  * laid out yet (`colWidth` 0: no layout at all, as in a test's DOM) can't
@@ -1074,7 +1074,7 @@ export function placePills(
   const badges = new Map<string, Pill[]>();
   const badgeOf = new Map<string, Lane<Timed>>();
   // Only the walks worth a look: tight, or not enough time. One with time
-  // to spare draws nothing on the grid; Travel lists it (owner, review
+  // to spare draws nothing on the grid; Walks list it (owner, review
   // round 14).
   const order = pills
     .filter((p) => worrying(p.connection))
@@ -1149,7 +1149,7 @@ export function placePills(
     if (!to) continue;
     const b = laneBox(to, yOf, colWidth);
     // Inside its border, in the corner; a block too small to hold it
-    // keeps its walks in Travel and Problems (and a block whose words it
+    // keeps its walks in Problems (and a block whose words it
     // would meet: `fitBadge`, entries.tsx).
     if (b.right - b.left < BADGE_SIZE + 2 || b.bottom - b.top < BADGE_SIZE + 2)
       continue;

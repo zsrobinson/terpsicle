@@ -4,7 +4,7 @@ import { signInNewUser } from "./test-user";
 // The enforced CSP (docs/V2.md §12, src/server/security/headers.ts) against
 // every product's main page: `/` (with its returning check), the
 // scheduler's main flows on `/schedule?demo=1` (search, adding a section,
-// the Travel tab and a route's map), then, signed in, Plan, Todo and a
+// Problems' walks and a route's map), then, signed in, Plan, Todo and a
 // course's chat room with its live socket. None may trip it. Chrome logs a
 // violation to the console (the wording varies by version) and fires
 // `securitypolicyviolation`; this test watches both, and on each page
@@ -74,7 +74,7 @@ async function expectNoViolations(
   csp.logged.length = 0;
 }
 
-test("/, then search, add a section, Travel and a route map: no CSP violations", {
+test("/, then search, add a section, Problems and a route map: no CSP violations", {
   tag: "@critical",
 }, async ({ page }) => {
   const errors: string[] = [];
@@ -116,8 +116,11 @@ test("/, then search, add a section, Travel and a route map: no CSP violations",
     .click();
   await expect(page.getByTestId("your-section")).toContainText("In Schedule A");
 
-  // The Travel tab, and a connection's route drawn on its map.
-  await page.getByRole("button", { name: "Travel", exact: true }).click();
+  // Problems' walks, and a connection's route drawn on its map.
+  await page
+    .getByRole("navigation", { name: "Sidebar tabs" })
+    .getByRole("button", { name: "Problems" })
+    .click();
   await sidebar(page)
     .getByRole("button", { name: /^CMSC330 to ECON200/ })
     .first()

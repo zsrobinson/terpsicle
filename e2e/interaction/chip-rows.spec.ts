@@ -1,5 +1,4 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openScheduleTool } from "../sidebar";
 
 // One chip size (docs/RULES.md, C1), and nothing in a row of chips that
 // looks like a smaller one: every control beside a chip shares its height
@@ -101,12 +100,11 @@ test("every control in a row of chips is a chip's size", {
   await check("CMSC131's grades");
 
   // A block's days and presets.
-  await openScheduleTool(page, false, "Blocks");
-  await page
-    .getByRole("button", { name: /^Add a block/ })
-    .first()
-    .click();
-  await check("Blocks");
+  await page.goto("/schedule/block/new?demo=1");
+  await expect(page.getByRole("form", { name: "Add block" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await check("A block's form");
 
   expect(rows, "rows of chips measured").toBeGreaterThan(2);
   expect(found).toEqual([]);

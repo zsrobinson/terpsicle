@@ -192,22 +192,28 @@ export const ENDS_AFTER_START = {
 export const RailTabSchema = z.enum([
   "courses",
   "search",
-  "problems",
-  "travel",
-  "blocks",
   "generate",
+  "problems",
   "register",
 ]);
 export type RailTab = z.infer<typeof RailTabSchema>;
 
 /**
- * A rail tab as saved prefs and old links spell it: the Register tab was
- * "export" until 2026-09-28 (docs/decisions.md), so that reads as "register".
+ * Rail tabs that were (docs/decisions.md), and the tab each is now: Register
+ * was Export until 2026-09-28; blocks moved into Courses and walks into
+ * Problems in December 2026.
  */
-export const SavedRailTabSchema = z.preprocess(
-  (value) => (value === "export" ? "register" : value),
-  RailTabSchema,
-);
+const RETIRED_TABS: ReadonlyMap<string, RailTab> = new Map([
+  ["export", "register"],
+  ["blocks", "courses"],
+  ["travel", "problems"],
+]);
+
+/** A rail tab as saved prefs and old links spell it, by its name today. */
+export const SavedRailTabSchema = z
+  .string()
+  .transform((tab) => RETIRED_TABS.get(tab) ?? tab)
+  .pipe(RailTabSchema);
 
 /**
  * What Generate ranks by (SPEC §3.9 "Preferences"). Here rather than with

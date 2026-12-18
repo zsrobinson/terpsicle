@@ -60,13 +60,13 @@ test.describe("navigation's current item: the hover's fill and medium words", ()
 
   test("the rail's open tab", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/schedule/travel?demo=1");
+    await page.goto("/schedule/generate?demo=1");
     const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
-    const tab = rail.getByRole("button", { name: /^Travel/, pressed: true });
+    const tab = rail.getByRole("button", { name: /^Generate/, pressed: true });
     await expect(tab).toBeVisible({ timeout: 20_000 });
     await page.mouse.move(0, 0);
     await page.waitForTimeout(300);
-    const look = await looks(tab, tab.getByText("Travel", { exact: true }));
+    const look = await looks(tab, tab.getByText("Generate", { exact: true }));
     expect(look).toEqual({
       background: look.fill,
       fill: look.fill,

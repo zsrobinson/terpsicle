@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { OPEN_VIEW } from "./sidebar";
 
-// The Travel tab and connection details on `pnpm dev:mock?demo=1`. Mock mode
+// Problems' walks, connection details and walk settings on `pnpm dev:mock?demo=1`. Mock mode
 // has no map tiles, so the route is drawn without them (an SVG of UMD's real
 // path); the MapLibre map is checked against live data by hand (PR notes).
 
@@ -34,9 +34,16 @@ const sidebar = (page: Page) =>
 const mondayPill = (page: Page) =>
   calendar(page).locator('[data-day="M"] [data-verdict]').first();
 
+/** Problems, whose Walks list every connection. */
+const openProblems = (page: Page) =>
+  page
+    .getByRole("navigation", { name: "Sidebar tabs" })
+    .getByRole("button", { name: "Problems" })
+    .click();
+
 test("pace changes the pills; a pill opens its details", async ({ page }) => {
-  await page.getByRole("button", { name: "Travel", exact: true }).click();
-  // Connections first; the settings are one line that opens in place.
+  await openProblems(page);
+  // Every walk; the settings are one line that drills into their form.
   await expect(
     sidebar(page).getByRole("button", {
       name: /^STAT400 to CMSC351, Mon, Wed and Fri: Tight/,
@@ -76,7 +83,7 @@ test("pace changes the pills; a pill opens its details", async ({ page }) => {
 test("details draw UMD's route; Accessible routes changes the estimate", async ({
   page,
 }) => {
-  await page.getByRole("button", { name: "Travel", exact: true }).click();
+  await openProblems(page);
   await sidebar(page)
     .getByRole("button", { name: /^CMSC330 to ECON200/ })
     .first()
@@ -105,7 +112,7 @@ test("details draw UMD's route; Accessible routes changes the estimate", async (
 // bolder beside "Your pace" and "Extra time per trip" (12px, 500). All
 // three are the settings' one label.
 test("the settings' three labels are one size and weight", async ({ page }) => {
-  await page.getByRole("button", { name: "Travel", exact: true }).click();
+  await openProblems(page);
   await sidebar(page)
     .getByRole("button", {
       name: /Typical pace · no extra time · standard routes/,

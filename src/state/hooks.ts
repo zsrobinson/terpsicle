@@ -352,7 +352,7 @@ export function useFitContext(): FitContext | null {
   return fitFor(current.plan, catalog.index, current.blocks, travel, campus);
 }
 
-/** Connections between the plan's back-to-back classes (travel pills, Travel tab). */
+/** Connections between the plan's back-to-back classes (travel pills, Problems' Walks). */
 export function usePlanConnections(): readonly Connection[] {
   const sections = usePlacedSections();
   const { travel, campus } = useTravel();

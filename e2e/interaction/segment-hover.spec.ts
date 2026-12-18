@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Review r9 (docs/RULES.md, C4): every segmented control has the kit's own
-// segment hover. Travel's Slower, Faster and "+2 min" matched :hover but
+// segment hover. Walk settings' Slower, Faster and "+2 min" matched :hover but
 // stayed transparent: the kit's segment had no hover fill at all, only
 // darker words. A hovered segment is a step off the track within a frame,
 // in both themes; the current one stays raised. Since review r11 that step
@@ -22,17 +22,14 @@ const FILL_UNDER = `(el) => {
 }`;
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`Travel's segments light under the pointer (${scheme})`, async ({
+  test(`Walk settings' segments light under the pointer (${scheme})`, async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, "a pointer's hover, on a desktop");
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/schedule/travel?demo=1");
-    await page
-      .getByRole("button", { name: /Typical pace · no extra time/ })
-      .click();
+    await page.goto("/schedule/walk-settings?demo=1");
     for (const name of [/^Slower/, /^Faster/, /^\+2 min/]) {
       const segment = page.getByRole("radio", { name }).first();
       await expect(segment).toBeVisible();
@@ -89,17 +86,14 @@ const OKLAB_L = `(colour) => {
   return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
 }`;
 
-test("Travel's segments in dark: hover is clearly weaker than the current one", async ({
+test("Walk settings' segments in dark: hover is clearly weaker than the current one", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "a pointer's hover, on a desktop");
   await page.emulateMedia({ colorScheme: "dark" });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
-  await page
-    .getByRole("button", { name: /Typical pace · no extra time/ })
-    .click();
+  await page.goto("/schedule/walk-settings?demo=1");
   const segment = page.getByRole("radio", { name: /^Slower/ }).first();
   await expect(segment).toBeVisible();
   const box = await segment.boundingBox();
@@ -127,12 +121,9 @@ test("Travel's segments in dark: hover is clearly weaker than the current one", 
 // Review r10 (docs/RULES.md, L6): segments sat on half pixels (y = 161.5),
 // 1px short of the track's inner height and centred in it.
 test("segments sit on whole pixels", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Travel's pace on a desktop");
+  test.skip(isMobile, "Walk settings' pace on a desktop");
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
-  await page
-    .getByRole("button", { name: /Typical pace · no extra time/ })
-    .click();
+  await page.goto("/schedule/walk-settings?demo=1");
   const segments = page.getByRole("radio");
   await expect(segments.first()).toBeVisible();
   const tops = await segments.evaluateAll((els) =>

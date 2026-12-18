@@ -6,13 +6,16 @@ import {
 } from "@tanstack/react-router";
 import { useMemo, useSyncExternalStore } from "react";
 import {
+  BLOCK_PATH,
   CONNECTION_PATH,
   COURSE_PATH,
   RESULT_PATH,
   TAB_PATHS,
+  WALK_SETTINGS_PATH,
 } from "~/core/routing/schedule-location";
 import { CourseCodeSchema, type RailTab } from "~/core/schema/primitives";
 import {
+  BlockParamSchema,
   ConnectionIdSchema,
   DrillSearchSchema,
   ResultIdSchema,
@@ -96,12 +99,21 @@ export function viewAt(
       decoded(params.connectionId),
     );
     return {
-      tab: over ?? "courses",
+      tab: over ?? "problems",
       drill: connectionId.success
         ? { kind: "connection", connectionId: connectionId.data }
         : null,
     };
   }
+  if (id === BLOCK_PATH) {
+    const blockId = BlockParamSchema.safeParse(decoded(params.blockId));
+    return {
+      tab: over ?? "courses",
+      drill: blockId.success ? { kind: "block", blockId: blockId.data } : null,
+    };
+  }
+  if (id === WALK_SETTINGS_PATH)
+    return { tab: over ?? "problems", drill: { kind: "walk-settings" } };
   if (id === RESULT_PATH) {
     const resultId = ResultIdSchema.safeParse(decoded(params.resultId));
     return {
@@ -185,6 +197,12 @@ export function drillName(entry: DrillEntry): string {
       return entry.courseCode;
     case "connection":
       return "Connection";
+    // Never its label: the name goes in the history's state, and a block's
+    // label is the person's own words.
+    case "block":
+      return entry.blockId === null ? "New block" : "Block";
+    case "walk-settings":
+      return "Walk settings";
     case "generated-plan":
       return resultName(entry.resultId);
   }

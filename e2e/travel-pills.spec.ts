@@ -5,7 +5,7 @@ import { encodeShare } from "../src/core/share/share";
 // between the two classes it joins, across the part of the column both of
 // them span, touching no block, or, where that doesn't fit, a warning
 // badge in the top-right corner of the class it goes to. A walk with time
-// to spare draws nothing on the grid: Travel lists it (docs/RULES.md, T9;
+// to spare draws nothing on the grid: Problems' Walks list it (docs/RULES.md, T9;
 // owner, review rounds 13 and 14). Pills moved aside sat under MATH140 and
 // read "MATH140, 6 min, CMSC351"; a pill between classes in lanes that
 // don't overlap sat over a third class ("14 min" from ECON200 to CMSC298C
@@ -173,7 +173,7 @@ for (const width of [390, 768, 1024, 1280, 1920])
     expect(dense.walks).toBe(28);
     // Every one of its 12 tight and not-enough walks shows, as a pill or
     // on a badge, and nothing else: its 16 walks with time to spare are
-    // Travel's alone (owner, review round 14).
+    // Walks' alone (owner, review round 14).
     expect(dense.worrying, `at ${width}x900`).toBe(12);
     await page.setViewportSize({ width, height: 700 });
     await page.waitForTimeout(500);
@@ -260,7 +260,7 @@ test("a tight walk's badge is part of its class, in the warning colour, and says
   await expect(badge).toHaveAccessibleName(
     "Tight walk: 8 of 10 min from STAT400, ESJ to CSI",
   );
-  // Filled in Travel's and Problems' warning tone (review round 15).
+  // Filled in Problems' warning tone (review round 15).
   const tone = await fills(
     page,
     '[data-day="M"] [data-walk="badge"]',
@@ -351,7 +351,7 @@ test("a tap on a walk's badge shows the walk", async ({ page, isMobile }) => {
   await expect(page).toHaveURL(/\/schedule\/connection\//);
 });
 
-test("a phone's day puts each walk between its own two classes, in Travel's tones", {
+test("a phone's day puts each walk between its own two classes, in Problems' tones", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "a phone's day");
@@ -392,7 +392,7 @@ test("a phone's day puts each walk between its own two classes, in Travel's tone
     return out;
   });
   expect(faults).toEqual([]);
-  // Not enough time: the problem red Travel and Problems use.
+  // Not enough time: the problem red Problems uses.
   const red = await colours(
     page,
     '[data-walk-line][data-verdict="insufficient"]',

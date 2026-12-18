@@ -130,13 +130,20 @@ describe("viewTransitionType", () => {
         at("/schedule/search", 5),
       ),
     ).toBe("pop");
+    // With no `?tab=`, up to the tool each belongs to.
+    expect(type(at("/schedule/block/new", 4), at("/schedule/courses", 5))).toBe(
+      "pop",
+    );
+    expect(
+      type(at("/schedule/walk-settings", 4), at("/schedule/problems", 5)),
+    ).toBe("pop");
   });
 
   it("switches instantly to a rail tab picked from inside another tab's drill-in", () => {
     expect(
       type(
         at("/schedule/course/CMSC351", 4, { tab: "search" }),
-        at("/schedule/blocks", 5),
+        at("/schedule/problems", 5),
       ),
     ).toBeNull();
   });
@@ -191,7 +198,7 @@ describe("viewTransitionType", () => {
 
   it("doesn't animate a replace, where the app corrects its place", () => {
     // `/schedule` restoring the saved view, or a result gone after a reload.
-    expect(type(at("/schedule", 2), at("/schedule/travel", 2))).toBeNull();
+    expect(type(at("/schedule", 2), at("/schedule/problems", 2))).toBeNull();
     expect(
       type(at("/schedule/result/r1", 3), at("/schedule/generate", 3)),
     ).toBeNull();

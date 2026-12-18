@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-for (const tab of ["problems", "travel", "register", "generate", "blocks"])
+for (const tab of ["courses", "problems", "register", "generate"])
   test(`${tab}: every kit button in the panel is at least 28px`, async ({
     page,
     isMobile,
