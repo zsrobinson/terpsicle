@@ -339,9 +339,12 @@ describe("who's looking", () => {
     signedIn(false);
     renderTodo();
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Todo" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Todo isn't open yet",
+      }),
     ).toBeVisible();
-    expect(screen.getByText(/Coming soon/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /View schedule/ })).toBeVisible();
   });
 
   it("says what Todo does on the first visit, with its two ways in", async () => {

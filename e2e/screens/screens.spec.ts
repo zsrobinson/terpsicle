@@ -23,6 +23,7 @@ import {
   recordFirstFrame,
   recordLayoutShifts,
   settledFrame,
+  smallFields,
 } from "./checks";
 import {
   captureName,
@@ -40,8 +41,8 @@ import {
 // checked for covered or clipped text, more than one filled button per
 // view, sideways scroll, axe, layout shift in the frame or over 0.02, the
 // frame the same at first paint and settled, one <h1>, a phone panel's
-// anatomy (one 48px header row, one scroll area), and Google's button on
-// its own fill (`brand-fill`). A loading state holds its requests and is
+// anatomy (one 48px header row, one scroll area), a phone's fields at 16px
+// or more, and Google's button on its own fill (`brand-fill`). A loading state holds its requests and is
 // captured with its skeletons. Then the frame
 // across the products, signed out and in (`frame-same`). A finding fails
 // the capture unless the registry lists it as a known failure with its
@@ -258,6 +259,7 @@ for (const screen of SCREENS)
         ["headings", () => oneH1(page)],
         ["panel", () => panelAnatomy(page)],
         ["figures", () => figureRepeats(page)],
+        ["fields", () => smallFields(page, viewport)],
         ["layout shifts", () => layoutShifts(page)],
         ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],

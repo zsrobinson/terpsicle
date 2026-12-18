@@ -6,7 +6,13 @@
    Geist is `optional`: used where it's in before the page first needs it
    (it's preloaded with the page, ~/routes/__root, and cached after), and
    otherwise not swapped in for that visit, so nothing ever moves when it
-   lands. The next visit has it. Until then the page is set in Arial (or
+   lands. The next visit has it. `fallback` (a swap within 3s) was measured
+   on 2026-12-18 and moves things: one size-adjust a weight matches Geist
+   on average, and each word is still off by its own letters ("ELMS" 2px
+   narrow and "Analytics and feedback" 3px wide, at one weight), so the
+   bar's marks move 2px and Privacy on a phone breaks four paragraphs
+   elsewhere, its end 91px lower (e2e/header-first-paint.spec.ts holds
+   this). Until then the page is set in Arial (or
    Linux's metric twin, Liberation Sans), scaled per weight to Geist's
    widths and given its ascent and descent, so a first visit's labels take
    the room Geist's will. Measured in Chromium over the bar's words
@@ -123,10 +129,12 @@
 /* The code face, Geist Mono, keeps @fontsource's `swap` (it isn't
    preloaded: it's asked for when a page first sets a code), so its
    stand-in takes its room: a system mono scaled to Geist Mono's advance,
-   4/7 of the em against DejaVu Sans Mono's 0.602 and Liberation Mono's
-   0.6, with its ascent and descent. Review round 20: on /home every
-   Todo row's code was 59px in DejaVu Sans Mono, then 56px once Geist Mono
-   came, and the title beside it moved 3px left (e2e/home.spec.ts). Each
+   0.6 of the em against DejaVu Sans Mono's 0.602 and Liberation Mono's
+   0.6001, with its ascent and descent. Every letter is one width, so this
+   one can be exact, and a column of codes holds still as Geist Mono lands
+   (e2e/header-first-paint.spec.ts). Set to 4/7 of the em until
+   2026-12-18, it was 5% narrow: at 12px CMSC351 grew from 48px to 50.4px,
+   and at 14px from 56px to 58.8px. Each
    system face is a family of its own, since one face has one size-adjust;
    the stack tries them in order (styles.css, --font-mono). */
 @font-face {
@@ -136,9 +144,9 @@
   src:
     local("DejaVu Sans Mono"), local("DejaVuSansMono"), local("Menlo"),
     local("Menlo-Regular");
-  size-adjust: 94.92%;
-  ascent-override: 105.88%;
-  descent-override: 31.08%;
+  size-adjust: 99.66%;
+  ascent-override: 100.84%;
+  descent-override: 29.6%;
   line-gap-override: 0%;
 }
 
@@ -149,9 +157,9 @@
   src:
     local("DejaVu Sans Mono Bold"), local("DejaVuSansMono-Bold"),
     local("Menlo Bold"), local("Menlo-Bold");
-  size-adjust: 94.92%;
-  ascent-override: 105.88%;
-  descent-override: 31.08%;
+  size-adjust: 99.66%;
+  ascent-override: 100.84%;
+  descent-override: 29.6%;
   line-gap-override: 0%;
 }
 
@@ -162,9 +170,9 @@
   src:
     local("Liberation Mono"), local("LiberationMono-Regular"),
     local("Courier New"), local("CourierNewPSMT");
-  size-adjust: 95.24%;
-  ascent-override: 105.53%;
-  descent-override: 30.98%;
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.51%;
   line-gap-override: 0%;
 }
 
@@ -175,8 +183,8 @@
   src:
     local("Liberation Mono Bold"), local("LiberationMono-Bold"),
     local("Courier New Bold"), local("CourierNewPS-BoldMT");
-  size-adjust: 95.24%;
-  ascent-override: 105.53%;
-  descent-override: 30.98%;
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.51%;
   line-gap-override: 0%;
 }
