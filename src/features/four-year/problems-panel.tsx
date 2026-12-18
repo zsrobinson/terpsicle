@@ -71,7 +71,6 @@ function Row({ problem }: { problem: FourYearProblem }) {
       severity={problem.severity}
       testId={`problem-${problem.kind}`}
       title={<MessageText message={problem.title} />}
-      openLabel="Show it in your semesters"
       onOpen={() => {
         track("four_year_problem_opened", { kind: problem.kind });
         // The phone shows one semester: switch to the problem's.

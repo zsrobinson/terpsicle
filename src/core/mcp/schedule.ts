@@ -13,10 +13,10 @@ import {
 } from "../schema";
 import type { SeatsMap } from "../seats";
 import {
-  DAY_LONG_NAMES,
   formatDuration,
   formatTime,
   formatTimeRange,
+  spokenDays,
 } from "../time/format";
 import type { CampusMap } from "../travel";
 
@@ -37,8 +37,8 @@ export function messageText(message: Message): string {
           return part.sectionKey.replace("-", " ");
         case "block":
           return part.label;
-        case "day":
-          return DAY_LONG_NAMES[part.day];
+        case "days":
+          return spokenDays(part.days);
         case "time":
           return formatTime(part.minutes);
         case "duration":

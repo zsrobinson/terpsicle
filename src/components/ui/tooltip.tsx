@@ -99,6 +99,9 @@ function TooltipContent({
 }
 
 let quietUntil = 0;
+// Where the pointer last was, and where it was as the quiet moment began.
+let pointerAt: { x: number; y: number } | null = null;
+let quietAt: { x: number; y: number } | null = null;
 
 /**
  * Keeps tooltips shut for a moment. Menus and popovers call it as they close:
@@ -107,6 +110,22 @@ let quietUntil = 0;
  */
 function quietTooltips(ms = 400): void {
   quietUntil = performance.now() + ms;
+  quietAt = pointerAt;
+}
+
+/**
+ * Whether the pointer has moved since the quiet moment began. A popup that
+ * closes under a pointer at rest uncovers its trigger, and the browser
+ * reports that as the pointer coming in: that one stays shut. A pointer
+ * that travelled to a control came for it.
+ */
+function movedSinceQuiet(event: Event): boolean {
+  if (!(event instanceof MouseEvent)) return false;
+  return (
+    quietAt === null ||
+    event.clientX !== quietAt.x ||
+    event.clientY !== quietAt.y
+  );
 }
 
 // When a finger last came down. A tap focuses what it lands on, and a
@@ -138,6 +157,13 @@ function listenForInput(): void {
     "keydown",
     (e) => {
       tabbedAt = e.key === "Tab" ? performance.now() : Number.NEGATIVE_INFINITY;
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      pointerAt = { x: e.clientX, y: e.clientY };
     },
     { capture: true, passive: true },
   );
@@ -586,6 +612,39 @@ function WithTooltip({
     return () => cancelAnimationFrame(frame);
   }, [placing, region, preferred, placement?.align, anchor]);
   const hold = useLongPress(card ? () => setOpen(true) : null);
+  // A hover turned away by the quiet moment. Base UI asks once, as the
+  // pointer comes in, so a pointer that reached a control just after a menu
+  // closed and stayed there never saw its tooltip. It's asked again when
+  // the moment ends, if the pointer hasn't left.
+  const waiting = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => () => waiting.current?.(), []);
+  const openAfterQuiet = (trigger: HTMLElement) => {
+    waiting.current?.();
+    let timer = 0;
+    const stop = () => {
+      window.clearTimeout(timer);
+      trigger.removeEventListener("pointerleave", stop);
+      trigger.removeEventListener("pointerdown", stop);
+      waiting.current = null;
+    };
+    const ask = () => {
+      const left = quietUntil - performance.now();
+      if (left > 0) {
+        timer = window.setTimeout(ask, left);
+        return;
+      }
+      stop();
+      if (!trigger.isConnected) return;
+      if (wordless && showsWords(trigger)) return;
+      setRegion(regionOf(trigger));
+      setPlace(null);
+      setOpen(true);
+    };
+    trigger.addEventListener("pointerleave", stop);
+    trigger.addEventListener("pointerdown", stop);
+    waiting.current = stop;
+    ask();
+  };
   return (
     <Tooltip
       disabled={disabled}
@@ -599,7 +658,15 @@ function WithTooltip({
           if (wordless && triggerRef.current && showsWords(triggerRef.current))
             return;
           const now = performance.now();
-          if (now < quietUntil) return;
+          if (now < quietUntil) {
+            if (
+              details.reason === "trigger-hover" &&
+              triggerRef.current &&
+              movedSinceQuiet(details.event)
+            )
+              openAfterQuiet(triggerRef.current);
+            return;
+          }
           if (now - touchedAt < TOUCH_FOCUS_MS) return;
           // A text field the app focused, rather than one tabbed to.
           if (

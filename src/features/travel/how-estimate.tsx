@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { useId, useState } from "react";
 import {
   type Connection,
@@ -9,7 +8,6 @@ import {
 } from "~/core/schema";
 import { connectionToExplain, travelMath } from "~/core/travel";
 import { track } from "~/lib/analytics";
-import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { estimateLine } from "./words";
 
@@ -36,7 +34,7 @@ export function HowEstimate({
   };
 
   return (
-    <div className="px-4 pt-3 text-muted text-xs">
+    <div className="px-4 pt-6 text-muted text-xs">
       <p>
         Estimates use campus paths at your pace.{" "}
         <WithTooltip label={open ? "Hide the math" : "See the math"}>
@@ -52,13 +50,7 @@ export function HowEstimate({
         </WithTooltip>
       </p>
       {open ? (
-        <div
-          id={id}
-          className={cn(
-            "mt-2 flex flex-col gap-2 bg-panel p-3 leading-relaxed",
-            RADIUS.denseContainer,
-          )}
-        >
+        <div id={id} className="mt-2 flex flex-col gap-2">
           <p>
             We measure the {travel.accessible ? "accessible " : ""}walking path
             on UMD's campus map between the closest entrances of the two

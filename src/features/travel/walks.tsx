@@ -1,25 +1,25 @@
 import { cn } from "cn";
-import { ChevronRight } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { messageToText } from "~/components/message-text";
 import {
   GroupHeader,
   ListRow,
-  MetaSep,
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { PhraseLine } from "~/components/phrase-line";
 import { parseSectionKey } from "~/core/schema";
 import { formatDays, formatDuration } from "~/core/time";
 import { verdictMessage } from "~/core/travel";
+import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { openDrill, preloadDrill } from "~/features/schedule/schedule-nav";
 import { useScheduleView } from "~/features/schedule/schedule-view";
-import { TEXT } from "~/lib/emphasis";
-import { useCurrentPlan, usePlanConnections, useTravel } from "~/state/hooks";
+import { usePlanConnections, useTravel } from "~/state/hooks";
+import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { RADIUS } from "~/ui/radius";
+import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
 import {
-  BACK_TO_BACK_MINUTES,
   type ConnectionGroup,
   groupConnections,
   isBackToBack,
@@ -36,96 +36,74 @@ import { daysInWords, verdictShort } from "./words";
 /** The panel draws it once the walks are worked out, so it never loads. */
 export function Walks() {
   const connections = usePlanConnections();
-  const current = useCurrentPlan();
+  const { travel } = useTravel();
   const top = useScheduleView().drill;
   const openId = top?.kind === "connection" ? top.connectionId : null;
-  const placed = current?.plan.courses.some((c) => c.sectionCode !== null);
   const groups = groupConnections(connections);
   const near = groups.filter((g) => isBackToBack(g.connection));
   const apart = groups.filter((g) => !isBackToBack(g.connection));
 
   return (
-    <section aria-label="Walks" className="pb-6">
+    <section aria-label="Walks" className={GLIDE_GROUP}>
+      <GlideFill />
       <SectionHeader
-        sticky
         title="Walks"
         count={groups.length > 0 ? groups.length : undefined}
+        right={<SettingsButton />}
+        description={settingsSummary(travel)}
       />
-      <SettingsRow />
       {groups.length === 0 ? (
-        <PanelNote>
-          {placed
-            ? "No back-to-back classes in different buildings."
-            : "Add classes to see how long it takes to get between them."}
+        <PanelNote className="pt-1">
+          No back-to-back classes in different buildings.
         </PanelNote>
+      ) : near.length > 0 && apart.length > 0 ? (
+        <>
+          <WalkGroup label="Back to back" groups={near} openId={openId} />
+          <WalkGroup label="Longer breaks" groups={apart} openId={openId} />
+        </>
       ) : (
-        // One list, both groups and their labels: hover glides from row to
-        // row (~/ui/glide), waiting over a label.
-        <div className={GLIDE_GROUP}>
-          <GlideFill />
-          {near.length > 0 ? (
-            <section aria-label="Back to back">
-              <GroupHeader nested headingLevel={4} title="Back to back" />
-              <ConnectionRows groups={near} openId={openId} />
-            </section>
-          ) : null}
-          {apart.length > 0 ? (
-            <section aria-label="Longer breaks">
-              <GroupHeader
-                nested
-                headingLevel={4}
-                title="Longer breaks"
-                right={
-                  // No tooltip: its words say it (docs/RULES.md §7), and
-                  // between two rows one had nowhere to go but over them.
-                  <span className="text-muted text-xs">
-                    Over {BACK_TO_BACK_MINUTES} min · not on the calendar
-                  </span>
-                }
-              />
-              <ConnectionRows groups={apart} openId={openId} />
-            </section>
-          ) : null}
-        </div>
+        <WalkRows groups={groups} openId={openId} />
       )}
     </section>
   );
 }
 
-/** "Typical pace · no extra time · standard routes  Change": opens Walk settings. */
-function SettingsRow() {
-  const { travel } = useTravel();
+/** The walks' pace and routes, said under "Walks": opens Walk settings. */
+function SettingsButton() {
   return (
-    // A list row of one, as every row in the panel (RULES §3, §8): inset 8px
-    // with the row's corner and the gliding fill, never a square band edge
-    // to edge (review round 7).
-    <div className={cn(GLIDE_GROUP, "px-2")}>
-      <GlideFill />
-      {/* No tooltip: "Typical pace · … Change" says what it opens (RULES §7). */}
-      <button
-        type="button"
+    <WithTooltip label="Walk settings">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Walk settings"
+        className="-mr-1.5 text-muted"
         onClick={() => openDrill({ kind: "walk-settings" })}
         onPointerEnter={() => preloadDrill("walk-settings")}
         onFocus={() => preloadDrill("walk-settings")}
-        className={cn(
-          "flex w-full items-center gap-2 px-2 py-2 text-left text-xs",
-          RADIUS.row,
-        )}
       >
-        {/* Wraps rather than cuts the settings short (a 320px sidebar). */}
-        <span className={cn("min-w-0 flex-1 text-pretty", TEXT.secondary)}>
-          {settingsSummary(travel)}
-        </span>
-        <span className="flex shrink-0 items-center gap-1 font-medium">
-          Change
-          <ChevronRight size={13} aria-hidden="true" className="text-muted" />
-        </span>
-      </button>
-    </div>
+        <SlidersHorizontal aria-hidden="true" />
+      </Button>
+    </WithTooltip>
   );
 }
 
-function ConnectionRows({
+function WalkGroup({
+  label,
+  ...rows
+}: {
+  label: string;
+  groups: readonly ConnectionGroup[];
+  openId: string | null;
+}) {
+  return (
+    <section aria-label={label}>
+      <GroupHeader nested headingLevel={4} title={label} />
+      <WalkRows {...rows} />
+    </section>
+  );
+}
+
+function WalkRows({
   groups,
   openId,
 }: {
@@ -133,9 +111,9 @@ function ConnectionRows({
   openId: string | null;
 }) {
   return (
-    <ul>
+    <ul data-divided="">
       {groups.map((group) => (
-        <ConnectionRow
+        <WalkRow
           key={group.ids.join(",")}
           group={group}
           selected={openId !== null && group.ids.includes(openId)}
@@ -149,7 +127,7 @@ function courseOf(key: string): string {
   return parseSectionKey(key)?.courseCode ?? key;
 }
 
-function ConnectionRow({
+function WalkRow({
   group,
   selected,
 }: {
@@ -160,61 +138,51 @@ function ConnectionRow({
   const from = courseOf(c.from.sectionKey);
   const to = courseOf(c.to.sectionKey);
   const sentence = messageToText(verdictMessage(c));
-  // "MWF", as the section rows and Courses say days; the row's name says
-  // them in words.
-  const days = formatDays(group.days);
+  const Icon = VERDICT_ICON[c.verdict];
+  const tone = verdictText(c.verdict);
   return (
-    // The status sits at the end of the first line rather than in ListRow's
-    // trail column, so the facts line gets the row's full width: the gap is
-    // at its end and must not be the part that's cut off.
     <ListRow
       as="li"
+      align="start"
       state={selected ? "current" : undefined}
-      className="relative"
+      lead={
+        <span className={cn("flex h-5 items-center", tone)}>
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+      }
     >
-      {/* No tooltip: the row says it, and its name reads the sentence
-          (RULES §7). The list's gliding fill is its hover. */}
       <button
         type="button"
         onClick={() => openConnection(c)}
         data-verdict={c.verdict}
+        // The days in words, and the verdict's whole sentence.
         aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
-        // The whole row opens the connection.
         className="block w-full text-left after:absolute after:inset-0"
       >
         <span className="flex items-baseline gap-3 text-sm">
           <span className="min-w-0 flex-1 truncate">
-            <span className="ident font-semibold">{from}</span>
+            <span className="ident font-medium">{from}</span>
             <span className="text-muted"> → </span>
-            <span className="ident font-semibold">{to}</span>
+            <span className="ident font-medium">{to}</span>
           </span>
-          <span
-            className={cn(
-              "shrink-0 font-medium text-xs",
-              verdictText(c.verdict),
-            )}
-          >
+          <span className={cn("shrink-0 text-xs", tone)}>
             {verdictShort(c)}
           </span>
         </span>
-        <span className="tnum block truncate text-muted text-xs">
-          {days}
-          <MetaSep />
-          <span className="ident">{c.from.building}</span> →{" "}
-          <span className="ident">{c.to.building}</span>
-          {c.walkMinutes !== null ? (
-            <>
-              <MetaSep />
-              {/* The day list's words for the same walk (review round 24:
-                  "8 min walk · 10 min gap" under "~8 min walk · 10 min
-                  between"). */}
-              <span aria-hidden="true">~</span>
-              <span className="sr-only">About </span>
-              {c.walkMinutes} min walk
-            </>
-          ) : null}
-          <MetaSep />
-          {formatDuration(c.gapMinutes)} between
+        <span className="tnum mt-0.5 block overflow-hidden font-normal text-muted text-xs">
+          <PhraseLine
+            phrases={[
+              formatDays(group.days),
+              <>
+                <span className="ident">{c.from.building}</span> to{" "}
+                <span className="ident">{c.to.building}</span>
+              </>,
+              ...(c.walkMinutes === null
+                ? []
+                : [`${formatDuration(c.walkMinutes)} walk`]),
+              `${formatDuration(c.gapMinutes)} between`,
+            ]}
+          />
         </span>
       </button>
     </ListRow>

@@ -95,7 +95,9 @@ export function severityTone(severity: Severity): Tone {
 }
 
 /** The most severe of a row's problems, for the line that holds their words. */
-export function mostSevere(problems: readonly Problem[]): Severity | null {
+export function mostSevere(
+  problems: readonly Pick<Problem, "severity">[],
+): Severity | null {
   return (
     SEVERITY_ORDER.find((s) => problems.some((p) => p.severity === s)) ?? null
   );
