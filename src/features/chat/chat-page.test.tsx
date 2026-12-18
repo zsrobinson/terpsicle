@@ -713,12 +713,13 @@ describe("ChatPage", () => {
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual(["CMSC351Algorithms", "CMSC352Algorithms II"]);
-    await user.hover(within(results).getAllByRole("button")[0] as HTMLElement);
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "Open CMSC351 · Everyone ↵",
-      }),
-    ).toBeInTheDocument();
+    // Its words are the row's whole: no tooltip says them over the next one,
+    // so the box is where Enter's pick is said.
+    expect(results.querySelector("[data-tooltip]")).toBeNull();
+    expect(box.closest("[data-tooltip]")).toHaveAttribute(
+      "data-tooltip",
+      "Search by course code or title. Enter opens the top course",
+    );
 
     await user.type(box, "{Enter}");
     await vi.waitFor(() =>

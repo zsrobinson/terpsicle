@@ -698,19 +698,21 @@ function ListParts() {
               title={<span className="ident">CMSC216</span>}
               meta="Introduction to Computer Systems"
             />
-            <ListRow
-              density="compact"
-              state="current"
-              trail={<span className="text-muted">24 people</span>}
-            >
-              Section 0103
-            </ListRow>
-            <ListRow
-              density="compact"
-              trail={<span className="text-muted">142 people</span>}
-            >
-              Course room
-            </ListRow>
+            <RowList>
+              <ListRow
+                density="compact"
+                state="current"
+                trail={<span className="text-muted">24 people</span>}
+              >
+                Section 0103
+              </ListRow>
+              <ListRow
+                density="compact"
+                trail={<span className="text-muted">142 people</span>}
+              >
+                Course room
+              </ListRow>
+            </RowList>
           </Demo>
           <Demo caption="A group that collapses, with its own control at the right.">
             <GroupHeader
@@ -732,7 +734,7 @@ function ListParts() {
               }
             />
             {open ? (
-              <>
+              <RowList>
                 <ListRow
                   lead={<span className="ident">0101</span>}
                   trail="Fits"
@@ -745,7 +747,7 @@ function ListParts() {
                 >
                   MWF 11–11:50am · CSI 1115
                 </ListRow>
-              </>
+              </RowList>
             ) : null}
           </Demo>
         </Pair>

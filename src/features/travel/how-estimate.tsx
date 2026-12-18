@@ -8,6 +8,7 @@ import {
 } from "~/core/schema";
 import { connectionToExplain, travelMath } from "~/core/travel";
 import { track } from "~/lib/analytics";
+import { Collapse } from "~/ui/collapse";
 import { WithTooltip } from "~/ui/tooltip";
 import { estimateLine } from "./words";
 
@@ -49,8 +50,8 @@ export function HowEstimate({
           </button>
         </WithTooltip>
       </p>
-      {open ? (
-        <div id={id} className="mt-2 flex flex-col gap-2">
+      <div id={id}>
+        <Collapse open={open} speed="slow" className="flex flex-col gap-2 pt-2">
           <p>
             We measure the {travel.accessible ? "accessible " : ""}walking path
             on UMD's campus map between the closest entrances of the two
@@ -71,8 +72,8 @@ export function HowEstimate({
             more. It doesn't know about crowds, weather or a slow elevator, so
             leave some slack.
           </p>
-        </div>
-      ) : null}
+        </Collapse>
+      </div>
     </div>
   );
 }

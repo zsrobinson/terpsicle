@@ -80,6 +80,22 @@ describe("MessageRow", () => {
     expect(within(article).getByText(noor.name)).toBeInTheDocument();
   });
 
+  it("has the toolbar's sliding hover only while you're at the message", async () => {
+    const { user } = row(aChatMessage({ text: "hi" }));
+    const article = screen.getByRole("article");
+    const fills = () => article.querySelectorAll("[data-glide-fill]").length;
+    expect(fills()).toBe(0);
+    await user.hover(article);
+    expect(fills()).toBe(1);
+    await user.unhover(article);
+    expect(fills()).toBe(0);
+    // And for the keyboard, whose focus shows the toolbar too.
+    act(() => article.focus());
+    expect(fills()).toBe(1);
+    act(() => article.blur());
+    expect(fills()).toBe(0);
+  });
+
   it("makes links clickable, opening in a new tab, and leaves the rest as text", () => {
     row(
       aChatMessage({

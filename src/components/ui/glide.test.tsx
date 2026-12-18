@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GLIDE_GROUP, GlideFill } from "./glide";
+import { GLIDE_GROUP, GlideFill, SLIDE_MS } from "./glide";
+
+const STYLES =
+  import.meta.glob<string>("/src/styles.css", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  })["/src/styles.css"] ?? "";
 
 function Group() {
   return (
@@ -148,6 +155,174 @@ describe("GlideFill", () => {
       pointerType: "mouse",
     });
     expect(fill(container)).toHaveAttribute("data-resting");
+  });
+
+  it("rests over an open submenu's parent, which wears its look", () => {
+    const { container } = render(
+      <div className={GLIDE_GROUP}>
+        <GlideFill />
+        <button
+          type="button"
+          aria-expanded="true"
+          className="data-popup-open:bg-hover-weak"
+        >
+          Color
+        </button>
+      </div>,
+    );
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Color" }), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)).toHaveAttribute("data-resting");
+  });
+
+  it("is on the first match as a search's results are drawn, and again as they change", async () => {
+    const Results = ({ codes }: { codes: string[] }) => (
+      <div role="listbox" aria-label="Courses" className={GLIDE_GROUP}>
+        <GlideFill />
+        {codes.map((code, i) => (
+          <div
+            key={code}
+            role="option"
+            tabIndex={-1}
+            aria-selected={i === 0}
+            data-glide-item=""
+            data-state={i === 0 ? "previewed" : undefined}
+          >
+            {code}
+          </div>
+        ))}
+      </div>
+    );
+    const { container, rerender } = render(<Results codes={["CMSC131"]} />);
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    rerender(<Results codes={["MATH140", "MATH141"]} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    // Nothing matches: no fill over nothing.
+    rerender(<Results codes={[]} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+  });
+
+  // A search field's suggestions: focus stays in the field, outside the
+  // list, and what Enter picks is marked by nothing but the fill.
+  const Picks = ({ order, picked }: { order: string[]; picked: string }) => (
+    <div role="listbox" aria-label="Courses" className={GLIDE_GROUP}>
+      <GlideFill />
+      {order.map((code) => (
+        <div
+          key={code}
+          role="option"
+          tabIndex={-1}
+          aria-selected={code === picked}
+          data-glide-item=""
+          data-state={code === picked ? "previewed" : undefined}
+        >
+          {code}
+        </div>
+      ))}
+    </div>
+  );
+  /** Gives each option a place, 32px a row in the order they're in now. */
+  const layOut = () => {
+    for (const [i, el] of screen.getAllByRole("option").entries())
+      el.getBoundingClientRect = () => new DOMRect(0, i * 32, 200, 32);
+  };
+  const top = (container: HTMLElement) =>
+    /translate\(\S+ (\d+)px\)/.exec(
+      fill(container)?.style.transform ?? "",
+    )?.[1];
+
+  it("stays on what Enter picks as the pointer leaves", () => {
+    const codes = ["CMSC131", "CMSC132"];
+    const { container } = render(<Picks order={codes} picked="CMSC132" />);
+    layOut();
+    fireEvent.pointerMove(screen.getByRole("option", { name: "CMSC131" }), {
+      pointerType: "mouse",
+      clientY: 10,
+    });
+    expect(top(container)).toBe("0");
+    fireEvent.pointerLeave(screen.getByRole("listbox"), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    expect(top(container)).toBe("32");
+  });
+
+  it("isn't taken from what Enter picks by rows drawn under a resting pointer", () => {
+    const codes = ["CMSC131", "CMSC132"];
+    const { container } = render(<Picks order={codes} picked="CMSC131" />);
+    layOut();
+    const second = screen.getByRole("option", { name: "CMSC132" });
+    const list = screen.getByRole("listbox");
+    const at = { pointerType: "mouse", clientX: 10, clientY: 40 };
+    fireEvent.pointerMove(document.body, at);
+    fireEvent.pointerOver(second, at);
+    expect(top(container)).not.toBe("32");
+    // Some browsers send a move too. The pointer is where it was.
+    fireEvent.pointerMove(second, at);
+    expect(top(container)).not.toBe("32");
+    fireEvent.pointerMove(second, { ...at, clientY: 41 });
+    expect(top(container)).toBe("32");
+    // Nor does it go back to that row on the way to the next: each crossing
+    // is a `pointerover`, then its move.
+    const first = screen.getByRole("option", { name: "CMSC131" });
+    fireEvent.pointerLeave(list, at);
+    fireEvent.pointerMove(second, { ...at, clientY: 42 });
+    fireEvent.pointerOver(first, { ...at, clientY: 20 });
+    expect(top(container)).toBe("32");
+    fireEvent.pointerMove(first, { ...at, clientY: 20 });
+    expect(top(container)).toBe("0");
+  });
+
+  it("goes to the row Enter picks however that row came to be it", async () => {
+    // The pointer is on the second; typing draws a new first row, picked.
+    const { container, rerender } = render(
+      <Picks order={["CMSC131", "CMSC132"]} picked="CMSC132" />,
+    );
+    layOut();
+    fireEvent.pointerMove(screen.getByRole("option", { name: "CMSC132" }), {
+      pointerType: "mouse",
+      clientY: 50,
+    });
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    rerender(
+      <Picks order={["CMSC133", "CMSC131", "CMSC132"]} picked="CMSC133" />,
+    );
+    layOut();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    expect(top(container)).toBe("0");
+  });
+
+  it("follows a pen held over the list, and no finger or pen on the glass", () => {
+    const { container } = render(
+      <Picks order={["CMSC131", "CMSC132"]} picked="CMSC131" />,
+    );
+    layOut();
+    const second = screen.getByRole("option", { name: "CMSC132" });
+    const pen = { pointerType: "pen", clientX: 1, clientY: 45 };
+    fireEvent.pointerMove(second, { ...pen, pointerType: "touch" });
+    fireEvent.pointerMove(second, { ...pen, buttons: 1 });
+    expect(top(container)).not.toBe("32");
+    fireEvent.pointerMove(second, { ...pen, clientY: 46 });
+    expect(top(container)).toBe("32");
+  });
+
+  it("goes with its row when the rows change order", async () => {
+    const { container, rerender } = render(
+      <Picks order={["CMSC131", "CMSC132"]} picked="CMSC131" />,
+    );
+    rerender(<Picks order={["CMSC132", "CMSC131"]} picked="CMSC131" />);
+    layOut();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(top(container)).toBe("32");
+  });
+
+  it("slides for as long as the token says", () => {
+    const token = /--dur-glide:\s*(\d+)ms;/.exec(STYLES)?.[1];
+    expect(Number(token)).toBe(SLIDE_MS);
   });
 
   it("goes to the row, not the button inside it", () => {

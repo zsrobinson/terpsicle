@@ -38,21 +38,25 @@ import { chatCourseRowsQuery } from "./queries";
 function aServer() {
   const bucket = createBucketDataSource(mockDataSource);
   const reads: string[] = [];
+  const gone = new Set<string>();
+  /** A file taken away is read as one that was never published. */
+  const at = (key: string) => (gone.has(key) ? `${key}.gone` : key);
   const source: DataSource = {
     kind: bucket.kind,
     async readJson(key, options) {
       reads.push(key);
-      return bucket.readJson(key, options);
+      return bucket.readJson(at(key), options);
     },
     async readBinary(key, options) {
       reads.push(key);
-      return bucket.readBinary(key, options);
+      return bucket.readBinary(at(key), options);
     },
   };
   return {
     source,
     /** The keys read since the last call. */
     take: () => reads.splice(0),
+    remove: (key: string) => gone.add(key),
   };
 }
 
@@ -143,7 +147,7 @@ describe("Chat's published reads", () => {
     expect(server.take()).toEqual([]);
   });
 
-  it("reads a term's calendar into its own query, and null for a term with none", async () => {
+  it("reads a term's calendar into its own query, and never asks for one of a term that isn't listed", async () => {
     const server = aServer();
     connectPublished(server.source);
     const client = createTestQueryClient();
@@ -152,9 +156,21 @@ describe("Chat's published reads", () => {
     expect(
       client.getQueryData(calendarQuery(server.source, fixtureTermId).queryKey),
     ).toEqual(calendar);
-    const none = "209901" as TermId;
-    expect(await readCalendar(client, none)).toBeNull();
-    expect(server.take()).toContain(calendarKey(none));
+    // A past term you still have rooms in, from before the list began.
+    const unlisted = "202508" as TermId;
+    expect(mockTermsFile.terms.map((t) => t.id)).not.toContain(unlisted);
+    server.take();
+    expect(await readCalendar(client, unlisted)).toBeNull();
+    expect(server.take()).not.toContain(calendarKey(unlisted));
+  });
+
+  it("gives null for a listed term whose calendar isn't published yet", async () => {
+    const server = aServer();
+    server.remove(calendarKey(fixtureTermId));
+    connectPublished(server.source);
+    const client = createTestQueryClient();
+    expect(await readCalendar(client, fixtureTermId)).toBeNull();
+    expect(server.take()).toContain(calendarKey(fixtureTermId));
   });
 
   it("finds every course in the course index's search file, read once for the page", async () => {

@@ -49,6 +49,7 @@ import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
+  enterRow,
 } from "~/ui/course-search";
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
@@ -412,7 +413,7 @@ export function SearchPanel() {
     if (resolving) return pick(code);
     add(code);
   };
-  const enterRow = active >= 0 ? active : 0;
+  const enterAt = enterRow(active, first + (result?.rows.length ?? 0));
   const activeWords =
     unlisted && active === 0
       ? `${unlisted}, not in Testudo's course list. Enter adds it to ${targetName}.`
@@ -490,7 +491,7 @@ export function SearchPanel() {
           action={
             <WithTooltip
               label={`Add it to ${targetName}`}
-              shortcut={enterRow === 0 ? ENTER : undefined}
+              shortcut={enterAt === 0 ? ENTER : undefined}
             >
               {/* The rows' size, so every Add ends on one line. */}
               <Button
@@ -532,7 +533,7 @@ export function SearchPanel() {
             ) : (
               <WithTooltip
                 label={`Add ${unlisted} to ${targetName}`}
-                shortcut={enterRow === 0 ? ENTER : undefined}
+                shortcut={enterAt === 0 ? ENTER : undefined}
               >
                 <Button
                   variant="outline"
@@ -615,7 +616,7 @@ export function SearchPanel() {
                     actionLabel={`Use ${row[0]} for ${entryName(resolving)}`}
                     onAct={() => pick(row[0])}
                     active={active === index}
-                    enter={enterRow === index}
+                    enter={enterAt === index}
                     history={offerings}
                   />
                 ) : (
@@ -628,7 +629,7 @@ export function SearchPanel() {
                     onAct={() => add(row[0])}
                     addedTo={inTarget.has(row[0]) ? target : null}
                     active={active === index}
-                    enter={enterRow === index}
+                    enter={enterAt === index}
                     history={offerings}
                   />
                 );

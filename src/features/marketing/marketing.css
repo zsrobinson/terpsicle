@@ -6,13 +6,26 @@
  * Colors are the tokens in src/styles.css.
  *
  * Motion is transform and opacity only (the sticky screen never shifts the
- * layout), plus the section's fill easing to the current product's tint.
+ * layout), plus the section's fill easing to the current product's tint. It
+ * keeps its own times and curves, not the app's tokens: it's one page telling
+ * a story, where each piece arrives to be watched, slower and with a bounce
+ * the app's answers to a press don't have. They're all named here, and only
+ * this file uses them (src/components/design-tokens.test.ts).
  * Reduced motion gets every stage's final frame with no transition.
  */
 
 .mk-page {
-  --mk-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --mk-settle: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --mk-ease: ease-out;
+  --mk-ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mk-ease-settle: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --mk-dur-register: 1s; /* the headline's two inks coming together, after */
+  --mk-dur-register-wait: 0.15s;
+  --mk-dur-tint: 0.6s; /* the section's fill, product to product */
+  --mk-dur-fade: 0.3s; /* a piece or a caption in or out */
+  --mk-dur-move: 0.5s; /* a piece into place */
+  --mk-dur-block: 0.45s; /* the week's blocks to their next layout */
+  --mk-dur-arrive: 0.4s;
+  --mk-dur-pop: 0.3s;
   --mk-pad: 24px;
 }
 @media (max-width: 767px) {
@@ -183,7 +196,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .mk-mis-layer {
-    animation: mk-mis-settle 1s var(--mk-spring) 0.15s both;
+    animation: mk-mis-settle var(--mk-dur-register) var(--mk-ease-spring)
+      var(--mk-dur-register-wait) both;
   }
 }
 @keyframes mk-mis-settle {
@@ -203,10 +217,10 @@
 .mk-story {
   --mk-story-bg: var(--bg);
   background-color: var(--mk-story-bg);
-  transition: background-color 0.6s ease-out;
+  transition: background-color var(--mk-dur-tint) var(--mk-ease);
 }
 .mk-story::before {
-  transition: opacity 0.6s ease-out;
+  transition: opacity var(--mk-dur-tint) var(--mk-ease);
 }
 .mk-story:not([data-product])::before {
   opacity: 0;
@@ -318,7 +332,7 @@
   padding: 8px var(--mk-pad);
   background-color: var(--mk-story-bg);
   border-bottom: 1px solid var(--hairline);
-  transition: background-color 0.6s ease-out;
+  transition: background-color var(--mk-dur-tint) var(--mk-ease);
 }
 .mk-stepper {
   margin-bottom: 8px;
@@ -386,7 +400,7 @@
     /* Clear the cards that hang off the screen's right edge. */
     max-width: calc(100% - 320px);
     margin-top: 16px;
-    transition: opacity 0.3s ease-out;
+    transition: opacity var(--mk-dur-fade) var(--mk-ease);
   }
   /* Todo's card tucks under the screen's left edge, where this sits. */
   .mk-screen[data-stage="5"] .mk-caption {
@@ -428,10 +442,10 @@
 }
 .mk-block {
   transition:
-    top 0.45s var(--mk-spring),
-    left 0.45s var(--mk-spring),
-    width 0.45s var(--mk-spring),
-    height 0.45s var(--mk-spring);
+    top var(--mk-dur-block) var(--mk-ease-spring),
+    left var(--mk-dur-block) var(--mk-ease-spring),
+    width var(--mk-dur-block) var(--mk-ease-spring),
+    height var(--mk-dur-block) var(--mk-ease-spring);
 }
 /* A phone's blocks are a line tall, all code: no room for a walk's badge
    beside it (week.tsx). */
@@ -579,9 +593,9 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 0.3s ease-out,
-    translate 0.5s var(--mk-spring),
-    scale 0.5s var(--mk-spring);
+    opacity var(--mk-dur-fade) var(--mk-ease),
+    translate var(--mk-dur-move) var(--mk-ease-spring),
+    scale var(--mk-dur-move) var(--mk-ease-spring);
 }
 .mk-piece[data-on] {
   opacity: 1;
@@ -753,10 +767,10 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .mk-arrive {
-    animation: mk-arrive 0.4s var(--mk-settle) both;
+    animation: mk-arrive var(--mk-dur-arrive) var(--mk-ease-settle) both;
   }
   .mk-pop {
-    animation: mk-pop 0.3s var(--mk-settle) both;
+    animation: mk-pop var(--mk-dur-pop) var(--mk-ease-settle) both;
   }
 }
 @keyframes mk-arrive {

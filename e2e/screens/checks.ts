@@ -9,8 +9,8 @@ import type {
 
 // The gate's checks that read the page itself (docs/QUALITY-GATE.md): text
 // covered or clipped, filled buttons per view, sideways scroll, the
-// level-1 headings, a phone panel's anatomy, a figure shown twice, and the
-// layout shifts since the page started loading.
+// level-1 headings, a phone panel's anatomy, a figure shown twice, the
+// cursor over what you can press, and the layout shifts since the page started loading.
 // Axe runs beside them (../axe.ts). Each returns findings rather than
 // asserting, so one capture lists everything wrong with it.
 
@@ -907,6 +907,93 @@ export function inspectPanels(
       detail: "the tool strip shows over a drill-in's Back bar: one header row",
     });
   return out;
+}
+
+/** An element you can press, or a disabled one, and its computed cursor. */
+export type ShownCursor = {
+  element: string;
+  cursor: string;
+  off: boolean;
+  /** Found by its click handler: not a control by its tag or role. */
+  handler?: boolean;
+};
+
+/**
+ * Cursors a control picks on purpose: a drag's grab, a resize edge's
+ * arrows, the calendar's crosshair where a drag draws a block.
+ */
+const DELIBERATE_CURSOR = /^(?:grab|grabbing|move|crosshair|.*-resize)$/;
+
+/**
+ * Everything you can press shows the pointer, and everything disabled shows
+ * not-allowed (docs/RULES.md §7). One rule in styles.css's base layer gives it.
+ */
+export function wrongCursors(shown: readonly ShownCursor[]): Finding[] {
+  return shown
+    .filter(({ cursor, off }) =>
+      off
+        ? cursor !== "not-allowed"
+        : cursor !== "pointer" && !DELIBERATE_CURSOR.test(cursor),
+    )
+    .map(({ element, cursor, off }) => ({
+      check: "cursor",
+      element,
+      detail: off
+        ? `it's disabled and shows the \`${cursor}\` cursor, not not-allowed`
+        : `you can press it and it shows the \`${cursor}\` cursor`,
+    }));
+}
+
+/**
+ * The visible controls by tag and role, and anything else with a click
+ * handler of React's own (a row clickable without a button), read in the
+ * page. Two kinds have a handler and aren't pressable: a container that hears
+ * its items' clicks on their way up (a menu, Base UI's own handler; the
+ * calendar's grid, `presentation`, where a click on no class closes the course
+ * you're in), and a tooltip's trigger with no press of its own
+ * (`data-presses`, ~/ui/tooltip). Only roles seen with a handler are here:
+ * one more would hide a card someone made clickable.
+ */
+export function inspectCursors(): ShownCursor[] {
+  const CONTROLS =
+    "button, a[href], select, summary, label:has(input[type=checkbox], input[type=radio]), input[type=checkbox], input[type=radio], [role=button], [role=tab], [role^=menuitem], [role=option], [role=radio], [role=checkbox], [role=switch], [role=link]";
+  const CONTAINERS = "[role=menu], [role=presentation]";
+  const FIELDS = "input, textarea, [contenteditable=true]";
+  const ONLY_TOOLTIP = "[data-slot=tooltip-trigger]:not([data-presses])";
+  const OFF = ":disabled, [aria-disabled=true], [data-disabled]";
+  const clicks = (el: Element): boolean => {
+    const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
+    const props = key
+      ? (el as unknown as Record<string, { onClick?: unknown }>)[key]
+      : undefined;
+    return typeof props?.onClick === "function";
+  };
+  return [...document.querySelectorAll<HTMLElement>("body *")]
+    .filter(
+      (el) =>
+        el.checkVisibility() &&
+        !el.closest("[inert], svg") &&
+        (el.matches(CONTROLS) ||
+          (clicks(el) &&
+            !el.matches(`${FIELDS}, ${CONTAINERS}, ${ONLY_TOOLTIP}`))),
+    )
+    .map((el) => ({
+      element: `${el.tagName.toLowerCase()} "${(
+        el.getAttribute("aria-label") ??
+        el.textContent ??
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 60)}"`,
+      cursor: getComputedStyle(el).cursor,
+      off: el.closest(OFF) !== null,
+      handler: !el.matches(CONTROLS),
+    }));
+}
+
+export async function cursors(page: Page): Promise<Finding[]> {
+  return wrongCursors(await page.evaluate(inspectCursors));
 }
 
 /**

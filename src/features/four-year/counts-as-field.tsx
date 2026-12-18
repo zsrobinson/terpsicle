@@ -9,7 +9,13 @@ import type { CourseCode, CourseSearchRow } from "~/core/schema";
 import { NO_FILTERS } from "~/core/search/filters";
 import { useSearchEngine } from "~/state/search-engine";
 import { Button } from "~/ui/button";
-import { CourseResultRow, CourseSearchField } from "~/ui/course-search";
+import {
+  CourseResultRow,
+  CourseSearchField,
+  enterRow,
+} from "~/ui/course-search";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -46,7 +52,7 @@ export function CountsAsField({
   const id = useId();
   const listId = `${id}-courses`;
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(-1);
+  const [pointed, setActive] = useState(0);
   const rows = useSearchRows();
   const engine = useSearchEngine();
   const byCode = useMemo(
@@ -69,11 +75,14 @@ export function CountsAsField({
     return [...offered, ...fitting].slice(0, SHOWN);
   }, [rows, engine, byCode, query, suggested, pattern]);
 
+  // What Enter picks is always the marked row, and the fill is on it.
+  const active = enterRow(pointed, results.length);
+
   const pick = (code: CourseCode | undefined) => {
     if (!code) return;
     onChange(code);
     setQuery("");
-    setActive(-1);
+    setActive(0);
   };
 
   if (value !== null) {
@@ -121,7 +130,7 @@ export function CountsAsField({
         query={query}
         onQueryChange={(next) => {
           setQuery(next);
-          setActive(-1);
+          setActive(0);
         }}
         count={results.length}
         active={active}
@@ -145,9 +154,11 @@ export function CountsAsField({
           aria-label="Courses it could count as"
           className={cn(
             "overflow-hidden border border-hairline bg-raised",
+            GLIDE_GROUP,
             RADIUS.inset,
           )}
         >
+          <GlideFill />
           {results.map((row, i) => (
             <CourseResultRow
               key={row[0]}
@@ -160,8 +171,11 @@ export function CountsAsField({
               title={row[1]}
               meta={searchRowCredits(row)}
               state={i === active ? "previewed" : undefined}
-              className="cursor-pointer hover:bg-hover"
-              onMouseEnter={() => setActive(i)}
+              className="hover:bg-hover"
+              // A pointer that moves: what it's on is what Enter picks.
+              onPointerMove={(e) => {
+                if (pointerMoved(e.nativeEvent)) setActive(i);
+              }}
               onClick={() => pick(row[0])}
             />
           ))}

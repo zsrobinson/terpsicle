@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -99,6 +99,12 @@ describe("CreditPanel", () => {
         .map((o) => o.textContent?.slice(0, 7)),
     ).toEqual(["CHEM131", "CHEM135"]);
     expect(within(form).queryByText("MATH241")).toBeNull();
+    // One fill slides down each list of the form (docs/RULES.md §8).
+    const genEds = within(form).getByRole("group", {
+      name: "GenEds it counts for",
+    });
+    for (const list of [offered, genEds])
+      expect(list.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
 
     await user.click(within(offered).getByRole("option", { name: /CHEM131/ }));
     await user.click(within(form).getByRole("button", { name: "Save" }));
@@ -130,7 +136,37 @@ describe("CreditPanel", () => {
     const user = open([chem], <CreditPanel entryId="entry_chem" />);
     const field = screen.getByLabelText("Counts as");
     await user.type(field, "calc");
-    await screen.findByRole("option", { name: /MATH241/ });
+    const top = await screen.findByRole("option", { name: /MATH241/ });
+    // The pointer moving over a row picks it, and it stays marked (the
+    // list's one fill) once the pointer has gone.
+    const list = screen.getByRole("listbox");
+    const marked = () => [
+      ...list.querySelectorAll(
+        '[data-state="previewed"][aria-selected="true"]',
+      ),
+    ];
+    fireEvent.pointerMove(top, { pointerType: "mouse", clientY: 10 });
+    expect(marked()).toEqual([top]);
+    fireEvent.pointerLeave(list, { pointerType: "mouse" });
+    expect(list.querySelector("[data-glide-fill]")).toHaveAttribute(
+      "data-shown",
+      "true",
+    );
+    // Typing on, with the pointer (a pen here) on another row, marks the top
+    // one again: it's what Enter picks.
+    await user.clear(field);
+    await user.type(field, "chem");
+    const rows = within(list).getAllByRole("option");
+    expect(rows.length).toBeGreaterThan(1);
+    expect(marked()).toEqual([rows[0]]);
+    fireEvent.pointerMove(rows[1] as HTMLElement, {
+      pointerType: "pen",
+      clientY: 90,
+    });
+    expect(marked()).toEqual([rows[1]]);
+    await user.clear(field);
+    await user.type(field, "calc");
+    expect(marked()).toEqual([within(list).getAllByRole("option")[0]]);
     await user.keyboard("{Enter}");
     expect(screen.getByText("MATH241", { exact: true })).toBeInTheDocument();
     expect(openEntry("entry_chem")).not.toHaveProperty("countsAs");
