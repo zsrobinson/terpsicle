@@ -45,13 +45,15 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 | --- | --- | --- |
 | `text-xs` | 12/16 | meta: counts, timestamps, captions, section labels, tags |
 | `text-sm` | 14/20 | the default: every row's primary line, body, controls |
-| `text-base` | 16/24 | a panel's or drill-in's title, a page section's title |
+| `text-base` | 16/24 | a panel's or drill-in's title, a page section's title, and a message's words |
 | `text-lg` | 18/24 | a page's title |
 | `text-xl` | 20/28 | an empty state's headline |
 | `text-2xs` | 10/13 | only a rail label, a counter badge, and a calendar block too small for 12px |
 
 - **A row's primary line is always `text-sm`** in ink. Its secondary lines are `text-xs` in muted. If a row needs more than three lines, it is carrying too much: cut or move something.
-- Weights: 400 body, 500 for names, labels and controls, 600 for titles. Never bold for emphasis inside a sentence.
+- **A message's words are the reading size**, `text-base`: Chat's messages, their sender's name, the composer and the edit box, since reading them is what the page is for. Their times, "3 people joined" and the note under the composer stay `text-xs`. Rows that list rooms or preview a message are rows, at `text-sm` and `text-xs`.
+- A text field's words are at least 16px on a phone (`src/styles.css` sets them all): under that, iOS zooms the page in.
+- Weights: 400 body, 500 for names, labels and controls, 600 for titles and for a message's sender, who heads the message as a title does. Never bold for emphasis inside a sentence.
 - Titles are sentence case. Numbers that change or line up use tabular figures.
 - A **section label** (the kit's `SectionHeader`) is `text-xs`, medium, muted, sentence case; one style everywhere. It is the only thing that looks like it.
 - A text's size and line height never change between collapsed and expanded. Text truncates only where wrapping would move a neighbour, and then its full words are in a tooltip.
@@ -92,6 +94,12 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 ## 9. States every screen has
 
 Empty, loading, error, offline, signed out, full. Each uses the kit's one component (`EmptyState`, skeleton rows in the real rows' geometry, `InlineError`) in the place the content would be, centered in its region. An empty state is one mark, one headline, one sentence, at most one filled and one outline button. Never a banner, and never a blank pane with words in a corner.
+
+**A start page** is a product's whole page before you can use it: its first visit (Plan), signed out (Todo, Chat), or not open yet. It is the kit's `StartPage`, the same in every product:
+
+- It starts at a fixed place, the mark 64px below the sheet's top (32px on a phone), never centered in the height left over, so it holds still from one product to the next and at any window height. Centering is for a region inside a workbench: an empty canvas, a room, a panel.
+- In order: the mark at 40px, the title (the page's `<h1>`), one sentence, one small question if every action needs its answer (Plan's "I started at UMD in"), the actions. What's below starts 32px after them: words at the reading width (720px), an example at the page's (1120px). Then the footer. While it loads, the kit's `StartPageSkeleton` stands in the same place.
+- **An example** has one look, the kit's `EmptyExample`: the word "Example" over one hairline frame with a container's corner. Nothing in it can be pressed, and all of it, its label too, is hidden from screen readers: the title and the sentence already say what the page is for.
 
 ## 10. Motion
 

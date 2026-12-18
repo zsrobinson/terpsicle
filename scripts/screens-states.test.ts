@@ -4,6 +4,7 @@ import {
   FRAME_REGIONS,
   frameChanges,
   repeatedFigures,
+  undersizedFields,
 } from "../e2e/screens/checks";
 import {
   SCREENS,
@@ -164,5 +165,33 @@ describe("repeatedFigures", () => {
     expect(found[0]).toMatchObject({ check: "repeat" });
     expect(found[0]?.detail).toContain("Credits shows 2 times");
     expect(found[0]?.element).toContain('"104 of 120 credits"');
+  });
+});
+
+describe("undersizedFields", () => {
+  it("names each field iOS would zoom into, and passes 16px ones", () => {
+    const found = undersizedFields([
+      { tag: "input", type: "search", name: "Search courses", size: 14 },
+      { tag: "textarea", name: "Message Everyone", size: 15.5 },
+      { tag: "select", name: "Term", size: 12 },
+      { tag: "input", type: "text", name: "Schedule name", size: 16 },
+    ]);
+    expect(found.map((f) => f.element)).toEqual([
+      'input "Search courses"',
+      'textarea "Message Everyone"',
+      'select "Term"',
+    ]);
+    expect(found[0]).toMatchObject({ check: "field-size" });
+    expect(found[0]?.detail).toContain("14px");
+  });
+
+  it("leaves out inputs with nothing to type in", () => {
+    const types =
+      "button submit reset color checkbox radio range file image".split(" ");
+    expect(
+      undersizedFields(
+        types.map((type) => ({ tag: "input", type, name: type, size: 12 })),
+      ),
+    ).toEqual([]);
   });
 });

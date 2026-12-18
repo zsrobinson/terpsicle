@@ -308,7 +308,7 @@ export function Composer({
             // placeholder wrapped at large text too, up to six lines.
             className={cn(
               FIELD_BOX_TEXT,
-              "max-h-[calc(6lh+--spacing(3))] px-2 py-1.5 leading-5 max-md:py-2 max-md:leading-6",
+              "max-h-[calc(6lh+--spacing(2))] px-2 py-1 text-base max-md:max-h-[calc(6lh+--spacing(4))] max-md:py-2",
             )}
           />
           <WithTooltip label="Send" shortcut="↵">

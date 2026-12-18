@@ -3,8 +3,7 @@ import { Mark } from "~/components/brand/mark";
 import { SCHEDULE_PATH } from "~/core/routing";
 import type { CourseCode } from "~/core/schema";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
-import { EmptyState } from "~/ui/empty-state";
-import { ProductPage } from "~/ui/product-page";
+import { StartPage } from "~/ui/start-page";
 
 // Chat while you're signed out (V2.md §4.1, §8.6): the shared signed-out
 // template, with what we keep and what classmates see as its "Before you
@@ -45,18 +44,15 @@ export function SignInMoment({
 /** While CHAT_ENABLED is off (production, for now). */
 export function ChatClosed() {
   return (
-    <ProductPage width="note">
-      <EmptyState
-        headingLevel={1}
-        mark={<Mark id="chat" size={40} />}
-        title="Chat isn't open yet"
-        line="When it is, you'll talk with the people in your classes here, in rooms for each course and section."
-        primary={{
-          label: <IntegrationLabel product="schedule" />,
-          hint: "Plan your classes",
-          to: SCHEDULE_PATH,
-        }}
-      />
-    </ProductPage>
+    <StartPage
+      mark={<Mark id="chat" size={40} />}
+      title="Chat isn't open yet"
+      line="When it is, you'll talk with the people in your classes here, in rooms for each course and section."
+      primary={{
+        label: <IntegrationLabel product="schedule" />,
+        hint: "Plan your classes",
+        to: SCHEDULE_PATH,
+      }}
+    />
   );
 }

@@ -58,6 +58,8 @@ export type CheckId =
    * rule 5, "one number, one home").
    */
   | "repeat"
+  /** On a phone, a field whose text is under 16px: focusing it zooms iOS. */
+  | "field-size"
   /** The state didn't come up (its content, hydration or data). */
   | "load";
 
