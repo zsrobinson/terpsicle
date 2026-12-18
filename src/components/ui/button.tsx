@@ -26,6 +26,10 @@ const buttonVariants = cva(
         // A soft red fill, never a solid one (docs/DESIGN.md §5: don't yell).
         destructive:
           "bg-error/10 text-error hover:bg-error/20 focus-visible:border-error/40 focus-visible:ring-error/20",
+        // The same red as words alone: a delete at the foot of a sheet, or in
+        // a row, that has Undo. Taking something off (Remove) is a ghost.
+        "ghost-destructive":
+          "text-error hover:bg-error/10 focus-visible:border-error/40 focus-visible:ring-error/20",
         link: "text-fg underline-offset-4 hover:underline",
       },
       // Heights are minimums: a label wider than the room it has wraps

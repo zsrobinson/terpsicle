@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { BookmarkPlus, Layers, Search } from "lucide-react";
+import { Bookmark, Layers, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Mark } from "~/components/brand/mark";
 import { missingFromPlan } from "~/core/four-year/handoff";
@@ -49,7 +49,7 @@ export function FirstVisit({ plan }: { plan: Plan }) {
     fromFourYear.length > 0
       ? {
           label: `Add ${listWords(fromFourYear, CODES_SHOWN)}`,
-          icon: <BookmarkPlus aria-hidden="true" />,
+          icon: <Bookmark aria-hidden="true" />,
           hint: `Bookmark ${fromFourYear.length === 1 ? "it" : "them"} in ${plan.name}. You can undo this`,
           onClick: () => addFromFourYear(plan.id, fromFourYear),
         }

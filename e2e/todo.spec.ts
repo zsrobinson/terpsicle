@@ -463,10 +463,10 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
       .click();
     const sheet = page.getByRole("dialog", { name: "Office hours" });
     await expect(
-      sheet.getByRole("button", { name: "A day later" }),
+      sheet.getByRole("menuitem", { name: "Move a day later" }),
     ).toBeVisible();
     await axe(page, "an item's details");
-    await sheet.getByRole("button", { name: "Edit" }).click();
+    await sheet.getByRole("menuitem", { name: "Edit" }).click();
   } else {
     await day
       .getByRole("button", { name: "Office hours", exact: true })
@@ -497,7 +497,7 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
       .click();
     await page
       .getByRole("dialog", { name: "Office hours, bring Project 2" })
-      .getByRole("button", { name: "Delete" })
+      .getByRole("menuitem", { name: "Delete" })
       .click();
   } else {
     await noDate.getByText("Office hours, bring Project 2").hover();
@@ -746,3 +746,182 @@ test("on a phone, every control on the week is thumb-sized", async ({
   expect(targets.some((t) => t.add)).toBe(true);
   expect(await post(page, "todo/disconnect")).toBe(200);
 });
+
+test("a course wears Schedule's color on a browser that's never seen it, with no wrong one first", async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  const userId = await signInNewUser(page, "/settings");
+  expect(
+    await post(page, "todo/connect", {
+      url: testFeedLink(TEST_FEED_TOKENS.calendar),
+    }),
+  ).toBe(200);
+  // As another device saved it: CMSC216 in pink, which no default picks.
+  const at = new Date().toISOString();
+  const id = `plan_e2e_${userId}`;
+  expect(
+    await post(page, "sync/push", {
+      docs: [
+        {
+          kind: "plan",
+          id,
+          baseRev: 0,
+          body: {
+            id,
+            termId: "202701",
+            name: "Schedule A",
+            order: 0,
+            createdAt: at,
+            updatedAt: at,
+            colors: { CMSC216: "pink" },
+            courses: [
+              {
+                courseCode: "CMSC216",
+                sectionCode: "0101",
+                snapshot: { instructors: [], delivery: "f2f", meetings: [] },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  ).toBe(200);
+
+  const device = await browser.newContext({
+    viewport: isMobile ? { width: 390, height: 844 } : undefined,
+    isMobile,
+    hasTouch: isMobile,
+  });
+  const fresh = await device.newPage();
+  // Every color CMSC216's dots are drawn in, frame by frame.
+  await fresh.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seenDots: seen });
+    const look = () => {
+      for (const code of document.querySelectorAll("main .ident")) {
+        if (code.textContent !== "CMSC216") continue;
+        const dot = code
+          .closest("li")
+          ?.querySelector<HTMLElement>('[style*="background-color"]');
+        const color = dot?.style.backgroundColor;
+        if (color && seen.at(-1) !== color) seen.push(color);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await signInNewUser(fresh, `/todo?date=${shift(today(), 1)}`, userId);
+  const seen = () =>
+    fresh.evaluate(
+      () => (window as unknown as { seenDots: string[] }).seenDots,
+    );
+  await expect
+    .poll(seen, { timeout: 15_000 })
+    .toEqual(["var(--course-pink-dot)"]);
+  // And a while later, with everything in.
+  await fresh.waitForTimeout(1000);
+  expect(await seen()).toEqual(["var(--course-pink-dot)"]);
+  await device.close();
+});
+
+test("someone with no schedules sees their dots at once on a second visit, however slow the account is", async ({
+  page,
+}) => {
+  test.slow();
+  await signInNewUser(page, "/todo");
+  const date = shift(today(), 1);
+  expect(
+    await post(page, "todo/save-task", {
+      uid: "own-second-visit-01",
+      title: "Lab report",
+      courseCode: "CMSC216",
+      dueDate: date,
+      dueTime: null,
+    }),
+  ).toBe(200);
+  const dot = page
+    .locator(`#day-${date} li`, { hasText: "Lab report" })
+    .locator('[style*="background-color"]');
+  await page.goto(`/todo?date=${date}`);
+  await expect(dot).toBeVisible({ timeout: 15_000 });
+  // The account has answered, with no schedules in it, and said so here.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const open = indexedDB.open("terpsicle");
+            open.onerror = () => resolve(false);
+            open.onsuccess = () => {
+              const db = open.result;
+              const row = db
+                .transaction("settings")
+                .objectStore("settings")
+                .get("sync");
+              row.onsuccess = () => {
+                db.close();
+                resolve(row.result !== undefined);
+              };
+              row.onerror = () => resolve(false);
+            };
+          }),
+      ),
+    )
+    .toBe(true);
+
+  // The next visit's sync never answers: its dots don't wait for it. Without
+  // that they'd show once Todo has given up on it, 4 seconds after it asks.
+  // Timed from the navigation, in the page, so a slow load can't hide the
+  // wait; a load too slow to tell is tried again.
+  await page.route("**/api/sync/**", () => {});
+  await page.addInitScript(() => {
+    const look = () => {
+      const dot = [...document.querySelectorAll("main li")]
+        .find((row) => row.textContent?.includes("Lab report"))
+        ?.querySelector('[style*="background-color"]');
+      if (dot) Object.assign(window, { dotAt: performance.now() });
+      else requestAnimationFrame(look);
+    };
+    look();
+  });
+  await expect(async () => {
+    await page.goto(`/todo?date=${date}`);
+    await expect(dot).toBeVisible({ timeout: 15_000 });
+    expect(
+      await page.evaluate(() => (window as unknown as { dotAt: number }).dotAt),
+    ).toBeLessThan(4_000);
+  }).toPass({ timeout: 45_000 });
+});
+
+// docs/RULES.md §7: a time says "ET" when the reader's clock isn't New
+// York's, and the week's cards say it as the phone's list does.
+for (const [where, timezoneId, says] of [
+  ["Los Angeles", "America/Los_Angeles", /11:59pm\s*ET$/],
+  ["New York", "America/New_York", /11:59pm$/],
+] as const)
+  test.describe(`a reader in ${where}`, () => {
+    test.use({ timezoneId, viewport: { width: 1280, height: 800 } });
+    test(`reads a due time on the week ${where === "New York" ? "as it is" : 'with "ET"'}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the week's columns");
+      await signInNewUser(page, "/todo");
+      const date = shift(today(), 1);
+      expect(
+        await post(page, "todo/save-task", {
+          uid: "own-eastern-time-01",
+          title: "Lab report",
+          courseCode: "CMSC216",
+          dueDate: date,
+          dueTime: 23 * 60 + 59,
+        }),
+      ).toBe(200);
+      await page.goto(`/todo?date=${date}`);
+      await expect(
+        page.locator(`#day-${date} li`, { hasText: "Lab report" }),
+      ).toHaveText(says, { timeout: 15_000 });
+    });
+  });

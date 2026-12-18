@@ -30,14 +30,8 @@ import { restDrawer } from "./workbench-store";
 // all of its actions where a tap lands (src/routes/plan.test.tsx, "a tap
 // opens what the row's menu does").
 
-/** Where it is, and the way to move it: the term itself, as a quiet select. */
-export function TermField({
-  entry,
-  className,
-}: {
-  entry: FourYearEntry;
-  className?: string;
-}) {
+/** Where it is, and the way to move it: the term itself, as a small select. */
+export function TermField({ entry }: { entry: FourYearEntry }) {
   const { doc, columns } = useModel();
   const { extra } = moveTargets(columns, entry);
   const what = entryName(entry);
@@ -55,10 +49,10 @@ export function TermField({
       className="w-[200px]"
       trigger={
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           aria-label={`${name}. Move ${what}`}
-          className={className}
+          className="max-md:min-h-11"
         >
           {name}
           <ChevronDown aria-hidden="true" className="text-muted" />
@@ -214,7 +208,7 @@ export function RemoveFooter({
           key={entry.id}
           variant="ghost"
           size="sm"
-          className="text-error first:-ml-3 hover:text-error"
+          className="first:-ml-3"
           onClick={() => {
             removeFromSemester(doc, entry);
             if (entries.length > 1) return;

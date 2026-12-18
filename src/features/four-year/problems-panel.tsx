@@ -12,8 +12,10 @@ import { problemCountFacts } from "~/core/problems/count-words";
 import type { FourYearProblem } from "~/core/schema/four-year";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
+import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { applyFix, removeEntries } from "./actions";
+import { CoursesMissing } from "./courses-missing";
 import { useModel, usePlanNav, useProblemCounts } from "./model";
 import { PlanView } from "./views";
 
@@ -188,15 +190,26 @@ function BulkFixes({ problems }: { problems: readonly FourYearProblem[] }) {
 }
 
 export function ProblemsPanel() {
-  const { problems } = useModel();
+  const { problems, problemsState } = useModel();
+  // What's known is still worth fixing; that it's all there is can't be said.
+  const missing =
+    problemsState === "missing" ? (
+      <CoursesMissing
+        className="px-4"
+        message="Some of your courses didn't load, so we can't check the whole plan. Check your connection and try again."
+      />
+    ) : null;
   if (problems.length === 0)
     return (
-      <ProblemsClear>
-        Courses out of order, repeats and light semesters show up here.
-      </ProblemsClear>
+      missing ?? (
+        <ProblemsClear>
+          Courses out of order, repeats and light semesters show up here.
+        </ProblemsClear>
+      )
     );
   return (
     <>
+      {missing}
       <BulkFixes problems={problems} />
       <ProblemList
         problems={problems}
@@ -208,10 +221,21 @@ export function ProblemsPanel() {
 
 /** The Problems view, on its route (`/plan/problems`). */
 export function ProblemsView() {
+  const { problemsState } = useModel();
   const facts = problemCountFacts(useProblemCounts());
   return (
-    <PlanView tab="problems" facts={facts.length > 0 ? facts : undefined}>
-      <ProblemsPanel />
+    <PlanView
+      tab="problems"
+      facts={problemsState === "ready" && facts.length > 0 ? facts : undefined}
+    >
+      {/* Credits and prerequisites are the catalog's: until the plan's courses
+          are in, rows on the way, not "No problems" or a list that's about to
+          change. */}
+      {problemsState === "checking" ? (
+        <RowSkeleton label="Checking your plan" />
+      ) : (
+        <ProblemsPanel />
+      )}
     </PlanView>
   );
 }

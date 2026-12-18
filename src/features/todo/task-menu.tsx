@@ -2,7 +2,6 @@ import {
   CalendarArrowDown,
   CalendarArrowUp,
   Check,
-  ExternalLink,
   EyeOff,
   MoreHorizontal,
   Pencil,
@@ -21,7 +20,9 @@ import {
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { undoToast } from "~/ui/toast";
+import { ItemFacts } from "./item-facts";
 import { saveFailedNote, TASK_TOAST_ID } from "./task-form";
 import type { CheckedVia, ViewProps } from "./todo-lists";
 import { useSaveTask } from "./use-todo";
@@ -32,8 +33,8 @@ import { useSaveTask } from "./use-todo";
 // changed, moved a day either way, or deleted, each with Undo.
 
 /**
- * Your own task, a day earlier or later, with Undo: from its long-press
- * menu, or a phone's details sheet. Null for any other item, or no date.
+ * Your own task, a day earlier or later, with Undo, from its menu. Null for
+ * any other item, or no date.
  */
 export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
   const saveTask = useSaveTask();
@@ -95,9 +96,9 @@ export function TaskMenuItems({
       </ActionMenuItem>
       {link ? (
         <ActionMenuLinkItem
-          icon={<ExternalLink aria-hidden />}
+          icon={<OutsideArrow className="size-4" />}
           href={link}
-          render={<a href={link} target="_blank" rel="noopener noreferrer" />}
+          render={<a href={link} {...OUTSIDE_TAB} />}
         >
           Open in ELMS
         </ActionMenuLinkItem>
@@ -140,7 +141,11 @@ export function TaskMenuItems({
       {own ? (
         <>
           <ActionMenuSeparator />
-          <ActionMenuItem icon={<Trash2 aria-hidden />} onSelect={onDelete}>
+          <ActionMenuItem
+            variant="destructive"
+            icon={<Trash2 aria-hidden />}
+            onSelect={onDelete}
+          >
             Delete
           </ActionMenuItem>
         </>
@@ -217,7 +222,12 @@ export function TaskContextMenu({
   children: ReactElement<Record<string, unknown>>;
 }) {
   return (
-    <ActionContextMenu target={children} title={item.title}>
+    <ActionContextMenu
+      target={children}
+      title={item.title}
+      // A phone's long press opens the same sheet a tap does (./item-sheet).
+      description={<ItemFacts item={item} props={props} inLine />}
+    >
       <TaskMenuItems item={item} props={props} via={via} onEdit={onEdit} />
     </ActionContextMenu>
   );

@@ -2312,14 +2312,17 @@ describe("on a phone", () => {
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    // An ELMS item: check it off, or open it in ELMS.
+    // An ELMS item: check it off, or open it in ELMS. The kit's menu sheet,
+    // with when and whose under its title.
     await user.click(await screen.findByRole("button", { name: "Project 2" }));
     let sheet = await screen.findByRole("dialog", { name: "Project 2" });
     expect(within(sheet).getByText("From ELMS")).toBeVisible();
     expect(
-      within(sheet).getByRole("link", { name: "Open in ELMS" }),
+      within(sheet).getByRole("menuitem", { name: "Open in ELMS" }),
     ).toHaveAttribute("target", "_blank");
-    await user.click(within(sheet).getByRole("button", { name: "Mark done" }));
+    await user.click(
+      within(sheet).getByRole("menuitem", { name: "Mark done" }),
+    );
     expect(client.done).toHaveBeenCalledWith({
       uid: "event-assignment-4410001",
       done: true,
@@ -2334,22 +2337,23 @@ describe("on a phone", () => {
     // Your own task: change it, move it a day, hide its course, or delete it.
     await user.click(screen.getByRole("button", { name: "Office hours" }));
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
-    expect(
-      within(sheet)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(
-      expect.arrayContaining([
-        "Mark done",
-        "Edit",
-        "A day earlier",
-        "A day later",
-        "Hide CMSC216",
-        "Delete",
-      ]),
-    );
+    const rows = within(sheet).getAllByRole("menuitem");
+    expect(rows.map((b) => b.textContent)).toEqual([
+      "Mark done",
+      "Edit",
+      "Move a day earlier",
+      "Move a day later",
+      "Hide CMSC216",
+      "Delete",
+    ]);
+    // Each with its icon, and only Delete in red.
+    for (const row of rows) expect(row.querySelector("svg")).not.toBeNull();
+    expect(rows.map((r) => r.getAttribute("data-variant"))).toEqual([
+      ...rows.slice(1).map(() => "default"),
+      "destructive",
+    ]);
     await user.click(
-      within(sheet).getByRole("button", { name: "A day later" }),
+      within(sheet).getByRole("menuitem", { name: "Move a day later" }),
     );
     expect(client.saveTask).toHaveBeenLastCalledWith(
       expect.objectContaining({ uid: office.uid, dueDate: "2026-09-30" }),
@@ -2357,13 +2361,43 @@ describe("on a phone", () => {
     expect(
       await screen.findByText("Moved Office hours to Wed, Sep 30"),
     ).toBeVisible();
-    // Edit: its fields, in the sheet.
+    // Edit: its fields, in a sheet in its place.
     await user.click(screen.getByRole("button", { name: "Office hours" }));
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
-    await user.click(within(sheet).getByRole("button", { name: "Edit" }));
-    expect(
-      await within(sheet).findByRole("textbox", { name: "Title" }),
-    ).toHaveValue("Office hours");
+    await user.click(within(sheet).getByRole("menuitem", { name: "Edit" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    expect(within(sheet).getByRole("textbox", { name: "Title" })).toHaveValue(
+      "Office hours",
+    );
+  });
+
+  // Safari doesn't focus a button on a tap, so the sheets can't go by what
+  // had focus as they opened.
+  it("gives focus back to the item's button from its sheets, focused or not", async () => {
+    fakeClient({ items: [aTodoItem(), office] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("button", { name: "Office hours" });
+    fireEvent.click(row);
+    expect(row).not.toHaveFocus();
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(row).toHaveFocus());
+    // Edit's own sheet goes back to the same place.
+    row.blur();
+    fireEvent.click(row);
+    const sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    fireEvent.click(within(sheet).getByRole("menuitem", { name: "Edit" }));
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await user.click(title);
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull(),
+    );
+    await waitFor(() => expect(row).toHaveFocus());
   });
 
   it("at large text, leads the page with Back, Today and Ahead, and keeps the week's dates in the bar", async () => {

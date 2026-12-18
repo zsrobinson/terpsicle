@@ -38,10 +38,13 @@ export const FACT_ROW = "min-h-8 py-1 text-sm max-md:min-h-11";
 export const GEN_ED_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
 function State({ p }: { p: GenEdProgress }) {
-  const { deptsLoading } = useModel();
+  const { deptsLoading, coursesMissing } = useModel();
   // Every category reads short until the plan's courses are in.
   if (deptsLoading)
     return <Skeleton className="inline-block h-3 w-12 align-middle" />;
+  // One that's met is met; the rest can't be said without every course.
+  if (coursesMissing && p.short > 0)
+    return <span className="text-muted text-sm">–</span>;
   const words = genEdState(p);
   return (
     <span
@@ -60,9 +63,12 @@ function State({ p }: { p: GenEdProgress }) {
 
 function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
   const nav = usePlanNav();
-  const { deptsLoading } = useModel();
+  const { deptsLoading, coursesMissing } = useModel();
   const code = p.searchCodes[0];
-  const find = canFind && !deptsLoading && p.short > 0 ? code : undefined;
+  const find =
+    canFind && !deptsLoading && !coursesMissing && p.short > 0
+      ? code
+      : undefined;
   const name = (
     <>
       {p.requirement.label}{" "}

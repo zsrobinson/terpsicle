@@ -808,18 +808,14 @@ export async function smallFields(
 export const PANEL_HEADER_HEIGHT = 48;
 
 /**
- * The workbench panel's anatomy on a phone (rule 17): one header row of
- * 48px, a drill-in's Back bar in place of the tool strip rather than under
- * it, and one scroll area. Panels with no header pass (Search's field
- * stands in for one); a panel the drawer hides at peek has no height and
- * isn't read. Desktop panel headers keep their 52px with a status line
- * until the desktop pass, so this reads phones only.
+ * A panel's anatomy (rule 17): one header row of 48px, a phone's drill-in's
+ * Back bar in place of the tool strip rather than under it, and one scroll
+ * area in a workbench's panel; and in every panel header on the page, the
+ * title level with its actions. Search's header is its field, its title for a
+ * screen reader alone; a panel the drawer hides at peek has no height and
+ * isn't read.
  */
-export async function panelAnatomy(
-  page: Page,
-  viewport: Viewport,
-): Promise<Finding[]> {
-  if (viewport !== "phone") return [];
+export async function panelAnatomy(page: Page): Promise<Finding[]> {
   const found = await page.evaluate(inspectPanels, PANEL_HEADER_HEIGHT);
   return found.map((f) => ({ check: "panel-anatomy", ...f }));
 }
@@ -853,6 +849,25 @@ export function inspectPanels(
           : "[data-panel-header]";
     return `${el.tagName.toLowerCase()}${id}${attr}`;
   };
+
+  const middle = (el: Element): number => {
+    const r = el.getBoundingClientRect();
+    return r.top + r.height / 2;
+  };
+  for (const header of document.querySelectorAll("[data-panel-header]")) {
+    const title = header.querySelector("h2, [aria-current=page]");
+    if (!title || !shown(header) || header.closest("[inert]")) continue;
+    for (const action of header.querySelectorAll("button, a[href]")) {
+      if (!shown(action) || title.contains(action)) continue;
+      const off = middle(title) - middle(action);
+      // A drill-in's name a screen reader alone hears has no line to be on.
+      if (title.getBoundingClientRect().height > 1 && Math.abs(off) > 1)
+        out.push({
+          element: `${name(header)} ${words(header)}`,
+          detail: `the title sits ${Math.abs(off).toFixed(1)}px ${off < 0 ? "above" : "below"} ${words(action)}: a panel's header is one line`,
+        });
+    }
+  }
 
   for (const panel of document.querySelectorAll("[data-workbench-panel]")) {
     if (!shown(panel)) continue;

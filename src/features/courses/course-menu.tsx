@@ -1,12 +1,5 @@
 import { cn } from "cn";
-import {
-  BookmarkPlus,
-  Copy,
-  Ellipsis,
-  Palette,
-  PanelRightOpen,
-  Trash2,
-} from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import {
   COURSE_COLOR_LABELS,
@@ -30,6 +23,7 @@ import { RADIUS } from "~/ui/radius";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { copySectionNumber } from "./copy-section";
+import { SectionName } from "./section-name";
 
 // A course's actions: its row's ⋯ and right click in Courses, and a right
 // click (or a long press) on its blocks in the calendar.
@@ -40,9 +34,11 @@ export interface Placed {
   color: CourseColor;
 }
 
-/** A course's menu is titled for it: "CMSC131 · 0101" once placed. */
-function menuTitle(courseCode: CourseCode, placed: Placed | null): string {
-  return placed ? `${courseCode} · ${placed.sectionCode}` : courseCode;
+/** A course's menu is titled for it: "CMSC131 0101" once placed. */
+function menuTitle(courseCode: CourseCode, placed: Placed | null) {
+  return (
+    <SectionName courseCode={courseCode} sectionCode={placed?.sectionCode} />
+  );
 }
 
 /** The row's ⋯ button: the same actions as its right-click menu. */
@@ -140,7 +136,7 @@ function MenuItems({
   return (
     <>
       <ActionMenuItem
-        icon={<PanelRightOpen aria-hidden className={ICON} />}
+        icon={<COURSE_ACTIONS.sections.icon aria-hidden className={ICON} />}
         tooltip={COURSE_ACTIONS.sections.tooltip(courseCode)}
         onSelect={() => openCourse(courseCode)}
       >
@@ -150,7 +146,7 @@ function MenuItems({
         <>
           <ActionMenuSub
             label={COURSE_ACTIONS.color.label}
-            icon={<Palette aria-hidden className={ICON} />}
+            icon={<COURSE_ACTIONS.color.icon aria-hidden className={ICON} />}
           >
             <ActionMenuRadioGroup
               value={paintedColor(placed.color)}
@@ -177,7 +173,7 @@ function MenuItems({
             </ActionMenuRadioGroup>
           </ActionMenuSub>
           <ActionMenuItem
-            icon={<BookmarkPlus aria-hidden className={ICON} />}
+            icon={<COURSE_ACTIONS.bookmark.icon aria-hidden className={ICON} />}
             tooltip={COURSE_ACTIONS.bookmark.tooltip(courseCode)}
             onSelect={() => {
               bookmarkInstead(courseCode, "menu");
@@ -186,7 +182,7 @@ function MenuItems({
             {COURSE_ACTIONS.bookmark.label}
           </ActionMenuItem>
           <ActionMenuItem
-            icon={<Copy aria-hidden className={ICON} />}
+            icon={<COURSE_ACTIONS.copy.icon aria-hidden className={ICON} />}
             tooltip={COURSE_ACTIONS.copy.tooltip()}
             onSelect={() => {
               void copySectionNumber(courseCode, placed.sectionCode);
@@ -198,7 +194,7 @@ function MenuItems({
       ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
-        icon={<Trash2 aria-hidden className={ICON} />}
+        icon={<COURSE_ACTIONS.remove.icon aria-hidden className={ICON} />}
         tooltip={COURSE_ACTIONS.remove.tooltip(courseCode)}
         onSelect={() => {
           removeCourse(courseCode, "menu", { inPlace });

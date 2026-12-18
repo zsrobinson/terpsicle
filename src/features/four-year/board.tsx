@@ -291,7 +291,7 @@ function SemesterMenu({ term, links }: { term: TermId; links: TermLinks }) {
 
 /**
  * "14 credits". A bar while a course in it waits on its department, which
- * would count 0; one that failed to load ends the wait.
+ * would count 0; one that failed to load ends the wait, with no total.
  */
 function TermCredits({
   term,
@@ -303,10 +303,13 @@ function TermCredits({
   const { doc, lookup, summaries, deptsFailed } = useModel();
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
+  const entries = entriesInTerm(doc, term);
   return (
     <span className={cn("emph-secondary shrink-0 text-sm", className)}>
-      {creditsKnown(entriesInTerm(doc, term), lookup, deptsFailed) ? (
+      {creditsKnown(entries, lookup) ? (
         <Digits text={columnCreditsLabel(summary)} />
+      ) : creditsKnown(entries, lookup, deptsFailed) ? (
+        "– credits"
       ) : (
         <Skeleton
           data-term-credits-skeleton=""

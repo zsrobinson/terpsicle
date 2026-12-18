@@ -137,7 +137,7 @@ export function GeneratePanel() {
   const refreshing = useGenerateRun((s) => s.refreshing);
   const runTermId = useGenerateRun((s) => s.termId);
   const view = useShownView();
-  const inputRef = useFocusRequest<HTMLInputElement>("generate");
+  const inputRef = useFocusRequest("generate");
   const topRef = useRef<HTMLDivElement>(null);
   // Generate plans pressed with nothing to fit: "Add a course first".
   const [needsCourse, setNeedsCourse] = useState(false);
@@ -292,19 +292,19 @@ export function GeneratePanel() {
           }
           title={
             busy
-              ? "Generating schedules"
+              ? "Generating"
               : done && done.result.results.length > 0
                 ? plans(done.result.results.length)
                 : "Results"
           }
           // The count isn't a live region: it changes many times a second,
           // and the start and the end are announced once, below.
-          sub={
+          status={
             busy ? (
               mine.kind === "running" && mine.steps > 0 ? (
-                `${mine.steps.toLocaleString()} combinations checked`
+                `${mine.steps.toLocaleString()} checked`
               ) : (
-                "Loading the sections"
+                "Loading sections"
               )
             ) : done && done.result.results.length > 0 ? (
               <BestOf request={done.request} result={done.result} />

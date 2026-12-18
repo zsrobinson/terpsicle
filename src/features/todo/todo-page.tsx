@@ -59,7 +59,7 @@ import {
   weekHasItems,
 } from "./calendar";
 import { startTask } from "./composer";
-import { todoCourseColors, useSchedulerCourses } from "./course-colors";
+import { shownCourseColors, useSchedulerCourses } from "./course-colors";
 import {
   SyncLine,
   SyncSheet,
@@ -257,10 +257,10 @@ function useTodoWeek(
     const codes = new Set(
       items.map(courseOf).filter((c): c is string => c !== null),
     );
-    const colors = todoCourseColors(codes, scheduler.colors);
+    const colors = shownCourseColors(codes, scheduler);
     const look = (item: TodoItem) => {
       const course = courseOf(item);
-      return { course, color: course ? (colors[course] ?? null) : null };
+      return { course, color: course ? colors[course] : null };
     };
     // What a task can be for: the feed's courses and your plans'.
     const taskCourses: CourseCode[] = [
@@ -297,7 +297,7 @@ function useTodoWeek(
     return [...byKey.values()]
       .map((r) => ({
         ...r,
-        color: r.code ? (colors[r.code] ?? null) : null,
+        color: r.code ? colors[r.code] : null,
         hidden: hidden.has(r.key) || (r.code !== null && hidden.has(r.code)),
         chatTerm:
           chatOn && r.code ? courseChatTerm(chatItems(r.key), today) : null,

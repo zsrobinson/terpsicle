@@ -7,6 +7,7 @@ import { Digits } from "~/ui/digits";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import { CoursesMissing } from "./courses-missing";
 import { useModel, usePlanReadOnly } from "./model";
 
 // The plan's totals in one line, the one home of its credits toward 120,
@@ -96,12 +97,24 @@ const DOT = (
 );
 
 export function PlanSummary({ className }: { className?: string }) {
-  const { gpa, totals, genEds, deptsLoading } = useModel();
+  const { gpa, totals, genEds, deptsLoading, coursesMissing } = useModel();
   const readOnly = usePlanReadOnly();
   const tally = genEdTally(genEds.progress);
   // Until the plan's departments are in, a course counts no credits and no
   // GenEds: each number waits as a bar instead.
   const known = !deptsLoading;
+  if (coursesMissing)
+    return (
+      <section
+        aria-label="Plan summary"
+        className={cn("flex items-center text-sm", className)}
+      >
+        <CoursesMissing
+          message="Some of your courses didn't load, so we can't total your credits."
+          className="w-full flex-row items-center justify-between gap-3 py-0"
+        />
+      </section>
+    );
   return (
     <section
       aria-label="Plan summary"

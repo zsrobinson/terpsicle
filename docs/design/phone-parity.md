@@ -281,12 +281,12 @@ As built (since 2026-12-18): the week is the page, and the panel is the workbenc
 
 ### An item
 - [ ] **Check off, with Undo, haptic, confetti** — both — `todo-item.tsx:37`
-- [x] **Item details** (title, due, course, source "From ELMS" / "Yours" / "From a file", Mark done, Open in ELMS) — desktop: popover — phone: tap the row → details sheet — `calendar.tsx`, `item-sheet.tsx` (390 ✓ 360 ✓)
-- [x] **Context menu: Mark done, Open in ELMS, Edit, Move a day earlier / later, Delete** — desktop: right-click — phone: the details sheet (and a long press) — `task-menu.tsx`, `calendar.tsx` (390 ✓ 360 ✓)
-- [x] **Own-task ⋯ (Edit, Delete)** — desktop: ⋯ — phone: the details sheet — `task-menu.tsx` (390 ✓ 360 ✓)
-- [ ] **Edit an own task** — desktop: its details — phone: its details sheet — `task-form.tsx`
+- [x] **Item details** (title, due, course, source "From ELMS" / "Yours" / "From a file", Mark done, Open in ELMS) — desktop: popover — phone: tap the row → the kit's menu sheet, its facts under its title — `calendar.tsx`, `item-sheet.tsx` (390 ✓ 360 ✓)
+- [x] **Context menu: Mark done, Open in ELMS, Edit, Move a day earlier / later, Delete** — desktop: right-click — phone: the same sheet (a tap or a long press) — `task-menu.tsx`, `calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Own-task ⋯ (Edit, Delete)** — desktop: ⋯ — phone: the kit's menu sheet, from a tap — `task-menu.tsx` (390 ✓ 360 ✓)
+- [ ] **Edit an own task** — desktop: its details — phone: Edit in its menu sheet, which opens the form in a sheet of its own — `task-form.tsx`
 - [x] **Delete with Undo** — both — `todo-page.tsx:383` (390 ✓ 360 ✓)
-- [x] **Open in ELMS** — desktop: the card's ⋯ and its details — phone: the details sheet — `item-details.tsx`, `task-menu.tsx` (390 ✓ 360 ✓)
+- [x] **Open in ELMS** — desktop: the card's ⋯ and its details — phone: the kit's menu sheet — `item-details.tsx`, `task-menu.tsx` (390 ✓ 360 ✓)
 - [x] **"Due in 3 hours"** — both: the list of days; the exact time is in its tooltip, its details and for a screen reader — `task-card.tsx` (390 ✓ 360 ✓)
 - [x] **No date section** — desktop: sidebar — phone: in the week's list — `sidebar.tsx`, `todo-page.tsx` (390 ✓ 360 ✓)
 

@@ -91,12 +91,15 @@ export function RowCheckbox(props: ComponentProps<typeof TodoCheckbox>) {
   );
 }
 
-/** A course's dot in its tint, or a gray one for what has no course. */
+/**
+ * A course's dot in its tint, or a gray one for what has no course. While a
+ * course's color isn't known yet (undefined), only the dot's place.
+ */
 export function CourseDot({
   color,
   className,
 }: {
-  color: CourseColor | null;
+  color: CourseColor | null | undefined;
   className?: string;
 }) {
   return (
@@ -105,7 +108,7 @@ export function CourseDot({
       className={cn(
         "block size-2 shrink-0",
         RADIUS.dot,
-        !color && "bg-hairline-strong",
+        color === null && "bg-hairline-strong",
         className,
       )}
       style={

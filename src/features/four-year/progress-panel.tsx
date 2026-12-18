@@ -49,7 +49,7 @@ function FactRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function CreditRows() {
-  const { totals, deptsLoading } = useModel();
+  const { totals, deptsLoading, coursesMissing } = useModel();
   const rows = [
     { figure: "Credits earned", label: "Earned", n: totals.earned },
     {
@@ -63,11 +63,12 @@ function CreditRows() {
     <ul aria-label="Credits by kind">
       {rows.map((row) => (
         <FactRow key={row.figure} label={row.label}>
-          {/* Until the plan's departments are in, their courses count 0. */}
+          {/* Until the plan's departments are in, their courses count 0; a
+              total short of some isn't one, and the summary says why. */}
           {deptsLoading ? (
             <Skeleton className="inline-block h-3 w-4 align-middle" />
           ) : (
-            <span data-figure={row.figure}>{row.n}</span>
+            <span data-figure={row.figure}>{coursesMissing ? "–" : row.n}</span>
           )}
         </FactRow>
       ))}
@@ -76,7 +77,7 @@ function CreditRows() {
 }
 
 export function ProgressPanel() {
-  const { projectedGpa } = useModel();
+  const { projectedGpa, coursesMissing } = useModel();
   return (
     // One list for hover: the fill glides from a GenEd row in one group to
     // the next across the labels between.
@@ -86,7 +87,7 @@ export function ProgressPanel() {
         <SectionHeader title="Credits" />
         <CreditRows />
       </section>
-      {projectedGpa ? (
+      {projectedGpa && !coursesMissing ? (
         // Only once a semester still to come has a grade typed in.
         <section aria-label="GPA">
           <SectionHeader title="GPA" />

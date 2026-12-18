@@ -1,12 +1,5 @@
 import { cn } from "cn";
-import {
-  BookmarkPlus,
-  ChevronLeft,
-  ListTree,
-  type LucideIcon,
-  Palette,
-  Trash2,
-} from "lucide-react";
+import { ChevronLeft, type LucideIcon } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { COURSE_PALETTE, paintedColor } from "~/core/color";
 import type { CourseCode, CourseColor } from "~/core/schema";
@@ -41,7 +34,6 @@ type Tool = {
   label: string;
   tooltip: string;
   icon: LucideIcon;
-  danger?: boolean;
   run: () => void;
 };
 
@@ -75,7 +67,7 @@ export function BlockTools({
       key: "sections",
       label: COURSE_ACTIONS.sections.label,
       tooltip: COURSE_ACTIONS.sections.tooltip(courseCode),
-      icon: ListTree,
+      icon: COURSE_ACTIONS.sections.icon,
       run: () => {
         // From the block, so the course's details see it as their opener:
         // Esc there brings focus back to the block, as before the strip.
@@ -89,7 +81,7 @@ export function BlockTools({
       key: "color",
       label: COURSE_ACTIONS.color.label,
       tooltip: COURSE_ACTIONS.color.tooltip(courseCode),
-      icon: Palette,
+      icon: COURSE_ACTIONS.color.icon,
       run: () => setPalette(true),
     },
     ...(placed
@@ -98,7 +90,7 @@ export function BlockTools({
             key: "bookmark",
             label: COURSE_ACTIONS.bookmark.label,
             tooltip: COURSE_ACTIONS.bookmark.tooltip(courseCode),
-            icon: BookmarkPlus,
+            icon: COURSE_ACTIONS.bookmark.icon,
             run: () => {
               onClose();
               bookmarkInstead(courseCode, "menu");
@@ -110,8 +102,7 @@ export function BlockTools({
       key: "remove",
       label: COURSE_ACTIONS.remove.label,
       tooltip: COURSE_ACTIONS.remove.tooltip(courseCode),
-      icon: Trash2,
-      danger: true,
+      icon: COURSE_ACTIONS.remove.icon,
       run: () => {
         onClose();
         removeCourse(courseCode, "menu", { inPlace: true });
@@ -259,9 +250,7 @@ function Strip({
               className={cn(
                 "flex h-7 items-center px-1.5 font-medium text-xs transition-colors",
                 RADIUS.control,
-                tool.danger
-                  ? "text-muted hover:text-error"
-                  : "text-muted hover:text-fg",
+                "text-muted hover:text-fg",
               )}
             >
               {/* 16px, in its 6px each side: 28px square, as every icon

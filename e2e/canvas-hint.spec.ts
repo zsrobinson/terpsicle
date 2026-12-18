@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
 import { openClassBlock } from "./schedule-calendar";
+import { liveToasts } from "./toasts";
 
 // The hint over the week (`CanvasHint`): it isn't a control, so it has a
 // card's corner, not a pill's (review round 11); it's one line at every
@@ -299,3 +300,43 @@ for (const width of [1280, 1024, 768])
     });
     expect(fit.card, JSON.stringify(fit)).toBeLessThanOrEqual(fit.content + 1);
   });
+
+test("a toast sits just above the hint, never on it, and stays put as the hint leaves", async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule/course/MATH240?demo=1");
+  const add = page
+    .getByRole("button", { name: /^(Add|Switch to) \d{4}/ })
+    .filter({ visible: true })
+    .first();
+  await add.scrollIntoViewIfNeeded({ timeout: 20_000 });
+  const hint = page.locator("[data-canvas-hint]");
+  await expect(hint).toBeVisible();
+  const before = await hint.boundingBox();
+  await (isMobile ? add.tap() : add.click());
+  const toast = liveToasts(page);
+  await expect(toast).toContainText("MATH240");
+  // Sonner slides it up from under its place.
+  await expect
+    .poll(async () => {
+      const [t, h] = [await toast.boundingBox(), await hint.boundingBox()];
+      return t && h ? Math.round(h.y - (t.y + t.height)) : null;
+    })
+    .toBe(8);
+  // It moved nothing: the hint is where it was.
+  expect((await hint.boundingBox())?.y).toBe(before?.y);
+
+  if (isMobile) return;
+  // The course's hint goes with its details; the toast doesn't move with it.
+  const resting = (await toast.boundingBox())?.y;
+  await page.getByRole("button", { name: "Back to Courses" }).click();
+  await expect(page.getByText(/every section of MATH240/i)).toHaveCount(0);
+  for (let i = 0; i < 5; i++) {
+    expect(
+      Math.abs(((await toast.boundingBox())?.y ?? 0) - (resting ?? 0)),
+    ).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(100);
+  }
+});

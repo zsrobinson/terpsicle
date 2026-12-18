@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { SwapIcon, SwapText } from "~/ui/swap";
 import { WithTooltip } from "~/ui/tooltip";
+import { signInToWatch, WatchHeadline, watchLine } from "./watch-words";
 
 // Seat watch (SPEC §3.12, V2.md §6.5): "Watch for a seat" (a bell) on a low
 // or full section, "Watching" (a filled bell) once it's on. Signed in, a
@@ -65,9 +66,7 @@ export function SeatBell({
   const watching = state.kind === "watching";
   const tooltip = watching
     ? `Watching ${label}: we'll let you know when a seat opens. Click to stop.`
-    : full
-      ? "Watch for a seat: we'll let you know when one opens"
-      : "Watch for a seat: we'll let you know if it fills and one opens again";
+    : `Watch for a seat: ${watchLine(full).replace("We", "we")}`;
   const words = watching ? "Watching" : "Watch for a seat";
 
   const toggle = () => {
@@ -133,22 +132,8 @@ export function SeatBell({
           align="end"
           aria-label={`Watch ${label} for a seat`}
         >
-          <div className="font-medium text-sm">
-            {full ? (
-              <>
-                Find out when <span className="ident">{label}</span> has a seat
-              </>
-            ) : (
-              <>
-                Find out if <span className="ident">{label}</span> fills and a
-                seat opens again
-              </>
-            )}
-          </div>
-          <p className="mt-1 mb-3 text-muted text-xs">
-            Sign in to watch for a seat. We'll email the address you sign in
-            with when one opens, and you'll be watching as soon as you're back.
-          </p>
+          <WatchHeadline label={label} full={full} />
+          <p className="mt-1 mb-3 text-muted text-xs">{signInToWatch(full)}</p>
           <GoogleSignIn
             returnTo={currentPath()}
             from="seat-watch"

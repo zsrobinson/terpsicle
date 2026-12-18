@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
@@ -67,17 +68,22 @@ const NUMBER = "xl:hidden";
  * The problem count, which opens the Problems view. Calm by default: red
  * only when there's an error, amber for warnings alone, and muted words with
  * a check when there's nothing to fix. While the problems are still being
- * worked out it says nothing: "No problems" would be a guess. The notes are
+ * worked out it says nothing: "No problems" would be a guess. Where some of
+ * the plan didn't load it says "Not checked", and the Problems view has Try
+ * again. The notes are
  * the Problems view's; the bar counts what needs fixing.
  */
 export function ProblemsStatus({
   counts,
   checking = false,
+  missing = false,
   shortcut,
   onOpen,
 }: {
   counts: Record<Severity, number>;
   checking?: boolean;
+  /** Some of what's checked didn't load: a count would be short. */
+  missing?: boolean;
   /** The Problems view's shortcut, for the tooltip. */
   shortcut?: string;
   onOpen: () => void;
@@ -87,6 +93,26 @@ export function ProblemsStatus({
       <span data-testid="problems-checking" className="sr-only">
         Checking for problems
       </span>
+    );
+  if (missing)
+    return (
+      <WithTooltip
+        label="Some of your courses didn't load. See Problems"
+        shortcut={shortcut}
+      >
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label="Problems not checked"
+          className={cn(
+            PROBLEMS_CHIP_CLASS,
+            "text-muted hover:bg-hover hover:text-fg",
+          )}
+        >
+          <CircleAlert size={14} aria-hidden="true" className="shrink-0" />
+          <span className={cn("min-w-0 truncate", WORDS)}>Not checked</span>
+        </button>
+      </WithTooltip>
     );
   const n = counts.error + counts.warning;
   const { tone, Icon } = problemsLook(counts);

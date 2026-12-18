@@ -112,10 +112,15 @@ test("Generate starts from the four-year plan's semester and generates", async (
   await expect(list.getByText("Any CMSC 400-level")).toBeVisible();
   await expect(page.getByText("from your four-year plan")).toBeVisible();
   await page.getByRole("button", { name: /^Add from/ }).click();
+  // Open first: "no such item" is also true of a menu on its way, and an
+  // Escape then leaves it open over Generate.
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem").first()).toBeVisible();
   await expect(
-    page.getByRole("menuitem", { name: /Four-year plan/ }),
+    menu.getByRole("menuitem", { name: /Four-year plan/ }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
   await page.getByRole("button", { name: "Generate schedules" }).click();
   await expect(
     page.getByRole("list", { name: "Generated schedules" }),
