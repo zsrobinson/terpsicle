@@ -424,53 +424,59 @@ export function RoomView({
       )}
 
       {(readable && welcomed) || connecting ? (
-        <div className={cn(COLUMN, "shrink-0")}>
+        <>
           {/* The cards over the composer, which can't push it or the
               messages off a phone at large text: past three tenths of the
-              screen, they scroll in their own box. */}
+              screen, they scroll in their own box. Beside the composer's
+              box, not in it, so a card coming in moves nothing. */}
           <div
             ref={setCards}
-            className="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden"
+            className={cn(
+              "max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden",
+              COLUMN,
+            )}
           >
             {drawn && rulesSeen.seen === false && !disabledReason ? (
               <PostingHere onClose={rulesSeen.markSeen} />
             ) : null}
             <PushAskCard moment="chat-post" className="mx-4 mb-2" />
           </div>
-          <Composer
-            key={room.id}
-            label={`Message ${room.label}`}
-            // A phone's header names the course: the room's own name is
-            // enough, and stays one line at large text.
-            placeholder={`Message ${compact ? room.name : room.label}`}
-            replyingTo={replyingTo}
-            onCancelReply={() => setReplying(null)}
-            disabledReason={disabledReason}
-            typing={typingWords(typists.map((t) => t.name))}
-            onTyping={() => session?.typing(room.id)}
-            allowedOpen={allowedOpen}
-            onAllowedOpenChange={setAllowedOpen}
-            toastsAbove={cards}
-            loadMembers={() =>
-              mentionable(queryClient, room, conversation?.you?.directoryId)
-            }
-            onSend={(text) => {
-              // Sending clears "Replying to".
-              setReplying(null);
-              void session
-                ?.send(room.id, text, replyingTo?.id ?? null)
-                .then((result) => {
-                  if (!result.ok && result.code === "old-client")
-                    noteToast(chatErrorWords(result.code), { reload: true });
-                  // You've posted here: the note has done its job, like "Got it".
-                  if (result.ok && rulesSeen.seen === false)
-                    rulesSeen.markSeen();
-                  if (result.ok && result.message)
-                    setAskWhenUp(result.message.id);
-                });
-            }}
-          />
-        </div>
+          <div className={cn("shrink-0", COLUMN)}>
+            <Composer
+              key={room.id}
+              label={`Message ${room.label}`}
+              // A phone's header names the course: the room's own name is
+              // enough, and stays one line at large text.
+              placeholder={`Message ${compact ? room.name : room.label}`}
+              replyingTo={replyingTo}
+              onCancelReply={() => setReplying(null)}
+              disabledReason={disabledReason}
+              typing={typingWords(typists.map((t) => t.name))}
+              onTyping={() => session?.typing(room.id)}
+              allowedOpen={allowedOpen}
+              onAllowedOpenChange={setAllowedOpen}
+              toastsAbove={cards}
+              loadMembers={() =>
+                mentionable(queryClient, room, conversation?.you?.directoryId)
+              }
+              onSend={(text) => {
+                // Sending clears "Replying to".
+                setReplying(null);
+                void session
+                  ?.send(room.id, text, replyingTo?.id ?? null)
+                  .then((result) => {
+                    if (!result.ok && result.code === "old-client")
+                      noteToast(chatErrorWords(result.code), { reload: true });
+                    // You've posted here: the note has done its job, like "Got it".
+                    if (result.ok && rulesSeen.seen === false)
+                      rulesSeen.markSeen();
+                    if (result.ok && result.message)
+                      setAskWhenUp(result.message.id);
+                  });
+              }}
+            />
+          </div>
+        </>
       ) : null}
     </div>
   );
@@ -602,7 +608,12 @@ export function RoomSkeleton({ back }: { back?: BackTo }) {
       <PageHeader
         size="panel"
         back={back}
-        title={<Skeleton className="my-0.5 h-4 w-40" />}
+        title={
+          <>
+            <span className="sr-only">Opening the room</span>
+            <Skeleton className="my-0.5 h-4 w-40" />
+          </>
+        }
       />
       <MessagesSkeleton />
       <ComposerSkeleton className={COLUMN} />

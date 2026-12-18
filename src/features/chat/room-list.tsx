@@ -119,6 +119,7 @@ export function RoomList({
   currentRoom,
   go,
   empty,
+  failedBeside = false,
   finder = null,
   onFind,
 }: {
@@ -127,6 +128,8 @@ export function RoomList({
   go: ChatGo;
   /** What the list shows with no classes yet (the page decides, by width). */
   empty: ReactNode;
+  /** The pane beside the list says it failed, so the list doesn't. */
+  failedBeside?: boolean;
   /** The course finder over your classes, when it's been asked for. */
   finder?: ReactNode;
   /** Brings the finder in, or puts it away. */
@@ -183,7 +186,9 @@ export function RoomList({
         (status === "ready" && !latestIn) ? (
           <RoomListSkeleton />
         ) : status === "error" ? (
-          <ClassesFailed />
+          failedBeside ? null : (
+            <ClassesFailed />
+          )
         ) : list.length === 0 || termId === null ? (
           empty
         ) : (

@@ -323,47 +323,46 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
       finderShown ? null : { at: room, seq: (was?.seq ?? 0) + 1 },
     );
   const [listWidth, setListWidth] = useSidebarWidth();
-  // With no classes and no room there's nothing to list or open: one page
-  // says so, rather than a list's column beside an empty pane.
+  // With no classes and no room, the room's pane says so, and the list
+  // beside it keeps its place, empty.
   const failed = homeStatus === "error" && !mobile && room === null;
 
   return (
     <ProductPage width="full" className="flex-row">
       {/* The page's one h1: the panes' headers say where you are. */}
       <PageHeader title="Chat" className="sr-only" />
-      {failed ? null : (
-        <nav
-          id={CHAT_LIST_ID}
-          aria-label="Rooms"
-          hidden={listHidden}
-          // Its fade back in is for browsers without typed view transitions;
-          // elsewhere the pop draws it (src/styles/transitions.css).
-          data-vt-fallback={mobile ? "" : undefined}
-          className={cn(
-            // min-w-0: a long newest message truncates, never widens the list.
-            "flex min-h-0 min-w-0 flex-col",
-            mobile
-              ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
-              : "relative w-sidebar shrink-0 border-hairline border-r",
-          )}
-        >
-          <RoomList
-            currentRoom={room}
-            go={go}
-            empty={empty}
-            finder={finder}
-            onFind={toggleFinder}
+      <nav
+        id={CHAT_LIST_ID}
+        aria-label="Rooms"
+        hidden={listHidden}
+        // Its fade back in is for browsers without typed view transitions;
+        // elsewhere the pop draws it (src/styles/transitions.css).
+        data-vt-fallback={mobile ? "" : undefined}
+        className={cn(
+          // min-w-0: a long newest message truncates, never widens the list.
+          "flex min-h-0 min-w-0 flex-col",
+          mobile
+            ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
+            : "relative w-sidebar shrink-0 border-hairline border-r",
+        )}
+      >
+        <RoomList
+          currentRoom={room}
+          go={go}
+          empty={empty}
+          failedBeside={failed}
+          finder={finder}
+          onFind={toggleFinder}
+        />
+        {/* Resized like Schedule's and Plan's sidebars, to the same width. */}
+        {mobile || listWidth === null ? null : (
+          <SidebarResizeHandle
+            controls={CHAT_LIST_ID}
+            width={listWidth}
+            onWidth={setListWidth}
           />
-          {/* Resized like Schedule's and Plan's sidebars, to the same width. */}
-          {mobile || listWidth === null ? null : (
-            <SidebarResizeHandle
-              controls={CHAT_LIST_ID}
-              width={listWidth}
-              onWidth={setListWidth}
-            />
-          )}
-        </nav>
-      )}
+        )}
+      </nav>
       {room && course && termId ? (
         <CourseRoom
           key={`${course}#${attempt}`}

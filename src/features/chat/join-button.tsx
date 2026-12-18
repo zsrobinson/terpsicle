@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CourseCode } from "~/core/schema";
+import { usePushAskCard } from "~/features/notifications/push-ask";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
 import { useChatHome, useMainPlan } from "./chat-home";
@@ -26,6 +27,8 @@ function useIsYours(courseCode: CourseCode): boolean {
 export function JoinButton({ courseCode }: { courseCode: CourseCode }) {
   const yours = useIsYours(courseCode);
   const [busy, setBusy] = useState(false);
+  // While the card asks about notifications, its Turn on is the filled one.
+  const asked = usePushAskCard("chat-post");
   if (yours) return null;
   const join = async () => {
     setBusy(true);
@@ -44,7 +47,12 @@ export function JoinButton({ courseCode }: { courseCode: CourseCode }) {
   };
   return (
     <WithTooltip label={`Keep ${courseCode}'s course room in your list`}>
-      <Button size="sm" disabled={busy} onClick={() => void join()}>
+      <Button
+        size="sm"
+        variant={asked ? "outline" : "default"}
+        disabled={busy}
+        onClick={() => void join()}
+      >
         Join
       </Button>
     </WithTooltip>
