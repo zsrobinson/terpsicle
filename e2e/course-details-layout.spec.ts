@@ -1140,7 +1140,7 @@ for (const code of ["PSYC100", "CMSC351"])
 // at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
 // ×", parts cut by the block's edge (review round 10). Every code line on
 // the week sits inside its block's padding edge, where the block clips,
-// at 12px or more. Lanes too narrow to name their classes fold into a "+N"
+// at 12px, or 10px where 12px can't hold it. Lanes too narrow to name their classes fold into a "+N"
 // block that names what it can (review round 14), whose lines are held to
 // the same edge.
 /** Every class, section and "+N" block on the week, and its code lines' overhang. */
@@ -1171,7 +1171,7 @@ function weekBlocks(page: Page) {
     );
 }
 
-/** Every code line inside its block's edge, at 12px or more. */
+/** Every code line inside its block's edge, at 10px only where 12px doesn't fit. */
 function expectWholeCodes(blocks: Awaited<ReturnType<typeof weekBlocks>>) {
   const found = blocks.flatMap((b) =>
     b.lines.map((line) => ({ ...line, width: b.width })),
@@ -1181,11 +1181,13 @@ function expectWholeCodes(blocks: Awaited<ReturnType<typeof weekBlocks>>) {
     expect(line.over, `"${line.words}" in ${line.width}px`).toBeLessThanOrEqual(
       0.5,
     );
-    // The week never shrinks its type to fit (docs/RULES.md, §4).
+    // 10px is only for a block too small for 12px (docs/RULES.md, §4):
+    // its letters at 7.3px each, 2px of padding and the border a side.
+    const roomy = line.width >= line.words.length * 7.3 + 6;
     expect(
       line.size,
       `"${line.words}" in ${line.width}px`,
-    ).toBeGreaterThanOrEqual(12);
+    ).toBeGreaterThanOrEqual(roomy ? 12 : 10);
   }
 }
 

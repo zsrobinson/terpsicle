@@ -384,7 +384,10 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
           out.push(`${line.textContent} is above ${card?.dataset.at}`);
         const [aboveKey, , aboveEnd] = at(above);
         const course = fromKey?.split("-")[0] ?? "";
-        const named = line.textContent?.startsWith(`From ${course}`);
+        // "From ENGL101 · …", or "ENGL101 · …" where that's too long.
+        const named = new RegExp(`^(From )?${course} · `).test(
+          line.textContent ?? "",
+        );
         if (!named && (aboveKey !== fromKey || aboveEnd !== fromTime))
           out.push(`${line.textContent} is below ${above?.dataset.at}`);
       }
