@@ -42,26 +42,18 @@ export function SyncSlotFace({
 }
 
 /**
- * The problem count's place in the bar: always as wide as the widest it can
- * say at this width ("99 problems", or "99" below 1280px), so nothing
- * beside it moves as the count arrives, changes, or differs from schedule
- * to schedule. The count stands at its end.
+ * The problem count's place in the bar: as wide as the widest it says at
+ * this width ("99 problems", or "99" below 1280px), so nothing beside it
+ * moves as the count arrives, changes, or differs from schedule to
+ * schedule. A set width, not its words' own, which the web font arriving
+ * late would change. The count stands at its end.
  */
 export function ProblemsSlot({ children }: { children?: ReactNode }) {
   return (
     <div
       data-problems-slot=""
-      className="grid shrink-0 items-center justify-items-end *:[grid-area:1/1]"
+      className="flex h-7 w-14 shrink-0 items-center justify-end max-[400px]:w-12 xl:w-30"
     >
-      <span
-        aria-hidden="true"
-        data-problems-sizer=""
-        className={cn(PROBLEMS_CHIP_CLASS, "tnum invisible")}
-      >
-        <span className="size-3.5 shrink-0" />
-        <span className={WORDS}>99 problems</span>
-        <span className={NUMBER}>99</span>
-      </span>
       {children}
     </div>
   );

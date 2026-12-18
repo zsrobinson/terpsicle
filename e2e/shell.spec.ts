@@ -160,7 +160,7 @@ test.describe("desktop", () => {
       .getByRole("button", { name: "New schedule" });
     // The status's start, whatever it holds: an empty plan has no problem
     // count (#297), and these plans are new.
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const end = await last.boundingBox();
     const status = await statusStart.boundingBox();
     expect(end && status && end.x + end.width <= status.x).toBe(true);
@@ -194,7 +194,7 @@ test.describe("desktop", () => {
     const nav = page.getByRole("navigation", { name: "Schedules" });
     // The status's start, whatever it holds: the new plan is empty, which
     // has no problem count (#297).
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const clearOfStatus = async () => {
       const end = await nav
         .getByRole("button", { name: "New schedule" })

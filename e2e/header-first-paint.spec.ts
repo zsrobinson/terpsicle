@@ -115,7 +115,7 @@ function recordBar() {
       // later to be drawn where they were.
       if (w.__bar.first.length === 0)
         for (const el of header.querySelectorAll<HTMLElement>(
-          "[data-bar-status] *",
+          "[data-bar-end] *",
         )) {
           const r = el.getBoundingClientRect();
           const drawn =
@@ -615,7 +615,7 @@ for (const [name, setup] of [
     });
   });
 
-test("a first visit's bar draws the level it settles on from its first frame", {
+test("a first visit's bar draws its settled form from its first frame", {
   tag: "@critical",
 }, async ({ browser }) => {
   // Review round 15, CI's Screens on a clean database at 1440px: the
