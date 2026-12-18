@@ -1,10 +1,10 @@
 import { cn } from "cn";
-import { CalendarDays, Copy } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { CalendarDays } from "lucide-react";
+import { useMemo } from "react";
 import {
   PanelBody,
+  PanelFooter,
   PanelHeader,
-  PanelNote,
   PanelSkeleton,
   SectionHeader,
 } from "~/components/panel";
@@ -24,11 +24,14 @@ import {
   useTermCatalog,
 } from "~/state/hooks";
 import { useSeatWatchList } from "~/state/query/seat-watches";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { Button } from "~/ui/button";
+import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
+import { ListRow, RowList } from "~/ui/list-row";
+import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { copySectionCodes, downloadIcs } from "./actions";
+import { copySectionCodes, downloadIcs, TESTUDO_DROP_ADD } from "./actions";
 import { RegistrationChecklist } from "./registration-checklist";
 
 // The Register tab (SPEC §3.10): registration day's checklist. What to
@@ -54,7 +57,7 @@ export function RegisterPanel() {
 
   // Placed courses whose sections the catalog hasn't brought yet: drawn
   // before them, the list was empty, then 500px of rows arrived above
-  // "Copy all…" and the rest (review round 15). Until the catalog can say,
+  // "Copy all…" and the rest. Until the catalog can say,
   // the panel is its skeleton, so the list comes in at its height.
   const placed = useMemo(
     () =>
@@ -77,19 +80,17 @@ export function RegisterPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader title="Register" sub={<PlanHeading current={current} />} />
-      <PanelBody className="pb-4">
+      <PanelBody className={cn("pb-4", empty && "flex flex-col")}>
         <DraftLine current={current} />
         {empty ? (
-          <PanelNote className="text-faint">
-            Add a course to see what to register for, and in what order.
-          </PanelNote>
+          <EmptyState
+            headingLevel={3}
+            className="px-4 py-8"
+            title="Nothing to register for yet"
+            line="Add a course to see what to register for, and in what order."
+          />
         ) : (
           <>
-            <p className="px-4 py-2 text-muted text-xs">
-              Register in this order: the sections most likely to fill go first.
-              If one fills, try its backup, which also fits your schedule.
-            </p>
-            <SeatsFreshnessRow termId={termId} />
             <SectionHeader
               title="What to register for"
               count={
@@ -97,7 +98,23 @@ export function RegisterPanel() {
                   ? sections.length
                   : `${done} of ${sections.length} registered`
               }
+              right={
+                <WithTooltip label="Copy every code, one course to a line, like CMSC351 0101">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="-mr-2.5 whitespace-nowrap text-muted"
+                    onClick={() => void copySectionCodes(plan)}
+                  >
+                    Copy all
+                  </Button>
+                </WithTooltip>
+              }
             />
+            <p className="px-4 pb-2 text-pretty text-muted text-xs">
+              The sections most likely to fill go first. Backups also fit your
+              schedule.
+            </p>
             <RegistrationChecklist
               planId={plan.id}
               termId={termId}
@@ -107,55 +124,37 @@ export function RegisterPanel() {
               fit={fit}
               readOnly={readOnly}
             />
+            <SeatsFreshnessRow termId={termId} />
           </>
         )}
 
-        {/* The panel's actions are one list (RULES M1; review r8: "Copy
-            all" and "Add to your calendar" were two fills that faded
-            between them): the fill slides from one to the other and waits
-            over the header between them. */}
-        <div className={GLIDE_GROUP}>
-          <GlideFill items={ACTION_ROW} />
-          {empty ? null : (
-            // The checklist's own action: in its section, so no rule
-            // above it (docs/RULES.md, R-D).
-            <ActionRow
-              icon={<Copy size={15} />}
-              label="Copy all course and section codes"
-              hint="One per line, like CMSC351 0101"
-              onClick={() => void copySectionCodes(plan)}
-            />
-          )}
+        <Watching termId={termId} />
 
-          <Watching termId={termId} />
-
-          <SectionHeader title="After you register" />
-          <ActionRow
-            icon={<CalendarDays size={15} />}
-            label="Add to your calendar (.ics)"
-            hint={
-              notPublished
-                ? `${termName}'s dates aren't published yet. Check back once the provost posts the academic calendar.`
-                : calendar.state === "error"
-                  ? "The term's dates didn't load"
-                  : empty
-                    ? "Add a course first"
+        {empty ? null : (
+          <>
+            <SectionHeader title="After you register" />
+            <CalendarRow
+              hint={
+                notPublished
+                  ? `${termName}'s dates aren't published yet. Check back once the provost posts the academic calendar.`
+                  : calendar.state === "error"
+                    ? "The term's dates didn't load"
                     : "Weekly classes from the first day, with breaks and holidays skipped"
-            }
-            tooltip="Download a file for Google Calendar, Apple Calendar or Outlook"
-            disabled={empty || !calendarReady || notPublished}
-            onClick={() => {
-              if (!calendarReady) return;
-              downloadIcs({
-                termId,
-                termName,
-                sections,
-                calendar: calendar.calendar,
-              });
-            }}
-          />
-        </div>
-        {calendar.state === "error" ? (
+              }
+              disabled={!calendarReady || notPublished}
+              onClick={() => {
+                if (!calendarReady) return;
+                downloadIcs({
+                  termId,
+                  termName,
+                  sections,
+                  calendar: calendar.calendar,
+                });
+              }}
+            />
+          </>
+        )}
+        {calendar.state === "error" && !empty ? (
           <InlineError
             className="px-4"
             message={
@@ -169,6 +168,18 @@ export function RegisterPanel() {
           />
         ) : null}
       </PanelBody>
+      {empty || readOnly ? null : (
+        <PanelFooter>
+          <WithTooltip label="Testudo's Drop/Add, where you enter these codes">
+            <Button
+              className="flex-1"
+              render={<OutsideLink href={TESTUDO_DROP_ADD} />}
+            >
+              Register on Testudo
+            </Button>
+          </WithTooltip>
+        </PanelFooter>
+      )}
     </div>
   );
 }
@@ -178,71 +189,50 @@ function Watching({ termId }: { termId: TermId }) {
   const count = useSeatWatchList()?.length ?? 0;
   if (count === 0) return null;
   return (
-    // A list of its own inside the actions' (no fill of the actions' over
-    // it): its rows aren't the actions' rows.
-    <section aria-label="Watching for a seat" className={GLIDE_GROUP}>
-      <GlideFill items={NO_ITEMS} />
+    <section aria-label="Watching for a seat">
       <SectionHeader title="Watching for a seat" count={count} />
-      <WatchingList termId={termId} className="px-4 py-1" />
+      <WatchingList termId={termId} className="px-4" />
     </section>
   );
 }
 
-function ActionRow({
-  icon,
-  label,
+/** The .ics file, for once you're in: one row, pressed anywhere. */
+function CalendarRow({
   hint,
-  tooltip,
-  disabled = false,
+  disabled,
   onClick,
 }: {
-  icon: ReactNode;
-  label: string;
   hint: string;
-  /** Only to say more than the label and hint do (docs/RULES.md, K3). */
-  tooltip?: string;
-  disabled?: boolean;
+  disabled: boolean;
   onClick: () => void;
 }) {
-  const button = (
-    <button
-      type="button"
-      onClick={disabled ? undefined : onClick}
-      aria-disabled={disabled}
-      // aria-disabled, not disabled: the tooltip and hint still explain why.
-      className={cn(
-        "flex w-full items-center gap-3 px-2 py-2 text-left",
-        RADIUS.row,
-      )}
-    >
-      <span className={cn("text-muted", disabled && "opacity-50")}>{icon}</span>
-      <span className="min-w-0">
-        <span
-          className={cn("block font-medium text-sm", disabled && "text-muted")}
-        >
-          {label}
-        </span>
-        <span className="block text-muted text-xs">{hint}</span>
-      </span>
-    </button>
-  );
-  // A row of the panel's actions (RULES R2, M1): inset 8px with the row's
-  // corner, under the actions' gliding fill, never a square band edge to
-  // edge (review round 7). A disabled one takes no fill.
   return (
-    <div className="px-2">
-      {tooltip ? (
-        <WithTooltip label={tooltip} side="right">
-          {button}
+    <RowList>
+      <ListRow
+        align="start"
+        lead={
+          <span className="flex h-5 items-center text-muted">
+            <CalendarDays size={16} aria-hidden="true" />
+          </span>
+        }
+        secondary={<span className="block text-pretty">{hint}</span>}
+      >
+        <WithTooltip label="Download a file for Google Calendar, Apple Calendar or Outlook">
+          <button
+            type="button"
+            onClick={disabled ? undefined : onClick}
+            // aria-disabled, not disabled: the hint still explains why.
+            aria-disabled={disabled}
+            className={cn(
+              "text-left font-medium text-sm outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
+              RADIUS.rowAfter,
+              disabled && "text-muted",
+            )}
+          >
+            Add to your calendar (.ics)
+          </button>
         </WithTooltip>
-      ) : (
-        button
-      )}
-    </div>
+      </ListRow>
+    </RowList>
   );
 }
-
-/** What the actions' fill goes to: a row's button, unless it's disabled. */
-const ACTION_ROW = "button:not([aria-disabled='true'])";
-/** A list inside the actions' that takes no fill of theirs. */
-const NO_ITEMS = "[data-glide-item][data-row-target]";

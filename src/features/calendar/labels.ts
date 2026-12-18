@@ -88,7 +88,7 @@ const BADGE_WORDS = {
 
 /**
  * A walk badge's name: each walk into its class, worst first. "Tight walk:
- * 9 of 10 min from CMSC330, IRB to ESJ" (owner, review round 14); several
+ * 9 of 10 min from CMSC330, IRB to ESJ"; several
  * are joined with semicolons.
  */
 export function badgeLabel(walks: readonly Connection[]): string {

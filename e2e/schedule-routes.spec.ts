@@ -81,8 +81,8 @@ test.describe("old-style URLs redirect to their routes, replacing the entry", ()
       page.getByRole("combobox", { name: "Search courses" }),
     ).toHaveValue("cmsc");
     await expect(
-      page.getByRole("button", { name: "Open seats" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("button", { name: "Filters: Open seats" }),
+    ).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/privacy$/);
   });

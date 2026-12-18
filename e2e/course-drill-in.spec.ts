@@ -38,9 +38,14 @@ test("an old course link opens Schedule's drill-in over Search", async ({
   ).toBeVisible();
   await expect(page.getByTestId("course-facts")).toBeVisible();
   await expect(page.getByTestId("sections")).toBeVisible();
-  const out = page.getByTestId("course-ways-out");
-  await expect(out.getByRole("link", { name: /On Testudo/ })).toBeVisible();
-  await expect(out.getByRole("link", { name: /On PlanetTerp/ })).toBeVisible();
+  await expect(
+    page
+      .getByTestId("course-facts")
+      .getByRole("link", { name: /Check Testudo/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("grades").getByRole("link", { name: /PlanetTerp/ }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /Course page/ })).toHaveCount(0);
 
   // Back stays in Schedule: Search was put under it.
@@ -60,9 +65,7 @@ test("an old link's view is where the panel lands", async ({
   // The course page's own `?tab=` still works; About opens in place.
   await page.goto("/courses/CMSC351?tab=about");
   await expect(page.getByTestId("about-course")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Less about this course" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show less" })).toBeVisible();
 });
 
 test("a code that isn't a course is not found", async ({ page }) => {
@@ -103,9 +106,7 @@ test("a course in Plan opens in Plan's drill-in, and Back returns", async ({
   await expect(drill.getByText("In your four-year plan")).toBeVisible();
   await expect(drill.getByTestId("who-taught-it")).toBeVisible();
   await expect(
-    drill.getByTestId("course-ways-out").getByRole("link", {
-      name: /On PlanetTerp/,
-    }),
+    drill.getByTestId("grades").getByRole("link", { name: /PlanetTerp/ }),
   ).toBeVisible();
 
   await back(page, "Search").click();

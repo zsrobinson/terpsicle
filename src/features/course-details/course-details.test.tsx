@@ -163,7 +163,7 @@ describe("Course details", () => {
       expect(screen.getByText("3 credits")).toBeInTheDocument();
       const prereq = screen.getByText("Prerequisite").parentElement;
       expect(prereq).toHaveTextContent(
-        "Prerequisite Minimum grade of C- in CMSC250 and CMSC216.",
+        "PrerequisiteMinimum grade of C- in CMSC250 and CMSC216.",
       );
       expect(
         (prereq as HTMLElement).compareDocumentPosition(
@@ -175,30 +175,41 @@ describe("Course details", () => {
       ).toBeInTheDocument();
     });
 
-    it("clamps the description, and opens the rest of About in place", async () => {
-      const { user } = await renderDetails();
-      expect(screen.queryByTestId("about-course")).toBeNull();
-      await user.click(
-        screen.getByRole("button", { name: "More about this course" }),
-      );
-      const about = screen.getByTestId("about-course");
-      expect(about).toHaveTextContent("A systematic study");
-      expect(about).toHaveTextContent("Grading");
-      expect(track).toHaveBeenCalledWith("course_details_tab", {
-        tab: "about",
-      });
-      await user.click(
-        screen.getByRole("button", { name: "Less about this course" }),
-      );
-      expect(screen.queryByTestId("about-course")).toBeNull();
+    it("clamps a long description, and opens and closes it in place", async () => {
+      // jsdom lays nothing out: say the clamp cuts it.
+      const tall = vi
+        .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+        .mockReturnValue(200);
+      try {
+        const { user } = await renderDetails();
+        const text = screen.getByText(/^A systematic study/);
+        expect(text).toHaveClass("line-clamp-4");
+        const more = screen.getByRole("button", { name: "Show more" });
+        expect(more).toHaveAttribute("aria-expanded", "false");
+        const look = text.className.replace(/ ?line-clamp-4/, "");
+        await user.click(more);
+        // Only the clamp goes: its size and line height stay.
+        expect(text.className).toBe(look);
+        expect(track).toHaveBeenCalledWith("course_details_tab", {
+          tab: "about",
+        });
+        const less = screen.getByRole("button", { name: "Show less" });
+        expect(less).toHaveAttribute("aria-expanded", "true");
+        await user.click(less);
+        expect(text).toHaveClass("line-clamp-4");
+      } finally {
+        tall.mockRestore();
+      }
     });
 
-    it("opens About on arrival when a link points there", async () => {
+    it("opens the description on arrival when a link points there", async () => {
       // `/courses/CMSC351?view=about` lands with this jump.
       await renderDetails("CMSC351", "about");
-      expect(screen.getByTestId("about-course")).toHaveTextContent(
-        "A systematic study",
-      );
+      expect(
+        within(screen.getByTestId("about-course")).getByRole("button", {
+          name: "Show less",
+        }),
+      ).toBeInTheDocument();
     });
 
     it("scrolls to Grades on arrival when a link points there", async () => {
@@ -210,25 +221,18 @@ describe("Course details", () => {
 
     it("leaves Testudo and PlanetTerp as its ways out, and no page of its own", async () => {
       await renderDetails();
-      const out = screen.getByTestId("course-ways-out");
       expect(
-        within(out).getByRole("link", { name: /On PlanetTerp/ }),
-      ).toBeInTheDocument();
-      expect(
-        within(out).getByRole("link", { name: /On Testudo/ }),
-      ).toBeInTheDocument();
-      expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
-    });
-
-    it("opens the whole description in place when its clamp is clicked", async () => {
-      const { user } = await renderDetails();
-      await user.click(screen.getByText(/A systematic study/));
-      expect(screen.getByTestId("about-course")).toHaveTextContent(
-        "A systematic study",
+        screen.getByRole("link", { name: /Check Testudo/ }),
+      ).toHaveAttribute(
+        "href",
+        "https://app.testudo.umd.edu/soc/202701/CMSC/CMSC351",
       );
       expect(
-        screen.getByRole("button", { name: "Less about this course" }),
+        within(screen.getByTestId("grades")).getByRole("link", {
+          name: /PlanetTerp/,
+        }),
       ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
     });
 
     it("has no tabs", async () => {
@@ -244,19 +248,21 @@ describe("Course details", () => {
       await renderDetails();
       expect(sectionsBar()).toHaveTextContent("Sections1 of 4 fit");
       expect(screen.queryByRole("button", { name: "Only fits" })).toBeNull();
-      expect(screen.getByText(/^Seats as of/)).toBeInTheDocument();
-      const headers = within(screen.getByTestId("sections")).getAllByRole(
-        "button",
-        { expanded: true, name: /^(Jada|Keiko)/ },
-      );
-      // "★ 4.6 (88)" on screen, said in words.
-      expect(headers[0]).toHaveTextContent(/4\.6 \(88\)$/);
-      expect(headers[0]).toHaveAccessibleName(
-        /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews$/,
-      );
-      expect(headers[1]).toHaveTextContent(/3\.1 \(142\) · GPA 3\.26$/);
-      expect(headers[1]).toHaveAccessibleName(
-        /^Keiko Ashdown ?rated 3\.1 of 5, 142 reviews GPA 3\.26$/,
+      const sections = screen.getByTestId("sections");
+      const names = within(sections).getAllByRole("button", {
+        expanded: true,
+        name: /^(Jada|Keiko)/,
+      });
+      expect(names.map((n) => n.textContent)).toEqual([
+        "Jada Abernathy",
+        "Keiko Ashdown",
+      ]);
+      const metas = [
+        ...sections.querySelectorAll("[data-instructor-meta]"),
+      ].map((m) => m.textContent);
+      expect(metas[0]).toMatch(/^rated 4\.6 of 54\.6 · 88 reviews$/);
+      expect(metas[1]).toMatch(
+        /^rated 3\.1 of 53\.1 · 142 reviews · GPA 3\.26$/,
       );
       expect(rowCodes()).toEqual(["0101", "0201", "0301", "0401"]);
     });
@@ -269,32 +275,14 @@ describe("Course details", () => {
         flags: { ...FLAGS_OFF, reviews: "read", reviewsPages: true },
       });
       try {
-        const { user } = await renderDetails();
-        const jada = () =>
-          within(screen.getByTestId("sections")).getByRole("button", {
-            expanded: true,
-            name: /^Jada/,
-          });
-        await waitFor(() => expect(jada()).toHaveTextContent(/4\.6 \(88\)$/));
-        expect(jada()).toHaveAccessibleName(
-          /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews$/,
+        await renderDetails();
+        const meta = () =>
+          screen
+            .getByTestId("sections")
+            .querySelector("[data-instructor-meta]");
+        await waitFor(() =>
+          expect(meta()).toHaveTextContent(/4\.6 · 88 reviews$/),
         );
-        // The rating re-renders as the numbers settle, so hover the one on
-        // screen now, and again if a newer one replaced it.
-        await waitFor(async () => {
-          const rating = within(
-            within(screen.getByTestId("sections")).getByRole("button", {
-              expanded: true,
-              name: /^Jada/,
-            }),
-          ).getByText("4.6");
-          await user.hover(rating);
-          expect(
-            screen.getByRole("tooltip", {
-              name: "4.6 from 88 reviews on PlanetTerp",
-            }),
-          ).toBeInTheDocument();
-        });
       } finally {
         useAccount.setState({ flags: FLAGS_OFF });
         connectPublished(null);
@@ -373,8 +361,8 @@ describe("Course details", () => {
       const sections = screen.getByTestId("sections");
       expect(within(sections).queryByText(/^All meet/)).toBeNull();
       expect(row("0101")).toHaveTextContent(
-        // Each kind its whole word, never "Lec" or "Dis" (review round 15).
-        /LectureTuTh 9:30–10:45amIRB 0324\s*DiscussionF 9–9:50amCSI 1122/,
+        // Each kind its whole word, never "Lec" or "Dis".
+        /TuTh 9:30–10:45am\s*IRB 0324\s*Lecture\s*F 9–9:50am\s*CSI 1122\s*Discussion/,
       );
       // One level of grouping: professors, and no lecture layer under them.
       expect(
@@ -460,21 +448,16 @@ describe("Course details", () => {
         .getByRole("heading", { level: 2 })
         .closest("header");
       if (!header) throw new Error("no header");
-      // One chip, "DSNL or DSNS", never two that read as both.
-      expect(within(header).getByText("DSNL or DSNS")).toBeInTheDocument();
+      // One value, never two that read as both.
       expect(header).toHaveTextContent(
-        "Gen-eds DSNL (if taken with GEOL110) or DSNS",
+        "Gen-edsDSNL (if taken with GEOL110) or DSNS",
       );
     });
 
-    it("links the course's page on Testudo, and never cuts a fact short", async () => {
+    it("never cuts a requirement short", async () => {
       await renderDetails("CMSC351");
-      expect(screen.getByRole("link", { name: /On Testudo/ })).toHaveAttribute(
-        "href",
-        "https://app.testudo.umd.edu/soc/202701/CMSC/CMSC351",
-      );
       const restriction = screen.getByText(/^Must be in a major within/);
-      expect(restriction.closest("p")).not.toHaveClass("line-clamp-2");
+      expect(restriction.className).not.toMatch(/line-clamp|truncate/);
     });
   });
 
@@ -488,8 +471,11 @@ describe("Course details", () => {
       expect(one).toHaveTextContent("Xavier Beaumont");
       expect(rowCodes()).toEqual(["0101"]);
       // Lectures alone: no "Lec" before every time.
-      expect(row("0101")).toHaveTextContent(/^0101TuTh 12:30–1:45pmESJ 1309/);
-      expect(row("0101")).toHaveTextContent("Fits");
+      expect(row("0101")).toHaveTextContent(
+        /^0101TuTh 12:30–1:45pm\s*ESJ 1309/,
+      );
+      // Nothing is wrong with it, so no line says so.
+      expect(row("0101").querySelector("[data-section-status]")).toBeNull();
       expect(row("0101")).toHaveTextContent("Seats 33 · Open 29");
       expect(
         within(one).queryByRole("button", { name: "Only fits" }),
@@ -499,55 +485,22 @@ describe("Course details", () => {
       ).toBeInTheDocument();
     });
 
-    it("keeps the row's meta line and its fit slot the same, placed or not", async () => {
+    it("keeps the row's lines the same, placed or not", async () => {
       const { user } = await renderDetails("CMSC401");
-      // What sets the line's size: its classes, the slot's, and every face
-      // the slot holds room for (docs/RULES.md, R-C).
-      const shape = () => {
-        const meta = row("0101").querySelector<HTMLElement>(
-          "[data-section-meta]",
-        );
-        const status = row("0101").querySelector<HTMLElement>(
-          "[data-section-status]",
-        );
-        const slot = status?.querySelector<HTMLElement>("[data-status-slot]");
-        if (!meta || !status || !slot)
-          throw new Error("No meta line or status slot");
-        return {
-          meta: meta.className,
-          status: status.className,
-          content: meta.parentElement?.className,
-          slot: slot.className,
-          faces: [...slot.querySelectorAll("[aria-hidden]")].map(
-            (f) => `${f.className}|${f.textContent}`,
-          ),
-        };
+      // What a sighted reader sees of it: placing it moves nothing.
+      const lines = () => {
+        const copy = row("0101").cloneNode(true) as HTMLElement;
+        for (const unseen of copy.querySelectorAll(".sr-only")) unseen.remove();
+        return copy.textContent;
       };
-      const before = shape();
-      // On a line of their own, with no separator to start it (review
-      // round 6: "· In Schedule A").
-      expect(before.faces.map((f) => f.split("|")[1])).toEqual([
-        "Fits",
-        "In Schedule A",
-      ]);
-      expect(
-        row("0101").querySelector("[data-section-status]")?.textContent,
-      ).toMatch(/^Fits/);
-      expect(before.content).toContain("font-normal");
+      const before = lines();
       await user.click(
         within(row("0101")).getByRole("button", { name: "Add 0101" }),
       );
-      await waitFor(() =>
-        expect(
-          within(row("0101")).getByRole("button", {
-            name: "Remove 0101 from Schedule A",
-          }),
-        ).toBeInTheDocument(),
-      );
-      expect(shape()).toEqual(before);
-      expect(
-        row("0101").querySelector("[data-section-status]")?.textContent,
-      ).not.toContain("·");
+      await within(row("0101")).findByRole("button", {
+        name: "Remove 0101 from Schedule A",
+      });
+      expect(lines()).toBe(before);
     });
 
     it("adds its section from the row, and says it's in the plan", async () => {
@@ -639,8 +592,9 @@ describe("Course details", () => {
           expanded: true,
         }),
       ).toBeNull();
-      expect(row("0101")).toHaveTextContent(/^0101\S+ [\d:–]+[ap]m[A-Z]+ \d+/);
-      expect(row("0101")).toHaveTextContent("Fits");
+      expect(row("0101")).toHaveTextContent(
+        /^0101\S+ [\d:–]+[ap]m\s*[A-Z]+ \d+/,
+      );
       expect(rowCodes()).toEqual([...rowCodes()].sort());
       expect(screen.queryByTestId("your-section")).toBeNull();
     });
@@ -812,7 +766,7 @@ describe("Course details", () => {
   });
 
   describe("reviews", () => {
-    it("open a preview over the list, with Reviews' mark, asked for only then", async () => {
+    it("open a preview over the list, asked for only then", async () => {
       vi.mocked(api.reviews.planetTerp).mockResolvedValue({
         reviews: [
           aPlanetTerpReview({
@@ -827,12 +781,9 @@ describe("Course details", () => {
       });
       const { user } = await renderDetails();
       expect(api.reviews.planetTerp).not.toHaveBeenCalled();
-      const header = screen
-        .getByRole("button", { name: /^Keiko Ashdown/ })
-        .closest("div.sticky") as HTMLElement;
-      const button = within(header).getByRole("button", { name: "Reviews" });
-      // Reviews' mark, as every product's part inside another wears.
-      expect(button.querySelector('[data-mark="reviews"]')).not.toBeNull();
+      const button = screen.getByRole("button", {
+        name: "142 reviews of Keiko Ashdown",
+      });
       await user.click(button);
       const keiko = await findReviews("Keiko Ashdown");
       await waitFor(() =>
@@ -1042,7 +993,7 @@ describe("Course details", () => {
       expect(grades).toHaveTextContent(/got an A or B/);
       // Honest about coverage: PlanetTerp's grades stop at a semester.
       expect(
-        within(grades).getByText("through Spring 2025, from PlanetTerp"),
+        within(grades).getByText(/through Spring 2025/),
       ).toBeInTheDocument();
       expect(grades).not.toHaveTextContent("every past semester");
       await user.click(screen.getByRole("button", { name: "Grades ↓" }));
@@ -1074,7 +1025,7 @@ describe("Course details", () => {
     // On the facts card: the label, the words, then the next term.
     const cases: [string, string, boolean][] = [
       ["CMSC351", "OfferedFall and spring", false],
-      ["CMSC452", "OfferedSpring onlyNext likely Spring 2028", true],
+      ["CMSC452", "OfferedSpring only Next likely Spring 2028", true],
       ["CMSC498A", "OfferedRarely", true],
       ["CMSC498E", "OfferedNot enough history to tell", false],
     ];
@@ -1150,28 +1101,18 @@ describe("Course details", () => {
     );
   });
 
-  it("counts the placed section the same way in the bar and its group", async () => {
-    // Production read "12 of 12 fit" over "3 of 4 fit" after adding MATH140.
+  it("counts the sections with no problem, the placed one included", async () => {
     await renderDetails("CMSC351");
-    const [bar, ...groups] = within(screen.getByTestId("sections"))
-      .getAllByText(/^\d+ of \d+ fit$/)
-      .map((el) => Number(el.textContent?.split(" ")[0]));
-    expect(groups.reduce((a, b) => a + b, 0)).toBe(bar);
+    const clear = [
+      ...screen.getByTestId("sections").querySelectorAll("[data-section]"),
+    ].filter((r) => !r.querySelector("[data-section-status]"));
+    expect(sectionsBar()).toHaveTextContent(`Sections${clear.length} of 4 fit`);
+    expect(clear.map((r) => r.getAttribute("data-section"))).toEqual(["0301"]);
   });
 
-  it("counts sections with no set times as fitting, in the bar and in each group", async () => {
+  it("counts sections with no set times as fitting", async () => {
     // IDEA201's four sections are all online with no set times.
     await renderDetails("IDEA201");
     expect(sectionsBar()).toHaveTextContent("Sections4 of 4 fit");
-    const counts = within(screen.getByTestId("sections"))
-      .getAllByText(/^\d+ of \d+ fit$/)
-      .map((el) => el.textContent);
-    // The bar, then Priya Brandt, Elena Yamada and Zane Quintero's groups.
-    expect(counts).toEqual([
-      "4 of 4 fit",
-      "1 of 1 fit",
-      "1 of 1 fit",
-      "2 of 2 fit",
-    ]);
   });
 });

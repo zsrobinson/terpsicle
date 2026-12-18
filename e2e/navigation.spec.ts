@@ -176,7 +176,9 @@ test.describe("desktop", () => {
   }) => {
     await page.keyboard.press("/");
     await page.getByRole("combobox", { name: "Search courses" }).fill("cmsc");
-    await page.getByRole("button", { name: "Open seats" }).click();
+    await page.getByRole("button", { name: "Filters" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Open seats" }).click();
+    await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/openSeats=1/);
 
     await reload(page);
@@ -184,14 +186,14 @@ test.describe("desktop", () => {
       page.getByRole("combobox", { name: "Search courses" }),
     ).toHaveValue("cmsc");
     await expect(
-      page.getByRole("button", { name: "Open seats" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("button", { name: "Filters: Open seats" }),
+    ).toBeVisible();
 
     await page.goBack();
     await expect(page).not.toHaveURL(/openSeats/);
     await expect(
-      page.getByRole("button", { name: "Open seats" }),
-    ).toHaveAttribute("aria-pressed", "false");
+      page.getByRole("button", { name: "Filters", exact: true }),
+    ).toBeVisible();
   });
 
   test("a link straight to a course has the app under it, so Back stays in the app", async ({

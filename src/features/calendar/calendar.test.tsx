@@ -160,10 +160,17 @@ describe("calendar", () => {
     );
     const ghosts = [...calendar.querySelectorAll("[data-ghost]")];
     expect(ghosts.length).toBeGreaterThan(0);
-    for (const ghost of ghosts)
-      expect(ghost.querySelector("[data-ghost-course]")).toHaveTextContent(
-        "CMSC351",
+    // On sight by its section, under the course's own name in the panel and
+    // the hint; to a screen reader by the whole of it.
+    for (const ghost of ghosts) {
+      expect(ghost.querySelector("[data-ghost-section]")).toHaveTextContent(
+        /\d{4}/,
       );
+      const button = ghost.matches("button")
+        ? ghost
+        : ghost.querySelector("button");
+      expect(button).toHaveAccessibleName(/CMSC351/);
+    }
   });
 
   it("says which classes have no set time under the week, never above it", async () => {

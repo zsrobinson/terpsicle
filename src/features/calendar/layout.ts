@@ -380,8 +380,8 @@ function meetingTimeKey(item: WeekItem): string {
  */
 export const MAX_GHOST_LANES = 3;
 
-/** The narrowest a ghost can be and still show a section code ("0111"). */
-export const MIN_GHOST_WIDTH = 36;
+/** The narrowest a ghost can be and still show a section code ("0111") at 12px. */
+export const MIN_GHOST_WIDTH = 40;
 
 /**
  * How many ghosts fit side by side in a day column this wide: three on
@@ -582,8 +582,8 @@ export function packDay(
   };
 }
 
-/** About one character of the ghosts' 10px mono, and a ghost's padding and border, in px. */
-const GHOST_CHAR = 6.1;
+/** One character of the ghosts' 12px mono, and a ghost's padding and border, in px. */
+const GHOST_CHAR = 7.3;
 const GHOST_PAD = 16;
 
 interface GhostLabel {
@@ -598,7 +598,7 @@ interface GhostLabel {
 /**
  * What a ghost says at its width. The section codes win the space: first
  * the "· 6 sections" goes, then the instructor, then the range shrinks to
- * its first code (UX-REVIEW §4.2). Width null: not measured, so everything.
+ * its first code. Width null: not measured, so everything.
  */
 /** Section numbers that follow on one another: 0101, 0102, 0103. */
 function consecutive(codes: readonly SectionCode[]): boolean {
@@ -654,28 +654,25 @@ export function ghostLabel(
 }
 
 /**
- * A time's width in the calendar's 10px text, in px: a little over each
- * character's drawn width ("10am" 26.25px, "12pm" 26.6, "9:30am" 35.2,
- * "10am–10:50am" about 74; the "m" is widest), so a time that's drawn is never
- * cut (review round 13: "10am" cut in a 30px lane at 390px, at 6px a
- * character).
+ * A time's width in the calendar's 12px text, in px: a little over each
+ * character's drawn width ("m" is widest), so a time that's drawn is never
+ * cut.
  */
 function clockWidth(text: string): number {
   let width = 0;
   for (const ch of text)
     width +=
       ch === "m"
-        ? 9.6
+        ? 11.5
         : ch === ":"
-          ? 3.4
+          ? 4.1
           : ch === "–"
-            ? 7
+            ? 8.4
             : /\d/.test(ch)
-              ? 5.6
-              : 5.8;
-  // Text renders a few percent wider in some browsers (51px for a "MTH
-  // 0303" measured at 48.75 elsewhere): room to spare.
-  return width * 1.06 + 0.5;
+              ? 6.8
+              : 7;
+  // Text renders a few percent wider in some browsers: room to spare.
+  return width * 1.04 + 0.5;
 }
 
 /**
@@ -802,7 +799,7 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
   const everything: Timed[] = [...classes, ...blocks, ...ghosts];
   const ghostsOn = (day: Day) => ghosts.filter((g) => g.day === day);
   // Pills sit on ghost labels, and while comparing sections the travel of
-  // the current ones is beside the point (UX-REVIEW §4.3).
+  // the current ones is beside the point.
   const pills = summary
     ? []
     : input.connections.filter(
@@ -810,7 +807,7 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
       );
   // A placed course whose department isn't in yet holds its saved hours,
   // so the week doesn't fit to the departments that came first and then
-  // refit as the last arrives (review r11: 8am–5pm, then 8am–6pm).
+  // refit as the last arrives (8am–5pm, then 8am–6pm).
   const pending = input.plan.courses.flatMap((c) =>
     c.sectionCode !== null &&
     c.snapshot &&
@@ -962,12 +959,12 @@ export const PILL_HEIGHT = 20;
 
 /**
  * About a pill's drawn width with its minutes at 16px text, in px: its
- * icon, gap, padding and border, and a little over the widest 10px digit
- * a letter ("8 min" draws 53.5px, "15 min" 59.5px), so the room it's
- * weighed for is never less than it takes.
+ * icon, gap, padding and border, and a little over its words ("8 min" is
+ * 32px, "15 min" 38), so the room it's weighed for is never less than it
+ * takes.
  */
 export function pillWidth(walkMinutes: number | null): number {
-  return walkMinutes === null ? 28 : 26 + 6 * `${walkMinutes} min`.length;
+  return walkMinutes === null ? 28 : 28 + 6.7 * `${walkMinutes} min`.length;
 }
 
 /**
@@ -1028,20 +1025,19 @@ const worrying = (c: Connection) =>
   c.verdict === "tight" || c.verdict === "insufficient";
 
 /**
- * The walks a day's column draws, and where (docs/RULES.md, T9; the owner,
- * review rounds 13 and 14). Only a tight or not-enough walk is drawn. Its
+ * The walks a day's column draws, and where (docs/RULES.md, T9). Only a tight or not-enough walk is drawn. Its
  * pill goes only in the gap between the
  * two classes it joins: below the earlier one's box, above the later
  * one's, and across the part of the column both span, at least 1px from
  * each, meeting no block and nothing drawn before it. Two classes in lanes
  * that don't overlap have no such part: a pill centred between them sat
- * over a third class's lane (review round 14: ECON200 to CMSC298C, over
+ * over a third class's lane (ECON200 to CMSC298C, over
  * MATH240's discussion). A tight or not-enough walk whose pill doesn't fit
  * is a warning badge in the later class's bottom-right corner (one per class,
  * its worst walk showing; a class folded into a "+N" block, T8, badges
  * that block). A walk with time to spare (or no walk time yet) draws
  * nothing on the grid, pill or badge, at any width: Problems' Walks list it. The
- * 2px gap marks are gone: they read as gridlines (owner, review round 14). In a long gap the pill sits just
+ * 2px gap marks are gone: they read as gridlines. In a long gap the pill sits just
  * under the earlier class, so it reads as leaving it. Pure. A column not
  * laid out yet (`colWidth` 0: no layout at all, as in a test's DOM) can't
  * be weighed, and draws each such walk's pill; the grid measures its width before its
@@ -1074,8 +1070,7 @@ export function placePills(
   const badges = new Map<string, Pill[]>();
   const badgeOf = new Map<string, Lane<Timed>>();
   // Only the walks worth a look: tight, or not enough time. One with time
-  // to spare draws nothing on the grid; Walks list it (owner, review
-  // round 14).
+  // to spare draws nothing on the grid; Problems' Walks list it.
   const order = pills
     .filter((p) => worrying(p.connection))
     .sort((a, b) => a.connection.from.time - b.connection.from.time);
@@ -1167,7 +1162,7 @@ export function placePills(
         ? "insufficient"
         : "tight",
       // In its bottom-right corner, 1px inside its border: never on its
-      // first line, so its words keep their top (owner, review round 15).
+      // first line, so its words keep their top.
       box: {
         left: b.right - 1 - BADGE_SIZE,
         right: b.right - 1,
@@ -1183,9 +1178,9 @@ export function placePills(
 /**
  * The narrowest lane, in px inside its 2px margins, whose block can show a
  * course code: department over number ("CMSC" / "330", 4 letters of the
- * 10px mono and the block's 2px padding a side; `codeLines` in entries.tsx).
+ * 12px mono and the block's 2px padding a side; `codeLines` in entries.tsx).
  */
-export const MIN_READABLE_LANE = 29;
+export const MIN_READABLE_LANE = 34;
 
 /** Classes and blocks folded into one "+N" block, where their lanes are too narrow to name them. */
 export interface MoreEntry extends Timed {
@@ -1199,7 +1194,7 @@ export interface MoreEntry extends Timed {
 
 /**
  * Side-by-side classes in lanes too narrow to name them fold into one
- * "+N" block (docs/RULES.md, T8; review round 13: three blank coloured
+ * "+N" block (docs/RULES.md, T8; three blank coloured
  * lozenges at Thursday 9:30 at 768px, and four at Friday 10am at 1024).
  * A cluster keeps as many lanes as are each at least
  * `MIN_READABLE_LANE` wide, less one: the last lane holds a "+N" for
@@ -1260,7 +1255,7 @@ export function foldLanes(
  * the course's sections being compared. While sections show, the plan's
  * other classes take lanes beside them (`packDay`) wherever every lane
  * still names what's in it; in a column too narrow for that (a phone's
- * course details at 320px: about 14 blank blocks, review round 14), the
+ * course details at 320px: about 14 blank blocks), the
  * sections keep their lanes, and the plan's classes lie under them,
  * folded as without sections (the course's own class named first), each
  * section naming what it overlaps (`overlapsWith`). Never a blank block.
@@ -1298,7 +1293,7 @@ export function foldColumn(
  * How much of a class's (or a block's, or a "+N" block's) height its
  * words may use, in px, where a course's section is drawn over it
  * (`foldColumn`'s narrow days): down to where the first section over it
- * starts, so no word is drawn under one (review round 14: "ENGL" / "393"
+ * starts, so no word is drawn under one ("ENGL" / "393"
  * under GEOL204's "×6" at 390px). A section over its top leaves it no
  * words; it's named by the section ("Overlaps ENGL393") and by its own
  * label. Null when nothing covers it.

@@ -37,7 +37,7 @@ import {
   type MoreEntry,
   type Pill,
 } from "./layout";
-import { dimmedStyle, ghostStyle, removedStyle, tintStyle } from "./tint";
+import { ghostStyle, removedStyle, ringStyle, tintStyle } from "./tint";
 import {
   BADGE_TONE,
   PILL_TONE,
@@ -73,24 +73,36 @@ export interface NavProps {
 
 /**
  * A meeting's kind as course details and the landing say it, one spelling
- * everywhere (review round 12), and only whole: "Discussion", never "Dis"
- * or any piece of it (owner, review round 15).
+ * everywhere, and only whole: "Discussion", never "Dis"
+ * or any piece of it.
  */
 const KIND_WORDS = {
   discussion: meetingKindWords("discussion").long,
   lab: meetingKindWords("lab").long,
 } as const;
 
-/** About a letter of the blocks' 10px sans, in px, with room to spare. */
-const KIND_CHAR = 5.8;
+/** About a letter of the blocks' 12px sans, in px, with room to spare. */
+const KIND_CHAR = 7;
 
-/** The width in px a course code needs on one line (10px mono, padding and border). */
-function fitsCode(code: string): number {
-  return code.length * CODE_CHAR + 14;
+/** One letter of the calendar's 12px mono, in px. */
+const CODE_CHAR = 7.3;
+
+/**
+ * A block's side padding and border, both sides, in px: 6px a side; 4px
+ * where only that keeps the code on one line (a phone's day); 2px in a lane
+ * that has to stack it.
+ */
+const PAD = { roomy: 14, snug: 10, tight: 4 } as const;
+
+function blockPad(code: string, width: number | null): keyof typeof PAD {
+  if (width === null) return "roomy";
+  const word = code.length * CODE_CHAR;
+  if (word + PAD.roomy <= width) return "roomy";
+  if (word + PAD.snug <= width) return "snug";
+  return width < 4 * CODE_CHAR + PAD.roomy ? "tight" : "roomy";
 }
 
-/** One letter of the calendar's 10px mono (semibold), in px. */
-const CODE_CHAR = 6.2;
+const PAD_CLASS = { roomy: "px-1.5", snug: "px-1", tight: "px-0.5" } as const;
 
 /**
  * What a walk's badge takes from its block's head row, in px: the badge
@@ -102,12 +114,8 @@ const BADGE_ROOM = BADGE_SIZE + 5;
  * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
  * one line where it fits; else its department over its number ("CMSC" /
  * "330"), each part whole, in two rows; else nothing, never the number
- * alone (owner, round 12): the block
- * keeps its colour, and its label and tooltip name it. Always at 10px, the
- * type scale's floor (owner, round 10: smaller is below anything he'd
- * accept), so the narrowest lane a three-way split leaves at 768px shows
- * no words rather than smaller ones. Never a part cut by the block's edge: "CM$ 33(" read as
- * other characters (review round 10).
+ * alone: the block keeps its colour, and its label and tooltip name it. A
+ * lane too narrow for 12px shows no words rather than smaller ones.
  */
 export function codeLines(
   code: string,
@@ -121,33 +129,39 @@ export function codeLines(
   const dept = code.slice(0, 4);
   const number = code.slice(4);
   if (rows >= 2 && fits(dept) && fits(number)) return [dept, number];
-  // Never the number alone: "351" names no course (review round 12, at
-  // 320px 15 of 25 blocks read "351", "400", "240").
   return [];
 }
 
 /**
- * Whether a class's place ("SYM 0215", "Online") fits whole on its line in
- * `room` px of the 10px sans: a little over each letter's width (M and W
- * 8.5px, other capitals and digits 6.4px, the rest 5.6px, spaces 3px;
- * "SYM 0215" draws 45.7px, "ESJ 0202" 46.4), so a place that's drawn
- * is never cut. Null room (not measured yet) fits.
+ * About a line of the calendar's 12px sans in px ("10am", "SYM 0215"), a
+ * little over each letter's width, since text renders a few percent wider
+ * in some browsers: a line that's drawn is never cut.
  */
-export function fitsPlace(place: string, room: number | null): boolean {
-  if (room === null) return true;
+function sansWidth(text: string): number {
   let width = 0;
-  for (const ch of place)
+  for (const ch of text)
     width +=
-      ch === " " ? 3 : /[MW]/.test(ch) ? 8.5 : /[A-Z0-9]/.test(ch) ? 6.4 : 5.6;
-  // Text renders a few percent wider in some browsers ("MTH 0303" 48.75px
-  // in one, 51 in another): room to spare.
-  return width * 1.08 + 1 <= room;
+      ch === " "
+        ? 3.4
+        : /[MW]/.test(ch)
+          ? 10.2
+          : /[A-Z]/.test(ch)
+            ? 7.6
+            : /[0-9]/.test(ch)
+              ? 6.9
+              : 6.7;
+  return width * 1.04 + 1;
 }
 
-/** The calendar's 10px text's line, in rem: `text-2xs`'s 13px at 16px. */
-const BLOCK_LINE_REM = 0.8125;
+/** Whether a class's place fits whole in `room` px. Null room (not measured yet) fits. */
+export function fitsPlace(place: string, room: number | null): boolean {
+  return room === null || sansWidth(place) <= room;
+}
 
-/** One line of a block's 10px text in px, at the person's text size. */
+/** The calendar's 12px text's line, in rem: `text-xs`'s 16px. */
+const BLOCK_LINE_REM = 1;
+
+/** One line of a block's text in px, at the person's text size. */
 export function blockLinePx(): number {
   if (typeof document === "undefined") return BLOCK_LINE_REM * 16;
   const rem = Number.parseFloat(
@@ -157,19 +171,22 @@ export function blockLinePx(): number {
 }
 
 /**
- * How many whole lines of `line` px a block `height` px tall holds inside
- * its `border` and its 4px of padding top and bottom (docs/RULES.md, T8).
- * A block draws 2px shorter than its time (`laneStyle`), never under 8px.
- * A line that wouldn't fit whole isn't drawn: the block clips at its
- * padding's edge, and half a line showed letter tops (review round 11).
+ * How many whole lines of `line` px a block `height` px tall holds, and its
+ * padding top and bottom: 6px where two lines fit inside that; a shorter
+ * block gives its padding to its words before it drops one. A block draws
+ * 2px shorter than its time (`laneStyle`), never under 8px. Half a pixel
+ * short still counts (layout rounding).
  */
-export function blockRows(
+export function blockFit(
   height: number,
-  border: number,
   line: number,
-): number {
-  const box = Math.max(8, height - 2) - 2 * border - 8;
-  return Math.max(0, Math.floor((box + 0.5) / line));
+  border = 1,
+): { rows: number; pad: number } {
+  const inner = Math.max(8, height - 2) - 2 * border;
+  const full = Math.floor((inner - 12 + 0.5) / line);
+  if (full >= 2) return { rows: full, pad: 6 };
+  const rows = Math.max(0, Math.floor((inner - 4 + 0.5) / line));
+  return { rows, pad: Math.min(6, Math.max(2, (inner - rows * line) / 2)) };
 }
 
 /**
@@ -210,7 +227,7 @@ function CodeLines({
 }
 
 /**
- * Where a class's kind goes, whole (owner, review round 15: "'Dis': no cut
+ * Where a class's kind goes, whole ("'Dis': no cut
  * words anywhere"): beside its code where both fit one line ("CMSC330
  * Discussion"); else on its own line under the code where the block has
  * that line and the word fits it; else not at all, and its tooltip, label
@@ -229,7 +246,10 @@ export function kindPlace(
   if (width === null) return { word, at: "beside" };
   const long = word.length * KIND_CHAR;
   // After the code and its 4px gap.
-  if (code.length === 1 && long <= width - fitsCode(courseCode) - 4)
+  if (
+    code.length === 1 &&
+    long <= width - pad - courseCode.length * CODE_CHAR - 4
+  )
     return { word, at: "beside" };
   if (rows >= code.length + 1 && long <= width - pad)
     return { word, at: "below" };
@@ -254,18 +274,18 @@ export function RemovedSlot({
   nav?: NavProps;
 }) {
   // Too narrow for the code beside the button: the button alone.
-  const roomy = width === null || width >= 76;
+  const roomy = width === null || width >= 66;
   return (
     <div
       data-removed={entry.courseCode}
       className={cn(
-        "absolute z-[1] flex flex-col items-start gap-1 overflow-hidden border border-dashed px-1.5 py-1",
+        "absolute z-[1] flex flex-col items-start gap-1 overflow-hidden border border-dashed p-1.5",
         RADIUS.block,
       )}
       style={{ ...style, ...removedStyle(entry.color) }}
     >
       {roomy ? (
-        <span className="ident text-2xs text-muted line-through">
+        <span className="ident text-muted text-xs line-through">
           {entry.courseCode}
         </span>
       ) : null}
@@ -279,7 +299,7 @@ export function RemovedSlot({
           aria-label={`Undo removing ${entry.courseCode}`}
           {...nav}
           className={cn(
-            "flex h-6 items-center gap-1 border border-hairline-strong bg-raised px-1.5 font-medium text-2xs text-fg transition-colors hover:bg-hover",
+            "flex h-6 items-center gap-1 border border-hairline-strong bg-raised px-1.5 font-medium text-fg text-xs transition-colors hover:bg-hover",
             RADIUS.control,
           )}
         >
@@ -294,7 +314,6 @@ export function RemovedSlot({
 export function ClassBlock({
   entry,
   height,
-  dimmed,
   selected,
   changed = false,
   watching = false,
@@ -319,8 +338,6 @@ export function ClassBlock({
   /** Its width in px, so a narrow lane can stack the code; null before it's measured. */
   width?: number | null;
   nav?: NavProps;
-  /** Another course's sections are showing. */
-  dimmed: boolean;
   /** This course's sections are showing: it's the current one. */
   selected: boolean;
   /** In a previewed plan, this section differs from the open plan. */
@@ -344,15 +361,14 @@ export function ClassBlock({
   open: boolean;
   style: CSSProperties;
 }) {
-  const { code, kind, clock, where, tight, bare } = classBlockText(
+  const { code, kind, clock, where, pad, padY } = classBlockText(
     entry,
     width,
     height,
     badge,
   );
-  // Secondary lines are softer, except when dimmed: muted text is already
-  // as light as AA contrast allows.
-  const soft = dimmed ? undefined : "opacity-80";
+  const tight = pad === "tight";
+  const soft = "opacity-80";
   const action = selected
     ? `Your current section, ${entry.sectionCode}`
     : open
@@ -402,39 +418,39 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden border py-1 text-left transition-colors duration-(--dur-quick)",
+          "absolute z-[1] flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
           RADIUS.block,
-          bare ? "px-0" : tight ? "px-0.5" : "px-1.5",
-          (selected || changed) && "ring-2 ring-fg/70",
+          PAD_CLASS[pad],
+          // In the course's own hue (`tintStyle`'s `--tw-ring-color`).
+          (selected || changed) && "ring-2",
         )}
         style={{
           ...style,
-          ...(dimmed ? dimmedStyle(entry.color) : tintStyle(entry.color)),
+          ...tintStyle(entry.color),
+          ...(selected || changed ? ringStyle(entry.color) : null),
+          paddingBlock: padY,
         }}
       >
         {head ? (
-          <div className="flex items-baseline gap-1 text-2xs">
+          <div className="flex items-baseline gap-1">
             {/* The code wins the space; its kind, whole, goes beside it,
                 else on the line under it, else only in its label. */}
-            <CodeLines code={code} className="font-semibold" />
+            <CodeLines code={code} className="font-medium" />
             {kind?.at === "beside" ? (
-              <span
-                data-kind=""
-                className={cn("whitespace-nowrap font-normal", soft)}
-              >
+              <span data-kind="" className={cn("whitespace-nowrap", soft)}>
                 {kind.word}
               </span>
             ) : null}
             {registered && !tight ? (
               <CircleCheck
-                size={10}
-                strokeWidth={2.5}
+                size={12}
+                strokeWidth={2.25}
                 aria-hidden
                 className="ml-auto shrink-0 self-center"
               />
             ) : watching && !tight ? (
               <Bell
-                size={9}
+                size={11}
                 fill="currentColor"
                 aria-hidden
                 className="ml-auto shrink-0 self-center"
@@ -443,17 +459,17 @@ export function ClassBlock({
           </div>
         ) : null}
         {kind?.at === "below" ? (
-          <div data-kind="" className={cn("whitespace-nowrap text-2xs", soft)}>
+          <div data-kind="" className={cn("whitespace-nowrap", soft)}>
             {kind.word}
           </div>
         ) : null}
         {clock ? (
-          <div className={cn("tnum truncate text-2xs", soft)}>{clock}</div>
+          <div className={cn("tnum truncate", soft)}>{clock}</div>
         ) : null}
         {where ? (
           <div
             data-place-line=""
-            className={cn("overflow-hidden whitespace-nowrap text-2xs", soft)}
+            className={cn("overflow-hidden whitespace-nowrap", soft)}
           >
             {where}
           </div>
@@ -466,7 +482,6 @@ export function ClassBlock({
 export function BusyBlock({
   entry,
   height,
-  dimmed,
   style,
   width = null,
   nav,
@@ -474,15 +489,15 @@ export function BusyBlock({
   entry: Lane<BlockEntry>;
   nav?: NavProps;
   height: number;
-  dimmed: boolean;
   style: CSSProperties;
   /** Its width in px, for what the time line can fit; null before it's measured. */
   width?: number | null;
 }) {
-  // Whole lines only (docs/RULES.md, T8): its label, then its time.
+  // Whole lines only: its label, then its time.
+  const { rows, pad } = blockFit(height, blockLinePx());
   const [label = null, clock = null] = wholeLines(
     [entry.label, clockLabel(entry.start, entry.end, width, 14)],
-    blockRows(height, 1, blockLinePx()),
+    rows,
   );
   return (
     <WithTooltip label="Edit this block">
@@ -495,19 +510,13 @@ export function BusyBlock({
         data-private=""
         {...nav}
         className={cn(
-          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden border bg-panel px-1.5 py-1 text-left transition-colors duration-(--dur-quick)",
+          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted text-xs",
           RADIUS.block,
-          // Dimmed with color, not opacity, so its words stay readable.
-          dimmed
-            ? "border-hairline/60 text-faint"
-            : "border-hairline text-muted",
         )}
-        style={style}
+        style={{ ...style, paddingBlock: pad }}
       >
-        {label ? (
-          <div className="truncate font-semibold text-2xs">{label}</div>
-        ) : null}
-        {clock ? <div className="tnum truncate text-2xs">{clock}</div> : null}
+        {label ? <div className="truncate font-medium">{label}</div> : null}
+        {clock ? <div className="tnum truncate">{clock}</div> : null}
       </button>
     </WithTooltip>
   );
@@ -516,8 +525,7 @@ export function BusyBlock({
 /**
  * What a "+N" block says, top to bottom, in `room` px and `rows` lines:
  * its first class named and the rest counted, "MATH240 +1", or "CMSC" /
- * "351 +2" where it's narrow, as a phone's lanes do (owner, review round
- * 15: a 30px block at 768px read only "+2"); a code's parts are whole
+ * "351 +2" where it's narrow, as a phone's lanes do (a 30px block at 768px read only "+2"); a code's parts are whole
  * (T8), and the count goes beside the name's last line or under it, never
  * first. Where the count doesn't fit beside or under the name, the name
  * alone (the block's label and tooltip count them); where not even the
@@ -555,18 +563,19 @@ export function moreLines(
 
 /**
  * How many whole lines of `line` px a block `height` px tall (its time's
- * height, as `blockRows` takes it) holds above a walk's badge in its
- * bottom-right corner, inside its 1px border and 4px padding.
+ * height, as `blockFit` takes it) holds above a walk's badge in its
+ * bottom-right corner, inside its 1px border and its padding.
  */
 export function rowsAboveBadge(height: number, line: number): number {
   const box = Math.max(8, height - 2);
-  return Math.max(0, Math.floor((box - 1 - BADGE_SIZE - 5 + 0.5) / line));
+  const { pad } = blockFit(height, line);
+  return Math.max(0, Math.floor((box - 2 - BADGE_SIZE - pad + 0.5) / line));
 }
 
 /**
  * Whether a walk's badge fits a block's bottom-right corner without
- * moving or covering a word (owner, review round 15: a badge on the
- * first line pushed "STAT" / "400" 10px below "CMSC" / "351" beside it
+ * moving or covering a word (a badge on the
+ * first line pushed "STAT" / "400" down from "CMSC" / "351" beside it
  * at 1024px), and how many of the block's lines, top first, it keeps. The
  * text keeps its top; a line in the badge's band stays where it fits
  * beside the badge (`beside` px), else it and those under it go whole.
@@ -591,15 +600,6 @@ export function fitBadge(
     : { badge: false, keep: widths.length };
 }
 
-/** About a line of the calendar's 10px sans in px ("10am", "SYM 0215"). */
-function sansWidth(text: string): number {
-  let width = 0;
-  for (const ch of text)
-    width +=
-      ch === " " ? 3 : /[MW]/.test(ch) ? 8.5 : /[A-Z0-9]/.test(ch) ? 6.4 : 5.6;
-  return width * 1.08 + 1;
-}
-
 /**
  * A class's block's lines at its size (docs/RULES.md, T8), and whether a
  * walk's badge (`badge`) fits its corner (`fitBadge`).
@@ -615,9 +615,9 @@ export function classBlockText(
   kind: { word: string; at: "beside" | "below" } | null;
   clock: string | null;
   where: string | null;
-  stacked: boolean;
-  tight: boolean;
-  bare: boolean;
+  pad: keyof typeof PAD;
+  /** Its padding top and bottom, in px. */
+  padY: number;
   badge: boolean;
 } {
   const place = entry.online
@@ -625,17 +625,13 @@ export function classBlockText(
     : [entry.building, entry.room].filter(Boolean).join(" ");
   // Two classes side by side on a narrow day (a wide sidebar, a phone):
   // "CMSC" over "330" reads where "CMSC3" wouldn't.
-  const stacked = width !== null && width < fitsCode(entry.courseCode);
-  const tight = stacked && width !== null && width < 40;
-  // The narrowest lane (a three-way split at 768px) gives its padding to
-  // the code, wherever the code's four letters would need it.
-  const bare = tight && width !== null && width - 6 < 4 * CODE_CHAR;
-  // Whole lines only (docs/RULES.md, T8): the code first, then its time,
-  // then its place, each drawn only where the block's height holds it.
-  const rows = blockRows(height, 1, line);
-  // Inside its border, a narrow lane's code may use its 2px padding: the
-  // block clips at its padding's edge, not its words'.
-  const pad = bare ? 2 : tight ? 4 : 14;
+  const side = blockPad(entry.courseCode, width);
+  const pad = PAD[side];
+  const stacked =
+    width !== null && width < entry.courseCode.length * CODE_CHAR + pad;
+  // Whole lines only: the code first, then its time, then its place, each
+  // drawn only where the block's height holds it.
+  const { rows, pad: padY } = blockFit(height, line);
   const code = codeLines(
     entry.courseCode,
     width === null ? null : width - pad,
@@ -648,18 +644,18 @@ export function classBlockText(
       : null;
   const below = kind?.at === "below" ? 1 : 0;
   // A lane that stacks the code has no room for a place worth reading, and
-  // a place is whole or not drawn (review round 13: "SYM 02…" at 768px).
+  // a place is whole or not drawn.
   const [clock = null, where = null] = wholeLines(
     [
-      clockLabel(entry.start, entry.end, width, tight ? 6 : 14),
-      stacked || !fitsPlace(place, width === null ? null : width - 14)
+      clockLabel(entry.start, entry.end, width, pad),
+      stacked || !fitsPlace(place, width === null ? null : width - pad)
         ? null
         : place || null,
     ],
     rows - code.length - below,
   );
   if (!badge)
-    return { code, kind, clock, where, stacked, tight, bare, badge: false };
+    return { code, kind, clock, where, pad: side, padY, badge: false };
   const lines = [
     ...code.map((c) => c.length * CODE_CHAR),
     ...(kind?.at === "below" ? [kind.word.length * KIND_CHAR] : []),
@@ -679,9 +675,8 @@ export function classBlockText(
     kind: below && fit.keep < code.length + 1 ? null : kind,
     clock: after >= 1 ? clock : null,
     where: after >= (clock ? 2 : 1) ? where : null,
-    stacked,
-    tight,
-    bare,
+    pad: side,
+    padY,
     badge: fit.badge,
   };
 }
@@ -699,7 +694,7 @@ export function moreBlockText(
     first ? first.courseCode : null,
     entry.items.length,
     width === null ? null : width - 4,
-    height === null ? Number.POSITIVE_INFINITY : blockRows(height, 1, line),
+    height === null ? Number.POSITIVE_INFINITY : blockFit(height, line).rows,
   );
   if (!badge || height === null) return { lines, badge: false };
   // Its name and its count both stay, or the badge isn't drawn.
@@ -714,7 +709,7 @@ export function moreBlockText(
 
 /**
  * Side-by-side classes too narrow to name, as one block that counts them
- * ("+2"; `foldLanes`): never a blank coloured lozenge (review round 13).
+ * ("+2"; `foldLanes`): never a blank coloured lozenge.
  * A click lists them, each opening its course (a block, its form).
  */
 export function MoreBlock({
@@ -723,13 +718,10 @@ export function MoreBlock({
   width = null,
   height = null,
   badge = false,
-  dimmed = false,
   onOpenCourse,
   nav,
 }: {
   entry: Lane<MoreEntry>;
-  /** Another course's sections are showing, and it doesn't lead with that course. */
-  dimmed?: boolean;
   style: CSSProperties;
   /** Its size in px, for what its words fit; null before it's measured. */
   width?: number | null;
@@ -765,16 +757,13 @@ export function MoreBlock({
               aria-label={label}
               {...nav}
               className={cn(
-                "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised px-0.5 py-1 font-semibold text-2xs text-fg",
+                "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised px-0.5 font-medium text-fg text-xs",
                 RADIUS.block,
               )}
               style={{
                 ...style,
-                ...(first
-                  ? dimmed
-                    ? dimmedStyle(first.color)
-                    : tintStyle(first.color)
-                  : null),
+                ...(first ? tintStyle(first.color) : null),
+                paddingBlock: blockFit(height ?? 0, blockLinePx()).pad,
               }}
             />
           }
@@ -842,9 +831,11 @@ function ghostWords(entry: GhostEntry): string {
 }
 
 /**
- * Another section of the open course (SPEC §3.3): dashed, labeled with its
- * code and instructor, plus "Full" or "Overlaps" where true. Overlaps is
- * words only: it's a choice being weighed, so no red (DESIGN §5).
+ * Another section of the open course (SPEC §3.3): a dashed outline on
+ * paper, with its section number and the one thing that matters about it:
+ * Full, what it overlaps, or who teaches it. Under the pointer it takes the
+ * course's fill: this is what you'd get. Overlaps is words only: it's a
+ * choice being weighed, so no red (DESIGN §5).
  */
 export function Ghost({
   entry,
@@ -868,59 +859,36 @@ export function Ghost({
   const setPreview = useUi((s) => s.setPreviewSection);
   const merged = entry.sectionCodes.length > 1;
   const label = ghostLabel(entry, width);
-  const narrow = width !== null && width < 44;
-  // As a class's narrowest lane: the code takes the padding.
-  const bare = width !== null && width - 7 < 4 * CODE_CHAR;
-  // Name what it overlaps where there's room: the ghost covers its label.
-  const overlapWords =
-    entry.overlapsWith &&
-    (width === null || (entry.overlapsWith.length + 9) * 6.1 + 16 <= width)
-      ? `Overlaps ${entry.overlapsWith}`
-      : "Overlaps";
-  const course = parseSectionKey(entry.sectionKey)?.courseCode ?? "";
-  // Its words in whole parts (docs/RULES.md, T8): "PSYC…" and "0301 ×" cut
-  // by the edge read as other words (review round 10).
-  const room = width === null ? null : width - (narrow ? 4 : 15);
+  // Its code whole before its padding: "0301" cut by the edge reads as
+  // another section.
+  const narrow = width !== null && width < 4 * CODE_CHAR + PAD.roomy;
+  const room = width === null ? null : width - (narrow ? 2 : PAD.roomy);
   const whole = (text: string) =>
     room === null || text.length * CODE_CHAR <= room;
-  // Whole lines only (docs/RULES.md, T8): its course, its section, its
-  // instructor, then Full or Overlaps, each where the height holds it.
-  const rows = blockRows(height, 1.5, blockLinePx());
-  // Its section is what's being chosen: with two lines or more, it keeps
-  // one before its course's code takes two (owner, review round 15: at
-  // 320px two sections both read "CMSC" / "351", with no section number).
-  // In one line, its course, so a shared colour is never the only cue.
-  const section = whole(label.text) ? label.text : null;
-  const code = codeLines(course, room, rows - (section && rows >= 2 ? 1 : 0));
-  const [text = null, instructor = null, flag = null] = wholeLines(
-    [
-      section,
-      // Whole or not drawn, as a class's place (review round 15: "Keiko
-      // Ash…" in a 320px phone's sections once the section kept its line).
-      label.instructor && fitsPlace(entry.instructors || "Instructor TBA", room)
+  const overlaps = `Overlaps ${entry.overlapsWith ?? ""}`.trim();
+  const about = entry.full
+    ? "Full"
+    : entry.overlaps
+      ? fitsPlace(overlaps, room)
+        ? overlaps
+        : "Overlaps"
+      : label.instructor
         ? entry.instructors || "Instructor TBA"
-        : null,
-      (entry.full || entry.overlaps) &&
-      whole(entry.full ? "Full" : overlapWords)
-        ? entry.full
-          ? "Full"
-          : overlapWords
-        : null,
+        : null;
+  const { rows, pad } = blockFit(height, blockLinePx());
+  const [text = null, detail = null] = wholeLines(
+    [
+      whole(label.text) ? label.text : null,
+      about && fitsPlace(about, room) ? about : null,
     ],
-    rows - code.length,
+    rows,
   );
   const count =
     text && label.count && whole(`${text} ${label.count}`) ? label.count : null;
   const body = (
     <>
-      {/* Its course first, as every block on the calendar: a seventh
-          course shares a colour (~/core/color, `nextCourseColor`), so
-          the colour is never the only cue to whose section this is. */}
-      <div data-ghost-course="" className="font-semibold text-2xs">
-        <CodeLines code={code} />
-      </div>
       {text ? (
-        <div className="ident flex items-baseline gap-1 font-medium text-2xs">
+        <div className="ident flex items-baseline gap-1 font-medium">
           {/* The code must read: it never gives way to "×3". */}
           <span
             data-code-line=""
@@ -930,30 +898,28 @@ export function Ghost({
             {text}
           </span>
           {count ? (
-            <span className="whitespace-nowrap font-normal opacity-75">
+            <span className="whitespace-nowrap font-normal opacity-80">
               {count}
             </span>
           ) : null}
         </div>
       ) : null}
-      {instructor ? (
-        <div className="truncate text-2xs opacity-80">{instructor}</div>
-      ) : null}
-      {flag ? (
-        <div className="whitespace-nowrap font-medium text-2xs">{flag}</div>
+      {detail ? (
+        <div className="whitespace-nowrap opacity-80">{detail}</div>
       ) : null}
     </>
   );
   const className = cn(
-    "absolute z-10 flex flex-col justify-start overflow-hidden border-[1.5px] py-1 text-left",
+    "absolute z-10 flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
     RADIUS.block,
-    bare ? "px-0" : narrow ? "px-0.5" : "px-1.5",
+    narrow ? "px-0" : "px-1.5",
     "fade-in-0 animate-in duration-(--dur-base) ease-out",
-    entry.previewed ? "z-20 border-solid shadow-md" : "border-dashed",
+    entry.previewed ? "z-20 border-solid" : "border-dashed",
   );
   const boxStyle = {
     ...style,
     ...(entry.previewed ? tintStyle(entry.color) : ghostStyle(entry.color)),
+    paddingBlock: pad,
   };
   const shown = entry.previewCode ?? entry.sectionCodes[0] ?? "";
 
@@ -1156,7 +1122,7 @@ function WalkWords({
  * The tight and not-enough walks into a class whose pills don't fit their
  * gap: one badge in the class's bottom-right corner, part of its block, the
  * worst walk's icon in the tone Problems gives it (docs/RULES.md,
- * T9; owner, review round 14: the 2px gap marks read as gridlines), filled
+ * T9; the 2px gap marks read as gridlines), filled
  * so it reads at 1920 (round 15), never on the class's words. Its
  * name and tooltip say every walk into the class; a click opens the walk's
  * details (a list of them, for several), and a tap (no hover on a touch
@@ -1244,7 +1210,7 @@ export function TravelBadge({
                 WALK_BADGE_CLASS,
                 "z-[2] cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
                 BADGE_TONE[verdict],
-                selected && "ring-2 ring-fg/70",
+                selected && "ring-2 ring-ring",
               )}
               style={{
                 left: box.left,
@@ -1336,10 +1302,10 @@ export function TravelPill({
       >
         <span
           className={cn(
-            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised px-1.5 text-2xs shadow-xs",
+            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised px-1.5 text-xs shadow-xs",
             RADIUS.control,
             PILL_TONE[c.verdict],
-            selected && "ring-2 ring-fg/70",
+            selected && "ring-2 ring-ring",
           )}
         >
           <Icon size={10} aria-hidden="true" />

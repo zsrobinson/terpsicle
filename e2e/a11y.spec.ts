@@ -147,10 +147,16 @@ for (const scheme of ["light", "dark"] as const) {
       await scan(page, `seat watch popover (${scheme})`);
       await page.keyboard.press("Escape");
       // One page: the description, reviews and grades open in place.
+      await page.getByRole("button", { name: "Show more" }).click();
       await page
-        .getByRole("button", { name: "More about this course" })
+        .getByRole("button", { name: /^\d+ reviews? of / })
+        .first()
         .click();
-      await page.getByRole("button", { name: "Reviews" }).first().click();
+      // A sheet over the page on a phone: closed again before going on.
+      const reviews = page.getByRole("dialog", { name: /^Jada Abernathy/ });
+      await expect(reviews).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(reviews).toHaveCount(0);
       await page.getByRole("button", { name: "Grades ↓" }).click();
       await expect(page.getByTestId("grade-bars")).toBeVisible();
       // Back to the top: mid-scroll, rows slide under the sticky Sections

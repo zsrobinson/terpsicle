@@ -49,7 +49,11 @@ export function DrillBackBar({
       </WithTooltip>
       <span
         aria-current="page"
-        className={cn("min-w-0 truncate font-medium text-sm", mono && "ident")}
+        // A course's own title, right under this, says its code.
+        className={cn(
+          "min-w-0 truncate font-medium text-sm",
+          mono && "sr-only",
+        )}
       >
         {name}
       </span>

@@ -418,7 +418,6 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
           ? (drawn.current?.course ?? course)
           : (facts.termCourse ?? course)
       }
-      termId={facts.term?.id ?? null}
       offering={facts.offering}
       planetTerp={facts.planetTerp}
       seats={facts.seats}

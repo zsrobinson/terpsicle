@@ -141,7 +141,7 @@ describe("Generate", () => {
           name: `${c.courseCode}, ${c.sectionCode !== null ? "required" : "optional"}`,
         }),
       ).toBeVisible();
-    expect(screen.getByText(/^From Schedule A\./)).toBeVisible();
+    expect(screen.getByText("from Schedule A")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Generate schedules" }),
     ).toBeEnabled();
@@ -152,7 +152,7 @@ describe("Generate", () => {
     expect(draft()?.items).toEqual(
       planItems.filter((i) => i.courseCode !== "MUSC130"),
     );
-    expect(screen.queryByText(/^From Schedule A\./)).toBeNull();
+    expect(screen.queryByText("from Schedule A")).toBeNull();
     // Add from offers back what's missing.
     await user.click(await addFrom(user, /Schedule A's courses/));
     expect(draft()?.items).toEqual([
@@ -174,7 +174,7 @@ describe("Generate", () => {
     expect(
       screen.queryByRole("button", { name: "CMSC351, required" }),
     ).toBeNull();
-    expect(screen.queryByText(/^From Schedule A\./)).toBeNull();
+    expect(screen.queryByText("from Schedule A")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Remove CMSC132" }));
     expect(draft()?.items).toEqual([]);
@@ -259,7 +259,7 @@ describe("Generate", () => {
     );
     const { user } = await renderGenerate();
     expect(
-      await screen.findByText(/^From Schedule A and your four-year plan\./),
+      await screen.findByText("from Schedule A and your four-year plan"),
     ).toBeVisible();
     // Schedule A's courses, then what the semester adds; nothing twice.
     expect(screen.getByTestId("gen-course-MATH240")).toBeVisible();
@@ -364,10 +364,8 @@ describe("Generate", () => {
   });
 
   it("compares each row with the plan its details compare it with, and names the option once", async () => {
-    // Review round 20: Option 2's row said "CMSC330 0307", what set it
-    // apart from Option 1, unsaid, while its details, "Compared with
-    // Schedule A", marked ENGL101 1601 and STAT400 0423; and the details
-    // said "Option 2" in the header and again as a heading 50px under it.
+    // A row counts what differs from the same plan its details mark it
+    // against, and its name says which sections.
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
     await user.click(
@@ -376,28 +374,25 @@ describe("Generate", () => {
     const list = await screen.findByRole("list", {
       name: "Generated schedules",
     });
-    expect(screen.getByTestId("results-compared-with")).toHaveTextContent(
-      `Sections that differ from ${demoPlan.name}`,
-    );
     const rows = within(list).getAllByTestId("generated-plan");
-    // A row that names a section: the first one it names.
     const at = rows.findIndex((row) =>
-      /^[A-Z]{4}\d{3}[A-Z]? \d{4}/.test(
+      /^\d+ sections? differs?$/.test(
         within(row).getByTestId("result-apart").textContent ?? "",
       ),
     );
     expect(at).toBeGreaterThanOrEqual(0);
-    const [course, section] = (
-      within(rows[at] as HTMLElement).getByTestId("result-apart").textContent ??
-      ""
-    ).split(" ");
-    await user.click(
-      within(rows[at] as HTMLElement).getByRole("button", {
-        name: new RegExp(`^Option ${at + 1}: .*vs ${demoPlan.name}: `),
-      }),
-    );
+    const open = within(rows[at] as HTMLElement).getByRole("button", {
+      name: new RegExp(
+        `^Option ${at + 1}: .* sections? differs? from ${demoPlan.name}: `,
+      ),
+    });
+    const [, course, section] =
+      open
+        .getAttribute("aria-label")
+        ?.match(new RegExp(`from ${demoPlan.name}: (\\S+) (\\d{4})`)) ?? [];
+    await user.click(open);
     expect(
-      screen.getByText(`Compared with ${demoPlan.name}`),
+      screen.getByText(/^\d+, compared with Schedule A$/),
     ).toBeInTheDocument();
     // The details mark that section as a change from the same plan.
     expect(
@@ -541,15 +536,11 @@ describe("Generate", () => {
       screen.getByRole("button", { name: "Generate schedules" }),
     );
     const nothing = await screen.findByTestId("nothing-fits");
-    expect(nothing).toHaveTextContent(/^No schedule fits both\./);
-    expect(screen.getByRole("heading", { name: "No schedules" })).toBeVisible();
-    // Each loosening is a row: one press, with what it would unlock.
-    const suggested = within(nothing).getByRole("list", {
-      name: "Suggested changes",
-    });
-    expect(within(suggested).getAllByRole("listitem")[0]).toHaveTextContent(
-      /\d+\+? schedules?$/,
-    );
+    expect(nothing).toHaveTextContent(/^No schedule fits both/);
+    expect(screen.getByRole("heading", { name: "Results" })).toBeVisible();
+    // The one loosening that helps is the empty state's own button, under
+    // what it would unlock.
+    expect(nothing).toHaveTextContent(/One change finds \d+\+? schedules?\./);
     const relax = within(nothing).getByRole("button", {
       name: /^Allow classes before 9pm/,
     });
@@ -573,8 +564,7 @@ describe("Generate", () => {
       screen.getByRole("button", { name: "Generate schedules" }),
     );
     await screen.findByRole("list", { name: "Generated schedules" });
-    // The form gives way to a line of what was asked for, under Prefer.
-    expect(screen.getByText("1 course")).toBeVisible();
+    // The form gives way to the list, under the one setting that orders it.
     expect(screen.getByRole("combobox", { name: /^Prefer: / })).toBeVisible();
     expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
     expect(
@@ -609,8 +599,13 @@ describe("Generate", () => {
     await user.click(
       screen.getByRole("button", { name: "Generate schedules" }),
     );
-    await waitFor(() => expect(screen.getByText("2 courses")).toBeVisible());
-    await screen.findByRole("list", { name: "Generated schedules" });
+    await waitFor(() => {
+      const { status } = useGenerateRun.getState();
+      expect(status.kind === "done" && status.request.items).toHaveLength(2);
+    });
+    expect(
+      await screen.findByRole("list", { name: "Generated schedules" }),
+    ).toBeVisible();
   });
 
   it("counts the combinations checked while it runs, and Stop goes back to the form", async () => {
@@ -637,7 +632,7 @@ describe("Generate", () => {
       await screen.findByRole("heading", { name: "Generating schedules" }),
     ).toBeVisible();
     expect(
-      await screen.findByText(/· Checked 1,240 combinations$/),
+      await screen.findByText(/^1,240 combinations checked$/),
     ).toBeVisible();
     expect(
       screen.getByRole("status", { name: "Generating schedules" }),
@@ -790,12 +785,10 @@ describe("Generate", () => {
   it("says what optional means only when a course is optional", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("ENGL101", "CMSC351"));
-    expect(
-      screen.getByText(/Every schedule will have all of these\./),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/join when they fit/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "ENGL101, required" }));
     expect(
-      screen.getByText(/Optional ones join when they fit\./),
+      screen.getByText("Optional courses join when they fit."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "ENGL101, optional" }),
@@ -811,14 +804,9 @@ describe("Generate", () => {
     const list = await screen.findByRole("list", {
       name: "Generated schedules",
     });
-    // The "N ways" chip explains itself with a real tooltip, not a native
-    // title: one short line, not every section number (review round 19);
-    // the details list them.
-    const chip = within(list).getAllByText(/^\d+ ways$/)[0] as HTMLElement;
-    expect(chip).not.toHaveAttribute("title");
-    await user.hover(chip);
+    // The row says how many ways give the same week; the details list them.
     expect(
-      (await screen.findAllByText("Same week with other sections"))[0],
+      within(list).getAllByText(/^same week \d+ ways$/)[0],
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Option 1: / }));
     const sections = screen.getByRole("list", {
@@ -959,20 +947,24 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    // Each row names the sections that differ from the open plan, which
-    // the list names once (review round 20: they were Option 1's).
-    expect(screen.getByTestId("results-compared-with")).toHaveTextContent(
-      `Sections that differ from ${demoPlan.name}`,
-    );
-    expect(rows[1]).toHaveTextContent(/(CMSC351|MUSC130|PHIL140) \d{4}/);
+    // Each row's name says the sections that differ from the open plan.
+    expect(
+      within(rows[1] as HTMLElement).getByRole("button", {
+        name: new RegExp(
+          `from ${demoPlan.name}: .*(CMSC351|MUSC130|PHIL140) \\d{4}`,
+        ),
+      }),
+    ).toBeVisible();
 
-    const filters = screen.getByRole("toolbar", {
-      name: "Filter by included courses",
-    });
-    await user.click(within(filters).getByRole("button", { name: /^PHIL140/ }));
+    const includes = screen.getByRole("combobox", { name: "Includes: any" });
+    await user.click(includes);
+    await user.click(await screen.findByRole("option", { name: /^PHIL140/ }));
     for (const row of within(list).getAllByTestId("generated-plan"))
       expect(row).toHaveTextContent("PHIL140");
-    await user.click(within(filters).getByRole("button", { name: /^All/ }));
+    await user.click(
+      screen.getByRole("combobox", { name: "Includes: PHIL140" }),
+    );
+    await user.click(await screen.findByRole("option", { name: /^Any/ }));
     expect(within(list).getAllByTestId("generated-plan")).toHaveLength(
       rows.length,
     );
@@ -1064,7 +1056,6 @@ describe("Generate", () => {
     const list = await screen.findByRole("list", {
       name: "Generated schedules",
     });
-    expect(screen.getByText("1 course + Any CMSC 400-level")).toBeVisible();
     const rows = within(list).getAllByTestId("generated-plan");
     for (const row of rows)
       expect(row).toHaveTextContent(/with CMSC4\d\d[A-Z]?/);

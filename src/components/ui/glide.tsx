@@ -34,9 +34,11 @@ const ITEMS =
 /**
  * An item that wears the hover's own fill as its selected look. The gliding
  * fill, once it's on one, steps aside (`data-resting`), so the two never
- * stack into a darker one; it's back the moment it moves on.
+ * stack into a darker one; it's back the moment it moves on. Not one that's
+ * only `previewed`: styles.css leaves that look to the glide, so stepping
+ * aside there would leave the row with no fill at all.
  */
-const SAME_AS_FILL = ".bg-hover-weak";
+const SAME_AS_FILL = ".bg-hover-weak:not([data-state='previewed'])";
 
 /**
  * How long a slide takes. Its curve is the `ease-out` token's: most of the

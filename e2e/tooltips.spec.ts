@@ -511,9 +511,7 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       await settle(page);
     }
     if (view.about)
-      await page
-        .getByRole("button", { name: "More about this course" })
-        .click();
+      await page.getByRole("button", { name: "Show more" }).click();
     // The default width, set rather than assumed: the instructors' rows
     // and their section buttons as the review found them (round 9).
     await page.getByRole("separator", { name: "Sidebar width" }).dblclick();

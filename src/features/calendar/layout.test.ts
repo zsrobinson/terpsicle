@@ -769,12 +769,12 @@ describe("ghost labels", () => {
   });
 
   it("drop the instructor before the section range", () => {
-    expect(ghostLabel(merged, 95)).toEqual({
+    expect(ghostLabel(merged, 120)).toEqual({
       text: "0101–0106",
       count: "×6",
       instructor: false,
     });
-    expect(ghostLabel(merged, 72)).toEqual({
+    expect(ghostLabel(merged, 90)).toEqual({
       text: "0101–0106",
       count: null,
       instructor: false,
@@ -985,18 +985,19 @@ describe("clockLabel", () => {
   it("gives up the end before truncating, in a phone's narrow lanes", () => {
     // A 390px phone: 64px per day, or about 30px for two side by side.
     expect(clockLabel(nineThirty, quarterTo, 64, 14)).toBe("9:30am");
-    expect(clockLabel(12 * 60, 12 * 60 + 50, 36, 6)).toBe("12pm");
+    expect(clockLabel(12 * 60, 12 * 60 + 50, 42, 6)).toBe("12pm");
     expect(clockLabel(nineThirty, quarterTo, 30, 6)).toBeNull();
   });
 
   it("never draws a time wider than its room (review round 13)", () => {
-    // "10am" draws 26.25px and "12pm" 26.6px: a 30px lane's 24px inside
-    // its tight padding cut them, where 6px a character said they fit.
+    // "10am" draws about 31px: not in a 30px lane.
     expect(clockLabel(10 * 60, 10 * 60 + 50, 30, 6)).toBeNull();
     expect(clockLabel(12 * 60, 12 * 60 + 50, 30, 6)).toBeNull();
-    // "10am–10:50am" draws about 74px: weighed with room to spare.
-    expect(clockLabel(10 * 60, 10 * 60 + 50, 79 + 14, 14)).toBe("10am");
-    expect(clockLabel(10 * 60, 10 * 60 + 50, 80 + 14, 14)).toBe("10am–10:50am");
+    // "10am–10:50am" draws about 89px: weighed with room to spare.
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 90 + 14, 14)).toBe("10am");
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 100 + 14, 14)).toBe(
+      "10am–10:50am",
+    );
   });
 });
 
@@ -1191,7 +1192,7 @@ describe("placePills", () => {
     const w =
       p.pill.connection.walkMinutes === null
         ? 28
-        : 26 + 6 * `${p.pill.connection.walkMinutes} min`.length;
+        : 28 + 7.2 * `${p.pill.connection.walkMinutes} min`.length;
     return {
       left: p.x * width - w / 2,
       right: p.x * width + w / 2,
@@ -1515,14 +1516,14 @@ describe("foldLanes", () => {
   });
 
   it("folds the lanes past those that read into one +N", () => {
-    // 68px (768px, five days): two lanes of 30px read, three of 18 don't.
-    const { entries, more } = foldLanes(three, 68);
+    // 78px: two lanes of 35px read, three of 22 don't.
+    const { entries, more } = foldLanes(three, 78);
     expect(entries.map((e) => [e.key, e.lane, e.lanes])).toEqual([["a", 0, 2]]);
     expect(
       more.map((m) => [m.items.map((e) => e.key), m.lane, m.lanes, m.alone]),
     ).toEqual([[["b", "c"], 1, 2, false]]);
     for (const e of entries)
-      expect(68 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
+      expect(78 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
   });
 
   it("counts the whole cluster where not even two lanes read", () => {

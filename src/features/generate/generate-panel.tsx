@@ -50,12 +50,11 @@ import { InlineError } from "~/ui/inline-error";
 import { BackButton } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { CourseList } from "./course-list";
+import { AddFrom, CourseList } from "./course-list";
 import { FilterFields, PreferSetting } from "./filter-fields";
 import { pickChips, useGenerateFromUrl } from "./generate-url";
-import { coursesSummary } from "./labels";
 import { NothingFits } from "./nothing-fits";
-import { BestOf, Results } from "./results";
+import { BestOf, Results, ResultsSkeleton } from "./results";
 import {
   chipsChangedSinceRun,
   type GenerateView,
@@ -264,6 +263,14 @@ export function GeneratePanel() {
       }}
     />
   );
+  const from = prefilled
+    ? prefillWords(
+        plan && plan.termId === termId && plan.courses.length > 0
+          ? plan.name
+          : null,
+        semester,
+      )
+    : null;
   const offline = !online || freshness?.reason === "offline";
 
   return (
@@ -288,16 +295,18 @@ export function GeneratePanel() {
               ? "Generating schedules"
               : done && done.result.results.length > 0
                 ? plans(done.result.results.length)
-                : "No schedules"
+                : "Results"
           }
-          // A status line under the title, as every other tab's: the
-          // title keeps their line and its block is centred beside Edit
-          // and Stop (review round 17: "111 schedules" sat 8px above "‹
-          // Edit" and "Best of", which were centred on the row).
+          // The count isn't a live region: it changes many times a second,
+          // and the start and the end are announced once, below.
           sub={
             busy ? (
-              "Trying every combination"
-            ) : done ? (
+              mine.kind === "running" && mine.steps > 0 ? (
+                `${mine.steps.toLocaleString()} combinations checked`
+              ) : (
+                "Loading the sections"
+              )
+            ) : done && done.result.results.length > 0 ? (
               <BestOf request={done.request} result={done.result} />
             ) : null
           }
@@ -324,29 +333,18 @@ export function GeneratePanel() {
             : ""}
       </p>
       <PanelBody>
-        <div ref={topRef} />
-        {shared ? (
-          <PanelNote className="pt-4">
-            You're looking at a shared schedule. Close it to generate schedules
-            of your own.
-          </PanelNote>
-        ) : showResults ? (
-          <>
-            <div className="px-4 pt-1">{prefer}</div>
-            <p className="tnum truncate px-4 pb-2 text-muted text-xs">
-              {coursesSummary(done?.request.items ?? requestItems(draft.items))}
-              {/* The run's progress under the title, where it has room: the
-                  header keeps Edit, the title and Stop. Not a live region:
-                  it changes many times a second; the start and the end are
-                  announced once, above. */}
-              {busy
-                ? mine.kind === "running" && mine.steps > 0
-                  ? ` · Checked ${mine.steps.toLocaleString()} combinations`
-                  : " · Loading the sections"
-                : null}
-            </p>
-            {busy || !catalog || !done ? (
-              <RowSkeleton rows={5} label="Generating schedules" />
+        <div ref={topRef} className="flex min-h-full flex-col">
+          {shared ? (
+            <PanelNote className="pt-4">
+              You're looking at a shared schedule. Close it to generate
+              schedules of your own.
+            </PanelNote>
+          ) : showResults ? (
+            busy || !catalog || !done ? (
+              <>
+                <div className="px-4 pt-2">{prefer}</div>
+                <ResultsSkeleton />
+              </>
             ) : done.result.results.length > 0 ? (
               <Results
                 request={done.request}
@@ -356,6 +354,7 @@ export function GeneratePanel() {
                 plan={current?.plan ?? null}
                 termName={termName}
                 refreshing={refreshing}
+                prefer={prefer}
               />
             ) : (
               <NothingFits
@@ -366,84 +365,79 @@ export function GeneratePanel() {
                 termName={termName}
                 onRelax={relax}
               />
-            )}
-            <div className="h-4" />
-          </>
-        ) : !formReady ? (
-          // The form's rows, then everything under them, once the schedule
-          // and its courses' titles are in: drawn before them, the filters
-          // sat at y 264, then 580 as the rows came, then 692 as their
-          // titles did (review round 15; the owner: "whatever arrives late
-          // above their contents takes reserved room or goes below").
-          // Nothing is under the skeleton, so nothing moves.
-          <>
-            <SectionHeader title="Courses to fit" />
-            <RowSkeleton
-              rows={Math.max(3, formCodes.length)}
-              label="Loading your courses"
-            />
-          </>
-        ) : (
-          <>
-            {offline ? (
-              <p className="px-4 pt-3 text-muted text-xs">
-                {freshness?.reason === "offline"
-                  ? `Offline · using the catalog from ${freshness.at}`
-                  : "Offline · using the saved catalog"}
-              </p>
-            ) : null}
-            <SectionHeader title="Courses to fit" />
-            <CourseList
-              items={draft.items}
-              update={update}
-              index={catalog?.index}
-              complete={catalog?.complete ?? false}
-              termName={termName}
-              colors={colors}
-              plan={current?.plan ?? null}
-              prefilledFrom={
-                prefilled
-                  ? prefillWords(
-                      plan && plan.termId === termId && plan.courses.length > 0
-                        ? plan.name
-                        : null,
-                      semester,
-                    )
-                  : null
-              }
-              fourYear={fourYear}
-              needsCourse={needsCourse}
-              inputRef={inputRef}
-            />
-            <SectionHeader title="Filters" />
-            <div className="px-4">
-              <FilterFields
-                mustHaves={draft.mustHaves}
-                blockCount={blockCount}
-                counts={counts}
-                found={counts && done ? done.result.totalFound : null}
-                plans={cardPlans}
-                onChange={(mustHaves, filter, on) => {
-                  chips({ mustHaves });
-                  track("generate_filter_changed", { filter, on });
-                }}
+            )
+          ) : !formReady ? (
+            // Nothing under the rows until they're in, so nothing moves.
+            <>
+              <SectionHeader title="Courses to fit" />
+              <RowSkeleton
+                rows={Math.max(3, formCodes.length)}
+                label="Loading your courses"
               />
-            </div>
-            <div className="mt-2 px-4">{prefer}</div>
-            {mine.kind === "error" ? (
-              <InlineError
-                className="px-4 pt-4"
-                message={mine.message}
-                reload={mine.reload}
-                onRetry={runnable ? generate : undefined}
-                retryTooltip={
-                  mine.reload ? undefined : "Generate schedules again"
+            </>
+          ) : (
+            <>
+              {offline ? (
+                <p className="px-4 pt-3 text-muted text-xs">
+                  {freshness?.reason === "offline"
+                    ? `Offline · using the catalog from ${freshness.at}`
+                    : "Offline · using the saved catalog"}
+                </p>
+              ) : null}
+              <SectionHeader
+                title="Courses to fit"
+                // Where an untouched list came from.
+                count={from ? `from ${from}` : undefined}
+                right={
+                  <AddFrom
+                    items={draft.items}
+                    update={update}
+                    plan={plan}
+                    fourYear={fourYear}
+                    termName={termName}
+                  />
                 }
               />
-            ) : null}
-            <div className="h-4" />
-          </>
-        )}
+              <CourseList
+                items={draft.items}
+                update={update}
+                index={catalog?.index}
+                complete={catalog?.complete ?? false}
+                termName={termName}
+                colors={colors}
+                needsCourse={needsCourse}
+                inputRef={inputRef}
+              />
+              <SectionHeader title="Filters" />
+              <div className="px-4">
+                <FilterFields
+                  mustHaves={draft.mustHaves}
+                  blockCount={blockCount}
+                  counts={counts}
+                  found={counts && done ? done.result.totalFound : null}
+                  plans={cardPlans}
+                  onChange={(mustHaves, filter, on) => {
+                    chips({ mustHaves });
+                    track("generate_filter_changed", { filter, on });
+                  }}
+                />
+              </div>
+              <div className="mt-4 px-4">{prefer}</div>
+              {mine.kind === "error" ? (
+                <InlineError
+                  className="px-4 pt-4"
+                  message={mine.message}
+                  reload={mine.reload}
+                  onRetry={runnable ? generate : undefined}
+                  retryTooltip={
+                    mine.reload ? undefined : "Generate schedules again"
+                  }
+                />
+              ) : null}
+              <div className="h-4" />
+            </>
+          )}
+        </div>
       </PanelBody>
       {shared || showResults ? null : (
         <PanelFooter>

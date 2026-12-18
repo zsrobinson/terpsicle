@@ -1248,6 +1248,26 @@ export const SCREENS: readonly ScreenState[] = [
       );
     },
   },
+  {
+    route: "/schedule/search",
+    state: "empty",
+    kind: "empty",
+    path: "/schedule/search?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await heading("Find a course")(page);
+    },
+  },
+  {
+    route: "/schedule/search",
+    state: "no results",
+    kind: "empty",
+    path: "/schedule/search?demo=1&q=zzqx&fits=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await heading(/^No courses match/)(page);
+    },
+  },
   // ⌘K from another tool: Search, its box focused (docs/PRODUCT-MODEL.md
   // §2.4). Phones with a keyboard get it too.
   {

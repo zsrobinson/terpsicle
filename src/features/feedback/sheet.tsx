@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { PhraseLine } from "~/components/phrase-line";
 import { browserName } from "~/core/feedback/context";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
@@ -18,6 +17,7 @@ import { Button } from "~/ui/button";
 import { Checkbox } from "~/ui/checkbox";
 import { InlineError } from "~/ui/inline-error";
 import { Textarea } from "~/ui/input";
+import { PhraseLine } from "~/ui/phrase-line";
 import {
   Popover,
   PopoverAnchor,

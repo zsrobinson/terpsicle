@@ -1,7 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { cn } from "cn";
 import { useState } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
 import { formatGpa, formatShare, gradeSummary } from "~/core/grades";
 import { planetTerpFreshnessWords } from "~/core/grades/source";
 import { combinedRatingWords, formatStars } from "~/core/reviews";
@@ -18,12 +16,10 @@ import { lazyComponent } from "~/lib/lazy-component";
 import { api } from "~/server/fns/api";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useInstructors, usePlanetTerpStatus } from "~/state/data-hooks";
-import { buttonVariants } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Skeleton } from "~/ui/skeleton";
 import { Stars } from "~/ui/stars";
-import { WithTooltip } from "~/ui/tooltip";
 import { instructorFor } from "./planetterp";
 import { instructorRating, ReadThem } from "./reviews";
 
@@ -65,19 +61,21 @@ export function instructorReviewsQuery(
   });
 }
 
-/**
- * "Reviews", with Reviews' mark, in an instructor's header: opens the
- * preview over the page (a sheet on a phone). `open` is the details'
- * state, so a link to their instructors can open the first one.
- */
+/** The preview's frame on a phone, loaded with the first press. */
 const PreviewSheet = lazyComponent(
   () => import("./reviews-preview-sheet").then((m) => m.ReviewsPreviewSheet),
   () => null,
   { Loading: null },
 );
 
+/**
+ * "88 reviews", under an instructor's name: opens the preview over the page
+ * (a sheet on a phone). `open` is the details' state, so a link to their
+ * instructors can open the first one.
+ */
 export function ReviewsPreviewButton({
   name,
+  words,
   course,
   planetTerp,
   loading,
@@ -85,6 +83,8 @@ export function ReviewsPreviewButton({
   onOpenChange,
 }: {
   name: string;
+  /** "88 reviews". */
+  words: string;
   course: Course;
   planetTerp: PlanetTerpDept | null;
   loading: boolean;
@@ -100,34 +100,14 @@ export function ReviewsPreviewButton({
       type="button"
       aria-expanded={open}
       aria-haspopup="dialog"
-      aria-label="Reviews"
+      aria-label={`${words} of ${name}`}
       onPointerDown={phone ? () => void PreviewSheet.preload() : undefined}
       onClick={phone ? () => onOpenChange(!open) : undefined}
-      // The kit's outline button at the chips' 28px and 14px, as course
-      // details' every jump and menu is ("Grades ↓"): one size and one look
-      // per role in the panel (docs/RULES.md, C1). Open, it keeps the hover.
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "whitespace-nowrap @max-[21rem]/sections:px-1",
-      )}
+      className="-mb-2 tnum pb-2 underline decoration-hairline-strong underline-offset-4 outline-hidden transition-colors hover:text-fg focus-visible:text-fg focus-visible:decoration-fg aria-expanded:text-fg max-md:hit"
     >
-      {/* Its mark alone where Sections is narrow (the 320px sidebar), as
-          "Grades ↓" keeps to its arrow, so the instructor's rating beside
-          it stays whole. */}
-      <IntegrationLabel
-        product="reviews"
-        iconOnly
-        className="hidden @max-[21rem]/sections:inline-block"
-      />
-      <IntegrationLabel
-        product="reviews"
-        className="@max-[21rem]/sections:hidden"
-      >
-        Reviews
-      </IntegrationLabel>
+      {words}
     </button>
   );
-  const tooltip = `What students say about ${name}, and their grades in ${course.code}`;
   const body = (
     <ReviewsPreview
       name={name}
@@ -139,9 +119,7 @@ export function ReviewsPreviewButton({
   if (phone)
     return (
       <>
-        <WithTooltip label={tooltip} wordless>
-          {trigger}
-        </WithTooltip>
+        {trigger}
         {/* Mounted from the first open, so its code comes with it. */}
         {open || opened ? (
           <PreviewSheet open={open} onOpenChange={onOpenChange} name={name}>
@@ -152,15 +130,10 @@ export function ReviewsPreviewButton({
     );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      {/* Only where it's its mark alone (`wordless`): beside "Reviews" it
-          said little more, and in the instructors' rows it had nowhere to
-          sit clear of a section's buttons (docs/RULES.md, K3). */}
-      <WithTooltip label={tooltip} wordless>
-        <PopoverTrigger render={trigger} />
-      </WithTooltip>
+      <PopoverTrigger render={trigger} />
       <PopoverContent
         side="bottom"
-        align="end"
+        align="start"
         aria-label={`${name}'s reviews`}
         // Within the sidebar's gutters: at 22rem it ran 9px into the rail.
         className="max-h-(--available-height) w-[min(22rem,calc(var(--sidebar-width)-3rem))] overflow-y-auto p-4"

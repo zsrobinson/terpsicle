@@ -54,7 +54,7 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
 
   // It starts with Schedule A's courses: placed ones required, bookmarked ones
   // optional. Keep four.
-  await expect(page.getByText(/^From Schedule A/)).toBeVisible();
+  await expect(page.getByText("from Schedule A")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "CMSC351, required" }),
   ).toBeVisible();
@@ -117,7 +117,7 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
   await results.getByRole("button", { name: /^Option 1: / }).click();
   await expect(page.getByText("Previewing Option 1.")).toBeVisible();
   await expect(page.locator(OPEN_VIEW)).toContainText("Option 1");
-  await expect(page.getByText("Compared with Schedule A")).toBeVisible();
+  await expect(page.getByText(/^\d+, compared with Schedule A$/)).toBeVisible();
   // A row per section, then the courses from Schedule A it leaves out.
   const sections = page.getByRole("list", { name: "Courses and sections" });
   await expect(sections.locator("[data-testid^=result-section-]")).toHaveCount(
@@ -175,11 +175,10 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
   await page.getByRole("option", { name: "1pm" }).click();
   await page.getByRole("button", { name: "Generate schedules" }).click();
 
-  // The form gives way to the results: a line of the courses, under Prefer.
-  await expect(page.getByText("2 courses", { exact: true })).toBeVisible();
+  // The form gives way to the results.
   await expect(filters).toHaveCount(0);
   const nothing = page.getByTestId("nothing-fits");
-  await expect(nothing).toContainText("No schedule fits both.");
+  await expect(nothing).toContainText("No schedule fits both");
   await expect(
     nothing
       .getByRole("list", { name: "Closest schedules" })
@@ -208,11 +207,6 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
 test("a result's lines are whole phrases, wrapping only between them, in the list and its details", async ({
   page,
 }) => {
-  // Review round 18: at the 359px sidebar the results' second lines were
-  // cut ("1 hr 20 min gaps · Be…", "· CM…"), and at 320 the titles
-  // ("5 days · 12:30pm–4:45…") and the details broke inside a phrase
-  // ("5 / days on campus", "3.40 / average GPA", "meet at the same /
-  // times · Show"). R-E: phrases joined by "·" wrap whole (PhraseLine).
   await page.getByRole("button", { name: "New schedule" }).click();
   await page.getByRole("menuitem", { name: /Generate schedules/ }).click();
   await page.getByRole("button", { name: "Generate schedules" }).click();
@@ -272,14 +266,9 @@ test("a result's lines are whole phrases, wrapping only between them, in the lis
   }
 });
 
-test("every result lays out the same parts on the same lines, and its tooltips sit by what they explain", async ({
+test("every result lays out the same parts on the same lines, and the whole row opens it", async ({
   page,
 }) => {
-  // Review round 19: row 1 put "Best match" beside the gaps with "N ways"
-  // alone under it, where the rows after it put what sets them apart and
-  // their ways together on the third line. "N ways"'s tooltip, 26 section
-  // numbers in a 177×156px box, lay over its own row's title, and the
-  // chevron's sat 23px off it, beside the whole row, over the next title.
   await page
     .getByRole("navigation", { name: "Sidebar tabs" })
     .getByRole("button", { name: "Generate" })
@@ -292,109 +281,37 @@ test("every result lays out the same parts on the same lines, and its tooltips s
   await expect(results.getByRole("listitem").first()).toBeVisible();
   await expect(results).toHaveAttribute("aria-busy", "false");
   const rows = results.getByTestId("generated-plan");
-  await expect(rows.getByText(/^\d+ ways$/).first()).toBeVisible();
+  await expect(rows.getByText(/same week \d+ ways$/).first()).toBeVisible();
 
-  /** Each row's ranking mark, what sets it apart and its ways, by top. */
-  const lines = () =>
-    rows.evaluateAll((lis) =>
-      lis.slice(0, 8).map((li) => {
-        const phrases = [...li.querySelectorAll("[data-phrase]")];
-        const top = (el: Element | undefined) =>
-          el ? Math.round(el.getBoundingClientRect().top) : null;
-        const why = phrases.find((p) =>
-          p.querySelector("[data-testid=rank-marks]"),
-        );
-        const ways = phrases.findIndex((p) =>
-          /\d+ ways$/.test(p.textContent ?? ""),
-        );
-        const apart = ways >= 0 ? phrases[ways - 1] : phrases.at(-1);
-        return {
-          row: (li.textContent ?? "").slice(0, 40),
-          why: top(why),
-          apart: top(apart),
-          ways: ways >= 0 ? top(phrases[ways]) : null,
-        };
-      }),
-    );
   for (const width of [1280, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(300);
-    const found = await lines();
+    // The title, why it ranks there, then how far it is from your schedule.
+    const found = await rows.evaluateAll((lis) =>
+      lis
+        .slice(0, 8)
+        .map((li) =>
+          [
+            "[data-result-open]",
+            "[data-testid=rank-marks]",
+            "[data-testid=result-apart]",
+          ].map((part) =>
+            Math.round(
+              (li.querySelector(part)?.getBoundingClientRect().top ?? -1) -
+                li.getBoundingClientRect().top,
+            ),
+          ),
+        ),
+    );
     expect(found.length).toBeGreaterThan(2);
-    for (const f of found) {
-      const where = `${f.row} at ${width}px`;
-      expect(f.why, where).not.toBeNull();
-      // What sets it apart ("Best match" on the first) under the mark.
-      expect(f.apart ?? 0, where).toBeGreaterThan(f.why ?? 0);
-      // Its ways beside it, on that line.
-      if (f.ways !== null) expect(f.ways, where).toBe(f.apart);
+    for (const [title = 0, why = 0, apart = 0] of found) {
+      expect(title).toBeGreaterThanOrEqual(0);
+      expect(why).toBeGreaterThan(title);
+      expect(apart).toBeGreaterThan(why);
     }
   }
 
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.waitForTimeout(300);
-  const tip = page.getByRole("tooltip");
-  /**
-   * The open tooltip's gap from `trigger` on the side it's on, and the
-   * words of the row it's in (its title and lines, not the trigger) it
-   * lies over.
-   */
-  const placed = async (trigger: ReturnType<Page["locator"]>) => {
-    const box = await tip.boundingBox();
-    if (!box) throw new Error("no tooltip");
-    return trigger.evaluate(
-      (el, t) => {
-        const r = el.getBoundingClientRect();
-        const gap = Math.max(
-          t.y - r.bottom,
-          r.top - (t.y + t.height),
-          t.x - r.right,
-          r.left - (t.x + t.width),
-        );
-        const row = el.closest("li");
-        const covered = [
-          ...(row?.querySelectorAll("[data-phrase]") ?? []),
-        ].filter((p) => {
-          if (p.contains(el)) return false;
-          const b = p.getBoundingClientRect();
-          const x = Math.min(b.right, t.x + t.width) - Math.max(b.left, t.x);
-          const y = Math.min(b.bottom, t.y + t.height) - Math.max(b.top, t.y);
-          return x > 0.5 && y > 0.5;
-        });
-        return {
-          gap: Math.round(gap),
-          covered: covered.map((p) => (p.textContent ?? "").trim()),
-        };
-      },
-      { x: box.x, y: box.y, width: box.width, height: box.height },
-    );
-  };
-  const second = rows.nth(1);
-
-  // "N ways": one short line saying what the ways are, under or beside its
-  // words, 6px off, clear of its row's own words.
-  const ways = second.getByText(/^\d+ ways$/);
-  await page.mouse.move(1270, 890);
-  await ways.hover();
-  await expect(tip).toBeVisible();
-  await page.waitForTimeout(200);
-  await expect(tip).not.toHaveText(/\d{4}, \d{4}/);
-  expect((await tip.boundingBox())?.height ?? 0).toBeLessThan(32);
-  expect(await placed(ways)).toEqual({ gap: 6, covered: [] });
-
-  // The chevron's: by the chevron, 6px off, clear of its row's words.
-  const chevron = second.getByRole("button", { name: /^Option 2: / });
-  await page.mouse.move(1270, 890);
-  await expect(tip).toHaveCount(0);
-  await chevron.hover();
-  await expect(tip).toBeVisible();
-  await page.waitForTimeout(200);
-  expect(await placed(chevron)).toEqual({ gap: 6, covered: [] });
-
-  // The whole row still opens its details.
-  await second
-    .getByText(/^\d+ days$/)
-    .first()
-    .click();
+  // A press on its small week, away from its words, opens it too.
+  await rows.nth(1).click({ position: { x: 24, y: 24 } });
   await expect(page.getByRole("heading", { name: "Option 2" })).toBeVisible();
 });

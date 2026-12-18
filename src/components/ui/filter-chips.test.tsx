@@ -40,7 +40,8 @@ describe("FilterChips' chips", () => {
         "3 gen-eds",
       ],
       ["Open seats", { openSeats: true }, "Open"],
-      ["Fits my schedule", {}, "Fits my schedule"],
+      // Its whole words, and the short ones a narrow panel shows instead.
+      ["Fits my schedule", {}, "Fits my scheduleFits"],
     ] as const) {
       const { seen, unmount } = chip(name, filters);
       expect(seen, name).toBe(words);

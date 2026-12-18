@@ -110,15 +110,16 @@ test("Generate starts from the four-year plan's semester and generates", async (
   const list = page.getByRole("list", { name: "Courses" });
   await expect(list.getByText("CMSC351", { exact: true })).toBeVisible();
   await expect(list.getByText("Any CMSC 400-level")).toBeVisible();
-  await expect(page.getByText("From your four-year plan.")).toBeVisible();
+  await expect(page.getByText("from your four-year plan")).toBeVisible();
   await page.getByRole("button", { name: /^Add from/ }).click();
   await expect(
     page.getByRole("menuitem", { name: /Four-year plan/ }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Generate schedules" }).click();
-  // What was asked for, pinned over the results.
-  await expect(page.getByText("1 course + Any CMSC 400-level")).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Generated schedules" }),
+  ).toContainText(/with CMSC4\d\d/);
 });
 
 // Review round 15: "Make Engineering heavy option (copy) main" wrapped to

@@ -68,7 +68,7 @@ export function CalendarViewSwitch({ className }: { className?: string }) {
       value={view}
       onValueChange={setView}
       // On a small phone, icons: the five days need the room beside them
-      // (review round 6: the days scrolled sideways at 375 and 390).
+      // (the days scrolled sideways at 375 and 390).
       options={[
         {
           value: "day",
@@ -147,7 +147,7 @@ export function DayAgenda({
   const column = model.columns.find((c) => c.day === day);
   // The walks come with the campus map. The list draws once they're in,
   // or after the cut-off without them: a walk known later never inserts a
-  // line (review round 16: one came at 4.3s and dropped MATH240 40px); it's
+  // line (one came at 4.3s and dropped MATH240 40px); it's
   // a badge on the class it goes to, as on the week (docs/RULES.md, T9).
   const { state: campus } = useCampus(false);
   const classes = (column?.entryItems ?? []).filter(
@@ -347,7 +347,7 @@ const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
  * its own two cards; one whose earlier class isn't the card above (two
  * classes at once leave two ways) names it, and only when it's tight or
  * there isn't enough time: Problems' Walks list the rest. Matched by section and
- * time, never by time alone (review round 14: "~1 min walk" from CMSC330
+ * time, never by time alone ("~1 min walk" from CMSC330
  * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
  */
 export function agendaRows(
@@ -396,7 +396,7 @@ export function agendaRows(
 /**
  * What each class on the day overlaps, by its card's key: the other
  * classes' codes and the blocks' labels, in the day's order, each once
- * (review round 20: STAT400 and CMSC351, both 10–10:50am, were listed one
+ * (STAT400 and CMSC351, both 10–10:50am, were listed one
  * after the other with nothing saying they clash). A class ending as the
  * next starts doesn't overlap it, and a summer section's dates must meet.
  * A class just removed overlaps nothing. Pure.
@@ -628,7 +628,7 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 
 /**
  * The walk between two classes, on one line from 320 to 430px, its icon
- * at one left edge whatever the verdict (owner, review round 15: lines
+ * at one left edge whatever the verdict (lines
  * wrapped an orphan "time" or "Tight", 32px tall, and a tight line's
  * words started 17px right of a fine one's). The words are the longest
  * form that fits, as measured (`OneLine`): "~8 min walk · 10 min between

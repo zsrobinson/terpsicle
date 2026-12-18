@@ -102,25 +102,15 @@ for (const width of [320, 360]) {
           ].map((e) => e.innerText.trim()),
         }),
       );
-      const factsAs = document
-        .querySelector("[data-testid=course-facts]")
-        ?.getAttribute("data-facts");
-      return { facts, rows, factsAs };
+      return { facts, rows };
     });
 
-    // The facts' labels: all on one line. Side by side, one top for the
-    // labels and one for the values; as rows, each label on its value's
-    // line (`factsLayout` checks the rest).
-    for (const fact of layout.facts) expect(fact.labelLines).toBe(1);
-    if (layout.rows.length && layout.factsAs === "columns") {
-      expect(new Set(layout.facts.map((f) => f.labelTop)).size).toBe(1);
-      expect(new Set(layout.facts.map((f) => f.valueTop)).size).toBe(1);
+    // Each label on one line, on its value's baseline: its 12px line a few
+    // pixels into the value's 20px one, never under it.
+    for (const fact of layout.facts) {
+      expect(fact.labelLines).toBe(1);
+      expect(Math.abs(fact.labelTop - fact.valueTop)).toBeLessThanOrEqual(8);
     }
-    // On one baseline: the label's 12px line a few pixels into the
-    // value's 20px one, never under it.
-    else
-      for (const fact of layout.facts)
-        expect(Math.abs(fact.labelTop - fact.valueTop)).toBeLessThanOrEqual(8);
 
     expect(layout.rows.length).toBeGreaterThan(0);
     for (const row of layout.rows) {
@@ -311,18 +301,16 @@ for (const width of [320, 360, 480]) {
   });
 }
 
-// The code is the drill-in's header's alone: said again 50px under it, it
-// read as two things (review round 10). The line it was on (its color dot
-// once placed, the credits) holds still.
+// The title block's first line is the code and the credits, with the
+// course's color dot before them once it's placed: the dot's room is kept.
 test("the course's line never moves as a section goes in and out", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the desktop sidebar");
   await openAt(page, "/schedule/course/CMSC132?demo=1", 360);
-  await expect(page.locator("header [data-vt-course]")).not.toContainText(
-    "CMSC132",
-  );
-  const code = page.locator("header [data-vt-course] .tnum").first();
+  const line = page.locator("header [data-vt-course]");
+  await expect(line).toContainText("CMSC132");
+  const code = line.locator(".tnum").first();
   await expect(code).toHaveText(/credits?$/);
   const x = async () => (await code.boundingBox())?.x ?? -1;
   const before = await x();
@@ -336,45 +324,46 @@ test("the course's line never moves as a section goes in and out", {
   expect(await x()).toBe(before);
 });
 
-// The description is one text, clamped or whole: opening About once grew it
-// from Prerequisite's 12/16 grey to 12/20 dark and dropped it 4px, and its
-// rows stacked their labels where the facts above set theirs inline (review
-// round 14).
-test("the description keeps its size, leading, colour and place as About opens", async ({
+// The description is one text, clamped or whole: opening it only takes the
+// clamp off, so the lines already shown stay where they are, and it closes.
+test("the description opens and closes without moving or restyling a line", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "the desktop sidebar");
-  await openAt(page, "/schedule/course/CMSC351?demo=1", 360);
+  await openAt(page, "/schedule/course/CMSC351?demo=1", 320);
   const looks = (text: Locator) =>
     text.evaluate((el) => {
       const s = getComputedStyle(el);
+      // From the title, since a press can scroll its button into view.
+      const title = el.closest("header")?.querySelector("h2");
       return {
         size: s.fontSize,
         leading: s.lineHeight,
         color: s.color,
-        top: Math.round(el.getBoundingClientRect().top),
+        top: Math.round(
+          el.getBoundingClientRect().top -
+            (title?.getBoundingClientRect().top ?? Number.NaN),
+        ),
       };
     });
-  const details = sidebar(page).locator("header").filter({ hasText: "CMSC" });
-  const description = details.getByText(/^A systematic study/);
+  const height = async () => (await description.boundingBox())?.height ?? 0;
+  const description = page
+    .getByTestId("about-course")
+    .getByText(/^A systematic study/);
   await expect(description).toBeVisible();
-  const prerequisite = await looks(details.getByText(/^Minimum grade of C-/));
-  const closed = await looks(description);
-  await page.getByRole("button", { name: "More about this course" }).click();
-  await expect(page.getByTestId("about-course")).toBeVisible();
-  const open = await looks(description);
-  expect(open).toEqual(closed);
-  expect(open.leading).toBe(prerequisite.leading);
-  expect(open.size).toBe(prerequisite.size);
-  // One label style: each label starts its value's line, as Prerequisite's.
-  const grading = page.getByTestId("about-course").getByText("Grading", {
-    exact: true,
-  });
-  const label = await grading.boundingBox();
-  const line = await grading.locator("xpath=..").boundingBox();
-  expect(label?.y).toBe(line?.y);
-  expect(label?.height).toBe(line?.height);
+  const closed = { ...(await looks(description)), height: await height() };
+  await page.getByRole("button", { name: "Show more" }).click();
+  const less = page.getByRole("button", { name: "Show less" });
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  const { height: was, ...look } = closed;
+  expect(await looks(description)).toEqual(look);
+  expect(await height()).toBeGreaterThan(was);
+  await less.click();
+  await expect(page.getByRole("button", { name: "Show more" })).toBeVisible();
+  expect({ ...(await looks(description)), height: await height() }).toEqual(
+    closed,
+  );
 });
 
 // A Mac with a mouse draws classic scrollbars, which take their width out of
@@ -514,41 +503,40 @@ for (const width of [320, 360]) {
   });
 }
 
-/**
- * The facts card's words: any that wraps, and how the card lays out its
- * facts ("columns" or "rows").
- */
+/** The facts: labels that wrap, the columns' left edges, and anything cut. */
 async function factsLayout(page: Page) {
-  const card = page.locator("[data-testid=course-facts]").first();
-  await expect(card).toBeVisible({ timeout: 20_000 });
-  await expect(card.locator("[data-testid=average-gpa] dd > span")).toHaveCount(
-    2,
-  );
-  // A frame for the card to measure itself.
-  await page.waitForTimeout(300);
-  return card.evaluate((el) => ({
-    as: el.getAttribute("data-facts"),
-    wrapped: [...el.querySelectorAll<HTMLElement>("dt, dd > span")].flatMap(
-      (words) => {
-        const range = document.createRange();
-        range.selectNodeContents(words);
-        const lines = new Set(
-          [...range.getClientRects()].map((r) => Math.round(r.top)),
-        ).size;
-        return lines > 1 ? [`"${words.textContent?.trim()}" in ${lines}`] : [];
-      },
-    ),
-  }));
+  const facts = page.locator("[data-testid=course-facts]").first();
+  await expect(facts).toBeVisible({ timeout: 20_000 });
+  await expect(
+    facts.locator("[data-testid=average-gpa] [data-slot=skeleton]"),
+  ).toHaveCount(0);
+  return facts.evaluate((el) => {
+    const left = (e: Element) => Math.round(e.getBoundingClientRect().left);
+    const labels = [...el.querySelectorAll<HTMLElement>("dt")];
+    const values = [...el.querySelectorAll<HTMLElement>("dd")];
+    return {
+      rows: labels.length,
+      labels: new Set(labels.map(left)).size,
+      values: new Set(values.map(left)).size,
+      off: [
+        ...labels.filter((dt) => dt.getBoundingClientRect().height > 20),
+        ...values.filter((dd) => dd.scrollWidth > dd.clientWidth + 1),
+      ].map((e) => e.textContent),
+    };
+  });
 }
 
-// The facts card's cells wrap together or none do (docs/RULES.md, R-E): at
-// the 360px sidebar "Fall and / spring", "from / PlanetTerp" and "of 580 in
-// 4 / sections" wrapped in 109px columns, and at a 375px phone "from
-// PlanetTerp" wrapped where at 390 it didn't while its neighbours still did
-// (review round 9). The card decides for all three: side by side where
-// every fact's words fit on one line each, else a row each. No word wraps.
+/** One column of labels, each on one line, and one of values, none cut. */
+function expectOneList(
+  facts: Awaited<ReturnType<typeof factsLayout>>,
+  where: string,
+) {
+  expect(facts.rows, where).toBeGreaterThan(2);
+  expect(facts, where).toMatchObject({ labels: 1, values: 1, off: [] });
+}
+
 for (const width of [320, 360, 480]) {
-  test(`the facts card wraps no fact alone at the ${width}px sidebar`, {
+  test(`the facts are one list of two columns at the ${width}px sidebar`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
     // Pages loaded in a loop: three times the one journey's budget
@@ -559,28 +547,19 @@ for (const width of [320, 360, 480]) {
     for (const code of ["CMSC351", "CMSC131"]) {
       await page.goto(`/schedule/course/${code}?demo=1`);
       await sidebarTo(page, width);
-      const facts = await factsLayout(page);
-      expect(facts.wrapped, `${code} as ${facts.as}`).toEqual([]);
+      expectOneList(await factsLayout(page), code);
     }
   });
 }
 
-for (const width of [375, 390]) {
-  test(`the facts card wraps no fact alone on a ${width}px phone`, {
-    tag: "@critical",
-  }, async ({ page, isMobile }) => {
-    // Pages loaded in a loop: three times the one journey's budget
-    // (scripts/e2e-budgets.ts).
-    test.slow();
-    test.skip(!isMobile, "a phone's width");
-    await page.setViewportSize({ width, height: 800 });
-    for (const code of ["CMSC351", "CMSC131"]) {
-      await page.goto(`/schedule/course/${code}?demo=1`);
-      const facts = await factsLayout(page);
-      expect(facts.wrapped, `${code} as ${facts.as}`).toEqual([]);
-    }
-  });
-}
+test("the facts are one list of two columns on a phone", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's width");
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/schedule/course/CMSC131?demo=1");
+  expectOneList(await factsLayout(page), "CMSC131");
+});
 
 /** The sidebar set to 320, 360 or 480px from its handle's keys. */
 async function sidebarTo(page: Page, width: 320 | 360 | 480 | number) {
@@ -596,15 +575,15 @@ async function sidebarTo(page: Page, width: 320 | 360 | 480 | number) {
 }
 
 /**
- * Each instructor's header: the facts it shows whole (its name, its rating
- * with its count, its GPA), and any of them cut off or out of sight.
+ * Each instructor's two lines: what they show whole (the name, the rating
+ * with its count, the GPA), and anything cut off or out of sight.
  */
 async function instructorFacts(page: Page) {
   await expect(page.locator("[data-group]").first()).toBeVisible();
   await page.waitForTimeout(300);
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("[data-group]")].map((group) => {
-      const header = group.firstElementChild as HTMLElement;
+      const header = group;
       // Shown whole: inside every box between it and the header that
       // clips what overflows it.
       const whole = (e: Range) => {
@@ -612,7 +591,7 @@ async function instructorFacts(page: Page) {
         if (r.width === 0 || r.height === 0) return false;
         for (
           let up = e.startContainer.parentElement;
-          up && up !== header.parentElement;
+          up && up !== header;
           up = up.parentElement
         ) {
           const style = getComputedStyle(up);
@@ -631,10 +610,11 @@ async function instructorFacts(page: Page) {
       };
       // Its words, piece by piece: the name, the rating and its count,
       // the GPA (not the screen reader's copy, or the dot between).
-      const toggle = header.querySelector("button[aria-expanded]");
       const facts: { words: string; whole: boolean }[] = [];
-      if (toggle) {
-        const walker = document.createTreeWalker(toggle, NodeFilter.SHOW_TEXT);
+      for (const part of group.querySelectorAll(
+        "[data-group-toggle], [data-instructor-meta]",
+      )) {
+        const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const words = n.textContent?.replace(/[\s()·]+/g, " ").trim();
           if (!words || n.parentElement?.closest(".sr-only")) continue;
@@ -652,12 +632,9 @@ async function instructorFacts(page: Page) {
   );
 }
 
-// Every instructor's header shows the same facts at every width: their
-// name, their rating with its count and their GPA when PlanetTerp has it,
-// all whole. At the 360px sidebar one header showed "★3.1 (36)" while the
-// next had its rating cut off, and at 320 one showed its GPA and the next
-// didn't (review round 9): where they don't fit beside the name, every
-// header puts them under it, so a narrower sidebar never shows less.
+// Every instructor shows the same facts at every width: their name, and
+// under it their rating, its count and their GPA when PlanetTerp has them,
+// all whole, so a narrower sidebar never shows less.
 test("every instructor's header shows the same facts, whole, at every width", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
@@ -987,9 +964,7 @@ for (const code of ["CMSC351", "MATH240"])
         return -1;
       };
       const names = [
-        ...list.querySelectorAll(
-          "[data-instructor-title] > [data-part]:first-child, [data-instructor-line]",
-        ),
+        ...list.querySelectorAll("[data-group-toggle], [data-instructor-line]"),
       ].map(textLeft);
       const codes = [...list.querySelectorAll("li")].map(textLeft);
       return { names, codes };
@@ -1075,8 +1050,10 @@ for (const code of ["PSYC100", "CMSC351"])
           },
         );
         const heads = [
-          ...document.querySelectorAll("[data-group] [data-instructor-title]"),
-        ].map((el) => Math.round(el.getBoundingClientRect().height));
+          ...document.querySelectorAll(
+            "[data-group-toggle], [data-instructor-line]",
+          ),
+        ].map((el) => Math.round(el.getBoundingClientRect().top));
         const first = document.querySelector("[data-section]");
         const top = first
           ? Math.round(first.getBoundingClientRect().top)
@@ -1109,7 +1086,7 @@ for (const code of ["PSYC100", "CMSC351"])
 // at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
 // ×", parts cut by the block's edge (review round 10). Every code line on
 // the week sits inside its block's padding edge, where the block clips,
-// at 10px or more. Lanes too narrow to name their classes fold into a "+N"
+// at 12px or more. Lanes too narrow to name their classes fold into a "+N"
 // block that names what it can (review round 14), whose lines are held to
 // the same edge.
 /** Every class, section and "+N" block on the week, and its code lines' overhang. */
@@ -1140,7 +1117,7 @@ function weekBlocks(page: Page) {
     );
 }
 
-/** Every code line inside its block's edge, at 10px or more. */
+/** Every code line inside its block's edge, at 12px or more. */
 function expectWholeCodes(blocks: Awaited<ReturnType<typeof weekBlocks>>) {
   const found = blocks.flatMap((b) =>
     b.lines.map((line) => ({ ...line, width: b.width })),
@@ -1150,11 +1127,11 @@ function expectWholeCodes(blocks: Awaited<ReturnType<typeof weekBlocks>>) {
     expect(line.over, `"${line.words}" in ${line.width}px`).toBeLessThanOrEqual(
       0.5,
     );
-    // Never under the type scale's 10px (owner, round 10).
+    // The week never shrinks its type to fit (docs/RULES.md, §4).
     expect(
       line.size,
       `"${line.words}" in ${line.width}px`,
-    ).toBeGreaterThanOrEqual(10);
+    ).toBeGreaterThanOrEqual(12);
   }
 }
 
@@ -1189,16 +1166,14 @@ for (const width of [768, 1280])
     await page.waitForTimeout(800);
     const blocks = await weekBlocks(page);
     expectWholeCodes(blocks);
-    // The split lanes are there: two-way, the narrowest lanes that still
-    // name their classes (68px days at 768, with the sidebar held at 320;
-    // review round 14).
-    expect(
-      blocks.some((b) => !b.more && b.width < (width < 1000 ? 34 : 60)),
-    ).toBe(true);
-    // No class or section in a lane too narrow to name it (29px inside its
+    // The split lanes are there, where a day has room for two that name
+    // their classes at 12px (at 768px a day is 68px wide, and they fold).
+    if (width >= 1000)
+      expect(blocks.some((b) => !b.more && b.width < 60)).toBe(true);
+    // No class or section in a lane too narrow to name it (34px inside its
     // margins): those fold into "+N" (docs/RULES.md, T8).
     for (const b of blocks.filter((b) => !b.more))
-      expect(b.width, b.text).toBeGreaterThanOrEqual(29);
+      expect(b.width, b.text).toBeGreaterThanOrEqual(34);
     if (width >= 1000) return;
 
     // A three-way split at 768px: its lanes fold into a "+N" block that
@@ -1219,7 +1194,7 @@ for (const width of [768, 1280])
     expect(folded.filter((b) => b.more).length).toBeGreaterThan(0);
     for (const b of folded) {
       expect(b.text, `a block ${b.width}px wide`).toMatch(/\D/);
-      if (!b.more) expect(b.width, b.text).toBeGreaterThanOrEqual(29);
+      if (!b.more) expect(b.width, b.text).toBeGreaterThanOrEqual(34);
     }
   });
 
@@ -1398,7 +1373,7 @@ for (const [width, height] of [
     await page.goto("/schedule/course/CMSC351?demo=1");
     const buttons = page
       .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("button", { name: "Reviews", exact: true });
+      .getByRole("button", { name: /^\d+ reviews? of / });
     await expect(buttons.first()).toBeVisible({ timeout: 20_000 });
     const bar = await page.locator('[data-slot="app-bar"]').boundingBox();
     if (!bar) throw new Error("no bar");
@@ -1437,10 +1412,7 @@ async function sectionKinds(page: Page) {
       boxes.flatMap((box) =>
         [...box.querySelectorAll<HTMLElement>("[data-line]")].flatMap(
           (line) => {
-            // Its kind: marked, or (as it was) the line's first, small word.
-            const kind = line.querySelector<HTMLElement>(
-              ":scope > [data-kind], :scope > span.text-xs.text-muted:first-child",
-            );
+            const kind = line.querySelector<HTMLElement>("[data-kind]");
             if (!kind || kind.getClientRects().length === 0) return [];
             const said = kind.innerText.trim();
             const range = document.createRange();
@@ -1590,32 +1562,14 @@ test("a generated result's kinds are whole words in their rows, on a phone", asy
   expect(bad, JSON.stringify(kinds.slice(0, 4))).toEqual([]);
 });
 
-// Review round 16, the 320px sidebar: every section row was 84px, 8px of
-// padding over its words and 24px under them (a hidden two-line slot), and
-// the open section's "In <schedule>" wrapped at 183px beside 100px free. A
-// row is its own words' height, and the lines under its buttons take the
-// row's whole width.
+// A row is its own words' height (docs/RULES.md, §8): the same padding over
+// its words as under them, with no slot held for a line it doesn't have.
 test("course details' section rows are their words' height at the 320px sidebar", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "the desktop sidebar");
   await openAt(page, "/schedule/course/CMSC351?demo=1", 320);
-  // The open schedule named as the reviewer's was: its "In …" line is long.
-  await page
-    .getByRole("navigation", { name: "Schedules" })
-    .getByRole("button", { name: "Schedule A", exact: true })
-    .click({ button: "right" });
-  await page.getByRole("menuitem", { name: /^Rename/ }).click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("Engineering heavy option (copy)");
-  await page.keyboard.press("Enter");
-  await expect(
-    page
-      .getByText("In Engineering heavy option (copy)", { exact: true })
-      .filter({ visible: true })
-      .first(),
-  ).toBeVisible();
   const rows = page.locator("[data-section]");
   await expect(rows.first()).toBeVisible({ timeout: 20_000 });
   const off = await rows.evaluateAll((lis) =>

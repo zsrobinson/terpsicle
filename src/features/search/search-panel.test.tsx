@@ -49,6 +49,15 @@ function findResultsStatus(): Promise<HTMLElement> {
   });
 }
 
+type User = Awaited<ReturnType<typeof renderSearch>>["user"];
+
+/** Turns one of the Filters menu's filters on or off, and closes the menu. */
+async function pickFilter(user: User, name: string) {
+  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+  await user.click(await screen.findByRole("menuitemcheckbox", { name }));
+  await user.keyboard("{Escape}");
+}
+
 describe("Search tab", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -56,24 +65,14 @@ describe("Search tab", () => {
     useSearchStore.setState({ byTerm: {} });
   });
 
-  it("starts with example queries, and one runs a search", async () => {
-    const { user } = await renderSearch();
+  it("starts with what the box takes, centered, and nothing to press", async () => {
+    await renderSearch();
+    const heading = screen.getByRole("heading", { name: "Find a course" });
+    expect(heading).toBeVisible();
     expect(
-      screen.getByText(/^Search by code, title or instructor/),
-    ).toBeInTheDocument();
-    // Hover previews with a mouse; a finger's tap opens the course (#48).
-    expect(screen.getByTestId("search-hint-hover")).toHaveClass(
-      "pointer-coarse:hidden",
-    );
-    expect(screen.getByTestId("search-hint-tap")).toHaveTextContent(
-      "Tap a result to open it and see its sections.",
-    );
-    expect(screen.getByTestId("search-hint-tap")).toHaveClass(
-      "hidden",
-      "pointer-coarse:inline",
-    );
-    await user.click(screen.getByRole("button", { name: "cmsc 351" }));
-    expect(results()[0]).toBe("CMSC351");
+      screen.getByText(/^Type a code, title or instructor\./),
+    ).toBeVisible();
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("lists courses with credits, title and how many sections fit", async () => {
@@ -168,7 +167,7 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc473");
     await screen.findByRole("option", { name: /^CMSC473/ });
-    await user.click(screen.getByRole("button", { name: /Open seats/ }));
+    await pickFilter(user, "Open seats");
     await waitFor(() =>
       expect(
         screen.queryByRole("option", { name: /^CMSC473/ }),
@@ -275,23 +274,14 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc");
     const all = matchCount();
-    const openSeats = screen.getByRole("button", { name: "Open seats" });
-    expect(openSeats).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(screen.getByRole("button", { name: "Level" }));
-    await user.click(
-      await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
-    );
-    await user.keyboard("{Escape}");
-    // The chip says what it picked and is on; the summary line says only
-    // how many (RULES C1: review round 11, it repeated the chips).
-    const level = screen.getByRole("button", { name: "Level: 400s" });
+    await pickFilter(user, "400-level");
+    // The menu's chip counts what's on, and the line over the results says
+    // what: those filters have no chip of their own.
     expect(
-      level.querySelector(":scope > :not([aria-hidden])"),
-    ).toHaveTextContent(/^400s$/);
-    expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
+      screen.getByRole("button", { name: "Filters: 400s" }),
+    ).toHaveTextContent("1");
     expect(screen.getByTestId("result-count")).toHaveTextContent(
-      /^\d+ courses$/,
+      /^\d+ courses\s*· 400s$/,
     );
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
@@ -302,17 +292,15 @@ describe("Search tab", () => {
       via: "chip",
     });
 
-    await user.click(openSeats);
-    expect(openSeats).toHaveAttribute("aria-pressed", "true");
+    await pickFilter(user, "Open seats");
+    expect(
+      screen.getByRole("button", { name: "Filters: Open seats, 400s" }),
+    ).toHaveTextContent("2");
     expect(matchCount()).toBeLessThanOrEqual(narrowed);
-    // The count alone: the chips say what's on.
-    expect(screen.getByTestId("result-count")).toHaveTextContent(
-      new RegExp(`^${matchCount()} courses?$`),
-    );
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(matchCount()).toBe(all);
-    expect(screen.getByRole("button", { name: "Level" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
   });
 
   it("Fits my schedule keeps only courses with a section that fits", async () => {
@@ -371,12 +359,12 @@ describe("Search tab", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("Enter turns a level into its chip rather than opening a course", async () => {
+  it("Enter turns a level into a filter rather than opening a course", async () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc 400s{Enter}");
     expect(box).toHaveValue("cmsc ");
     expect(
-      screen.getByRole("button", { name: "Level: 400s" }),
+      screen.getByRole("button", { name: "Filters: 400s" }),
     ).toBeInTheDocument();
     expect(results().every((code) => code?.startsWith("CMSC4"))).toBe(true);
     expect(currentView().drill).toBeNull();
@@ -431,7 +419,7 @@ describe("Search tab", () => {
     await user.type(box, "zzqx");
     const status = await findResultsStatus();
     expect(status).toHaveTextContent(
-      'No courses match "zzqx" with Fits my schedule on.',
+      /No courses match "zzqx".*Fits my schedule.* may be why\./,
     );
     await user.click(
       within(status).getByRole("button", { name: "Turn it off" }),
@@ -440,14 +428,14 @@ describe("Search tab", () => {
       screen.getByRole("button", { name: "Fits my schedule" }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(await findResultsStatus()).toHaveTextContent(
-      "Check the spelling, or try the course code",
+      "Check the spelling, or try a course code",
     );
   });
 
   it("remembers the query and filters per term", async () => {
     const { user, box } = await renderSearch();
     await user.type(box, "stat");
-    await user.click(screen.getByRole("button", { name: "Open seats" }));
+    await pickFilter(user, "Open seats");
     act(() => goTo({ tab: "courses", drill: null }));
     act(() => goTo({ tab: "search", drill: null }));
     await waitFor(() =>
@@ -455,10 +443,9 @@ describe("Search tab", () => {
         screen.getByRole("combobox", { name: "Search courses" }),
       ).toHaveValue("stat"),
     );
-    expect(screen.getByRole("button", { name: "Open seats" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Filters: Open seats" }),
+    ).toBeInTheDocument();
   });
 
   it("reports a settled search by its length only", async () => {

@@ -6,15 +6,13 @@ import {
   useState,
 } from "react";
 import { PanelBody, SectionHeader } from "~/components/panel";
-import { gradesSourceWords } from "~/core/grades";
+import { termLabel } from "~/core/catalog/terms";
 import {
   type CourseCode,
   type CourseDetailsTab,
   type PlanetTerpDept,
   type PlanetTerpSource,
   planetTerpCourseUrl,
-  type TermId,
-  testudoCourseUrl,
 } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { track } from "~/lib/analytics";
@@ -27,12 +25,11 @@ import type { CourseOffering } from "./offering";
 
 // Course details (docs/PRODUCT-MODEL.md §2.6; SPEC §3.4): a course opens in
 // the panel of the workbench that can act on it, and this is that panel in
-// both, Schedule's drill-in (./schedule-course.tsx) and Four-year's
-// (features/four-year/course-panel.tsx). One scroll, no tabs: the header
-// with the product's one action, the facts card, what could rule it out
-// and the description; then the product's own part (Schedule's sections,
-// Four-year's who taught it); then PlanetTerp's grades; then the ways out.
-// It reads no store, so Four-year can show it without the scheduler's.
+// both, Schedule's drill-in (./schedule-course.tsx) and Plan's
+// (features/four-year/course-panel.tsx). One scroll, no tabs: the header,
+// then the product's own part (Schedule's sections, Plan's who taught it),
+// then PlanetTerp's grades. It reads no store, so Plan can show it without
+// the scheduler's.
 
 /** A department's PlanetTerp file, as the product on screen read it. */
 export interface PlanetTerpRead {
@@ -50,7 +47,6 @@ export interface DetailsApi {
 
 export function CourseDetails({
   course,
-  termId,
   offering,
   planetTerp,
   seats,
@@ -67,8 +63,6 @@ export function CourseDetails({
   wrapGrades = (grades) => grades,
 }: {
   course: DetailsCourse;
-  /** The term the facts are from: Testudo's page for it is a way out. */
-  termId: TermId | null;
   offering: CourseOffering | null;
   planetTerp: PlanetTerpRead;
   seats: SeatsMap | null;
@@ -77,16 +71,16 @@ export function CourseDetails({
   mark?: ReactNode;
   action?: ReactNode;
   aside?: ReactNode;
-  /** The facts card's foot: when its seat counts are from. */
+  /** The line under the facts: when Testudo's are from, and its page. */
   seatsFoot?: ReactNode;
-  /** The offering strip whenever there's history (Four-year). */
+  /** The offering strip whenever there's history (Plan). */
   strip?: boolean;
-  /** A link's jump on arrival: grades scrolls to Grades, about opens it. */
+  /** A link's jump on arrival: grades scrolls to Grades, about opens the description. */
   jumpTo?: CourseDetailsTab | null;
   onOpenCourse: (code: CourseCode) => void;
   children: (api: DetailsApi) => ReactNode;
   /**
-   * Where the facts card or the Grades section may stand in for itself
+   * Where the facts or the Grades section may stand in for itself
    * (Plan's course details: a section that arrives after the panel is
    * drawn waits behind one line until it's asked for).
    */
@@ -137,6 +131,7 @@ export function CourseDetails({
             seats={seats}
             foot={seatsFoot}
             strip={strip}
+            onOpenCourse={onOpenCourse}
           />,
         )}
         aboutOpen={aboutOpen}
@@ -144,7 +139,6 @@ export function CourseDetails({
           if (open) track("course_details_tab", { tab: "about" });
           setAboutOpen(open);
         }}
-        onOpenCourse={onOpenCourse}
       />
       {children({ jumpToGrades })}
       {wrapGrades(
@@ -157,9 +151,23 @@ export function CourseDetails({
           <SectionHeader
             sticky
             title="Grades"
-            count={gradesSourceWords(planetTerp.source?.gradesThrough ?? null)}
+            count={
+              planetTerp.source?.gradesThrough
+                ? `through ${termLabel(planetTerp.source.gradesThrough)}`
+                : undefined
+            }
+            right={
+              <WithTooltip label={`${course.code}'s reviews and grades`}>
+                <OutsideLink
+                  href={planetTerpCourseUrl(course.code)}
+                  className="text-muted text-xs underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-fg max-md:min-h-11"
+                >
+                  PlanetTerp
+                </OutsideLink>
+              </WithTooltip>
+            }
           />
-          <div className="px-4 pt-3">
+          <div className="px-4 pt-2 pb-6">
             <Grades
               course={course}
               planetTerp={planetTerp.data}
@@ -171,45 +179,6 @@ export function CourseDetails({
           </div>
         </section>,
       )}
-      <WaysOut code={course.code} termId={termId} />
     </PanelBody>
-  );
-}
-
-/**
- * Where else to read about it (§2.6, item 7): Testudo's own page, the
- * source of everything above, and PlanetTerp's, where its reviews are.
- */
-function WaysOut({
-  code,
-  termId,
-}: {
-  code: CourseCode;
-  termId: TermId | null;
-}) {
-  const link =
-    "text-xs text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11 inline-flex items-center";
-  return (
-    <p
-      className="flex flex-wrap items-center gap-x-4 px-4 pt-4 pb-6"
-      data-testid="course-ways-out"
-    >
-      {termId ? (
-        <WithTooltip
-          label={`${code} in Testudo's Schedule of Classes, in a new tab`}
-        >
-          <OutsideLink href={testudoCourseUrl(termId, code)} className={link}>
-            On Testudo
-          </OutsideLink>
-        </WithTooltip>
-      ) : null}
-      <WithTooltip
-        label={`${code}'s reviews and grades on PlanetTerp, in a new tab`}
-      >
-        <OutsideLink href={planetTerpCourseUrl(code)} className={link}>
-          On PlanetTerp
-        </OutsideLink>
-      </WithTooltip>
-    </p>
   );
 }

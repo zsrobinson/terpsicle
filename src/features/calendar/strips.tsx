@@ -99,7 +99,7 @@ export function GhostHint({
   // With one section there's nothing to step through, placed or not.
   const choosing =
     interactive && !readOnly && others > 0 && ghost.sectionCount > 1;
-  // A phone's reader taps (QA S12).
+  // A phone's reader taps.
   const press = usePressWord();
   const code = <span className="ident font-semibold">{ghost.courseCode}</span>;
   return (
@@ -153,7 +153,7 @@ export function GhostHint({
           </>
         }
         // The same advice, for a calendar too narrow for it on one line
-        // (768px, a phone; review round 12).
+        // (768px, a phone).
         short={
           ghost.sectionCount === 0 ? (
             <>{code}: no sections this term</>
@@ -181,7 +181,7 @@ export function GhostHint({
             </>
           )
         }
-        // Fewer still, for a 320px phone (review round 13: "Every section
+        // Fewer still, for a 320px phone ("Every section
         // of CMSC351 · click one …"): the code and what a tap does.
         shortest={
           ghost.sectionCount === 0 ? (
@@ -252,7 +252,7 @@ export const UNTIMED_STRIP_HEIGHT = 32;
 /**
  * Whether the plan's own snapshots say the strip will show: a placed
  * section saved with no set time. Known before the catalog is in, so the
- * week takes the strip's room from its first frame (review round 18).
+ * week takes the strip's room from its first frame.
  */
 export function untimedInSnapshots(plan: Pick<Plan, "courses">): boolean {
   return plan.courses.some(
