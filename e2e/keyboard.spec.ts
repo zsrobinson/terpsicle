@@ -122,8 +122,8 @@ test("the plan menu works from the keyboard and gives focus back", async ({
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeFocused();
   await page.keyboard.press("Enter");
-  // The copy is open: its tab, or behind "N more" where the bar folds it
-  // (docs/RULES.md L6), so the page's title says so.
+  // The copy is open: its tab, or behind "N more" where it has no room
+  // (docs/RULES.md §2), so the page's title says so.
   await expect(page).toHaveTitle(/^Copy of Schedule A/);
 });
 

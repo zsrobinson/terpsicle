@@ -1,11 +1,11 @@
 import { expect, type Locator, test } from "@playwright/test";
 
-// Review round 13 (docs/RULES.md, C3; the owner): selected has two looks
+// Review round 13 (docs/RULES.md §8; the owner): selected has two looks
 // only. Navigation (the product tabs, the rail, the phone's tab bar) marks
 // where you are with the hover's own fill and medium words: no product's
 // tint (the Schedule tab was rgb(255,225,213), the tab bar's pill each
 // product's soft color) and no bar at the rail's edge. Tabs inside a page
-// and segmented controls keep Rhea's raised pill (C4).
+// and segmented controls keep the raised segment (RULES §7).
 
 /**
  * `el`'s background beside the hover's own fill (`bg-hover-weak`) painted
@@ -43,9 +43,7 @@ test.describe("navigation's current item: the hover's fill and medium words", ()
     { path: "/todo", name: "Todo" },
   ])
     test(`the product tab: ${product.name}`, async ({ page }) => {
-      // Where every bar has room for its product tabs (review round 20:
-      // the scheduler's demo bar brings them back last, past 1700px).
-      await page.setViewportSize({ width: 1920, height: 900 });
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(product.path);
       const tab = page
         .getByRole("banner")
@@ -102,7 +100,7 @@ for (const scheme of ["light", "dark"] as const)
     // Review round 20: CMSC330's placed row had the hover's fill and its
     // code at 400, like the row under the pointer: only the small check
     // told them apart. The placed code is in ink at 500, every other
-    // row's muted at 400, hovered or not, as the rail's tabs (C3).
+    // row's muted at 400, hovered or not, as the rail's tabs (RULES §8).
     test.skip(isMobile, "a pointer's hover, on a desktop");
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1280, height: 900 });

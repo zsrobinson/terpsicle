@@ -16,11 +16,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
-import {
-  ProblemsSizer,
-  ProblemsSlot,
-  ProblemsStatus,
-} from "~/components/workbench/status";
+import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -36,7 +32,7 @@ import {
   ActionMenuText,
   usePhoneMenus,
 } from "~/ui/action-menu";
-import { Button } from "~/ui/button";
+import { BAR_PICKER, Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -137,21 +133,9 @@ function DocMenu({ onRename }: { onRename: () => void }) {
       tooltip="Switch, rename, copy or delete this four-year plan"
       className="w-[240px]"
       trigger={
-        <button
-          type="button"
-          // Rhea's toggle at the bar's one height (a 28px pill, `pr-1.5`
-          // beside its chevron, as Schedule's term picker; docs/RULES.md,
-          // R1 and L6): a menu of plans, so no selected fill.
-          className={cn(
-            "flex h-7 min-w-0 items-center gap-1 pr-1.5 pl-2.5 font-medium text-sm transition-colors hover:bg-hover data-popup-open:bg-hover",
-            RADIUS.control,
-          )}
-        >
+        <button type="button" className={BAR_PICKER}>
           <span className="truncate">{doc.name}</span>
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted"
-          />
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </button>
       }
     >
@@ -175,7 +159,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           <ActionMenuSeparator />
         </>
       ) : null}
-      {/* Every item has its icon (docs/RULES.md, K5): one label column. */}
+      {/* Every item has its icon: one label column. */}
       <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onRename}>
         Rename
       </ActionMenuItem>
@@ -466,44 +450,23 @@ export function PlanBar({
       feedback="plan"
       pathname={pathname}
       context={
-        // Undo and Redo fold as one of the bar's parts (5, ~/lib/bar-folds),
-        // wherever the bar has no room for them, a phone's as a tablet's
-        // at 768px (review round 20: at 390 and 1001px and not at 768).
-        // They're in the plan's sheet too (DocSheet). At large text a
-        // phone's bar has no room for the plan's name and both: the name
-        // keeps it. In rem, so it follows the text size.
-        <div className="@container flex min-w-0 flex-1 items-center gap-2">
+        // At large text a phone's bar has no room for the plan's name and
+        // Undo and Redo: the name keeps it (they're in the plan's sheet).
+        <div className="@container flex min-w-0 flex-1 items-center gap-1">
           <PlanName />
-          <UndoRedo className="max-md:@max-[12rem]:hidden [:root[data-bar-crowd~='5']_&]:hidden" />
+          <UndoRedo className="max-md:@max-[12rem]:hidden" />
         </div>
       }
       share={<PlanShare />}
       save={(phone) => <PlanSaveDot phone={phone} />}
       status={
-        // The glyph's width below 1536px, as the scheduler's (./top-bar):
-        // at 768px the words' slot left the plan's name "My pl…" (review
-        // round 4). Its words are its name and in its tooltip. Its room is
-        // the widest the count can show at this width, held from the first
-        // paint while the count comes, the count at its end (the owner,
-        // review round 15: "Reserve one fixed width that holds the widest
-        // message the slot can show at that viewport … Don't shrink to fit
-        // when the count arrives").
         <ProblemsSlot>
-          <div
-            data-problems-room=""
-            className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1]"
-          >
-            <ProblemsSizer compact={compact} wordsFrom="fold" always />
-            <ProblemsStatus
-              held
-              counts={counts}
-              checking={checking}
-              compact={compact}
-              wordsFrom="fold"
-              shortcut={planToolShortcut("problems")}
-              onOpen={onOpenProblems}
-            />
-          </div>
+          <ProblemsStatus
+            counts={counts}
+            checking={checking}
+            shortcut={planToolShortcut("problems")}
+            onOpen={onOpenProblems}
+          />
         </ProblemsSlot>
       }
     />

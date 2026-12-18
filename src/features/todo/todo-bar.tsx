@@ -19,17 +19,15 @@ import {
   weekTitleShort,
 } from "~/core/todo";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
+import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
 import { BarTitle } from "~/ui/page-header";
-import { SEGMENT, SEGMENTS } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 
-// Todo's controls in the family bar (docs/decisions.md, "One bar at the
-// top"): Back, Today and Ahead as one group, the kit's segments, and the
-// week they show, short ("Sep 28 – Oct 4"), which is the page's title, with
-// how ELMS is under it. The sync slot sits by the bell (./elms). Adding a
-// task and the week's progress are the sidebar's (the owner, 2026-09-29:
-// "i'm not a big fan of everything being thrown into the top bar for
-// todos").
+// Todo's controls in the bar: Back, Today and Ahead, then the week they
+// show ("Sep 28 – Oct 4"), which is the page's title, and how ELMS is after
+// it. The sync slot sits by the account (./elms). Adding a task and the
+// week's progress are the sidebar's (the owner, 2026-09-29: "i'm not a big
+// fan of everything being thrown into the top bar for todos").
 
 export const TODO_PATH = "/todo";
 export const TODO_CONNECT_PATH = "/todo/connect";
@@ -43,16 +41,6 @@ export function useNow(): { now: number; today: IsoDate } {
   }, []);
   return { now, today: newYorkClock(now).date };
 }
-
-/**
- * The kit's segmented group (~/ui/segmented-control), as the bars' view
- * switches draw it: one bordered group, no offset shadow. 28px tall in a
- * phone's bar too, where each control gets the bar's height to tap
- * (styles.css).
- */
-// A row, not equal columns: Back and Ahead are icons beside a word.
-const GROUP = cn(SEGMENTS, "inline-flex max-md:h-7");
-const ARROW = cn(SEGMENT, "w-7 px-0 [&_svg]:size-4");
 
 /**
  * How narrow, in rem, a bar can be and still hold Back, Today and Ahead
@@ -74,13 +62,16 @@ export function WeekNav({
   const anchor = asked ?? today;
   const current = isThisWeek(anchor, today);
   return (
-    <nav aria-label="Weeks" className={cn(GROUP, className)}>
+    <nav
+      aria-label="Weeks"
+      className={cn("flex shrink-0 items-center gap-0.5", className)}
+    >
       <WithTooltip label="Back a week" shortcut="P">
         <Link
           to={TODO_PATH}
           search={{ date: shiftWeek(anchor, -1) }}
           aria-label="Back a week"
-          className={ARROW}
+          className={BAR_ICON_BUTTON}
         >
           <ChevronLeft aria-hidden="true" />
         </Link>
@@ -90,15 +81,16 @@ export function WeekNav({
         shortcut="T"
       >
         {current ? (
-          // On this week, Today is the group's selected segment: filled,
-          // as a view switch's current view is, and with nothing to do.
-          // An <a> like its neighbors, so the group's borders match.
-          // biome-ignore lint/a11y/useValidAnchor: a disabled link keeps its neighbors' tag and borders
+          // On this week there's nothing for Today to do: muted, in place.
+          // biome-ignore lint/a11y/useValidAnchor: a disabled link keeps its place and its tooltip
           <a
             role="link"
             aria-disabled="true"
             aria-current="page"
-            className={SEGMENT}
+            className={cn(
+              BAR_BUTTON,
+              "cursor-not-allowed hover:bg-transparent",
+            )}
           >
             Today
           </a>
@@ -108,7 +100,7 @@ export function WeekNav({
             search={{}}
             // Never the router's "current" look: only this week is.
             activeOptions={{ exact: true }}
-            className={SEGMENT}
+            className={cn(BAR_BUTTON, "text-fg")}
           >
             Today
           </Link>
@@ -119,7 +111,7 @@ export function WeekNav({
           to={TODO_PATH}
           search={{ date: shiftWeek(anchor, 1) }}
           aria-label="Ahead a week"
-          className={ARROW}
+          className={BAR_ICON_BUTTON}
         >
           <ChevronRight aria-hidden="true" />
         </Link>
@@ -154,14 +146,11 @@ interface BarFit {
 export const TINY_WIDEST = "Not connected";
 
 /**
- * What fits in `room` px, in turn (review round 18: "De…" and "Syn…" at
- * 320px, "Dec 14 – Dec…" at 375 and 390): the buttons and the whole
- * dates; the buttons and the short dates; the whole dates alone; the
- * short dates alone. ELMS's line has its room only where its fewest words
- * fit (`TINY_WIDEST`), so wherever it has room it shows, whole or in its
- * fewest words, and the dates hold still as its words change; where it
- * has none, it's out of the flow and the dates sit on the bar's centre
- * line (review round 19). Nothing in the bar is cut with "…".
+ * What fits in `room` px, in turn: the buttons and the whole dates; the
+ * buttons and the short dates; the whole dates alone; the short dates
+ * alone. ELMS's line shows only where its fewest words fit (`TINY_WIDEST`),
+ * so wherever it has room it stays, whole or in its fewest words, and the
+ * dates hold still as its words change. Nothing in the bar is cut with "…".
  */
 export function fitWeekBar(sizes: {
   room: number;
@@ -172,8 +161,10 @@ export function fitWeekBar(sizes: {
   status: number;
   /** `TINY_WIDEST`'s width: the widest of the line's fewest words. */
   tiny: number;
+  /** The gap where the line is after the dates; null where it's under them. */
+  beside: number | null;
 }): BarFit {
-  const { room, nav, gap, long, short, status, tiny } = sizes;
+  const { room, nav, gap, long, short, status, tiny, beside } = sizes;
   const fits = (withNav: boolean, words: number) =>
     (withNav ? nav + gap : 0) + words <= room + 0.5;
   const [withNav, isShort] = fits(true, long)
@@ -183,12 +174,13 @@ export function fitWeekBar(sizes: {
       : fits(false, long)
         ? [false, false]
         : [false, true];
-  const reserve = fits(withNav, tiny);
+  const before = beside === null ? 0 : (isShort ? short : long) + beside;
+  const reserve = fits(withNav, before + tiny);
   return {
     nav: withNav,
     short: isShort,
     reserve,
-    status: reserve && fits(withNav, status),
+    status: reserve && fits(withNav, before + status),
   };
 }
 
@@ -199,13 +191,16 @@ function wordsWidth(el: Element): number {
   return range.getBoundingClientRect().width;
 }
 
+const isBeside = (title: Element | null | undefined) =>
+  !!title && getComputedStyle(title).flexDirection === "row";
+
 /** Back, Today and Ahead, then the week and how ELMS is. */
 export function TodoBarContext({
   anchor: asked,
   status,
 }: {
   anchor?: IsoDate;
-  /** Under the week's dates: "ELMS synced 3 minutes ago". */
+  /** After the week's dates: "ELMS synced 3 minutes ago". */
   status?: ReactNode;
 }) {
   const { today } = useNow();
@@ -248,6 +243,8 @@ export function TodoBarContext({
           ? wordsWidth(line.querySelector("[data-line-words]") ?? line)
           : 0,
         tiny: width("[data-week-sizer=line]"),
+        // After the dates from `md`, under them on a phone (BarTitle).
+        beside: isBeside(el.querySelector("h1")?.parentElement) ? 8 : null,
       });
       setFit((was) =>
         was.nav === next.nav &&
@@ -301,17 +298,9 @@ export function TodoBarContext({
               data-week-status=""
               // Where the bar holds its room, always drawn: whole, or its
               // fewest words ("Not connected") where those don't fit, so
-              // the dates hold still as its words change (Screens, round
-              // 18: they moved 8px at 1.9s) and never sit over an unseen
-              // line (review round 19: 8px off the centre line at 390).
-              // Where it has no room, unseen, still read by a screen
-              // reader, and out of the flow: the dates sit on the centre
-              // line.
-              // No part of the bar's own width either (`w-0 min-w-full`):
-              // the bar folds for the dates, never for this line, which
-              // shows in the room left (review round 18: "Loading your
-              // deadlines…", 137px, folded the Early access chip at 1280
-              // until "ELMS synced just now", 126px, brought it back).
+              // the dates hold still as its words change. Where it has no
+              // room, unseen and out of the flow, still read by a screen
+              // reader. No part of the bar's own width (`w-0 min-w-full`).
               data-line={fit.reserve && !fit.status ? "tiny" : undefined}
               className={cn(
                 "relative flex w-0 min-w-full items-center gap-1 whitespace-nowrap",
@@ -330,7 +319,7 @@ export function TodoBarContext({
           widths. */}
       <span
         aria-hidden="true"
-        className="emph-title pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-sm"
+        className="pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap font-medium text-sm"
       >
         <span data-week-sizer="long" className="tnum">
           {long}

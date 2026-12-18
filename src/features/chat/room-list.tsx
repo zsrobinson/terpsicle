@@ -336,7 +336,10 @@ function RoomsFrom() {
         <button
           type="button"
           aria-label={`Rooms from ${main.name}, your main schedule`}
-          className="-ml-1.5 flex h-7 max-w-full items-center gap-1.5 px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg max-md:h-11"
+          className={cn(
+            "-my-1 -ml-1.5 flex h-6 max-w-full items-center gap-1.5 px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg max-md:-my-3 max-md:h-11",
+            RADIUS.tag,
+          )}
         >
           <IntegrationLabel product="schedule" className="truncate">
             Rooms from {main.name}, your main schedule

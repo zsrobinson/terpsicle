@@ -162,7 +162,7 @@ function ActionMenu({
   };
   const triggerRef = useRef<HTMLElement>(null);
   const headingId = useId();
-  // A press outside the desktop menu only closes it (docs/RULES.md, P5);
+  // A press outside the desktop menu only closes it (docs/RULES.md);
   // the phone's sheet has a backdrop of its own.
   const popup = useRef<HTMLDivElement>(null);
   useDismissOnly(popup);
@@ -217,7 +217,7 @@ function ActionMenu({
                 if (own !== undefined && own !== null) return own;
                 if (focusMovedOn()) return false;
                 // A pointer's close: back to the trigger without the ring
-                // (docs/RULES.md, P4), a frame later, to the trigger as it
+                // (docs/RULES.md), a frame later, to the trigger as it
                 // is then: what was picked may have redrawn it (Chat's
                 // Leave), and focusing the one it replaced left focus on
                 // the page.
@@ -600,7 +600,7 @@ function SheetTrigger({
 const menuItemClass = MENU_ITEM;
 
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
-// one marked by its check alone, never a darker fill (docs/RULES.md, C1).
+// one marked by its check alone, never a darker fill (docs/RULES.md).
 const sheetItemClass =
   "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
@@ -637,7 +637,7 @@ function ItemText({
           aria-hidden="true"
           data-item-hint=""
           // text-xs's own 16px a line: `leading-snug`'s 16.5 put every row
-          // after it on a half pixel (review round 11; docs/RULES.md, L6).
+          // after it on a half pixel (review round 11; docs/RULES.md).
           className="block text-muted text-xs leading-4"
         >
           {note.text}
@@ -656,7 +656,7 @@ function Shortcut({ keys }: { keys?: string }) {
   );
 }
 
-/** Rhea's check: lucide's, at 16px. */
+/** The check: lucide's, at 16px. */
 function Check({ className }: { className?: string }) {
   return <CheckIcon aria-hidden="true" className={cn("size-4", className)} />;
 }
@@ -1065,7 +1065,7 @@ function ActionMenuSegments<T extends string>({
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
-      // One item to the menu's fill (docs/RULES.md, M1): it slides onto
+      // One item to the menu's fill (docs/RULES.md): it slides onto
       // the row under the pointer or the keyboard as onto any row, and
       // stays while a segment has focus; a segment only darkens its words.
       data-glide-item=""
@@ -1128,17 +1128,13 @@ function ActionMenuSegments<T extends string>({
             key={option.value}
             value={option.value}
             closeOnClick={false}
-            // Under the pointer, its words darken, as Rhea's tabs do on
-            // hover; the row has the menu's fill. Focus keeps the ring.
-            // Its own hover: a step darker than the track, ink words; the
-            // chosen one stays raised.
+            // Under the pointer it's a step darker than the track, with ink
+            // words; the chosen one stays raised. Focus keeps the ring.
             className={cn(
               SEGMENT,
-              // Rhea's own tab padding: the three fit a menu's width. Each
-              // at least a whole pixel wide, so the equal columns are whole
-              // and every segment sits on a whole pixel (L6; review round
-              // 11: x 1057.25, 1124.5 and 1191.75, 67.25 wide), over the
-              // segment's own `min-w-0`.
+              // Tighter, so the three fit a menu's width. Each at least a
+              // whole pixel wide, so every segment sits on a whole pixel,
+              // over the segment's own `min-w-0`.
               "min-w-whole! px-2",
               "data-highlighted:text-fg data-highlighted:not-aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
             )}

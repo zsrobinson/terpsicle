@@ -40,7 +40,7 @@ export function TabBarItem({
   outside?: string;
 }) {
   const className = cn(
-    "group relative flex min-h-11 min-w-11 select-none items-center justify-center rounded-2xl text-muted outline-offset-[-2px]",
+    "group relative flex min-h-11 min-w-11 select-none items-center justify-center rounded-full text-muted outline-offset-[-2px]",
     "[-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]",
     current && "text-fg",
   );
@@ -72,7 +72,7 @@ export function TabBarItem({
     );
   return (
     // The current tab says its name beside its mark: a tooltip there would
-    // only repeat it (docs/RULES.md, K3).
+    // only repeat it (docs/RULES.md).
     <WithTooltip label={tooltip} side="top" disabled={current}>
       <Link
         to={to}

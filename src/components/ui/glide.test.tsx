@@ -24,14 +24,9 @@ describe("GlideFill", () => {
     expect(fill(container)).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("follows the pointer from item to item, waits over what isn't one, and hides where it leaves", () => {
+  it("follows the pointer from item to item, and hides where it leaves", () => {
     const { container } = render(<Group />);
     fireEvent.pointerMove(screen.getByRole("button", { name: "One" }), {
-      pointerType: "mouse",
-    });
-    expect(fill(container)).toHaveAttribute("data-shown", "true");
-    // Over words that aren't an item: it stays on One.
-    fireEvent.pointerMove(screen.getByText("Not an item"), {
       pointerType: "mouse",
     });
     expect(fill(container)).toHaveAttribute("data-shown", "true");
@@ -91,7 +86,7 @@ describe("GlideFill", () => {
     });
   });
 
-  it("gives the gap between two items to the nearer one, and waits on the last one over a label", () => {
+  it("holds through the gap between two items, and goes over a label", () => {
     const { container } = render(
       <nav aria-label="Rows" className={GLIDE_GROUP}>
         <GlideFill />
@@ -126,25 +121,33 @@ describe("GlideFill", () => {
         clientY,
       });
 
-    // In the gap, nearer One: the fill stays on One.
-    move(list, 29);
-    expect(fill(container)).toHaveAttribute("data-shown", "true");
-    expect(fill(container)?.style.transform).toBe("translate(0px, 0px)");
-    // Past the gap's middle: Two.
-    move(list, 31);
-    expect(fill(container)?.style.transform).toBe("translate(0px, 32px)");
-    // Over the label, and in the gap beside it: it stays on Two.
-    move(screen.getByText("Later"), 75);
+    move(screen.getByRole("button", { name: "Two" }), 40);
+    // In the gap under it: still Two.
+    move(list, 62);
     expect(fill(container)).toHaveAttribute("data-shown", "true");
     expect(fill(container)?.style.transform).toBe("translate(0px, 32px)");
-    move(list, 92);
-    expect(fill(container)?.style.transform).toBe("translate(0px, 32px)");
-    // On to Three.
-    move(list, 100);
-    expect(fill(container)?.style.transform).toBe("translate(0px, 96px)");
-    // Past the last item: nobody's.
-    move(list, 130);
+    // Well over the label: nobody's.
+    move(screen.getByText("Later"), 78);
     expect(fill(container)).toHaveAttribute("data-shown", "false");
+    // Three, at once.
+    move(screen.getByRole("button", { name: "Three" }), 100);
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    expect(fill(container)?.style.transform).toBe("translate(0px, 96px)");
+  });
+
+  it("rests over an item that already wears its look", () => {
+    const { container } = render(
+      <nav aria-label="Rail" className={GLIDE_GROUP}>
+        <GlideFill />
+        <button type="button" className="bg-hover-weak">
+          Open
+        </button>
+      </nav>,
+    );
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Open" }), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)).toHaveAttribute("data-resting");
   });
 
   it("goes to the row, not the button inside it", () => {
@@ -200,7 +203,7 @@ describe("GlideFill", () => {
   });
 
   it("clears the moment the pointer leaves, even off a control whose tooltip is open", () => {
-    // R-B: an open tooltip marks its trigger `data-popup-open`; that held
+    // An open tooltip marks its trigger `data-popup-open`; that held
     // the fill on a top-bar tab until reload.
     const { container } = render(
       <nav aria-label="Tabs" className={GLIDE_GROUP}>

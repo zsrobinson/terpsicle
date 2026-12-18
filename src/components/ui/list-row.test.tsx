@@ -23,7 +23,7 @@ describe("ListRow", () => {
     expect(secondary).toHaveClass("emph-secondary", "text-xs");
     expect(secondary.previousSibling).toHaveTextContent("0201");
     const row = secondary.parentElement?.parentElement;
-    // Two lines: Rhea's 10px, never a pill behind them (docs/RULES.md, R2).
+    // A row's corner, its fill inset 8px from the panel's edges.
     expect(row).toHaveClass(
       "items-start",
       "rounded-lg",
@@ -42,7 +42,7 @@ describe("ListRow", () => {
     const primary = screen.getByText("Section 0103");
     const row = primary.parentElement;
     expect(row).toHaveClass("items-center", "bg-hover-weak", "rounded-lg");
-    // Never darker than a hover (docs/RULES.md, C3).
+    // Never darker than a hover (docs/RULES.md).
     expect(row).not.toHaveClass("bg-hover");
     expect(row).not.toHaveClass("bg-accent-soft");
     expect(primary).toHaveClass("font-medium");
@@ -100,7 +100,7 @@ describe("GroupHeader", () => {
   it("nested in a section, sets itself off with its words, not a rule or a tint", () => {
     render(<GroupHeader nested headingLevel={4} title="Grace Kowalczyk" />);
     const band = screen.getByRole("heading", { level: 4 }).parentElement;
-    // The one rule is between sections, never inside one (docs/RULES.md, R-D).
+    // Space and the label separate sections and groups (docs/RULES.md §8).
     expect(band?.className).not.toMatch(/border-t/);
     expect(band).not.toHaveClass("bg-band", "bg-band-soft");
   });

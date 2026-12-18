@@ -62,7 +62,7 @@ const NAME_GAP = 6;
  * Whether the strip is too narrow for its tools and the widest name any of
  * them shows when current: then every tool is its icon. Measured against
  * the widest name, not the current one's, so choosing a tool never flips it
- * and nothing moves under the finger (docs/RULES.md, R-A).
+ * and nothing moves under the finger (docs/RULES.md).
  */
 function useCompact(ref: RefObject<HTMLElement | null>): boolean {
   const [compact, setCompact] = useState(false);
@@ -124,7 +124,7 @@ function useInView(current: boolean) {
 }
 
 const ITEM =
-  "group relative flex min-h-11 min-w-11 shrink-0 select-none items-center justify-center rounded-2xl outline-offset-[-2px] [-webkit-tap-highlight-color:transparent]";
+  "group relative flex min-h-11 min-w-11 shrink-0 select-none items-center justify-center rounded-full outline-offset-[-2px] [-webkit-tap-highlight-color:transparent]";
 
 export function ToolStripItem({
   icon: Icon,
@@ -165,19 +165,15 @@ export function ToolStripItem({
         <SlidingPill
           current={current}
           rest=""
-          icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
+          icon={
+            // The count grows to the left, so it never reaches the name.
+            <span className="relative flex [&_[data-count-badge]]:-right-1 [&_[data-count-badge]]:left-auto">
+              <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+              {badge}
+            </span>
+          }
           label={label}
         />
-        {badge ? (
-          // The count sits on the icon's corner, where the icon alone has
-          // it, so a current tool's open name never runs under it.
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 h-11 w-[42px]"
-          >
-            {badge}
-          </span>
-        ) : null}
       </button>
     </WithTooltip>
   );

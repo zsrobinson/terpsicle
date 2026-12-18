@@ -108,22 +108,15 @@ export function FeedbackButton({
             }}
             className={cn(
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
-              // An icon where the bar needs its word's room (level 4,
-              // ~/features/schedule/bar-room), decided from the page's own
-              // bar: its word wherever it fits (the owner, review round
-              // 16: "Words show wherever they fit; Feedback too").
-              !iconOnly &&
-                "[:root[data-bar-crowd~='4']_&]:size-7 [:root[data-bar-crowd~='4']_&]:px-0",
+              // Its word from 1280px, as every word in the bar.
+              !iconOnly && "max-xl:size-7 max-xl:px-0",
               className,
             )}
           >
             <MessageSquareText size={16} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
-              <span
-                data-feedback-word=""
-                className="[:root[data-bar-crowd~='4']_&]:sr-only"
-              >
+              <span data-feedback-word="" className="max-xl:sr-only">
                 Feedback
               </span>
             )}

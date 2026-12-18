@@ -19,7 +19,7 @@ describe("EmptyState", () => {
       level: 2,
       name: "No classes here yet",
     });
-    expect(heading).toHaveClass("text-lg");
+    expect(heading).toHaveClass("text-xl");
     expect(screen.getByTestId("mark").parentElement).toHaveClass("size-10");
     expect(screen.getByText("Find any course to open its chat.")).toHaveClass(
       "emph-secondary",
@@ -92,29 +92,17 @@ describe("EmptyState", () => {
     expect(onImport).toHaveBeenCalledOnce();
   });
 
-  it("centers in a pane, and sits at the top-left on a page", async () => {
+  it("centers in its region, wherever it is", async () => {
     renderInRouter(
-      <>
-        <EmptyState
-          align="center"
-          title="Centered"
-          line="In a pane."
-          primary={{ label: "One", onClick: () => undefined }}
-        />
-        <EmptyState
-          title="Start"
-          line="On a page."
-          primary={{ label: "Two", onClick: () => undefined }}
-        />
-      </>,
+      <EmptyState
+        title="Nothing due"
+        line="When ELMS lists one, it shows up here."
+        primary={{ label: "Connect ELMS", onClick: () => undefined }}
+      />,
     );
-    const centered = (await screen.findByRole("heading", { name: "Centered" }))
+    const block = (await screen.findByRole("heading", { name: "Nothing due" }))
       .parentElement?.parentElement;
-    const start = screen.getByRole("heading", { name: "Start" }).parentElement
-      ?.parentElement;
-    expect(centered).toHaveClass("m-auto", "items-center", "text-center");
-    expect(start).toHaveClass("items-start");
-    expect(start).not.toHaveClass("text-center");
+    expect(block).toHaveClass("m-auto", "items-center", "text-center");
   });
 
   it("links outside the router with a plain link, filled or outline", async () => {

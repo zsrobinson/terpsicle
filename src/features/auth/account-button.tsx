@@ -21,7 +21,6 @@ import {
   ActionMenuLinkItem,
   ActionMenuSeparator,
   ActionMenuText,
-  usePhoneMenus,
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
@@ -46,20 +45,8 @@ import { currentPath } from "./sign-in-panel";
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  // As wide as its words, on whole pixels, so the bar's end is too (L6).
-  "w-whole max-md:min-h-7",
-  // Its words wherever they fit, its icon alone, a square, only where they
-  // truly don't (the owner, review round 15): under 430px, a phone's bar,
-  // and below 1024px at a bar's level 6, where the plans control needs the
-  // room (~/features/schedule/bar-room). From 1024px, where the plan tabs
-  // are, the signed-out bar's one way in keeps its word: a schedule goes
-  // into "N more" first (review round 18: "Sign in" a bare icon at 1024).
-  // The tooltip and screen readers keep the words. 28px, the bar's one
-  // control size (docs/RULES.md, L6) and the least a touch screen's bar
-  // gives a link (styles.css): its first paint's placeholder, a span the
-  // touch rule skips, is the same width as the link it becomes.
-  "max-[430px]:w-7 max-[430px]:px-0",
-  "max-lg:[:root[data-bar-crowd~='6']_&]:w-7 max-lg:[:root[data-bar-crowd~='6']_&]:px-0",
+  // Its icon alone, a square, only on a phone too narrow for its words.
+  "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:px-0",
 );
 
 export function AccountButton({
@@ -253,7 +240,6 @@ function MenuRows({
   phoneItems: ReactNode;
   admin?: boolean;
 }) {
-  const phone = usePhoneMenus();
   return (
     <>
       <ActionMenuLinkItem
@@ -280,8 +266,7 @@ function MenuRows({
         </>
       ) : null}
       <ActionMenuSeparator />
-      {/* The early-access note is a phone's: a desktop's bar shows the chip. */}
-      <AboutItems icons earlyAccess={phone} />
+      <AboutItems icons />
     </>
   );
 }
@@ -418,13 +403,8 @@ function AccountItems({
 function SignInFace() {
   return (
     <>
-      <LogIn
-        aria-hidden="true"
-        className="hidden max-[430px]:block max-lg:[:root[data-bar-crowd~='6']_&]:block"
-      />
-      <span className="max-[430px]:sr-only max-lg:[:root[data-bar-crowd~='6']_&]:sr-only">
-        Sign in
-      </span>
+      <LogIn aria-hidden="true" className="hidden max-[430px]:block" />
+      <span className="max-[430px]:sr-only">Sign in</span>
     </>
   );
 }

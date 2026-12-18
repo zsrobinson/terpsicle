@@ -440,7 +440,7 @@ export function FeedbackForm({
   };
 
   // Whole phrases, wrapping only between them, no line starting or ending
-  // on "·" (docs/RULES.md, R-E; review round 17: a line began "· Light"),
+  // on "·" (docs/RULES.md §12; review round 17: a line began "· Light"),
   // and the build id kept with the theme, never alone (review round 16).
   const context = [
     PRODUCT_NAMES[product],

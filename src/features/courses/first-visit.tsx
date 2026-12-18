@@ -66,7 +66,6 @@ export function FirstVisit({ plan }: { plan: Plan }) {
       className={cn("pointer-events-auto max-w-md", !ready && "invisible")}
     >
       <EmptyState
-        align="center"
         headingLevel={2}
         mark={<Mark id="schedule" size={40} />}
         title={`${plan.name} is empty`}

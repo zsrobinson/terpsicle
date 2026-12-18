@@ -112,4 +112,10 @@ describe("PageHeader at panel size", () => {
     expect(bar.contains(views)).toBe(false);
     expect(bar.nextElementSibling?.contains(views)).toBe(true);
   });
+
+  it("holds the status line's room without one, so its title never moves", async () => {
+    renderInRouter(<PageHeader size="panel" title="Generate" />);
+    const h2 = await screen.findByRole("heading", { level: 2 });
+    expect(h2.parentElement).toHaveClass("min-h-9");
+  });
 });

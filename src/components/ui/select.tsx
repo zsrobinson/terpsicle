@@ -18,9 +18,8 @@ import {
 import { focusBackQuietly } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
 
-// The kit's select, on Base UI, in Ink: a 32px filled trigger (28px small), and
-// the same raised card as our dropdown menus for the list, under the trigger.
-// Rhea's classes for every slot (reference/shadcn-rhea, select).
+// The kit's select, on Base UI: a field like `Input` (32px, 28px small) whose
+// chevron opens the menus' own card under it.
 
 type ChangeDetails = SelectPrimitive.Root.ChangeEventDetails;
 
@@ -109,11 +108,11 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        // Rhea's: the field's soft fill, no outline, and its focus ring.
-        "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-2xl border border-transparent bg-input/50 text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
-        "hover:bg-input/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
+        // A field (docs/RULES.md §7): a hairline border on paper and the focus ring.
+        "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-bg text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
+        "hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
-        "data-[size=default]:h-8 data-[size=default]:px-3 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:text-sm",
+        "data-[size=default]:h-8 data-[size=default]:px-2.5 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm",
         // On phones, 44px, and small is 36px with a 44px hit area, like the
         // Button sizes beside it. Scoped by size like the heights above, so
         // it outranks them.
@@ -146,7 +145,7 @@ function SelectContent({
     "side" | "align" | "sideOffset" | "collisionPadding"
   >) {
   const popup = React.useRef<HTMLDivElement>(null);
-  // A press outside only closes it (docs/RULES.md, P5).
+  // A press outside only closes it (docs/RULES.md).
   useDismissOnly(popup);
   return (
     <SelectPrimitive.Portal>
@@ -190,11 +189,11 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        // Rhea's select item. Its highlight is the list's gliding fill
+        // Its highlight is the list's gliding fill
         // (`GlideFill`); a finger, which the fill skips, gets its own.
-        "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
+        "relative flex min-h-8 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
         MENU_CHECK_ROOM,
-        // The chosen option is medium beside its check (docs/RULES.md, C3).
+        // The chosen option is medium beside its check (docs/RULES.md).
         "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-selected:font-medium data-disabled:opacity-50",
         className,
       )}

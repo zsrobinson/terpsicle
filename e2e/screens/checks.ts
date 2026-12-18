@@ -370,17 +370,6 @@ export const FRAME_REGIONS = {
 } as const;
 export type FrameRegion = keyof typeof FRAME_REGIONS;
 
-/**
- * Across products the start is the product tabs or, where a busy bar folds
- * them, the product menu in their place: its place holds, not its form
- * (docs/decisions.md, round 21). First paint against settled keeps the
- * tabs alone, as before.
- */
-export const ACROSS_FRAME_REGIONS: Record<FrameRegion, string> = {
-  ...FRAME_REGIONS,
-  start: '[data-frame-region="start"], [data-slot="app-bar"] [data-bar-menu]',
-};
-
 /** A region's box in CSS pixels, whole; null where it isn't drawn. */
 export type RegionBox = { x: number; y: number; w: number; h: number };
 export type FrameBoxes = Record<FrameRegion, RegionBox | null>;
@@ -420,14 +409,9 @@ export function measureFrame(regions: Record<string, string>): {
     { x: number; y: number; w: number; h: number } | null
   > = {};
   for (const [region, selector] of Object.entries(regions)) {
-    // The first that's drawn: the start is the product tabs or, where the
-    // bar folds them, the product menu in their place. Below md the start
-    // isn't the frame's (the tabs never show there), so the phone's menu,
-    // which a public page draws at its own place, is left out.
+    // The first that's drawn: a loading frame and the page's own can both
+    // be in the document.
     const r = [...document.querySelectorAll(selector)]
-      .filter(
-        (el) => window.innerWidth >= 768 || !el.matches("[data-bar-menu]"),
-      )
       .map((el) => el.getBoundingClientRect())
       .find((box) => box.width > 0 && box.height > 0);
     boxes[region] =

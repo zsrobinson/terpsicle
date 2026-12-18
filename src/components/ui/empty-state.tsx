@@ -5,15 +5,12 @@ import { Button } from "./button";
 import { GoogleButton, type GoogleButtonProps } from "./google-button";
 import { WithTooltip } from "./tooltip";
 
-// The empty and first-visit template (docs/PRODUCT-MODEL.md §4.4 rule 11),
-// the same in all five products: the product's mark, a title naming the
-// object, one sentence saying what to do, then one filled action and at
-// most one outline beside it. Two equally valid paths (Schedule's Search or
-// Generate, Plan's sample or transcript) are that pair: equally reachable,
-// not equally loud (rule 7). It sits on a workbench's canvas or in a
-// reading page's content, with nothing behind it: no card, no example. An
-// example, where one helps, goes below it in flow (`EmptyExample`,
-// ./empty-example.tsx).
+// The one empty state (docs/RULES.md §9), the same in all five products:
+// the product's mark, a headline naming what's empty, one sentence saying
+// what to do, then one filled action and at most one outline beside it. It
+// sits centered in its region (a canvas, a pane, a page's column) with
+// nothing behind it. An example, where one helps, goes below it
+// (`EmptyExample`, ./empty-example.tsx).
 //
 // A list's one-line "nothing here" note is `PanelNote` in src/components/panel.tsx.
 
@@ -74,8 +71,6 @@ type EmptyStateProps = {
   title: string;
   /** One sentence: what to do. */
   line: ReactNode;
-  /** `start` on a page (at the top, left-aligned); `center` on a canvas or in a pane. */
-  align?: "start" | "center";
   /** `h1` when it's the whole page (a first visit); `h2` in a page; `h3` in a panel. */
   headingLevel?: 1 | 2 | 3;
   /**
@@ -94,7 +89,6 @@ export function EmptyState({
   mark,
   title,
   line,
-  align = "start",
   headingLevel = 2,
   primary,
   secondary,
@@ -102,13 +96,11 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   const Heading = `h${headingLevel}` as const;
-  const center = align === "center";
   return (
     <div
       data-slot="empty-state"
       className={cn(
-        "flex max-w-[460px] flex-col items-start gap-3",
-        center && "m-auto items-center text-center",
+        "m-auto flex max-w-sm flex-col items-center gap-4 text-center",
         className,
       )}
     >
@@ -116,20 +108,13 @@ export function EmptyState({
         <div className="flex size-10 items-center justify-center">{mark}</div>
       ) : null}
       <div className="flex flex-col gap-1">
-        <Heading className="font-medium text-lg tracking-tight">
-          {title}
-        </Heading>
-        <p className="emph-secondary text-pretty">{line}</p>
+        <Heading className="emph-title text-balance text-xl">{title}</Heading>
+        <p className="emph-secondary text-pretty text-sm">{line}</p>
       </div>
       {children}
       <div
-        className={cn(
-          // A phone stacks them at one width, the longer label's (RULES L3;
-          // review round 22: wrapped, each centred at its own, 181 and
-          // 188px); wider, side by side.
-          "mt-1 flex w-fit gap-3 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center",
-          center && "sm:justify-center max-sm:self-center",
-        )}
+        // A phone stacks them at one width, the longer label's.
+        className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center"
       >
         <ActionButton action={primary} variant="default" />
         {secondary ? (

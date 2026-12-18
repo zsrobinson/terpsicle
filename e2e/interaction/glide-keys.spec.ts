@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // The arrow keys rove through every list with a gliding fill (~/ui/glide;
-// docs/RULES.md, M1): focus goes from an item to the next one, the page and
+// docs/RULES.md §8): focus goes from an item to the next one, the page and
 // its panels don't scroll, and the fill follows focus as it follows the
 // pointer. A course's row is reached at its own button, never the color dot
 // or ⋯ beside it. Menus, listboxes and fields keep their own arrows.
@@ -75,9 +75,9 @@ async function roves(
 
 test.describe("arrow keys", () => {
   test.beforeEach(async ({ page }) => {
-    // Where the product tabs show (review round 20: the bar's costliest
-    // part, they come back last, past 1700px on the demo's bar).
-    await page.setViewportSize({ width: 1920, height: 900 });
+    // Tall enough that every row used here is in view: focus brings a row cut
+    // off by the window's edge into view, as it should.
+    await page.setViewportSize({ width: 1920, height: 1200 });
     await page.goto("/schedule?demo=1");
     await expect(page.getByTestId(/^course-row-/).first()).toBeVisible({
       timeout: LOAD,

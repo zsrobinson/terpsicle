@@ -25,6 +25,14 @@ export const PAGE_WIDTH: Record<Exclude<PageWidth, "full">, string> = {
   app: "max-w-[1120px]",
 };
 
+/**
+ * From a tablet up, a page is a sheet on the frame's chrome: paper, one
+ * hairline, 12px corners, 8px in from the window's edges (docs/DESIGN.md
+ * §7, "The frame"). A phone's page is the screen itself.
+ */
+export const PAGE_SHEET =
+  "md:mx-2 md:mb-2 md:rounded-xl md:border md:border-hairline md:bg-bg";
+
 type ProductPageProps = {
   children: ReactNode;
   className?: string;
@@ -57,6 +65,8 @@ export function ProductPage(props: ProductPageProps) {
         className={cn(
           // A phone's panes end above the tab bar (styles.css).
           "flex min-h-0 flex-1 flex-col pb-(--tab-bar-space)",
+          PAGE_SHEET,
+          "md:overflow-hidden",
           className,
         )}
       >
@@ -69,7 +79,13 @@ export function ProductPage(props: ProductPageProps) {
       : (props.footer ?? false);
   return (
     // The page's end scrolls up clear of the tab bar and the home indicator.
-    <div className="flex min-h-0 flex-1 flex-col pb-[max(var(--safe-bottom),var(--tab-bar-space))]">
+    <div
+      data-sheet=""
+      className={cn(
+        "flex min-h-0 flex-1 flex-col pb-[max(var(--safe-bottom),var(--tab-bar-space))]",
+        PAGE_SHEET,
+      )}
+    >
       <main
         className={cn(
           "mx-auto flex w-full flex-1 flex-col gap-4 px-4 pt-4 pb-8",

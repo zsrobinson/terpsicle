@@ -9,12 +9,12 @@ describe("Input", () => {
   it("is one height (44px on phones, 32px on a desktop) and one border", () => {
     render(<Input aria-label="Schedule name" defaultValue="Schedule A" />);
     const field = screen.getByRole("textbox", { name: "Schedule name" });
-    // Rhea's soft filled field: a fill, no outline at rest, its focus ring.
+    // A field: a hairline on paper, never a gray fill, which reads as off.
     expect(field).toHaveClass(
       "h-11",
       "md:h-8",
-      "bg-input/50",
-      "border-transparent",
+      "bg-bg",
+      "border-hairline",
       "focus-visible:ring-3",
     );
     expect(field).toHaveValue("Schedule A");
@@ -25,7 +25,7 @@ describe("Textarea", () => {
   it("has the field's border and fill, at the height of its rows", () => {
     render(<Textarea aria-label="Your review" rows={6} defaultValue="Clear" />);
     const field = screen.getByRole("textbox", { name: "Your review" });
-    expect(field).toHaveClass("border-transparent", "bg-input/50");
+    expect(field).toHaveClass("border-hairline", "bg-bg");
     expect(field).not.toHaveClass("h-11");
     expect(field).toHaveAttribute("rows", "6");
     expect(field).toHaveValue("Clear");

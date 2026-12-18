@@ -190,7 +190,7 @@ function RootLayout() {
   // React has taken over the page: load recovery may now show its note
   // without breaking hydration (~/lib/load-recovery).
   useEffect(markBooted, []);
-  // A finger's press shows at once (docs/RULES.md, P6).
+  // A finger's press shows at once.
   useEffect(installPressState, []);
   // `/` has none of the app's shortcuts to show.
   const marketing = useRouterState({

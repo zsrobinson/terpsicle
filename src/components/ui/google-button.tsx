@@ -7,8 +7,8 @@ import { WithTooltip } from "./tooltip";
 // fill, stroke and words in each theme (the `--google-*` tokens in
 // styles.css), the standard four-color "G" straight on that fill, with
 // nothing behind it, and never on one of our hues, and Google's padding
-// (12px, the G, 10px, the words, 12px). Rhea's pill is one of the two shapes
-// Google allows.
+// (12px, the G, 10px, the words, 12px). The rectangle is one of the two
+// shapes Google allows; its corner is a control's.
 //
 // It's the only place the "G" is drawn (`GoogleG`): a third party's mark goes
 // through its component, never a copy (src/components/design-tokens.test.ts).
@@ -60,13 +60,13 @@ export type GoogleButtonProps = {
 };
 
 const CLASSES =
-  // Google's 40px button (44px where a finger presses it), its padding (12px,
-  // the G, 10px, the words, 12px), and its fill, 1px stroke and words. The
+  // The kit's main action height and corner, Google's padding (12px, the
+  // G, the words, 12px), and its fill, 1px stroke and words. The
   // fill is Google's in every state: hover lifts the button with a soft
   // shadow, focus draws the ring outside it and a press moves it down a
   // pixel, so nothing ever tints the fill around the G
   // (docs/PRODUCT-MODEL.md §6.4; the gate's `brand-fill` check).
-  "inline-flex min-h-10 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-full border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[box-shadow,translate] select-none hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px max-md:min-h-11";
+  "inline-flex min-h-9 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[box-shadow,translate] select-none hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px max-md:min-h-11";
 
 /** "Sign in with Google": a link, since starting sign-in leaves the page. */
 export function GoogleButton({

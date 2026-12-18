@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { isDismissingPress, useDismissOnly } from "./popup-press";
 
-// docs/RULES.md, P5: a press outside an open kit popup only closes it.
+// docs/RULES.md: a press outside an open kit popup only closes it.
 
 function Page({ open, onPage }: { open: boolean; onPage: () => void }) {
   const popup = useRef<HTMLDivElement>(null);

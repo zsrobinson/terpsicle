@@ -44,12 +44,10 @@ test.describe("desktop", () => {
       page.getByRole("heading", { name: "Schedule A", exact: true }),
     ).toBeVisible();
     await expect(page.getByTestId("first-visit")).toBeVisible();
-    // The bar's credits show past 1680px (./top-bar's `Credits`);
-    // narrower, the schedules have their room and the Courses panel's
-    // header says them.
-    await expect(page.getByText("0 credits", { exact: true })).toBeHidden();
+    // The Courses panel's header says the credits, and an empty schedule
+    // has none to say: "0 credits" is nowhere, however wide.
     await page.setViewportSize({ width: 1700, height: 900 });
-    await expect(page.getByText("0 credits", { exact: true })).toBeVisible();
+    await expect(page.getByText(/\b0 credits/)).toHaveCount(0);
     await expect(
       page
         .getByRole("navigation", { name: "Sidebar tabs" })
@@ -57,7 +55,7 @@ test.describe("desktop", () => {
     ).toHaveText(TAB_LABELS);
   });
 
-  test("the calendar fills the height, with nothing below it", async ({
+  test("the calendar fills its sheet, with nothing below it", async ({
     page,
   }) => {
     await open(page);
@@ -65,9 +63,14 @@ test.describe("desktop", () => {
     for (const day of ["Mon", "Tue", "Wed", "Thu", "Fri"])
       await expect(calendar.getByText(day, { exact: true })).toBeVisible();
     const box = await calendar.boundingBox();
+    const sheet = await page.locator("[data-sheet]").boundingBox();
     const viewport = page.viewportSize();
-    if (!box || !viewport) throw new Error("calendar or viewport not measured");
-    expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
+    if (!box || !sheet || !viewport)
+      throw new Error("calendar, sheet or viewport not measured");
+    // To the sheet's hairline, and the sheet to 8px from the window's
+    // bottom (docs/RULES.md §2).
+    expect(box.y + box.height).toBeCloseTo(sheet.y + sheet.height - 1, 0);
+    expect(sheet.y + sheet.height).toBeCloseTo(viewport.height - 8, 0);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
@@ -77,6 +80,8 @@ test.describe("desktop", () => {
   test("create, rename, duplicate and delete plans, with undo", async ({
     page,
   }) => {
+    // Wide enough that every schedule has a tab, none behind "N more".
+    await page.setViewportSize({ width: 1920, height: 900 });
     await open(page);
     await page.getByRole("button", { name: "New schedule" }).click();
     await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
@@ -152,7 +157,7 @@ test.describe("desktop", () => {
       .getByRole("button", { name: "New schedule" });
     // The status's start, whatever it holds: an empty plan has no problem
     // count (#297), and these plans are new.
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const end = await last.boundingBox();
     const status = await statusStart.boundingBox();
     expect(end && status && end.x + end.width <= status.x).toBe(true);
@@ -181,12 +186,31 @@ test.describe("desktop", () => {
       accountArea(page).getByRole("button", { name: /^Account/ }),
     ).toBeVisible();
     await expect(planTabs(page)).toHaveText(["Schedule A", "Schedule B"]);
+    const nav = page.getByRole("navigation", { name: "Schedules" });
+    /** The names of the tabs on screen that show whole, not cut to "Pla…". */
+    const wholeTabs = () =>
+      nav.evaluate((el) =>
+        [...el.querySelectorAll<HTMLElement>("li .truncate")]
+          .filter(
+            (name) =>
+              name.checkVisibility() && name.scrollWidth <= name.clientWidth,
+          )
+          .map((name) => name.textContent),
+      );
+    // Two schedules both keep their tabs at 1280px, whole, with nothing in
+    // "N more" (docs/decisions.md, "The top bar has one form per width").
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(wholeTabs).toEqual(["Schedule A", "Schedule B"]);
+    await expect(
+      nav.getByRole("button", { name: /more schedules?/ }),
+    ).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     await page.getByRole("button", { name: "New schedule" }).click();
     await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
-    const nav = page.getByRole("navigation", { name: "Schedules" });
     // The status's start, whatever it holds: the new plan is empty, which
     // has no problem count (#297).
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const clearOfStatus = async () => {
       const end = await nav
         .getByRole("button", { name: "New schedule" })
@@ -194,15 +218,6 @@ test.describe("desktop", () => {
       const status = await statusStart.boundingBox();
       return end !== null && status !== null && end.x + end.width <= status.x;
     };
-    /** The visible tabs whose names show whole, not cut to "Pla…". */
-    const wholeTabs = () =>
-      nav.evaluate(
-        (el) =>
-          [...el.querySelectorAll("li .truncate")].filter(
-            (name) => name.scrollWidth <= name.clientWidth,
-          ).length,
-      );
-
     await expect(planTabs(page)).toHaveText([
       "Schedule A",
       "Schedule B",
@@ -216,7 +231,13 @@ test.describe("desktop", () => {
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(wholeTabs).toBeGreaterThanOrEqual(2);
+    // A tab is its whole name or behind "N more", never cut short.
+    await expect(
+      nav.getByRole("button", { name: /more schedules?/ }),
+    ).toBeVisible();
+    const whole = await wholeTabs();
+    expect(whole.length).toBeGreaterThanOrEqual(1);
+    expect(whole).toHaveLength(await planTabs(page).count());
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1100, height: 720 });
@@ -324,7 +345,7 @@ test.describe("desktop", () => {
   // Review round 19: a hovered rail tab took the open one's fill and ink,
   // and at 11px only weight 400 against 500 told them apart, so two tabs
   // read as open. The open tab alone is ink; a hovered one keeps the
-  // others' muted words under the gliding fill (docs/RULES.md, C3).
+  // others' muted words under the gliding fill (docs/RULES.md §8).
   for (const colorScheme of ["light", "dark"] as const)
     test(`a hovered rail tab doesn't look open (${colorScheme})`, async ({
       page,
@@ -344,7 +365,8 @@ test.describe("desktop", () => {
       await page.waitForTimeout(400);
       const look = (button: typeof selected) =>
         button.evaluate((el) => {
-          const words = el.querySelector("span");
+          // Its label: the first span holds the icon and its count.
+          const words = el.querySelector(":scope > span:last-child");
           const icon = el.querySelector("svg");
           if (!words || !icon) throw new Error("no words or icon");
           return {
@@ -377,7 +399,7 @@ test.describe("desktop", () => {
     await page.goto("/plan");
     await page.goto("/plan?demo=1");
     await expect(
-      page.getByText("Added the Computer Science sample plan to 8 semesters"),
+      page.getByText(/^Started a new four-year plan from the Computer Science/),
     ).toBeVisible();
     await page.waitForTimeout(1000);
     await page.addInitScript(() =>
@@ -637,25 +659,4 @@ test.describe("phone", () => {
       page.getByRole("button", { name: "Generate schedules" }),
     ).toBeInViewport();
   });
-});
-
-// Every product's start page sits in one column, at one x (docs/RULES.md,
-// L8): Chat's signed-out page sat in the reading width, 200px right of
-// Plan's, Todo's and Reviews' at 1280px (review round 10).
-test("every product's start page starts at one x", {
-  tag: "@critical",
-}, async ({ page, isMobile }) => {
-  // Pages loaded in a loop: three times the one journey's budget
-  // (scripts/e2e-budgets.ts).
-  test.slow();
-  test.skip(isMobile, "one column on a phone already");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const xs: Record<string, number> = {};
-  for (const path of ["/plan", "/chat", "/todo", "/reviews"]) {
-    await page.goto(path);
-    const heading = page.getByRole("main").getByRole("heading", { level: 1 });
-    await expect(heading).toBeVisible();
-    xs[path] = Math.round((await heading.boundingBox())?.x ?? -1);
-  }
-  expect(new Set(Object.values(xs)).size, JSON.stringify(xs)).toBe(1);
 });

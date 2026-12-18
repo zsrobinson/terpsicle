@@ -237,18 +237,14 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
   });
 
-  it("the problem count's words fold with the bar's level 2, its number in their place, so the plans keep the room", async () => {
+  it("the problem count says its words from 1280px and its number below, by CSS alone", async () => {
     await renderShell();
     await act(async () => {
       await switchSection("CMSC131", "0101", "list");
     });
     const count = await screen.findByRole("button", { name: /problems?$/ });
-    // By CSS, so the first paint has it: the words wherever the bar's level
-    // leaves them room, the number (when there's one) where it doesn't
-    // (review round 18: from 1536px by width alone, "7" beside 239px of
-    // empty bar at 1280). The words are its name.
-    // The button can be named before its words' span draws (a busy runner,
-    // main's CI on a9516bf7 and #433's): waited for, not read at once.
+    // By the window's width, so the first paint has it. The words are its
+    // name at every width. The button can be named before its words draw.
     const words = await waitFor(() => {
       const span = Array.from(count.querySelectorAll("span")).find((s) =>
         /problem/.test(s.textContent ?? ""),
@@ -256,13 +252,10 @@ describe("AppShell", () => {
       expect(span).toBeDefined();
       return span as HTMLSpanElement;
     });
-    expect(words.className).toContain("[:root[data-bar-crowd~='2']_&]:hidden");
-    expect(words.className).not.toContain("2xl");
+    expect(words).toHaveClass("max-xl:hidden");
     for (const span of count.querySelectorAll("span"))
       if (/^\d+$/.test(span.textContent ?? ""))
-        expect(span.className.split(" ")).toContain(
-          "md:[:root[data-bar-crowd~='2']_&]:inline",
-        );
+        expect(span).toHaveClass("xl:hidden");
   });
 });
 

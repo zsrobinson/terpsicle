@@ -80,7 +80,7 @@ export function CourseFacts({
           one line each. Where any one wouldn't ("Fall and / spring" in a
           109px column, at the 360px sidebar), every fact takes a row of its
           own, its label beside its value: the card decides once, so no fact
-          wraps beside whole ones (docs/RULES.md, R-E; review round 9). */}
+          wraps beside whole ones (docs/RULES.md §12; review round 9). */}
       <dl
         className={cn(
           "grid grid-cols-3 divide-x divide-fg/5 dark:divide-fg/10",
@@ -114,7 +114,7 @@ export function CourseFacts({
         <Fact
           // Short enough to sit on one line beside "Offered" and "Open
           // seats" at the narrowest sidebar: neighbours wrap together or
-          // none do (docs/RULES.md, R-E).
+          // none do (docs/RULES.md §12).
           label="Avg GPA"
           // One line, so it fits under the card, above the description.
           tip={
@@ -182,7 +182,7 @@ function Fact({
         data-testid={testId}
       >
         {/* Wraps when the card is narrow, never cut short ("Average G…"
-            over a whole value; docs/RULES.md, L4). */}
+            over a whole value; docs/RULES.md §12). */}
         <dt data-fact-words="" className="emph-meta text-balance">
           {label}
         </dt>

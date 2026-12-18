@@ -6,12 +6,12 @@ import { WithTooltip } from "./tooltip";
 // One field for every product (docs/COHESION.md §3, Phase 2), replacing five
 // text inputs and four search boxes: one height scale (32px on a desktop,
 // 44px on phones, where the text is 16px so iOS doesn't zoom; styles.css),
-// Rhea's soft filled field (no outline at rest, a light gray fill), its
-// rounded corners and its focus ring: the border turns `ring` with a soft
-// halo around it.
+// a field (docs/RULES.md §7): a hairline border on paper, never a gray fill,
+// which reads as disabled; hover deepens the border, and focus is the ring
+// with a soft halo around it.
 
 const FIELD_LOOK =
-  "rounded-2xl border border-transparent bg-input/50 text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
+  "rounded-lg border border-hairline bg-bg text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] hover:border-hairline-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
 
 const FIELD = `h-11 w-full min-w-0 ${FIELD_LOOK} md:h-8`;
 
@@ -40,9 +40,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        // Lines of words: the item corner, 10px, never a pill behind a
-        // paragraph (docs/RULES.md, R2).
-        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK} rounded-lg`,
+        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK}`,
         className,
       )}
       {...props}

@@ -9,18 +9,17 @@ import {
 import { RADIUS } from "~/ui/radius";
 
 // What the canvas is saying right now (Schedule's "Showing every section of
-// CMSC351…"), as a small card floating over the top of the canvas, just
-// under the calendar's day names: never a second bar under the family bar
-// (docs/decisions.md, "One bar at the top"). It floats; the calendar keeps
-// its room at the top of the grid, so it never covers the first classes,
-// and scrolls what it shows clear of it (`data-canvas-hint`). The card is
+// CMSC351…"), as a small card floating over the foot of the canvas: never
+// a second bar under the top bar (docs/decisions.md, "One bar at the top").
+// It holds no room and moves nothing as it comes or goes; the calendar can
+// scroll its last hours clear of it (`data-canvas-hint`). The card is
 // as wide as what it says (review round 14: Search's 703px card held 220px
 // of words), centred in the room a hint may take (`data-canvas-room`, at
 // most 44rem), and that room, not the card, is what a hint's container
 // queries (`@xl:` and up) and its words (`HintWords`) measure: a box can't
 // take its width from its content and be a size container too, so the
 // card's content is never one. It isn't a control, so it's a card's
-// corner, not a pill (docs/RULES.md, R1 and R3). It's one line at every
+// corner, not a pill (docs/RULES.md). It's one line at every
 // width: a hint says its words whole where they fit and a shorter form
 // where they don't (`HintWords`); two lines at 768px and on a phone read
 // as a banner (review rounds 11 and 12).
@@ -45,7 +44,7 @@ export function CanvasHint({
           // small button: the room the calendar holds for it from its first
           // paint (review r9: a hint with a button was 38px and moved the
           // grid 4px down as it came).
-          "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-keyline bg-raised px-3 py-1 text-xs shadow-pop max-md:px-2.5",
+          "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-hairline bg-popover px-3 py-1 text-xs shadow-pop max-md:px-2.5",
           RADIUS.container,
           className,
         )}
@@ -63,7 +62,7 @@ export function CanvasHint({
 /**
  * A hint's words on one line: `words` where they fit whole, else `short`,
  * else `shortest`, never words cut to "…" while a shorter form would fit
- * (docs/RULES.md, L9; review round 13: "Every section of CMSC351 · click
+ * (docs/RULES.md; review round 13: "Every section of CMSC351 · click
  * one …" at 320px). Measured, since what fits turns on the words (a
  * course's code, a plan's name) as much as on the width: each form is laid
  * out unseen at its own width, and the first that fits the row's room is

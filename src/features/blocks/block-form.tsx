@@ -102,7 +102,7 @@ export function BlockForm({
         />
       </WithTooltip>
       {/* Five equal columns, one line from the 320px sidebar up: each day
-          fills its own, so a toggle moves nothing (docs/RULES.md, C1). */}
+          fills its own, so a toggle moves nothing (docs/RULES.md §7). */}
       <fieldset
         className={cn("grid grid-cols-5 gap-x-1", CHIP_ROWS)}
         aria-label="Days"

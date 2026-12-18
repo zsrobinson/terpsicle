@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "./sidebar";
 
-// One gap between rows in every list: 4px (docs/RULES.md, R2, `ROW_GAP`).
+// One gap between rows in every list: 4px (docs/RULES.md §6, `ROW_GAP`).
 // Measured between neighbouring rows of every list with a gliding fill,
 // where the gap is what keeps two filled rows reading as two.
 

@@ -143,7 +143,7 @@ function GradesJump({ onJump }: { onJump: () => void }) {
   return (
     <WithTooltip label="Jump to this course's grades">
       {/* The kit's outline button at the chips' 28px and 14px, beside
-          "Only fits": one size in the bar (docs/RULES.md, C1). A jump, not
+          "Only fits": one size in the bar (docs/RULES.md §7). A jump, not
           a toggle, so a button rather than a chip; every jump and menu in
           course details is this button ("Reviews" too). Where the bar is
           narrow (the 320px sidebar beside a classic scrollbar) it's its
@@ -222,7 +222,7 @@ function SectionList(props: SectionsProps) {
           count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
           right={
             // Chips and their row's jump 4px apart, as chips in a row are
-            // (docs/RULES.md, C1).
+            // (docs/RULES.md §7).
             <span className="flex items-center gap-1">
               {n >= ONLY_FITS_FROM ? (
                 <WithTooltip
@@ -232,7 +232,7 @@ function SectionList(props: SectionsProps) {
                       : "Hide sections that don't fit your schedule"
                   }
                 >
-                  {/* The one chip size, as every chip (docs/RULES.md, C1). */}
+                  {/* The one chip size, as every chip (docs/RULES.md §7). */}
                   <Chip
                     on={onlyFits}
                     aria-pressed={onlyFits}
@@ -477,7 +477,7 @@ function useWatchable(
 }
 
 /**
- * Every section's meetings in a list lay out one way (docs/RULES.md, R-E):
+ * Every section's meetings in a list lay out one way (docs/RULES.md §12):
  * when one line's room wouldn't fit beside its time, in any row, every
  * line's room goes under its time, in every row. Decided for the whole list
  * (`data-meetings` on it), never row by row: 0211 inline beside 0231
@@ -527,11 +527,24 @@ function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
       watch.observe(box);
     }
     measure();
+    // Words coming in (a rating in its skeleton's place) are laid out
+    // before the resize they cause is reported: a new layout from inside
+    // that report resizes the list again, which is an error on the page.
+    const changes =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(measure);
+    changes?.observe(box, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
     const fonts = typeof document !== "undefined" ? document.fonts : undefined;
     fonts?.addEventListener("loadingdone", measure);
     void fonts?.ready.then(measure);
     return () => {
       watch?.disconnect();
+      changes?.disconnect();
       fonts?.removeEventListener("loadingdone", measure);
     };
   }, [box]);
@@ -547,7 +560,7 @@ const KIND_WIDTH = 68;
 /**
  * Whether every row's lines hold the kind's whole word before the time:
  * never "Dis" or any piece of a word (owner, review round 15), so where
- * one line can't, no line says it (R-E), and the row's name and the
+ * one line can't, no line says it (RULES §12), and the row's name and the
  * section's details still do. Decided from the times alone, so saying or
  * dropping the kinds never changes the answer.
  */
@@ -700,7 +713,7 @@ const SectionRow = memo(function SectionRow({
         : { "data-section": section.code })}
       aria-current={current ? "true" : undefined}
       data-row-target={wholeRow ? "" : undefined}
-      // Two or more lines: the multi-line corner (docs/RULES.md, R2).
+      // Two or more lines: the multi-line corner (docs/RULES.md §3).
       align="start"
       className={cn("group/row gap-2", wholeRow && "relative")}
       state={previewed ? "previewed" : current ? "current" : undefined}
@@ -717,7 +730,7 @@ const SectionRow = memo(function SectionRow({
       lead={
         // The primary words: the plan's own section's code in ink at
         // medium weight, every other row's muted and regular, hovered or
-        // not, as the rail's tabs (docs/RULES.md, C3). Weight alone barely
+        // not, as the rail's tabs (docs/RULES.md §8). Weight alone barely
         // shows in a four-digit mono code, so a hovered row read as the
         // placed one, told apart only by the check (review rounds 17 and
         // 20). In a fixed 36px box, so the weight moves nothing.
@@ -732,9 +745,9 @@ const SectionRow = memo(function SectionRow({
         </span>
       }
     >
-      {/* No tooltip: it would only repeat the row (docs/RULES.md, K3).
+      {/* No tooltip: it would only repeat the row (docs/RULES.md §7).
           Regular weight, placed or not: the row's medium words would
-          rewrap its lines as it's picked (docs/RULES.md, R-C). */}
+          rewrap its lines as it's picked (docs/RULES.md §1). */}
       {/* A grid: its meetings in the first column with its buttons beside
           them (placed top right, last in reading and Tab order, after the
           section's own words), and every line under them across both
@@ -813,7 +826,7 @@ const SectionRow = memo(function SectionRow({
             {readOnly ? null : (
               // ↵ takes the previewed row (the calendar's keys) or presses
               // the focused button: shown then, in room the row always keeps,
-              // so showing it moves nothing (docs/RULES.md, R-A). Not on the
+              // so showing it moves nothing (docs/RULES.md §1). Not on the
               // plan's own section, where ↵ would take it out.
               <Kbd
                 aria-hidden="true"
@@ -846,15 +859,15 @@ const SectionRow = memo(function SectionRow({
   );
 });
 
-/** The meta line's classes: the same placed or not (R-C). */
+/** The meta line's classes: the same placed or not (RULES §1). */
 export const SECTION_META = "text-pretty font-normal text-xs leading-4";
 
 /**
  * Under a section's meetings: its seats, delivery and dates, then its fit
  * on a line of its own. Wraps when the row is narrow, never cuts the seats
- * short (docs/RULES.md, L4). Placing the section turns its fit ("Fits",
+ * short (docs/RULES.md §12). Placing the section turns its fit ("Fits",
  * "Overlaps CMSC330") into "In Plan A", in a slot as wide as the widest of
- * the two, so the change never rewraps the line or resizes the row (R-C).
+ * the two, so the change never rewraps the line or resizes the row (RULES §1).
  */
 export function SectionMeta({
   course,
@@ -912,7 +925,7 @@ export function SectionMeta({
         // Its own line, after the seats: the fit is never a line's tail
         // that wraps to start the next one with a "· " (review round 6).
         // A slot as wide as its widest face, so placing the section never
-        // rewraps it or resizes the row (R-C).
+        // rewraps it or resizes the row (RULES §1).
         <div className={SECTION_META} data-section-status="">
           <span className="inline-grid align-top" data-status-slot="">
             {faces.map((w) => (
@@ -972,7 +985,7 @@ function RowAction({
         : `Add ${code}`;
   return (
     <WithTooltip
-      // What it does, not the row again (docs/RULES.md, K3); beside the
+      // What it does, not the row again (docs/RULES.md §7); beside the
       // button, over its own row, never the row above. A button that covers
       // its row shows it to the keyboard only: under the pointer it would
       // sit over the row's times, and the row's ↵ says the rest.

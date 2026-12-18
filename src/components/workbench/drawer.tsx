@@ -545,7 +545,7 @@ function Grabber({
         type="button"
         aria-label={next === "peek" ? "Lower the panel" : "Raise the panel"}
         onClick={() => onSnap(next)}
-        className="mx-auto flex h-6 w-16 shrink-0 items-center justify-center rounded-2xl"
+        className="mx-auto flex h-6 w-16 shrink-0 items-center justify-center rounded-lg"
       >
         <span className={cn("h-1 w-8 bg-hairline-strong", RADIUS.dot)} />
       </button>

@@ -33,7 +33,7 @@ function focusFor(element: HTMLElement, type: InteractionType): void {
   else element.focus();
 }
 
-/** Focus for a pointer's close: no ring (docs/RULES.md, P4). */
+/** Focus for a pointer's close: no ring (docs/RULES.md). */
 export function focusWithoutRing(element: HTMLElement): void {
   element.focus({ preventScroll: true, focusVisible: false });
 }

@@ -12,6 +12,14 @@ import { PEEK_REM } from "~/lib/drawer-heights";
 import { ChunkLoadError, PanelLoadBoundary } from "../panel-load-boundary";
 import { SidebarResizeHandle } from "./sidebar-resize";
 
+/**
+ * The sheet a desktop page's content sits on: paper, one hairline, 12px
+ * corners, 8px in from the window's right and bottom edges. The bar and
+ * the rail sit on the chrome around it.
+ */
+export const SHEET =
+  "mr-2 mb-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-hairline bg-bg";
+
 /** The drawer at peek: its strip, then the tab bar and the home indicator's inset. */
 const PEEK_CSS = `calc(${PEEK_REM}rem + var(--tab-bar-height) + var(--safe-bottom))`;
 
@@ -37,7 +45,7 @@ export function Workbench({
   mobile: boolean;
   /** The family bar, with the product's context. */
   bar: ReactNode;
-  /** Desktop: a `WorkbenchRail`. */
+  /** Desktop: a `WorkbenchRail`, or null where there's one tool. */
   rail: ReactNode;
   /** Desktop: a `WorkbenchSidebar`. */
   sidebar: ReactNode;
@@ -76,7 +84,10 @@ export function Workbench({
     </main>
   );
   return (
-    <div data-app-shell="" className="flex h-dvh flex-col bg-bg text-fg">
+    <div
+      data-app-shell=""
+      className="flex h-dvh flex-col bg-bg text-fg md:bg-chrome"
+    >
       {before}
       {bar}
       {mobile ? (
@@ -93,8 +104,12 @@ export function Workbench({
       ) : (
         <div className="flex min-h-0 flex-1">
           {rail}
-          {sidebar}
-          {main}
+          {/* The sheet: the panel and the canvas, one surface on the chrome;
+              8px in on the left too where there's no rail. */}
+          <div data-sheet="" className={cn(SHEET, !rail && "ml-2")}>
+            {sidebar}
+            {main}
+          </div>
         </div>
       )}
       {after}

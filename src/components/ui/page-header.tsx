@@ -109,10 +109,9 @@ export const PAGE_TITLE = {
 } as const;
 
 /**
- * Every sidebar header's height, in px: a tab's `PanelHeader`, a drill-in's
- * Back bar, Plan's Progress. One height, so going from a tab to a detail
- * moves nothing, and the canvas's header (the calendar's day names) takes
- * the same, so their rules line up across the window (review round 4).
+ * Every panel header's height, in px: a tool's, a drill-in's Back bar. The
+ * canvas's header (the calendar's day names) takes the same, so their rules
+ * line up across the sheet.
  */
 export const PANEL_HEADER_HEIGHT = 48;
 
@@ -125,9 +124,9 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
- * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 14/20 over a
- *   12px line, actions at the right, and a view switch under it. 48px with
- *   or without the line (`PANEL_HEADER_HEIGHT`).
+ * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 16px, with
+ *   a 12px meta line under it or that line's room, so the title is on one
+ *   line in every panel, actions at the right, and a view switch under it all.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -143,7 +142,6 @@ export function PageHeader({
   size = "page",
   eyebrow,
   lead,
-  lone = false,
   className,
 }: {
   title: ReactNode;
@@ -161,12 +159,6 @@ export function PageHeader({
    * that steps back within it (Generate's results: "‹ Edit").
    */
   lead?: ReactNode;
-  /**
-   * `panel` only: a header that never has a status line and sits in no
-   * tool row (Todo's sidebar): its title centred in the band, not over an
-   * empty held line (review rounds 22 and 23).
-   */
-  lone?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -213,16 +205,11 @@ export function PageHeader({
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
-          {/*
-            The title and its status line's room (20 + 16px): a header with
-            no status keeps its title on the same line as one with, so
-            switching tools never moves it (design review r7). A `lone`
-            header, which never has a status and sits in no tool row, centres
-            its title instead (docs/decisions.md "A panel header's lone
-            title is centred").
-          */}
-          <div className={cn("min-w-0 flex-1", lone ? null : "min-h-9")}>
-            <h2 className="emph-heading truncate text-sm">{title}</h2>
+          {/* The title over its status line's room (20 + 16px), held with a
+              status or without: the title sits on one line in every panel,
+              so switching tools never moves it. */}
+          <div className="min-h-9 min-w-0 flex-1">
+            <h2 className="emph-title truncate text-base leading-5">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}
           </div>
           {actions}
@@ -264,10 +251,10 @@ export function PageHeader({
 }
 
 /**
- * A page's title and status line where the page has no header of its own,
- * in the family bar's context (Todo's week, docs/decisions.md "One bar at
- * the top"): the page's one `h1` (Title), the status line under it (Meta,
- * docs/DESIGN.md §7.8), both cut short rather than wrapped.
+ * A page's title where the page has no header of its own, in the bar's
+ * context (Todo's week): the page's one `h1` and its meta after it, on the
+ * bar's one line. A phone's bar has no room beside the title, so there the
+ * meta goes under it.
  */
 export function BarTitle({
   title,
@@ -279,10 +266,17 @@ export function BarTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col justify-center", className)}>
-      <h1 className="emph-title truncate text-sm leading-tight">{title}</h1>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col justify-center md:flex-row md:items-baseline md:justify-start md:gap-2",
+        className,
+      )}
+    >
+      <h1 className="emph-label truncate text-sm max-md:leading-tight md:shrink-0">
+        {title}
+      </h1>
       {status ? (
-        <div className="emph-meta flex min-w-0 items-center gap-1 truncate">
+        <div className="emph-meta flex min-w-0 items-center gap-1 truncate md:flex-1">
           {status}
         </div>
       ) : null}

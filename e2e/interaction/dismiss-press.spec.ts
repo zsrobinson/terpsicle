@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Review r11 (docs/RULES.md, P5): a click outside Feedback to close it also
+// Review r11: a click outside Feedback to close it also
 // landed on the calendar under it, which closed the open course
 // (/schedule/course/CMSC351 went to /schedule/courses). A press outside a
 // popover or menu only closes it; the next press acts as usual.

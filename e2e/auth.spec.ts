@@ -124,7 +124,7 @@ test("settings shows its title once", async ({ page }) => {
   expect(drawn).toBe(1);
 });
 
-// Review round 13 (docs/RULES.md, L3): the test people were three 528px
+// Review round 13: the test people were three 528px
 // pills with their words at the left; then centred, they sat apart from the
 // heading and text above them, each its own width (review round 14). The
 // kit's buttons, one width (the longest label's), at the heading's left.
@@ -195,18 +195,13 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
     page.getByRole("link", { name: /Google Account/ }),
   ).toHaveAttribute("href", "https://myaccount.google.com/personal-info");
   // The site's frame: the products and your account, so any product is one
-  // click back: at this 1280px desktop the product menu, "terpsicle /
-  // Settings ⌄", stands for the products' tabs, which show only where they
-  // fit named, from 1360px (review round 14).
+  // click back.
   await expect(
     accountArea(page).getByRole("button", { name: "Account: Test Admin" }),
   ).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByRole("navigation", { name: "Products" })).toBeHidden();
-  await page.locator('[data-slot="app-bar"] [data-bar-menu] button').click();
   await page
-    .getByRole("menu")
-    .getByRole("menuitem", { name: /^Reviews/ })
+    .getByRole("navigation", { name: "Products" })
+    .getByRole("link", { name: /^Reviews/ })
     .click();
   await expect(page).toHaveURL(/\/reviews\/?$/);
 

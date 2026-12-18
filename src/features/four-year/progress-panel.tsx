@@ -110,7 +110,6 @@ export function ProgressPanel() {
         <SectionHeader title="Credits" />
         <CreditRows />
       </section>
-      {/* The section label draws the one rule between them (R-D). */}
       <section aria-label="GenEds">
         {/* No count: the summary line is the figure's one home, its split
             "0 done · 11 planned" in its tooltip (docs/PRODUCT-MODEL.md §3

@@ -5,7 +5,7 @@ import { encodeShare } from "../src/core/share/share";
 const LOAD = 20_000;
 
 // The scheduler's bar is its final shape from its first frame
-// (docs/RULES.md, R-A and L6; docs/QUALITY-GATE.md, "frame-shift"): on a
+// (docs/RULES.md §1, §2; docs/QUALITY-GATE.md, "frame-shift"): on a
 // warm reload, slowed as a cheap laptop is (the CPU at a quarter speed, and
 // this browser's saved schedules read after the term list, as a slow disk
 // does), no control in the bar moves or changes size from the frame it's
@@ -34,7 +34,7 @@ const WIDTHS = [1100, 1360, 1440, 1680];
  * Runs in the page from its first byte: every frame, each of the bar's
  * controls' box, keyed by what it is, and every move, resize or
  * disappearance after the frame it first showed in. A slot's box stands
- * for what's inside it (the term picker, the problem count, the credits),
+ * for what's inside it (the term picker, the problem count),
  * a plan tab's for its button and its ….
  */
 function recordBar() {
@@ -50,19 +50,13 @@ function recordBar() {
   };
   w.__bar = { faults: [], counts: [], terms: [], first: [], stop: false };
   const UNITS =
-    "[data-term-slot], [data-problems-slot], [data-credits-slot], [data-save-dot], li[data-plan-id], [data-bar-menu], [data-testid=early-access]";
+    "[data-term-slot], [data-problems-slot], [data-save-dot], li[data-plan-id], [data-bar-menu]";
   const CONTROLS = `${UNITS}, a[href], button`;
   const keyOf = (el: HTMLElement): string => {
     if (el.dataset.productTab) return `tab ${el.dataset.productTab}`;
     if (el.matches("li[data-plan-id]"))
       return `schedule "${el.textContent?.trim()}"`;
-    for (const name of [
-      "term-slot",
-      "problems-slot",
-      "credits-slot",
-      "save-dot",
-      "bar-menu",
-    ])
+    for (const name of ["term-slot", "problems-slot", "save-dot", "bar-menu"])
       if (el.hasAttribute(`data-${name}`)) return name;
     if (el.dataset.testid) return el.dataset.testid;
     return (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
@@ -75,7 +69,11 @@ function recordBar() {
   const t0 = performance.now();
   const frame = () => {
     if (w.__bar.stop) return;
-    const header = document.querySelector('[data-slot="app-bar"]');
+    // The one that's drawn: as a loading frame gives way to the next, React
+    // keeps the first in the page a frame longer, hidden, its copy shown.
+    const header = [...document.querySelectorAll('[data-slot="app-bar"]')].find(
+      (el) => el.checkVisibility(),
+    );
     // Whole: the page's HTML streams in, and a frame can be drawn while
     // the bar is half read (the dev server sends it in pieces). From the
     // first frame the parser is past it.
@@ -121,7 +119,7 @@ function recordBar() {
       // later to be drawn where they were.
       if (w.__bar.first.length === 0)
         for (const el of header.querySelectorAll<HTMLElement>(
-          "[data-bar-status] *",
+          "[data-bar-end] *",
         )) {
           const r = el.getBoundingClientRect();
           const drawn =
@@ -191,6 +189,10 @@ function slowDisk() {
     tx.oncomplete = () => db.close();
   };
 }
+
+/** The open schedule's control: its tab, or the picker that names it. */
+const openSchedule = (page: Page) =>
+  strip(page).locator("button[aria-current=true]").first();
 
 /**
  * How many schedules the strip holds: its tabs and those in "N more" (a
@@ -522,7 +524,7 @@ function recordBarEnd() {
       // Each part by what it is, not its place in the list: a placeholder
       // giving way to what it held the place of is the same part.
       for (const el of end.querySelectorAll(
-        "[data-problems-slot], [data-credits-slot], [data-save-dot], [data-share-button], [data-testid=feedback-button], [data-slot=account-cluster] a, [data-slot=account-cluster] button, [data-testid=account-placeholder]",
+        "[data-problems-slot], [data-save-dot], [data-share-button], [data-testid=feedback-button], [data-slot=account-cluster] a, [data-slot=account-cluster] button, [data-testid=account-placeholder]",
       )) {
         const key = el.matches("[data-problems-slot]")
           ? "problem count"
@@ -621,14 +623,11 @@ for (const [name, setup] of [
     });
   });
 
-test("a first visit's bar draws the level it settles on from its first frame", {
+test("a first visit's bar draws its settled form from its first frame", {
   tag: "@critical",
 }, async ({ browser }) => {
-  // Review round 15, CI's Screens on a clean database at 1440px: the
-  // wordmark and product tabs drawn on the first paint, then folded away
-  // ("start went away … 546×28 → none"), and the term and tabs moved
-  // 575 → 260 as the menu took their place. The first paint draws the
-  // level the bar settles on (docs/RULES.md, L6).
+  // The bar has one form per width, all CSS, and the schedules' tabs are
+  // fitted before they first paint: nothing is drawn, then moved.
   test.setTimeout(240_000);
   // A dev server's first load of a route can reload the page as it
   // optimizes what it found (a cold run's whole bar "went" at ~3.3s):
@@ -638,7 +637,7 @@ test("a first visit's bar draws the level it settles on from its first frame", {
     try {
       const page = await warm.newPage();
       await page.goto(path);
-      await expect(strip(page).locator("li").first()).toBeVisible({
+      await expect(openSchedule(page)).toBeVisible({
         timeout: 60_000,
       });
       await page.waitForTimeout(2000);
@@ -656,7 +655,7 @@ test("a first visit's bar draws the level it settles on from its first frame", {
         const page = await context.newPage();
         await page.addInitScript(recordBar);
         await page.goto(path);
-        await expect(strip(page).locator("li").first()).toBeVisible({
+        await expect(openSchedule(page)).toBeVisible({
           timeout: LOAD,
         });
         await expect(

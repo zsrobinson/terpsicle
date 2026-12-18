@@ -2,7 +2,7 @@
 
 Dec 7, 2026 (v2, a clean sheet; it replaces an earlier draft that never landed in the repo). Written from the owner's design rounds and picks, the motion spec, and the repo at `main` (101ae50: CLAUDE.md, CONTEXT.md, COHESION, DESIGN, UX-PRINCIPLES, ACCESSIBILITY, QUALITY-GATE, decisions.md, the scheduler README, `src/routes`, `src/components/ui`, `e2e/screens/registry.ts`) and the live screens as of Dec 7.
 
-It is the design source of truth for the redesign it plans (§8). `docs/COHESION.md` stays the checklist, and `docs/decisions.md` records each call as it's built. The `design-critic` agent (`.claude/agents/design-critic.md`) reviews UI PRs against §4 and §9.
+It is the design source of truth for the redesign it plans (§8). `docs/COHESION.md` stays the checklist, and `docs/decisions.md` records each call as it's built. The `design-critic` agent (`.claude/agents/design-critic.md`) reviews UI PRs against `docs/RULES.md`, which wins over this document for how anything looks (2026-12-18).
 
 This is a document, not a mockup. Every layout below uses the existing kit (Base UI in Rhea's shapes, Flexoki tokens, Geist, Tailwind tokens) and is meant to be built on a preview branch and captured by the Screens job before anyone judges it. Where today's structure blocks a better design, it says "replace", and the build plan carries the replacement.
 
@@ -149,7 +149,7 @@ On a phone's hardware keyboard the same; the drawer opens to half. The shortcut 
 7. About: Privacy, Terms, AI agents (the shared legal items).
 8. Sign out.
 
-No avatar picture, no plan or badge, no "Early access" inside it on desktop. Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
+No avatar picture, no plan or badge, and the Early access words sit in its About group (2026-12-18). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
 
 **Settings** stays 15B: a reading page listing sections, each its own page (`/settings/account`, `/notifications`, `/seat-alerts`, `/travel-times`, `/connected-apps`, `/your-data`). Product-specific settings live there, never in a product's panel, with one exception: a setting you'd change while looking at the canvas (Generate's filters) is a tool, not a setting.
 
@@ -401,7 +401,7 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 1 | A section enters or leaves the week; a course enters or leaves a semester | Something of yours changed | Settles from 98% scale with a fade, `--dur-base`, `--ease-out`. A ghost fades in, never pops. Undo plays it back. |
 | 2 | Rows make room | Same | `Collapse` (grid rows) with a fade, `--dur-base`; neighbors glide. Courses, Todo, seat watches, chat messages, reactions. |
 | 3 | A number recomputed | The canvas answered | `Digits`: only changed digits roll, tabular figures, `--dur-quick`. Credits, seats, GPA, counts. |
-| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`rhea-check`, `--dur-base` on `--ease-out`): Registered, a done task. |
+| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`kit-check`, `--dur-base` on `--ease-out`): Registered, a done task. |
 | 5 | Which one of several | Position in the frame | One `SlidingPill`, `--dur-base`, `--ease-in-out`: the phone tab bar (17B, as is), the drawer's tool strip, the rail's current tool, segmented controls. |
 | 6 | Where a floating thing came from | Anchoring | Popups grow from their trigger (Base UI's `--transform-origin`), 96% and fade in on `--dur-base`, out on `--dur-quick`. Tooltips arrive late, travel between neighbors without re-fading, leave at once. Dialogs from 97%, no backdrop. Toasts rise with a fade, three deep. |
 | 7 | Depth on a phone | Going in and coming back | Push and pop slide; the drawer snaps between detents on `--dur-sheet`. |
@@ -507,7 +507,7 @@ One task per PR, in order. One heavy build at a time (marked H); small ones (S) 
 | 4 | **The frame paints once** (H). Frame snapshot and head script; fixed status and context slots; the save dot (§6.1); the account menu (§2.5); `frame-same` check. | `app-bar.tsx`, `account-cluster.tsx`, `workbench/status.tsx`, `workbench/layout.tsx`, `features/sync`, `styles.css`, gate checks | Every capture's bar. Known failures 5, 8, 9's slot, and part of 6 removed. New: save dot's three states and its popover; account menu signed in, signed out, phone sheet. |
 | 5 | **The phone workbench** (H). Drawer detents and rules, the tool strip (shared `SlidingPill` with 17B), one header row, peek when empty; `panel-anatomy` check. | `workbench/drawer.tsx`, `workbench/rail.tsx`, `tab-bar.tsx`, `ui/tab-bar-item.tsx`, `workbench/back-bar.tsx` | All phone captures of `/schedule/*` and `/plan/*`. Rest of known failure 6. |
 | 6 | **Empty and signed-out states, one way** (H). `EmptyState` without `equal`; `EmptyExample` below, not behind; `SignedOutPage`; empty Schedule and Four-year on the canvas; `/` closing button; `GoogleButton` state captures and `brand-fill`; six-state requirement becomes hard. | `ui/empty-state.tsx`, `ui/empty-example.tsx`, `ui/google-button.tsx`, `features/auth`, `features/schedule` first visit, `four-year/first-visit.tsx`, `features/marketing`, gate checks | First-visit and signed-out states of `/schedule`, `/plan`, `/todo`, `/chat`, `/`, `/signin`. Known failures 1, 2, 3 removed. |
-| 7 | **Schedule's rail: five tools** (H; question 4: yes, the owner, 2026-12-09). Blocks into Courses, Travel into Problems, redirects, shortcuts. Codes that stay whole in a narrow column (§6.8, item 7) came before it (RULES T8). | `routes/schedule.blocks.tsx`, `schedule.travel.tsx`, `features/blocks`, `features/travel`, `features/problems`, `features/calendar`, `schedule/README.md`, `CONTEXT.md` | `/schedule/courses`, `/schedule/problems`, all rail captures; new `/schedule/block/$blockId`, `/schedule/walk-settings` and `/schedule/connection/$connectionId`. |
+| 7 | **Schedule's rail: five tools** (H; question 4: yes, the owner, 2026-12-09). Blocks into Courses, Travel into Problems, redirects, shortcuts. Codes that stay whole in a narrow column (§6.8, item 7) came before it. | `routes/schedule.blocks.tsx`, `schedule.travel.tsx`, `features/blocks`, `features/travel`, `features/problems`, `features/calendar`, `schedule/README.md`, `CONTEXT.md` | `/schedule/courses`, `/schedule/problems`, all rail captures; new `/schedule/block/$blockId`, `/schedule/walk-settings` and `/schedule/connection/$connectionId`. |
 | 8 | **Generate, rebuilt** (H). Rows, three filters and More, one Prefer select, live canvas preview, results in the panel. | `features/generate`, `routes/schedule.generate.tsx`, `schedule.result.$resultId.tsx` | `/schedule/generate` (empty, filled, no results, running), `/schedule/result/$resultId`. |
 | 9 | **Four-year: the grid, three tools** (H). Summary line as the one home, semester card anatomy, two-way View links, scoped Search, Progress panel, Samples as a panel view with ghosts, Import as a page. | `features/four-year/*`, `routes/plan.*.tsx`, `schedule` term menu | All `/plan/*` captures. Known failures 4 and 9 removed. New `repeat` check on. |
 | 10 | **Home** (S to H). Date title, near-to-far order, one callout, reserved rows. | `features/home/*` | `/home` all states. Known failure 10 removed. |
@@ -523,7 +523,7 @@ Report shape after each heavy PR: the changed states' captures (phone and deskto
 
 ## 9. The design-critic rubric
 
-For the `design-critic` agent. It reads this model, then the PR's captures (every changed state, phone and desktop, light and dark) and the gate's findings. Each item is pass or fail. **Any fail blocks merge**; the critic names the capture, the element and the rule number. It reviews against this document, not taste; if it wants something the document doesn't say, it proposes a rule instead of failing the PR.
+**Replaced 2026-12-18** by `docs/RULES.md` §12 and the rubric in `.claude/agents/design-critic.md`; kept for what each item was about. It read this model, then the PR's captures (every changed state, phone and desktop, light and dark) and the gate's findings. Each item is pass or fail. **Any fail blocks merge**; the critic names the capture, the element and the rule number. It reviews against this document, not taste; if it wants something the document doesn't say, it proposes a rule instead of failing the PR.
 
 **A. The gate (precondition)**
 1. Screens job green with no new known failures added.

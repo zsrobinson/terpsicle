@@ -178,20 +178,14 @@ export function NotificationsBell({
   );
 }
 
-/**
- * The count on the bell: the kit's count badge, a pill in the accent (the
- * rail's Problems count is the same badge in a problem tone), inside the
- * button's top-right corner, clear of the bell's middle. "9+" past nine.
- * Review round 16: a square 16px ink box poked 1px over the button and hid
- * half the bell.
- */
+/** The unread count on the bell's corner; "9+" past nine. */
 function BellCount({ unread }: { unread: number }) {
   return (
     <span data-testid="notifications-count" className="contents">
       <CountBadge
         count={bellCount(unread)}
         tone="accent"
-        className="top-0 right-0 min-w-3.5 leading-[14px]"
+        className="-top-0.5 -right-0.5 left-auto"
       />
     </span>
   );

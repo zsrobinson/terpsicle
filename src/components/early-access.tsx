@@ -1,10 +1,8 @@
 import { cn } from "cn";
 import type { WithTooltip } from "~/ui/tooltip";
 
-// "Early access" (the owner, 2026-09-28): a small chip beside the wordmark
-// that says Terpsicle is still changing. The family bar shows it where
-// there's room; the product menu always says it too, so it's there on
-// phones.
+// "Early access" (the owner, 2026-09-28): Terpsicle is still changing. The
+// menus' About group says it in words, and the marketing page as a chip.
 
 export const EARLY_ACCESS = "Early access";
 export const EARLY_ACCESS_NOTE =
@@ -28,7 +26,7 @@ export function EarlyAccessChip({
       <span
         data-testid="early-access"
         className={cn(
-          "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-2xl border border-hairline-strong px-1.5 text-2xs text-muted",
+          "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md border border-hairline-strong px-1.5 text-muted text-xs",
           className,
         )}
       >

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// A block's days and presets are rows of equal columns (docs/RULES.md, C1):
+// A block's days and presets are rows of equal columns (docs/RULES.md §7):
 // all five days on one line, as wide as each other, from the narrowest
 // sidebar (320px) to the default (360px), and no preset left alone on a
 // line. Toggling a day moves nothing.
@@ -46,16 +46,25 @@ test.describe("desktop", () => {
       await page.goto("/schedule/block/new?demo=1");
       const days = page.getByRole("group", { name: "Days" });
       await expect(days.getByRole("button")).toHaveCount(5);
-      // The width a drag of the sidebar's edge sets.
-      await page.evaluate(
-        (px) =>
-          document.documentElement.style.setProperty(
-            "--sidebar-width",
-            `${px}px`,
-          ),
-        width,
-      );
-      await expect.poll(() => sidebarWidth(page)).toBe(width);
+      // The sidebar's saved width loads after paint and would undo a width
+      // set before it, so wait for it, then drag the edge as a person would.
+      await expect
+        .poll(() => sidebarWidth(page), { timeout: 15_000 })
+        .toBe(360);
+      if (width !== 360) {
+        const handle = page.getByRole("separator", { name: "Sidebar width" });
+        const box = await handle.boundingBox();
+        if (!box) throw new Error("no resize handle");
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + width - 360, y, { steps: 2 });
+        await page.mouse.up();
+        await expect.poll(() => sidebarWidth(page)).toBe(width);
+        // Off the handle, so nothing over the sidebar is hovered.
+        await page.mouse.move(1200, 600);
+      }
 
       const before = await boxes(days);
       expect(new Set(before.map((b) => b.top)).size).toBe(1);

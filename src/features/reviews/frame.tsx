@@ -42,8 +42,8 @@ export function ReviewsFrame({
   // decides, not a media query in script: the bar is one shape from its
   // first frame (AppBar's `wideContext`).
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg">
-      <div className="sticky top-0 z-20 bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
+      <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
         <SiteHeader
           borderOnScroll
           wideContext={search ? <BarSearch /> : undefined}

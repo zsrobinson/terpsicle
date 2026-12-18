@@ -22,20 +22,12 @@ export const MIN_HOUR_HEIGHT = 36;
 export const GUTTER_WIDTH = 48;
 /**
  * The day names' row: a sidebar panel's header height, so the calendar's
- * rule and the panel's line up across the window (docs/RULES.md, L5).
+ * rule and the panel's line up across the window (docs/RULES.md §2).
  */
 export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
 
 /** The day names' own row, as a calendar with no hint room above it draws it. */
 export const DAY_NAMES_HEIGHT = 34;
-
-/**
- * What the day names' row was (34px) before it took the panels' height. The
- * 14px it grew comes out of the room held for the hint, and the hint rides
- * up over the row's bottom by as much, so the grid's first hour sits where
- * it always did: the taller row adds no space above the grid.
- */
-const HEADER_GROWTH = DAY_HEADER_HEIGHT - DAY_NAMES_HEIGHT;
 
 export interface CalendarLayout {
   days: readonly Day[];
@@ -76,17 +68,11 @@ export interface WeekFrameProps {
    */
   bottom?: ReactNode;
   /**
-   * Floats over the top of the hour grid, under the day names: the hint of
-   * the moment (`CanvasHint`). The grid starts below it, so it never covers
-   * the first hour's classes, and the hours still fit the height.
+   * Floats over the foot of the hour grid: the hint of the moment
+   * (`CanvasHint`). One coming or going never moves the grid or changes the
+   * hours' height.
    */
   overlay?: ReactNode;
-  /**
-   * Keeps a one-line hint's room at the top of the grid even while there's
-   * no hint, so one appearing (a course opened, a result hovered) never
-   * moves the grid or changes the hours' height.
-   */
-  holdOverlayRoom?: boolean;
   /**
    * What the week is of, as a key (the plan's own sections): when it
    * changes, or the fitted hours or the view's height do, the hours fit
@@ -130,20 +116,11 @@ export function hourLabel(minute: number): string {
   return `${h}${hour < 12 ? "am" : "pm"}`;
 }
 
-/** The space between the day names and the hint, and the hint and the grid. */
+/** The space under and over the floating hint. */
 const OVERLAY_GAP = 8;
 
 /**
- * A one-line hint's room (`CanvasHint`: 34px, a 24px small button or a 20px
- * line in 4px of padding and a 1px border, at least 34) with its gaps: what
- * `holdOverlayRoom` keeps. A hint is one line at every width, its words in
- * fewer where the whole don't fit (`HintWords`): two lines at 768px and on
- * a phone moved the grid as they came (review rounds 11 and 12).
- */
-const ONE_LINE_ROOM = 34 + 2 * OVERLAY_GAP;
-
-/**
- * The room the floating hint takes at the top of the grid: its height and a
+ * The room the floating hint takes past the grid's end: its height and a
  * gap above and below it, or 0 while there's none. Measured, since a
  * hint that isn't the calendar's own (Todo's) can take more than a line.
  */
@@ -184,7 +161,6 @@ export function WeekFrame({
   top,
   bottom,
   overlay,
-  holdOverlayRoom = false,
   fitKey = "",
   bottomHold = 0,
   center,
@@ -210,9 +186,12 @@ export function WeekFrame({
     return () => observer.disconnect();
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
-  const measured = useOverlayRoom(overlayBox);
-  const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
-  const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
+  const overlayRoom = useOverlayRoom(overlayBox);
+  // The hint floats over the grid's foot and holds no room above it: the
+  // week starts right under the day names, hint or none (owner, 2026-12-09:
+  // "why did fixing the jumping with the status bar mean that instead we
+  // have permanent whitespace above the schedule"). Its room is at the end
+  // of what scrolls instead, so the last hour can scroll clear of it.
   // Fitted to the plan's hours, never to a ghost's beyond them.
   const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
@@ -224,10 +203,7 @@ export function WeekFrame({
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
   const bottomTaken = Math.max(bottomRoom, bottomHold);
-  const available = Math.max(
-    0,
-    viewport - DAY_HEADER_HEIGHT - reserved - bottomTaken,
-  );
+  const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - bottomTaken);
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
@@ -243,7 +219,6 @@ export function WeekFrame({
   covers.current = {
     bottom:
       DAY_HEADER_HEIGHT +
-      reserved +
       ((Math.min(end, fitEndMinute) - start) / 60) * hourHeight,
     room: bottomTaken,
   };
@@ -304,7 +279,7 @@ export function WeekFrame({
           // Something focused on the grid scrolls clear of the sticky day
           // names and of a phone's drawer (WCAG 2.4.11).
           style={{
-            scrollPaddingTop: DAY_HEADER_HEIGHT + Math.max(reserved, 8),
+            scrollPaddingTop: DAY_HEADER_HEIGHT + 8,
             scrollPaddingBottom: bottomInset + 8,
           }}
         >
@@ -327,14 +302,6 @@ export function WeekFrame({
               </div>
             ))}
           </div>
-          {/* The hint's room: at the top, the grid starts below the card. */}
-          {reserved > 0 ? (
-            <div
-              aria-hidden="true"
-              data-overlay-room=""
-              style={{ height: reserved }}
-            />
-          ) : null}
           <div
             className="relative grid"
             style={{ gridTemplateColumns: columns, height: layout.height }}
@@ -386,8 +353,12 @@ export function WeekFrame({
               </div>
             ) : null}
           </div>
-          {bottomInset > 0 ? (
-            <div aria-hidden="true" style={{ height: bottomInset }} />
+          {bottomInset + overlayRoom > 0 ? (
+            <div
+              aria-hidden="true"
+              data-overlay-room=""
+              style={{ height: bottomInset + overlayRoom }}
+            />
           ) : null}
           {/* The strip's room at the end of what scrolls, so the last hour
               can scroll clear of it: an unseen copy, its own height. */}
@@ -409,17 +380,17 @@ export function WeekFrame({
             {center}
           </div>
         ) : null}
-        {/* After the grid in the page's order, though it floats over its
-            top: the calendar's first Tab stop stays the week's first class,
+        {/* After the grid in the page's order, as it floats over its
+            foot: the calendar's first Tab stop stays the week's first class,
             and a hint's button comes after it. */}
         {overlay ? (
           <div
             ref={setOverlayBox}
             className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
             style={{
-              // Over the day row's bottom (z-20 over its z-10), by the
-              // 14px the row grew: the hint sits where it always did.
-              top: DAY_HEADER_HEIGHT - HEADER_GROWTH + OVERLAY_GAP,
+              // Over the grid's foot, above a bottom strip or a phone's
+              // drawer.
+              bottom: OVERLAY_GAP + bottomTaken + bottomInset,
               paddingLeft: GUTTER_WIDTH,
             }}
           >
