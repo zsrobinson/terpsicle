@@ -35,27 +35,11 @@ async function signIn(page: Page, path: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/auth"));
 }
 
-test("the bar says Early access, and the account menu says why", async ({
-  page,
-  isMobile,
-}) => {
+test("the account menu says the app's in early access", async ({ page }) => {
   await page.goto("/reviews");
   await hydrated(page);
-  const chip = page.getByTestId("early-access").filter({ visible: true });
-  if (!isMobile) await page.setViewportSize({ width: 1680, height: 900 });
-  if (!isMobile) {
-    // Beside the wordmark, from 1680px, on every bar alike (docs/RULES.md,
-    // R-A: below that the scheduler's tabs need its room).
-    await expect(bar(page).getByTestId("early-access")).toBeVisible();
-    await expect(chip).toContainText("Early access");
-    await chip.hover();
-    await expect(page.getByRole("tooltip")).toContainText(NOTE);
-  } else await expect(chip).toHaveCount(0);
-  // A phone's bar has no room for the chip: its menu says it (§2.5).
   await accountArea(page).getByRole("button", { name: "More" }).click();
-  if (isMobile)
-    await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
-  else await expect(page.getByRole("menu").getByText(NOTE)).toHaveCount(0);
+  await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
 });
 
 test("Feedback and Support are the bar's from md, the account menu's on a phone", async ({

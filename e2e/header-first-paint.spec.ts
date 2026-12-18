@@ -34,7 +34,7 @@ const WIDTHS = [1100, 1360, 1440, 1680];
  * Runs in the page from its first byte: every frame, each of the bar's
  * controls' box, keyed by what it is, and every move, resize or
  * disappearance after the frame it first showed in. A slot's box stands
- * for what's inside it (the term picker, the problem count, the credits),
+ * for what's inside it (the term picker, the problem count),
  * a plan tab's for its button and its ….
  */
 function recordBar() {
@@ -50,19 +50,13 @@ function recordBar() {
   };
   w.__bar = { faults: [], counts: [], terms: [], first: [], stop: false };
   const UNITS =
-    "[data-term-slot], [data-problems-slot], [data-credits-slot], [data-save-dot], li[data-plan-id], [data-bar-menu], [data-testid=early-access]";
+    "[data-term-slot], [data-problems-slot], [data-save-dot], li[data-plan-id], [data-bar-menu]";
   const CONTROLS = `${UNITS}, a[href], button`;
   const keyOf = (el: HTMLElement): string => {
     if (el.dataset.productTab) return `tab ${el.dataset.productTab}`;
     if (el.matches("li[data-plan-id]"))
       return `schedule "${el.textContent?.trim()}"`;
-    for (const name of [
-      "term-slot",
-      "problems-slot",
-      "credits-slot",
-      "save-dot",
-      "bar-menu",
-    ])
+    for (const name of ["term-slot", "problems-slot", "save-dot", "bar-menu"])
       if (el.hasAttribute(`data-${name}`)) return name;
     if (el.dataset.testid) return el.dataset.testid;
     return (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
@@ -522,7 +516,7 @@ function recordBarEnd() {
       // Each part by what it is, not its place in the list: a placeholder
       // giving way to what it held the place of is the same part.
       for (const el of end.querySelectorAll(
-        "[data-problems-slot], [data-credits-slot], [data-save-dot], [data-share-button], [data-testid=feedback-button], [data-slot=account-cluster] a, [data-slot=account-cluster] button, [data-testid=account-placeholder]",
+        "[data-problems-slot], [data-save-dot], [data-share-button], [data-testid=feedback-button], [data-slot=account-cluster] a, [data-slot=account-cluster] button, [data-testid=account-placeholder]",
       )) {
         const key = el.matches("[data-problems-slot]")
           ? "problem count"
