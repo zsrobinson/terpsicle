@@ -40,13 +40,16 @@ import { openItemDetails } from "./workbench-store";
  * the outside and a day's name can line up with the checkboxes under it.
  */
 const CARD = cn(
-  "group/row relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-1.5 p-2 ring-1 ring-inset",
+  "group/row relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-1.5 p-2 ring-1 ring-inset @max-[980px]/week:p-1.5",
   RADIUS.control,
 );
 
-/** The ⋯: on hover, keyboard focus or while it's open, and always on touch. */
+/**
+ * The ⋯: on hover, keyboard focus or while it's open. Touch has none: what a
+ * tap opens has the same actions, and a long press opens the menu.
+ */
 const CARD_REVEAL =
-  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100";
+  "pointer-coarse:hidden opacity-0 group-hover/row:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100";
 
 /** The title's button, whose target is the whole card. */
 const OPENER = cn(
@@ -62,6 +65,7 @@ export function TaskFace({
   label = null,
   color,
   time,
+  zone = false,
   overdue = false,
   roomy = false,
   checkbox,
@@ -79,7 +83,9 @@ export function TaskFace({
   label?: string | null;
   color: CourseColor | null;
   /** When it's due; null for a task with no date. */
-  time: ReactNode;
+  time: string | null;
+  /** The time says "ET", where there's room: the details always do. */
+  zone?: boolean;
   overdue?: boolean;
   /** In a list as wide as the page: the ⋯ has room of its own. */
   roomy?: boolean;
@@ -98,8 +104,8 @@ export function TaskFace({
     <span
       data-private=""
       className={cn(
-        "line-clamp-2 break-words font-medium text-sm",
-        done && "text-muted line-through",
+        "line-clamp-2 break-words text-sm",
+        done ? "text-muted line-through" : "font-medium",
       )}
     >
       {title}
@@ -114,31 +120,57 @@ export function TaskFace({
         roomy && "grid-cols-[1rem_minmax(0,1fr)_auto]",
         !meta && "items-center",
         "transition-colors",
-        done ? "bg-panel ring-transparent" : "bg-bg ring-hairline",
+        done ? "bg-hover-weak ring-transparent" : "bg-bg ring-hairline",
         className,
       )}
     >
       {checkbox}
       <div className="min-w-0">{open ? open(words) : words}</div>
-      {/* Under the box, on the line of the code it colors. */}
-      {named ? (
-        <span className="pointer-events-none col-start-1 mt-0.5 flex h-4 items-center justify-center">
-          <CourseDot color={color} />
-        </span>
-      ) : null}
       {meta ? (
-        // Into the card's right padding: "CMSC216 11:59pm" is one line in
-        // a day's column at 1440px.
+        // One line at every width. In a narrow column the space around the
+        // dot gives way first, then "ET" goes, whole; the course and the
+        // time stay.
         <p
           id={factsId}
-          className="-mr-1.5 col-start-2 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-muted text-xs"
+          className="@max-[980px]/week:-mx-0.5 col-span-2 mt-0.5 flex h-4 min-w-0 items-center text-muted text-xs"
         >
-          <CourseName code={course} label={label} />
+          {named ? (
+            <>
+              {/* The dot is under the box's middle. */}
+              <span
+                aria-hidden="true"
+                className="w-1 shrink-[99] @max-[980px]/week:w-1.5"
+              />
+              <CourseDot color={color} />
+              <span
+                aria-hidden="true"
+                className="w-2.5 min-w-0.5 shrink-[99]"
+              />
+              <span
+                className={cn(
+                  "flex",
+                  course === null ? "min-w-0 shrink-[9]" : "shrink-0",
+                  time !== null && "mr-1",
+                )}
+              >
+                <CourseName code={course} label={label} />
+              </span>
+            </>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="w-5.5 shrink-0 @max-[980px]/week:w-6"
+            />
+          )}
           {time === null ? null : (
             <span
-              className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
+              className={cn(
+                "tnum flex h-4 min-w-0 flex-wrap gap-x-1 overflow-hidden whitespace-nowrap",
+                overdue && "text-warn",
+              )}
             >
-              {time}
+              <span>{time}</span>
+              {zone ? <span> ET</span> : null}
               {overdue ? <span className="sr-only">, overdue</span> : null}
             </span>
           )}
@@ -202,12 +234,13 @@ export function TaskCard({
         color={color}
         overdue={overdue}
         roomy={roomy}
-        className="hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
-        time={
-          item.dueDate === null
-            ? null
-            : (relative ?? dueTimeLabel(item, { eastern }))
+        className={
+          done
+            ? "hover:bg-hover has-data-popup-open:bg-hover"
+            : "hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
         }
+        time={item.dueDate === null ? null : (relative ?? dueTimeLabel(item))}
+        zone={eastern && relative === null && item.dueAt !== null}
         factsId={factsId}
         checkbox={
           <RowCheckbox
@@ -247,32 +280,35 @@ export function TaskCard({
             {justChecked ? (
               <UndoCheck title={item.title} done={justChecked.done} />
             ) : null}
-            <span
-              className={cn(
-                "relative z-10",
-                CARD_REVEAL,
-                // Paper under it, so the title's end doesn't show through.
-                !roomy && cn(done ? "bg-panel" : "bg-bg", RADIUS.control),
-              )}
-            >
-              {/* The card's own hover, over that paper. */}
-              {roomy ? null : (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "-z-10 absolute inset-0 bg-hover-weak",
-                    RADIUS.control,
-                  )}
+            {sheet ? null : (
+              <span
+                className={cn(
+                  "relative z-10",
+                  CARD_REVEAL,
+                  // Paper under it, so the title's end doesn't show through.
+                  !roomy && cn("bg-bg", RADIUS.control),
+                )}
+              >
+                {/* The card's own hover, over that paper. */}
+                {roomy ? null : (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "-z-10 absolute inset-0",
+                      done ? "bg-hover" : "bg-hover-weak",
+                      RADIUS.control,
+                    )}
+                  />
+                )}
+                <TaskMenu
+                  item={item}
+                  props={props}
+                  via={via}
+                  onEdit={edit}
+                  size={roomy ? "icon-sm" : "icon-xs"}
                 />
-              )}
-              <TaskMenu
-                item={item}
-                props={props}
-                via={via}
-                onEdit={edit}
-                size={roomy ? "icon-sm" : "icon-xs"}
-              />
-            </span>
+              </span>
+            )}
           </>
         }
       />

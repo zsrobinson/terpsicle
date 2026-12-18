@@ -2066,7 +2066,11 @@ describe("on a phone", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Project 2" })).toBeNull(),
     );
-    // Your own task: change it, move it a day, or delete it.
+    // The sheet has every action, so the card shows no ⋯.
+    expect(
+      screen.queryByRole("button", { name: "Project 2 options" }),
+    ).toBeNull();
+    // Your own task: change it, move it a day, hide its course, or delete it.
     await user.click(screen.getByRole("button", { name: "Office hours" }));
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
     expect(
@@ -2079,6 +2083,7 @@ describe("on a phone", () => {
         "Edit",
         "A day earlier",
         "A day later",
+        "Hide CMSC216",
         "Delete",
       ]),
     );

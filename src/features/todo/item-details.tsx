@@ -40,6 +40,7 @@ export function ItemDetails({
   const [editing, setEditing] = useState(startEditing);
   const move = useMoveTask(item);
   const { course, color } = props.look(item);
+  const courseName = course ?? item.courseLabel;
   const done = props.done.has(item.uid);
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
   if (editing)
@@ -140,21 +141,36 @@ export function ItemDetails({
                   </WithTooltip>
                 </div>
               ) : null}
-              <WithTooltip label="Delete it, with Undo">
-                <Button
-                  variant="outline"
-                  className="w-full text-error"
-                  onClick={() => {
-                    onClose();
-                    props.onDeleteTask(item);
-                  }}
-                >
-                  Delete
-                </Button>
-              </WithTooltip>
             </>
           ) : null}
+          {courseName !== null ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                onClose();
+                props.onHideCourse(item);
+              }}
+            >
+              <span className="truncate">Hide {courseName}</span>
+            </Button>
+          ) : null}
         </div>
+        {item.source === "own" ? (
+          <div className="-mx-4 border-hairline border-t px-4 pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-3 text-error hover:text-error"
+              onClick={() => {
+                onClose();
+                props.onDeleteTask(item);
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   return (
@@ -166,17 +182,25 @@ export function ItemDetails({
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {check}
         {open}
-        {item.source === "own" ? (
-          <TaskMenu
-            item={item}
-            props={props}
-            via={via}
-            onEdit={() => setEditing(true)}
-            onDelete={() => {
-              onClose();
-              props.onDeleteTask(item);
-            }}
-          />
+        {item.source === "own" || courseName !== null ? (
+          // An ELMS item's extra action, hiding its course, is in its card's
+          // own ⋯, which touch doesn't have.
+          <span
+            className={
+              item.source === "own" ? undefined : "pointer-fine:hidden"
+            }
+          >
+            <TaskMenu
+              item={item}
+              props={props}
+              via={via}
+              onEdit={() => setEditing(true)}
+              onDelete={() => {
+                onClose();
+                props.onDeleteTask(item);
+              }}
+            />
+          </span>
         ) : null}
       </div>
     </div>

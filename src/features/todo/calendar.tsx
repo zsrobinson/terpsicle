@@ -171,7 +171,7 @@ export function WeekGrid({
     <section
       aria-label="The week"
       aria-busy={!ready || undefined}
-      className="relative grid min-h-0 flex-1 grid-cols-7 grid-rows-[minmax(0,1fr)]"
+      className="@container/week relative grid min-h-0 flex-1 grid-cols-7 grid-rows-[minmax(0,1fr)]"
     >
       {ready ? null : (
         <p role="status" className="sr-only">
@@ -192,13 +192,13 @@ export function WeekGrid({
               count={items.length}
               knowsDue={props.knowsDue}
               className={cn(
-                "h-12 border-hairline border-b px-3 pb-px",
+                "h-12 border-hairline border-b px-3 pb-px @max-[980px]/week:px-2",
                 i > 0 && "border-l",
               )}
             />
             <div
               className={cn(
-                "scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain p-1",
+                "scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain p-1 @max-[980px]/week:p-0.5",
                 i > 0 && "border-hairline border-l",
                 empty && "border-transparent",
               )}
