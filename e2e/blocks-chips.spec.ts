@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// A block's days and presets are rows of equal columns (docs/RULES.md, C1):
-// all five days on one line, as wide as each other, from the narrowest
-// sidebar (320px) to the default (360px), and no preset left alone on a
+// A block's days and suggested names are rows of equal columns (docs/RULES.md, C1):
+// all seven days on one line, as wide as each other, from the narrowest
+// sidebar (320px) to the default (360px), and no name left alone on a
 // line. Toggling a day moves nothing.
 
 let errors: string[] = [];
@@ -40,12 +40,12 @@ test.describe("desktop", () => {
   test.skip(({ isMobile }) => isMobile, "the desktop sidebar's widths");
 
   for (const width of [320, 360]) {
-    test(`a block's five days share one line, equal widths, in a ${width}px sidebar`, {
+    test(`a block's seven days share one line, equal widths, in a ${width}px sidebar`, {
       tag: "@critical",
     }, async ({ page }) => {
       await page.goto("/schedule/block/new?demo=1");
       const days = page.getByRole("group", { name: "Days" });
-      await expect(days.getByRole("button")).toHaveCount(5);
+      await expect(days.getByRole("button")).toHaveCount(7);
       // The sidebar's saved width loads after paint and would undo a width
       // set before it, so wait for it, then drag the edge as a person would.
       await expect
@@ -85,13 +85,13 @@ test.describe("desktop", () => {
       );
       expect(await boxes(days)).toEqual(before);
 
-      // No preset alone on a line.
-      const presets = await boxes(
-        page.getByRole("radiogroup", { name: "Presets" }),
+      // No suggested name alone on a line.
+      const names = await boxes(
+        page.getByRole("radiogroup", { name: "Suggested names" }),
       );
-      expect(presets).toHaveLength(4);
+      expect(names).toHaveLength(4);
       const lines = new Map<number, number>();
-      for (const p of presets) lines.set(p.top, (lines.get(p.top) ?? 0) + 1);
+      for (const p of names) lines.set(p.top, (lines.get(p.top) ?? 0) + 1);
       for (const count of lines.values()) expect(count).toBeGreaterThan(1);
     });
   }
