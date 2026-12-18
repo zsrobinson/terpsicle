@@ -25,7 +25,11 @@ import {
 } from "~/core/schema/schedule-url";
 import { historyFollower } from "~/lib/view-transition";
 import type { DrillEntry } from "~/state/drill";
-import { optionLabel, useGenerateRun } from "~/state/generate-run-store";
+import {
+  type GenerateView,
+  optionLabel,
+  useGenerateRun,
+} from "~/state/generate-run-store";
 import { useUi } from "~/state/ui-store";
 import { tabById } from "./tabs";
 
@@ -272,6 +276,21 @@ export function useGenerateResults(): boolean {
       route === TAB_PATHS.generate &&
       (location.search as GenerateTabSearch).view === "results",
   );
+}
+
+/**
+ * Generate's form or its results: the URL's while the tab is on screen
+ * (`?view=results`), else what it showed last. One answer, so going to or
+ * from Generate draws none of it again.
+ */
+export function useGenerateView(): GenerateView {
+  const remembered = useGenerateRun((s) => s.view);
+  return usePlace(({ location, route }) => {
+    if (route !== TAB_PATHS.generate) return remembered;
+    return (location.search as GenerateTabSearch).view === "results"
+      ? "results"
+      : "form";
+  });
 }
 
 /** A drill-in's short name: "CMSC351", "Connection", "Option 3". */

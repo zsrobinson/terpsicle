@@ -22,9 +22,8 @@ import type {
   Relaxable,
   Relaxation,
 } from "~/core/schema";
-import { GenerateTabSearchSchema } from "~/core/schema/schedule-url";
 import { useFocusRequest } from "~/features/schedule/focus-request";
-import { useTabSearch } from "~/features/schedule/schedule-view";
+import { useGenerateView } from "~/features/schedule/schedule-view";
 import { useOnline } from "~/hooks/use-online";
 import { track } from "~/lib/analytics";
 import { useCatalogFreshness } from "~/state/data-hooks";
@@ -86,21 +85,14 @@ function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {
 const plans = (n: number) => (n === 1 ? "1 schedule" : `${n} schedules`);
 
 /**
- * Form or results: the URL's while the tab is on screen
- * (`?view=results`), else what it showed last. Back and Forward change the
- * URL's; the run store remembers it for the next time the tab opens. (The
- * shell replaces a `?view=results` whose results are gone.)
+ * Form or results. Back and Forward change the URL's; the run store
+ * remembers it for the next time the tab opens. (The shell replaces a
+ * `?view=results` whose results are gone.)
  */
 function useShownView(): GenerateView {
-  const url = useTabSearch("generate");
-  const remembered = useGenerateRun((s) => s.view);
-  const fromUrl = url
-    ? (GenerateTabSearchSchema.parse(url).view ?? "form")
-    : null;
-  useEffect(() => {
-    if (fromUrl) useGenerateRun.getState().setView(fromUrl);
-  }, [fromUrl]);
-  return fromUrl ?? remembered;
+  const view = useGenerateView();
+  useEffect(() => useGenerateRun.getState().setView(view), [view]);
+  return view;
 }
 
 /** "Plan A", "your four-year plan", or both: where an untouched list came from. */

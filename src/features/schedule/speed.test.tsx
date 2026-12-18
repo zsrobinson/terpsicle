@@ -57,6 +57,11 @@ vi.mock("~/features/courses/course-rows", async (original) => {
     await original<typeof import("~/features/courses/course-rows")>();
   return { ...real, PlacedRow: counting("a course's row", real.PlacedRow) };
 });
+vi.mock("~/features/generate/course-list", async (original) => {
+  const real =
+    await original<typeof import("~/features/generate/course-list")>();
+  return { ...real, CourseList: counting("Generate's form", real.CourseList) };
+});
 vi.mock("./top-bar", async (original) => {
   const real = await original<typeof import("./top-bar")>();
   return { ...real, TopBar: counting("the bar", real.TopBar) };

@@ -226,6 +226,8 @@ And what's worked out once, not once per component:
 - Coming back from another product keeps the catalog that's connected, and reading the saved plans again keeps every object that says the same (`hydrate`).
 - A tool not opened yet is drawn ahead, hidden, when the browser is idle (`<Activity mode="hidden">`, whose effects wait until it opens), so a first tap is as fast as a second. One that's been opened stays mounted and invisible (`Layer`): shutting it in an `Activity` again would lose its scroll.
 - In CSS, a group's state is read with the variants in `styles.css` (`row-focus-visible`), never Tailwind's `group-has-*`: those made every element added to the page restyle all of it (`design-tokens.test.ts` holds it).
+- A custom property set on `<html>` is inherited by every element, so changing one restyles the whole page. One that only the root reads is registered `inherits: false` (`--panel-footer-height`).
+- On a phone, opening a course and Back slide (docs/decisions.md, "Motion through view transitions"), and the browser captures the old page before it draws the new one. That's most of a slow phone's wait, and none of it is ours to render less of.
 
 ## Keyboard
 
