@@ -42,11 +42,15 @@ test.afterEach(() => {
  * job, not built yet), so either project's course is in whichever plan is
  * someone's chat plan. The newest plan goes first in tab order.
  */
-async function syncPlan(page: Page, who: string) {
+async function syncPlan(
+  page: Page,
+  who: string,
+  codes: readonly string[] = ["CMSC351", "CMSC330"],
+) {
   const now = new Date().toISOString();
   // Chat reads rooms from the catalog; the snapshot only has to be valid.
   const snapshot = { instructors: [], delivery: "f2f", meetings: [] };
-  const courses = ["CMSC351", "CMSC330"].map((courseCode) => ({
+  const courses = codes.map((courseCode) => ({
     courseCode,
     sectionCode: "0101",
     snapshot,
@@ -790,16 +794,18 @@ test("the list resizes like the other workbenches' sidebars, and keeps its width
 test("a room whose newest message came back as nothing is one line from the list's first frame", async ({
   page,
   isMobile,
-}, info) => {
+}) => {
   // Review round 18: a preview's rooms start empty over a shared database,
   // so the unread counts say a room has messages and its newest comes back
   // as nothing: its row kept a second line of nothing, 54px, not 36.
   test.skip(isMobile, "the list beside the room");
   test.slow();
-  const { course, section } = courseFor(info);
-  const room = `${TERM}:${course}:${section}`;
+  // A course no test here posts in: the open room's socket would bring a
+  // message of theirs, and its row a second line.
+  const course = "GEOL204";
+  const room = `${TERM}:${course}:0101`;
   await signInNewUser(page, "/chat");
-  await syncPlan(page, "tstudent");
+  await syncPlan(page, "tstudent", [course]);
   await page.route("**/api/chat/unread", (route) =>
     route.fulfill({
       json: {
