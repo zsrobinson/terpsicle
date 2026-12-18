@@ -220,10 +220,14 @@ export function YourReviewsColumn() {
  * The column's lists: each item its own soft band, no rules between
  * (owner, 2026-09-30: "no more separator lines between items but keep
  * visually distinct"). Their hover is the list's one gliding fill: a band
- * under the pointer drops its own for it.
+ * under the pointer drops its own for it. Pressed, it's the soft gray at
+ * once (`hover:bg-hover`, styles.css).
  */
 const BANDS = "flex flex-col gap-2";
-const BAND = cn("relative border-b-0 bg-band px-3", RADIUS.rowMulti);
+const BAND = cn(
+  "relative border-b-0 bg-band px-3 hover:bg-hover",
+  RADIUS.rowMulti,
+);
 
 /** The column's shape while it finds out whose it is. */
 function ColumnPlaceholder() {

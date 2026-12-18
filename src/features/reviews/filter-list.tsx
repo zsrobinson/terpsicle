@@ -34,8 +34,13 @@ export function FilterRow({
       state={current ? "current" : undefined}
       secondary={secondary}
       trail={trail}
-      // A nav, not a table: no rules between.
-      className="relative border-b-0 [li:not(:last-child)>&]:border-b-0"
+      className={cn(
+        // A nav, not a table: no rules between.
+        "relative border-b-0 [li:not(:last-child)>&]:border-b-0",
+        // Its press, the soft gray at once on every device (styles.css);
+        // its hover is the list's gliding fill.
+        !current && "hover:bg-hover",
+      )}
     >
       <WithTooltip label={tooltip}>
         <Link
