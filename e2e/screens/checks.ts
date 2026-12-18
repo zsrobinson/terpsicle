@@ -740,6 +740,39 @@ export async function figureRepeats(page: Page): Promise<Finding[]> {
   return repeatedFigures(await page.evaluate(inspectFigures));
 }
 
+/**
+ * Fields on a phone whose text is under 16px: iOS Safari zooms the page in
+ * when one is focused, and doesn't zoom back. `src/styles.css` sets them all
+ * at once; this reads what each one ends up with.
+ */
+export async function smallFields(
+  page: Page,
+  viewport: Viewport,
+): Promise<Finding[]> {
+  if (viewport !== "phone") return [];
+  const found = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden]), textarea, select, [contenteditable=true]",
+      ),
+    ].flatMap((field) => {
+      const size = Number.parseFloat(getComputedStyle(field).fontSize);
+      if (!field.checkVisibility() || size >= 16) return [];
+      const name =
+        field.getAttribute("aria-label") ??
+        field.getAttribute("placeholder") ??
+        field.id;
+      return [
+        {
+          element: `${field.tagName.toLowerCase()} "${name}"`,
+          detail: `its text is ${size}px: under 16px, focusing it zooms iOS Safari in`,
+        },
+      ];
+    }),
+  );
+  return found.map((f) => ({ check: "field-size", ...f }));
+}
+
 /** A panel header's height (docs/PRODUCT-MODEL.md §4 rule 17). */
 export const PANEL_HEADER_HEIGHT = 48;
 
