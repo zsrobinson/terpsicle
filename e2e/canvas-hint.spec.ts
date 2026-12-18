@@ -70,7 +70,7 @@ async function lookAt(hint: Locator) {
 
 async function expectOneLine(hint: Locator, at: string) {
   const look = await lookAt(hint);
-  expect(look.radius, at).toBe("14px");
+  expect(look.radius, at).toBe("12px");
   expect(look.words, at).not.toBe("");
   expect(look.lines, `${at}: "${look.words}"`).toBe(1);
   expect(look.cut, `${at}: "${look.words}"`).toEqual([]);

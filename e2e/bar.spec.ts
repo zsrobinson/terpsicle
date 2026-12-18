@@ -257,6 +257,8 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
   test("the panel's header rule lines up with the calendar's", async ({
     page,
   }) => {
+    // Pages loaded in a loop: three times one journey's budget.
+    test.slow();
     await demo(page, 1440);
     const rules = () =>
       page.evaluate(() => {
