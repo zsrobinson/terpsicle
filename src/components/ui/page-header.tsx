@@ -126,8 +126,7 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
  *   phones it stacks: title and status, then the switch and actions in a row.
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 16px, with
  *   a 12px meta line under it or that line's room, so the title is on one
- *   line in every tool's panel (a `lone` one is centred), actions at the
- *   right, and a view switch under it all.
+ *   line in every panel, actions at the right, and a view switch under it all.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -144,7 +143,7 @@ export function PageHeader({
   eyebrow,
   lead,
   inline = false,
-  lone = false,
+  oneLine = false,
   className,
 }: {
   title: ReactNode;
@@ -168,10 +167,12 @@ export function PageHeader({
    */
   inline?: boolean;
   /**
-   * `panel` only: a panel that never has a status and sits in no row of
-   * tools (Todo's): its title centred, on its actions' line.
+   * `panel` only: a one-line header, for a product with no tools to switch
+   * (Chat, in all of its panels, so their titles share a line; Todo's one).
+   * The status comes after the title and is cut first, and no room is kept
+   * under them, so the title is level with the actions.
    */
-  lone?: boolean;
+  oneLine?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -220,16 +221,20 @@ export function PageHeader({
           {lead}
           {/* The title over its status line's room (20 + 16px), held with a
               status under it, beside it or none: the title sits on one line
-              in every tool's panel, so switching tools never moves it. A
-              `lone` title has no tool beside it to keep a line with. */}
+              in every panel, so switching tools never moves it. */}
           <div
             className={cn(
               "min-w-0 flex-1",
-              lone ? null : "min-h-9",
-              inline && "flex items-baseline gap-2",
+              !oneLine && "min-h-9",
+              (inline || oneLine) && "flex items-baseline gap-2",
             )}
           >
-            <h2 className="emph-title min-w-0 truncate text-base leading-5">
+            <h2
+              className={cn(
+                "emph-title truncate text-base leading-5",
+                oneLine ? "max-w-full shrink-0" : "min-w-0",
+              )}
+            >
               {title}
             </h2>
             {status ? (

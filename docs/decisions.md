@@ -767,7 +767,12 @@ Revisit if: rooms feel empty or noisy. (changed 2026-09-28: no pictures)
 ### Only your rooms, in one list that stays put
 2026-09-28 · owner · one feature
 "i don't think we need to display other sections or instructors in there as locked; if you wanted to see them you would've just added that other section to your schedule." And opening a room "felt like you opened up a whole new sidebar". So the chat list is Chat's one sidebar and only lists your rooms (plus the course whose room is open, last, until you join or leave). There's no course page of every room: a course on its own opens its course room, Join sits in that room's header, and a room opens beside the list (a desktop) or slides in over it (a phone), in its final shape from the first frame.
-Revisit if: people ask to browse a course's other sections' rooms.
+Revisit if: people ask to browse a course's other sections' rooms. (changed 2026-12-18, agent: Join sits in a bar where the composer goes, not in the room's header; see "You read until you join".)
+
+### You read until you join
+2026-12-18 · agent · one feature
+In a course room you opened without joining, a bar the composer's height, "You're reading CMSC351 · Everyone" with Join, sits where you'd write, and joining puts the composer there. Before, Join was in the header beside a live composer, and posting didn't join you, so a room you'd just written in left your list as you moved on. It's the page's rule only: a course room is open to anyone signed in, and the server still takes a message from someone who hasn't joined. Rooms your schedules give you (a section's, a professor's) and courses in your main plan have no Join, and posting never joins you.
+Revisit if: people leave rooms they came to ask one question in because Join reads as a commitment.
 
 ### Chat is for this term only
 2026-09-29 · owner · one feature
@@ -777,7 +782,7 @@ Revisit if: people want a past term's chat while it's still readable, or a futur
 ### Chat reads like a group chat: names, newest messages, joins and tombstones
 2026-09-29 · owner · one feature
 "let's refine the names of the chats, so they just display as "Everyone", "[last name]'s Sections", and "Section [section]". no more summary line under it, that should instead display the last message, and we should have some sort of unread message indicator (maybe using the same blue theme of this component). muted chats should have an extra icon showing that they're muted on the right side of the sidebar. we don't need the room info thing, just a button in that top bar (with icon and label). instead of search params, the room code can just be an extra path in the url, which also makes it a little prettier of a link. instead of showing a list of people, let's instead show a small status thing like groupme when someone joins the room, grouped up so it doesn't clog things up. and let's rework the language again on the "what's allowed thing". if someone deletes a message, it should say something like *message deleted by author* to keep that record." And: "make sure that we clean up all the paths that name the rooms." So a room is "Everyone", "Nelson's Sections" or "Section 0101" under its course, its list row shows its newest message and an unread mark in Chat's blue (a dot, or the count) or a muted bell, its header has one Options button (mute, leave, What's allowed) instead of room info, its link is `/chat/<COURSE>/<room>`, joins are grouped lines in its timeline, and a deleted message leaves a tombstone. Every room name and link goes through `src/core/chat/room-paths.ts`.
-Revisit if: never on its own.
+Revisit if: never on its own. (changed 2026-12-18, agent: the unread mark is always the count, for one message too, not a dot for one and a number for more.)
 
 ### A room's newest message comes from its object, not D1
 2026-09-29 · agent · one feature
@@ -1206,7 +1211,7 @@ Revisit if: a draft line ever holds a control whose label can't be short.
 ### An unread room row is as tall as a read one
 2026-12-12 · owner (PR 429, review round 15) · Chat
 "The unread 'Section 0101' row stacks its dot under the date, so when it's read the CMSC330 header moves y 284→270. Decision: R-C, row height is the same read or unread; dot inline." The unread mark (a dot, or the count) sits on its time's line.
-Revisit if: a row ever needs a third piece of state at its right.
+Revisit if: a row ever needs a third piece of state at its right. (changed 2026-12-18, agent: the mark is always the count, no taller than its line.)
 
 ### A tooltip sits off its own trigger, clear of its list's other rows
 2026-12-12 · owner (PR 429, review round 15) · Kit
@@ -1226,7 +1231,7 @@ Revisit if: people sign in on a new device and can't tell whether their schedule
 
 ### A panel's title sits on one line, with a status under it or not
 2026-12-17 · agent, under the owner's standing direction (PR 429, review rounds 22 and 23) · Kit
-A panel header is its title and, at most, one status line of facts (PRODUCT-MODEL §4 rule 31), never a descriptive subhead: filling an empty status line with "Credits and GenEds, by kind" and "This week, by course" was blocked in round 23. Every `PageHeader` at panel size holds the status line's room, so its title never moves between panels that have one and panels that don't (`e2e/panels.spec.ts`). (changed 2026-12-18, agent: this was "A panel header's lone title is centred", and Todo's sidebar, which never has a status, centred its title with a `lone` prop. One rule for every panel instead, so the title also holds still between products.) (changed 2026-12-18: a panel's counts sit beside its title, "Schedule A  5 courses · 16 credits", not under it: a name and its counts read as one line. Every panel still holds the status line's room, so the title hasn't moved. A long name is cut before its counts, which nothing else says.) (changed 2026-12-18, agent: Todo's title is centred again, through `lone`. Its ⋯ is centred in the header and has no status or tool beside it, so the held line only set the title 8px over its own button. Every tool's panel keeps the line.)
+A panel header is its title and, at most, one status line of facts (PRODUCT-MODEL §4 rule 31), never a descriptive subhead: filling an empty status line with "Credits and GenEds, by kind" and "This week, by course" was blocked in round 23. Every `PageHeader` at panel size holds the status line's room, so its title never moves between panels that have one and panels that don't (`e2e/panels.spec.ts`). (changed 2026-12-18, agent: this was "A panel header's lone title is centred", and Todo's sidebar, which never has a status, centred its title with a `lone` prop. One rule for every panel instead, so the title also holds still between products.) (changed 2026-12-18: a panel's counts sit beside its title, "Schedule A  5 courses · 16 credits", not under it: a name and its counts read as one line. Every panel still holds the status line's room, so the title hasn't moved. A long name is cut before its counts, which nothing else says.) (changed 2026-12-18, agent: Chat's panels are the exception. They have no tools to switch between, so their headers are one line with no status line's room under it (`PageHeader`'s `oneLine`), the same in its list and its rooms, and a room's facts are cut before its name, since Options says them too. Todo's one panel, "Your tasks", is the same: no tools and no status, so its title is level with its ⋯.)
 Revisit if: a reviewer reads a title with no status as half-built; then give that panel a fact worth a line, not a second place for titles.
 
 ### Reviews is a thin page in the frame

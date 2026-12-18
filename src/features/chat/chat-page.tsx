@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
-import { PanelNote } from "~/components/panel";
 import { SidebarResizeHandle } from "~/components/workbench/sidebar-resize";
 import {
   canReadRoom,
@@ -33,8 +32,7 @@ import { bootSignedIn } from "~/lib/boot-hints";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
-import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
-import { RowSkeleton } from "~/ui/skeleton";
+import { ProductPage } from "~/ui/product-page";
 import {
   connectChatData,
   currentChatList,
@@ -45,11 +43,15 @@ import {
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
 import { CourseFinder } from "./course-finder";
-import { JoinButton } from "./join-button";
 import { useLiveList } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
-import { RoomList, useChatList } from "./room-list";
-import { RoomSkeleton, RoomView } from "./room-view";
+import {
+  ClassesFailed,
+  RoomList,
+  RoomListSkeleton,
+  useChatList,
+} from "./room-list";
+import { everyoneRoom, RoomMoment, RoomSkeleton, RoomView } from "./room-view";
 import { useCourseChat } from "./session";
 import { ChatClosed, SignInMoment } from "./sign-in-moment";
 import { ChatTermLabel } from "./term-label";
@@ -113,7 +115,7 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
         pathname={path}
         // While the account answers, a browser signed in last time draws
         // the signed-in bar from the first frame (~/lib/boot-hints), rather
-        // than a bare bar that changes when it answers (review round 7).
+        // than a bare bar that changes when it answers.
         context={
           app || (status === "loading" && bootSignedIn()) ? (
             <ChatTermLabel />
@@ -121,10 +123,20 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
         }
       />
       {status === "loading" ? (
-        <ProductPage width="full" className="md:flex-row">
-          <div className="md:w-sidebar md:shrink-0 md:border-hairline md:border-r">
-            <RowSkeleton label="Loading Chat" />
-          </div>
+        <ProductPage width="full" className="flex-row">
+          {/* Nothing for a browser that wasn't signed in last time: what's
+              next is the front door, not a list of rooms. */}
+          {bootSignedIn() ? (
+            <>
+              <div className="flex min-w-0 flex-col max-md:flex-1 md:w-sidebar md:shrink-0 md:border-hairline md:border-r">
+                <PageHeader size="panel" inline title="Your classes" />
+                <RoomListSkeleton />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col max-md:hidden">
+                <RoomSkeleton />
+              </div>
+            </>
+          ) : null}
         </ProductPage>
       ) : chat === "off" ? (
         <ChatClosed />
@@ -275,7 +287,9 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     finding > 0 ? (
       <CourseFinder go={go} focus={finding} />
     ) : (
-      <NoClasses onFind={findCourse} className="m-4 w-auto" />
+      <div className="m-auto px-4 py-8">
+        <NoClasses onFind={findCourse} />
+      </div>
     )
   ) : (
     // The pane beside it says what Chat is; the list holds the finder.
@@ -286,7 +300,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   // so its scroll and loaded rooms are there when you come back.
   const listHidden = mobile && room !== null;
 
-  // ⌘K, Chat's search (docs/PRODUCT-MODEL.md §2.4): the course finder,
+  // Chat's search (⌘K, or the list header's magnifier): the course finder,
   // focused. With no classes it's the list's own; with classes it comes in
   // above them, until another room opens.
   const [topFinder, setTopFinder] = useState<{
@@ -299,11 +313,18 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     else setTopFinder((was) => ({ at: room, seq: (was?.seq ?? 0) + 1 }));
     return true;
   });
-  const finder =
-    topFinder && topFinder.at === room && !noClasses ? (
-      <CourseFinder go={go} focus={topFinder.seq} />
-    ) : null;
+  const finderShown = topFinder !== null && topFinder.at === room && !noClasses;
+  const finder = finderShown ? (
+    <CourseFinder go={go} focus={topFinder.seq} />
+  ) : null;
+  const toggleFinder = () =>
+    setTopFinder((was) =>
+      finderShown ? null : { at: room, seq: (was?.seq ?? 0) + 1 },
+    );
   const [listWidth, setListWidth] = useSidebarWidth();
+  // With no classes and no room, the room's pane says so, and the list
+  // beside it keeps its place, empty.
+  const failed = homeStatus === "error" && !mobile && room === null;
 
   return (
     <ProductPage width="full" className="flex-row">
@@ -324,7 +345,14 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
             : "relative w-sidebar shrink-0 border-hairline border-r",
         )}
       >
-        <RoomList currentRoom={room} go={go} empty={empty} finder={finder} />
+        <RoomList
+          currentRoom={room}
+          go={go}
+          empty={empty}
+          failedBeside={failed}
+          finder={finder}
+          onFind={toggleFinder}
+        />
         {/* Resized like Schedule's and Plan's sidebars, to the same width. */}
         {mobile || listWidth === null ? null : (
           <SidebarResizeHandle
@@ -346,13 +374,17 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
           onReconnect={() => setAttempt((n) => n + 1)}
         />
       ) : mobile ? null : (
-        // A first visit sits at the top of its pane, in a note's column,
-        // like Schedule's and Plan's (the kit's EmptyState, `start`). The
-        // pane is there from the start, so nothing beside the list moves.
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className={cn("mx-auto w-full px-4 pt-4", PAGE_WIDTH.note)}>
-            {noClasses ? <NoClasses onFind={findCourse} /> : null}
-          </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          {noClasses ? (
+            <div className="m-auto px-4 py-8">
+              <NoClasses />
+            </div>
+          ) : failed ? (
+            <ClassesFailed />
+          ) : (
+            // A room opens here once the list is in: its shape, meanwhile.
+            <RoomSkeleton />
+          )}
         </div>
       )}
     </ProductPage>
@@ -362,19 +394,12 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
 /**
  * Chat's first visit, with no classes in a main plan this term yet
  * (docs/PRODUCT-MODEL.md §3, `/chat`): your rooms come from your schedule,
- * so that's the filled way in, and finding any course's room is the outline
- * one beside it.
+ * so that's the filled way in. On a phone, finding any course's room is the
+ * outline one under it; a desktop has the finder on screen in the list.
  */
-function NoClasses({
-  onFind,
-  className,
-}: {
-  onFind: () => void;
-  className?: string;
-}) {
+function NoClasses({ onFind }: { onFind?: () => void }) {
   return (
     <EmptyState
-      className={className}
       mark={<Mark id="chat" size={40} />}
       title="Your rooms come from your schedule"
       line="Add classes to a schedule in Schedule, or find any course to open its room."
@@ -383,12 +408,14 @@ function NoClasses({
         hint: "Add classes to a schedule",
         to: SCHEDULE_PATH,
       }}
-      secondary={{
-        label: "Find a course",
-        icon: <Search aria-hidden="true" />,
-        hint: "Search every course this term",
-        onClick: onFind,
-      }}
+      secondary={
+        onFind && {
+          label: "Find a course",
+          icon: <Search aria-hidden="true" />,
+          hint: "Search every course this term",
+          onClick: onFind,
+        }
+      }
     />
   );
 }
@@ -487,14 +514,22 @@ function CourseRoom({
           <>
             <PageHeader
               size="panel"
+              oneLine
               back={mobile ? backToList : undefined}
               title={<span className="ident">{courseCode}</span>}
             />
-            <PanelNote>
-              {course === null
-                ? `${courseCode} isn't in this term's catalog, so it has no chat this term.`
-                : `That room isn't in ${courseCode} anymore.`}
-            </PanelNote>
+            {course === null ? (
+              <RoomMoment
+                title={`${courseCode} has no chat this term`}
+                line="It isn't in this term's catalog."
+              />
+            ) : (
+              <RoomMoment
+                title="That room isn't here anymore"
+                line={`${courseCode} changed its sections. Everyone in the course is still in one room.`}
+                primary={everyoneRoom(courseCode)}
+              />
+            )}
           </>
         )}
       </section>
@@ -518,7 +553,6 @@ function CourseRoom({
         roomState={roomState}
         compact={mobile}
         back={backToList}
-        join={<JoinButton courseCode={courseCode} />}
         onMessageShown={onMessageShown}
         onSeen={onSeen}
         onReconnect={onReconnect}

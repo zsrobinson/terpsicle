@@ -121,4 +121,16 @@ function SearchField({
  */
 const FIELD_CLASS = FIELD;
 
-export { FIELD_CLASS, Input, SearchField, Textarea };
+/**
+ * A field that holds more than its text (Chat's composer: the reply it
+ * answers over it, Send inside it): a container's 12px corner around 8px
+ * controls in 4px of padding, the ring on the box. Its text area is
+ * `FIELD_BOX_TEXT`.
+ */
+const FIELD_BOX =
+  "rounded-xl border border-hairline bg-bg p-1 text-sm transition-[box-shadow,border-color] hover:border-hairline-strong has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/30";
+
+const FIELD_BOX_TEXT =
+  "field-sizing-content min-w-0 flex-1 resize-none bg-transparent text-fg outline-hidden placeholder:text-muted";
+
+export { FIELD_BOX, FIELD_BOX_TEXT, FIELD_CLASS, Input, SearchField, Textarea };

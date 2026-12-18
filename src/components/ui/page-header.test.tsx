@@ -119,10 +119,12 @@ describe("PageHeader at panel size", () => {
     expect(h2.parentElement).toHaveClass("min-h-9");
   });
 
-  it("centres a lone title on its actions' line", async () => {
-    renderInRouter(<PageHeader size="panel" title="Your tasks" lone />);
+  it("is one line with oneLine, with no room kept under the title", async () => {
+    renderInRouter(
+      <PageHeader size="panel" oneLine title="Everyone" status="CMSC351" />,
+    );
     const h2 = await screen.findByRole("heading", { level: 2 });
     expect(h2.parentElement).not.toHaveClass("min-h-9");
-    expect(h2.parentElement?.parentElement).toHaveClass("items-center", "h-12");
+    expect(h2.parentElement).toContainElement(screen.getByText("CMSC351"));
   });
 });

@@ -66,6 +66,17 @@ describe("InlineError", () => {
     reload.mockRestore();
   });
 
+  it("sits in the middle of a pane it stands for", () => {
+    const { rerender } = render(
+      <InlineError message="This room isn't reachable right now." centered />,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveClass("m-auto", "items-center", "text-center");
+    rerender(<InlineError message="This room isn't reachable right now." />);
+    expect(status).not.toHaveClass("m-auto");
+    expect(status).toHaveClass("items-start");
+  });
+
   it("has no Try again where retrying can't help", () => {
     render(<InlineError message="This link has expired." />);
     expect(screen.queryByRole("button")).toBeNull();

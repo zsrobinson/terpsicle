@@ -80,7 +80,8 @@ type EmptyStateProps = {
   children?: ReactNode;
   /**
    * The one filled action, or Google's button on the signed-out template.
-   * A panel's empty list may have none: its search box is right above.
+   * None where what to do next is already beside it: a room's composer, the
+   * search box right above a panel's empty list.
    */
   primary?: EmptyAction | GoogleAction;
   /** The other path: an outline button beside the filled one. */

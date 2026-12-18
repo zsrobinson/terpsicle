@@ -215,11 +215,13 @@ export type ChatJoinsInput = ChatMembersInput;
  * When people joined a room (their main plan took one of its sections, or
  * for the course room they joined it), for its timeline's grouped lines
  * ("Alex, Sam and 3 others joined"). People from before joins were kept
- * have none.
+ * have none. `following`: whether you joined the course yourself, rather
+ * than being in `joins` by your main plan.
  */
 export const ChatJoinsResultSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("ok"),
+    following: z.boolean(),
     /** Oldest first. */
     joins: z.array(
       z.object({ author: ChatAuthorSchema, at: IsoDateTimeSchema }),

@@ -26,6 +26,8 @@ import { chatUnreadQuery } from "./unread-query";
  * unread counts are ./unread-query's, which Home reads too.
  */
 export const chatKeys = {
+  /** Every room's joins. */
+  joins: ["chat", "joins"] as const,
   latest: (termId: TermId, courseCode: CourseCode) =>
     ["chat", "latest", termId, courseCode] as const,
   synced: ["chat", "synced"] as const,
@@ -149,17 +151,29 @@ export function chatSyncedQuery() {
   });
 }
 
+/** Who joined a room, and whether you joined its course yourself. */
+export interface RoomJoins {
+  joins: readonly Join[];
+  following: boolean;
+}
+
+const NO_JOINS: RoomJoins = { joins: [], following: false };
+
 /** A room's joins, for its timeline's grouped lines. Asked again as you come back to the tab. */
-export function roomJoinsQuery(room: Room) {
+export function roomJoinsQuery(
+  room: Pick<Room, "id" | "termId" | "courseCode">,
+) {
   return queryOptions({
-    queryKey: ["chat", "joins", room.id],
-    queryFn: async (): Promise<readonly Join[]> => {
+    queryKey: [...chatKeys.joins, room.id],
+    queryFn: async (): Promise<RoomJoins> => {
       const result = await chatApi.joins({
         termId: room.termId,
         courseCode: room.courseCode,
         roomId: room.id,
       });
-      return result.status === "ok" ? result.joins : [];
+      return result.status === "ok"
+        ? { joins: result.joins, following: result.following }
+        : NO_JOINS;
     },
     staleTime: 60_000,
     retry: 1,
