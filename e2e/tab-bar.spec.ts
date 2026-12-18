@@ -160,9 +160,18 @@ test("the tab you're on scrolls a workbench's own scroller back to the top", {
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test("Reviews' pages keep the bar, with no tab current", async ({ page }) => {
-  await page.goto("/reviews");
+test("Home leads to Reviews, whose pages keep the bar with no tab current", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.goto("/home");
   await hydrated(page);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "View reviews" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Terpsicle Reviews", level: 1 }),
+  ).toBeVisible();
   await expect(tabBar(page)).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
   await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);

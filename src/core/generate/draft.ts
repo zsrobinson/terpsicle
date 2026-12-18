@@ -100,6 +100,28 @@ export function draftCourseCodes(
 }
 
 /**
+ * The two lists hold the same courses, placeholders and groups, in any order
+ * and whatever each asks (Required or Optional, how many).
+ */
+export function sameEntries(
+  a: readonly GenerateDraftItem[],
+  b: readonly GenerateDraftItem[],
+): boolean {
+  const keys = (items: readonly GenerateDraftItem[]) =>
+    new Set(
+      items.map((i) =>
+        i.kind === "course"
+          ? `course:${i.courseCode}`
+          : i.kind === "wildcard"
+            ? `wildcard:${wildcardId(i.wildcard)}`
+            : `pick:${i.id}`,
+      ),
+    );
+  const [left, right] = [keys(a), keys(b)];
+  return left.size === right.size && [...left].every((key) => right.has(key));
+}
+
+/**
  * The form with a wildcard added. Adding one that's listed already asks for
  * one more course from its set ("Any CMSC 400-level ×2"), up to
  * `MAX_WILDCARD_COUNT`; a new one is required, like a new course.

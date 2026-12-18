@@ -304,7 +304,9 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
       timeout: 20_000,
     });
     // A dot only between two facts, never after the credits' meter.
-    await expect(summary.getByText("·", { exact: true }).first()).toBeHidden();
+    const dot = summary.locator("[data-gen-eds-dot]");
+    await expect(dot).toHaveText("·");
+    await expect(dot).toBeHidden();
     const past = await summary.evaluate((section) => {
       const board = section.parentElement?.getBoundingClientRect();
       const right = Math.min(board?.right ?? innerWidth, innerWidth);

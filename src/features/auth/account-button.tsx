@@ -25,7 +25,7 @@ import {
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { signOutFailure, useAccount } from "./account-store";
+import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
 
@@ -376,7 +376,7 @@ function AccountItems({
       <ActionMenuSeparator />
       <ActionMenuItem
         keepOpen
-        note="Your schedules and plans stay on this device"
+        note="Your schedules and plans stay on this device."
         icon={<LogOut aria-hidden="true" className="text-muted" />}
         onSelect={() => run(false)}
       >
@@ -384,7 +384,7 @@ function AccountItems({
       </ActionMenuItem>
       <ActionMenuItem
         keepOpen
-        note="For a shared computer. They stay on your account"
+        note={REMOVE_TOOLTIP}
         // Taken off this device, not deleted: they stay on the account.
         icon={<Minus aria-hidden="true" className="text-muted" />}
         onSelect={() => run(true)}

@@ -316,6 +316,49 @@ test("every result lays out the same parts on the same lines, and the whole row 
   await expect(page.getByRole("heading", { name: "Option 2" })).toBeVisible();
 });
 
+test("a filter and a Required leave Filters where it is; a course added takes the list's source with it", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await page
+    .getByRole("navigation", { name: "Sidebar tabs" })
+    .getByRole("button", { name: "Generate" })
+    .click();
+  const from = page.getByText("From Schedule A.");
+  await expect(from).toBeVisible({ timeout: 20_000 });
+  // Below the form's first heading: a click can scroll the panel.
+  const top = () =>
+    page.evaluate(() => {
+      const [courses, filters] = ["Courses to fit", "Filters"].map((words) =>
+        [...document.querySelectorAll("aside h3")]
+          .find((h) => h.textContent === words)
+          ?.getBoundingClientRect(),
+      );
+      return courses && filters ? filters.top - courses.top : 0;
+    });
+  const rest = await top();
+  expect(rest).toBeGreaterThan(0);
+  await page
+    .getByRole("combobox", { name: "No classes before: any time" })
+    .click();
+  await page.getByRole("option", { name: "10am" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "No classes before: 10am" }),
+  ).toBeVisible();
+  expect(await top(), "after a filter").toBe(rest);
+  // Every course Required, so no row is optional: what Optional means
+  // stays said all the same.
+  const optional = page.getByRole("combobox", { name: /: optional$/ });
+  for (let left = await optional.count(); left > 0; left--) {
+    await optional.first().click();
+    await page.getByRole("option", { name: "Required" }).click();
+    await expect(optional).toHaveCount(left - 1);
+    expect(await top(), "after a Required").toBe(rest);
+  }
+  await expect(from).toBeVisible();
+  await addCourse(page, "CMSC132");
+  await expect(from).toHaveCount(0);
+});
+
 test("Courses to fit keeps its title whole and Add from… in the panel, at every width", {
   tag: "@critical",
 }, async ({ page }) => {

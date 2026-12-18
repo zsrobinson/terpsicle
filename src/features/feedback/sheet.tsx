@@ -217,15 +217,16 @@ function Check({
   checked,
   onChange,
   label,
-  tip,
-  off,
+  says,
+  off = says,
   testId,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
-  tip: string;
-  /** The quiet note when it's off. */
+  /** What checking it sends, under its label: a finger finds no tooltip. */
+  says: string;
+  /** In its place while it's off, if that has something else to say. */
   off?: string;
   testId: string;
 }) {
@@ -237,7 +238,7 @@ function Check({
       <div className="flex w-fit items-center gap-2 text-sm">
         <Checkbox
           id={id}
-          tooltip={tip}
+          aria-describedby={`${id}-says`}
           data-testid={testId}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
@@ -246,9 +247,9 @@ function Check({
           {label}
         </label>
       </div>
-      {!checked && off ? (
-        <p className="mt-0.5 pl-6 text-muted text-xs">{off}</p>
-      ) : null}
+      <p id={`${id}-says`} className="mt-0.5 pl-6 text-muted text-xs">
+        {checked ? says : off}
+      </p>
     </div>
   );
 }
@@ -375,7 +376,7 @@ function PinModeFields({ onStartPin }: { onStartPin: () => void }) {
         checked={visible}
         onChange={setVisible}
         label="Show pins on this page"
-        tip="Numbered dots where notes were left on this page"
+        says="Numbered dots where notes were left."
         testId="feedback-show-pins"
       />
       <Button className="w-full" onClick={onStartPin}>
@@ -491,7 +492,7 @@ export function FeedbackForm({
               checked={draft.includeContext}
               onChange={(includeContext) => draft.set({ includeContext })}
               label="Include what I was doing"
-              tip="Your open schedule or plan, settings, recent clicks in the app and any errors. Never your links or other people's words."
+              says="Your schedule or plan, settings, recent clicks and errors. Never your links or other people's words."
               off="Without this, bugs are harder for us to track down."
               testId="feedback-context"
             />
@@ -499,7 +500,7 @@ export function FeedbackForm({
               checked={draft.includeShot}
               onChange={(includeShot) => draft.set({ includeShot })}
               label="Include a screenshot"
-              tip="A picture of this page, with names, messages and your block labels blacked out"
+              says="With names, messages and block labels blacked out."
               off="Without a screenshot, it's harder to see what you saw."
               testId="feedback-screenshot"
             />
@@ -509,7 +510,7 @@ export function FeedbackForm({
                 checked={draft.reply}
                 onChange={(reply) => draft.set({ reply })}
                 label="You can reply by email"
-                tip="We'll email you once when it's fixed. Off, we don't keep who sent it."
+                says="One email, when it's fixed. Off, we don't keep who sent it."
                 testId="feedback-reply"
               />
             ) : null}

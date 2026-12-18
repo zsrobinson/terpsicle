@@ -381,7 +381,7 @@ Making new plans from the courses you need, filters and a preference. It creates
 _Avoid_: AI (it's an algorithm)
 
 **Courses to fit**:
-Generate's list of courses, each a row (a Required or Optional select, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term, and says so beside its title ("from Schedule A and your four-year plan").
+Generate's list of courses, each a row (a Required or Optional select, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term, and says so under its last row ("From Schedule A and your four-year plan.") until a course is added or removed.
 
 **Generate from four-year plan**:
 The "Four-year plan, Spring 2027" item in Add from…, while the four-year plan's semester has courses the list doesn't: it adds them (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed in the item.

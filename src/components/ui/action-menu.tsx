@@ -679,7 +679,7 @@ function ItemText({
           data-item-hint=""
           // text-xs's own 16px a line: `leading-snug`'s 16.5 put every row
           // after it on a half pixel (review round 11; docs/RULES.md).
-          className="block text-muted text-xs leading-4"
+          className="block text-pretty text-muted text-xs leading-4"
         >
           {note.text}
         </span>
@@ -707,9 +707,9 @@ type ItemProps = {
   /** A muted line under the label ("5 courses · 16 credits"). */
   hint?: ReactNode;
   /**
-   * More about an item whose label doesn't say enough ("Your plans stay on
-   * this device"): its tooltip in the menu (side left), and in the sheet,
-   * where nothing hovers, its muted line.
+   * Worth knowing, not needed to choose ("Chat's rules, in a few lines"):
+   * its tooltip in the menu (side left), and in the sheet, where nothing
+   * hovers, its muted line. What the choice turns on is a `note`.
    */
   tooltip?: string;
   icon?: ReactNode;

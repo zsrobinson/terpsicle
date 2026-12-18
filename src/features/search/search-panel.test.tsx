@@ -96,8 +96,13 @@ describe("Search tab", () => {
     await user.type(box, "cmsc425");
     const row = await screen.findByRole("option", { name: /^CMSC425/ });
     expect(row).toHaveTextContent(/· TuTh 2pm–3:15pm/);
-    // What's in the way stands on its own line, so it starts with a capital.
-    expect(within(row).getByText("Overlaps ECON200")).toHaveClass("block");
+    // What's in the way is no phrase of the facts' line but a line of its
+    // own after it, so it starts with a capital.
+    const warning = within(row).getByText("Overlaps ECON200");
+    const facts = within(row).getByText(/TuTh 2pm–3:15pm/);
+    expect(facts.parentElement).not.toContainElement(warning);
+    expect(warning.textContent).toBe("Overlaps ECON200");
+    expect(facts.parentElement).not.toHaveTextContent(/overlaps|fits/i);
     expect(row).not.toHaveTextContent(/1 section/);
   });
 
@@ -138,6 +143,8 @@ describe("Search tab", () => {
     const row = await screen.findByRole("option", { name: /^CMSC473/ });
     expect(row).toHaveAttribute("data-not-offered", "CMSC473");
     expect(row).toHaveClass("text-muted");
+    // A row has its words: no tooltip over its neighbours (RULES §7).
+    expect(row.closest("[data-tooltip]")).toBeNull();
     expect(row).toHaveTextContent("Capstone in Machine Learning");
     // "Not offered" beside the code, when it runs on the third line.
     expect(row).toHaveTextContent("Not offered in Spring 2027");

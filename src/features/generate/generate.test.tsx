@@ -172,6 +172,29 @@ describe("Generate", () => {
     ).toBeNull();
   });
 
+  it("keeps saying where the list came from until a course is added or removed", async () => {
+    const { user } = await renderGenerate();
+    // A filter, then a Required: the courses are still Schedule A's, and
+    // the words going would pull Filters up under the pointer.
+    await user.click(
+      screen.getByRole("combobox", { name: /^No classes before/ }),
+    );
+    await user.click(await screen.findByRole("option", { name: "10am" }));
+    expect(draft()?.mustHaves.earliestStart).not.toBeNull();
+    expect(screen.getByText("From Schedule A.")).toBeVisible();
+    await user.click(
+      screen.getByRole("combobox", { name: "CMSC351: required" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Optional" }));
+    expect(
+      screen.getByRole("combobox", { name: "CMSC351: optional" }),
+    ).toBeVisible();
+    expect(screen.getByText("From Schedule A.")).toBeVisible();
+    await addCourse(user, "CMSC132");
+    expect(screen.getByTestId("gen-course-CMSC132")).toBeVisible();
+    expect(screen.queryByText("From Schedule A.")).toBeNull();
+  });
+
   it("never replaces a list someone built, even an emptied one", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC132"));
@@ -800,10 +823,15 @@ describe("Generate", () => {
       }
   });
 
-  it("says what optional means only when a course is optional", async () => {
+  it("says what optional means under the courses, before and after one is", async () => {
     const { user } = await renderGenerate();
-    act(() => setCourses("ENGL101", "CMSC351"));
+    emptyForm();
     expect(screen.queryByText(/join when they fit/)).toBeNull();
+    act(() => setCourses("ENGL101", "CMSC351"));
+    // There already, so picking Optional moves nothing under it.
+    expect(
+      screen.getByText("Optional courses join when they fit."),
+    ).toBeInTheDocument();
     await user.click(
       screen.getByRole("combobox", { name: "ENGL101: required" }),
     );

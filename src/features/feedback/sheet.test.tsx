@@ -234,9 +234,10 @@ describe("the feedback sheet", () => {
     expect(send).toHaveAccessibleName("Send feedback");
   });
 
-  it("gives tooltips to its checks and its ⌘↵, not to a control with words", async () => {
-    // docs/RULES.md §7: the check is a box with no words of its own.
-    renderForm();
+  it("says what each check sends on the page, and keeps a tooltip for ⌘↵ alone", async () => {
+    // docs/RULES.md §7: nothing is readable only on hover.
+    signedInAs(STUDENT);
+    const { user } = renderForm();
     await screen.findByTestId("feedback-shot");
     const tipped = [...document.querySelectorAll("[data-tooltip]")];
     expect(
@@ -244,9 +245,27 @@ describe("the feedback sheet", () => {
         .filter((el) => el.textContent?.trim())
         .map((el) => [el.textContent, el.hasAttribute("data-shortcut")]),
     ).toEqual([["Send feedback", true]]);
+    const context = screen.getByTestId("feedback-context");
+    expect(context.closest("[data-tooltip]")).toBeNull();
     expect(
-      screen.getByTestId("feedback-context").closest("[data-tooltip]"),
-    ).not.toBeNull();
+      screen.getByText(/Never your links or other people's words\.$/),
+    ).toBeVisible();
+    expect(context).toHaveAccessibleDescription(
+      /Never your links or other people's words\.$/,
+    );
+    expect(
+      screen.getByTestId("feedback-screenshot"),
+    ).toHaveAccessibleDescription(
+      "With names, messages and block labels blacked out.",
+    );
+    // Off by default, and what that means is said before it's on.
+    const reply = screen.getByTestId("feedback-reply");
+    expect(reply).not.toBeChecked();
+    expect(reply).toHaveAccessibleDescription(/we don't keep who sent it\.$/);
+    await user.click(context);
+    expect(context).toHaveAccessibleDescription(
+      "Without this, bugs are harder for us to track down.",
+    );
   });
 
   it("sends only what's checked", async () => {

@@ -85,19 +85,20 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
         ? `${termName}'s dates aren't published yet. Check back once the provost posts the academic calendar.`
         : calendar.state === "error"
           ? "Couldn't load the term's dates. Check your connection and open Share again."
-          : null;
-  // Said under the buttons, where a finger can read it too, and only while
-  // one of them can't be used (its dates still loading is over in a moment).
-  const whyNotId = useId();
-  const whyNot =
+          : !calendarReady
+            ? "Loading the term's dates…"
+            : null;
+  const pictureWhyNot =
     sections.length === 0
-      ? calendarWhyNot
-      : [
-          hasClasses ? null : "A picture needs a class with set times.",
-          calendarWhyNot,
-        ]
-          .filter(Boolean)
-          .join(" ");
+      ? "Add a course first."
+      : !hasClasses
+        ? "A picture needs a class with set times."
+        : null;
+  // Said under the buttons, where a finger can read it too: a line each,
+  // or one when it's the same for both.
+  const pictureWhyId = useId();
+  const calendarWhyId = useId();
+  const sameWhy = calendarWhyNot !== null && calendarWhyNot === pictureWhyNot;
 
   const onPicture = () => {
     if (!hasClasses) return;
@@ -130,8 +131,8 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
         <Button
           variant="outline"
           className="flex-1 aria-disabled:opacity-50"
-          aria-disabled={!hasClasses}
-          aria-describedby={!hasClasses ? whyNotId : undefined}
+          aria-disabled={pictureWhyNot !== null}
+          aria-describedby={pictureWhyNot ? pictureWhyId : undefined}
           onClick={onPicture}
         >
           {viaSheet ? (
@@ -145,10 +146,12 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
           variant="outline"
           className="flex-1 aria-disabled:opacity-50"
           // aria-disabled, not disabled: focus still finds why, below.
-          aria-disabled={!calendarReady || calendarWhyNot !== null}
-          aria-describedby={calendarWhyNot ? whyNotId : undefined}
+          aria-disabled={calendarWhyNot !== null}
+          aria-describedby={
+            sameWhy ? pictureWhyId : calendarWhyNot ? calendarWhyId : undefined
+          }
           onClick={() => {
-            if (!calendarReady || calendarWhyNot !== null) return;
+            if (calendarWhyNot !== null) return;
             downloadIcs({
               termId,
               termName,
@@ -161,11 +164,17 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
           Add to calendar
         </Button>
       </div>
-      {whyNot ? (
-        <p id={whyNotId} className="text-muted text-xs">
-          {whyNot}
-        </p>
-      ) : null}
+      {/* Always in the page, so a screen reader hears a reason that arrives
+          while the popover's open (the dates aren't out, or didn't load). */}
+      <div
+        aria-live="polite"
+        className="space-y-1 text-muted text-xs empty:hidden"
+      >
+        {pictureWhyNot ? <p id={pictureWhyId}>{pictureWhyNot}</p> : null}
+        {calendarWhyNot && !sameWhy ? (
+          <p id={calendarWhyId}>{calendarWhyNot}</p>
+        ) : null}
+      </div>
     </div>
   );
 }

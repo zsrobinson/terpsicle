@@ -801,33 +801,31 @@ function NotOfferedRow({
   onHover: () => void;
 }) {
   return (
-    <WithTooltip label={`When ${match.code} is offered, and where to find it`}>
-      <CourseResultRow
-        code={match.code}
-        title={match.title ?? match.code}
-        credits={match.credits ?? undefined}
-        note={match.status}
-        meta={match.when}
-        aria-label={`${match.code} ${match.title ?? ""}. ${match.words}`}
-        id={`search-result-${index}`}
-        role="option"
-        aria-selected={active}
-        tabIndex={-1}
-        data-not-offered={match.code}
-        onClick={onOpen}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") onOpen();
-        }}
-        onPointerMove={(e) => {
-          if (!active && pointerMoved(e.nativeEvent)) onHover();
-        }}
-        state={active ? "previewed" : undefined}
-        data-row-key={notOfferedKey(match.code)}
-        data-row-index={index}
-        className="absolute inset-x-0 cursor-pointer text-muted"
-        style={{ top, minHeight: ROW_HEIGHT }}
-      />
-    </WithTooltip>
+    <CourseResultRow
+      code={match.code}
+      title={match.title ?? match.code}
+      credits={match.credits ?? undefined}
+      note={match.status}
+      meta={match.when}
+      aria-label={`${match.code} ${match.title ?? ""}. ${match.words}`}
+      id={`search-result-${index}`}
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
+      data-not-offered={match.code}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onOpen();
+      }}
+      onPointerMove={(e) => {
+        if (!active && pointerMoved(e.nativeEvent)) onHover();
+      }}
+      state={active ? "previewed" : undefined}
+      data-row-key={notOfferedKey(match.code)}
+      data-row-index={index}
+      className="absolute inset-x-0 cursor-pointer text-muted"
+      style={{ top, minHeight: ROW_HEIGHT }}
+    />
   );
 }
 

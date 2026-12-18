@@ -334,24 +334,30 @@ describe("Notifications", () => {
       next: "cursor-1",
     });
     await open();
+    /** The words it shows: a screen reader's own aren't any. */
+    const words = (el: HTMLElement) => {
+      const seen = el.cloneNode(true) as HTMLElement;
+      for (const hidden of seen.querySelectorAll(".sr-only")) hidden.remove();
+      return seen.textContent?.trim() ?? "";
+    };
     const controls = [
       ...document.querySelectorAll<HTMLElement>("button, a[href]"),
     ];
-    const bellButton = screen.getByTestId("notifications-bell");
-    expect(bellButton.closest("[data-tooltip]")).not.toBeNull();
-    const worded = controls.filter((el) => el !== bellButton);
-    expect(worded.map((el) => el.textContent)).toEqual(
+    const worded = controls.filter((el) => words(el) !== "");
+    const icons = controls.filter((el) => words(el) === "");
+    expect(worded.map(words)).toEqual(
       expect.arrayContaining([
         "Mark all read",
         "Show older",
         "Notification settings",
       ]),
     );
-    expect(
-      worded
-        .filter((el) => el.closest("[data-tooltip]"))
-        .map((el) => el.textContent),
-    ).toEqual([]);
+    expect(icons).toContain(screen.getByTestId("notifications-bell"));
+    const tipped = (el: HTMLElement) => el.closest("[data-tooltip]") !== null;
+    expect(worded.filter(tipped).map(words)).toEqual([]);
+    expect(icons.filter((el) => !tipped(el)).map((el) => el.ariaLabel)).toEqual(
+      [],
+    );
   });
 });
 
