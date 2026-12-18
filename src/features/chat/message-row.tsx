@@ -180,7 +180,8 @@ export const MessageRow = memo(function MessageRow({
           ? // Only you see it.
             "bg-warn-soft"
           : highlighted
-            ? "bg-hover"
+            ? // Outlined too: its initials sit on the hover's own fill.
+              "bg-hover-weak ring-1 ring-hairline-strong ring-inset"
             : cn(
                 // Lit while its ⋯ menu, reaction picker or right-click menu
                 // is open.
@@ -194,7 +195,7 @@ export const MessageRow = memo(function MessageRow({
         <div className="w-8 shrink-0">
           {showHeader ? (
             <span className="block pt-0.5">
-              <Avatar name={item.author.name} size="md" />
+              <Avatar name={item.author.name} size="md" quiet={!mine} />
             </span>
           ) : (
             // The time of one message in a run, on hover; the article's own
