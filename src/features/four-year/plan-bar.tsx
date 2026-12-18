@@ -6,7 +6,6 @@ import {
   Copy,
   Eraser,
   FileText,
-  Map as MapIcon,
   Pencil,
   Plus,
   Redo2,
@@ -147,11 +146,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
             onValueChange={setActive}
           >
             {docs.map((d) => (
-              <ActionMenuRadioItem
-                key={d.id}
-                value={d.id}
-                icon={<MapIcon aria-hidden="true" />}
-              >
+              <ActionMenuRadioItem key={d.id} value={d.id}>
                 {d.name}
               </ActionMenuRadioItem>
             ))}
@@ -364,11 +359,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         <>
           <ActionMenuRadioGroup value={doc.id} onValueChange={setActive}>
             {docs.map((d) => (
-              <ActionMenuRadioItem
-                key={d.id}
-                value={d.id}
-                icon={<MapIcon aria-hidden="true" />}
-              >
+              <ActionMenuRadioItem key={d.id} value={d.id}>
                 {d.name}
               </ActionMenuRadioItem>
             ))}
