@@ -13,7 +13,7 @@ import { Skeleton } from "./skeleton";
 // reading width, or an example at the page's.
 //
 // It starts at a fixed offset and isn't centered in the height left over,
-// which put Plan's mark 230px lower than Todo's and moved it with the
+// which put Plan's mark 150px lower than Todo's and moved it with the
 // window. An empty state in a region of a workbench (a canvas, a room) is
 // centered there instead: that's a plain `EmptyState`.
 
