@@ -49,7 +49,7 @@ describe("Problems tab", () => {
       (await screen.findAllByTestId(id))[0]?.querySelector("svg");
     expect(await icon("problem-overlap")).toHaveClass("lucide-blend");
     expect(await icon("problem-tight-connection")).toHaveClass("lucide-timer");
-    expect(await icon("problem-full")).toHaveClass("lucide-armchair");
+    expect(await icon("problem-few-seats")).toHaveClass("lucide-armchair");
   });
 
   it("puts errors first (cancelled and changed sections in Schedule B)", async () => {
