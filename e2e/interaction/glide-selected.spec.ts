@@ -24,6 +24,8 @@ function fillOf(item: Locator) {
     return {
       shown: fill.dataset.shown === "true",
       opacity: Number(getComputedStyle(fill).opacity),
+      // On an item that wears the fill's own look, the fill steps aside.
+      resting: fill.dataset.resting !== undefined,
       left: Math.round(box.left),
       top: Math.round(box.top),
     };
@@ -50,7 +52,10 @@ async function sweep(
     axis === "x"
       ? { x: a.x + a.width / 2, y: s.y + s.height / 2 }
       : { x: s.x + s.width / 2, y: a.y + a.height / 2 };
-  const to = axis === "x" ? b.x + b.width / 2 : b.y + b.height / 2;
+  // Read again as it goes: an open name moves the tabs after it along.
+  const middle = (box: typeof b) =>
+    axis === "x" ? box.x + box.width / 2 : box.y + box.height / 2;
+  let to = middle(b);
   await page.mouse.move(from.x, from.y);
   await page.waitForTimeout(300);
   const faded: string[] = [];
@@ -61,13 +66,16 @@ async function sweep(
     await page.mouse.move(axis === "x" ? v : from.x, axis === "x" ? from.y : v);
     const fill = await fillOf(selected);
     if (!fill) throw new Error("no fill");
-    if (!fill.shown || fill.opacity < 0.95)
+    if (!fill.shown || (fill.opacity < 0.95 && !fill.resting))
       faded.push(
         `${Math.round(v)}: shown ${fill.shown}, opacity ${fill.opacity.toFixed(2)}`,
       );
+    const at = await selected.boundingBox();
+    to = middle((await after.boundingBox()) ?? b);
     if (
-      Math.abs(fill.left - Math.round(s.x)) <= 1 &&
-      Math.abs(fill.top - Math.round(s.y)) <= 1
+      at &&
+      Math.abs(fill.left - Math.round(at.x)) <= 1 &&
+      Math.abs(fill.top - Math.round(at.y)) <= 1
     )
       passed = true;
     if (!passed) {

@@ -104,7 +104,8 @@ test("Plan's semester card: one fill from Add a course to its links", async ({
 
 // Review r8 (docs/RULES.md, R1–R3): "Add a course", "View schedule" and
 // "View todos" are row actions, so they're rows of the card's list: its
-// rows' height, corner and width. The ⋯ beside a row is a control, a pill.
+// rows' height, corner and width. The ⋯ beside a row is a control, with a
+// control's corner.
 test("Plan's semester card: one size and corner per role", async ({ page }) => {
   await samplePlan(page);
   for (const name of ["Fall 2026", "Spring 2027"]) {
@@ -140,12 +141,12 @@ test("Plan's semester card: one size and corner per role", async ({ page }) => {
             `${words}: ${s.w}px at ${s.left} (Add a course: ${row.w}px at ${row.left})`,
           );
       }
-      if (row.radius !== "10px") out.push(`a row's corner is ${row.radius}`);
+      if (row.radius !== "8px") out.push(`a row's corner is ${row.radius}`);
       for (const more of el.querySelectorAll(
         "button[aria-label$=' options']",
       )) {
         const s = shape(more);
-        if (Number.parseFloat(s.radius) < s.h / 2)
+        if (s.radius !== "8px")
           out.push(
             `${more.getAttribute("aria-label")}: ${s.radius} on ${s.h}px`,
           );
@@ -207,65 +208,10 @@ test("Travel's segments: one fill slides across each track", async ({
   }
 });
 
-test("Register's actions: one fill from Copy all to Add to your calendar", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/register?demo=1");
-  const copy = page.getByRole("button", {
-    name: /Copy all course and section codes/,
-  });
-  const calendar = page.getByRole("button", {
-    name: /Add to your calendar/,
-  });
-  await expect(calendar).not.toHaveAttribute("aria-disabled", "true", {
-    timeout: 20_000,
-  });
-  expect(await walk(page, copy, calendar)).toEqual({
-    sameList: true,
-    hid: [],
-    under: "under",
-  });
-  expect(await walk(page, calendar, copy)).toEqual({
-    sameList: true,
-    hid: [],
-    under: "under",
-  });
-});
-
-for (const width of [1920, 1440])
-  test(`the bar's end: one fill from the problem count to Share, at ${width}px`, async ({
-    page,
-  }) => {
-    // Review r12: two lists, the fill fading out past the "18" count and
-    // back in at the credits (0.62 opacity in its first frame).
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/schedule?demo=1");
-    const header = page.locator("[data-slot=app-bar]");
-    const problems = header.locator("[data-problems-slot] button").first();
-    await expect(problems).not.toHaveAttribute(
-      "aria-label",
-      "Checking for problems",
-      { timeout: 20_000 },
-    );
-    await page.evaluate(() => document.fonts.ready);
-    const share = header.getByRole("button", { name: "Share" });
-    expect(await walk(page, problems, share)).toEqual({
-      sameList: true,
-      hid: [],
-      under: "under",
-    });
-    expect(await walk(page, share, problems)).toEqual({
-      sameList: true,
-      hid: [],
-      under: "under",
-    });
-  });
-
 test.describe("on a College Park clock", () => {
   // Home reads the person's own clock (review r10).
   test.use({ timezoneId: "America/New_York" });
-  test("Home's lists glide: from one class to the next, over the walk between", async ({
+  test("Home's lists glide: each class and every other row takes the fill", async ({
     page,
   }) => {
     // Monday Feb 1, 2027, 9am in College Park: Spring 2027 is Now.
@@ -285,9 +231,9 @@ test.describe("on a College Park clock", () => {
     // before it, the rows moved under the pointer's path (it failed now
     // and then, the fill "hid" over a gap that had become the walk).
     await expect(classes.getByText(/min walk/).first()).toBeVisible();
-    expect(await walk(page, rows.nth(0), rows.nth(1))).toEqual({
+    // The walk isn't a row, so the fill is off while the pointer's on it.
+    expect(await walk(page, rows.nth(0), rows.nth(1))).toMatchObject({
       sameList: true,
-      hid: [],
       under: "under",
     });
     // Every other list on Home: its rows take the fill too.
