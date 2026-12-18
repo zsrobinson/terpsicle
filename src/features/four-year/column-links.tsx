@@ -9,7 +9,7 @@ import {
 } from "~/core/four-year/handoff";
 import type { TermId } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
-import { crossLinkClicked, viewWords } from "~/lib/cross-link";
+import { crossLinkClicked } from "~/lib/cross-link";
 import { readMainPlan, useLiveQuery } from "~/state/four-year-link";
 import { ActionMenuLinkItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
@@ -131,7 +131,7 @@ function ScheduleButton({ termId }: { termId: TermId }) {
           variant="ghost"
           size="icon-sm"
           className="size-6"
-          aria-label={viewWords("schedule")}
+          aria-label={`View schedule for ${termLabel(termId)}`}
           aria-describedby={short ? shortId : undefined}
           render={scheduleLink(termId)}
         >
@@ -165,7 +165,7 @@ export function TermLinkButton({
           variant="ghost"
           size="icon-sm"
           className="size-6"
-          aria-label={viewWords("todo")}
+          aria-label={`View todos for ${termLabel(termId)}`}
           render={todosLink()}
         >
           <IntegrationLabel product="todo" iconOnly />

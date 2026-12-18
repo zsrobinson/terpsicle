@@ -948,7 +948,7 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     const link = await within(spring).findByRole("link", {
-      name: "View schedule",
+      name: /^View schedule for /,
     });
     expect(link).toHaveAttribute(
       "href",
@@ -958,13 +958,13 @@ describe("View schedule", () => {
     await waitFor(() =>
       expect(
         within(column("Fall 2026")).queryByRole("link", {
-          name: "View schedule",
+          name: /^View schedule for /,
         }),
       ).toBeNull(),
     );
     expect(
       within(column("Fall 2027")).queryByRole("link", {
-        name: "View schedule",
+        name: /^View schedule for /,
       }),
     ).toBeNull();
   });
@@ -1027,7 +1027,7 @@ describe("View schedule", () => {
     // Short of sections, the header's link says so too.
     await waitFor(() =>
       expect(
-        within(spring).getByRole("link", { name: "View schedule" }),
+        within(spring).getByRole("link", { name: /^View schedule for / }),
       ).toHaveAccessibleDescription("0 of 2 have sections in Schedule B"),
     );
     db.close();
@@ -1054,11 +1054,13 @@ describe("View schedule", () => {
     renderPlan("/plan", client);
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      within(spring).queryByRole("link", { name: "View schedule" }),
+      within(spring).queryByRole("link", { name: /^View schedule/ }),
     ).toBeNull();
     // Fall 2026 is listed: it has the way in.
     expect(
-      within(column("Fall 2026")).getByRole("link", { name: "View schedule" }),
+      within(column("Fall 2026")).getByRole("link", {
+        name: /^View schedule for /,
+      }),
     ).toHaveAttribute("href", "/schedule/courses?term=202608&from=plan");
   });
 });
@@ -1072,14 +1074,16 @@ describe("links to the other products", () => {
     renderPlan();
     const fall = await screen.findByRole("region", { name: /^Fall 2026$/ });
     expect(
-      within(fall).getByRole("link", { name: "View todos" }),
+      within(fall).getByRole("link", { name: /^View todos for / }),
     ).toHaveAttribute("href", "/todo");
     expect(
-      within(column("Spring 2027")).queryByRole("link", { name: "View todos" }),
+      within(column("Spring 2027")).queryByRole("link", {
+        name: /^View todos/,
+      }),
     ).toBeNull();
     await userEvent
       .setup()
-      .click(within(fall).getByRole("link", { name: "View todos" }));
+      .click(within(fall).getByRole("link", { name: /^View todos for / }));
     expect(track).toHaveBeenCalledWith("cross_link_clicked", {
       from: "plan",
       to: "todo",
@@ -1090,7 +1094,9 @@ describe("links to the other products", () => {
     await seed(PLAN);
     renderPlan();
     const fall = await screen.findByRole("region", { name: /^Fall 2026$/ });
-    expect(within(fall).queryByRole("link", { name: "View todos" })).toBeNull();
+    expect(
+      within(fall).queryByRole("link", { name: /^View todos/ }),
+    ).toBeNull();
   });
 
   it("a course block's menu has Reviews on PlanetTerp while our Reviews pages are off", async () => {
