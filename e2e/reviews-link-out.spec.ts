@@ -127,10 +127,10 @@ test("Schedule's preview is PlanetTerp's, credited, and leads there", async ({
 }) => {
   await page.goto("/schedule/course/CMSC351?demo=1");
   const button = page
-    .getByRole("button", { name: "Reviews", exact: true })
+    .getByRole("button", { name: /^\d+ reviews? of / })
     .first();
   // On a phone, course details sit in the workbench drawer, which rests at
-  // peek on arrival (docs/decisions.md): raised, its Reviews shows.
+  // peek on arrival (docs/decisions.md): raised, its reviews show.
   if (isMobile) {
     await raiseDrawer(page);
     await button.tap();

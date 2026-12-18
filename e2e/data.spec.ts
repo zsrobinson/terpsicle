@@ -150,9 +150,10 @@ test("an instructor's rating is PlanetTerp's alone, through the query cache, and
   // PlanetTerp"). The mock's 9 Terpsicle reviews at 3.33 never mix in
   // (docs/decisions.md, "Reviews link out to PlanetTerp"; #260): together
   // they'd read 4.5 from 97, which the preview beside it would contradict.
-  const rating = page.getByRole("button", {
-    name: /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews/,
-  });
+  const rating = page
+    .locator("[data-instructor-meta]")
+    .filter({ hasText: /rated 4\.6 of 5/ })
+    .getByRole("button", { name: "88 reviews of Jada Abernathy" });
   await expect(rating).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(readQueryCache), { timeout: 15_000 })

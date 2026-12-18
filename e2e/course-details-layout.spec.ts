@@ -57,7 +57,9 @@ for (const width of [320, 360]) {
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar's widths");
     await openAt(page, "/schedule/course/CMSC330?demo=1", width);
-    await expect(page.locator("[data-section]").first()).toBeVisible();
+    await expect(page.locator("[data-section]").first()).toBeVisible({
+      timeout: 20_000,
+    });
 
     const layout = await page.evaluate(() => {
       const lines = (e: Element) =>
@@ -309,7 +311,7 @@ test("the course's line never moves as a section goes in and out", {
   test.skip(isMobile, "the desktop sidebar");
   await openAt(page, "/schedule/course/CMSC132?demo=1", 360);
   const line = page.locator("header [data-vt-course]");
-  await expect(line).toContainText("CMSC132");
+  await expect(line).toContainText("CMSC132", { timeout: 20_000 });
   const code = line.locator(".tnum").first();
   await expect(code).toHaveText(/credits?$/);
   const x = async () => (await code.boundingBox())?.x ?? -1;

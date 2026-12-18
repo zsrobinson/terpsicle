@@ -281,15 +281,11 @@ test("course details in the scheduler link to the instructor's reviews", async (
   await box.fill("cmsc 351");
   await page.locator('[data-course-result="CMSC351"]').click();
   await expect(page.getByRole("heading", { name: "Algorithms" })).toBeVisible();
-  // Keiko Ashdown's group, the open one (the plan has her 0301). Its
-  // Reviews button wears Reviews' mark and opens a preview over the list.
-  const reviews = page.getByRole("button", { name: "Reviews" }).last();
-  // Its mark, the one drawn at this width (a narrow Sections draws the mark
-  // alone, by a container query).
-  await expect(
-    reviews.locator('[data-mark="reviews"]').filter({ visible: true }),
-  ).toHaveCount(1);
-  await reviews.click();
+  // Keiko Ashdown's review count opens a preview over the list.
+  await page
+    .getByRole("button", { name: /^\d+ reviews of Keiko Ashdown$/ })
+    .last()
+    .click();
   const preview = page.locator('[data-instructor="Keiko Ashdown"]');
   await expect(preview).toBeVisible();
   await expect(preview).toContainText("reviews on PlanetTerp");

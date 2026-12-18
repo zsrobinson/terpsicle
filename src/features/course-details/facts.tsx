@@ -24,6 +24,7 @@ export function CourseFacts({
   offering,
   planetTerp,
   ptLoading,
+  ptFailed,
   seats,
   foot,
   strip: always = false,
@@ -33,6 +34,8 @@ export function CourseFacts({
   offering: CourseOffering | null;
   planetTerp: PlanetTerpDept | null;
   ptLoading: boolean;
+  /** The department's PlanetTerp file didn't load: say so, not "None yet". */
+  ptFailed: boolean;
   seats: SeatsMap | null;
   /** Under the facts while there are sections: when the seats are from. */
   foot?: ReactNode;
@@ -112,7 +115,9 @@ export function CourseFacts({
           tip={
             gpa !== null
               ? "PlanetTerp's average of every grade, all instructors"
-              : `PlanetTerp has no grades for ${course.code} yet`
+              : ptFailed
+                ? "PlanetTerp's grades didn't load"
+                : `PlanetTerp has no grades for ${course.code} yet`
           }
           loading={ptLoading}
           testId="average-gpa"
@@ -122,6 +127,8 @@ export function CourseFacts({
               <span className="tnum">{formatGpa(gpa)}</span>{" "}
               <Sub>from PlanetTerp</Sub>
             </>
+          ) : ptFailed ? (
+            <span className="text-muted">Couldn't load</span>
           ) : (
             "None yet"
           )}

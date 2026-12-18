@@ -235,8 +235,9 @@ test.describe("phone", () => {
       drawer.getByRole("button", { name: "Back to Courses" }),
     ).toBeVisible();
 
-    await block(page, "CMSC330").click();
-    await expect(openView(page)).toHaveText("CMSC330");
+    // A class no section of CMSC351's is drawn over, on a phone's narrow days.
+    await block(page, "ECON200").click();
+    await expect(openView(page)).toHaveText("ECON200");
     // It took CMSC351's place (the owner, Dec 9): Back is still to Courses.
     await expect(back(page, "Courses")).toBeVisible();
     await expect(back(page, "CMSC351")).toHaveCount(0);
@@ -244,7 +245,7 @@ test.describe("phone", () => {
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
     await page.goForward();
-    await expect(openView(page)).toHaveText("CMSC330");
+    await expect(openView(page)).toHaveText("ECON200");
 
     await back(page, "Courses").click();
     await expect(openView(page)).toHaveCount(0);

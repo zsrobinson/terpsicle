@@ -162,6 +162,12 @@ export function SearchPanel() {
   if (!termId)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
+        <div className={cn("flex items-center px-4", FIELD_ROW)}>
+          <Skeleton className="h-8 w-full" />
+        </div>
+        <div className="shrink-0 px-4 pt-3 pb-1">
+          <Skeleton className="h-7 w-3/5" />
+        </div>
         <ResultsSkeleton />
       </div>
     );
@@ -185,14 +191,7 @@ export function SearchPanel() {
         }
         notOffered={notOffered.length}
       />
-      <div
-        className={cn(
-          "flex items-center px-4 *:flex-1",
-          PANEL_HEADER_ROW,
-          // Room around the field at its phone height.
-          "max-md:h-16",
-        )}
-      >
+      <div className={cn("flex items-center px-4 *:flex-1", FIELD_ROW)}>
         <CourseSearchField
           inputRef={inputRef}
           query={query}
@@ -244,7 +243,7 @@ export function SearchPanel() {
       {results.status === "idle" ? (
         <EmptyState
           headingLevel={3}
-          className="px-4 pb-8"
+          className={EMPTY_PLACE}
           title="Find a course"
           line={
             <>
@@ -944,7 +943,7 @@ function NoResults({
     <div role="status" className="flex min-h-0 flex-1 flex-col">
       <EmptyState
         headingLevel={3}
-        className="px-4 pb-8"
+        className={EMPTY_PLACE}
         title={q ? `No courses match "${q}"` : "No courses match"}
         line={
           only
@@ -966,6 +965,15 @@ function NoResults({
     </div>
   );
 }
+
+/** The field's row: a panel header's, with room for its phone height. */
+const FIELD_ROW = cn(PANEL_HEADER_ROW, "max-md:h-16");
+
+/**
+ * Centered in the panel; on a phone near the top, clear of the keyboard the
+ * field brings up, so the drawer's growing under it moves nothing.
+ */
+const EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";
 
 /** Rows in the results' own shape while the term loads. */
 function ResultsSkeleton() {

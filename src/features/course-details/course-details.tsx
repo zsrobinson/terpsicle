@@ -128,6 +128,7 @@ export function CourseDetails({
             offering={offering}
             planetTerp={planetTerp.data}
             ptLoading={ptLoading}
+            ptFailed={planetTerp.state === "error" && !planetTerp.data}
             seats={seats}
             foot={seatsFoot}
             strip={strip}

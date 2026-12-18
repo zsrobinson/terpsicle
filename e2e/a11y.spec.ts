@@ -136,10 +136,11 @@ for (const scheme of ["light", "dark"] as const) {
         page.getByRole("heading", { name: "Algorithms" }),
       ).toBeVisible();
       await scan(page, `course details: sections and ghosts (${scheme})`);
-      await page
-        .locator('[data-section="0101"]')
-        .getByRole("button", { name: /^Watch for a seat/ })
-        .click();
+      // At the panel's foot, so nothing over it is half under a sticky bar,
+      // which axe counts as a small target.
+      const row = page.locator('[data-section="0101"]');
+      await row.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      await row.getByRole("button", { name: /^Watch for a seat/ }).click();
       // Signed out, the bell offers sign-in (V2.md §6.5).
       await expect(
         page.getByRole("link", { name: "Sign in (test mode)" }),
