@@ -164,7 +164,7 @@ When a course usually runs, read from the instructor history: every fall and spr
 A course Schedule's search matches that the term doesn't have, after the term's own results, greyed and with nothing to add: "Not offered in Spring 2027 · Usually fall only · Next likely Fall 2027". From the offered file (DATA.md §3.5). Opening it shows its details, which offer "Open Fall 2026" when a term Testudo lists has it.
 
 **Offering strip**:
-A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record. Under course details' "Usually offered" fact, and in Plan's problem rows.
+A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record. Under course details' "Usually offered" fact, and in Plan's problem rows: always beside its words. A list of courses says the words alone ("3 cr · Fall only").
 
 **GenEd**:
 A UMD General Education code (DSHS, DSNL, FSAW, …). A course can count for one of several ("DSHS or DSHU"). The search chip reads "Gen-eds".
@@ -381,7 +381,7 @@ Making new plans from the courses you need, filters and a preference. It creates
 _Avoid_: AI (it's an algorithm)
 
 **Courses to fit**:
-Generate's list of courses, each a row (a Required or Optional select, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term, and says so beside its title ("from Schedule A and your four-year plan").
+Generate's list of courses, each a row (a Required or Optional select, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term, and says so under its last row ("From Schedule A and your four-year plan.") until a course is added or removed.
 
 **Generate from four-year plan**:
 The "Four-year plan, Spring 2027" item in Add from…, while the four-year plan's semester has courses the list doesn't: it adds them (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed in the item.

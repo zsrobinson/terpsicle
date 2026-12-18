@@ -98,6 +98,9 @@ export function RoomMenu({
       title={room.label}
       tooltip={phone ? "Options" : null}
       align="end"
+      // The other menus' width: its rows alone cut who's in it to one word
+      // on a second line.
+      className="w-[240px]"
       trigger={
         // Its word beside the icon from `md`; a phone's header gives the
         // room's name that room, so there it's the icon, named.

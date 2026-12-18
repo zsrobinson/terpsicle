@@ -311,6 +311,7 @@ export function CourseResultRow({
   genEds = [],
   note,
   meta,
+  warning,
   density = "regular",
   children,
   className,
@@ -324,6 +325,11 @@ export function CourseResultRow({
   note?: ReactNode;
   /** The meta line's last phrases, muted. */
   meta?: ReactNode | readonly ReactNode[];
+  /**
+   * What's in the way of taking it ("Overlaps STAT400"), on a line of its
+   * own under the meta line, so it starts with a capital at every width.
+   */
+  warning?: ReactNode;
   density?: "regular" | "compact";
   /** Replaces the lines: a row that wraps them in its own button. */
   children?: (lines: ReactNode) => ReactNode;
@@ -365,6 +371,9 @@ export function CourseResultRow({
             <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs">
               <PhraseLine phrases={phrases} />
             </span>
+          ) : null}
+          {warning ? (
+            <span className="block text-warn text-xs">{warning}</span>
           ) : null}
         </span>
       </span>

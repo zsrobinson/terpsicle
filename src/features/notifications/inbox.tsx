@@ -43,7 +43,6 @@ import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
-import { WithTooltip } from "~/ui/tooltip";
 import { inboxQuery, notificationsKeys, setUnread, useUnread } from "./queries";
 
 // Notifications, behind the bell (docs/V2.md §6.7; the design's desktop
@@ -250,11 +249,9 @@ function InboxPanel({
         title={title}
         actions={
           anyUnread ? (
-            <WithTooltip label="Mark every notification read">
-              <Button variant="ghost" size="sm" onClick={() => markRead()}>
-                Mark all read
-              </Button>
-            </WithTooltip>
+            <Button variant="ghost" size="sm" onClick={() => markRead()}>
+              Mark all read
+            </Button>
           ) : null
         }
       />
@@ -307,31 +304,27 @@ function InboxPanel({
                 onRetry={() => void inbox.fetchNextPage()}
               />
             ) : (
-              <WithTooltip label="Load older notifications">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={inbox.isFetchingNextPage}
-                  onClick={() => void inbox.fetchNextPage()}
-                >
-                  {inbox.isFetchingNextPage ? "Loading…" : "Show older"}
-                </Button>
-              </WithTooltip>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={inbox.isFetchingNextPage}
+                onClick={() => void inbox.fetchNextPage()}
+              >
+                {inbox.isFetchingNextPage ? "Loading…" : "Show older"}
+              </Button>
             )}
           </div>
         ) : null}
       </PanelBody>
       <PanelFooter className="bg-transparent">
-        <WithTooltip label="Choose what notifies you, and where">
-          <Button
-            variant="link"
-            size="sm"
-            className="px-0"
-            render={<Link to="/settings/notifications" onClick={close} />}
-          >
-            Notification settings
-          </Button>
-        </WithTooltip>
+        <Button
+          variant="link"
+          size="sm"
+          className="px-0"
+          render={<Link to="/settings/notifications" onClick={close} />}
+        >
+          Notification settings
+        </Button>
       </PanelFooter>
     </>
   );

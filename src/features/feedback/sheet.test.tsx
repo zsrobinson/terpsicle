@@ -13,7 +13,7 @@ import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { useDraft } from "./draft-store";
 import { usePins } from "./pin-store";
-import type { Shot } from "./screenshot";
+import { type Shot, takeScreenshot } from "./screenshot";
 import { FeedbackForm } from "./sheet";
 
 const api = vi.hoisted(() => ({
@@ -185,7 +185,7 @@ describe("the feedback sheet", () => {
       "The map is blank",
     );
     await user.type(screen.getByLabelText(/What did you expect\?/), "A route");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     expect(sent()).toMatchObject({
       kind: "bug",
@@ -215,13 +215,66 @@ describe("the feedback sheet", () => {
     );
   });
 
+  it("keeps the send button's name while the screenshot's taken, said once by the preview", async () => {
+    const taken = await takeScreenshot();
+    let done: (shot: Shot) => void = () => {};
+    vi.mocked(takeScreenshot).mockReturnValueOnce(
+      new Promise((resolve) => (done = resolve)),
+    );
+    const { user } = renderForm();
+    await user.type(screen.getByLabelText("What happened?"), "It broke");
+    const send = screen.getByRole("button", { name: "Send feedback" });
+    expect(send).toBeDisabled();
+    expect(screen.getAllByText(/Taking a screenshot/)).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Taking a screenshot…",
+    );
+    done(taken);
+    await waitFor(() => expect(send).toBeEnabled());
+    expect(send).toHaveAccessibleName("Send feedback");
+  });
+
+  it("says what each check sends on the page, and keeps a tooltip for ⌘↵ alone", async () => {
+    // docs/RULES.md §7: nothing is readable only on hover.
+    signedInAs(STUDENT);
+    const { user } = renderForm();
+    await screen.findByTestId("feedback-shot");
+    const tipped = [...document.querySelectorAll("[data-tooltip]")];
+    expect(
+      tipped
+        .filter((el) => el.textContent?.trim())
+        .map((el) => [el.textContent, el.hasAttribute("data-shortcut")]),
+    ).toEqual([["Send feedback", true]]);
+    const context = screen.getByTestId("feedback-context");
+    expect(context.closest("[data-tooltip]")).toBeNull();
+    expect(
+      screen.getByText(/Never your links or other people's words\.$/),
+    ).toBeVisible();
+    expect(context).toHaveAccessibleDescription(
+      /Never your links or other people's words\.$/,
+    );
+    expect(
+      screen.getByTestId("feedback-screenshot"),
+    ).toHaveAccessibleDescription(
+      "With names, messages and block labels blacked out.",
+    );
+    // Off by default, and what that means is said before it's on.
+    const reply = screen.getByTestId("feedback-reply");
+    expect(reply).not.toBeChecked();
+    expect(reply).toHaveAccessibleDescription(/we don't keep who sent it\.$/);
+    await user.click(context);
+    expect(context).toHaveAccessibleDescription(
+      "Without this, bugs are harder for us to track down.",
+    );
+  });
+
   it("sends only what's checked", async () => {
     const { user, onSent } = renderForm();
     await user.click(screen.getByRole("radio", { name: "Suggest a feature" }));
     await user.click(screen.getByTestId("feedback-context"));
     await user.click(screen.getByTestId("feedback-screenshot"));
     await user.type(screen.getByLabelText("What would help?"), "Dark map");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     expect(sent()).not.toHaveProperty("screenshot");
     expect(sent()).not.toHaveProperty("context");
@@ -237,7 +290,7 @@ describe("the feedback sheet", () => {
     await user.click(reply);
     await user.type(screen.getByLabelText("What happened?"), "Broke");
     await user.click(screen.getByTestId("feedback-screenshot"));
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     expect(sent().reply).toBe(true);
   });
@@ -247,7 +300,7 @@ describe("the feedback sheet", () => {
     const { user, onSent } = renderForm();
     await user.click(screen.getByTestId("feedback-screenshot"));
     await user.type(screen.getByLabelText("What happened?"), "Again");
-    await user.click(screen.getByRole("button", { name: "Send" }));
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
     expect(
       await screen.findByText(
         "You've sent a lot of feedback in the last hour. Try again later.",

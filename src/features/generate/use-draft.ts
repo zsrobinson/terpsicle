@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { sameEntries } from "~/core/generate/draft";
 import type { GenerateDraft, Plan, TermId } from "~/core/schema";
 import {
   draftFor,
@@ -14,7 +15,9 @@ export type DraftUpdate = (
 /**
  * The term's Generate form, and a way to change it (kept per term). Until
  * the first change it shows the open plan's courses and the four-year plan's
- * semester (`draftFor`), and says so with its third value.
+ * semester (`draftFor`). Its third value says the courses listed are still
+ * those, so the note that names them stays while only a filter, Prefer or a
+ * Required changes: nothing under it moves (docs/RULES.md §1).
  */
 export function useDraft(
   termId: TermId | null,
@@ -25,11 +28,11 @@ export function useDraft(
   const saved = useGenerateDrafts((s) =>
     termId ? s.drafts[termId] : undefined,
   );
-  const draft = useMemo(
-    () =>
-      saved ?? (termId ? draftFor({}, termId, plan, semester) : EMPTY_DRAFT),
-    [saved, termId, plan, semester],
+  const prefill = useMemo(
+    () => (termId ? draftFor({}, termId, plan, semester) : EMPTY_DRAFT),
+    [termId, plan, semester],
   );
+  const draft = saved ?? prefill;
   const update = useCallback<DraftUpdate>(
     (change) => {
       if (!termId) return;
@@ -38,7 +41,7 @@ export function useDraft(
     },
     [termId, plan, semester],
   );
-  // The courses shown are the plans', not yet the person's own list.
-  const prefilled = saved === undefined && draft.items.length > 0;
+  const prefilled =
+    prefill.items.length > 0 && sameEntries(draft.items, prefill.items);
   return [draft, update, prefilled];
 }
