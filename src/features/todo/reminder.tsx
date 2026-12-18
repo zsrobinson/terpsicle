@@ -149,7 +149,7 @@ export function Reminder() {
         <p
           id="todo-reminder-line"
           role="status"
-          className="mt-1 pr-12 text-muted text-xs"
+          className="mt-1 text-muted text-xs"
         >
           {words}
         </p>

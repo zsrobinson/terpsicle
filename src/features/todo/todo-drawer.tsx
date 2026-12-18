@@ -1,8 +1,10 @@
 import { Plus } from "lucide-react";
+import { useRef } from "react";
 import { WorkbenchDrawer } from "~/components/workbench/drawer";
 import type { IsoDate } from "~/core/schema";
 import { totalOf, weekStartOf } from "~/core/todo";
 import { Button } from "~/ui/button";
+import { useCelebrate } from "~/ui/celebrate";
 import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
 import {
@@ -10,6 +12,7 @@ import {
   TodoSidebar,
   type TodoSidebarProps,
   UNDATED_ID,
+  weekConfetti,
 } from "./sidebar";
 import {
   setTodoDrawerSnap,
@@ -53,7 +56,20 @@ export function TodoDrawer({
   quietAdd: boolean;
 }) {
   const snap = useTodoWorkbench((s) => s.drawerSnap);
-  const total = totalOf(sidebar.rows.filter((r) => !r.hidden));
+  const course = useTodoWorkbench((s) => s.course);
+  const shown = sidebar.rows.filter((r) => !r.hidden);
+  const total = totalOf(shown);
+  // At rest, the week's confetti comes from here: its bar is out of sight.
+  const confetti = useRef<HTMLDivElement>(null);
+  useCelebrate(confetti, {
+    identity: sidebar.weekFirst,
+    ...total,
+    colors: weekConfetti(sidebar.rows),
+    size: "large",
+    quiet: snap !== "peek",
+  });
+  // Narrowed to a course, the week's own place to say so.
+  const picked = shown.find((r) => r.key === course);
   return (
     <WorkbenchDrawer
       snap={snap}
@@ -62,22 +78,27 @@ export function TodoDrawer({
       title="Sidebar"
       peek={{
         name: "Your tasks",
-        status: !sidebar.ready
-          ? null
-          : total.total > 0
-            ? doneOfWords(total)
-            : undefined,
+        status:
+          sidebar.phase === "loading"
+            ? null
+            : picked
+              ? `${picked.code ?? "one course"}, ${doneOfWords(picked)}`
+              : total.total > 0
+                ? doneOfWords(total)
+                : undefined,
         action: (
-          <WithTooltip label="Add a task">
-            <Button
-              size="icon"
-              variant={quietAdd ? "outline" : "default"}
-              aria-label="Add a task"
-              onClick={() => startTask()}
-            >
-              <Plus aria-hidden="true" />
-            </Button>
-          </WithTooltip>
+          <div ref={confetti}>
+            <WithTooltip label="Add a task">
+              <Button
+                size="icon"
+                variant={quietAdd ? "outline" : "default"}
+                aria-label="Add a task"
+                onClick={() => startTask()}
+              >
+                <Plus aria-hidden="true" />
+              </Button>
+            </WithTooltip>
+          </div>
         ),
       }}
       // One tool, so no strip: the panel's own header leads.

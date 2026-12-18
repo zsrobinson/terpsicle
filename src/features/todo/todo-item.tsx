@@ -76,6 +76,21 @@ export function TodoCheckbox({
   );
 }
 
+/**
+ * The checkbox's 16px in a row's first line, its target (44px on phones)
+ * centered over it and taking no room of its own.
+ */
+export function RowCheckbox(props: ComponentProps<typeof TodoCheckbox>) {
+  return (
+    <span className="relative z-10 mt-0.5 block size-4">
+      <TodoCheckbox
+        {...props}
+        className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2"
+      />
+    </span>
+  );
+}
+
 /** A course's dot in its tint, or a gray one for what has no course. */
 export function CourseDot({
   color,
@@ -181,12 +196,11 @@ export function TaskRow({
       data-testid="todo-item"
       className="gap-2"
       lead={
-        <TodoCheckbox
+        <RowCheckbox
           title={item.title}
           done={done}
           onToggle={onToggle}
           haptic={haptic}
-          className="-m-3.5 mt-[-0.75rem] md:-m-2 md:-mt-1.5"
         />
       }
       trail={

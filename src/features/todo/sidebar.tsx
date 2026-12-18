@@ -49,6 +49,7 @@ import { useJustChecked } from "./just-checked";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { CourseDot } from "./todo-item";
 import { UndatedTask, type ViewProps } from "./todo-lists";
+import type { TodoPhase } from "./todo-queries";
 import { showCourse, useTodoWorkbench } from "./workbench-store";
 
 // Todo's panel, "Your tasks" (docs/V3.md §3.9): the field that adds a task,
@@ -125,6 +126,7 @@ export function ProgressBar({
 }: {
   progress: Progress;
   label: string;
+  /** The course's; null for what has no course, gray as its dot is. */
   color?: CourseColor | null;
   confetti?: BarConfetti;
   className?: string;
@@ -160,7 +162,7 @@ export function ProgressBar({
         style={fill}
         className={cn(
           "h-full transition-[width] duration-(--dur-sheet) ease-sheet motion-reduce:transition-none",
-          !tokens && "bg-product-todo",
+          !tokens && (color === null ? "bg-control-line" : "bg-product-todo"),
         )}
       />
     </div>
@@ -213,8 +215,9 @@ function WeekRow({
       as="li"
       aria-label={name}
       state={picked ? "current" : undefined}
-      lead={dot ? <CourseDot color={color} /> : undefined}
-      className="max-md:min-h-11"
+      align="start"
+      lead={dot ? <CourseDot color={color} className="mt-1.5" /> : undefined}
+      className="max-md:py-3"
       {...rest}
     >
       <div className="flex items-center gap-2">
@@ -243,7 +246,7 @@ function WeekRow({
             {count}
           </span>
           {menu ? (
-            <span className="-my-1 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100">
+            <span className="-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100">
               {menu}
             </span>
           ) : null}
@@ -282,7 +285,6 @@ function CourseMenu({
     >
       {row.chatTerm && row.code && !row.hidden ? (
         <ActionMenuLinkItem
-          href={`/chat/${row.code}/${EVERYONE_SLUG}`}
           render={
             <Link
               to="/chat/$course/$room"
@@ -309,14 +311,14 @@ function CourseLine({
   picked,
   onHide,
   weekFirst,
-  weekDone,
+  quiet,
 }: {
   row: CourseRow;
   picked: boolean;
   onHide: (row: CourseRow, hide: boolean) => void;
   weekFirst: IsoDate;
-  /** The whole week's done: its bar has the confetti. */
-  weekDone: boolean;
+  /** The whole week's done, and its bar has the confetti. */
+  quiet: boolean;
 }) {
   const name = row.code ?? row.key;
   return (
@@ -348,7 +350,7 @@ function CourseLine({
               identity: `${weekFirst} ${row.key}`,
               colors: courseConfetti(row.color),
               size: "small",
-              quiet: weekDone,
+              quiet,
             }}
             className="mt-1"
           />
@@ -369,14 +371,18 @@ function WeekSection({
   weekFirst,
   thisWeek,
   onHide,
-  ready,
+  phase,
+  quiet = false,
 }: {
   rows: readonly CourseRow[];
   weekFirst: IsoDate;
   thisWeek: boolean;
   onHide: (row: CourseRow, hide: boolean) => void;
-  ready: boolean;
+  phase: TodoPhase;
+  /** No confetti from these bars: a resting drawer has them out of sight. */
+  quiet?: boolean;
 }) {
+  const ready = phase === "ready";
   const course = useTodoWorkbench((s) => s.course);
   const shown = rows.filter((r) => !r.hidden);
   const total = totalOf(shown);
@@ -385,7 +391,7 @@ function WeekSection({
     ? "This week"
     : `Week of ${formatShortDate(weekFirst)}`;
   // With nothing due, the week itself says so.
-  if (ready && rows.length === 0) return null;
+  if (phase === "failed" || (ready && rows.length === 0)) return null;
   return (
     <section aria-label={title} aria-busy={!ready || undefined}>
       <SectionHeader level={2} title={title} />
@@ -395,6 +401,7 @@ function WeekSection({
             <WeekRow
               name="All courses"
               color={null}
+              dot={false}
               picked={picked === null}
               onPick={() => showCourse(null)}
               count={<DoneCount progress={total} />}
@@ -406,6 +413,7 @@ function WeekSection({
                     identity: weekFirst,
                     colors: weekConfetti(rows),
                     size: "large",
+                    quiet,
                   }}
                   className="mt-1"
                 />
@@ -419,7 +427,7 @@ function WeekSection({
               picked={row.key === picked}
               onHide={onHide}
               weekFirst={weekFirst}
-              weekDone={total.total > 0 && total.done === total.total}
+              quiet={quiet || (total.total > 0 && total.done === total.total)}
             />
           ))}
         </RowList>
@@ -527,7 +535,6 @@ function PanelMenu({ schedule }: { schedule: SidebarSchedule }) {
       }
     >
       <ActionMenuLinkItem
-        href="/schedule"
         render={
           <Link
             to="/schedule"
@@ -540,14 +547,12 @@ function PanelMenu({ schedule }: { schedule: SidebarSchedule }) {
       </ActionMenuLinkItem>
       <ActionMenuLinkItem
         icon={<Link2 aria-hidden />}
-        href={TODO_CONNECT_PATH}
         render={<Link to={TODO_CONNECT_PATH} />}
       >
         ELMS link
       </ActionMenuLinkItem>
       <ActionMenuLinkItem
         icon={<Bell aria-hidden />}
-        href={NOTIFICATION_SETTINGS_PATH}
         render={<Link to={NOTIFICATION_SETTINGS_PATH} />}
       >
         Reminder settings
@@ -567,8 +572,7 @@ export interface TodoSidebarProps {
   onHide: (row: CourseRow, hide: boolean) => void;
   courses: readonly CourseCode[];
   elms: ElmsNeed;
-  /** The week has come. */
-  ready: boolean;
+  phase: TodoPhase;
 }
 
 export function TodoSidebar({
@@ -580,7 +584,7 @@ export function TodoSidebar({
   onHide,
   courses,
   elms,
-  ready,
+  phase,
   phone = false,
   onSaved,
 }: TodoSidebarProps & {
@@ -588,6 +592,8 @@ export function TodoSidebar({
   phone?: boolean;
   onSaved?: (date: IsoDate | null) => void;
 }) {
+  const snap = useTodoWorkbench((s) => s.drawerSnap);
+  const resting = phone && snap === "peek";
   return (
     <div
       id={TODO_SIDEBAR_PANEL_ID}
@@ -603,25 +609,26 @@ export function TodoSidebar({
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone asks
             over the week. */}
         {phone ? null : (
-          <PushAskCard moment="todo-connected" className="mx-4 mt-1 mb-4" />
+          <PushAskCard moment="todo-connected" className="mx-4 mt-4" />
         )}
         <Composer
           courses={courses}
           weekFirst={weekFirst}
           onSaved={onSaved}
-          className="mx-4 mt-1 mb-6"
+          className="mx-4 mt-4 mb-6"
         />
         <WeekSection
           rows={rows}
           weekFirst={weekFirst}
           thisWeek={thisWeek}
           onHide={onHide}
-          ready={ready}
+          phase={phase}
+          quiet={resting}
         />
         {phone ? null : <Undated props={props} />}
       </PanelBody>
       {/* Once the week is in, so it arrives whole. */}
-      {ready ? (
+      {phase === "ready" ? (
         <div className="shrink-0 border-hairline border-t empty:hidden">
           {elms ? <ElmsRow need={elms} /> : null}
           <Suspense fallback={null}>

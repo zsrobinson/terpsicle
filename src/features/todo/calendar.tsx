@@ -278,8 +278,11 @@ export function WeekAgenda({
   anchor,
   day,
   props,
+  undated = null,
 }: {
   anchor: IsoDate;
+  /** Tasks with no date, where no panel shows them: before the days gone by. */
+  undated?: ReactNode;
   /** The day the link asked for (`?day=`), listed whatever's on it. */
   day?: IsoDate;
   props: ViewProps;
@@ -324,6 +327,7 @@ export function WeekAgenda({
   return (
     <section aria-label="The week" className="flex flex-col px-4 pt-1">
       {ahead.map(section)}
+      {undated}
       {gone.length > 0 ? (
         <>
           {/* Not a heading: the days under it are. */}

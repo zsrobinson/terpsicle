@@ -592,7 +592,7 @@ function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
         // the row shows, so voice control finds it by them.
         aria-label={`${peek.status ? `${peek.name}, ${peek.status}` : peek.name}. Raise the panel`}
         onClick={onRaise}
-        className="flex h-14 w-full min-w-0 shrink-0 items-center gap-1.5 px-4 pt-2 text-left text-sm outline-offset-[-2px]"
+        className="flex h-14 min-w-0 flex-1 items-center gap-1.5 px-4 pt-2 text-left text-sm outline-offset-[-2px]"
       >
         <span
           aria-hidden="true"

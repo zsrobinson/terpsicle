@@ -237,7 +237,7 @@ export function ConnectPage() {
           title={title ?? <Skeleton className="h-6 w-40" />}
           back={{ label: "Todo", to: TODO_PATH }}
         />
-        <div className="flex flex-col gap-10 text-sm">
+        <div className="flex flex-col gap-8 text-sm">
           {status === "loading" ? (
             <RowSkeleton rows={3} inset={false} label="Loading" />
           ) : (

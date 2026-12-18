@@ -4,7 +4,7 @@ import { RADIUS } from "~/ui/radius";
 import { AgendaDay, CardList, DayName } from "./calendar";
 import { todoCourseColors } from "./course-colors";
 import { TaskFace } from "./task-card";
-import { TodoCheckbox } from "./todo-item";
+import { RowCheckbox } from "./todo-item";
 
 // The signed-out page's picture of Todo (V3 §3.9): a made-up week in the real
 // one's cards, so someone signed out sees what they'd get. Nothing in it can
@@ -71,12 +71,7 @@ function SampleCards({ items }: { items: readonly SampleItem[] }) {
           color={item.course ? (COLORS[item.course] ?? null) : null}
           time={item.time}
           checkbox={
-            <TodoCheckbox
-              title={item.title}
-              done={item.done ?? false}
-              sample
-              className="-m-3.5 -mt-3 md:-m-2 md:-mt-1.5"
-            />
+            <RowCheckbox title={item.title} done={item.done ?? false} sample />
           }
         />
       ))}

@@ -3,6 +3,7 @@ import {
   type ComponentProps,
   type ReactNode,
   type Ref,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -22,7 +23,7 @@ import { TaskContextMenu, TaskMenu } from "./task-menu";
 import {
   CourseDot,
   CourseName,
-  TodoCheckbox,
+  RowCheckbox,
   UndoCheck,
   useCheckHere,
 } from "./todo-item";
@@ -39,7 +40,7 @@ import { openItemDetails } from "./workbench-store";
  * the outside and a day's name can line up with the checkboxes under it.
  */
 const CARD = cn(
-  "group/row relative grid grid-cols-[1rem_minmax(0,1fr)_auto] gap-x-2 p-2 ring-1 ring-inset",
+  "group/row relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-1.5 p-2 ring-1 ring-inset",
   RADIUS.control,
 );
 
@@ -64,6 +65,7 @@ export function TaskFace({
   overdue = false,
   roomy = false,
   checkbox,
+  factsId,
   open,
   end,
   className,
@@ -76,11 +78,14 @@ export function TaskFace({
   /** ELMS's name for the course, when there's no code. */
   label?: string | null;
   color: CourseColor | null;
+  /** When it's due; null for a task with no date. */
   time: ReactNode;
   overdue?: boolean;
   /** In a list as wide as the page: the ⋯ has room of its own. */
   roomy?: boolean;
   checkbox: ReactNode;
+  /** The line under the title, for the title's button to be described by. */
+  factsId?: string;
   /** Wraps the title in the button that opens the details. */
   open?: (title: ReactNode) => ReactNode;
   /** Undo and the ⋯. */
@@ -88,6 +93,7 @@ export function TaskFace({
   ref?: Ref<HTMLLIElement>;
 }) {
   const named = course !== null || label !== null;
+  const meta = named || time !== null;
   const words = (
     <span
       data-private=""
@@ -105,6 +111,8 @@ export function TaskFace({
       ref={ref}
       className={cn(
         CARD,
+        roomy && "grid-cols-[1rem_minmax(0,1fr)_auto]",
+        !meta && "items-center",
         "transition-colors",
         done ? "bg-panel ring-transparent" : "bg-bg ring-hairline",
         className,
@@ -113,15 +121,24 @@ export function TaskFace({
       {checkbox}
       <div className="min-w-0">
         {open ? open(words) : words}
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-muted text-xs">
-          <CourseName code={course} label={label} />
-          <span
-            className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
+        {meta ? (
+          // Into the card's right padding: "CMSC216 11:59pm" is one line in
+          // a day's column at 1440px.
+          <p
+            id={factsId}
+            className="-mr-1.5 mt-0.5 flex flex-wrap items-center gap-x-1 text-muted text-xs"
           >
-            {time}
-            {overdue ? <span className="sr-only">, overdue</span> : null}
-          </span>
-        </p>
+            <CourseName code={course} label={label} />
+            {time === null ? null : (
+              <span
+                className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
+              >
+                {time}
+                {overdue ? <span className="sr-only">, overdue</span> : null}
+              </span>
+            )}
+          </p>
+        ) : null}
       </div>
       {end ? (
         <div
@@ -167,6 +184,7 @@ export function TaskCard({
   const justChecked = useCheckHere(item.uid, roomy);
   const [shown, setShown] = useState<"details" | "edit" | null>(null);
   const face = useRef<HTMLLIElement>(null);
+  const factsId = useId();
   // A phone opens the page's one details sheet (./item-sheet); a pointer,
   // a popover on the card.
   const sheet = props.openDetails;
@@ -185,14 +203,18 @@ export function TaskCard({
         overdue={overdue}
         roomy={roomy}
         className="hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
-        time={relative ?? dueTimeLabel(item, { eastern })}
+        time={
+          item.dueDate === null
+            ? null
+            : (relative ?? dueTimeLabel(item, { eastern }))
+        }
+        factsId={factsId}
         checkbox={
-          <TodoCheckbox
+          <RowCheckbox
             title={item.title}
             done={done}
             onToggle={() => props.onToggle(item, via)}
             haptic={props.finishes(item)}
-            className="relative z-10 -m-3.5 -mt-3 md:-m-2 md:-mt-1.5"
           />
         }
         open={(title) =>
@@ -200,6 +222,7 @@ export function TaskCard({
             <button
               type="button"
               aria-haspopup="dialog"
+              aria-describedby={factsId}
               onClick={() => sheet(item)}
               className={OPENER}
             >
@@ -207,7 +230,13 @@ export function TaskCard({
             </button>
           ) : (
             <PopoverTrigger
-              render={<button type="button" className={OPENER} />}
+              render={
+                <button
+                  type="button"
+                  aria-describedby={factsId}
+                  className={OPENER}
+                />
+              }
             >
               {title}
             </PopoverTrigger>
@@ -223,9 +252,19 @@ export function TaskCard({
                 "relative z-10",
                 CARD_REVEAL,
                 // Paper under it, so the title's end doesn't show through.
-                !roomy && cn("bg-bg", RADIUS.control),
+                !roomy && cn(done ? "bg-panel" : "bg-bg", RADIUS.control),
               )}
             >
+              {/* The card's own hover, over that paper. */}
+              {roomy ? null : (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "-z-10 absolute inset-0 bg-hover-weak",
+                    RADIUS.control,
+                  )}
+                />
+              )}
               <TaskMenu
                 item={item}
                 props={props}

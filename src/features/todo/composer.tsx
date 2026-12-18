@@ -232,27 +232,28 @@ export function Composer({
           placeholder="Add a task: essay fri 5pm"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="ph-no-capture pr-9 max-md:pr-11"
+          className="ph-no-capture pr-8"
         />
         {text === "" ? null : (
-          <WithTooltip label="Add task" shortcut="Enter">
-            <Button
-              type="submit"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Add task"
-              className="absolute top-0.5 right-0.5 max-md:top-1 max-md:right-1"
-            >
-              <CornerDownLeft aria-hidden="true" />
-            </Button>
-          </WithTooltip>
+          <span className="absolute inset-y-0 right-0.5 flex items-center">
+            <WithTooltip label="Add task" shortcut="Enter">
+              <Button
+                type="submit"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Add task"
+              >
+                <CornerDownLeft aria-hidden="true" />
+              </Button>
+            </WithTooltip>
+          </span>
         )}
       </div>
       {/* In the gap under the field, over nothing: it comes and goes as you
           type, and the list below holds still. */}
       <div
         id={hintId}
-        className="absolute inset-x-0 top-full flex h-6 items-end gap-1 px-px text-muted text-xs"
+        className="absolute inset-x-0 top-full flex h-6 items-center gap-1 px-px text-muted text-xs"
       >
         {fields ? (
           <span data-private="" className="ph-no-capture min-w-0 truncate">

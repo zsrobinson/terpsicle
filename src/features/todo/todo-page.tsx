@@ -216,6 +216,7 @@ function useTodoWeek(
   const client = useQueryClient();
   const week = useQuery({ ...todoWeekQuery(anchor), enabled: on });
   const phase = weekPhase(on, week);
+  const online = useOnline();
   const { items, done, hidden } = useTodoList();
   const { feed } = useElmsSync();
   const scheduler = useSchedulerCourses();
@@ -480,7 +481,8 @@ function useTodoWeek(
       onHide,
       courses: taskCourses,
       elms,
-      ready: phase === "ready",
+      // Offline it isn't coming: no placeholders beside the canvas's words.
+      phase: !online && phase === "loading" ? ("failed" as const) : phase,
     },
     hasFileItems: items.some((i) => i.source === "file"),
   };
@@ -522,7 +524,7 @@ function EmptyWeek({
       title={knowsDue ? `Nothing due ${when}` : `No tasks ${when}`}
       line={
         knowsDue
-          ? "Add something of your own, or enjoy the break."
+          ? "Add a task of your own and it shows up on its day."
           : "ELMS hasn't synced lately, so something may be missing."
       }
       primary={{
@@ -571,24 +573,22 @@ function UndatedDay({ props }: { props: ViewProps }) {
   const undated = useUndated(props);
   if (undated.length === 0) return null;
   return (
-    <div className="px-4">
-      <AgendaDay
-        id={UNDATED_ID}
-        labelledBy="todo-undated-name"
-        head={
-          <h2>
-            <DayName weekday={NO_DATE} when="ahead" />
-            <span className="sr-only">{NO_DATE}</span>
-          </h2>
-        }
-      >
-        <CardList>
-          {undated.map((item) => (
-            <TaskCard key={item.uid} item={item} props={props} roomy />
-          ))}
-        </CardList>
-      </AgendaDay>
-    </div>
+    <AgendaDay
+      id={UNDATED_ID}
+      labelledBy="todo-undated-name"
+      head={
+        <h2>
+          <DayName weekday={NO_DATE} when="ahead" />
+          <span className="sr-only">{NO_DATE}</span>
+        </h2>
+      }
+    >
+      <CardList>
+        {undated.map((item) => (
+          <TaskCard key={item.uid} item={item} props={props} roomy />
+        ))}
+      </CardList>
+    </AgendaDay>
   );
 }
 
@@ -665,15 +665,14 @@ function TodoCanvas({
     const props: ViewProps = mobile
       ? { ...week.weekProps, openDetails: (item) => openItemDetails(item.uid) }
       : week.weekProps;
-    return (
+    const undated = mobile ? <UndatedDay props={props} /> : null;
+    return empty ? (
       <>
-        {empty ? (
-          <Centered>{empty}</Centered>
-        ) : (
-          <WeekAgenda anchor={anchor} day={day} props={props} />
-        )}
-        {mobile ? <UndatedDay props={props} /> : null}
+        <Centered>{empty}</Centered>
+        <div className="px-4">{undated}</div>
       </>
+    ) : (
+      <WeekAgenda anchor={anchor} day={day} props={props} undated={undated} />
     );
   };
   return (
@@ -743,10 +742,12 @@ function TodoWorkbench({
               <TodoBarContext
                 anchor={anchor}
                 status={
-                  <SyncLine
-                    now={week.props.now}
-                    ready={week.phase === "ready"}
-                  />
+                  week.phase === "failed" ? null : (
+                    <SyncLine
+                      now={week.props.now}
+                      ready={week.phase === "ready"}
+                    />
+                  )
                 }
               />
             ) : status === "loading" && bootSignedIn() ? (

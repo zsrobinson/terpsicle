@@ -23,7 +23,7 @@ import { connectElms } from "./todo-mutations";
 export const ELMS_CALENDAR_URL = "https://umd.instructure.com/calendar";
 
 export const WHAT_COMES_THROUGH =
-  "Assignments, quizzes and exams with a due date, and events your professors put on the ELMS calendar. Undated work and grades don't come through.";
+  "You'll see assignments, quizzes and exams with a due date, and events your professors put on the ELMS calendar. Undated work and grades don't come through.";
 
 export const LINK_IS_SECRET =
   "This link is a secret: anyone with it can read your due dates. We keep it encrypted and fetch it from our server, so reminders work when the app's closed. Disconnect any time.";
