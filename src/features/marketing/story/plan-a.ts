@@ -16,7 +16,7 @@ export type Weekday = 0 | 1 | 2 | 3 | 4;
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"] as const;
 
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const DAY_LETTERS = ["M", "Tu", "W", "Th", "F"];
 
 export interface SampleMeeting {
   days: readonly Weekday[];
@@ -316,8 +316,8 @@ export interface SampleProblem {
   fix: SampleFix;
 }
 
-function dayList(days: readonly Weekday[]): string {
-  return days.map((d) => DAY_NAMES[d]).join(", ");
+function dayLetters(days: readonly Weekday[]): string {
+  return days.map((d) => DAY_LETTERS[d]).join("");
 }
 
 export function problemsOf(state: DemoState): SampleProblem[] {
@@ -326,7 +326,7 @@ export function problemsOf(state: DemoState): SampleProblem[] {
     out.push({
       id: "overlap",
       title: "CMSC330 and ENGL393 overlap",
-      detail: `${dayList(TUTH)} 9:30am–10:45am`,
+      detail: `${dayLetters(TUTH)} 9:30am–10:45am`,
       fix: {
         kind: "switch",
         course: "ENGL393",
@@ -337,8 +337,8 @@ export function problemsOf(state: DemoState): SampleProblem[] {
   if (state.STAT400 === "0101")
     out.push({
       id: "tight-connection",
-      title: "Tight connection from STAT400 to CMSC351",
-      detail: `${WALK_MINUTES} min to get there, 10 min between classes · ${dayList(MWF)}`,
+      title: "Tight connection: STAT400 to CMSC351",
+      detail: `${WALK_MINUTES} min walk, 10 min between · ${dayLetters(MWF)}`,
       fix: {
         kind: "switch",
         course: "STAT400",

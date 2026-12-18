@@ -1,8 +1,7 @@
 import { lazy, Suspense } from "react";
-import type { CourseCode, CourseColor } from "~/core/schema";
-import { sharePayloadFromPlan, shareUrl } from "~/core/share";
 import { track } from "~/lib/analytics";
 import { useCurrentPlan } from "~/state/hooks";
+import { scheduleLink } from "./schedule-link";
 import { ShareButton, SharePlaceholder } from "./share-button";
 
 // Schedule's Share button in its bar (DATA.md §8): the plan on screen as a
@@ -21,20 +20,11 @@ export function ScheduleShare() {
   // Share before the plan is read, drawn as it will be, so the bar is its
   // final shape from the first frame (docs/PRODUCT-MODEL.md §2.2).
   if (!current) return <SharePlaceholder />;
-  const { plan, blocks, colors } = current;
   return (
     <ShareButton
-      title={`Share ${plan.name}`}
+      title={`Share ${current.plan.name}`}
       tooltip="Share this schedule: a link, a picture or a calendar file"
-      link={() => {
-        const planColors: Record<CourseCode, CourseColor> = {};
-        for (const [code, color] of Object.entries(colors))
-          if (color) planColors[code] = color;
-        return shareUrl(
-          window.location.origin,
-          sharePayloadFromPlan(plan, blocks, planColors),
-        );
-      }}
+      link={() => scheduleLink(current)}
       note="The link holds a copy of this schedule in the URL itself, so it won't change when you edit the schedule later."
       onCopied={() => track("share_link_copied", { product: "schedule" })}
       onShared={() => track("share_link_shared", { product: "schedule" })}

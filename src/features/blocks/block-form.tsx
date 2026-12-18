@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { type FormEvent, useId, useState } from "react";
-import { BlockLabelSchema, type Day } from "~/core/schema";
-import { DAY_SHORT_NAMES, formatTime, sortDays } from "~/core/time";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { PanelBody, PanelFooter } from "~/components/panel";
+import { BlockLabelSchema, DAYS, type Day } from "~/core/schema";
+import { DAY_LONG_NAMES, formatTime, sortDays } from "~/core/time";
 import { Button } from "~/ui/button";
-import { CHIP_COLUMN, CHIP_ROWS, Chip, ChipRadioGroup } from "~/ui/chip";
+import { CHIP_COLUMN, Chip, ChipRadioGroup } from "~/ui/chip";
 import { Input } from "~/ui/input";
 import {
   Select,
@@ -15,11 +16,10 @@ import {
 import { WithTooltip } from "~/ui/tooltip";
 import type { BlockFields } from "./actions";
 
-// Label (with presets), days, start and end. No place, ever: blocks never
+// Name (with suggestions), days, start and end. No place, ever: blocks never
 // affect travel time (SPEC §3.7–3.8).
 
 export const BLOCK_PRESETS = ["Lunch", "Work", "Gym", "Club"] as const;
-const FORM_DAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
 // Every half hour from 7am to 10pm.
 const HALF_HOURS = Array.from({ length: 31 }, (_, i) => 7 * 60 + i * 30);
 
@@ -34,8 +34,8 @@ export const NEW_BLOCK: BlockFields = {
 export function blockProblem(fields: BlockFields): string | null {
   if (!BlockLabelSchema.safeParse(fields.label).success)
     return fields.label.trim() === ""
-      ? "Add a label."
-      : "Keep the label under 40 characters.";
+      ? "Add a name."
+      : "Keep the name under 40 characters.";
   if (fields.days.length === 0) return "Pick at least one day.";
   if (fields.end <= fields.start) return "End after it starts.";
   return null;
@@ -46,12 +46,15 @@ export function BlockForm({
   submitLabel,
   onSubmit,
   onRemove,
+  note,
 }: {
   initial?: BlockFields;
   submitLabel: string;
   onSubmit: (fields: BlockFields) => void;
   /** For a block that's already there. */
   onRemove?: () => void;
+  /** A line over the fields: what a block does. */
+  note?: ReactNode;
 }) {
   const id = useId();
   const [label, setLabel] = useState(initial.label);
@@ -75,95 +78,105 @@ export function BlockForm({
   return (
     <form
       onSubmit={submit}
-      className="flex flex-col gap-2"
+      className="flex min-h-0 flex-1 flex-col"
       aria-label={submitLabel}
     >
-      <ChipRadioGroup
-        label="Presets"
-        options={BLOCK_PRESETS.map((preset) => ({
-          value: preset,
-          label: preset,
-          hint: `Label it "${preset}"`,
-        }))}
-        value={label}
-        onValueChange={setLabel}
-        columns
-      />
-      <WithTooltip label="What this time is for">
-        <Input
-          id={`${id}-label`}
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          placeholder="Label"
-          aria-label="Label"
-          maxLength={40}
-          autoComplete="off"
-          data-private
-        />
-      </WithTooltip>
-      {/* Five equal columns, one line from the 320px sidebar up: each day
-          fills its own, so a toggle moves nothing (docs/RULES.md §7). */}
-      <fieldset
-        className={cn("grid grid-cols-5 gap-x-1", CHIP_ROWS)}
-        aria-label="Days"
-      >
-        {FORM_DAYS.map((day) => {
-          const on = days.includes(day);
-          return (
-            <WithTooltip
-              key={day}
-              label={
-                on
-                  ? `Not on ${DAY_SHORT_NAMES[day]}`
-                  : `On ${DAY_SHORT_NAMES[day]}`
-              }
+      <PanelBody className="flex flex-col gap-4 px-4 py-4">
+        {note ? <p className="text-muted text-xs">{note}</p> : null}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-name`} className={LABEL}>
+            Name
+          </label>
+          <Input
+            id={`${id}-name`}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={40}
+            autoComplete="off"
+            data-private
+          />
+          <ChipRadioGroup
+            label="Suggested names"
+            options={BLOCK_PRESETS.map((preset) => ({
+              value: preset,
+              label: preset,
+              hint: `Name it "${preset}"`,
+            }))}
+            value={label}
+            onValueChange={setLabel}
+            columns
+          />
+        </div>
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="emph-label mb-1.5 text-sm">Days</legend>
+          {/* Seven equal columns, one line from the 320px sidebar up: each
+              day fills its own, so a toggle moves nothing. */}
+          <div className="grid grid-cols-7 gap-1">
+            {DAYS.map((day) => {
+              const on = days.includes(day);
+              return (
+                <WithTooltip key={day} label={DAY_LONG_NAMES[day]}>
+                  <Chip
+                    on={on}
+                    className={CHIP_COLUMN}
+                    aria-pressed={on}
+                    aria-label={DAY_LONG_NAMES[day]}
+                    onClick={() =>
+                      setDays(
+                        on ? days.filter((d) => d !== day) : [...days, day],
+                      )
+                    }
+                  >
+                    {day}
+                  </Chip>
+                </WithTooltip>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="grid grid-cols-2 gap-2">
+          <TimeSelect label="From" value={start} onChange={setStart} />
+          <TimeSelect label="To" value={end} onChange={setEnd} />
+        </div>
+        {problem && label.trim() !== "" ? (
+          <p className="text-muted text-xs">{problem}</p>
+        ) : null}
+      </PanelBody>
+      <PanelFooter>
+        {onRemove ? (
+          <WithTooltip label="You can undo this">
+            <Button
+              type="button"
+              variant="ghost"
+              className="-ml-3 text-error hover:text-error"
+              onClick={onRemove}
             >
-              <Chip
-                on={on}
-                className={CHIP_COLUMN}
-                aria-pressed={on}
-                onClick={() =>
-                  setDays(on ? days.filter((d) => d !== day) : [...days, day])
-                }
-              >
-                {DAY_SHORT_NAMES[day]}
-              </Chip>
-            </WithTooltip>
-          );
-        })}
-      </fieldset>
-      <div className="flex items-center gap-2 text-xs">
-        <TimeSelect label="Starts" value={start} onChange={setStart} />
-        <span className="text-muted">to</span>
-        <TimeSelect label="Ends" value={end} onChange={setEnd} />
-      </div>
-      <div className="mt-1 flex items-center gap-2">
-        <WithTooltip label={problem ?? submitLabel}>
+              Remove
+            </Button>
+          </WithTooltip>
+        ) : null}
+        <WithTooltip label={problem ?? ""} disabled={!problem}>
           {/* A disabled button gets no hover, so the tooltip sits on a wrapper. */}
-          <span className="flex-1" tabIndex={problem ? 0 : -1}>
+          <span
+            className={cn("flex", onRemove ? "ml-auto" : "flex-1")}
+            tabIndex={problem ? 0 : -1}
+          >
             <Button
               type="submit"
               disabled={problem !== null}
-              className="w-full"
+              className={onRemove ? undefined : "w-full"}
             >
               {submitLabel}
             </Button>
           </span>
         </WithTooltip>
-        {onRemove ? (
-          <WithTooltip label="You can undo this">
-            <Button type="button" variant="ghost" onClick={onRemove}>
-              Remove
-            </Button>
-          </WithTooltip>
-        ) : null}
-      </div>
-      {problem && label.trim() !== "" ? (
-        <p className="text-muted text-xs">{problem}</p>
-      ) : null}
+      </PanelFooter>
     </form>
   );
 }
+
+/** A field's label, over it. */
+const LABEL = "emph-label text-sm";
 
 function TimeSelect({
   label,
@@ -178,20 +191,24 @@ function TimeSelect({
   const options = HALF_HOURS.includes(value)
     ? HALF_HOURS
     : [...HALF_HOURS, value].sort((a, b) => a - b);
+  const id = useId();
   return (
-    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <WithTooltip label={label}>
-        <SelectTrigger aria-label={label} className="tnum flex-1">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span id={id} className={LABEL}>
+        {label}
+      </span>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger aria-labelledby={id} className="tnum w-full">
           <SelectValue />
         </SelectTrigger>
-      </WithTooltip>
-      <SelectContent className="max-h-72">
-        {options.map((m) => (
-          <SelectItem key={m} value={String(m)} className="tnum">
-            {formatTime(m)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <SelectContent className="max-h-72">
+          {options.map((m) => (
+            <SelectItem key={m} value={String(m)} className="tnum">
+              {formatTime(m)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

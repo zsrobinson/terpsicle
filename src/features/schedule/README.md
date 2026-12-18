@@ -42,7 +42,7 @@ export const Route = createFileRoute("/schedule/problems")({
 
 Use the pieces in `~/components/panel` so every panel matches the prototype:
 
-- `PanelHeader({ title, sub?, right? })`: the 48px header ("Plan A / 5 courses · 16 credits").
+- `PanelHeader({ title, facts?, sub?, right? })`: the 48px header ("Schedule A  5 courses · 16 credits": `facts` after the title, whole or out of sight; `sub`, a line under it).
 - `PanelBody`: the scroll area under the header.
 - `PanelLabel`: a small section label ("Bookmarked").
 - `PanelNote`: what an empty list says ("No blocks in this plan."), with at most one action.

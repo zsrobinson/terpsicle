@@ -37,7 +37,6 @@ function renderList(onOpen = vi.fn(), onApply = vi.fn()) {
             key={item.id}
             severity={item.severity}
             title={item.title}
-            openLabel="Open it"
             onOpen={() => onOpen(item.id)}
             detail="Some detail"
             testId={`problem-${item.id}`}
@@ -80,7 +79,7 @@ describe("ProblemList", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("leaves out a severity with nothing in it", () => {
+  it("labels no groups when there's only one: the title already names it", () => {
     render(
       <ProblemList
         problems={items.filter((i) => i.severity === "info")}
@@ -89,7 +88,6 @@ describe("ProblemList", () => {
             key={item.id}
             severity={item.severity}
             title={item.title}
-            openLabel="Open it"
             onOpen={vi.fn()}
           />
         )}
@@ -97,6 +95,7 @@ describe("ProblemList", () => {
     );
     expect(screen.getAllByRole("region")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Good to know" })).toBeVisible();
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 });
 
@@ -120,12 +119,9 @@ describe("ProblemRow", () => {
     const fix = within(row).getByRole("button", {
       name: "Switch ENGL393 to FC01",
     });
+    // Its words are the whole fix, so a tooltip would only repeat them.
     await user.hover(fix);
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "Switch ENGL393 to FC01. You can undo this.",
-      }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("tooltip")).toBeNull();
     await user.click(fix);
     expect(onApply).toHaveBeenCalledOnce();
     expect(onOpen).toHaveBeenCalledOnce();
@@ -142,9 +138,15 @@ describe("ProblemRow", () => {
 });
 
 describe("ProblemsClear", () => {
-  it("says so calmly, with a check", () => {
-    render(<ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>);
-    const note = screen.getByText("Nothing to fix. This schedule works.");
-    expect(note.parentElement?.querySelector("svg")).toHaveClass("text-ok");
+  it("says so calmly, with a check and nothing to press", () => {
+    const { container } = render(
+      <ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>,
+    );
+    expect(screen.getByRole("heading", { name: "No problems" })).toBeVisible();
+    expect(
+      screen.getByText("Nothing to fix. This schedule works."),
+    ).toBeVisible();
+    expect(container.querySelector("svg")).toHaveClass("text-ok");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
