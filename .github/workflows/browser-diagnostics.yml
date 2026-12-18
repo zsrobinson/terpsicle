@@ -30,20 +30,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        # The desktop's tests take about twice as long as the phone's.
+        project: [desktop, mobile]
+        shard: [1, 2, 3, 4, 5]
+        exclude:
+          - { project: mobile, shard: 4 }
+          - { project: mobile, shard: 5 }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
       # `list` writes each result as it comes, so a shard that's cut short
       # still says what it got through.
-      - run: pnpm test:e2e --workers=2 --shard=${{ matrix.shard }}/8 --reporter=list,github,html
+      - run: pnpm test:e2e --workers=2 --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.project == 'desktop' && 5 || 3 }} --reporter=list,github,html
         env:
           PLAYWRIGHT_HTML_OPEN: never
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: browser-regression-${{ matrix.shard }}
+          name: browser-regression-${{ matrix.project }}-${{ matrix.shard }}
           path: |
             playwright-report
             test-results
