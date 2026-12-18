@@ -44,6 +44,8 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   page,
   isMobile,
 }) => {
+  // Five page loads and four axe scans.
+  test.setTimeout(90_000);
   await page.goto("/plan");
   await page.getByRole("button", { name: "Import your transcript" }).click();
   await page.getByLabel("Paste it here").fill(PASTE);

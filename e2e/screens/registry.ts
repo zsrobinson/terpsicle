@@ -263,6 +263,23 @@ async function scheduleView(page: Page, viewport: Viewport) {
   );
 }
 
+/** CMSC351's first section, at the foot of the panel. */
+async function sectionRow(page: Page) {
+  const row = page.locator('[data-section="0101"]');
+  await expect(row).toBeVisible(LOAD);
+  await row.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  return row;
+}
+
+/** That section's actions, the sheet a phone's tap opens. */
+async function sectionActions(page: Page) {
+  const row = await sectionRow(page);
+  await row.getByRole("button", { name: "Actions for 0101" }).tap();
+  await expect(page.getByRole("dialog", { name: "CMSC351 0101" })).toBeVisible(
+    LOAD,
+  );
+}
+
 /** A group of the open panel, scrolled to the panel's top. */
 async function groupInSight(page: Page, name: string) {
   const group = page.getByRole("region", { name, exact: true });
@@ -1057,6 +1074,38 @@ export const SCREENS: readonly ScreenState[] = [
   ),
   // What Blocks and Travel, its tabs until December 2026, left in Courses
   // and Problems: each group in sight, and the views that drill in.
+  // The menus over it: the schedules (a phone's sheet, a tab's menu) and a
+  // course's color.
+  {
+    route: "/schedule/courses",
+    state: "schedules menu",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page
+        .getByRole("banner")
+        .getByRole("button", {
+          name: viewport === "phone" ? /Schedule A/ : "Schedule A options",
+        })
+        .filter({ visible: true })
+        .click();
+      await expect(page.getByRole("menu").first()).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/courses",
+    state: "color picker",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page.getByRole("button", { name: /^CMSC351 color/ }).click();
+      await expect(
+        page.getByRole("button", { name: "Green", exact: true }),
+      ).toBeVisible(LOAD);
+    },
+  },
   {
     route: "/schedule/courses",
     state: "blocks",
@@ -1188,6 +1237,26 @@ export const SCREENS: readonly ScreenState[] = [
   },
   // The term's manifest failing, with nothing saved: the run says so in
   // the form, with Try again.
+  // A wildcard among the suggestions.
+  {
+    route: "/schedule/generate",
+    state: "suggestions",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      const field = page.getByRole("combobox", { name: "Add a course" });
+      // Pressed first, as a person does: a phone's drawer rises for it.
+      await field.click();
+      await field.fill("CMSC4XX");
+      await expect(
+        page
+          .getByRole("listbox", { name: "Suggested courses" })
+          .getByRole("option")
+          .first(),
+      ).toContainText("Any CMSC 400-level", LOAD);
+    },
+  },
   {
     route: "/schedule/generate",
     state: "run fails",
@@ -1304,6 +1373,57 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+    },
+  },
+  // A section's actions and its watch, which open over the course: on a
+  // phone the kit's sheet, then the watch in the sheet's place.
+  {
+    route: "/schedule/course/$code",
+    state: "a section's actions",
+    kind: "filled",
+    path: "/schedule/course/CMSC351?demo=1",
+    only: "phone",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await sectionActions(page);
+    },
+  },
+  {
+    route: "/schedule/course/$code",
+    state: "watch for a seat, signed out",
+    kind: "signed out",
+    path: "/schedule/course/CMSC351?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      const phone = viewport === "phone";
+      if (phone) await sectionActions(page);
+      else await sectionRow(page);
+      await page
+        .getByRole(phone ? "menuitem" : "button", { name: /^Watch for a seat/ })
+        .first()
+        .click();
+      await expect(
+        page
+          .getByRole(phone ? "menuitem" : "link", { name: /^Sign in/ })
+          .last(),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/course/$code",
+    state: "description and grades open",
+    kind: "filled",
+    path: "/schedule/course/CMSC351?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page.getByRole("button", { name: "Show more" }).click();
+      await page.getByRole("button", { name: "Grades ↓" }).click();
+      await expect(page.getByTestId("grade-bars")).toBeVisible(LOAD);
+      // Back at the top: mid-scroll a row slides under the sticky Sections
+      // bar, and axe counts its half-covered button as a small target.
+      await page
+        .locator("[data-layer][data-active] [data-panel-body]")
+        .evaluate((el) => el.scrollTo(0, 0));
     },
   },
   {
