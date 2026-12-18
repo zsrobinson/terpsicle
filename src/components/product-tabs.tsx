@@ -1,6 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { type FocusEvent, type PointerEvent, useState } from "react";
+import {
+  type FocusEvent,
+  type PointerEvent,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { openNames } from "~/core/products";
 import { useAccount } from "~/features/auth/account-store";
 import {
@@ -20,11 +27,13 @@ import { Mark } from "./brand/mark";
 // the old thing we had with all the icons and it depending on which you
 // hovered what was shown next to it").
 //
-// The tab under the pointer never moves: only tabs to the right of a name
-// shift, so a name already open to the left stays until the pointer leaves
-// the tabs. And nothing outside them moves either: the row keeps its resting
-// width (`Rest`) and an open name slides over what's beside it. No tooltip:
-// the name that opens is what one would say (docs/RULES.md §7).
+// The tab under the pointer never moves: only what's to the right of a name
+// shifts, so a name already open to the left stays until the pointer leaves
+// the tabs. The tabs after it and the page's context move along in one piece
+// (`useContextFollows`), so a name never covers a word. The row keeps its
+// resting width in the bar (`Rest`), so nothing is laid out again: not the
+// schedule tabs, nor the bar's end. No tooltip: the name that opens is what
+// one would say (docs/RULES.md §7).
 
 const ORDER: readonly ProductId[] = PRODUCTS.map((p) => p.id);
 
@@ -40,9 +49,13 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   const listed = new Set(listedProducts(flags, current).map((p) => p.id));
   const [open, setOpen] = useState<readonly ProductId[]>([]);
   const show = (id: ProductId) => setOpen((was) => openNames(ORDER, was, id));
+  const nav = useRef<HTMLElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  useContextFollows(nav, tabs);
 
   return (
     <nav
+      ref={nav}
       aria-label="Products"
       onPointerLeave={() => setOpen([])}
       onBlur={(event) => {
@@ -52,14 +65,9 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
     >
       <Rest current={current} listed={listed} />
       <div
+        ref={tabs}
         data-product-tabs=""
-        data-open={open.length > 0 ? "" : undefined}
-        className={cn(
-          "absolute top-0 left-0 z-10 flex w-max items-center gap-1 bg-chrome",
-          // An open name's far edge fades into what it slides over.
-          "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-chrome after:to-transparent after:opacity-0 after:transition-opacity after:duration-(--dur-base) data-open:after:opacity-100",
-          "isolate",
-        )}
+        className="absolute top-0 left-0 isolate z-10 flex w-max items-center gap-1"
       >
         <GlideFill />
         {PRODUCTS.map((p) => {
@@ -116,6 +124,37 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
       </div>
     </nav>
   );
+}
+
+/**
+ * Slides the bar's context (./app-bar's `BarContext`) by what the open names
+ * add to the tabs' width. The names' reveal is the one animation: its width
+ * is read each frame after layout and before paint, so the two can't drift
+ * apart, whatever the pointer does halfway. Two CSS transitions would: one
+ * turned around mid-way keeps its own clock.
+ */
+function useContextFollows(
+  nav: RefObject<HTMLElement | null>,
+  tabs: RefObject<HTMLElement | null>,
+) {
+  useLayoutEffect(() => {
+    const row = tabs.current;
+    const rest = nav.current;
+    const context = rest
+      ?.closest("[data-bar-start]")
+      ?.querySelector<HTMLElement>("[data-bar-context]");
+    if (!row || !rest || !context || typeof ResizeObserver === "undefined")
+      return;
+    const observer = new ResizeObserver(() => {
+      const shift =
+        row.getBoundingClientRect().width - rest.getBoundingClientRect().width;
+      context.toggleAttribute("data-shifted", shift > 0.1);
+      context.style.setProperty("--bar-shift", `${Math.max(0, shift)}`);
+    });
+    observer.observe(row);
+    observer.observe(rest);
+    return () => observer.disconnect();
+  }, [nav, tabs]);
 }
 
 /** The tabs at rest, unseen: the room the bar keeps for them. */

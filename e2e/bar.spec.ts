@@ -148,7 +148,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     }
   });
 
-  test("a product's name opens on hover, and nothing in the bar moves", async ({
+  test("a product's name opens on hover, and what's after it moves over as one piece", async ({
     page,
   }) => {
     await demo(page, 1440);
@@ -156,11 +156,13 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       bar(page).evaluate((el) =>
         [
           ...el.querySelectorAll<HTMLElement>(
+            // The products, the context's two parts, then the bar's end.
             "[data-product-tab], [data-term-slot], nav[aria-label=Schedules], [data-bar-end]",
           ),
         ].map((part) => Math.round(part.getBoundingClientRect().left)),
       );
     const rest = await boxes();
+    const resting = (await products(page).boundingBox())?.width ?? 0;
     for (const id of ["reviews", "chat", "plan", "todo"]) {
       const tab = products(page).locator(`[data-product-tab=${id}]`);
       // A name open to its left stays, so the tab the pointer reaches is
@@ -176,8 +178,17 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       // The name is what a tooltip would say, so there's none.
       await page.waitForTimeout(600);
       await expect(page.getByRole("tooltip")).toHaveCount(0);
-      // Nor does anything after the products.
-      expect((await boxes()).slice(5), id).toEqual(rest.slice(5));
+      // The context stays as far from the products as it was, so the name
+      // covers nothing, and the bar's end stays where it is.
+      const now = await boxes();
+      const row = await products(page).boundingBox();
+      const shift = (row?.width ?? 0) - resting;
+      expect(shift, id).toBeGreaterThan(20);
+      const [term = 0, plans = 0, end = 0] = rest.slice(5);
+      const [termNow = 0, plansNow = 0, endNow = 0] = now.slice(5);
+      expect(Math.abs(termNow - term - shift), id).toBeLessThanOrEqual(1);
+      expect(Math.abs(plansNow - plans - shift), id).toBeLessThanOrEqual(1);
+      expect(endNow, id).toBe(end);
     }
     await page.mouse.move(700, 600);
     await expect.poll(boxes).toEqual(rest);
