@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ExternalLink } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import {
   type ConnectAnswer,
   connectWords,
@@ -23,7 +23,7 @@ import { connectElms } from "./todo-mutations";
 export const ELMS_CALENDAR_URL = "https://umd.instructure.com/calendar";
 
 export const WHAT_COMES_THROUGH =
-  "Assignments, quizzes and exams with a due date, and events your professors put on the ELMS calendar. Undated work and grades don't come through.";
+  "You'll see assignments, quizzes and exams with a due date, and events your professors put on the ELMS calendar. Undated work and grades don't come through.";
 
 export const LINK_IS_SECRET =
   "This link is a secret: anyone with it can read your due dates. We keep it encrypted and fetch it from our server, so reminders work when the app's closed. Disconnect any time.";
@@ -35,26 +35,40 @@ export const LINK_IS_SECRET =
 export const CONNECT_WAIT =
   "ELMS gathers every course's dates when we ask, so this can take up to half a minute.";
 
-export function ConnectSteps() {
+/** The three steps; the last holds the form where a page gives it one. */
+export function ConnectSteps({ children }: { children?: ReactNode }) {
+  const steps = [
+    <p key="open">
+      Open{" "}
+      <WithTooltip label="Opens your ELMS calendar in a new tab">
+        <a
+          href={ELMS_CALENDAR_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+        >
+          your ELMS calendar
+          <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      </WithTooltip>
+      .
+    </p>,
+    <p key="copy">
+      Click Calendar Feed at the bottom right and copy the link.
+    </p>,
+    children ?? <p key="paste">Paste it here.</p>,
+  ];
   return (
-    <ol className="list-decimal space-y-1 pl-4 text-fg marker:text-muted">
-      <li>
-        Open{" "}
-        <WithTooltip label="Opens your ELMS calendar in a new tab">
-          <a
-            href={ELMS_CALENDAR_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
-          >
-            your ELMS calendar
-            <ExternalLink size={12} aria-hidden="true" />
-          </a>
-        </WithTooltip>
-        .
-      </li>
-      <li>Click Calendar Feed at the bottom right and copy the link.</li>
-      <li>Paste it here.</li>
+    <ol className={cn("flex flex-col", children ? "gap-4" : "gap-1")}>
+      {steps.map((step, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: three fixed steps
+        <li key={i} className="flex gap-3">
+          <span aria-hidden="true" className="tnum w-3 shrink-0 text-muted">
+            {i + 1}
+          </span>
+          <div className="min-w-0 flex-1">{step}</div>
+        </li>
+      ))}
     </ol>
   );
 }
@@ -62,20 +76,20 @@ export function ConnectSteps() {
 export function ConnectForm({
   onConnected,
   submitLabel = "Connect ELMS",
-  stacked = false,
+  label = "ELMS calendar link",
   autoFocus = false,
 }: {
   onConnected?: () => void;
   submitLabel?: string;
-  /** The button under the field at every width (Todo's side panel). */
-  stacked?: boolean;
+  /** The field's label. */
+  label?: string;
   /** Focus the field as it appears (it was asked for). */
   autoFocus?: boolean;
 }) {
   const client = useQueryClient();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState<ConnectAnswer | null>(null);
+  const [answer, setAnswer] = useState<ConnectAnswer | "empty" | null>(null);
   const inputId = useId();
   const answerId = useId();
 
@@ -83,6 +97,10 @@ export function ConnectForm({
     event.preventDefault();
     const pasted = value;
     setAnswer(null);
+    if (pasted.trim() === "") {
+      setAnswer("empty");
+      return;
+    }
     // Not the feed link: it never leaves the browser, so it stays in the
     // field to fix, and the answer says what it is instead (never echoing it).
     if (parseFeedLink(pasted) === null) {
@@ -120,7 +138,13 @@ export function ConnectForm({
     setAnswer(result);
   };
 
-  const note = busy ? CONNECT_WAIT : answer ? connectWords(answer) : null;
+  const note = busy
+    ? CONNECT_WAIT
+    : answer === "empty"
+      ? "Paste your link first."
+      : answer
+        ? connectWords(answer)
+        : null;
 
   return (
     <form
@@ -131,53 +155,45 @@ export function ConnectForm({
       method="post"
       onSubmit={(e) => void submit(e)}
       aria-busy={busy}
-      className="flex flex-col gap-1.5"
+      className="flex flex-col"
     >
-      <label htmlFor={inputId} className="emph-label text-xs">
-        ELMS calendar link
+      <label htmlFor={inputId} className="mb-1.5">
+        {label}
       </label>
-      <div className={cn("flex flex-col gap-2", !stacked && "sm:flex-row")}>
-        {/* Above the field, so it never covers Connect ELMS below it on phones. */}
-        <WithTooltip
-          label="Paste the link from Calendar Feed in ELMS"
-          side="top"
-        >
-          <Input
-            id={inputId}
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            data-private=""
-            aria-describedby={note ? answerId : undefined}
-            placeholder="umd.instructure.com/feeds/calendars/…"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            disabled={busy}
-            autoFocus={autoFocus}
-            // Grow only in the row: in the phone's column, flex-1 would
-            // shrink the field to nothing.
-            className={cn("ph-no-capture", !stacked && "sm:flex-1")}
-          />
-        </WithTooltip>
-        <WithTooltip label="Check the link with ELMS and start showing your deadlines">
-          <Button type="submit" disabled={busy || value.trim() === ""}>
-            {busy ? "Checking ELMS…" : submitLabel}
-          </Button>
-        </WithTooltip>
-      </div>
+      <Input
+        id={inputId}
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        data-private=""
+        aria-describedby={note ? answerId : undefined}
+        aria-invalid={answer !== null && !busy ? true : undefined}
+        placeholder="umd.instructure.com/feeds/calendars/…"
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+          if (answer === "empty") setAnswer(null);
+        }}
+        disabled={busy}
+        autoFocus={autoFocus}
+        className="ph-no-capture"
+      />
       {/* Always there, so a screen reader hears the wait and then the answer. */}
       <p
         id={answerId}
         role="status"
         className={cn(
-          "mt-0.5 text-xs empty:hidden",
-          busy ? "text-muted" : "text-fg",
+          "mt-1.5 text-xs empty:hidden",
+          busy ? "text-muted" : "text-error",
         )}
       >
         {note}
       </p>
+      <Button type="submit" disabled={busy} className="mt-3 self-start">
+        {busy ? "Checking ELMS…" : submitLabel}
+      </Button>
     </form>
   );
 }

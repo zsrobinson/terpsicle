@@ -85,6 +85,11 @@ const WEEKDAY_NAMES: Record<Day, string> = {
   Su: "Sunday",
 };
 
+/** "Wednesday". */
+export function weekdayName(date: IsoDate): string {
+  return WEEKDAY_NAMES[weekdayOf(date)];
+}
+
 /** "Today", "Tomorrow", "Yesterday", or "Wednesday, Sep 30". */
 export function dayLabel(date: IsoDate, today: IsoDate): string {
   if (date === today) return "Today";
@@ -180,6 +185,19 @@ export function relativeDue(
   if (Math.abs(diff) < MINUTE_MS) return "Due now";
   const words = spanWords(Math.abs(diff));
   return diff > 0 ? `Due in ${words}` : `Due ${words} ago`;
+}
+
+/**
+ * Past its due time, or, due any time that day, past the day. The caller
+ * leaves out what's done.
+ */
+export function isOverdue(
+  item: Pick<TodoItem, "dueAt" | "dueDate">,
+  nowMs: number,
+  today: IsoDate,
+): boolean {
+  if (item.dueAt !== null) return Date.parse(item.dueAt) < nowMs;
+  return item.dueDate !== null && item.dueDate < today;
 }
 
 /**

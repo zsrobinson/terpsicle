@@ -224,6 +224,19 @@ describe("burstConfetti", () => {
     expect(canvases()).toHaveLength(0);
   });
 
+  it("draws from a bar under its own row's press target", () => {
+    aCanvas();
+    const bar = aBar();
+    const row = document.createElement("li");
+    const press = document.createElement("button");
+    bar.replaceWith(row);
+    row.append(press, bar);
+    vi.spyOn(document, "elementFromPoint").mockReturnValue(press);
+    burstConfetti(bar, [{ token: "course-blue-dot", weight: 1 }], "small");
+    expect(canvases()).toHaveLength(1);
+    row.remove();
+  });
+
   it("leaves from the bar's leading end", () => {
     aCanvas();
     const bar = aBar();
