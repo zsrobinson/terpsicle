@@ -9,7 +9,7 @@ import { useIsMobile } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
 import { ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
-import { PageSection } from "~/ui/page-section";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
 import { PAGE_NOTE, PAGE_ROW, ReviewsFrame, ROW_LINK } from "./frame";
@@ -159,10 +159,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
       }
       aside={
         <WithTooltip label="Back to browsing">
-          <Link
-            to="/reviews"
-            className="text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
-          >
+          <Link to="/reviews" className={SECTION_LINK}>
             Clear
           </Link>
         </WithTooltip>

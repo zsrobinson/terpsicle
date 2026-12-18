@@ -186,6 +186,7 @@ function PlanList({
     <>
       <HomeList label={`${plan.name}, ${termLabel(plan.termId)}`}>
         <ListRow
+          size="reading"
           as="li"
           // The count sits on the plan's name, not between its two lines.
           align="start"
@@ -244,6 +245,7 @@ function PlanList({
 function OpenWatchRow({ w }: { w: OpenWatch }) {
   return (
     <ListRow
+      size="reading"
       as="li"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}

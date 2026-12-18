@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 // A group of things on a page, under the page's title (docs/COHESION.md §3,
 // Phase 2): a hairline on top and a heading, never a box. Settings'
@@ -24,6 +24,14 @@ export const PAGE_SECTION_TITLE = {
   display: "emph-title text-2xl",
 } as const;
 
+/**
+ * A section's one link at its right, in `aside` ("View schedule"): the
+ * quiet thing beside the heading, 14px and muted, ink on hover, on the
+ * heading's baseline. Home's parts and Reviews' sections share it.
+ */
+export const SECTION_LINK =
+  "hit inline-flex items-center gap-1 whitespace-nowrap text-muted text-sm transition-colors hover:text-fg";
+
 export function PageSection({
   id,
   title,
@@ -32,7 +40,8 @@ export function PageSection({
   size = "page",
   children,
   className,
-}: {
+  ...rest
+}: Omit<ComponentProps<"section">, "title" | "children"> & {
   /**
    * A link target (`/page#part`). On the section itself: a wrapper
    * would make it its parent's first child, which drops its rule.
@@ -58,6 +67,7 @@ export function PageSection({
   const Heading = `h${headingLevel}` as const;
   return (
     <section
+      {...rest}
       id={id}
       className={cn(
         // A rule between sections; the first one in its column, or the one

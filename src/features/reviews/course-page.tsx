@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import { formatGpa } from "~/core/grades/grades";
@@ -37,7 +38,7 @@ import {
   DropdownMenuTrigger,
 } from "~/ui/dropdown-menu";
 import { PAGE_EYEBROW, PageHeader } from "~/ui/page-header";
-import { PageSection } from "~/ui/page-section";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
@@ -301,9 +302,9 @@ export function CoursePage({
                         to="/schedule/course/$code"
                         params={{ code }}
                         onClick={() => crossLinkClicked("reviews", "schedule")}
-                        className="hit underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+                        className={SECTION_LINK}
                       >
-                        View schedule
+                        <IntegrationLabel product="schedule" />
                       </Link>
                     </WithTooltip>
                   </>

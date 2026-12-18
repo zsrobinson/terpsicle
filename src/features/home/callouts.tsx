@@ -2,7 +2,6 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronRight, X } from "lucide-react";
 import { useCallback, useId } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
-import { SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type CalloutId,
@@ -22,6 +21,7 @@ import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
+import { PageSection } from "~/ui/page-section";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { HOME_ROW_TARGET, ROW_LINK } from "./section";
@@ -136,8 +136,11 @@ export function SetupGroup({
   const labelId = useId();
   if (ids.length === 0) return null;
   return (
-    <section aria-labelledby={labelId} className="flex flex-col">
-      <SectionHeader flush level={2} title={<span id={labelId}>Set up</span>} />
+    <PageSection
+      size="reading"
+      aria-labelledby={labelId}
+      title={<span id={labelId}>Set up</span>}
+    >
       <div className={`${GLIDE_GROUP} -mx-2`}>
         <GlideFill items="[data-glide-item][data-row-target]" />
         <ul aria-labelledby={labelId}>
@@ -146,7 +149,7 @@ export function SetupGroup({
           ))}
         </ul>
       </div>
-    </section>
+    </PageSection>
   );
 }
 
@@ -167,6 +170,7 @@ function SetupRow({
   if (!words) return null;
   return (
     <ListRow
+      size="reading"
       as="li"
       data-home-callout={id}
       {...HOME_ROW_TARGET}
@@ -195,7 +199,8 @@ function SetupRow({
           to={words.to}
           search={words.search}
           onClick={() => track("home_callout_followed", { callout: id })}
-          className={`${ROW_LINK} block truncate text-fg text-sm`}
+          // Wrapped, not cut short, where a phone has no room.
+          className={`${ROW_LINK} block text-pretty text-fg`}
         >
           {words.title}
         </Link>

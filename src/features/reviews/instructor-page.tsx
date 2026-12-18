@@ -35,7 +35,7 @@ import {
   DropdownMenuTrigger,
 } from "~/ui/dropdown-menu";
 import { PageHeader } from "~/ui/page-header";
-import { PageSection } from "~/ui/page-section";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
@@ -392,7 +392,7 @@ function InstructorGrades({
               to="/schedule/course/$code"
               params={{ code: course }}
               onClick={() => crossLinkClicked("reviews", "schedule")}
-              className="inline-flex items-center gap-1 text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
+              className={SECTION_LINK}
             >
               <IntegrationLabel product="schedule" />
             </Link>

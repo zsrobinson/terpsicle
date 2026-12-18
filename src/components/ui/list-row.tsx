@@ -91,6 +91,7 @@ export function ListRow({
   action,
   menu,
   density = "regular",
+  size = "panel",
   align = "center",
   state,
   choice = false,
@@ -116,6 +117,13 @@ export function ListRow({
   menu?: ReactNode;
   /** `compact`: one line, 32px; for long lists. */
   density?: "regular" | "compact";
+  /**
+   * `reading`: a reading page's row (Home), set for a page you read: the
+   * main line at 16/24, its facts at 14/20 right under it, so two lines
+   * and their 8px over and under make 60px. `panel`: the dense size of a
+   * panel's lists, 14px over 12px.
+   */
+  size?: "panel" | "reading";
   /** `start` for rows of two or more lines, so the columns share a top. */
   align?: "center" | "start";
   /**
@@ -161,15 +169,31 @@ export function ListRow({
     >
       {lead !== undefined ? <div className="shrink-0">{lead}</div> : null}
       <div
-        className={cn("min-w-0 flex-1", state === "current" && "font-medium")}
+        className={cn(
+          "min-w-0 flex-1",
+          size === "reading" && "text-base",
+          state === "current" && "font-medium",
+        )}
       >
         {children}
         {secondary !== undefined ? (
-          <div className="emph-secondary mt-0.5 text-xs">{secondary}</div>
+          <div
+            className={cn(
+              "emph-secondary",
+              size === "reading" ? "text-sm" : "mt-0.5 text-xs",
+            )}
+          >
+            {secondary}
+          </div>
         ) : null}
       </div>
       {trail !== undefined ? (
-        <div className="tnum shrink-0 text-right text-xs leading-5">
+        <div
+          className={cn(
+            "tnum shrink-0 text-right",
+            size === "reading" ? "text-sm leading-6" : "text-xs leading-5",
+          )}
+        >
           {trail}
         </div>
       ) : null}

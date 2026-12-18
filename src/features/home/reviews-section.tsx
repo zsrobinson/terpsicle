@@ -199,13 +199,14 @@ function RowName({ r }: { r: InstructorToReview }) {
 function ReviewRow({ r }: { r: InstructorToReview }) {
   return (
     <ListRow
+      size="reading"
       as="li"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
-          <PenLine size={13} aria-hidden="true" />
+          <PenLine size={14} aria-hidden="true" />
           Review
         </span>
       }
@@ -250,6 +251,7 @@ function OutsideRow({
   };
   return (
     <ListRow
+      size="reading"
       as="li"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}

@@ -90,6 +90,7 @@ function FourYearRow({
   return (
     <HomeList label={doc.name}>
       <ListRow
+        size="reading"
         as="li"
         className={`${HOME_ROW} relative`}
         {...HOME_ROW_TARGET}
@@ -99,8 +100,8 @@ function FourYearRow({
               {line.genEds}
             </span>
           ) : (
-            // A line of text-xs's height, as the tally it turns into.
-            <span className="flex h-4 items-center">
+            // A line of text-sm's height, as the tally it turns into.
+            <span className="flex h-5 items-center">
               <Skeleton className="h-3 w-40" />
             </span>
           )

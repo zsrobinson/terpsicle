@@ -123,6 +123,7 @@ function ClassWeekRow({
   const name = row.code ?? row.label ?? "Your tasks";
   return (
     <ListRow
+      size="reading"
       as="li"
       align="start"
       className={HOME_ROW}
@@ -133,11 +134,12 @@ function ClassWeekRow({
             title={next.title}
             done={false}
             onToggle={() => onCheck(next)}
-            className="-my-3 -mr-2 -ml-3 md:-my-1.5 md:-mr-1.5 md:-ml-2"
+            // Its box on the main line's middle (12px down its 24px).
+            className="-my-3 -mr-2 -ml-3 translate-y-0.5 md:-my-1.5 md:-mr-1.5 md:-ml-2"
           />
         ) : (
           // Where the box would be: this class's week is done.
-          <span className="-my-3 -mr-2 -ml-3 flex size-11 items-center justify-center text-muted md:-my-1.5 md:-mr-1.5 md:-ml-2 md:size-8">
+          <span className="-my-3 -mr-2 -ml-3 flex size-11 translate-y-0.5 items-center justify-center text-muted md:-my-1.5 md:-mr-1.5 md:-ml-2 md:size-8">
             <Check size={14} aria-hidden="true" />
           </span>
         )
@@ -154,7 +156,7 @@ function ClassWeekRow({
         />
       }
     >
-      <p className="flex min-w-0 items-center gap-2">
+      <p className="flex min-w-0 items-start gap-2">
         {row.code ? (
           <span className="flex shrink-0">
             <HomeCourseLink
@@ -165,8 +167,8 @@ function ClassWeekRow({
             />
           </span>
         ) : (
-          <span className="flex min-w-0 max-w-[40%] items-center gap-2">
-            <CourseDot color={null} />
+          <span className="flex min-w-0 max-w-[40%] items-start gap-2">
+            <CourseDot color={null} className="mt-2" />
             <span data-private="" className="truncate font-semibold text-fg">
               {name}
             </span>
@@ -181,7 +183,8 @@ function ClassWeekRow({
               search={next.dueDate ? { date: next.dueDate } : {}}
               onClick={() => homeLinkClicked("todo")}
               data-private=""
-              className="min-w-0 truncate text-fg hover:underline"
+              // A phone wraps it to two lines rather than cut it short.
+              className="min-w-0 text-fg hover:underline max-md:line-clamp-2 md:truncate"
             >
               {next.title}
             </Link>

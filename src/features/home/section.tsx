@@ -2,29 +2,31 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import { type ReactNode, useId } from "react";
 import { CourseCode } from "~/components/course-code";
-import { SectionHeader } from "~/components/panel";
 import type { CourseCode as Code, CourseColor, TermId } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
 import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
-import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the kit's section
-// label, never a box or a rule, with the product's one "View …" link at the
-// right as a ghost button, or, for a product that lives on another site for
-// now, a way out there. Space alone sets the parts apart (RULES §8).
+// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the reading
+// pages' section (`PageSection` at `reading`, the heading Reviews' sections
+// have), never a box or a rule, with the product's one "View …" link at the
+// right as the quiet thing (`SECTION_LINK`), or, for a product that lives on
+// another site for now, a way out there. Space alone sets the parts apart
+// (RULES §8).
 //
-// Every row and every one-line note is one height (`HOME_ROW`), and a part
-// that loads reserves its rows at that height (`HomeSkeleton`, from the
-// last visit's count), so when it fills in it fills its own rows and moves
-// nothing under it.
+// Its rows are set at the reading size (`ListRow` `size="reading"`): 16px
+// for a row's main line, 14px for its facts. Every row and every one-line
+// note is one height (`HOME_ROW`), and a part that loads reserves its rows
+// at that height (`HomeSkeleton`, from the last visit's count), so when it
+// fills in it fills its own rows and moves nothing under it.
 
 export function HomeSection({
   product,
@@ -63,51 +65,41 @@ export function HomeSection({
   const id = useId();
   const action = !link ? undefined : outside ? (
     <WithTooltip label={tooltip}>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-mr-3 shrink-0 whitespace-nowrap text-muted"
-        render={<a href={outside.href} {...OUTSIDE_TAB} />}
-      >
+      <a href={outside.href} {...OUTSIDE_TAB} className={SECTION_LINK}>
         {outside.label}
         <OutsideArrow />
-      </Button>
+      </a>
     </WithTooltip>
   ) : (
     <WithTooltip label={tooltip}>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-mr-3 shrink-0 whitespace-nowrap text-muted"
-        render={
-          <Link
-            to={to}
-            search={search}
-            params={params}
-            onClick={() => homeLinkClicked(product)}
-          />
-        }
+      <Link
+        to={to}
+        search={search}
+        params={params}
+        onClick={() => homeLinkClicked(product)}
+        className={SECTION_LINK}
       >
         {viewWords(product)}
-      </Button>
+      </Link>
     </WithTooltip>
   );
   return (
-    <section aria-labelledby={id} className="flex flex-col">
-      <SectionHeader
-        flush
-        level={2}
-        title={
-          <span id={id}>
-            {title}
-            {tag}
-            {meta ? <span className="emph-meta ml-2">{meta}</span> : null}
-          </span>
-        }
-        right={action}
-      />
-      {children}
-    </section>
+    <PageSection
+      size="reading"
+      aria-labelledby={id}
+      title={
+        <span id={id}>
+          {title}
+          {tag}
+          {meta ? <span className="emph-meta ml-2">{meta}</span> : null}
+        </span>
+      }
+      aside={action}
+    >
+      {/* One block under the heading: the kit's gap above it, none
+          between a part's rows and its notes. */}
+      <div className="flex flex-col">{children}</div>
+    </PageSection>
   );
 }
 
@@ -121,7 +113,7 @@ export function homeLinkClicked(to: ProductId): void {
  * part is as tall as its row count. Its words keep the column's edge; its
  * hover fill reaches past it, as Rhea's inset rows do in a panel.
  */
-export const HOME_ROW = "-mx-2 min-h-14";
+export const HOME_ROW = "-mx-2 min-h-15";
 
 /**
  * A row that answers as a whole (its link's `ROW_LINK` covers it): the
@@ -153,12 +145,12 @@ export function HomeList({
 }
 
 /**
- * A row's room, for reserving rows that haven't come yet: its 56px and the
- * 4px under it (the kit's list row, `mb-1`). At 56px, three rows' list came
- * 12px taller than its skeleton and moved Unread chat under it (review
- * round 17).
+ * A row's room, for reserving rows that haven't come yet: its 60px (a
+ * 24px main line and a 20px one, 8px over and under) and the 4px under it
+ * (the kit's list row, `mb-1`). At 56px, three rows' list came 12px taller
+ * than its skeleton and moved Unread chat under it (review round 17).
  */
-export const ROW_REM = 3.75;
+export const ROW_REM = 4;
 
 /** Rows loading, holding the height the rows will have. */
 export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {
@@ -188,7 +180,7 @@ export function HomeError({
       <InlineError
         message={message}
         onRetry={onRetry}
-        className="min-h-14 flex-row items-center justify-between gap-3 py-2 [&>p]:min-w-0 [&>p]:text-pretty"
+        className="min-h-15 flex-row items-center justify-between gap-3 py-2 [&>p]:min-w-0 [&>p]:text-pretty"
       />
     </div>
   );
@@ -205,7 +197,7 @@ export function HomeNote({
   return (
     <p
       className={cn(
-        "emph-secondary flex min-h-14 items-center text-pretty text-sm",
+        "emph-secondary flex min-h-15 items-center text-pretty text-base",
         className,
       )}
     >
@@ -218,11 +210,22 @@ export function HomeNote({
 export const ROW_LINK = "after:absolute after:inset-0";
 
 /** A course's color, as a dot: the same course, the same color, in every part. */
-export function CourseDot({ color }: { color: CourseColor | null }) {
+export function CourseDot({
+  color,
+  className,
+}: {
+  color: CourseColor | null;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={cn("block size-2 shrink-0", RADIUS.dot, !color && "bg-fg")}
+      className={cn(
+        "block size-2 shrink-0",
+        RADIUS.dot,
+        !color && "bg-fg",
+        className,
+      )}
       style={color ? dotStyle(color) : undefined}
     />
   );
@@ -259,12 +262,22 @@ export function HomeCourseLink({
         code={code}
         termId={termId}
         onClick={() => homeLinkClicked("schedule")}
-        className={cn(stretch && ROW_LINK, "flex min-w-0 items-center gap-2")}
+        // From a tablet up, one line: the title cut short. A phone has no
+        // room for that, so there it's running text, dot, code and title
+        // wrapping under each other, whole (three lines beside a badge).
+        className={cn(
+          stretch && ROW_LINK,
+          "min-w-0 max-md:line-clamp-3 md:flex md:items-center md:gap-2",
+        )}
       >
-        <CourseDot color={color} />
+        <CourseDot
+          color={color}
+          className="max-md:mr-2 max-md:inline-block max-md:align-middle"
+        />
         <span
           className={cn(
-            "ident shrink-0 font-semibold",
+            "ident font-semibold md:shrink-0",
+            title && "max-md:mr-1.5",
             muted ? "text-muted" : "text-fg",
           )}
         >
@@ -272,7 +285,10 @@ export function HomeCourseLink({
         </span>
         {title ? (
           <span
-            className={cn("min-w-0 truncate", muted ? "text-muted" : "text-fg")}
+            className={cn(
+              "md:min-w-0 md:truncate",
+              muted ? "text-muted" : "text-fg",
+            )}
           >
             {title}
           </span>

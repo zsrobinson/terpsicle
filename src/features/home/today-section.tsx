@@ -156,7 +156,7 @@ function TodayBody({
       <HomeNote>{note}</HomeNote>
       {later ? (
         <div className="flex flex-col">
-          <h3 className="emph-heading text-xs">
+          <h3 className="emph-heading text-sm">
             {laterDayWords(later.date, clock.today)}
           </h3>
           <ClassList
@@ -233,10 +233,11 @@ function ClassList({
               <ListRow
                 as="li"
                 density="compact"
-                className="-mx-2 text-muted text-xs"
+                // A fact between two classes: the rows' facts' 14px.
+                className="-mx-2 text-muted text-sm"
                 lead={
                   <span className="flex w-16 justify-end">
-                    <Footprints size={12} aria-hidden="true" />
+                    <Footprints size={14} aria-hidden="true" />
                   </span>
                 }
               >
@@ -275,6 +276,7 @@ function ClassRow({
   const soon = status === "now" || typeof status === "object";
   return (
     <ListRow
+      size="reading"
       as="li"
       align="start"
       className={cn(HOME_ROW, "relative")}
@@ -283,7 +285,8 @@ function ClassRow({
       lead={
         <span
           className={cn(
-            "tnum block w-16 pt-px text-xs",
+            // The main line's 24px, so the time sits on its baseline.
+            "tnum block w-16 text-sm leading-6",
             soon ? "font-semibold text-fg" : "text-muted",
           )}
         >
@@ -291,7 +294,7 @@ function ClassRow({
         </span>
       }
       secondary={
-        <span className="block truncate">
+        <span className="block text-pretty">
           <span className="tnum">
             <span aria-hidden="true">{formatTimeRange(c.start, c.end)}</span>
             <span className="sr-only">{spokenTimeRange(c.start, c.end)}</span>

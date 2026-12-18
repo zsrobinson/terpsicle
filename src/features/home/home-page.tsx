@@ -354,11 +354,18 @@ function StartToday({ registering }: { registering: TermId | null }) {
       link={false}
     >
       <ListRow
+        size="reading"
         className={cn(
           HOME_ROW,
-          "max-md:flex-wrap max-md:[&>div:last-child]:basis-full max-md:[&>div:last-child]:pl-8 max-md:[&>div:last-child]:text-left",
+          "max-md:flex-wrap max-md:[&>div:last-child]:basis-full max-md:[&>div:last-child]:pl-8 max-md:[&>div:last-child]:text-left md:[&>div:last-child]:self-center",
         )}
-        lead={<IntegrationLabel product="schedule" iconOnly />}
+        // The mark on the first line, however the words wrap.
+        align="start"
+        lead={
+          <span className="mt-0.5 flex">
+            <IntegrationLabel product="schedule" iconOnly />
+          </span>
+        }
         secondary="Pick your classes, and Home shows your day here."
         trail={
           <WithTooltip
@@ -378,7 +385,7 @@ function StartToday({ registering }: { registering: TermId | null }) {
           </WithTooltip>
         }
       >
-        <span className="font-medium text-fg text-sm">
+        <span className="font-medium text-fg">
           {term ? `Build your ${term} schedule` : "Build your schedule"}
         </span>
       </ListRow>
