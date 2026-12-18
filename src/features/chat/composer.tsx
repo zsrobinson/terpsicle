@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ArrowUp, X } from "lucide-react";
 import {
   type KeyboardEvent,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -17,11 +18,13 @@ import {
 } from "~/core/chat";
 import { answersHint, MODERATION_POLICY } from "~/core/moderation";
 import { CHAT_TEXT_MAX } from "~/core/schema";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
 import { FIELD_BOX, FIELD_BOX_TEXT } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
+import { Sheet, SheetTitle } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -404,56 +407,99 @@ function useMentions(
   };
 }
 
-/** "What's allowed": chat's rules, in the words reviews use too. */
+const ALLOWED_TRIGGER =
+  "shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit";
+
+/**
+ * "What's allowed": chat's rules, in the words reviews use too. A popover on
+ * a desktop, a sheet on a phone, as the room's other menus are.
+ */
 export function Allowed({
-  open,
+  open: opened,
   onOpenChange,
 }: {
+  /** Leave both out and it keeps its own. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const policy = MODERATION_POLICY.chat;
+  const [own, setOwn] = useState(false);
+  const open = opened ?? own;
+  const change = (next: boolean) => {
+    setOwn(next);
+    onOpenChange?.(next);
+  };
+  const { title } = MODERATION_POLICY.chat;
   const titleId = useId();
+  const phone = useIsMobile();
+  if (phone)
+    return (
+      <>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={ALLOWED_TRIGGER}
+          onClick={() => change(true)}
+        >
+          {title}
+        </button>
+        <Sheet open={open} onOpenChange={change}>
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-6 text-sm">
+            <AllowedRules
+              title={
+                <SheetTitle className="font-semibold text-base tracking-tight">
+                  {title}
+                </SheetTitle>
+              }
+            />
+          </div>
+        </Sheet>
+      </>
+    );
   return (
-    <Popover
-      {...(open === undefined ? {} : { open })}
-      {...(onOpenChange ? { onOpenChange } : {})}
-    >
+    <Popover open={open} onOpenChange={change}>
       <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit"
-          />
-        }
+        render={<button type="button" className={ALLOWED_TRIGGER} />}
       >
-        {policy.title}
+        {title}
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        // A phone's width, less its gutters; a column on a desktop.
-        className="flex max-h-(--available-height) w-96 flex-col gap-3 overflow-y-auto max-md:w-[calc(100vw-2rem)]"
+        className="flex max-h-(--available-height) w-96 flex-col gap-3 overflow-y-auto"
         aria-labelledby={titleId}
       >
-        <div className="flex flex-col gap-1">
-          <h2 id={titleId} className="emph-title text-base">
-            {policy.title}
-          </h2>
-          <p className="text-muted">{policy.intro}</p>
-        </div>
-        {policy.sections.map((section) => (
-          <div key={section.heading} className="flex flex-col gap-1">
-            <h3 className="emph-label">{section.heading}</h3>
-            <ul className="flex list-disc flex-col gap-1 pl-4 text-muted">
-              {section.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <p className="text-muted text-xs">{policy.process}</p>
+        <AllowedRules
+          title={
+            <h2 id={titleId} className="emph-title text-base">
+              {title}
+            </h2>
+          }
+        />
       </PopoverContent>
     </Popover>
+  );
+}
+
+function AllowedRules({ title }: { title: ReactNode }) {
+  const policy = MODERATION_POLICY.chat;
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        {title}
+        <p className="text-muted">{policy.intro}</p>
+      </div>
+      {policy.sections.map((section) => (
+        <div key={section.heading} className="flex flex-col gap-1">
+          <h3 className="emph-label">{section.heading}</h3>
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-muted">
+            {section.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="text-muted text-xs">{policy.process}</p>
+    </>
   );
 }
 

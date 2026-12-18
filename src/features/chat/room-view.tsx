@@ -564,7 +564,7 @@ function PostingHere({ onClose }: { onClose: () => void }) {
     <section
       aria-label="Posting here"
       className={cn(
-        "mx-4 mb-2 flex items-center gap-4 border border-hairline px-4 py-3",
+        "mx-4 mb-2 flex items-center gap-3 border border-hairline p-3",
         RADIUS.container,
       )}
     >
