@@ -25,7 +25,6 @@ import {
   HOME_ROW,
   HOME_ROW_TARGET,
   HomeList,
-  HomeNote,
   HomeSection,
   homeLinkClicked,
   ROW_LINK,
@@ -34,15 +33,16 @@ import {
 // "Four-year plan" (docs/PRODUCT-MODEL.md §3, "/home"): the four-year
 // plan's credits and GenEds in one row, counted as Plan counts them and in
 // Plan's own words (`genEdTallyLine`), the credits with a bar toward 120.
-// Without one on this device, a note says so; Plan's setup callout may ask
-// for one at the end of the page (./callouts).
+// Without one on this device, Home leaves this part out, and "Set up" at
+// the end of the page offers to start one (./callouts).
 
 export function PlanSection({
   doc,
   today,
   calendars,
 }: {
-  doc: FourYearDoc | null;
+  /** The four-year plan: with none, Home has no part for it. */
+  doc: FourYearDoc;
   today: IsoDate;
   calendars: readonly AcademicCalendar[];
 }) {
@@ -51,13 +51,11 @@ export function PlanSection({
       product="plan"
       title="Four-year plan"
       to="/plan"
-      tooltip={doc ? `Open ${doc.name} in Plan` : "Map out your four years"}
+      tooltip={`Open ${doc.name} in Plan`}
+      // The plan's row opens it.
+      link={false}
     >
-      {doc ? (
-        <FourYearRow doc={doc} today={today} calendars={calendars} />
-      ) : (
-        <HomeNote>No four-year plan yet.</HomeNote>
-      )}
+      <FourYearRow doc={doc} today={today} calendars={calendars} />
     </HomeSection>
   );
 }
@@ -97,8 +95,8 @@ function FourYearRow({
               {line.genEds}
             </span>
           ) : (
-            // A line of text-xs's height, as the tally it turns into.
-            <span className="flex h-4 items-center">
+            // A line of text-sm's height, as the tally it turns into.
+            <span className="flex h-5 items-center">
               <Skeleton className="h-3 w-40" />
             </span>
           )

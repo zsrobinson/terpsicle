@@ -14,7 +14,18 @@ export function TestSignInPage({ returnTo }: { returnTo: string | undefined }) {
   const testMode = useAccount((s) => s.flags.authTestMode);
   const back = safeReturnPath(returnTo, "/");
   return (
-    <AccountPage title="Test sign-in" busy={status === "loading"}>
+    <AccountPage
+      title="Test sign-in"
+      busy={status === "loading"}
+      foot={
+        <a
+          href={back}
+          className="w-fit font-medium text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+        >
+          Back to Terpsicle
+        </a>
+      }
+    >
       {status === "loading" ? (
         <RowSkeleton
           rows={1}
@@ -28,12 +39,6 @@ export function TestSignInPage({ returnTo }: { returnTo: string | undefined }) {
           Test sign-in is only on test copies of Terpsicle.
         </p>
       )}
-      <a
-        href={back}
-        className="w-fit text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
-      >
-        Back to Terpsicle
-      </a>
     </AccountPage>
   );
 }

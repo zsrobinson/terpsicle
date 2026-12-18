@@ -77,6 +77,16 @@ function renderRoutes(path: string) {
         loader: () => slow.wait,
         staticData: { pending: "reading" },
       }),
+      page("/wide", {
+        loader: () => slow.wait,
+        staticData: { pending: "reading", column: "wide" },
+      }),
+      page("/text-broken", {
+        loader: () => {
+          throw new Error("Nope");
+        },
+        staticData: { column: "text" },
+      }),
       page("/sched", {
         loader: () => slow.wait,
         staticData: { pending: "schedule" },
@@ -135,6 +145,17 @@ describe("RouteError", () => {
     expect(await screen.findByText("Loaded /flaky")).toBeInTheDocument();
   });
 
+  it("stands in the page's own column when the page names one", async () => {
+    renderRoutes("/text-broken");
+    const heading = await screen.findByRole("heading", {
+      name: "This page didn't load",
+    });
+    expect(heading.closest("main")).toHaveAttribute(
+      "data-reading-column",
+      "text",
+    );
+  });
+
   it("says so when you're offline", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     renderRoutes("/flaky");
@@ -190,6 +211,17 @@ describe("RoutePending", () => {
     open();
     expect(await screen.findByText("Loaded /reading")).toBeInTheDocument();
     expect(skeleton()).toBeNull();
+  });
+
+  it("puts the skeleton in the page's own column, so the page doesn't move sideways", async () => {
+    const { open } = renderRoutes("/wide");
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+    expect(skeleton()?.closest("main")).toHaveAttribute(
+      "data-reading-column",
+      "wide",
+    );
+    open();
+    expect(await screen.findByText("Loaded /wide")).toBeInTheDocument();
   });
 
   it("draws the scheduler's bar for the scheduler, so it doesn't change shape as it loads", async () => {

@@ -119,7 +119,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       .getByRole("link", { name: /^Reviews/ })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Terpsicle Reviews", level: 1 }),
+      page.getByRole("heading", { name: "Reviews", level: 1 }),
     ).toBeVisible();
     await expect(
       products(page).getByRole("link", { name: /^Reviews/ }),

@@ -1,36 +1,42 @@
 import { cn } from "cn";
-import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { type PlanetTerpReview, planetTerpUrl } from "~/core/schema";
 import { formatFullDate } from "~/core/time/format";
 import { ListRow } from "~/ui/list-row";
+import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Stars } from "./rating";
-import { expectedWords, REVIEW_BODY, REVIEW_ROW } from "./review-card";
+import {
+  expectedWords,
+  REVIEW_BODY,
+  REVIEW_META,
+  REVIEW_ROW,
+  ReviewNameLine,
+} from "./review-card";
 
 // A PlanetTerp review among ours (owner, 2026-09-28: "let's actually
 // display reviews from planetterp … an info icon or chip mentioning that
-// it's from planetterp"). The same row as one of ours, with a chip saying
-// where it's from, which links to the instructor's PlanetTerp page. No
-// author: PlanetTerp publishes none. Plain text, never HTML.
+// it's from planetterp"; docs/decisions.md, "PlanetTerp reviews are shown,
+// marked as theirs"). The same row as one of ours, whose meta line wears a
+// "PlanetTerp" chip: a way out to the instructor's page there, so it ends
+// with the arrow and opens a new tab (CONTEXT.md, "Way out"). No author:
+// PlanetTerp publishes none. Plain text, never HTML.
 
-/** "PlanetTerp ⓘ": where a review came from, and the way to it. */
+/** "PlanetTerp ↗": where a review came from, and the way to it. */
 export function PlanetTerpChip({ slug }: { slug: string }) {
   return (
     <WithTooltip label="Written on PlanetTerp, a separate UMD review site. Shown here with thanks.">
-      <a
+      <OutsideLink
         href={planetTerpUrl(slug)}
-        target="_blank"
-        rel="noreferrer"
         className={cn(
-          "hit inline-flex items-center gap-1 border border-hairline-strong px-2 text-muted text-xs transition-colors hover:border-fg hover:text-fg",
-          RADIUS.control,
+          // A tag's size and corner (RULES §3, §4), outlined: it's a link.
+          "hit h-5 gap-1 border border-hairline-strong px-1.5 font-medium text-muted text-xs transition-colors hover:border-fg hover:text-fg",
+          RADIUS.tag,
         )}
       >
         PlanetTerp
-        <Info size={12} aria-hidden="true" />
-      </a>
+      </OutsideLink>
     </WithTooltip>
   );
 }
@@ -48,27 +54,23 @@ export function PlanetTerpReviewCard({
   return (
     <ListRow as="li" align="start" className={REVIEW_ROW}>
       <article
-        className="flex flex-col gap-2"
+        className="flex min-w-0 flex-1 flex-col gap-1"
         data-review={review.id}
         data-source="planetterp"
       >
-        {about ? <p className="text-sm text-muted">{about}</p> : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <ReviewNameLine
+          about={about}
+          course={showCourse ? review.course : null}
+        />
+        <div className={REVIEW_META}>
           <Stars rating={review.rating} size={14} />
-          {showCourse && review.course ? (
-            <span className="ident font-medium">{review.course}</span>
-          ) : null}
           {review.expectedGrade ? (
-            <span className="text-muted">
-              {expectedWords(review.expectedGrade)}
-            </span>
+            <span>{expectedWords(review.expectedGrade)}</span>
           ) : null}
-          <span className="ml-auto flex items-center gap-3">
-            <PlanetTerpChip slug={review.instructorId} />
-            <time dateTime={review.createdDate} className="tnum text-faint">
-              {formatFullDate(review.createdDate)}
-            </time>
-          </span>
+          <time dateTime={review.createdDate} className="tnum">
+            {formatFullDate(review.createdDate)}
+          </time>
+          <PlanetTerpChip slug={review.instructorId} />
         </div>
         <p className={REVIEW_BODY} data-private>
           {review.body}

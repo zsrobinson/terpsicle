@@ -19,7 +19,7 @@ Rewritten 2026-12-18 (owner: "extremely solid design fundamentals, both a UI and
 - **Top bar**: 48px. Left to right: wordmark (Home), the five products, a divider, the product's context (which thing of yours, at which time), then at the far right status, Share and the account cluster. The same structure on every page; only the context and status change.
 - **Workbench** (Schedule, Plan, Todo, Chat): rail (only where there is more than one tool), panel (360px default, resizable), canvas. The panel and canvas share one sheet, divided by a hairline.
 - **Panel anatomy**: a 48px header, one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px. The header is one line, the same in every product: Back if there is one, the title, its status after it, and the actions, all level. Words after a title are cut before it. Of its counts, the first is never cut: the later ones go first, each whole, then the title shortens to its floor, with a tooltip. No room is kept for a status that isn't there, so a title never moves as you switch tools or products.
-- **Reading pages** (Home, Settings, Reviews, legal): one centered column in the sheet, at the kit's widths (560, 720, 1120).
+- **Reading pages** (Home, Settings, Reviews, legal, AI agents, sign-in): one centered column in the sheet, at the kit's widths (560, 720, 1120), the same from the first paint: a page's loading skeleton and its error stand in its own column.
 
 ## 3. Shape
 
@@ -44,14 +44,15 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 | Class | Size | Use |
 | --- | --- | --- |
 | `text-xs` | 12/16 | meta: counts, timestamps, captions, section labels, tags |
-| `text-sm` | 14/20 | the default: every row's primary line, body, controls |
-| `text-base` | 16/24 | a panel's or drill-in's title, a page section's title, and a message's words |
-| `text-lg` | 18/24 | a page's title |
-| `text-xl` | 20/28 | an empty state's headline |
+| `text-sm` | 14/20 | the default: a workbench row's primary line, body, controls; a page of words' row facts and fine print |
+| `text-base` | 16/24 | a panel's or drill-in's title, a workbench page's section title, and a message's words; on a page of words, a row's primary line and long-form body |
+| `text-lg` | 18/24 | a workbench page's title; on a page of words, a section's title (Home's parts, Settings' groups, Reviews' sections, a long-form page's) |
+| `text-xl` | 20/28 | a page of words' title, an empty state's headline, a figure that leads its page (an instructor's rating) |
 | `text-2xs` | 10/13 | only a rail label, a counter badge, and a calendar block too small for 12px |
 
-- **A row's primary line is always `text-sm`** in ink. Its secondary lines are `text-xs` in muted. If a row needs more than three lines, it is carrying too much: cut or move something.
-- **A message's words are the reading size**, `text-base`: Chat's messages, their sender's name, the composer and the edit box, since reading them is what the page is for. Their times, "3 people joined" and the note under the composer stay `text-xs`. Rows that list rooms or preview a message are rows, at `text-sm` and `text-xs`.
+- **A row's size is its place's.** In a workbench (a panel, a popup, a bar) a row's primary line is `text-sm` in ink and its secondary lines `text-xs` in muted. On a page of words (Home, Settings, Reviews, the legal pages, sign-in) every row is a step up, `text-base` over `text-sm`: those pages take their hierarchy from larger text (owner, "Two design languages"), and at 14 over 12 they read too small. A popup on a page of words is a workbench again. The kit sets the size by place (`RowSize`); a row never picks its own. If a row needs more than three lines, it is carrying too much: cut or move something.
+- **A message's words are the reading size**, `text-base`: Chat's messages, their sender's name, the composer and the edit box, since reading them is what the page is for. Their times, "3 people joined" and the note under the composer stay `text-xs`. Rows that list rooms or preview a message are workbench rows, at `text-sm` and `text-xs`.
+- **One ladder.** On a page of words nothing is set larger than `text-xl`, and every size keeps the table's leading: no display sizes, no `text-2xl` and up, no off-ladder leading (`leading-5.5`). A long-form page's words (Privacy, Terms, the review policy, AI agents, a review's body) are `text-base`.
 - A text field's words are at least 16px on a phone (`src/styles.css` sets them all): under that, iOS zooms the page in.
 - Weights: 400 body, 500 for names, labels and controls, 600 for titles and for a message's sender, who heads the message as a title does. Never bold for emphasis inside a sentence.
 - Titles are sentence case. Numbers that change or line up use tabular figures.

@@ -30,10 +30,13 @@ export function HomeMeter({
   const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
     <span
-      className={cn("inline-flex flex-col items-end gap-1", className)}
+      // A block, not inline: an inline meter sits on its row's 24px line by
+      // its first line's baseline, which its placeholder doesn't have, so
+      // the two stood 2px apart (26px, then 28).
+      className={cn("flex flex-col items-end gap-1", className)}
       data-home-meter=""
     >
-      <span className="tnum text-xs" data-figure={figure}>
+      <span className="tnum text-sm" data-figure={figure}>
         {words}
       </span>
       <span
@@ -61,7 +64,7 @@ export function HomeMeter({
 
 /**
  * A meter while its figure loads, in its shape: a line of words' height
- * (text-xs's 16px) over the bar, 26px in all, so the meter lands in place
+ * (text-sm's 20px) over the bar, 30px in all, so the meter lands in place
  * (review round 18: a 12px placeholder, then "104 of 120 credits" over its
  * bar 26px tall, moving the row 7px). `words` is as wide as it'll likely
  * say.
@@ -70,9 +73,9 @@ export function HomeMeterSkeleton({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("inline-flex flex-col items-end gap-1", className)}
+      className={cn("flex flex-col items-end gap-1", className)}
     >
-      <span className="flex h-4 items-center">
+      <span className="flex h-5 items-center">
         <Skeleton className="h-3 w-26" />
       </span>
       <Skeleton className={cn("h-1.5 w-16", RADIUS.mark)} />

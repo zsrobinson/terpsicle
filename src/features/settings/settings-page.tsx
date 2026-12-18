@@ -1,16 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode, Suspense, useId } from "react";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import {
+  SETTINGS_GROUPS,
   SETTINGS_SECTIONS,
   type SettingsSection,
   type SettingsSectionId,
@@ -34,12 +35,14 @@ const TRAVEL_FALLBACK = "Your pace, extra time per trip and routes";
 const WATCHING_FALLBACK = "The sections you're watching for a seat";
 
 /**
- * `/settings`: the list of Settings' sections, each its own page
- * (docs/decisions.md, "Settings is a list of sections"). Each row is the
- * section's mark and name, a line on where it stands, and a chevron; the
- * whole row is the link. The sections that need an account show once you're
- * signed in. A note page in the site's frame, so every product is one click
- * away, at every width.
+ * `/settings`: Settings' sections, each its own page (docs/decisions.md,
+ * "Settings is a list of sections"), in three groups, each a page section
+ * with its heading, as Home's parts are: a heading is never lighter than
+ * what it heads (docs/DESIGN.md §7.8). Each row is the section's icon in a
+ * quiet tile, its name, a line on where it stands, and a chevron; the whole
+ * row is the link. Two-line rows, so the kit's hairline between them, from
+ * the words past the tile (RULES §8). The sections that need an account
+ * show once you're signed in.
  */
 export function SettingsPage() {
   const status = useAccount((s) => s.status);
@@ -52,28 +55,41 @@ export function SettingsPage() {
     ? SETTINGS_SECTIONS
     : visibleSections({ signedIn: status === "signed-in", seatAlerts });
   return (
-    <SitePage>
-      {/* The page's one h1, for a screen reader: the bar's crumb already
-          says "Settings", and a second title under it said it twice
-          (review round 12). */}
-      <PageHeader title="Settings" className="sr-only" />
+    <SitePage layout="text">
+      <PageHeader size="reading" title="Settings" />
       <nav
         aria-label="Settings"
         aria-busy={status === "loading"}
-        // Hover glides from row to row (~/ui/glide).
-        className={GLIDE_GROUP}
+        className="flex flex-col gap-8"
       >
-        <GlideFill />
-        <ul className="flex flex-col">
-          {sections.map((section) => (
-            <li
-              key={section.id}
-              className={loading ? HELD_ROW[section.shows] : undefined}
+        {SETTINGS_GROUPS.map((group) => {
+          const rows = sections.filter((s) => s.group === group.id);
+          if (rows.length === 0) return null;
+          return (
+            <PageSection
+              key={group.id}
+              size="reading"
+              aria-labelledby={`settings-${group.id}`}
+              title={<span id={`settings-${group.id}`}>{group.title}</span>}
+              // A group whose rows all wait on the account shows with them.
+              className={
+                loading && rows.every((r) => r.shows !== "always")
+                  ? HELD_GROUP
+                  : undefined
+              }
             >
-              <SectionRow section={section} />
-            </li>
-          ))}
-        </ul>
+              <RowList as="ul" divided inset="tile" edge="column">
+                {rows.map((section) => (
+                  <SectionRow
+                    key={section.id}
+                    section={section}
+                    className={loading ? HELD_ROW[section.shows] : undefined}
+                  />
+                ))}
+              </RowList>
+            </PageSection>
+          );
+        })}
       </nav>
     </SitePage>
   );
@@ -82,49 +98,62 @@ export function SettingsPage() {
 /** A row's place while the account answers: shown where it was last time. */
 const HELD_ROW: Record<SettingsSection["shows"], string | undefined> = {
   always: undefined,
-  "signed-in": "hidden [:root[data-boot-account=in]_&]:block",
+  "signed-in": "hidden [:root[data-boot-account=in]_&]:flex",
   "seat-alerts":
-    "hidden [:root[data-boot-account=in][data-boot-seat-alerts]_&]:block",
+    "hidden [:root[data-boot-account=in][data-boot-seat-alerts]_&]:flex",
 };
 
-function SectionRow({ section }: { section: SettingsSection }) {
+/** A group all of whose rows wait on the account, held as they are. */
+const HELD_GROUP = "hidden [:root[data-boot-account=in]_&]:flex";
+
+function SectionRow({
+  section,
+  className,
+}: {
+  section: SettingsSection;
+  className?: string;
+}) {
   const Icon = section.icon;
+  const lineId = useId();
   // No tooltip: the name and the line under it say what's there (RULES §7).
   return (
-    <Link
-      to={section.path}
-      data-settings-section={section.id}
-      // Rhea's item: the list's gliding fill on hover, inset like the
-      // heading's rule on both sides, and the same weak fill where it's the
-      // page you're on, its name in medium (RULES §8). No rules between rows.
-      className={cn(
-        "group block text-fg transition-colors data-[status=active]:bg-hover-weak",
-        RADIUS.rowMulti,
-      )}
-    >
-      <ListRow
-        className={cn("mx-0 px-2", RADIUS.rowMulti)}
-        lead={
+    <ListRow
+      as="li"
+      className={className}
+      lead={
+        <span
+          className={cn(
+            "flex size-8 items-center justify-center bg-hover text-muted",
+            RADIUS.control,
+          )}
+        >
           <Icon
             size={16}
             aria-hidden="true"
             fill={section.filled ? "currentColor" : "none"}
-            className="text-muted"
           />
-        }
-        secondary={<SectionLine id={section.id} />}
-        trail={
-          <ChevronRight size={14} aria-hidden="true" className="text-muted" />
-        }
-      >
-        <span
-          data-section-title=""
-          className="group-data-[status=active]:font-medium"
-        >
-          {section.title}
         </span>
-      </ListRow>
-    </Link>
+      }
+      secondary={
+        <span id={lineId}>
+          <SectionLine id={section.id} />
+        </span>
+      }
+      trail={
+        <ChevronRight size={16} aria-hidden="true" className="text-muted" />
+      }
+    >
+      {/* The whole row answers: the link's ::after covers it. Its name is
+          the section's; the line under it, where it stands, describes it. */}
+      <Link
+        to={section.path}
+        aria-describedby={lineId}
+        data-settings-section={section.id}
+        className="font-medium text-fg after:absolute after:inset-0"
+      >
+        <span data-section-title="">{section.title}</span>
+      </Link>
+    </ListRow>
   );
 }
 
@@ -183,8 +212,25 @@ function TravelLine() {
 }
 
 function YourDataLine() {
-  const signedIn = useAccount((s) => s.status === "signed-in");
-  return signedIn
-    ? "Download it, add a file back, or delete your account"
-    : "Download it, or add a file back";
+  const status = useAccount((s) => s.status);
+  // Until the account answers, the words this browser last saw, as the
+  // held rows are (~/lib/boot-hints): the longer one runs to two lines on
+  // a phone, so the answer swapping them moved every row under it.
+  if (status === "loading")
+    return (
+      <>
+        <span className="[:root[data-boot-account=in]_&]:hidden">
+          {YOUR_DATA_LINE.out}
+        </span>
+        <span className="hidden [:root[data-boot-account=in]_&]:inline">
+          {YOUR_DATA_LINE.in}
+        </span>
+      </>
+    );
+  return status === "signed-in" ? YOUR_DATA_LINE.in : YOUR_DATA_LINE.out;
 }
+
+const YOUR_DATA_LINE = {
+  in: "Download it, add a file back, or delete your account",
+  out: "Download it, or add a file back",
+} as const;

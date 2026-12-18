@@ -227,11 +227,12 @@ export function ReviewBox({
       data-review-box={shown.kind}
       className={cn(
         BOX,
-        // Your class: the box wears the product's color. A question about
-        // one (was it with them?) doesn't claim it.
+        // Your class: the box wears the product's hue, as Plan's term
+        // under way and Todo's today do. A question about one (was it
+        // with them?) doesn't claim it.
         shown.kind === "took" &&
           (shown.took.instructor !== null || !who) &&
-          "border-product-reviews",
+          "border-primary",
       )}
     >
       <div className="flex min-w-0 flex-col gap-1">
@@ -241,7 +242,7 @@ export function ReviewBox({
             className="mb-1 text-muted text-xs"
           />
         ) : null}
-        <h2 id={id} className="emph-heading text-balance text-lg">
+        <h2 id={id} className="emph-heading text-balance text-base">
           {title}
         </h2>
         <p className="text-sm text-muted">{line}</p>
@@ -253,7 +254,7 @@ export function ReviewBox({
 
 /** The box: title and words on the left, the one action on the right (a phone stacks them). */
 const BOX = cn(
-  "flex flex-col gap-4 border border-hairline-strong p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+  "flex flex-col gap-4 border border-hairline p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
   RADIUS.container,
 );
 
@@ -262,10 +263,10 @@ function ReviewBoxPlaceholder() {
   return (
     <div aria-hidden="true" data-review-box="waiting" className={BOX}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-5 w-full max-w-md" />
       </div>
-      <Skeleton className="h-9 w-40 shrink-0 max-md:h-11" />
+      <Skeleton className="h-8 w-36 shrink-0 max-md:h-11" />
     </div>
   );
 }

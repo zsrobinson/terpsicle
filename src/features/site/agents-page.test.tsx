@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { renderInRouter } from "~/ui/test-utils";
 import { AGENT_APPS, AgentsPage, MCP_URL } from "./agents-page";
 
-// The page that makes the MCP server findable: how to connect, with each
-// line one Copy away, and what it can and can't do.
+// The page that makes the MCP server findable: the address one Copy away,
+// where it goes in each app, and what it can and can't do.
 
 describe("AgentsPage", () => {
-  it("gives each app the address, one Copy away, and its own help page", async () => {
+  it("has the address one Copy away, and each app's own help page", async () => {
     // user-event puts its own clipboard in place, to read back.
     const user = userEvent.setup();
     renderInRouter(<AgentsPage />);
@@ -30,10 +30,19 @@ describe("AgentsPage", () => {
       expect(help).toHaveAttribute("href", app.help);
       expect(help).toHaveAttribute("target", "_blank");
     }
-    await user.click(
-      screen.getByRole("button", { name: "Copy the address for Gemini" }),
-    );
+    // The kit's field, read-only, so the whole address selects at once.
+    const field = screen.getByRole("textbox", { name: "Server address" });
+    expect(field).toHaveValue(MCP_URL);
+    expect(field).toHaveAttribute("readonly");
+    // Named by the words it shows, so its name and its words never disagree.
+    const copy = screen.getByRole("button", { name: "Copy" });
+    await user.click(copy);
     expect(await navigator.clipboard.readText()).toBe(MCP_URL);
+    expect(copy).toHaveAccessibleName("Copied");
+    // And said once it has, where a screen reader hears it.
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Server address copied",
+    );
     expect(screen.getByText(/personal Google account/)).toBeVisible();
     expect(screen.queryByText(/Codex|Claude Code|VS Code|Grok/)).toBeNull();
     expect(

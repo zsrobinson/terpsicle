@@ -12,7 +12,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { Composer } from "./composer";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
-import { OwnReviewCard } from "./review-card";
+import { OwnReviewCard, ReviewRows } from "./review-card";
 import { useReviews } from "./reviews-store";
 import { SignInPrompt } from "./sign-in-prompt";
 
@@ -39,6 +39,7 @@ export function MyReviewsPage() {
   return (
     <ReviewsFrame>
       <PageHeader
+        size="reading"
         title="Your reviews"
         status="Readers never see who wrote a review. This page is only for you."
       />
@@ -70,10 +71,14 @@ export function MyReviewsPage() {
           className="pt-2"
         />
       ) : (
-        <ul>
+        <ReviewRows>
           {reviews.map((r) =>
             editing?.id === r.id ? (
-              <li key={r.id} className="py-3">
+              <li
+                key={r.id}
+                data-glide-item=""
+                className="relative mb-1 px-2 py-2"
+              >
                 <Composer
                   target={{
                     instructorId: r.instructorId,
@@ -101,21 +106,18 @@ export function MyReviewsPage() {
                         to="/reviews/$slug"
                         params={{ slug: instructorSlug(r.instructorId) }}
                         search={{ course: r.course }}
-                        className="font-medium hover:underline"
+                        className="hover:underline"
                       >
                         {r.instructorName}
                       </Link>
                     </WithTooltip>
-                    <span className="text-muted">
-                      {" · "}
-                      <span className="ident">{r.course}</span>
-                    </span>
+                    <span className="ident">{r.course}</span>
                   </>
                 }
               />
             ),
           )}
-        </ul>
+        </ReviewRows>
       )}
     </ReviewsFrame>
   );

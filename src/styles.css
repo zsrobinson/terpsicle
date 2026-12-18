@@ -315,19 +315,23 @@
  *   text-2xs   10/13  calendar blocks, rail labels, badges only; the floor:
  *                     nothing is set smaller (owner, review round 10)
  *   text-xs    12/16  meta: counts, freshness, footnotes, chips, menu labels
- *   text-sm    14/20  primary text, body, rows, controls, buttons
- *   text-base  16/24  the drill-in title, a page's section titles (PageSection),
- *                     and the words of a chat message and its composer
- *   text-lg    18/24  titles: a page's h1 (PageHeader), dialog titles
- *   text-xl    20/28  the first-visit headline (EmptyState)
+ *   text-sm    14/20  primary text, body, rows, controls, buttons; a page
+ *                     of words' row facts and fine print
+ *   text-base  16/24  the drill-in title, a workbench page's section titles,
+ *                     the words of a chat message and its composer; a page
+ *                     of words' rows and long-form body
+ *   text-lg    18/24  a workbench page's h1 (PageHeader), dialog titles; a
+ *                     page of words' section titles (PageSection `reading`)
+ *   text-xl    20/28  a page of words' h1, the first-visit headline
+ *                     (EmptyState)
  *
- * Public reading pages (Reviews, "a public facing website rather than a
- * dashboard", owner 2026-09-28) read larger, through the kit's `display`
- * sizes only:
+ * Pages of words (Home, Settings, Reviews, the legal pages, sign-in) stop at
+ * text-xl (RULES §4). The steps past it stay defined for workbench code that
+ * still has them (Chat's emoji picker, Schedule's reviews preview):
  *
- *   text-prose 16/26  review words and prose
- *   text-2xl   22/28  a display page's section titles, the big rating
- *   text-3xl   32/38  a display page's h1
+ *   text-prose 16/26
+ *   text-2xl   22/28
+ *   text-3xl   32/38
  *
  * Sizes are rem, so text follows the person's own size setting (16px is
  * 1rem; the px above are at that default). Spacing uses Tailwind's 4px steps, and only 1, 1.5 (inside chips), 2, 3, 4
@@ -962,6 +966,8 @@
     content: "";
     position: absolute;
     inset-inline: --spacing(2);
+    /* Past a row's lead where the list says so (`RowList` `inset`). */
+    inset-inline-start: var(--divider-start, --spacing(2));
     top: -3px;
     height: 1px;
     background: var(--hairline);
@@ -1025,7 +1031,8 @@
  * Inside a gliding group (~/ui/glide), the group's one fill is the hover:
  * an item's own `hover:bg-hover` would paint a second one, a beat ahead of
  * the slide. An item that wears that fill already (the current one, a
- * selected one, a done task) keeps it, and the glide's rests there.
+ * selected one, a done task) keeps it, and the glide's rests there. A
+ * pressed one is the press's soft gray, at once, as outside a group.
  */
 @layer utilities {
   [data-glide]
@@ -1033,7 +1040,9 @@
       [data-state="current"],
       [aria-current],
       [aria-selected="true"],
-      .bg-hover-weak
+      .bg-hover-weak,
+      :active,
+      [data-touch-press]
     ):hover,
   /* An item the keyboard highlights (a listbox's active option) is the
      glide's too: one layer, never its own fill on top. */

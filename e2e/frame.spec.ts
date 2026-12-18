@@ -225,15 +225,30 @@ test("a press shows at once, in the soft gray, where hovering can't", {
       probe.remove();
       return painted;
     }, token);
-  // A row's hover is the weak hover (docs/RULES.md §8); its press, the
-  // soft gray itself.
+  // A row's hover is the weak hover (docs/RULES.md §8), its list's one
+  // gliding fill under it (~/ui/glide); its press, the soft gray itself, on
+  // the row.
   const hover = await color("--color-hover-weak");
   const press = await color("--hover");
   const box = await row.boundingBox();
   if (!box) throw new Error("no result row");
+  const fill = () =>
+    row.evaluate((el) => {
+      const glide = el
+        .closest("[data-glide]")
+        ?.querySelector<HTMLElement>("[data-glide-fill]");
+      if (!glide) return null;
+      return {
+        shown: glide.dataset.shown === "true",
+        color: getComputedStyle(glide).backgroundColor,
+        top: Math.round(glide.getBoundingClientRect().top),
+      };
+    });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  // With a mouse, the hover's own fade has begun and runs out first.
-  if (!isMobile) await expect.poll(background).toBe(hover);
+  if (!isMobile)
+    await expect
+      .poll(fill)
+      .toEqual({ shown: true, color: hover, top: Math.round(box.y) });
   await page.mouse.down();
   // On a phone nothing hovers: the press alone paints it, with no fade in.
   expect(await background()).toBe(press);

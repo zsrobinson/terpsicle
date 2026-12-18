@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { accountArea, frameHydrated } from "./account";
 import { scan } from "./axe";
+import { withDemoPlans } from "./demo-plans";
 import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
@@ -101,6 +102,8 @@ test("a tap goes there; the tab you're on goes back to the top", {
   // past it once its parts have rendered: until then it's exactly the
   // screen's height, and a scroll would do nothing.
   await page.setViewportSize({ width: 390, height: 480 });
+  // A plan on this device: an empty one's Home is one screen's empty state.
+  await withDemoPlans(page);
   await page.goto("/home");
   await hydrated(page);
   const home = tabBar(page).getByRole("link", { name: "Home" });
@@ -170,7 +173,7 @@ test("Home leads to Reviews, whose pages keep the bar with no tab current", {
     .getByRole("link", { name: "View reviews" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Terpsicle Reviews", level: 1 }),
+    page.getByRole("heading", { name: "Reviews", level: 1 }),
   ).toBeVisible();
   await expect(tabBar(page)).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
@@ -305,6 +308,8 @@ test("a Chat room takes the bottom for its composer", async ({ page }) => {
 
 test("toasts sit above it", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  // A plan on this device, so Home lists what isn't set up, each closable.
+  await withDemoPlans(page);
   await page.goto("/home");
   await hydrated(page);
   const close = page

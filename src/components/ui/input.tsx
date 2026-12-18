@@ -54,6 +54,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
  */
 function SearchField({
   className,
+  large = false,
   value,
   onClear,
   clearLabel = "Clear the search",
@@ -61,6 +62,12 @@ function SearchField({
   size = "regular",
   ...props
 }: Omit<React.ComponentProps<"input">, "type" | "size"> & {
+  /**
+   * A page's one main thing (Reviews' search): the kit's largest control,
+   * 36px with a page of words' 16px from a tablet up (docs/RULES.md §7), as
+   * a `Button` at `lg`. A phone's field is 44px at 16px either way.
+   */
+  large?: boolean;
   /**
    * `band`: in a panel header's 48px band (`PanelSearchHeader`). On a phone
    * the box is 36px, for its ring to fit, and what you tap is still 44px.
@@ -79,6 +86,7 @@ function SearchField({
       className={cn(
         FIELD,
         "flex items-center gap-2 pl-2.5 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/30 has-disabled:opacity-50",
+        large && "md:h-9 md:text-base",
         size === "band" && "max-md:h-9",
         className,
       )}

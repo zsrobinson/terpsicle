@@ -33,8 +33,9 @@ export function NotFoundPage({ data: given }: { data?: unknown }) {
     document.title = "Page not found · Terpsicle";
   }, []);
   return (
-    <SitePage notFound>
+    <SitePage notFound layout="text">
       <PageHeader
+        size="reading"
         title="Nothing's at this address"
         status={
           data?.address ? (
@@ -57,7 +58,7 @@ function CourseMatchRow({
 }) {
   return (
     <div className="flex flex-col items-start gap-3">
-      <p>
+      <p className="text-sm">
         Did you mean{" "}
         <strong className="ident font-semibold">{match.code}</strong>,{" "}
         {match.title}?
@@ -85,7 +86,7 @@ function InstructorMatchRow({
   const pages = useAccount((s) => s.flags.reviewsPages);
   return (
     <div className="flex flex-col items-start gap-3">
-      <p>
+      <p className="text-sm">
         Did you mean <strong className="font-semibold">{match.name}</strong>?
       </p>
       {pages ? (

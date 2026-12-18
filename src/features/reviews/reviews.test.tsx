@@ -213,6 +213,9 @@ describe("an instructor's page", () => {
       "href",
       "https://planetterp.com/professor/brandt",
     );
+    // A way out: a new tab, and the arrow that says it leaves.
+    expect(chip).toHaveAttribute("target", "_blank");
+    expect(chip.querySelector("[data-outside-arrow]")).not.toBeNull();
     await userEvent.setup().hover(chip);
     expect(
       await screen.findByRole("tooltip", { name: /Written on PlanetTerp/ }),
@@ -695,6 +698,24 @@ describe("a course's page", () => {
     expect(spring).toHaveTextContent(/Ada Brandt.*Average GPA \d\.\d\d/);
   });
 
+  it("names the course in its heading, code and title as words apart", async () => {
+    setAccount({ reviews: "on" });
+    fakeReviewsClient();
+    const page = await loadReviewsPage("cmsc351", undefined);
+    if (page.kind !== "course")
+      throw new Error("the loader didn't find CMSC351");
+    renderPage(
+      <CoursePage
+        data={{ ...page.course, title: "Algorithms" }}
+        reviews={page.reviews}
+        write={null}
+      />,
+      "/reviews/cmsc351",
+    );
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe("CMSC351 Algorithms");
+  });
+
   it("lists who taught it in every term our instructor history has", async () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();
@@ -777,8 +798,7 @@ describe("a course's page", () => {
     expect(await screen.findByText("Ours about Brandt.")).toBeInTheDocument();
     expect(screen.getByText("Theirs about Brandt.")).toBeInTheDocument();
     const cards = container.querySelectorAll("article[data-review]");
-    for (const card of cards)
-      expect(card).toHaveTextContent(/^About Ada Brandt/);
+    for (const card of cards) expect(card).toHaveTextContent(/^Ada Brandt/);
   });
 
   it("asks who taught you from its one Write a review", async () => {
@@ -960,9 +980,9 @@ describe("/reviews", () => {
     });
     const data = await loadReviewsHome(undefined);
     await renderPage(<ReviewsHomePage data={data} q="" />);
-    // The product by name; being free goes without saying.
+    // Titled like every page: the product's name; being free goes without saying.
     expect(
-      screen.getByRole("heading", { name: "Terpsicle Reviews", level: 1 }),
+      screen.getByRole("heading", { name: "Reviews", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/no sign-in/)).toBeNull();
     // The numbers, as PlanetTerp's front page counts them.
