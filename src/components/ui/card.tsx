@@ -17,15 +17,18 @@ export function Card({
   size = "default",
   ...props
 }: ComponentProps<"div"> & {
-  /** 16px of padding and gaps; 12px small. */
-  size?: "default" | "sm";
+  /**
+   * 16px of padding and gaps; 12px small; `lg`, a card that is the page
+   * (signing in, your account), 24px, 32px from a tablet up.
+   */
+  size?: "default" | "sm" | "lg";
 }) {
   return (
     <div
       data-slot="card"
       data-size={size}
       className={cn(
-        "flex flex-col gap-(--card-spacing) p-(--card-spacing) [--card-spacing:--spacing(4)] data-[size=sm]:[--card-spacing:--spacing(3)]",
+        "flex flex-col gap-(--card-spacing) p-(--card-spacing) [--card-spacing:--spacing(4)] data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=lg]:[--card-spacing:--spacing(6)] md:data-[size=lg]:[--card-spacing:--spacing(8)]",
         CARD_SURFACE,
         className,
       )}

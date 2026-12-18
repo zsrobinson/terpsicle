@@ -10,7 +10,7 @@ import { Skeleton } from "./skeleton";
 // product, so going from one to the next changes the words and nothing else:
 // the product's mark a fixed way down from the sheet's top, the title, one
 // sentence, the actions, then, 32px on, what helps you decide: words at the
-// reading width, or an example at the page's.
+// text column (720), or an example at the page's.
 //
 // It starts at a fixed offset and isn't centered in the height left over,
 // which put Plan's mark 150px lower than Todo's and moved it with the
@@ -31,7 +31,7 @@ export type StartPageProps = {
   secondary?: EmptyAction;
   /** One small question both actions need answered first (`EmptyState`). */
   question?: ReactNode;
-  /** Words to read before starting, at the reading width. */
+  /** Words to read before starting, in the text column (720). */
   children?: ReactNode;
   /** What the page will hold, drawn under "Example" at the page's width. */
   example?: ReactNode;
@@ -73,10 +73,7 @@ export function StartPage({
       </EmptyState>
       {children ? (
         <div
-          className={cn(
-            "mx-auto flex w-full flex-col gap-8",
-            PAGE_WIDTH.reading,
-          )}
+          className={cn("mx-auto flex w-full flex-col gap-8", PAGE_WIDTH.text)}
         >
           {children}
         </div>

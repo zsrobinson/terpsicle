@@ -138,11 +138,16 @@ test("turn on notifications, send a test, see it, remove the device", {
       await navigator.serviceWorker.ready;
     });
     await signIn(page);
-    // From Settings' list, as a person gets there: the Notifications row.
+    // From Settings' list, as a person gets there: the Notifications row,
+    // the line under its name describing it.
     await page.goto("/settings");
-    await page
-      .getByRole("link", { name: /Choose what Terpsicle sends you, and where/ })
-      .click();
+    const row = page
+      .getByRole("main")
+      .getByRole("link", { name: "Notifications", exact: true });
+    await expect(row).toHaveAccessibleDescription(
+      "Choose what Terpsicle sends you, and where",
+    );
+    await row.click();
     await expect(page).toHaveURL(/\/settings\/notifications$/);
     // "Windows · Chrome" under Playwright's desktop Chrome.
     const label = deviceLabel(

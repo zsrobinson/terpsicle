@@ -95,10 +95,9 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   ).toBeVisible();
 });
 
-test("a phone reaches PlanetTerp's reviews from Home", async ({
-  page,
-  isMobile,
-}) => {
+test("a phone reaches PlanetTerp's reviews from Home", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
   test.skip(!isMobile, "Home's Reviews part is a phone's");
   await page.goto("/home");
   // The tab bar has no Reviews tab: Home, then four products, none outside.

@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Check, ChevronDown } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, createContext, type ReactNode, use } from "react";
 import { GLIDE_GROUP, GlideFill } from "./glide";
 import { RADIUS } from "./radius";
 import { WithTooltip } from "./tooltip";
@@ -52,6 +52,8 @@ export const ROW_GAP_PX = 4;
  */
 export function RowList({
   divided = false,
+  inset = "row",
+  edge = "panel",
   glide = true,
   as: List = "div",
   className,
@@ -59,7 +61,24 @@ export function RowList({
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
   divided?: boolean;
-  /** false where the rows share an outer list's gliding fill (`GLIDE_GROUP`). */
+  /**
+   * Where a divider starts: at the row's words (`row`), or, for rows that
+   * lead with a 32px tile (Settings' icons), past it and its gap, at the
+   * words beside it (`tile`).
+   */
+  inset?: "row" | "tile";
+  /**
+   * Where the rows' words start: 16px in, on a panel's gutter (`panel`), or
+   * on a page of words' column edge (`column`: the title's, as on Home,
+   * Settings and Reviews), with their fill 8px past it on either side.
+   */
+  edge?: "panel" | "column";
+  /**
+   * False where the rows share an outer list's gliding fill (`GLIDE_GROUP`),
+   * or aren't one thing to press (a review, with its own Report and Edit):
+   * no fill of its own, so nothing lights up as though the whole row would
+   * answer.
+   */
   glide?: boolean;
   as?: "div" | "ul" | "ol";
   children: ReactNode;
@@ -70,7 +89,16 @@ export function RowList({
         ComponentProps<"ul"> &
         ComponentProps<"ol">)}
       data-divided={divided ? "" : undefined}
-      className={cn(glide && GLIDE_GROUP, className)}
+      className={cn(
+        glide && GLIDE_GROUP,
+        // Each row's own 8px margin and 8px padding, taken back.
+        edge === "column" && "-mx-4",
+        // The row's 8px padding, the tile's 32px and the 12px gap.
+        divided &&
+          inset === "tile" &&
+          "[--divider-start:calc(var(--spacing)*13)]",
+        className,
+      )}
     >
       {!glide ? null : List === "div" ? (
         <GlideFill />
@@ -86,6 +114,31 @@ export function RowList({
   );
 }
 
+/** A row's size: `panel` (14 over 12) or `reading` (16 over 14). */
+export type RowSizeName = "panel" | "reading";
+
+/** A reading row's main line: the step a page of words' section titles sit over. */
+export const READING_ROW_TEXT = "text-base";
+
+const RowSizeContext = createContext<RowSizeName>("panel");
+
+/**
+ * The size of every `ListRow` inside, by where it is (docs/RULES.md §4): a
+ * page of words (`ProductPage`'s text, wide and note columns) sets its rows
+ * at the reading size, and a popup on it (a dialog, a popover, a sheet)
+ * sets the panel's again, so a row takes its place's size wherever its
+ * code lives (a seat watch in Settings or in Schedule's panel).
+ */
+export function RowSize({
+  size,
+  children,
+}: {
+  size: RowSizeName;
+  children: ReactNode;
+}) {
+  return <RowSizeContext value={size}>{children}</RowSizeContext>;
+}
+
 /**
  * One row of any list. The rest of the props go to the row element (pointer
  * handlers, `data-*`, `aria-*`).
@@ -98,7 +151,9 @@ export function ListRow({
   action,
   menu,
   density = "regular",
+  size: sizeProp,
   align = "center",
+  stack = false,
   state,
   choice = false,
   as: Row = "div",
@@ -124,8 +179,21 @@ export function ListRow({
   menu?: ReactNode;
   /** `compact`: one line, 32px; for long lists. */
   density?: "regular" | "compact";
+  /**
+   * `reading`: a page of words' row (Home, Settings, Reviews): the main
+   * line at 16/24, its facts at 14/20 right under it, so two lines and
+   * their 8px over and under make 60px. `panel`: the dense size of a
+   * workbench's lists, 14px over 12px. Left out, the row takes its
+   * place's size (`RowSize`).
+   */
+  size?: RowSizeName;
   /** `start` for rows of two or more lines, so the columns share a top. */
   align?: "center" | "start";
+  /**
+   * On a phone, the trail goes under the words, at their edge: for a trail
+   * that's a button with words, which a narrow row can't hold beside them.
+   */
+  stack?: boolean;
   /**
    * `current` is the selected row (the plan's own section, the open room);
    * `previewed` is what the calendar shows while you look.
@@ -145,10 +213,13 @@ export function ListRow({
    */
   arrive?: boolean;
 }) {
+  const placed = use(RowSizeContext);
+  const size = sizeProp ?? placed;
   return (
     <Row
       {...(rest as ComponentProps<"div"> & ComponentProps<"li">)}
       data-state={state}
+      data-row-size={size}
       // A gliding list's item (~/ui/glide): the fill goes to the row, not
       // to a button inside it.
       data-glide-item=""
@@ -162,6 +233,7 @@ export function ListRow({
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
           : "transition-colors",
         align === "start" ? "items-start" : "items-center",
+        stack && "max-md:flex-wrap",
         density === "compact" ? "min-h-8 py-1" : "min-h-8 py-2",
         state && "bg-hover-weak",
         className,
@@ -169,15 +241,32 @@ export function ListRow({
     >
       {lead !== undefined ? <div className="shrink-0">{lead}</div> : null}
       <div
-        className={cn("min-w-0 flex-1", state === "current" && "font-medium")}
+        className={cn(
+          "min-w-0 flex-1",
+          size === "reading" && READING_ROW_TEXT,
+          state === "current" && "font-medium",
+        )}
       >
         {children}
         {secondary !== undefined ? (
-          <div className="emph-secondary mt-0.5 text-xs">{secondary}</div>
+          <div
+            className={cn(
+              "emph-secondary",
+              size === "reading" ? "text-sm" : "mt-0.5 text-xs",
+            )}
+          >
+            {secondary}
+          </div>
         ) : null}
       </div>
       {trail !== undefined ? (
-        <div className="tnum shrink-0 text-right text-xs leading-5">
+        <div
+          className={cn(
+            "tnum shrink-0 text-right",
+            size === "reading" ? "text-sm leading-6" : "text-xs leading-5",
+            stack && "max-md:basis-full max-md:text-left md:self-center",
+          )}
+        >
           {trail}
         </div>
       ) : null}

@@ -11,9 +11,10 @@ import {
 } from "./sections";
 
 /**
- * One section of Settings as its own page (`/settings/account`, …): a note
- * page in the site's frame, its title from the sections' list, and Back to
- * Settings. The list is a page and each section is a page, at every width.
+ * One section of Settings as its own page (`/settings/account`, …): a
+ * reading page in the site's frame, its title from the sections' list, and
+ * Back to Settings over it. Its parts are the kit's `PageSection`s at the
+ * reading size; a form lays each setting out as `SettingRow`s.
  */
 export function SettingsSectionPage({
   id,
@@ -30,13 +31,14 @@ export function SettingsSectionPage({
 }) {
   const section = settingsSection(id);
   return (
-    <SitePage>
+    <SitePage layout="text">
       <PageHeader
+        size="reading"
         title={section.title}
         back={{ label: "Settings", to: SETTINGS_PATH }}
         status={status}
       />
-      <div aria-live="polite" aria-busy={busy} className="flex flex-col gap-6">
+      <div aria-live="polite" aria-busy={busy} className="flex flex-col gap-8">
         {children}
       </div>
     </SitePage>
@@ -58,9 +60,9 @@ export function SignInFirst({
   if (!signInOn)
     return <p className="text-muted">Signing in isn't available yet.</p>;
   return (
-    <PageSection title="Sign in first">
-      <div className="flex flex-col gap-3 text-muted">
-        <p>{why}</p>
+    <PageSection size="reading" title="Sign in first">
+      <div className="flex flex-col gap-3">
+        <p className="emph-secondary text-sm">{why}</p>
         <SignInPanel returnTo={settingsSection(id).path} from="settings" />
       </div>
     </PageSection>

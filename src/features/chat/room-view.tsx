@@ -83,7 +83,7 @@ import { useDrawn } from "./use-drawn";
 const NO_JOINS: readonly Join[] = [];
 
 /** A room's one column, its messages and its composer both. */
-const COLUMN = cn("mx-auto w-full", PAGE_WIDTH.reading);
+const COLUMN = cn("mx-auto w-full", PAGE_WIDTH.text);
 
 /** A course's room for everyone, as an empty state's way on. */
 export const everyoneRoom = (course: CourseCode): EmptyAction => ({

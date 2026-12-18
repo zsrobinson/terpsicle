@@ -9,7 +9,7 @@ import {
 // on, read before the first paint so this visit starts in that shape (the
 // frame's own snapshot is ~/lib/boot-hints'). Home renders only in the
 // browser, so its first render can read it. Each part writes its row count
-// once it's known; the page writes the setup callout the next visit shows.
+// once it's known.
 
 /** Where it's kept, on this device only. */
 export const HOME_SNAPSHOT_KEY = "terpsicle:home";
@@ -59,6 +59,14 @@ export function useRememberRows(part: HomeRowsPart, count: number | null) {
     if (count === null) return;
     rememberHome((s) => ({ ...s, rows: { ...s.rows, [part]: count } }));
   }, [part, count]);
+}
+
+/** Remembers the columns every part asked for, once they've all answered (null: not yet). */
+export function useRememberColumns(columns: 1 | 2 | null) {
+  useEffect(() => {
+    if (columns === null) return;
+    rememberHome((s) => ({ ...s, columns }));
+  }, [columns]);
 }
 
 /** How long a first visit holds back what's under a part of unknown height. */

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/reviews/$slug")({
   // Picking a course changes `?course=` and runs the loader again: the page
   // stays put while it does, never a loading state. From another page, a
   // slow one loads under the bar as a reading page.
-  staticData: { pending: "reading" },
+  staticData: { pending: "reading", column: "wide" },
   pendingMs: Number.POSITIVE_INFINITY,
   codeSplitGroupings: [["loader"], ["component"], ["notFoundComponent"]],
   loader: async ({ params, deps, serverContext }) => {

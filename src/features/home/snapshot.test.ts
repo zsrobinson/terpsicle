@@ -17,9 +17,9 @@ afterEach(() => localStorage.clear());
 describe("Home's snapshot", () => {
   it("starts empty, and keeps what a visit remembers", () => {
     expect(readHomeSnapshot()).toEqual({});
-    rememberHome((s) => ({ ...s, callout: "todo" }));
     rememberHome((s) => ({ ...s, rows: { ...s.rows, week: 4 } }));
-    expect(readHomeSnapshot()).toEqual({ callout: "todo", rows: { week: 4 } });
+    rememberHome((s) => ({ ...s, rows: { ...s.rows, chat: 0 } }));
+    expect(readHomeSnapshot()).toEqual({ rows: { week: 4, chat: 0 } });
   });
 
   it("reserves the last visit's rows, else the fallback", () => {

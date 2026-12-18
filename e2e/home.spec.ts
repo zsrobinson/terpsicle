@@ -1,17 +1,18 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
 import { accountArea } from "./account";
+import { withDemoPlans } from "./demo-plans";
 import { liveToasts } from "./toasts";
 
 // Home (docs/PRODUCT-MODEL.md §3, "/home") on `pnpm dev:mock`: the date as
 // its title; Now in the wide column and Next and beyond in the narrow one
 // on a desktop, one column in that order on a phone; the bar's wordmark
 // going Home; today's classes with the next one marked and the walk
-// between buildings; the term you register for with its problems; one
-// callout at most, decided before the page paints (signing in, signed
-// out; a setup callout chosen on one visit and shown on the next), closed
-// and staying closed; an empty device's one way in; and signed in, this
-// week's deadlines by class, checked off with Undo.
+// between buildings; the term you register for with its problems; what
+// isn't set up, a row each in one "Set up" group at the end, closed and
+// staying closed; a part with nothing to show left out; an empty device's
+// one way in; and signed in, this week's deadlines by class, checked off
+// with Undo.
 
 // Home reads the person's own clock (review r10: one today with the
 // scheduler), so these run as a student in College Park, on New York's.
@@ -40,17 +41,6 @@ const callout = (page: Page, id: string) =>
 const column = (page: Page, which: "now" | "next") =>
   page.locator(`[data-home-column="${which}"]`);
 
-/** The demo's plans (Spring 2027, the mock catalog's term) on this device. */
-async function withDemoPlans(page: Page) {
-  await page.goto("/schedule/courses?demo=1");
-  // The plan is open once it can be shared (the family bar's Share).
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Share" }),
-  ).toBeVisible();
-  // Saved to IndexedDB, which Home reads.
-  await page.waitForTimeout(1000);
-}
-
 /** A fresh test-mode person, signed in on this device. */
 async function signIn(page: Page) {
   await page.goto("/privacy");
@@ -66,7 +56,7 @@ async function signIn(page: Page) {
   await page.goto(next);
 }
 
-test("signed out in the fall: the date, Spring 2027's plan and problems, and one sign-in callout", async ({
+test("signed out in the fall: the date, Spring 2027's plan and problems, and signing in under Set up", async ({
   page,
   isMobile,
 }) => {
@@ -92,22 +82,32 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
   await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
   await expect(next).toContainText(/\d+ problems?|No problems/);
-  // Todo and Chat need an account: one callout says what signing in adds,
-  // in their place, and it's the only one.
-  await expect(callout(page, "sign-in")).toContainText("Sign in for more");
+  // Todo and Chat need an account: signing in leads Set up, a row whose
+  // link says what it adds; the four-year plan, not started, is a row too.
+  const setup = section(page, "Set up");
+  await expect(setup.locator("[data-home-callout]").first()).toHaveAttribute(
+    "data-home-callout",
+    "sign-in",
+  );
   await expect(
-    callout(page, "sign-in").getByRole("link", { name: /^Sign in/ }),
+    callout(page, "sign-in").getByRole("link", { name: /^Sign in for/ }),
   ).toBeVisible();
-  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
+  await expect(callout(page, "plan")).toBeVisible();
+  await expect(section(page, "Four-year plan")).toHaveCount(0);
   await expect(column(page, "now").locator("[data-home-callout]")).toHaveCount(
-    1,
+    0,
   );
   // Nothing of the account's shows signed out.
   await expect(section(page, /^This week/)).toHaveCount(0);
   await expect(section(page, /^Unread chat/)).toHaveCount(0);
-  // Near to far: the next term, then the four-year plan, then reviews.
+  // The demo's summer classes are over: their instructors, to review.
+  const review = section(page, "To review");
+  await expect(
+    review.getByRole("list", { name: "Instructors to review" }),
+  ).toBeVisible();
+  // Near to far: the next term, then reviews, then what isn't set up.
   const tops = await Promise.all(
-    [next, section(page, "Four-year plan"), section(page, "To review")].map(
+    [next, review, setup].map(
       async (part) => (await part.boundingBox())?.y ?? Number.NaN,
     ),
   );
@@ -188,10 +188,9 @@ test("in the term: today's classes, the next one marked, with the walk between b
   await expect(page.locator("[data-slot=page-header]")).toContainText(
     /Week \d+ of Spring 2027|Spring 2027/,
   );
-  // Next is Fall 2027, which the demo has no plan for: its section says so.
-  await expect(section(page, "Fall 2027 Next")).toContainText(
-    "No schedule for Fall 2027 yet.",
-  );
+  // Next is Fall 2027, which the demo has no plan for: no part of its own
+  // (starting it is Set up's, when registration's near).
+  await expect(section(page, /^Fall 2027/)).toHaveCount(0);
 });
 
 test("desktop: Now takes two thirds, Next the last third", async ({
@@ -227,15 +226,15 @@ test("phone: one column, Now first, then Next", async ({ page, isMobile }) => {
   expect(Math.round(next.x)).toBe(Math.round(now.x));
   expect(Math.round(next.width)).toBe(Math.round(now.width));
   expect(next.y).toBeGreaterThanOrEqual(now.y + now.height);
-  // Near to far: today, then signing in where the account's parts would
-  // be, then Spring 2027's plan.
+  // Near to far: today, then Spring 2027's plan, then what isn't set up,
+  // signing in first.
   await expect(callout(page, "sign-in")).toBeVisible();
   const today = await section(page, "Today").boundingBox();
-  const suggestion = await callout(page, "sign-in").boundingBox();
   const spring = await section(page, "Spring 2027 Next").boundingBox();
+  const suggestion = await callout(page, "sign-in").boundingBox();
   if (!today || !suggestion || !spring) throw new Error("expected all three");
-  expect(suggestion.y).toBeGreaterThan(today.y + today.height);
-  expect(spring.y).toBeGreaterThan(suggestion.y + suggestion.height);
+  expect(spring.y).toBeGreaterThan(today.y + today.height);
+  expect(suggestion.y).toBeGreaterThan(spring.y + spring.height);
   // No sideways scroll.
   expect(
     await page.evaluate(
@@ -271,72 +270,216 @@ test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
   }
 });
 
-test("an empty device: one way in, and signing in's callout, closed and staying closed", async ({
+test("an empty device: what Terpsicle is, one way in, and the other products under it", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
   await page.goto("/home");
 
-  // No plan anywhere: the kit's empty state stands where Today would be,
-  // its button the page's one filled button.
-  const empty = column(page, "now").locator('[data-slot="empty-state"]');
+  // No plan anywhere, signed out: the kit's empty state is the page, its
+  // button the page's one filled button.
+  const empty = page.locator('[data-slot="empty-state"]');
   await expect(empty).toContainText("Build your Spring 2027 schedule");
   await expect(section(page, "Today")).toHaveCount(0);
+  await expect(column(page, "now")).toHaveCount(0);
   await expect(
-    empty.getByRole("link", { name: "View schedule" }),
+    empty.getByRole("link", { name: "Build your schedule" }),
   ).toHaveAttribute("href", /\/schedule\?term=202701/);
-  // One callout: signing in. No setup callout beside the empty state.
-  await expect(callout(page, "sign-in")).toBeVisible();
-  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
-
-  await callout(page, "sign-in")
-    .getByRole("button", { name: /^Close/ })
-    .click();
-  await expect(callout(page, "sign-in")).toHaveCount(0);
-  await expect(liveToasts(page)).toContainText(
-    "You won't see that on Home again",
-  );
-  // Nothing takes its place.
-  await expect(page.locator("[data-home-callout]")).toHaveCount(0);
-
-  await page.reload();
-  await expect(empty).toBeVisible();
+  // The other products, a quiet row of links under it.
+  const others = page.getByRole("navigation", { name: "The other products" });
+  await expect(others.getByRole("link", { name: "Todo" })).toBeVisible();
+  await expect(others.getByRole("link", { name: "Schedule" })).toHaveCount(0);
+  // Nothing to set up beside it: the empty state is the one way in.
   await expect(page.locator("[data-home-callout]")).toHaveCount(0);
 });
 
-test("signed in: a setup callout is chosen on one visit and shown on the next", async ({
+test("signed in: what isn't set up is a row each, closed and staying closed", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
   await withDemoPlans(page);
   await signIn(page);
-
-  // The first visit decides, and shows nothing new after it paints.
   await page.goto("/home");
-  const chosen = column(page, "next");
-  await expect(chosen).not.toHaveAttribute("data-home-callout-next", "", {
+
+  // Set up is the last part of Next and beyond, a row per thing, and
+  // signed in, signing in isn't one of them.
+  const setup = section(page, "Set up");
+  const first = setup.locator("[data-home-callout]").first();
+  await expect(first).toBeVisible({ timeout: 10_000 });
+  await expect(
+    column(page, "next").locator("> section").last(),
+  ).toHaveAttribute(
+    "aria-labelledby",
+    (await setup.getAttribute("aria-labelledby")) ?? "",
+  );
+  await expect(callout(page, "sign-in")).toHaveCount(0);
+  const id = (await first.getAttribute("data-home-callout")) ?? "";
+  expect(id).not.toBe("");
+  // Each row says what you'd get on its own line, not only on hover.
+  await expect(callout(page, "plan")).toContainText("Lay out every semester");
+
+  // Its row leads where it's set up; closed, it stays closed.
+  await expect(first.getByRole("link")).toHaveAttribute("href", /^\//);
+  await first.getByRole("button", { name: /^Close/ }).click();
+  await expect(callout(page, id)).toHaveCount(0);
+  // The first sign-in's "saved to your account" can still be up beside it.
+  await expect(
+    liveToasts(page).filter({ hasText: "You won't see that on Home again" }),
+  ).toBeVisible();
+  await page.goto("/home");
+  // Set up's rows show once the closed ones are read: then it's missing.
+  await expect(setup.locator("[data-home-callout]").first()).toBeVisible({
     timeout: 10_000,
   });
-  const id = await chosen.getAttribute("data-home-callout-next");
-  expect(id).toBeTruthy();
-  expect(id).not.toBe("none");
+  await expect(callout(page, id)).toHaveCount(0);
+});
+
+test("desktop: one 720px column when Next and beyond has one part, kept for the visit", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone is always one column");
+  // In Spring 2027, with no Fall 2027 plan and no four-year plan: Next and
+  // beyond is To review (the demo's summer classes) and Set up's rows.
+  await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
+  await withDemoPlans(page);
+  await page.goto("/home");
+  const setup = section(page, "Set up");
+  await expect(setup.locator("[data-home-callout]").first()).toBeVisible();
+  const before = await column(page, "now").boundingBox();
+  if (!before) throw new Error("expected Now");
+
+  // Closing every row leaves To review alone, but this visit keeps the
+  // columns it painted with.
+  while ((await setup.locator("[data-home-callout]").count()) > 0) {
+    const row = setup.locator("[data-home-callout]").first();
+    const id = (await row.getAttribute("data-home-callout")) ?? "";
+    await row.getByRole("button", { name: /^Close/ }).click();
+    await expect(callout(page, id)).toHaveCount(0);
+  }
+  expect((await column(page, "now").boundingBox())?.width).toBe(before.width);
+
+  // The next visit paints one column, To review under Now.
+  await page.goto("/home");
+  await expect(section(page, "To review")).toBeVisible();
+  const now = await column(page, "now").boundingBox();
+  const next = await column(page, "next").boundingBox();
+  if (!now || !next) throw new Error("expected both parts of the page");
+  expect(now.width).toBeLessThanOrEqual(720);
+  expect(Math.round(next.x)).toBe(Math.round(now.x));
+  expect(next.y).toBeGreaterThanOrEqual(now.y + now.height);
   await expect(page.locator("[data-home-callout]")).toHaveCount(0);
+});
 
-  // The next one shows it, at the end of Next and beyond, and only it.
+test("a first visit, signed in: nothing painted moves, and the columns are the first paint's", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  await signIn(page);
+  // Where the title's left edge stood at every change from its first
+  // frame, and where each part of Home stood the moment the parts were
+  // first drawn: React commits, the observer measures, and only then does
+  // it paint.
+  await page.addInitScript(() => {
+    const lefts = new Set<number>();
+    (window as unknown as { homeTitleLefts: Set<number> }).homeTitleLefts =
+      lefts;
+    new MutationObserver(() => {
+      const title = document.querySelector("main h1");
+      if (title) lefts.add(Math.round(title.getBoundingClientRect().left));
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.addInitScript(() => {
+    type Part = { column: string; title: string; top: number };
+    // Drawn ones: on a phone Next and beyond waits hidden under Now, and a
+    // hidden part measures at the page's top without ever being painted.
+    const parts = (): Part[] =>
+      [...document.querySelectorAll("[data-home-column] > section")]
+        .filter((section) => section.checkVisibility())
+        .map((section) => ({
+          column: section.parentElement?.getAttribute("data-home-column") ?? "",
+          title:
+            document.getElementById(
+              section.getAttribute("aria-labelledby") ?? "",
+            )?.textContent ?? "",
+          top: section.getBoundingClientRect().top + window.scrollY,
+        }));
+    const width = () =>
+      document.querySelector("[data-reading-column]")?.getBoundingClientRect()
+        .width ?? 0;
+    const store = window as unknown as {
+      homeFirstPaint?: { parts: Part[]; width: number };
+      homeParts?: () => { parts: Part[]; width: number };
+    };
+    store.homeParts = () => ({ parts: parts(), width: width() });
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector("[data-home-column] > section")) return;
+      store.homeFirstPaint = { parts: parts(), width: width() };
+      observer.disconnect();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
   await page.goto("/home");
-  const shown = callout(page, id ?? "");
-  await expect(shown).toBeVisible();
-  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
-  await expect(column(page, "next").locator("> *").last()).toHaveAttribute(
-    "data-home-callout",
-    id ?? "",
-  );
 
-  // Closed, it stays closed, and another waits for the visit after.
-  await shown.getByRole("button", { name: /^Close/ }).click();
-  await expect(shown).toHaveCount(0);
-  await page.goto("/home");
-  await expect(callout(page, id ?? "")).toHaveCount(0);
+  // Everything in: Todo's and Chat's answers, and who's left to review.
+  await expect(callout(page, "todo")).toBeVisible({ timeout: 10_000 });
+  await expect(
+    section(page, "To review").getByRole("list", {
+      name: "Instructors to review",
+    }),
+  ).toBeVisible();
+
+  type Shape = {
+    parts: { column: string; title: string; top: number }[];
+    width: number;
+  };
+  const [first, last] = await page.evaluate(() => {
+    const store = window as unknown as {
+      homeFirstPaint: Shape;
+      homeParts: () => Shape;
+    };
+    return [store.homeFirstPaint, store.homeParts()] as const;
+  });
+  expect(first.parts.length).toBeGreaterThan(0);
+  // The same columns, the same width.
+  expect(last.width).toBe(first.width);
+  for (const part of last.parts) {
+    const painted = first.parts.find(
+      (p) => p.column === part.column && p.title === part.title,
+    );
+    if (painted) {
+      // Painted at the first paint: still where it was.
+      expect(Math.abs(part.top - painted.top), part.title).toBeLessThan(1);
+    } else {
+      // Arrived later: under everything painted in its column.
+      for (const p of first.parts.filter((p) => p.column === part.column))
+        expect(part.top, `${part.title} under ${p.title}`).toBeGreaterThan(
+          p.top,
+        );
+    }
+  }
+
+  // The title never moved, from its first frame: the columns it painted
+  // in were the ones the page kept.
+  const titleLefts = () =>
+    page.evaluate(() => [
+      ...(window as unknown as { homeTitleLefts: Set<number> }).homeTitleLefts,
+    ]);
+  const firstVisit = await titleLefts();
+  expect(firstVisit).toHaveLength(1);
+
+  // Coming back, the title paints where the settled page had it, before
+  // the plans and the terms are read, and stays there.
+  await page.reload();
+  await expect(callout(page, "todo")).toBeVisible({ timeout: 10_000 });
+  await expect(section(page, "To review")).toBeVisible();
+  const settled = await page
+    .getByRole("main")
+    .getByRole("heading", { level: 1 })
+    .boundingBox();
+  if (!settled) throw new Error("expected the title");
+  expect(await titleLefts()).toEqual([Math.round(settled.x)]);
 });
 
 test("signed in: this week by class, checked off with Undo", async ({
@@ -345,10 +488,12 @@ test("signed in: this week by class, checked off with Undo", async ({
   await signIn(page);
   await page.goto("/home");
 
-  // Before ELMS: the week says how to see it here.
-  await expect(section(page, /^This week/)).toContainText(
-    "Connect your ELMS calendar in Todo",
+  // Before ELMS: no week to show, and Set up's row says how to see it here.
+  await expect(callout(page, "todo")).toContainText(
+    "Connect ELMS to see what's due",
+    { timeout: 10_000 },
   );
+  await expect(section(page, /^This week/)).toHaveCount(0);
 
   const connected = await page.evaluate(async (url) => {
     const response = await fetch("/api/todo/connect", {
@@ -379,12 +524,71 @@ test("signed in: this week by class, checked off with Undo", async ({
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(meter).toHaveText(before);
 
-  // No plan anywhere: the empty state where Today would be, and no
-  // sign-in callout.
-  await expect(
-    column(page, "now").locator('[data-slot="empty-state"]'),
-  ).toBeVisible();
+  // No plan anywhere: Today is one row that starts your schedule, on the
+  // column's edge, saying so once, and there's no sign-in row.
+  const today = section(page, "Today");
+  await expect(today).toContainText("No classes planned yet");
+  const start = today.getByRole("link", { name: /^Build your .*schedule$/ });
+  await expect(start).toHaveAttribute("href", /^\/schedule/);
+  await expect(today.getByText(/Build your .*schedule/)).toHaveCount(1);
+  await expect(page.locator('[data-slot="empty-state"]')).toHaveCount(0);
   await expect(callout(page, "sign-in")).toHaveCount(0);
+  // No classes over, so nobody to review: To review is still there, a
+  // phone's way to Reviews, its title, its link and one quiet line.
+  const review = section(page, "To review");
+  await expect(review).toContainText("Nobody to review.");
+  await expect(review.getByRole("link")).toHaveCount(1);
+});
+
+test("signed in with plans, everyone reviewed: nobody to review, in one quiet line", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  await signIn(page);
+  await page.goto("/home");
+  // The demo's summer classes are over: their instructors are to review.
+  const review = section(page, "To review");
+  const list = review.getByRole("list", { name: "Instructors to review" });
+  await expect(list).toBeVisible({ timeout: 10_000 });
+  const people = await list.locator("li[data-glide-item]").evaluateAll((rows) =>
+    rows.map((row) => ({
+      name: row.querySelector("[data-private]")?.textContent ?? "",
+      course: row.querySelector(".ident")?.textContent ?? "",
+    })),
+  );
+  expect(people.length).toBeGreaterThan(0);
+
+  // You've written a review of each, waiting for a person to read it.
+  await page.route("**/api/reviews/mine", (route) =>
+    route.fulfill({
+      json: {
+        reviews: people.map(({ name, course }, i) => ({
+          id: `review${String(i).padStart(16, "0")}`,
+          instructorId: name.toLowerCase().replaceAll(" ", "-"),
+          instructorName: name,
+          reviewedName: name,
+          course,
+          termId: null,
+          rating: 4,
+          grade: null,
+          body: "Clear lectures.",
+          status: "held",
+          reason: null,
+          pendingEdit: null,
+          createdAt: "2026-09-20T12:00:00.000Z",
+          publishedAt: null,
+          editedAt: null,
+        })),
+      },
+    }),
+  );
+  await page.reload();
+  // To review stays, the phone's way to Reviews: its title, its link and
+  // one quiet line, in the row its list held.
+  await expect(review).toContainText("Nobody to review.", { timeout: 10_000 });
+  await expect(list).toHaveCount(0);
+  await expect(review.getByRole("link")).toHaveCount(1);
 });
 
 test("the four-year plan's row is its loaded height from the first frame", async ({

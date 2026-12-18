@@ -2,11 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { courseSlug, instructorSlug, type Suggestion } from "~/core/reviews";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
-import { PAGE_ROW, ReviewsFrame, ROW_LINK } from "./frame";
+import { ReviewsFrame, ROW_LINK } from "./frame";
 
 // An instructor or course page nobody publishes (a mistyped link, or an old
 // one): a real 404 from the server, with what they may have meant.
@@ -32,7 +32,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
   return (
     <ReviewsFrame>
       <PageHeader
-        size="display"
+        size="reading"
         title={
           what === "instructor" ? "Instructor not found" : "Course not found"
         }
@@ -49,13 +49,13 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
         </Button>
       </WithTooltip>
       {suggestions.length > 0 ? (
-        <PageSection size="display" title="Did you mean">
-          <ul>
+        <PageSection size="reading" title="Did you mean">
+          <RowList as="ul" edge="column">
             {suggestions.map((s) => (
               <ListRow
                 key={s.kind === "course" ? s.code : s.id}
                 as="li"
-                className={cn(PAGE_ROW, "relative")}
+                className="relative"
               >
                 <WithTooltip
                   label={
@@ -70,7 +70,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       params={{ slug: courseSlug(s.code) }}
                       className={cn(
                         ROW_LINK,
-                        "font-medium text-base hover:underline",
+                        "font-medium text-sm hover:underline",
                       )}
                     >
                       {s.label}
@@ -81,7 +81,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       params={{ slug: instructorSlug(s.id) }}
                       className={cn(
                         ROW_LINK,
-                        "font-medium text-base hover:underline",
+                        "font-medium text-sm hover:underline",
                       )}
                     >
                       {s.label}
@@ -90,7 +90,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                 </WithTooltip>
               </ListRow>
             ))}
-          </ul>
+          </RowList>
         </PageSection>
       ) : null}
     </ReviewsFrame>
