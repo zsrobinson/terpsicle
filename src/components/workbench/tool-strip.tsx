@@ -166,7 +166,8 @@ export function ToolStripItem({
           current={current}
           rest=""
           icon={
-            <span className="relative flex">
+            // The count grows to the left, so it never reaches the name.
+            <span className="relative flex [&_[data-count-badge]]:-right-1 [&_[data-count-badge]]:left-auto">
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
               {badge}
             </span>

@@ -527,11 +527,24 @@ function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
       watch.observe(box);
     }
     measure();
+    // Words coming in (a rating in its skeleton's place) are laid out
+    // before the resize they cause is reported: a new layout from inside
+    // that report resizes the list again, which is an error on the page.
+    const changes =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(measure);
+    changes?.observe(box, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
     const fonts = typeof document !== "undefined" ? document.fonts : undefined;
     fonts?.addEventListener("loadingdone", measure);
     void fonts?.ready.then(measure);
     return () => {
       watch?.disconnect();
+      changes?.disconnect();
       fonts?.removeEventListener("loadingdone", measure);
     };
   }, [box]);
