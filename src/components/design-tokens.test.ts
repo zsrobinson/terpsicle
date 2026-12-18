@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { COURSE_PALETTE } from "~/core/color";
-import { DAY_SHADES, type Shade } from "~/features/todo/day-shade";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
 import {
@@ -228,15 +227,12 @@ const SECTION_LABEL_FILE = "/src/components/panel.tsx";
 
 /**
  * Where a product's tint paints a surface or a mark, never a selection:
- * the marketing story's Plan card, a gen-ed's planned
- * pip, Todo's today mark and a date the composer read. Never add a selected
- * or current item here.
+ * the marketing story's Plan card and a gen-ed's planned pip. Never add a
+ * selected or current item here.
  */
 const TINT_SURFACE_FILES = new Set([
   "/src/features/marketing/story/pieces.tsx",
   "/src/features/four-year/gen-ed-panel.tsx",
-  "/src/features/todo/calendar.tsx",
-  "/src/features/todo/composer.tsx",
 ]);
 
 /** Features and routes: where corners come only from the kit. */
@@ -1253,35 +1249,6 @@ describe("the palette", () => {
       return gap < 40 ? [`${c.id}–${next.id} ${gap.toFixed(0)}°`] : [];
     });
     expect(close).toEqual([]);
-  });
-
-  it("heads each of Todo's days darker than its body, and hovers between them", () => {
-    // Darker means further from the paper: more contrast, in either theme.
-    for (const mode of MODES) {
-      const t = THEMES[mode];
-      const paper = t.bg ?? "";
-      const fill = (under: string, shade: Shade) =>
-        shade.token === "bg"
-          ? under
-          : over(t[shade.token] ?? "", shade.alpha, under);
-      for (const [kind, s] of Object.entries(DAY_SHADES)) {
-        const body = fill(paper, s.body);
-        const hovered = fill(body, s.hover);
-        const head = fill(paper, s.head);
-        const at = `${mode} ${kind}`;
-        expect(contrast(head, paper), at).toBeGreaterThan(
-          contrast(body, paper),
-        );
-        expect(contrast(hovered, paper), at).toBeGreaterThan(
-          contrast(body, paper),
-        );
-        expect(contrast(hovered, paper), at).toBeLessThan(
-          contrast(head, paper),
-        );
-        // At most half a step over the body.
-        expect(s.hover.alpha, at).toBeLessThanOrEqual(0.5);
-      }
-    }
   });
 });
 

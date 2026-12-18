@@ -1514,7 +1514,7 @@ export const SCREENS: readonly ScreenState[] = [
     state: "signed out",
     kind: "signed out",
     path: "/todo",
-    ready: heading("Your ELMS deadlines and your own tasks", 1),
+    ready: heading("See what's due", 1),
   },
   {
     route: "/todo",
@@ -1522,7 +1522,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "empty",
     path: "/todo",
     signedIn: true,
-    ready: text(/^Connect ELMS to see what's due/),
+    ready: heading("See what's due"),
   },
   {
     route: "/todo",
@@ -1552,8 +1552,7 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/todo",
     signedIn: true,
     hold: "**/api/todo/list*",
-    // The week's days are there while it loads, empty (no skeletons): the
-    // bar's line says it's loading.
+    // The bar's line says it's loading, over cards where the week will be.
     ready: async (page) => {
       await expect(
         page.getByText(/^Loading( your deadlines)?…$/).first(),

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Sheet, SheetTitle } from "~/ui/sheet";
-import { ItemDetails } from "./calendar";
+import { ItemDetails } from "./item-details";
 import type { ViewProps } from "./todo-lists";
 import { closeItemDetails, useTodoWorkbench } from "./workbench-store";
 

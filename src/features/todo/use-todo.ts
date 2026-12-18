@@ -1,4 +1,5 @@
 import {
+  notifyManager,
   onlineManager,
   useIsMutating,
   useQuery,
@@ -68,8 +69,12 @@ function sameWeeks(a: readonly CachedWeek[], b: readonly CachedWeek[]) {
 export function useTodoList(): TodoList {
   const client = useQueryClient();
   const last = useRef<{ weeks: CachedWeek[]; list: TodoList } | null>(null);
+  // Batched, as TanStack's own cache hooks do: the cache also speaks while
+  // another component renders (a query being built), and telling React then
+  // is a state change during that render.
   const subscribe = useCallback(
-    (onChange: () => void) => client.getQueryCache().subscribe(onChange),
+    (onChange: () => void) =>
+      client.getQueryCache().subscribe(notifyManager.batchCalls(onChange)),
     [client],
   );
   const read = useCallback((): TodoList => {
