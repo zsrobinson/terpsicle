@@ -164,7 +164,7 @@ When a course usually runs, read from the instructor history: every fall and spr
 A course Schedule's search matches that the term doesn't have, after the term's own results, greyed and with nothing to add: "Not offered in Spring 2027 · Usually fall only · Next likely Fall 2027". From the offered file (DATA.md §3.5). Opening it shows its details, which offer "Open Fall 2026" when a term Testudo lists has it.
 
 **Offering strip**:
-A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record. Under course details' "Usually offered" fact, and in Plan's problem rows.
+A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record. Under course details' "Usually offered" fact, and in Plan's problem rows: always beside its words. A list of courses says the words alone ("3 cr · Fall only").
 
 **GenEd**:
 A UMD General Education code (DSHS, DSNL, FSAW, …). A course can count for one of several ("DSHS or DSHU"). The search chip reads "Gen-eds".

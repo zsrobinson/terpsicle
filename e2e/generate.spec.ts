@@ -54,7 +54,7 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
 
   // It starts with Schedule A's courses: placed ones required, bookmarked ones
   // optional. Keep four.
-  await expect(page.getByText("from Schedule A")).toBeVisible();
+  await expect(page.getByText("From Schedule A.")).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: "CMSC351: required" }),
   ).toBeVisible();
@@ -314,4 +314,51 @@ test("every result lays out the same parts on the same lines, and the whole row 
   // A press on its small week, away from its words, opens it too.
   await rows.nth(1).click({ position: { x: 24, y: 24 } });
   await expect(page.getByRole("heading", { name: "Option 2" })).toBeVisible();
+});
+
+test("Courses to fit keeps its title whole and Add from… in the panel, at every width", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // With a four-year plan too, where the list came from is its longest:
+  // beside the title it cut it to "Courses…" and pushed Add from… out.
+  await page.goto("/plan");
+  await page
+    .getByRole("button", { name: "Start your plan", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Add a course to Spring 2027" })
+    .click();
+  await page.getByRole("searchbox", { name: "Search courses" }).fill("MATH240");
+  await page
+    .getByRole("button", { name: "Add MATH240 to Spring 2027", exact: true })
+    .click();
+  await page.goto("/schedule/generate");
+  await expect(
+    page.getByText("From Schedule A and your four-year plan."),
+  ).toBeVisible({ timeout: 20_000 });
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  const handle = page.getByRole("separator", { name: "Sidebar width" });
+  for (const width of [320, 360, 480]) {
+    if (width === 360) await handle.dblclick();
+    else {
+      await handle.focus();
+      await page.keyboard.press(width === 320 ? "Home" : "End");
+    }
+    await expect
+      .poll(async () => Math.round((await sidebar.boundingBox())?.width ?? 0))
+      .toBe(width);
+    const title = sidebar.getByRole("heading", { name: "Courses to fit" });
+    expect(
+      await title.evaluate((el) => el.scrollWidth - el.clientWidth),
+      `the title at ${width}px`,
+    ).toBeLessThanOrEqual(0);
+    const add = await sidebar
+      .getByRole("button", { name: "Add from…" })
+      .boundingBox();
+    const panel = await sidebar.boundingBox();
+    if (!add || !panel) throw new Error("nothing to measure");
+    expect(add.x + add.width, `Add from… at ${width}px`).toBeLessThanOrEqual(
+      panel.x + panel.width - 8,
+    );
+  }
 });

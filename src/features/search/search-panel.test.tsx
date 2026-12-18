@@ -95,9 +95,9 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc425");
     const row = await screen.findByRole("option", { name: /^CMSC425/ });
-    expect(row).toHaveTextContent(
-      /TuTh 2pm–3:15pm · (fits|overlaps|not enough time)/,
-    );
+    expect(row).toHaveTextContent(/· TuTh 2pm–3:15pm/);
+    // What's in the way stands on its own line, so it starts with a capital.
+    expect(within(row).getByText("Overlaps ECON200")).toHaveClass("block");
     expect(row).not.toHaveTextContent(/1 section/);
   });
 

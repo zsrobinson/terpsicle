@@ -3,7 +3,6 @@ import { cn } from "cn";
 import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
-import { OfferingStrip } from "~/components/offering-strip";
 import { PanelNote } from "~/components/panel";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
@@ -14,8 +13,7 @@ import { fourYearTermLabel } from "~/core/four-year/terms";
 import { parsePlaceholder } from "~/core/four-year/wildcards";
 import {
   offeredTermsIn,
-  offeringRecord,
-  offeringStrip,
+  offeringGlance,
   offeringSummary,
 } from "~/core/history/offering-pattern";
 import {
@@ -55,6 +53,7 @@ import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow, ROW_REVEAL } from "~/ui/list-row";
+import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -78,8 +77,8 @@ import { showAdded } from "./workbench-store";
 
 // The Search tool (V3 §2.9, docs/PRODUCT-MODEL.md §3): every course in
 // the course index, any term, on the same engine, box, chips and rows as the
-// scheduler's Search (~/core/search, ~/ui/course-search), each row with its
-// offering strip where Schedule's has seats. A semester card's "Add a
+// scheduler's Search (~/core/search, ~/ui/course-search), each row saying when
+// the course runs where Schedule's has seats. A semester card's "Add a
 // course" scopes it to that semester (`?semester=`), said by a chip you can
 // remove; without one, Add goes to the semester its menu names. Typing
 // CMSC4XX or "any DSHS", or one GenEd chip alone, offers a placeholder
@@ -131,6 +130,7 @@ function ResultRow({
   addedTo = null,
   active,
   enter,
+  onPoint,
   history,
 }: {
   index: number;
@@ -140,12 +140,14 @@ function ResultRow({
   onAct: () => void;
   /** The semester it's already in, when that's the one you're adding to: no second copy. */
   addedTo?: FourYearTerm | null;
-  /** Highlighted by the arrow keys. */
+  /** The arrow keys' or the pointer's row, which Enter takes. */
   active: boolean;
   /** Enter in the box would act on it. */
   enter: boolean;
+  /** The pointer moved onto it. */
+  onPoint: () => void;
   /** The rows' departments' offering history, once it's in. */
-  history: OfferingStrips | null;
+  history: Offerings | null;
 }) {
   const nav = usePlanNav();
   const { doc } = useModel();
@@ -163,11 +165,21 @@ function ResultRow({
       credits={{ min, max }}
       genEds={genEds}
       note={where.length > 0 ? `In ${where.join(", ")}` : undefined}
-      // Where Schedule's rows have seats: when it runs, at a glance. The
-      // line keeps its height while the history loads.
-      meta={history ? <RowOffering code={code} history={history} /> : "\u00a0"}
+      // Where Schedule's rows have seats: when it runs, in words. Until the
+      // history's in, the usual answer's room, so no line wraps as it comes.
+      meta={
+        history ? (
+          runsWhen(code, history)
+        ) : (
+          <span aria-hidden="true" className="invisible">
+            Fall and spring
+          </span>
+        )
+      }
+      onPointerMove={(e) => {
+        if (!active && pointerMoved(e.nativeEvent)) onPoint();
+      }}
       state={active ? "previewed" : undefined}
-      className="hover:bg-hover"
       action={
         addedTo ? (
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
@@ -215,39 +227,23 @@ function ResultRow({
   );
 }
 
-/** What a row's offering strip reads: the history, and the newest term Testudo lists. */
-type OfferingStrips = {
+/** What a row's offering reads: the history, and the newest term Testudo lists. */
+type Offerings = {
   readonly history: OfferingHistory;
   readonly now: TermId;
 };
 
-/** A course's falls and springs at a glance, said in words for a screen reader. */
-function RowOffering({
-  code,
-  history,
-}: {
-  code: string;
-  history: OfferingStrips;
-}) {
-  const { recorded, depts } = history.history;
+/** "Fall and spring", "Every other fall", "Not enough history to tell". */
+function runsWhen(code: string, { history, now }: Offerings): string {
+  const { recorded, depts } = history;
   const offered = offeredTermsIn(depts, [code]);
-  const now = history.now;
-  return (
-    <OfferingStrip
-      quiet
-      cells={offeringStrip({ offered, recorded, now })}
-      label={
-        offeringRecord(offeringSummary({ offered, recorded, now })) ??
-        "When it was offered, fall and spring"
-      }
-    />
-  );
+  return offeringGlance(offeringSummary({ offered, recorded, now }));
 }
 
 /** The offering history of the courses a search shows. */
 function useResultOfferings(
   rows: readonly CourseSearchRow[] | undefined,
-): OfferingStrips | null {
+): Offerings | null {
   const depts = useMemo(
     () => [...new Set((rows ?? []).map((r) => r[0].slice(0, 4)))].sort(),
     [rows],
@@ -386,18 +382,26 @@ export function SearchView() {
     [doc, target],
   );
 
-  // The keyboard's row: the placeholder offer, then the courses.
+  // The row Enter takes: the arrow keys' or the pointer's, whichever moved
+  // last, as in Schedule's Search. The placeholder offer, then the courses.
   const [active, setActive] = useState(-1);
+  // The pointer is already on its row: pointing never scrolls the list, nor
+  // reads the row out.
+  const [pointed, setPointed] = useState(false);
+  const point = (index: number) => {
+    setActive(index);
+    setPointed(true);
+  };
   const first = offer || unlisted ? 1 : 0;
   const count = first + (result?.rows.length ?? 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
   useEffect(() => setActive(-1), [query, filters, resolving]);
   useEffect(() => {
-    if (active >= 0)
+    if (active >= 0 && !pointed)
       document.getElementById(rowId(active))?.scrollIntoView?.({
         block: "nearest",
       });
-  }, [active]);
+  }, [active, pointed]);
 
   const addOffer = (wildcard: Wildcard) => {
     showAdded(addPlaceholder(doc, wildcard, target));
@@ -451,7 +455,10 @@ export function SearchView() {
           }
           count={count}
           active={active}
-          onActiveChange={setActive}
+          onActiveChange={(next) => {
+            setActive(next);
+            setPointed(false);
+          }}
           onPick={actOn}
           placeholder="Course, title, CMSC4XX or GenEd"
           tooltip={COURSE_SEARCH_TIP.withoutInstructors}
@@ -475,7 +482,7 @@ export function SearchView() {
     >
       <div className="space-y-2 px-4 pt-3 pb-2">
         <p className="sr-only" aria-live="polite" aria-atomic="true">
-          {activeWords}
+          {pointed ? "" : activeWords}
         </p>
         <ResultsSaid
           count={result ? result.total : null}
@@ -510,6 +517,9 @@ export function SearchView() {
         <ListRow
           id={rowId(0)}
           className="border-b"
+          onPointerMove={(e) => {
+            if (active !== 0 && pointerMoved(e.nativeEvent)) point(0);
+          }}
           state={active === 0 ? "previewed" : undefined}
           action={
             <WithTooltip
@@ -546,6 +556,9 @@ export function SearchView() {
         <ListRow
           id={rowId(0)}
           className="border-b"
+          onPointerMove={(e) => {
+            if (active !== 0 && pointerMoved(e.nativeEvent)) point(0);
+          }}
           state={active === 0 ? "previewed" : undefined}
           action={
             inTarget.has(unlisted) ? (
@@ -640,6 +653,7 @@ export function SearchView() {
                     onAct={() => pick(row[0])}
                     active={active === index}
                     enter={enterAt === index}
+                    onPoint={() => point(index)}
                     history={offerings}
                   />
                 ) : (
@@ -653,6 +667,7 @@ export function SearchView() {
                     addedTo={inTarget.has(row[0]) ? target : null}
                     active={active === index}
                     enter={enterAt === index}
+                    onPoint={() => point(index)}
                     history={offerings}
                   />
                 );

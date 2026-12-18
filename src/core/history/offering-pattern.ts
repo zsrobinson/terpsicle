@@ -437,6 +437,17 @@ export function offeringText(summary: OfferingSummary): string {
 }
 
 /**
+ * The same beside a course's credits, in Plan's Search ("3 cr · Fall only"):
+ * a phrase with nothing before it to say what it's about, so "Rarely" is
+ * "Rarely offered".
+ */
+export function offeringGlance(summary: OfferingSummary): string {
+  return tellable(summary) && summary.pattern.kind === "rare"
+    ? "Rarely offered"
+    : offeringText(summary);
+}
+
+/**
  * The same as a phrase that stands alone, for a search row ("Not offered
  * in Spring 2027 · Usually fall only"): "Usually fall and spring", "Usually
  * every other fall", "Mostly spring", "Rarely offered", "Last offered

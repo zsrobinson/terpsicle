@@ -67,6 +67,7 @@ export function CourseList({
   termName,
   colors,
   needsCourse = false,
+  from = null,
   inputRef,
 }: {
   items: readonly GenerateDraftItem[];
@@ -78,6 +79,8 @@ export function CourseList({
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   /** Generate plans was pressed with nothing to fit: say what's missing. */
   needsCourse?: boolean;
+  /** Where an untouched list came from: "Schedule A and your four-year plan". */
+  from?: string | null;
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const listed = useMemo(() => new Set(draftCourseCodes(items)), [items]);
@@ -213,9 +216,15 @@ export function CourseList({
           />
         ) : null,
       )}
-      {anyOptional ? (
+      {from || anyOptional ? (
         <p className="text-muted text-xs">
-          Optional courses join when they fit.
+          {/* At the list's end, not its header: it goes at the first change,
+              and nothing above the change should move. */}
+          {from ? <span>From {from}.</span> : null}
+          {from && anyOptional ? " " : null}
+          {anyOptional ? (
+            <span>Optional courses join when they fit.</span>
+          ) : null}
         </p>
       ) : null}
     </div>

@@ -148,7 +148,7 @@ describe("Generate", () => {
           name: `${c.courseCode}: ${c.sectionCode !== null ? "required" : "optional"}`,
         }),
       ).toBeVisible();
-    expect(screen.getByText("from Schedule A")).toBeVisible();
+    expect(screen.getByText("From Schedule A.")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Generate schedules" }),
     ).toBeEnabled();
@@ -159,7 +159,7 @@ describe("Generate", () => {
     expect(draft()?.items).toEqual(
       planItems.filter((i) => i.courseCode !== "MUSC130"),
     );
-    expect(screen.queryByText("from Schedule A")).toBeNull();
+    expect(screen.queryByText("From Schedule A.")).toBeNull();
     // Add from offers back what's missing.
     await user.click(await addFrom(user, /Schedule A's courses/));
     expect(draft()?.items).toEqual([
@@ -181,7 +181,7 @@ describe("Generate", () => {
     expect(
       screen.queryByRole("combobox", { name: "CMSC351: required" }),
     ).toBeNull();
-    expect(screen.queryByText("from Schedule A")).toBeNull();
+    expect(screen.queryByText("From Schedule A.")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Remove CMSC132" }));
     expect(draft()?.items).toEqual([]);
@@ -278,7 +278,7 @@ describe("Generate", () => {
     );
     const { user } = await renderGenerate();
     expect(
-      await screen.findByText("from Schedule A and your four-year plan"),
+      await screen.findByText("From Schedule A and your four-year plan."),
     ).toBeVisible();
     // Schedule A's courses, then what the semester adds; nothing twice.
     expect(screen.getByTestId("gen-course-MATH240")).toBeVisible();

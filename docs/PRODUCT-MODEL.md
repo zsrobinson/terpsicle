@@ -247,7 +247,7 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 
 **`/plan` (Progress, tool 1)**: credits by kind (earned, in progress, planned), then Fundamental Studies, Distributive Studies and Other GenEds, every category a row with its state. The way to UAchieve, for a major's requirements, stays at the foot.
 
-**`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester. Rows carry the offering strip instead of seats.
+**`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester. Rows say when the course runs ("3 cr · Fall and spring") instead of seats.
 
 **`/plan/course/$code`**: §2.6.
 

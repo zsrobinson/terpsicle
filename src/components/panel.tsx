@@ -150,6 +150,8 @@ export function PanelBody({
  * anything at its right, with an optional line under it saying what the
  * section does. 24px from the section above it (styles.css,
  * `data-section-header`). `sticky` pins it to the top of the PanelBody.
+ * Where the three don't fit, the count shortens: a title is never cut
+ * beside something, nor an action pushed out of the panel.
  */
 export function SectionHeader({
   title,
@@ -186,14 +188,19 @@ export function SectionHeader({
         description === undefined && className,
       )}
     >
-      <Heading className="min-w-0 truncate font-medium text-muted text-xs">
+      <Heading
+        className={cn(
+          "font-medium text-muted text-xs",
+          count === undefined && !right ? "min-w-0 truncate" : "shrink-0",
+        )}
+      >
         {title}
       </Heading>
       {count !== undefined ? (
-        <span className="emph-meta shrink-0">{count}</span>
+        <span className="emph-meta min-w-0 truncate">{count}</span>
       ) : null}
       {right ? (
-        <div className="ml-auto flex min-w-0 items-center gap-3">{right}</div>
+        <div className="ml-auto flex shrink-0 items-center gap-3">{right}</div>
       ) : null}
     </div>
   );

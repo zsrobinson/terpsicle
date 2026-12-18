@@ -386,8 +386,6 @@ export function GeneratePanel() {
               ) : null}
               <SectionHeader
                 title="Courses to fit"
-                // Where an untouched list came from.
-                count={from ? `from ${from}` : undefined}
                 right={
                   <AddFrom
                     items={draft.items}
@@ -406,6 +404,7 @@ export function GeneratePanel() {
                 termName={termName}
                 colors={colors}
                 needsCourse={needsCourse}
+                from={from}
                 inputRef={inputRef}
               />
               <SectionHeader title="Filters" />

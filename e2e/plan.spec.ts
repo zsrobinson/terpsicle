@@ -218,6 +218,66 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
   await expect(page.getByTestId("plan-search-added")).toBeVisible();
 });
 
+test("in Search, Enter takes the row the pointer or the arrow keys are on, the one with the fill", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "a pointer and a keyboard");
+  await page.goto("/plan");
+  await page
+    .getByRole("button", { name: "Start your plan", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Add a course to Spring 2027" })
+    .click();
+  const search = page.getByRole("searchbox", { name: "Search courses" });
+  const rows = page
+    .getByRole("list", { name: "Courses" })
+    .getByRole("listitem");
+  /** The row the hover fill lies on, by its place in the list. */
+  const filled = () =>
+    rows.evaluateAll((all) => {
+      const list = all[0]?.closest("ul");
+      const at = list?.parentElement?.querySelector("[data-glide-fill]");
+      if (!at || Number(getComputedStyle(at).opacity) === 0) return -1;
+      const { top, height } = at.getBoundingClientRect();
+      const middle = top + height / 2;
+      return all.findIndex((row) => {
+        const box = row.getBoundingClientRect();
+        return middle > box.top && middle < box.bottom;
+      });
+    });
+  const codeOf = async (index: number) =>
+    (await rows.nth(index).locator(".ident").first().innerText()).trim();
+  const inSpring = (code: string) =>
+    page
+      .getByRole("region", { name: "Spring 2027", exact: true })
+      .getByText(code, { exact: true });
+
+  await search.fill("cmsc3");
+  await expect(rows.nth(3)).toBeVisible();
+  // When each runs, in words: its strip of cells needed a key.
+  await expect(rows.first()).toContainText(/3 cr.*Fall and spring/);
+  await expect(rows.getByRole("img")).toHaveCount(0);
+  const third = await codeOf(2);
+  await rows.nth(2).hover({ position: { x: 60, y: 12 } });
+  await expect.poll(filled).toBe(2);
+  await search.press("Enter");
+  await expect(inSpring(third)).toBeVisible();
+
+  // The arrow keys move on from there, and a nudge of the pointer takes the
+  // row back: one fill, always on the row Enter takes.
+  await search.press("ArrowDown");
+  await expect.poll(filled).toBe(3);
+  const box = await rows.nth(1).boundingBox();
+  if (!box) throw new Error("no second row");
+  await page.mouse.move(box.x + 60, box.y + 12);
+  await page.mouse.move(box.x + 64, box.y + 14);
+  await expect.poll(filled).toBe(1);
+  const second = await codeOf(1);
+  await search.press("Enter");
+  await expect(inSpring(second)).toBeVisible();
+});
+
 test("the plan's summary fits beside a tablet's sidebar, every figure whole", async ({
   page,
   isMobile,
@@ -243,6 +303,8 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
     await expect(summary.getByTestId("plan-credits")).toHaveText(/\d/, {
       timeout: 20_000,
     });
+    // A dot only between two facts, never after the credits' meter.
+    await expect(summary.getByText("·", { exact: true }).first()).toBeHidden();
     const past = await summary.evaluate((section) => {
       const board = section.parentElement?.getBoundingClientRect();
       const right = Math.min(board?.right ?? innerWidth, innerWidth);

@@ -150,7 +150,9 @@ export function PlanSummary({ className }: { className?: string }) {
           {" credits"}
         </Figure>
         <span className="flex shrink-0 items-baseline md:order-2">
-          {DOT}
+          {/* Only between two facts: on a desktop the meter comes before
+              this one, and the dot leaves its room. */}
+          <span className="md:invisible">{DOT}</span>
           <Figure
             label={
               known
