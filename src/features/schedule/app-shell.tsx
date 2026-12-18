@@ -19,7 +19,7 @@ import { useDocumentTitle } from "./document-title";
 import { PlanTabs } from "./plan-tabs";
 import { PlansMenu } from "./plans-menu";
 import { Rail } from "./rail";
-import { useScheduleNavigation } from "./schedule-nav";
+import { preloadViews, useScheduleNavigation } from "./schedule-nav";
 import { useScheduleView } from "./schedule-view";
 import { SharedPill } from "./shared-pill";
 import { SidebarContent } from "./sidebar";
@@ -80,6 +80,16 @@ export function AppShell(props: AppShellProps) {
 function FollowsTheView() {
   useScheduleNavigation(useScheduleView());
   useDocumentTitle();
+  // Once the week's own data is in, the code of what a tap can open next: a
+  // finger gives no hover to start it on, and a view whose code isn't here
+  // shows its skeleton for a third of a second, however fast the rest is.
+  const { termId } = useActiveTerm();
+  const settled = useCatalog((s) =>
+    termId ? (s.byTerm[termId]?.settled ?? false) : false,
+  );
+  useEffect(() => {
+    if (settled) preloadViews();
+  }, [settled]);
   return null;
 }
 

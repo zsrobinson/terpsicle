@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useDeferredValue, useMemo } from "react";
 import { placedSections } from "~/core/catalog";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
@@ -26,6 +26,8 @@ export interface CalendarView {
   /** A generated plan shown instead of the open one (read-only). */
   previewing: { label: string; changed: ReadonlySet<string> } | null;
   seats: SeatsMap | null;
+  /** The course open in the sidebar, as the week draws it. */
+  openCourse: string | null;
 }
 
 /** The calendar model for what's on screen, rebuilt only when an input changes. */
@@ -34,8 +36,11 @@ export function useCalendarModel(): CalendarView {
   const catalog = useTermCatalog(current?.termId ?? null);
   const connections = usePlanConnections();
   const fit = useFitContext();
-  const openCourse = useOpenCourse();
-  const ghostCode = useUi((s) => s.hoverCourse) ?? openCourse;
+  // Ghosts follow in the next frame, and give way to whatever comes next: a
+  // course's details, a result's hover and a key typed over the results all
+  // paint first, and passing over ten results draws only the last one's.
+  const openCourse = useDeferredValue(useOpenCourse());
+  const ghostCode = useDeferredValue(useUi((s) => s.hoverCourse)) ?? openCourse;
   const preview = useUi((s) => s.previewSection);
   const planPreview = useUi((s) => s.previewPlan);
   const selectedConnection = useOpenConnection();
@@ -123,5 +128,6 @@ export function useCalendarModel(): CalendarView {
       !planPreview && ghostCode !== null && ghostCode === openCourse,
     previewing,
     seats,
+    openCourse,
   };
 }

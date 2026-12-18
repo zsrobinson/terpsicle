@@ -36,7 +36,6 @@ import {
 import {
   useInView,
   useOpenConnection,
-  useOpenCourse,
   useTabSearch,
 } from "~/features/schedule/schedule-view";
 import { useTermSearch } from "~/features/search/search-store";
@@ -138,11 +137,6 @@ export function Calendar() {
   // On the Search and Generate tabs, hovering a result shows it here: the
   // hint's row is there before the first hover, so no hover ever moves the
   // grid, and the day names stay in view.
-  // Null on every other tool, which the week doesn't care about: switching
-  // between those never renders it.
-  const tool = useInView(({ tab, drill }) =>
-    !drill && (tab === "search" || tab === "generate") ? tab : null,
-  );
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   // The hint waits for something to hover: Search's results, Generate's.
   // Before that it only takes the grid's top (the empty Search panel says
@@ -151,12 +145,19 @@ export function Calendar() {
   const { termId } = useActiveTerm();
   const search = useTermSearch(termId);
   const searching = search.query.trim() !== "" || isFiltering(search.filters);
-  const previewing =
+  // Asked as the one thing the week draws of it, so a tool switch that
+  // changes nothing here never renders it (schedule/README.md, "Speed").
+  const previewing = useInView(({ tab, drill }) =>
     sidebarOpen &&
-    ((tool === "search" && searching) ||
-      (tool === "generate" && generateResults))
-      ? tool
-      : null;
+    !drill &&
+    ((tab === "search" && searching) || (tab === "generate" && generateResults))
+      ? tab
+      : null,
+  );
+  const noCourses = current?.plan.courses.length === 0;
+  const generateOpen = useInView(
+    ({ tab, drill }) => noCourses && !drill && tab === "generate",
+  );
   // Pointing at a result is what its hint is about: no result, or no
   // pointer that hovers, and it has nothing to say.
   const hoverable = useUi((s) => s.searchHoverable);
@@ -170,7 +171,7 @@ export function Calendar() {
   // previewed plan are drawn on the grid, so those show the week.
   const mobile = useIsMobile();
   const calendarView = useUi((s) => s.calendarView);
-  const drawerSnap = useUi((s) => s.drawerSnap);
+  const drawerRaised = useUi((s) => s.drawerSnap !== "peek");
   const weekFits = useWeekFits();
   const catalog = useTermCatalog(current?.termId ?? null);
   // What the plan on screen has marked Registered (not a previewed plan's).
@@ -251,11 +252,10 @@ export function Calendar() {
   // (one "Generate plans" on the screen, not two). A phone's drawer at peek
   // keeps the form out of sight, so there the week keeps its way in until
   // the drawer is raised to show it.
-  const formShown = mobile ? drawerSnap !== "peek" : sidebarOpen;
-  const onGenerate = formShown && tool === "generate";
+  const onGenerate = generateOpen && (mobile ? drawerRaised : sidebarOpen);
   const firstVisit =
     empty &&
-    current.plan.courses.length === 0 &&
+    noCourses &&
     !current.readOnly &&
     !view.previewing &&
     previewing === null &&
@@ -344,6 +344,7 @@ export function Calendar() {
           seats={view.seats}
           watched={watched}
           registered={registered}
+          openCode={view.openCourse}
           onPillDrawn={setPillDrawn}
         />
       )}
@@ -637,6 +638,7 @@ const Grid = memo(function Grid({
   seats,
   watched,
   registered,
+  openCode,
   onPillDrawn,
 }: {
   model: CalendarModel;
@@ -651,10 +653,11 @@ const Grid = memo(function Grid({
   watched: ReadonlySet<string>;
   /** Sections the plan has marked Registered. */
   registered: ReadonlySet<string>;
+  /** The course open in the sidebar. */
+  openCode: string | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(lastWidth);
-  const openCode = useOpenCourse();
   const openWalk = useOpenConnection();
   const { travel } = useTravel();
   const [drag, setDrag] = useState<DragState | null>(null);
