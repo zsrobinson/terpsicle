@@ -224,7 +224,8 @@ test.describe("desktop", () => {
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(wholeTabs).toBeGreaterThanOrEqual(2);
+    // A tab is its whole name or behind "N more", never cut short.
+    await expect.poll(wholeTabs).toBe(await nav.locator("li").count());
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1100, height: 720 });

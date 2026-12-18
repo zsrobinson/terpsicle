@@ -310,7 +310,7 @@ function TermItem({
 
 /**
  * What the term picker draws, and a shared plan's read-only term: its name,
- * short below 1280px, its Now or Next tag, and the chevron, which a
+ * short below 1360px, its Now or Next tag, and the chevron, which a
  * read-only one doesn't have.
  */
 function TermFace({
@@ -334,23 +334,25 @@ function TermFace({
           <span
             aria-hidden="true"
             data-words={term.name}
-            className="min-w-0 max-xl:hidden truncate whitespace-nowrap before:content-[attr(data-words)]"
+            className="min-w-0 max-[1360px]:hidden truncate whitespace-nowrap before:content-[attr(data-words)]"
           />
         </>
       ) : (
-        <span className="min-w-0 max-xl:hidden truncate">{term.name}</span>
+        <span className="min-w-0 max-[1360px]:hidden truncate">
+          {term.name}
+        </span>
       )}
       <span
         aria-hidden="true"
-        className="min-w-0 truncate whitespace-nowrap xl:hidden"
+        className="min-w-0 truncate whitespace-nowrap min-[1360px]:hidden"
       >
         {shortTermName(term.name)}
       </span>
       {tag ? (
         <span
           data-term-tag=""
-          // With the bar's words, from 1280px: the menu tags every term.
-          className="flex max-xl:hidden"
+          // With its whole name, from 1360px: the menu tags every term.
+          className="flex max-[1360px]:hidden"
         >
           <TermTag tag={tag} />
         </span>

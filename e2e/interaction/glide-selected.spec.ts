@@ -78,21 +78,15 @@ async function sweep(
   return { faded, passed };
 }
 
-/** The bar's start: the wordmark, then the product tabs. */
-function bar(page: Page) {
-  const banner = page.getByRole("banner");
-  return {
-    home: banner.getByRole("link", { name: /terpsicle/i }).first(),
-    tab: (name: string) =>
-      banner.getByRole("link", { name, exact: true }).first(),
-  };
-}
+/** A product's tab in the bar. */
+const productTab = (page: Page) => (name: string) =>
+  page.getByRole("banner").getByRole("link", { name, exact: true }).first();
 
 const PRODUCTS = [
   {
     path: "/schedule/courses?demo=1",
     name: "Schedule",
-    prev: "home",
+    prev: null,
     next: "Reviews",
   },
   { path: "/chat", name: "Chat", prev: "Reviews", next: "Plan" },
@@ -106,35 +100,21 @@ for (const product of PRODUCTS)
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(product.path);
-    const { home, tab } = bar(page);
+    const tab = productTab(page);
     const selected = tab(product.name);
     await expect(selected).toHaveAttribute("aria-current", "page", {
       timeout: 20_000,
     });
     await page.waitForTimeout(500);
-    const before = product.prev === "home" ? home : tab(product.prev);
-    // Todo is the last tab: onto it, and back the way it came.
+    // Schedule is the first tab and Todo the last: onto it, and back the
+    // way it came.
+    const before = product.prev ? tab(product.prev) : selected;
     const after = product.next ? tab(product.next) : selected;
     const there = await sweep(page, before, selected, after, "x");
     expect(there).toEqual({ faded: [], passed: true });
     const back = await sweep(page, after, selected, before, "x");
     expect(back).toEqual({ faded: [], passed: true });
   });
-
-test("the fill slides under Home's wordmark", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/home");
-  const { home, tab } = bar(page);
-  await expect(home).toHaveAttribute("aria-current", "page", {
-    timeout: 20_000,
-  });
-  await page.waitForTimeout(500);
-  // From Reviews to the wordmark and back: "terpsicle"→"Reviews" faded.
-  const to = await sweep(page, tab("Reviews"), home, home, "x");
-  expect(to.faded).toEqual([]);
-  const back = await sweep(page, home, home, tab("Reviews"), "x");
-  expect(back).toEqual({ faded: [], passed: true });
-});
 
 test("the fill slides under the open rail tab, in both directions", async ({
   page,

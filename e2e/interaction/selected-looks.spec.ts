@@ -43,9 +43,7 @@ test.describe("navigation's current item: the hover's fill and medium words", ()
     { path: "/todo", name: "Todo" },
   ])
     test(`the product tab: ${product.name}`, async ({ page }) => {
-      // Where every bar has room for its product tabs (review round 20:
-      // the scheduler's demo bar brings them back last, past 1700px).
-      await page.setViewportSize({ width: 1920, height: 900 });
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(product.path);
       const tab = page
         .getByRole("banner")

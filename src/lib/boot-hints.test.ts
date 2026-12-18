@@ -155,7 +155,7 @@ describe("the head script", () => {
     rememberFrame({
       widths: { "term-l": 168, "term-s": 98.5, plans: 230, "plan-name": 74 },
     });
-    // Its short words below 1280px, the whole from there up.
+    // Its short name below 1360px, the whole from there up.
     window.innerWidth = 1024;
     runHeadScript();
     expect(root().hasAttribute(BOOT_ATTRS.termWidth)).toBe(true);

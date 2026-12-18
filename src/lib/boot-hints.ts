@@ -72,12 +72,12 @@ export type FrameSnapshot = {
 export const SLOT_WIDTHS = ["term-s", "term-l", "plans", "plan-name"] as const;
 export type SlotWidth = (typeof SLOT_WIDTHS)[number];
 
-/** The window width from which the bar says its words whole (Tailwind's xl). */
-const WORDS_FROM = 1280;
+/** The window width from which the term picker says its whole name. */
+const TERM_WORDS_FROM = 1360;
 
 /** The snapshot's key for the term picker's width in a window `width` wide. */
 export function termWidthKey(width: number): SlotWidth {
-  return width < WORDS_FROM ? "term-s" : "term-l";
+  return width < TERM_WORDS_FROM ? "term-s" : "term-l";
 }
 
 /**
@@ -211,7 +211,7 @@ function applyBootHints(
   }
 }
 
-export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)},${WORDS_FROM});`;
+export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)},${TERM_WORDS_FROM});`;
 
 /**
  * The account's answer, on <html> for the frame's CSS: Plan on or off,

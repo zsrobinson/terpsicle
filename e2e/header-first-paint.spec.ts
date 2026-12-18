@@ -69,7 +69,11 @@ function recordBar() {
   const t0 = performance.now();
   const frame = () => {
     if (w.__bar.stop) return;
-    const header = document.querySelector('[data-slot="app-bar"]');
+    // The one that's drawn: as a loading frame gives way to the next, React
+    // keeps the first in the page a frame longer, hidden, its copy shown.
+    const header = [...document.querySelectorAll('[data-slot="app-bar"]')].find(
+      (el) => el.checkVisibility(),
+    );
     // Whole: the page's HTML streams in, and a frame can be drawn while
     // the bar is half read (the dev server sends it in pieces). From the
     // first frame the parser is past it.
@@ -185,6 +189,10 @@ function slowDisk() {
     tx.oncomplete = () => db.close();
   };
 }
+
+/** The open schedule's control: its tab, or the picker that names it. */
+const openSchedule = (page: Page) =>
+  strip(page).locator("button[aria-current=true]").first();
 
 /**
  * How many schedules the strip holds: its tabs and those in "N more" (a
@@ -618,11 +626,8 @@ for (const [name, setup] of [
 test("a first visit's bar draws its settled form from its first frame", {
   tag: "@critical",
 }, async ({ browser }) => {
-  // Review round 15, CI's Screens on a clean database at 1440px: the
-  // wordmark and product tabs drawn on the first paint, then folded away
-  // ("start went away … 546×28 → none"), and the term and tabs moved
-  // 575 → 260 as the menu took their place. The first paint draws the
-  // level the bar settles on (docs/RULES.md, L6).
+  // The bar has one form per width, all CSS, and the schedules' tabs are
+  // fitted before they first paint: nothing is drawn, then moved.
   test.setTimeout(240_000);
   // A dev server's first load of a route can reload the page as it
   // optimizes what it found (a cold run's whole bar "went" at ~3.3s):
@@ -632,7 +637,7 @@ test("a first visit's bar draws its settled form from its first frame", {
     try {
       const page = await warm.newPage();
       await page.goto(path);
-      await expect(strip(page).locator("li").first()).toBeVisible({
+      await expect(openSchedule(page)).toBeVisible({
         timeout: 60_000,
       });
       await page.waitForTimeout(2000);
@@ -650,7 +655,7 @@ test("a first visit's bar draws its settled form from its first frame", {
         const page = await context.newPage();
         await page.addInitScript(recordBar);
         await page.goto(path);
-        await expect(strip(page).locator("li").first()).toBeVisible({
+        await expect(openSchedule(page)).toBeVisible({
           timeout: LOAD,
         });
         await expect(
