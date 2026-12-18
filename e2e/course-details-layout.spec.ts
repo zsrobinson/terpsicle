@@ -347,7 +347,13 @@ test("the description opens and closes without moving or restyling a line", asyn
         ),
       };
     });
-  const height = async () => (await description.boundingBox())?.height ?? 0;
+  // Its height once it has opened or shut: an accordion takes --dur-slow.
+  const height = async () => {
+    await description.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
+    return (await description.boundingBox())?.height ?? 0;
+  };
   const description = page
     .getByTestId("about-course")
     .getByText(/^A systematic study/);
@@ -367,11 +373,34 @@ test("the description opens and closes without moving or restyling a line", asyn
   ]);
   expect(await looks(description)).toEqual(look);
   expect(await height()).toBeGreaterThan(was);
-  await less.click();
+  await less.press("Enter");
   await expect(page.getByRole("button", { name: "Show more" })).toBeVisible();
   expect({ ...(await looks(description)), height: await height() }).toEqual(
     closed,
   );
+  // The same button, still focused: the next Tab goes on from here.
+  await expect(page.getByRole("button", { name: "Show more" })).toBeFocused();
+
+  // Shut again before it has finished opening: the button stays, keeps focus
+  // and still works, rather than leaving the words cut with no way to open.
+  const more = page.getByRole("button", { name: "Show more" });
+  await more.dblclick();
+  await expect(more).toBeFocused();
+  // Its last moment is the worst: the height of every line, already clamped.
+  await more.click();
+  await description.evaluate((el) => {
+    for (const fold of el.getAnimations()) {
+      fold.pause();
+      fold.currentTime = Number(fold.effect?.getTiming().duration) - 1;
+    }
+  });
+  await less.press("Enter");
+  await expect(more).toBeFocused();
+  expect(await height()).toBe(was);
+  await expect(more).toBeFocused();
+  await more.click();
+  await expect(less).toBeFocused();
+  expect(await height()).toBeGreaterThan(was);
 });
 
 // A Mac with a mouse draws classic scrollbars, which take their width out of

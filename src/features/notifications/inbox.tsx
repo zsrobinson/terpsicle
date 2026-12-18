@@ -31,7 +31,7 @@ import type {
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
-import { GroupHeader, ListRow } from "~/ui/list-row";
+import { GroupHeader, ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import {
   Popover,
@@ -200,21 +200,19 @@ function InboxRow({
         ) : undefined
       }
       data-unread={unread ? "" : undefined}
-      className={cn("relative hover:bg-hover", unread && "bg-panel")}
+      className={cn("hover:bg-hover", unread && "bg-panel")}
     >
-      <WithTooltip label={unread ? "Open it and mark it read" : "Open it"}>
-        <a
-          href={item.url}
-          onClick={(event) => onOpen(event, item)}
-          className={cn(
-            "block text-sm after:absolute after:inset-0",
-            unread ? "font-semibold" : "text-muted",
-          )}
-        >
-          {item.title}
-          {unread ? <span className="sr-only">, unread</span> : null}
-        </a>
-      </WithTooltip>
+      <a
+        href={item.url}
+        onClick={(event) => onOpen(event, item)}
+        className={cn(
+          "block text-sm after:absolute after:inset-0",
+          unread ? "font-semibold" : "text-muted",
+        )}
+      >
+        {item.title}
+        {unread ? <span className="sr-only">, unread</span> : null}
+      </a>
       {/* Read rows are their title and when, as in the design: the words
           were seen. Text people wrote stays text (CLAUDE.md). */}
       {unread && item.body ? (
@@ -287,7 +285,7 @@ function InboxPanel({
                 // A day's last row has no rule under it (ListRow).
                 className={i > 0 ? "border-t" : undefined}
               />
-              <ul>
+              <RowList as="ul">
                 {dayItems.map((item) => (
                   <InboxRow
                     key={item.id}
@@ -296,7 +294,7 @@ function InboxPanel({
                     onOpen={onOpen}
                   />
                 ))}
-              </ul>
+              </RowList>
             </section>
           ))}
         </div>

@@ -2,13 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { PanelNote } from "~/components/panel";
-import { EVERYONE_NAME, roomPlace } from "~/core/chat/room-paths";
 import { matchCourses } from "~/core/reviews/find";
 import { type CourseCode, courseRoomId } from "~/core/schema";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useChatHome } from "./chat-home";
@@ -90,7 +89,7 @@ export function CourseFinder({
     >
       <div className="px-4">
         <WithTooltip
-          label="Search by course code or title"
+          label="Search by course code or title. Enter opens the top course"
           shortcut={searchKeyWords()}
         >
           <SearchField
@@ -133,37 +132,32 @@ export function CourseFinder({
         ) : null}
       </div>
       {typed !== "" && results.length > 0 ? (
-        <ul aria-label="Courses">
-          {results.map(([code, title], i) => (
+        <RowList as="ul" aria-label="Courses">
+          {results.map(([code, title]) => (
             <ListRow
               key={code}
               as="li"
               density="compact"
               className={cn(
-                "relative hover:bg-hover max-md:min-h-11",
+                "hover:bg-hover max-md:min-h-11",
                 opening !== null && "opacity-60",
               )}
             >
-              <WithTooltip
-                label={`Open ${roomPlace(code, EVERYONE_NAME)}`}
-                shortcut={i === 0 ? "↵" : undefined}
+              <button
+                type="button"
+                disabled={opening !== null}
+                onClick={() => void open(code)}
+                className={cn(
+                  ROW_LINK,
+                  "flex w-full min-w-0 items-baseline gap-2 text-left text-sm",
+                )}
               >
-                <button
-                  type="button"
-                  disabled={opening !== null}
-                  onClick={() => void open(code)}
-                  className={cn(
-                    ROW_LINK,
-                    "block w-full truncate text-left text-sm",
-                  )}
-                >
-                  <span className="ident font-medium">{code}</span>
-                  <span className="ml-2 text-muted">{title}</span>
-                </button>
-              </WithTooltip>
+                <span className="ident shrink-0 font-medium">{code}</span>
+                <span className="min-w-0 text-muted">{title}</span>
+              </button>
             </ListRow>
           ))}
-        </ul>
+        </RowList>
       ) : null}
       {notOffered ? (
         <PanelNote className="py-0">

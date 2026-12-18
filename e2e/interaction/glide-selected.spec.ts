@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { SCREENS } from "../screens/registry";
+import { signInNewUser } from "../test-user";
 
 // Review r9 (docs/RULES.md §8): the gliding fill faded out over the open
 // product's tab (Schedule, Plan, Chat, Todo; Home's wordmark) and over the
@@ -157,3 +159,53 @@ test("the fill slides under the open rail tab, in both directions", async ({
   await page.waitForTimeout(400);
   expect(await selected.screenshot()).toEqual(alone);
 });
+
+// A done task wears the hover's own fill, so pointing at it changes nothing
+// (docs/RULES.md §8), in the gap beside it too; a task to do gives up its
+// paper to the list's fill at once.
+for (const colorScheme of ["light", "dark"] as const)
+  test(`a done task has one fill, pointed at or not: ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const state = SCREENS.find(
+      (s) => s.route === "/todo" && s.state === "ELMS connected",
+    );
+    if (!state) throw new Error("no such state");
+    await signInNewUser(page, "/privacy");
+    await state.setup?.(page);
+    await page.goto(state.path);
+    await state.ready?.(page, "desktop");
+    const card = page.getByTestId("todo-chip").filter({
+      has: page.getByRole("checkbox", { name: "Done: Project 2" }),
+    });
+    const fills = () =>
+      card.evaluate((el) => {
+        const fill = el
+          .closest("[data-glide]")
+          ?.querySelector<HTMLElement>("[data-glide-fill]");
+        return {
+          own: getComputedStyle(el).backgroundColor,
+          list: fill?.dataset.shown === "true" && !("resting" in fill.dataset),
+        };
+      });
+    const over = async (dy: number) => {
+      const box = await card.boundingBox();
+      if (!box) throw new Error("not drawn");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height + dy);
+    };
+    const clear = "rgba(0, 0, 0, 0)";
+    await over(-6);
+    expect(await fills()).toEqual({ own: clear, list: true });
+
+    await page.mouse.move(0, 0);
+    await card.getByRole("checkbox").click();
+    await expect(card.getByRole("checkbox")).toBeChecked();
+    await page.mouse.move(0, 0);
+    const { own } = await fills();
+    expect(own).not.toBe(clear);
+    for (const dy of [-6, 2]) {
+      await over(dy);
+      await expect.poll(fills).toEqual({ own, list: false });
+    }
+  });

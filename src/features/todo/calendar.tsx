@@ -13,6 +13,7 @@ import {
 } from "~/core/todo";
 import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
 import { Button } from "~/ui/button";
+import { RowList } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
@@ -229,11 +230,11 @@ export function WeekGrid({
               {ready ? (
                 <>
                   {items.length > 0 ? (
-                    <ul className="flex flex-col gap-1.5 pb-1.5">
+                    <RowList as="ul" className="flex flex-col gap-1.5 pb-1.5">
                       {items.map((item) => (
                         <TaskCard key={item.uid} item={item} props={props} />
                       ))}
-                    </ul>
+                    </RowList>
                   ) : null}
                   <AddOnDay date={date} />
                 </>
@@ -289,7 +290,11 @@ export function AgendaDay({
 
 /** A list of cards, 6px apart as on the board. */
 export function CardList({ children }: { children: ReactNode }) {
-  return <ul className="flex flex-col gap-1.5">{children}</ul>;
+  return (
+    <RowList as="ul" className="flex flex-col gap-1.5">
+      {children}
+    </RowList>
+  );
 }
 
 /**

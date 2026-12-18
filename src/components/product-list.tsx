@@ -2,9 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useAccount } from "~/features/auth/account-store";
 import { listedProducts, productLink } from "~/lib/products";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
-import { WithTooltip } from "~/ui/tooltip";
 import { Mark } from "./brand/mark";
 
 // The products as a page's list: the product menu (./product-menu) laid
@@ -28,7 +27,7 @@ export function ProductList() {
   if (!known) return null;
   return (
     <nav aria-label="Where to go">
-      <ul className="-mx-4">
+      <RowList as="ul" className="-mx-4">
         {listedProducts(flags, null).map((product) => {
           const link = productLink(product, flags, null);
           const words = (
@@ -41,29 +40,27 @@ export function ProductList() {
             <ListRow
               key={product.id}
               as="li"
-              className="relative hover:bg-hover"
+              className="hover:bg-hover"
               lead={<Mark id={product.id} size={30} className="size-7.5" />}
               secondary={link.outside ? link.hint : product.hint}
             >
-              <WithTooltip label={link.outside ? link.tooltip : product.hint}>
-                {link.outside ? (
-                  <a
-                    href={link.href}
-                    {...OUTSIDE_TAB}
-                    className={cn(ROW_LINK, "emph-label")}
-                  >
-                    {words}
-                  </a>
-                ) : (
-                  <Link to={link.href} className={cn(ROW_LINK, "emph-label")}>
-                    {words}
-                  </Link>
-                )}
-              </WithTooltip>
+              {link.outside ? (
+                <a
+                  href={link.href}
+                  {...OUTSIDE_TAB}
+                  className={cn(ROW_LINK, "emph-label")}
+                >
+                  {words}
+                </a>
+              ) : (
+                <Link to={link.href} className={cn(ROW_LINK, "emph-label")}>
+                  {words}
+                </Link>
+              )}
             </ListRow>
           );
         })}
-      </ul>
+      </RowList>
     </nav>
   );
 }

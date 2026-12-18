@@ -720,6 +720,13 @@ function WithTooltip({
         // What it sits beside, when that's a part of the trigger (a switch
         // row's switch): where e2e/tooltips.spec.ts measures its gap.
         data-tooltip-anchor={anchor || undefined}
+        // A press of its own, not Base UI's: the Screens gate's cursor
+        // check tells words you can press from words with only a tooltip.
+        // It reads the child's own `onClick` prop and nothing deeper: one a
+        // component adds inside itself, or by another event, isn't seen.
+        data-presses={
+          (children.props as { onClick?: unknown }).onClick ? "" : undefined
+        }
         // Its words describe the control while they show.
         aria-describedby={open ? id : undefined}
         onKeyDown={(e) => {

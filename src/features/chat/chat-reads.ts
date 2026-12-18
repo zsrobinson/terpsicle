@@ -75,12 +75,19 @@ export async function readCourseSearch(
   return ensureCourseSearch(client, await pageSource());
 }
 
-/** A term's academic calendar; null when there's none (yet), or it can't be read. */
+/**
+ * A term's academic calendar; null when there's none (yet), or it can't be
+ * read. Only a term the published list has is asked for: the calendar job
+ * writes one file for each of those, and your rooms go back further, so an
+ * older term's was a 404 on every load.
+ */
 export async function readCalendar(
   client: QueryClient,
   termId: TermId,
 ): Promise<AcademicCalendar | null> {
   try {
+    const terms = await readTerms(client);
+    if (!terms.some((t) => t.id === termId)) return null;
     return await client.ensureQueryData({
       ...calendarQuery(await pageSource(), termId),
       revalidateIfStale: true,

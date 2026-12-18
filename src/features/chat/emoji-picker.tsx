@@ -21,6 +21,7 @@ import {
   type Reactions,
   reactionCount,
 } from "~/core/schema";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { SearchField } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
@@ -190,8 +191,12 @@ export function EmojiPicker({
             aria-label="Emoji"
             onKeyDown={onListKeyDown}
             onPointerLeave={() => setHovered(null)}
-            className="scroll-thin h-72 overflow-y-auto overscroll-y-contain max-md:h-[min(50dvh,24rem)]"
+            className={cn(
+              "scroll-thin h-72 overflow-y-auto overscroll-y-contain max-md:h-[min(50dvh,24rem)]",
+              GLIDE_GROUP,
+            )}
           >
+            <GlideFill />
             {sections.length === 0 ? (
               <p className="px-2 py-8 text-center text-muted text-sm">
                 No emoji match “{query.trim()}”
@@ -276,6 +281,7 @@ const EmojiSection = memo(function EmojiSection({
               aria-selected={mine}
               aria-label={emojiNameWords(entry.name)}
               aria-disabled={allowed ? undefined : true}
+              data-glide-item=""
               data-section={section.id}
               data-index={index}
               tabIndex={index === activeIndex ? 0 : -1}
@@ -286,8 +292,9 @@ const EmojiSection = memo(function EmojiSection({
               className={cn(
                 "flex size-8 items-center justify-center text-xl leading-none outline-none max-md:size-11 max-md:text-2xl",
                 RADIUS.row,
-                "hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                mine && "bg-hover-weak",
+                "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                // Yours is selected: pointing at it changes nothing.
+                mine ? "bg-hover-weak active:bg-hover" : "hover:bg-hover",
                 !allowed && "opacity-40",
               )}
             >

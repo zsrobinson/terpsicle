@@ -65,6 +65,29 @@ describe("KitPage", () => {
       ).toBeInTheDocument();
   });
 
+  it("gives every list one hover, which slides between its rows", async () => {
+    // docs/RULES.md §8: rows share their list's one fill; none lights up on
+    // its own.
+    renderKit("all");
+    await screen.findByRole("heading", { level: 2, name: "List row" });
+    const groups = new Set<Element>();
+    const alone: string[] = [];
+    for (const row of document.querySelectorAll("[data-glide-item]")) {
+      const next = row.nextElementSibling?.matches("[data-glide-item]");
+      const group = row.closest("[data-glide]");
+      if (group) groups.add(group);
+      else if (next) alone.push(row.textContent ?? "");
+    }
+    expect(alone).toEqual([]);
+    expect(groups.size).toBeGreaterThan(0);
+    for (const group of groups) {
+      const own = [...group.querySelectorAll("[data-glide-fill]")].filter(
+        (fill) => fill.closest("[data-glide]") === group,
+      );
+      expect(own).toHaveLength(1);
+    }
+  });
+
   it("shows one part at a time", async () => {
     renderKit("controls");
     await screen.findByRole("heading", { level: 2, name: "Fields" });

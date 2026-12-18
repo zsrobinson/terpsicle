@@ -181,6 +181,10 @@ describe("Notifications", () => {
   it("marks everything read", async () => {
     api.read.mockResolvedValue({ unread: 0 });
     const { user, list } = await open();
+    for (const row of list.querySelectorAll("[data-glide-item]"))
+      expect(
+        row.closest("[data-glide]")?.querySelectorAll("[data-glide-fill]"),
+      ).toHaveLength(1);
     // The server, once they're read (the bell asks again after a read).
     const at = minutesAgo(0);
     api.unread.mockResolvedValue({ unread: 0 });
@@ -322,14 +326,20 @@ describe("Notifications", () => {
     ).toHaveAttribute("href", "/settings/notifications");
   });
 
-  it("gives every control a tooltip", async () => {
+  it("gives every control a tooltip but a row's own link, which says what it opens", async () => {
+    // docs/RULES.md §7. A button put in a row would need one like any other.
     await open();
     const controls = [
       ...document.querySelectorAll<HTMLElement>("button, a[href]"),
     ];
     expect(controls.length).toBeGreaterThan(4);
+    const rows = controls.filter(
+      (el) => el.matches("a[href]") && el.closest("[data-glide-item]"),
+    );
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) expect(row.closest("[data-tooltip]")).toBeNull();
     const untipped = controls
-      .filter((el) => !el.closest("[data-tooltip]"))
+      .filter((el) => !rows.includes(el) && !el.closest("[data-tooltip]"))
       .map((el) => el.textContent);
     expect(untipped).toEqual([]);
   });

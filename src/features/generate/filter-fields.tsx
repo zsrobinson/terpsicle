@@ -28,6 +28,7 @@ import {
   ActionMenuCheckboxItem,
   ActionMenuGroup,
 } from "~/ui/action-menu";
+import { Collapse } from "~/ui/collapse";
 import { Input } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
@@ -455,80 +456,74 @@ export function FilterFields({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "ml-auto size-4 shrink-0 transition-transform",
+            "ml-auto size-4 shrink-0 transition-transform duration-(--dur-slow) ease-out",
             more && "rotate-180",
           )}
         />
       </button>
-      <div id={moreId} hidden={!more} className="flex flex-col">
-        {more ? (
-          <>
-            <TimeSetting
-              label="No classes after"
-              word="after"
-              value={mustHaves.latestEnd}
-              options={END_OPTIONS}
-              tip={
-                mustHaves.latestEnd === null
-                  ? "Only schedules with no class after a time you pick"
-                  : `Only schedules with no class after ${formatTime(mustHaves.latestEnd)}`
-              }
-              count={count("latest-end")}
-              card={cardFor("latest-end", mustHaves.latestEnd !== null, {
-                measure: "last-class",
-                axis: "Last class of the week ends",
-                unknown: "with nothing at a set time",
-              })}
-              onChange={(latestEnd) =>
-                set({ latestEnd }, "latest-end", latestEnd !== null)
-              }
-            />
-            <CreditsSetting
-              credits={mustHaves.credits}
-              count={count("credits")}
-              onChange={(credits) =>
-                set(
-                  { credits },
-                  "credits",
-                  credits.min !== null || credits.max !== null,
-                )
-              }
-            />
-            <SwitchSetting
-              label="Time to walk between classes"
-              checked={mustHaves.enoughTravelTime}
-              tip="Only schedules with time to get between classes, at the pace in your walk settings"
-              count={count("enough-travel-time")}
-              card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
-              onChange={(on) =>
-                set({ enoughTravelTime: on }, "enough-travel-time", on)
-              }
-            />
-            <SwitchSetting
-              label={
-                blocks
-                  ? `Keep my ${blockCount} blocks free`
-                  : "Keep my blocks free"
-              }
-              checked={mustHaves.respectBlocks && blocks}
-              disabled={!blocks}
-              note={blocks ? undefined : "Add a block in Courses first"}
-              tip={
-                blocks
-                  ? "Only schedules that keep classes out of the time you blocked off"
-                  : "You have no blocks this term. Add them in Courses."
-              }
-              count={count("respect-blocks")}
-              card={cardFor(
-                "respect-blocks",
-                mustHaves.respectBlocks && blocks,
-              )}
-              onChange={(on) =>
-                set({ respectBlocks: on }, "respect-blocks", on)
-              }
-            />
-          </>
-        ) : null}
+      <div id={moreId}>
+        {/* The settings' fields keep their focus rings: the fold clips 8px out. */}
+        <Collapse open={more} speed="slow" className="-mx-2 flex flex-col px-2">
+          <TimeSetting
+            label="No classes after"
+            word="after"
+            value={mustHaves.latestEnd}
+            options={END_OPTIONS}
+            tip={
+              mustHaves.latestEnd === null
+                ? "Only schedules with no class after a time you pick"
+                : `Only schedules with no class after ${formatTime(mustHaves.latestEnd)}`
+            }
+            count={count("latest-end")}
+            card={cardFor("latest-end", mustHaves.latestEnd !== null, {
+              measure: "last-class",
+              axis: "Last class of the week ends",
+              unknown: "with nothing at a set time",
+            })}
+            onChange={(latestEnd) =>
+              set({ latestEnd }, "latest-end", latestEnd !== null)
+            }
+          />
+          <CreditsSetting
+            credits={mustHaves.credits}
+            count={count("credits")}
+            onChange={(credits) =>
+              set(
+                { credits },
+                "credits",
+                credits.min !== null || credits.max !== null,
+              )
+            }
+          />
+          <SwitchSetting
+            label="Time to walk between classes"
+            checked={mustHaves.enoughTravelTime}
+            tip="Only schedules with time to get between classes, at the pace in your walk settings"
+            count={count("enough-travel-time")}
+            card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
+            onChange={(on) =>
+              set({ enoughTravelTime: on }, "enough-travel-time", on)
+            }
+          />
+          <SwitchSetting
+            label={
+              blocks
+                ? `Keep my ${blockCount} blocks free`
+                : "Keep my blocks free"
+            }
+            checked={mustHaves.respectBlocks && blocks}
+            disabled={!blocks}
+            note={blocks ? undefined : "Add a block in Courses first"}
+            tip={
+              blocks
+                ? "Only schedules that keep classes out of the time you blocked off"
+                : "You have no blocks this term. Add them in Courses."
+            }
+            count={count("respect-blocks")}
+            card={cardFor("respect-blocks", mustHaves.respectBlocks && blocks)}
+            onChange={(on) => set({ respectBlocks: on }, "respect-blocks", on)}
+          />
+        </Collapse>
       </div>
     </fieldset>
   );

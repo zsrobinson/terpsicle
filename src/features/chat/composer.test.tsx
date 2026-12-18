@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -146,6 +146,9 @@ describe("Composer", () => {
       ]);
       expect(options[0]).toHaveAttribute("aria-selected", "true");
       expect(field).toHaveAttribute("aria-activedescendant", options[0]?.id);
+      // One fill marks who Enter picks, and follows the arrows and the pointer.
+      expect(list.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+      expect(options[0]).toHaveAttribute("data-state", "previewed");
       // Enter picks rather than sends.
       await user.keyboard("{ArrowDown}{Enter}");
       expect(onSend).not.toHaveBeenCalled();
@@ -153,6 +156,28 @@ describe("Composer", () => {
       expect(field).toHaveValue("hi @Hannah Kim ");
       await user.type(field, "see you there{Enter}");
       expect(onSend).toHaveBeenCalledWith("hi @Hannah Kim see you there");
+    });
+
+    it("marks who Enter picks, where the pointer is and then as you type on", async () => {
+      const { user } = composer(null, async () => MEMBERS);
+      const field = screen.getByRole("textbox");
+      await user.type(field, "@ha");
+      const list = await screen.findByRole("listbox");
+      const marked = () =>
+        [...list.querySelectorAll('[data-state="previewed"]')].map(
+          (o) => o.textContent,
+        );
+      const kim = screen.getByRole("option", { name: "Hannah Kim" });
+      fireEvent.pointerMove(kim, { pointerType: "touch", clientY: 40 });
+      expect(marked()).toEqual(["Hannah Lee"]);
+      for (const [y, pointerType] of ["mouse", "pen"].entries()) {
+        fireEvent.pointerMove(kim, { pointerType, clientY: 50 + y });
+        expect(marked()).toEqual(["Hannah Kim"]);
+        await user.type(field, y === 0 ? "n" : "{Backspace}");
+        expect(marked()).toEqual(["Hannah Lee"]);
+      }
+      await user.keyboard("{Enter}");
+      expect(field).toHaveValue("@Hannah Lee ");
     });
 
     it("picks with a click, and closes on Esc until the next @", async () => {

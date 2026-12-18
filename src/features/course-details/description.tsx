@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { Button } from "~/ui/button";
+import { useGrow } from "~/ui/collapse";
 
 /** A muted label over its text, at full length: whether you can register can turn on the last words. */
 export function LabelledText({
@@ -45,13 +46,21 @@ export function Description({
     const p = ref.current;
     // Whole, it can't say whether the clamp would cut it: what was found holds.
     if (!p || open) return;
-    const measure = () => setLong(p.scrollHeight > p.clientHeight + 1);
+    const measure = () => {
+      // Part way through a fold it's taller or shorter than its clamp, which
+      // says nothing of its words: the button would go, and focus with it.
+      // What was found holds, and its height settling measures it again.
+      if ((p.getAnimations?.() ?? []).length > 0) return;
+      setLong(p.scrollHeight > p.clientHeight + 1);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     watch.observe(p);
     return () => watch.disconnect();
   }, [open, text]);
+
+  const growFrom = useGrow(ref, open);
 
   return (
     <div data-testid="about-course">
@@ -68,7 +77,10 @@ export function Description({
           size="sm"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => onOpenChange(!open)}
+          onClick={() => {
+            growFrom();
+            onOpenChange(!open);
+          }}
           // Its words on the text's left edge.
           className="-ml-2 mt-1 px-2 text-muted"
         >
