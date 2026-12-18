@@ -417,7 +417,6 @@ function useArrivalWithoutPlan(
 function PlansLoading({ importing }: { importing: boolean }) {
   return (
     <>
-      <h1 className="sr-only">Plan</h1>
       <PendingSheet rail={importing ? false : "planned"} />
       <p role="status" className="sr-only max-md:hidden">
         Loading your four-year plans
@@ -466,7 +465,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
         // site's footer. The moment before the plans are read is the
         // route's loading frame still, past the rail where there's a plan.
         <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-          <SiteHeader />
+          <SiteHeader heading={phase === "loading"} />
           {phase === "loading" ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
