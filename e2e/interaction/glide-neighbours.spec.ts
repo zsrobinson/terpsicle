@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // Review r8 (docs/RULES.md, M1): the gliding fill reaches every list, one
 // per group, and moving from one item to its neighbour it stays shown (never
 // fading over the gap) and slides there. Plan's semester card faded between
-// "Add a course" and "View schedule"; Travel's Accessible routes row had no
+// "Add a course" and "View schedule"; Walk settings' Accessible routes row had no
 // fill; Register's "Copy all" and "Add to calendar" were two fills that
 // faded; Home's lists had none.
 
@@ -157,14 +157,11 @@ test("Plan's semester card: one size and corner per role", async ({ page }) => {
   }
 });
 
-test("Travel's Accessible routes row: a list of one, under the gliding fill", async ({
+test("Walk settings' Accessible routes row: a list of one, under the gliding fill", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
-  await page
-    .getByRole("button", { name: /Typical pace · no extra time/ })
-    .click();
+  await page.goto("/schedule/walk-settings?demo=1");
   const row = page.getByRole("switch", { name: /Accessible routes/ });
   await expect(row).toBeVisible();
   // From the pace's segments above it, onto the row.
@@ -172,17 +169,14 @@ test("Travel's Accessible routes row: a list of one, under the gliding fill", as
   expect(result).toEqual({ sameList: true, hid: [], under: "under" });
 });
 
-// Review r11 (docs/RULES.md, C4, M1): Travel's segmented controls had no
+// Review r11 (docs/RULES.md, C4, M1): Walk settings' segmented controls had no
 // sliding fill, each segment lighting on its own. The track's one fill
 // slides from segment to segment, under the current one too, never hiding.
-test("Travel's segments: one fill slides across each track", async ({
+test("Walk settings' segments: one fill slides across each track", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/travel?demo=1");
-  await page
-    .getByRole("button", { name: /Typical pace · no extra time/ })
-    .click();
+  await page.goto("/schedule/walk-settings?demo=1");
   for (const [name, first, last] of [
     ["Your pace", /^Slower/, /^Faster/],
     ["Extra time per trip", /^No extra time/, /^\+5 min/],

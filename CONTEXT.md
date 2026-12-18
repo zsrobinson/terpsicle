@@ -122,7 +122,7 @@ The sidebar on a phone: a bottom drawer that's always there, with three **detent
 _Avoid_: sheet (a sheet comes and goes), pushed page (a tool isn't one)
 
 **Tool strip**:
-The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. Schedule's two that don't fit (Travel and Blocks) are in its **More** menu, with Undo and Redo. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
+The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. After Schedule's five, a menu holds Undo and Redo. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
 _Avoid_: tools menu, drawer tabs
 
 **Term**:
@@ -308,7 +308,7 @@ Any schedule in a term that isn't its main schedule. Only Schedule shows drafts;
 _Avoid_: draft plan
 
 **Rail tab**:
-One of the seven sidebar tabs: Courses, Search, Problems, Travel, Blocks, Generate, Register (`1` to `7`).
+One of Schedule's five tools, each a tab on the sidebar's rail: Courses, Search, Generate, Problems, Register (`1` to `5`). Blocks and Travel were tabs until December 2026: blocks are in Courses, walks in Problems.
 
 **Register (tab)**:
 The rail tab for registration day (`/schedule/register`): what to register for, in the order to register, with each section's codes to copy, a Registered mark, its seats and a seat watch, then "Add to your calendar". It was Export until 2026-09-28; code and old links may still say `export`.
@@ -330,7 +330,7 @@ _Avoid_: tip, tour, coach mark
 What the sidebar shows for the open rail tab.
 
 **Drill-in**:
-A details view opened over the current tab (course details, connection details, a Generate result). It has one "Back" that returns to where you came from.
+A details view opened over the current tab (course details, connection details, a block's form, Walk settings, a Generate result). It has one "Back" that returns to where you came from.
 _Avoid_: breadcrumb
 
 **Base view**:
@@ -357,10 +357,14 @@ Whether a section works with the plan: no overlap, enough time to get there, and
 A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections").
 
 **Block**:
-Busy time you add, with a label (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel.
+Busy time you add, with a label (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel. The Courses tab lists them last, under **Blocks**, where you add one.
 
 **Connection**:
 Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar.
+
+**Walks**:
+The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. Its first row says the settings they're worked out with and opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.
+_Avoid_: Travel (as a tab), connections list
 
 **Accessible routes**:
 The travel setting for routes without stairs.

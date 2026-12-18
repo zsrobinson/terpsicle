@@ -155,9 +155,11 @@ export const SCHEDULE_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] =
   [
     {
       // Each is its tab's route (src/routes/schedule.<tab>.tsx), which the
-      // router splits into its own chunk.
-      pattern: /^src\/features\/(generate|travel|blocks|register)\//,
-      why: "Generate, Travel, Blocks and Register load when first opened",
+      // router splits into its own chunk; walks come with Problems. Courses
+      // lists the blocks, so only their form waits.
+      pattern:
+        /^src\/features\/((generate|travel|register)\/|blocks\/(?!actions\.ts$|blocks-group\.tsx$))/,
+      why: "Generate, Problems' walks, Register and the block form load when first opened",
     },
     { pattern: /^src\/core\/ics\//, why: ".ics export loads with Register" },
     {
@@ -168,7 +170,7 @@ export const SCHEDULE_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] =
       // Base UI is one package: its Select's own modules, not the shared
       // parts (floating, utils) the menus and tooltips load anyway.
       pattern: /(^|\/)@base-ui\/react\/select\//,
-      why: "selects are only in Generate and Blocks",
+      why: "selects are only in Generate and the block form",
     },
     {
       pattern: /(^|\/)minisearch\/|^src\/core\/search\/search\.ts$/,

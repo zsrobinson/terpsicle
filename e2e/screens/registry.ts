@@ -259,6 +259,13 @@ async function scheduleView(page: Page, viewport: Viewport) {
   );
 }
 
+/** A group of the open panel, scrolled to the panel's top. */
+async function groupInSight(page: Page, name: string) {
+  const group = page.getByRole("region", { name, exact: true });
+  await expect(group).toBeVisible(LOAD);
+  await group.evaluate((el) => el.scrollIntoView({ block: "start" }));
+}
+
 /** The bar's save dot in one of its shapes (~/features/sync/save-dot). */
 const saveDot = (page: Page, shape: "saved" | "saving" | "unsaved") =>
   page.locator(`[data-slot="app-bar"] [data-save-shape="${shape}"]`);
@@ -599,8 +606,6 @@ async function openFirstResult(page: Page, viewport: Viewport) {
 const SCHEDULE_TABS = [
   ["search", "Search"],
   ["problems", "Problems"],
-  ["travel", "Travel"],
-  ["blocks", "Blocks"],
   ["generate", "Generate"],
   ["register", "Register"],
   ["export", "Export"],
@@ -1034,6 +1039,77 @@ export const SCREENS: readonly ScreenState[] = [
       ready: scheduleView,
     }),
   ),
+  // What Blocks and Travel, its tabs until December 2026, left in Courses
+  // and Problems: each group in sight, and the views that drill in.
+  {
+    route: "/schedule/courses",
+    state: "blocks",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await groupInSight(page, "Blocks");
+    },
+  },
+  {
+    route: "/schedule/block/$blockId",
+    state: "new block",
+    kind: "empty",
+    path: "/schedule/block/new?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByRole("form", { name: "Add block" })).toBeVisible(
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/schedule/block/$blockId",
+    state: "the demo's block",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page.getByRole("button", { name: "Edit Work" }).click();
+      await expect(page.getByRole("form", { name: "Save block" })).toBeVisible(
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/schedule/problems",
+    state: "walks",
+    kind: "filled",
+    path: "/schedule/problems?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await groupInSight(page, "Walks");
+    },
+  },
+  {
+    route: "/schedule/walk-settings",
+    state: "demo plan",
+    kind: "filled",
+    path: "/schedule/walk-settings?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(
+        page.getByRole("switch", { name: /Accessible routes/ }),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/connection/$connectionId",
+    state: "demo plan",
+    kind: "filled",
+    // CMSC330 in IRB → ECON200 in VMH, which has UMD's real route to draw.
+    path: `/schedule/connection/${encodeURIComponent("Tu:CMSC330-0103#0>ECON200-0101#0")}?demo=1`,
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByTestId("route-drawing")).toBeVisible(LOAD);
+    },
+  },
   // Generate (docs/PRODUCT-MODEL.md §8 row 8): the form empty and filled
   // (the demo plan's, above), Generate schedules pressed with nothing to fit,
   // the run under way, the results, nothing fitting, a load that fails,

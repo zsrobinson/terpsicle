@@ -6,8 +6,8 @@ import {
   DaySchema,
   GenEdCodeSchema,
   LocalIdSchema,
-  RailTabSchema,
   RankFactorSchema,
+  SavedRailTabSchema,
   TermIdSchema,
 } from "./primitives";
 
@@ -34,6 +34,11 @@ export const ConnectionIdSchema = z.string().min(1).max(64);
  * cut off plans of six courses, whose details then never opened.
  */
 export const ResultIdSchema = z.string().min(1).max(640);
+
+/** A block's drill-in: its id, or `new` for the form that adds one. */
+export const BlockParamSchema = z
+  .union([z.literal("new"), LocalIdSchema])
+  .transform((id) => (id === "new" ? null : id));
 
 /** An optional param that's dropped when it isn't valid. */
 function param<T extends z.ZodType<unknown, string>>(schema: T) {
@@ -161,18 +166,9 @@ export const GenerateTabSearchSchema = z.object({
 });
 export type GenerateTabSearch = z.infer<typeof GenerateTabSearchSchema>;
 
-/**
- * A rail tab in a link. `export` is the Register tab's old name (it was
- * Export until 2026-09-28), which links and emails from before still say.
- */
-const TabParam = z
-  .string()
-  .transform((tab) => (tab === "export" ? "register" : tab))
-  .pipe(RailTabSchema);
-
 /** A drill-in (`/schedule/course/CMSC351`): the rail tab it opens over. */
 export const DrillSearchSchema = z.object({
-  tab: param(TabParam),
+  tab: param(SavedRailTabSchema),
 });
 export type DrillSearch = z.infer<typeof DrillSearchSchema>;
 
@@ -183,7 +179,7 @@ export type DrillSearch = z.infer<typeof DrillSearchSchema>;
  * (`canonicalScheduleLocation` in ~/core/routing).
  */
 export const LegacyScheduleSearchSchema = ScheduleSearchSchema.extend({
-  tab: param(TabParam),
+  tab: param(SavedRailTabSchema),
   /** Course details, drilled in over the tab. */
   course: param(z.string().trim().toUpperCase().pipe(CourseCodeSchema)),
   /** Connection details (`M:ESJ>IRB`). */

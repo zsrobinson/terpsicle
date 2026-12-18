@@ -15,10 +15,8 @@ import type {
 export const TAB_PATHS = {
   courses: "/schedule/courses",
   search: "/schedule/search",
-  problems: "/schedule/problems",
-  travel: "/schedule/travel",
-  blocks: "/schedule/blocks",
   generate: "/schedule/generate",
+  problems: "/schedule/problems",
   register: "/schedule/register",
 } as const satisfies Record<RailTab, string>;
 export type TabPath = (typeof TAB_PATHS)[RailTab];
@@ -27,6 +25,10 @@ export type TabPath = (typeof TAB_PATHS)[RailTab];
 export const COURSE_PATH = "/schedule/course/$code";
 /** Connection details: `/schedule/connection/M%3AESJ%3EIRB`. */
 export const CONNECTION_PATH = "/schedule/connection/$connectionId";
+/** A block's form: `/schedule/block/new` adds one, `/schedule/block/<id>` edits. */
+export const BLOCK_PATH = "/schedule/block/$blockId";
+/** Walk settings: pace, accessible routes and extra time, over Problems. */
+export const WALK_SETTINGS_PATH = "/schedule/walk-settings";
 /** A generated plan's details, over Generate's results. */
 export const RESULT_PATH = "/schedule/result/$resultId";
 
@@ -47,6 +49,12 @@ export type ScheduleLocation =
       search: DrillLocationSearch;
     }
   | {
+      to: typeof BLOCK_PATH;
+      params: { blockId: string };
+      search: DrillLocationSearch;
+    }
+  | { to: typeof WALK_SETTINGS_PATH; search: DrillLocationSearch }
+  | {
       to: typeof RESULT_PATH;
       params: { resultId: string };
       search: DrillLocationSearch;
@@ -62,9 +70,9 @@ export function compactSearch<T extends object>(search: T): T {
 
 /**
  * The route an old-style `/schedule?…` URL names, or null when it names no
- * view (a plain `/schedule`, a share link: the saved view opens). A drill-in
- * without a tab opens over Courses, as it always has; a generated plan over
- * Generate.
+ * view (a plain `/schedule`, a share link: the saved view opens). A course
+ * without a tab opens over Courses; a connection over Problems, whose Walks
+ * list it; a generated plan over Generate.
  */
 export function canonicalScheduleLocation(
   legacy: LegacyScheduleSearch,
@@ -81,7 +89,7 @@ export function canonicalScheduleLocation(
     return {
       to: CONNECTION_PATH,
       params: { connectionId: legacy.connection },
-      search: { ...shared, tab: legacy.tab ?? "courses" },
+      search: { ...shared, tab: legacy.tab ?? "problems" },
     };
   if (legacy.result)
     return {

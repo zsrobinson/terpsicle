@@ -8,15 +8,7 @@ import { openScheduleTool } from "./sidebar";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const TABS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TABS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 /**
  * The lines drawn across a visible panel's body: a section label's own, and

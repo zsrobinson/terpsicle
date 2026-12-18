@@ -108,7 +108,7 @@ test.describe("arrow keys", () => {
     );
   });
 
-  test("move from course to course in Courses, and connection to connection in Travel", {
+  test("move from course to course in Courses, and connection to connection in Problems' Walks", {
     tag: "@critical",
   }, async ({ page }) => {
     const courses = page.getByTestId(/^course-row-/);
@@ -123,10 +123,10 @@ test.describe("arrow keys", () => {
 
     await page
       .getByRole("navigation", { name: "Sidebar tabs" })
-      .getByRole("button", { name: "Travel" })
+      .getByRole("button", { name: "Problems" })
       .click();
     const connections = page
-      .getByRole("region", { name: "Connections" })
+      .getByRole("region", { name: "Walks" })
       .locator("li")
       .getByRole("button");
     await roves(page, connections.nth(0), connections.nth(1), "ArrowDown");

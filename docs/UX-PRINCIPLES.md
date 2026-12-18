@@ -56,7 +56,7 @@ Linear, Vercel, GitHub and Stripe fit a lot on screen and still feel calm:
 7. **Flexibility and efficiency:** shortcuts in tooltips.
 8. **Aesthetic and minimalist design:** no repeated lecture times, no redundant "In your plan" next to "Current".
 9. **Help recognize, diagnose and recover from errors:** specific problem messages with one-click fixes.
-10. **Help and documentation:** the first-visit guide and "How?" in Travel.
+10. **Help and documentation:** the first-visit guide and "How?" in Walk settings.
 
 ## 7. Narrow sidebars and detail panels
 

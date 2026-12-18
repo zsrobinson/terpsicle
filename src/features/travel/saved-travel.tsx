@@ -33,7 +33,7 @@ export function useSavedTravel(): TravelSettings | undefined {
 }
 
 /**
- * "Typical pace · +2 min a trip · standard routes", as the Travel tab says
+ * "Typical pace · +2 min a trip · standard routes", as Problems' Walks say
  * it; `fallback` until IndexedDB answers, or where it can't.
  */
 export function SavedTravelSummary({ fallback }: { fallback: string }) {

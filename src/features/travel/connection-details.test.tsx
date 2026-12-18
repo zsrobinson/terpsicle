@@ -1,17 +1,18 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
+import { ProblemsPanel } from "~/features/problems/problems-panel";
 import { currentView, openDrill } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { track } from "~/lib/analytics";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { ConnectionDetails } from "./connection-details";
-import { TravelPanel } from "./travel-panel";
+import { WalkSettings } from "./walk-settings";
 
 const panels: ShellRoutes = {
-  tabs: { travel: TravelPanel },
-  drills: { connection: ConnectionDetails },
+  tabs: { problems: ProblemsPanel },
+  drills: { connection: ConnectionDetails, "walk-settings": WalkSettings },
 };
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
@@ -24,7 +25,7 @@ const TIGHT = "M:STAT400-0101#0>CMSC351-0301#0";
 const WITH_ROUTE = "Tu:CMSC330-0103#0>ECON200-0101#0";
 
 async function openConnection(connectionId: string) {
-  const view = await renderPlanTab([panels], "travel");
+  const view = await renderPlanTab([panels], "problems");
   await act(async () => {
     await loadCampus(view.queryClient);
     openDrill({ kind: "connection", connectionId });
@@ -112,12 +113,12 @@ describe("connection details", () => {
         name: "Change your pace or use accessible routes",
       }),
     );
-    await user.click(screen.getByRole("switch", { name: /Accessible routes/ }));
-    act(() =>
-      openDrill({
-        kind: "connection",
-        connectionId: WITH_ROUTE,
-      }),
+    await user.click(
+      await screen.findByRole("switch", { name: /Accessible routes/ }),
+    );
+    // Walk settings are over the connection: Back returns to it.
+    await user.click(
+      screen.getByRole("button", { name: "Back to Connection" }),
     );
     expect(
       await screen.findByText("Map unavailable for this route"),

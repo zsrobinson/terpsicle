@@ -172,15 +172,10 @@ test("a disabled control shows not-allowed, a field the text cursor", {
   });
 });
 
-test("the Blocks form's Add block, disabled until there's a label, shows not-allowed", {
+test("a block form's Add block, disabled until there's a label, shows not-allowed", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/schedule?demo=1");
-  await page
-    .getByRole("navigation", { name: "Sidebar tabs" })
-    .getByRole("button", { name: /^Blocks/ })
-    .click();
-  await page.getByRole("button", { name: "Add a block" }).click();
+  await page.goto("/schedule/block/new?demo=1");
   const form = page.getByRole("form", { name: "Add block" });
   const add = form.getByRole("button", { name: "Add block" });
   await expect(add).toBeDisabled();

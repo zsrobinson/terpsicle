@@ -1,4 +1,5 @@
 import {
+  BLOCK_PATH,
   CONNECTION_PATH,
   RESULT_PATH,
   TAB_PATHS,
@@ -21,12 +22,13 @@ export const TODO_PAGE_PATH = "/todo";
 
 /**
  * Scheduler routes that show someone's own plan or what was made from it:
- * a generated schedule, a walk between two of their classes, their export
- * and their registration list.
+ * a generated schedule, a walk between two of their classes, a block of
+ * theirs, their export and their registration list.
  */
 export const PERSONAL_SCHEDULE_ROUTES: readonly string[] = [
   RESULT_PATH,
   CONNECTION_PATH,
+  BLOCK_PATH,
   "/schedule/export",
   TAB_PATHS.register,
 ];

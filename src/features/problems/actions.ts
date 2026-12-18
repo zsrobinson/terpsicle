@@ -5,8 +5,8 @@ import {
   parseSectionKey,
   type Subject,
 } from "~/core/schema";
+import { openBlock } from "~/features/blocks/actions";
 import { editablePlan, openCourse } from "~/features/courses/actions";
-import { openTab } from "~/features/schedule/actions";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
 import { useCatalog } from "~/state/catalog-store";
@@ -15,7 +15,8 @@ import { useWorkspace } from "~/state/workspace-store";
 
 // Problems (SPEC §3.6): opening what a problem is about, and its one-click fix.
 
-/** Opens a subject: a course's details, a connection's details, or Blocks. */
+/** Opens a subject: a course's details, a connection's details, or a
+ * block's form. */
 export function openSubject(subject: Subject): void {
   switch (subject.kind) {
     case "course":
@@ -30,7 +31,7 @@ export function openSubject(subject: Subject): void {
       openDrill({ kind: "connection", connectionId: subject.connectionId });
       return;
     case "block":
-      openTab("blocks", "click");
+      openBlock(subject.blockId);
       return;
   }
 }

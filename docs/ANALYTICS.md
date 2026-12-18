@@ -15,7 +15,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `plan_deleted` | | Do people prune plans, or only add them? |
   | `plan_renamed` | `via`: `menu` · `double-click` | Whether double-click rename is discovered, or only the ▾ menu. |
   | `plan_made_main` | `via`: `menu` · `panel` | Whether people pick a main plan, and from the tab's ▾ menu or the Courses panel's draft line. |
-  | `tab_opened` | `tab`, `via`: `click` · `shortcut` | Which sidebar tabs get used, and whether anyone uses the `1`–`7` / `/` shortcuts. |
+  | `tab_opened` | `tab`, `via`: `click` · `shortcut` | Which sidebar tabs get used, and whether anyone uses the `1`–`5` / `/` shortcuts. |
   | `sidebar_collapsed` | | Whether people want more calendar room (clicking the open rail tab). |
   | `term_switched` | `status`: `active` · `archived` | How often people leave the default term, and whether past terms are worth keeping. |
   | `theme_changed` | `theme` | Whether the toggle is found and used, or the system theme is enough. |
@@ -23,7 +23,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `shared_link_opened` | `outcome`: `ok` · `invalid` · `newer-version` | How many shared links arrive, and how many are broken. |
   | `shared_plan_saved` | `droppedSections` | How often a shared plan becomes the viewer's own, and how often sections have gone missing since it was shared. |
   | `section_switched` | `via`: `ghost` · `list` · `keyboard` | Whether people pick sections on the calendar (ghosts), in course details, or with ↑/↓/↵: the case for "see every option". |
-  | `block_created` | `via`: `drag` · `form` | Whether drag-to-block is discovered, or blocks only come from the Blocks tab. |
+  | `block_created` | `via`: `drag` · `form` | Whether drag-to-block is discovered, or blocks only come from the form, which Courses opens. |
   | `course_color_changed` | | Whether anyone recolors courses (a "just for fun" feature worth keeping only if used). |
   | `first_visit_path_chosen` | `path`: `build` · `generate` | Which of the two first-visit paths people take (SPEC §3.2; DESIGN §4b calls them "equally valid"): Search, filled, or Generate, outlined beside it. With courses from the four-year plan to add, Search is the outline and adding them isn't counted here. |
   | `course_removed` | `via`: `menu` · `details` | How much people prune, and whether the Courses row menu is found. |
@@ -52,7 +52,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `travel_settings_changed` | `setting`: `pace` · `accessible` · `extraMinutes`, and its new `value` | Which travel settings people change, and whether Accessible routes gets used. |
   | `travel_how_opened` | | Whether people want to see how estimates are made ("How?"). |
   | `keys_shown` | `via`: `hold` (⌘ or Ctrl held for the key badges) · `list` (`?` for every shortcut) | Whether anyone finds the keyboard layer beyond tooltips, and which way in: the case for keeping the badges. Never which keys were pressed. |
-  | `connection_opened` | `verdict` | How often people look into a connection, and which kinds (tight, not enough time, fine). Counted once its verdict is known, from any way in: a pill, the Travel list, Problems. |
+  | `connection_opened` | `verdict` | How often people look into a connection, and which kinds (tight, not enough time, fine). Counted once its verdict is known, from any way in: a pill, Problems' Walks, a problem. |
   | `route_map_shown` | `mode`, `hasGeometry` | How often a connection has a route to draw, per mode: missing geometry hides the map. |
   | `install_prompt_shown` | `trigger`: `first-sign-in` · `chat-joined` · `alert-on` · `menu`; `platform`: `ios` · `chromium` | How often the install prompt opens, and at which key moment (or from the "Install app" item). |
   | `install_prompt_result` | `trigger`, `platform`, `outcome`: `installed` · `dismissed` | Whether the prompt earns its place or annoys: mostly `dismissed` means it's asked at the wrong moments. |
