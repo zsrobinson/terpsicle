@@ -33,8 +33,8 @@ const panels: ShellRoutes = {
 };
 
 /** Problems on the demo plan, with routes loaded. */
-async function renderWalks(options?: { demo?: boolean }) {
-  const view = await renderPlanTab([panels], "problems", options);
+async function renderWalks() {
+  const view = await renderPlanTab([panels], "problems");
   await act(async () => {
     await loadCampus(view.queryClient);
   });
@@ -47,10 +47,10 @@ async function renderWalks(options?: { demo?: boolean }) {
 const walks = () => screen.getByRole("region", { name: "Walks" });
 const calendar = () => screen.getByRole("region", { name: "Week calendar" });
 type User = { click: (e: Element) => Promise<void> };
-/** Walk settings, drilled in from Walks' line of them. */
+/** Walk settings, drilled in from the Walks header. */
 async function openSettings(user: User) {
   await user.click(
-    within(walks()).getByRole("button", { name: /^Typical pace ·|pace ·/ }),
+    within(walks()).getByRole("button", { name: "Walk settings" }),
   );
   await screen.findByRole("switch", { name: /Accessible routes/ });
 }
@@ -74,23 +74,21 @@ describe("Problems' Walks", () => {
     });
     expect(tight).toHaveLength(1);
     expect(tight[0]).toHaveTextContent(
-      "MWF · ESJ → CSI · ~About 8 min walk · 10 min between",
+      "MWF · ESJ to CSI · 8 min walk · 10 min between",
     );
     // The tight one comes first, with its status on the right.
     const rows = within(near).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent(/^STAT400 → CMSC351\s*Tight\s*MWF/);
     // The settings are one line, their form a view of its own.
     expect(
-      within(list).getByRole("button", {
-        name: /Typical pace · no extra time · standard routes/,
-      }),
+      within(list).getByText("Typical pace · no extra time · standard routes"),
     ).toBeVisible();
     expect(
       screen.queryByRole("switch", { name: /Accessible routes/ }),
     ).toBeNull();
   });
 
-  it("keeps longer breaks, under their own heading", async () => {
+  it("keeps longer breaks, under their own label", async () => {
     await renderWalks();
     const apart = await within(walks()).findByRole("region", {
       name: "Longer breaks",
@@ -101,7 +99,6 @@ describe("Problems' Walks", () => {
         name: /^CMSC330 to ECON200, Tue and Thu: Plenty of time/,
       }),
     ).toHaveTextContent("3 hr 15 min between");
-    expect(apart).toHaveTextContent("Over 30 min · not on the calendar");
   });
 
   it("updates verdicts, here and on the calendar, when a setting changes", async () => {
@@ -136,8 +133,8 @@ describe("Problems' Walks", () => {
       value: 5,
     });
     expect(
-      screen.getByRole("button", { name: /Typical pace · \+5 min a trip/ }),
-    ).toBeInTheDocument();
+      within(walks()).getByText(/^Typical pace · \+5 min a trip/),
+    ).toBeVisible();
     await openSettings(user);
 
     // Faster and no extra: 7 min is plenty.
@@ -217,7 +214,7 @@ describe("Problems' Walks", () => {
   });
 
   it("says why there's nothing to list", async () => {
-    await renderWalks({ demo: false });
+    await renderWalks();
     act(() => {
       const plan = aPlan({
         id: "plan_one",

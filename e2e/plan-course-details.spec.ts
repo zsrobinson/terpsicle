@@ -124,9 +124,7 @@ test("a course Testudo dropped gets its course info, from its base course or by 
 
   await page.goto("/plan/problems");
   await expect(
-    page.getByText(
-      "Prerequisites out of order, light semesters, repeated courses, GenEd placeholders you no longer need, courses Testudo hasn't offered lately or in a semester they usually aren't, and transfer credit it didn't match show up here.",
-    ),
+    page.getByRole("heading", { name: "No problems" }),
   ).toBeVisible();
   // Its Humanities, and the seminar's History and I-Series, count.
   await page.goto("/plan");
@@ -134,5 +132,5 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   for (const label of ["Humanities", "History and Social Sciences", "I-Series"])
     await expect(
       gened.getByRole("listitem").filter({ hasText: label }),
-    ).toContainText("1 done, needs 1 more");
+    ).toContainText("1 done, 1 needed");
 });

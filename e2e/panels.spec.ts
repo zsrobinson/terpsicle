@@ -164,24 +164,21 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
     ys.length === 1 && ys[0] !== null,
     `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
   ).toBe(true);
-  // The GenEd rows keep one pitch, the unlabelled groups (I-Series,
-  // Diversity) too: no space stands in for a label or a rule.
-  const tops = await genEds
-    .locator("li")
-    .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().top));
-  const pitches = new Set<number>();
+  // Every group of GenEds has its label, and the rows under each keep one
+  // pitch: no space stands in for a rule.
   const groups = await genEds.locator("section").evaluateAll((sections) =>
     sections.map((s) => ({
-      labelled: s.querySelector("[data-glide-skip]") !== null,
-      rows: s.querySelectorAll("li").length,
+      labelled: s.querySelector("[data-section-header]") !== null,
+      tops: [...s.querySelectorAll("li")].map(
+        (li) => li.getBoundingClientRect().top,
+      ),
     })),
   );
-  let i = 0;
-  for (const group of groups) {
-    // A row after a group's label is a label further down: skip it.
-    for (let r = 0; r < group.rows; r++, i++)
-      if (i > 0 && (r > 0 || !group.labelled))
-        pitches.add(Math.round((tops[i] ?? 0) - (tops[i - 1] ?? 0)));
-  }
+  expect(groups.map((g) => g.labelled)).toEqual(groups.map(() => true));
+  const pitches = new Set(
+    groups.flatMap(({ tops }) =>
+      tops.slice(1).map((top, i) => Math.round(top - (tops[i] ?? 0))),
+    ),
+  );
   expect([...pitches]).toHaveLength(1);
 });

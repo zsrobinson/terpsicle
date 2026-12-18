@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Fragment } from "react";
-import { messageToText } from "~/components/message-text";
+import { MessageText, messageToText } from "~/components/message-text";
 import type { Message, MessagePart } from "~/core/schema";
 import { RADIUS } from "~/ui/radius";
 import { openSubject } from "./actions";
@@ -56,13 +56,8 @@ function Part({ part }: { part: MessagePart }) {
           {text}
         </PartLink>
       );
-    case "time":
-    case "duration":
-      // Tabular figures, not Geist Mono: mid-sentence, mono times read as
-      // code (the prototype's detail lines are tnum sans).
-      return <span className="tnum">{text}</span>;
     default:
-      return <>{text}</>;
+      return <MessageText message={[part]} />;
   }
 }
 

@@ -138,9 +138,13 @@ test("add a block from Courses", async ({ page }) => {
   await page.getByRole("button", { name: "Add a block" }).click();
   const form = page.getByRole("form", { name: "Add block" });
   await form.getByRole("radio", { name: "Lunch" }).click();
-  await form.getByRole("combobox", { name: "Starts" }).click();
+  await form.getByRole("combobox", { name: "From" }).click();
   await page.getByRole("option", { name: "12pm" }).click();
-  await form.getByRole("combobox", { name: "Ends" }).click();
+  // Pressed as From's list still fades: To's opens, and it's the one left.
+  const to = form.getByRole("combobox", { name: "To" });
+  await to.click();
+  await expect(to).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("listbox")).toHaveCount(1);
   await page.getByRole("option", { name: "1pm" }).click();
   await form.getByRole("button", { name: "Add block" }).click();
   // Back in Courses, where the new one is listed.

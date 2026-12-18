@@ -1065,9 +1065,7 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await page.getByRole("button", { name: "Edit Work" }).click();
-      await expect(page.getByRole("form", { name: "Save block" })).toBeVisible(
-        LOAD,
-      );
+      await expect(page.getByRole("form", { name: "Save" })).toBeVisible(LOAD);
     },
   },
   {

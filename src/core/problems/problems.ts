@@ -177,4 +177,4 @@ export function countBySeverity(
   return counts;
 }
 
-export { problemCountWords } from "./count-words";
+export { problemCountFacts, problemCountWords } from "./count-words";

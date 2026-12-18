@@ -43,37 +43,26 @@ export function BlockDetails() {
         <RowSkeleton label="Loading this block" />
       </PanelBody>
     );
-  return (
-    <PanelBody className="pb-6">
-      {block ? null : (
-        <p className="px-4 pt-3 text-muted text-xs">
-          Blocks count as busy time for Fits my schedule, Problems and Generate.
-          You can also drag on an empty part of the calendar.
-        </p>
-      )}
-      <div className="px-4 py-3">
-        {block ? (
-          <BlockForm
-            initial={block}
-            submitLabel="Save block"
-            onSubmit={(fields) => {
-              updateBlock(block.id, fields);
-              leave();
-            }}
-            onRemove={() => {
-              leave();
-              removeBlock(block.id);
-            }}
-          />
-        ) : (
-          <BlockForm
-            submitLabel="Add block"
-            onSubmit={(fields) => {
-              if (addBlock(fields, "form") !== null) leave();
-            }}
-          />
-        )}
-      </div>
-    </PanelBody>
+  return block ? (
+    <BlockForm
+      initial={block}
+      submitLabel="Save"
+      onSubmit={(fields) => {
+        updateBlock(block.id, fields);
+        leave();
+      }}
+      onRemove={() => {
+        leave();
+        removeBlock(block.id);
+      }}
+    />
+  ) : (
+    <BlockForm
+      submitLabel="Add block"
+      note="Blocks count as busy time for Fits my schedule, Problems and Generate. You can also drag on an empty part of the calendar."
+      onSubmit={(fields) => {
+        if (addBlock(fields, "form") !== null) leave();
+      }}
+    />
   );
 }

@@ -115,7 +115,7 @@ test("Plan to Schedule to Todo: import, placeholder, View schedule, sync, ELMS, 
       .getByRole("radiogroup", { name: /AASP100/ })
       .getByText("DSHU", { exact: true })
       .click();
-    await laptop.getByRole("button", { name: /^Import \d+ courses$/ }).click();
+    await laptop.getByRole("button", { name: /^Add \d+ courses$/ }).click();
     await expect(
       laptop.getByText(/^Imported \d+ courses from 4 semesters/),
     ).toBeVisible();
@@ -133,15 +133,15 @@ test("Plan to Schedule to Todo: import, placeholder, View schedule, sync, ELMS, 
     await laptop
       .getByRole("button", { name: "Add CMSC4XX to Spring 2027", exact: true })
       .click();
-    await expect(spring(laptop).getByText("CMSC4XX")).toBeVisible();
+    await expect(spring(laptop).getByText("Any CMSC 400-level")).toBeVisible();
     await spring(laptop)
-      .getByRole("button", { name: /^CMSC4XX 3 cr/ })
+      .getByRole("button", { name: /^Any CMSC 400-level/ })
       .click();
     await laptop
       .getByRole("button", { name: "Use CMSC420 for CMSC4XX" })
       .click();
     await expect(spring(laptop).getByText("CMSC420")).toBeVisible();
-    await expect(spring(laptop).getByText("CMSC4XX")).toHaveCount(0);
+    await expect(spring(laptop).getByText("Any CMSC 400-level")).toHaveCount(0);
 
     // 3. View schedule: Spring's Schedule A, with both courses bookmarked.
     await spring(laptop).getByRole("link", { name: "View schedule" }).click();

@@ -62,8 +62,7 @@ test("a Courses row stays lit while its menu is open", async ({ page }) => {
   await page.goto("/schedule?demo=1");
   const name = page.getByTestId("course-row-STAT400");
   await expect(name).toBeVisible({ timeout: 20_000 });
-  // The ListRow: the first child of the row's <li>.
-  const row = name.locator("xpath=ancestor::li[1]/*[1]");
+  const row = name.locator("xpath=ancestor::li[1]");
 
   const away = await awayFromRows(page);
   await away();

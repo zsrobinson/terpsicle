@@ -14,6 +14,12 @@ const SOURCES = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
+const TEST_SOURCES = import.meta.glob<string>("/src/routes/*.test.tsx", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
 /** Code without its comments, which may name the modules freely. */
 function code(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -68,15 +74,16 @@ describe("menus", () => {
   // its visible twin is.
   it("each right-click menu has a visible twin", () => {
     const TWINS: Record<string, string> = {
-      // The row's ⋯ (RowMenu), and on a block the tool strip (block-tools).
-      "/src/features/courses/courses-panel.tsx": "RowMenu",
+      // The row's ⋯ (CourseMenu), and on a block the tool strip (block-tools).
+      "/src/features/courses/course-menu.tsx": "export function CourseMenu",
       // An item's ⋯ on its card or row (TaskMenu).
       "/src/features/todo/task-menu.tsx": "TaskMenuItems",
       // The hover toolbar: React, Reply, then ⋯ with the rest.
       "/src/features/chat/message-row.tsx": "function Toolbar",
       // The room's Options in its top bar; opening it marks it read.
       "/src/features/chat/room-menu.tsx": "export function RoomMenu",
-      // A Plan course's ⋯ (BlockMenu) holds the same BlockMenuItems.
+      // A Plan course's ⋯ (BlockMenu) holds the same BlockMenuItems. Touch
+      // has no ⋯ there: see the next test.
       "/src/features/four-year/block.tsx": "function BlockMenu(",
       // A semester's ⋯ in its header holds the same SemesterMenuItems.
       "/src/features/four-year/board.tsx": "function SemesterMenu(",
@@ -95,5 +102,26 @@ describe("menus", () => {
     expect(users).toEqual(Object.keys(TWINS).sort());
     for (const [path, twin] of Object.entries(TWINS))
       expect(SOURCES[path], `${path}'s visible twin`).toContain(twin);
+  });
+
+  // docs/RULES.md §8: touch shows a row's ⋯, unless tapping the row opens a
+  // place with the same actions. Whether it does is behavior, so the row's
+  // own test opens both and looks for each of the menu's items; a row that
+  // hides its ⋯ lands here with that test.
+  it("a row with no ⋯ on touch has a test that its tap opens the same actions", () => {
+    const TESTS: Record<string, readonly [file: string, test: string]> = {
+      "/src/features/four-year/block.tsx": [
+        "/src/routes/plan.test.tsx",
+        "a tap opens what the row's menu does",
+      ],
+    };
+    const hidden = Object.entries(SOURCES)
+      .filter(([, text]) =>
+        /data-row-menu=""[^>]*pointer-coarse:hidden/.test(code(text)),
+      )
+      .map(([path]) => path);
+    expect(hidden).toEqual(Object.keys(TESTS));
+    for (const [file, test] of Object.values(TESTS))
+      expect(TEST_SOURCES[file], file).toContain(test);
   });
 });

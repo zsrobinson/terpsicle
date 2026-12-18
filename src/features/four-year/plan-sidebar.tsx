@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { DrillBackBar } from "~/components/workbench/back-bar";
 import { displayTitle } from "~/core/four-year/display-title";
 import { CreditPanel } from "./credit-panel";
+import { RemoveFooter } from "./entry-controls";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { planView } from "./views";
 import { PLAN_SIDEBAR_ID } from "./workbench-store";
@@ -58,6 +59,10 @@ export function PlanSidebarContent({ view }: { view: ReactNode }) {
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
             <CreditPanel entryId={credit} />
           </div>
+          <RemoveFooter
+            entries={creditEntry ? [creditEntry] : []}
+            onGone={() => nav.back(CLOSE_DRILL)}
+          />
         </section>
       ) : (
         view

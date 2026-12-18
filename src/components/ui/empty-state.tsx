@@ -78,8 +78,11 @@ type EmptyStateProps = {
    * sentence and the actions (Plan's "I started at UMD in"). Rarely needed.
    */
   children?: ReactNode;
-  /** The one filled action, or Google's button on the signed-out template. */
-  primary: EmptyAction | GoogleAction;
+  /**
+   * The one filled action, or Google's button on the signed-out template.
+   * A panel's empty list may have none: its search box is right above.
+   */
+  primary?: EmptyAction | GoogleAction;
   /** The other path: an outline button beside the filled one. */
   secondary?: EmptyAction;
   className?: string;
@@ -112,15 +115,17 @@ export function EmptyState({
         <p className="emph-secondary text-pretty text-sm">{line}</p>
       </div>
       {children}
-      <div
-        // A phone stacks them at one width, the longer label's.
-        className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center"
-      >
-        <ActionButton action={primary} variant="default" />
-        {secondary ? (
-          <ActionButton action={secondary} variant="outline" />
-        ) : null}
-      </div>
+      {primary || secondary ? (
+        <div
+          // A phone stacks them at one width, the longer label's.
+          className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center"
+        >
+          {primary ? <ActionButton action={primary} variant="default" /> : null}
+          {secondary ? (
+            <ActionButton action={secondary} variant="outline" />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

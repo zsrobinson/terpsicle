@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowUp, Bell, BellRing, TriangleAlert } from "lucide-react";
+import { ArrowUp, Bell, BellRing } from "lucide-react";
 import {
   type FormEvent,
   type ReactNode,
@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Mark } from "~/components/brand/mark";
+import { PROBLEM_ICON } from "~/components/problem-icons";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { tintStyle } from "~/features/calendar/tint";
 import { Badge } from "~/ui/badge";
@@ -226,13 +227,7 @@ function ProblemsPiece({
             align="start"
             data-problem={p.id}
             className="mk-arrive py-3"
-            lead={
-              <TriangleAlert
-                size={15}
-                aria-hidden="true"
-                className="mt-px text-warn"
-              />
-            }
+            lead={<ProblemMark kind={p.id} />}
           >
             <span className="block font-medium text-sm">
               <Codes text={p.title} />
@@ -261,6 +256,11 @@ function ProblemsPiece({
       </ul>
     </div>
   );
+}
+
+function ProblemMark({ kind }: { kind: SampleProblem["id"] }) {
+  const Icon = PROBLEM_ICON[kind];
+  return <Icon size={15} aria-hidden="true" className="mt-px text-warn" />;
 }
 
 /** The seat watch, as the problem's fix shows it (seat-bell.tsx). */
