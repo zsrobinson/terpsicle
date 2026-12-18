@@ -1,6 +1,7 @@
 import {
   type CatalogIndex,
   placedSections,
+  rememberedSections,
   type SectionRef,
 } from "../catalog/catalog-index";
 import {
@@ -8,6 +9,7 @@ import {
   type Course,
   type CourseCode,
   type Day,
+  type DeptCode,
   type FitLabel,
   type Plan,
   type Section,
@@ -59,6 +61,11 @@ export type FitInput = {
   readonly travel: TravelSettings;
   /** Until the routes file loads, travel never rules a section out. */
   readonly campus: CampusMap;
+  /**
+   * Departments the index is still waiting for: their placed sections count
+   * as the plan remembers them, so an answer given now is the one that stays.
+   */
+  readonly pendingDepts?: ReadonlySet<DeptCode>;
 };
 
 type Busy = {
@@ -156,7 +163,12 @@ function groupByDay<T extends { day: Day }>(items: Iterable<T>): Map<Day, T[]> {
 
 export function buildFitContext(input: FitInput): FitContext {
   const { campus, travel } = input;
-  const placed = placedSections(input.plan, input.index);
+  const placed = [
+    ...placedSections(input.plan, input.index),
+    ...(input.pendingDepts
+      ? rememberedSections(input.plan, input.index, input.pendingDepts)
+      : []),
+  ];
   const inPlan = new Set<SectionKey>();
   for (const c of input.plan.courses)
     if (c.sectionCode !== null)

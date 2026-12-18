@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 
 // The week grid's frame: day headers, an hour gutter and hour lines that
 // stretch to fill the height (SPEC §2). Hour height comes from the space
@@ -107,6 +108,8 @@ export interface WeekFrameProps {
    * 2.1.1). A week with classes is reached through them.
    */
   emptyLabel?: string;
+  /** Today, while the week's term is in session: its name has a dot. */
+  today?: Day | null;
   className?: string;
 }
 
@@ -167,6 +170,7 @@ export function WeekFrame({
   children,
   bottomInset = 0,
   emptyLabel,
+  today = null,
   className,
 }: WeekFrameProps) {
   const start = Math.floor(startMinute / 60) * 60;
@@ -294,11 +298,15 @@ export function WeekFrame({
             {days.map((day) => (
               <div
                 key={day}
-                // A day's name heads its column (Label); the hours are an
-                // axis, and stay faint.
-                className="emph-label flex items-center px-2 text-xs"
+                data-today={day === today ? "" : undefined}
+                // A day's name heads its column (Label), today's told apart
+                // by its dot alone; the hours are an axis, and stay quiet.
+                className="emph-label flex items-center gap-1.5 px-2 text-xs"
               >
                 {DAY_SHORT_NAMES[day]}
+                {day === today ? (
+                  <span className={cn("size-1.5 bg-primary", RADIUS.dot)} />
+                ) : null}
               </div>
             ))}
           </div>
@@ -315,7 +323,7 @@ export function WeekFrame({
                 <span
                   key={minute}
                   className={cn(
-                    "ident absolute right-2 text-2xs text-faint",
+                    "tnum absolute right-2 text-muted text-xs",
                     i === 0 ? "top-1" : "-translate-y-1/2",
                   )}
                   style={i === 0 ? undefined : { top: layout.yOf(minute) }}

@@ -337,7 +337,7 @@ _Avoid_: breadcrumb
 The tab's own view, put under a drill-in that was opened straight from a link (an email, a bookmark), so Back from it stays in Schedule.
 
 **Course details**:
-The one view of a course, opened in the panel of the workbench that can act on it: Schedule's drill-in (`/schedule/course/CMSC351`) or the four-year plan's (`/plan/course/CMSC351`). One scroll, no tabs: the header with the product's one action, the facts card, prerequisites and the description, Schedule's sections (the four-year plan shows who taught it), grades, then On Testudo and On PlanetTerp. Elsewhere a course code links to Schedule's, in that course's term; an old `/courses/CMSC351` link lands there too. Code says `CourseDetails`, `CourseCode`.
+The one view of a course, opened in the panel of the workbench that can act on it: Schedule's drill-in (`/schedule/course/CMSC351`) or the four-year plan's (`/plan/course/CMSC351`). One scroll, no tabs: the header with the product's actions (in Schedule, Bookmark or Remove: you add a section, not a course), the facts with when they're from and Check Testudo, prerequisites and the description, Schedule's sections (the four-year plan shows who taught it), then grades with PlanetTerp's link. Elsewhere a course code links to Schedule's, in that course's term; an old `/courses/CMSC351` link lands there too. Code says `CourseDetails`, `CourseCode`.
 _Avoid_: course page, course profile (for this)
 
 **Professor group**:
@@ -348,7 +348,7 @@ _Avoid_: lecture group
 Retired. Section codes already say which sections share a lecture, so there's no lecture layer in course details or Chat.
 
 **Section row**:
-One section in a list: its code, every meeting, a fit label, seats, and one add, switch or remove button.
+One section in a list: its code, every meeting, seats, its **Fit** only when something's wrong, and one add, switch or remove button. Copying its number and its **Seat watch** show on hover; on a touch screen a tap on the row opens them.
 
 **Fit**:
 Whether a section works with the plan: no overlap, enough time to get there, and clear of blocks. Fit labels are words ("Fits", "Overlaps ENGL393", "Not enough time after CMSC330").
@@ -381,7 +381,7 @@ Making new plans from the courses you need, filters and a preference. It creates
 _Avoid_: AI (it's an algorithm)
 
 **Courses to fit**:
-Generate's list of courses, each a row (Required or Optional, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term ("From Plan A and your four-year plan.").
+Generate's list of courses, each a row (a Required or Optional select, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term, and says so beside its title ("from Schedule A and your four-year plan").
 
 **Generate from four-year plan**:
 The "Four-year plan, Spring 2027" item in Add from…, while the four-year plan's semester has courses the list doesn't: it adds them (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed in the item.

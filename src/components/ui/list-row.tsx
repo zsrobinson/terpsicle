@@ -52,12 +52,15 @@ export const ROW_GAP_PX = 4;
  */
 export function RowList({
   divided = false,
+  glide = true,
   as: List = "div",
   className,
   children,
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
   divided?: boolean;
+  /** false where the rows share an outer list's gliding fill (`GLIDE_GROUP`). */
+  glide?: boolean;
   as?: "div" | "ul" | "ol";
   children: ReactNode;
 }) {
@@ -67,9 +70,9 @@ export function RowList({
         ComponentProps<"ul"> &
         ComponentProps<"ol">)}
       data-divided={divided ? "" : undefined}
-      className={cn(GLIDE_GROUP, className)}
+      className={cn(glide && GLIDE_GROUP, className)}
     >
-      {List === "div" ? (
+      {!glide ? null : List === "div" ? (
         <GlideFill />
       ) : (
         // The fill's parent is its group: a list may only hold items, so

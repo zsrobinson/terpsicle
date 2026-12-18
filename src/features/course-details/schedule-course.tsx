@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bookmark, BookmarkCheck, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkCheck } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -61,13 +61,11 @@ import { Sections } from "./sections";
 // Schedule's course drill-in (`/schedule/course/$code`; docs/PRODUCT-MODEL.md
 // §2.6): course details over the week, where every section is drawn as a
 // ghost. What's Schedule's own: the plan's color for the course, its
-// Bookmark, Chat's way in, and the sections grouped by instructor, each
-// row with its add control. Opened the one way (`openCourse`), from
+// actions, and the sections. Opened the one way (`openCourse`), from
 // anywhere in Schedule.
 
-// Chat's way in (V2.md §8.2), loaded only while Chat is on and only for
-// Chat's term (the one in session): the scheduler's first load never
-// carries it.
+// Loaded only while Chat is on and only for Chat's term (the one in
+// session): the scheduler's first load never carries it.
 const CourseChatEntry = lazy(() =>
   import("~/features/chat/course-entry").then((m) => ({
     default: m.CourseChatEntry,
@@ -125,9 +123,9 @@ function Details({
   termId: TermId;
   current: CurrentPlan | null;
   /**
-   * A remembered or linked drill's `tab`, which now means "take me there":
-   * grades scrolls to Grades, about opens "More about this course", and
-   * instructors opens the first instructor's reviews.
+   * A remembered or linked drill's `tab`, which means "take me there":
+   * grades scrolls to Grades, about opens the description, and instructors
+   * opens the first instructor's reviews.
    */
   jumpTo: CourseDetailsTab | null;
 }) {
@@ -186,7 +184,6 @@ function Details({
   return (
     <CourseDetails
       course={course}
-      termId={termId}
       offering={offering}
       planetTerp={planetTerp}
       seats={seats}
@@ -201,12 +198,12 @@ function Details({
         />
       }
       action={
-        readOnly || !current ? null : (
-          <Actions course={course} current={current} />
-        )
-      }
-      aside={
-        <ChatWayIn termId={termId} courseCode={course.code} inPlan={inPlan} />
+        <>
+          {readOnly || !current ? null : (
+            <Actions course={course} current={current} />
+          )}
+          <ChatWayIn termId={termId} courseCode={course.code} inPlan={inPlan} />
+        </>
       }
       seatsFoot={<SeatsFreshnessRow termId={termId} course={course.code} />}
     >
@@ -275,16 +272,15 @@ function ChatWayIn({
   const known = useAccount((s) => s.status !== "loading");
   const chatOn =
     useAccount((s) => s.flags.chat !== "off") && chatTermId === termId;
-  // Its room from the first paint, as a skeleton of its button while the
-  // account says whether Chat is on and its code comes in: it arrived
-  // 0.5s after the rest and pushed the facts and sections down 36px
-  // (docs/RULES.md §1; review round 10).
+  // Its room from the first paint, as a skeleton of its button, while the
+  // account says whether Chat is on and its code comes in: nothing under it
+  // moves (docs/RULES.md §1).
   const pending = <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
   if (!known && chatTermId === termId)
     return <div className="mt-2">{pending}</div>;
   if (!chatOn) return null;
   return (
-    <div className="mt-2">
+    <div className="mt-2 flex">
       <Suspense fallback={pending}>
         <CourseChatEntry
           termId={termId}
@@ -298,8 +294,9 @@ function ChatWayIn({
 
 /**
  * Course-level actions (SPEC §3.4). You add a section, not a course: that's
- * each row's button, so nothing here is filled. The header bookmarks a
- * course you're weighing, and takes it back out.
+ * each row's button, so nothing here is filled and nothing picks a section
+ * for you. The header bookmarks a course you're weighing, and takes it back
+ * out.
  */
 function Actions({
   course,
@@ -309,88 +306,85 @@ function Actions({
   current: CurrentPlan;
 }) {
   const entry = current.plan.courses.find((c) => c.courseCode === course.code);
-  const name = current.plan.name;
-
-  if (!entry)
-    return (
-      <div className="mt-3 flex flex-wrap gap-2">
-        <WithTooltip
-          label={`Keep ${course.code} in Courses without picking a section`}
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => bookmarkCourse(course.code)}
-          >
-            <Bookmark aria-hidden="true" />
-            Bookmark
-          </Button>
-        </WithTooltip>
-      </div>
-    );
-  if (!entry.sectionCode)
-    return (
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <WithTooltip
-          label="Remove the bookmark. You can undo this"
-          shortcut="⌘Z"
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            aria-pressed="true"
-            onClick={() => removeCourse(course.code, "details")}
-          >
-            <BookmarkCheck aria-hidden="true" />
-            Bookmarked
-          </Button>
-        </WithTooltip>
-        <span className="text-xs text-muted">Pick a section below</span>
-      </div>
-    );
+  const placed = entry?.sectionCode ?? null;
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      {/* One short line, whatever the plan's name: above the button, a
-          longer one lay over the course's color (docs/RULES.md §7). */}
-      <WithTooltip label="You can undo this" shortcut="⌘Z">
-        {/* "Remove" on screen, so it and "Bookmark instead" share a line
-            in the sidebar; the plan is in its name. */}
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={`Remove from ${name}`}
-          onClick={() => removeCourse(course.code, "details")}
+    <div className="mt-3 flex flex-wrap items-center gap-1">
+      {placed ? (
+        <>
+          <WithTooltip label="You can undo this" shortcut="⌘Z">
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`Remove from ${current.plan.name}`}
+              onClick={() => removeCourse(course.code, "details")}
+            >
+              Remove
+            </Button>
+          </WithTooltip>
+          <WithTooltip
+            label={`Take ${placed} off the calendar and keep ${course.code} bookmarked`}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => bookmarkInstead(course.code, "details")}
+            >
+              <Bookmark aria-hidden="true" />
+              Bookmark instead
+            </Button>
+          </WithTooltip>
+        </>
+      ) : (
+        <WithTooltip
+          label={
+            entry
+              ? "Remove the bookmark. You can undo this"
+              : `Keep ${course.code} in Courses without picking a section`
+          }
         >
-          <Trash2 aria-hidden="true" />
-          Remove
-        </Button>
-      </WithTooltip>
-      <WithTooltip
-        label={`Take ${entry.sectionCode} off the calendar and keep ${course.code} bookmarked`}
-      >
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => bookmarkInstead(course.code, "details")}
-        >
-          <Bookmark aria-hidden="true" />
-          Bookmark instead
-        </Button>
-      </WithTooltip>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={entry !== undefined}
+            onClick={() =>
+              entry
+                ? removeCourse(course.code, "details")
+                : bookmarkCourse(course.code)
+            }
+          >
+            {entry ? (
+              <BookmarkCheck aria-hidden="true" />
+            ) : (
+              <Bookmark aria-hidden="true" />
+            )}
+            {entry ? "Bookmarked" : "Bookmark"}
+          </Button>
+        </WithTooltip>
+      )}
     </div>
   );
 }
 
+/** The panel's own shape while the course loads: its title block, its actions, its facts. */
 function DetailsSkeleton() {
   return (
-    <div
-      className="flex flex-col gap-2 px-4 py-4"
-      data-testid="details-loading"
-    >
-      <Skeleton className="h-3 w-24" />
-      <Skeleton className="h-4 w-2/3" />
-      <Skeleton className="mt-4 h-3 w-full" />
-      <Skeleton className="h-3 w-5/6" />
+    <div className="px-4 pt-4" data-testid="details-loading">
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="mt-1 h-7 w-2/3" />
+      <Skeleton className="mt-3 h-7 w-40" />
+      <div className="mt-4">
+        {["w-32", "w-28", "w-36"].map((width) => (
+          <div
+            key={width}
+            className="grid h-7 grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-2"
+          >
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className={cn("h-3", width)} />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="mt-8 h-3 w-full" />
+      <Skeleton className="mt-2 h-3 w-5/6" />
     </div>
   );
 }

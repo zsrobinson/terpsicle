@@ -343,7 +343,6 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
           ? (drawn.current?.course ?? course)
           : (facts.termCourse ?? course)
       }
-      termId={facts.term?.id ?? null}
       offering={facts.offering}
       planetTerp={facts.planetTerp}
       seats={facts.seats}
@@ -361,7 +360,7 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
       // Schedule's foot, words and times alike: "Seats as of Sep 24" and,
       // while details may be behind, "Check Testudo".
       seatsFoot={
-        facts.term && facts.seatsAsOf ? (
+        facts.term ? (
           <SeatsFreshnessRow
             termId={facts.term.id}
             course={code}

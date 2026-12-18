@@ -136,8 +136,18 @@ for (const scheme of ["light", "dark"] as const) {
         page.getByRole("heading", { name: "Algorithms" }),
       ).toBeVisible();
       await scan(page, `course details: sections and ghosts (${scheme})`);
-      await page
-        .locator('[data-section="0101"]')
+      // At the panel's foot, so nothing over it is half under a sticky bar,
+      // which axe counts as a small target.
+      const row = page.locator('[data-section="0101"]');
+      await row.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      // A finger's bell is with the row's other actions, where a tap opens.
+      const actions = page.getByRole("dialog", { name: "CMSC351 0101" });
+      if (isMobile) {
+        await row.getByRole("button", { name: "Actions for 0101" }).tap();
+        await expect(actions).toBeVisible();
+        await scan(page, `a section's actions (${scheme})`);
+      }
+      await (isMobile ? actions : row)
         .getByRole("button", { name: /^Watch for a seat/ })
         .click();
       // Signed out, the bell offers sign-in (V2.md §6.5).
@@ -146,11 +156,19 @@ for (const scheme of ["light", "dark"] as const) {
       ).toBeVisible();
       await scan(page, `seat watch popover (${scheme})`);
       await page.keyboard.press("Escape");
+      if (isMobile) await page.keyboard.press("Escape");
+      await expect(actions).toHaveCount(0);
       // One page: the description, reviews and grades open in place.
+      await page.getByRole("button", { name: "Show more" }).click();
       await page
-        .getByRole("button", { name: "More about this course" })
+        .getByRole("button", { name: /^\d+ reviews? of / })
+        .first()
         .click();
-      await page.getByRole("button", { name: "Reviews" }).first().click();
+      // A sheet over the page on a phone: closed again before going on.
+      const reviews = page.getByRole("dialog", { name: /^Jada Abernathy/ });
+      await expect(reviews).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(reviews).toHaveCount(0);
       await page.getByRole("button", { name: "Grades ↓" }).click();
       await expect(page.getByTestId("grade-bars")).toBeVisible();
       // Back to the top: mid-scroll, rows slide under the sticky Sections

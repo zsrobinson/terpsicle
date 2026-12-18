@@ -196,7 +196,7 @@ export function Grades({
       <p className="mt-2 text-xs text-faint">
         {shown ? `${shown}: ` : ""}
         {summary.students.toLocaleString()} students over {record.semesters}{" "}
-        semester{record.semesters === 1 ? "" : "s"}, from PlanetTerp.
+        semester{record.semesters === 1 ? "" : "s"}.
       </p>
     </div>
   );

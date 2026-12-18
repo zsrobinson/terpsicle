@@ -511,9 +511,7 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       await settle(page);
     }
     if (view.about)
-      await page
-        .getByRole("button", { name: "More about this course" })
-        .click();
+      await page.getByRole("button", { name: "Show more" }).click();
     // The default width, set rather than assumed: the instructors' rows
     // and their section buttons as the review found them (round 9).
     await page.getByRole("separator", { name: "Sidebar width" }).dblclick();
@@ -557,6 +555,67 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
   }
   expect(bad, "sidebar tooltips that leave it or cover a control").toEqual([]);
 });
+
+// A section row's small buttons, a full one's copy under its code and its
+// bell across from it, with the next row's and its own switch above and
+// under: where no side takes a tooltip on one line, its words wrap into the
+// room beside it rather than lie over a button.
+for (const side of [320, 360, 480])
+  test(`a section row's copy and bell say what they do and cover neither, at the ${side}px sidebar`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "hover");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/schedule/course/CMSC351?demo=1");
+    await settle(page);
+    const handle = page.getByRole("separator", { name: "Sidebar width" });
+    if (side === 360) await handle.dblclick();
+    else {
+      await handle.focus();
+      await page.keyboard.press(side === 320 ? "Home" : "End");
+      await handle.blur();
+    }
+    const tip = page.getByRole("tooltip");
+    // 0101 is full, 0201 and 0301 low, 0301 the schedule's own.
+    for (const code of ["0101", "0201", "0301"]) {
+      const row = page.locator(`[data-section="${code}"]`);
+      await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      for (const [name, words] of [
+        [`Copy section number ${code}`, `Copy section number ${code}`],
+        [
+          /^Watch for a seat/,
+          /^Watch for a seat: we'll let you know .* again$|opens$/,
+        ],
+        ...(code === "0301"
+          ? ([[/^Remove 0301/, /^Remove 0301\. You can undo this$/]] as const)
+          : []),
+      ] as const) {
+        await page.mouse.move(1270, 890);
+        await expect(tip).toHaveCount(0);
+        const button = row.getByRole("button", { name });
+        await button.hover();
+        await expect(tip).toBeVisible();
+        await expect(tip).toHaveText(words);
+        await page.waitForTimeout(150);
+        const found = await coverage(button);
+        expect(
+          found.filter((f) => !f.startsWith("FALLBACK")),
+          code,
+        ).toEqual([]);
+        // Whole, however many lines it takes.
+        expect(
+          await tip.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+        // A low section's bell has the most to say: more than a line of it.
+        if (
+          code !== "0101" &&
+          name instanceof RegExp &&
+          name.test("Watch for a seat")
+        )
+          expect((await tip.boundingBox())?.height).toBeGreaterThan(30);
+      }
+    }
+  });
 
 // A switch's label presses it, so hovering the words opens its tooltip too:
 // Generate's "Only open seats" said nothing until the pointer reached the

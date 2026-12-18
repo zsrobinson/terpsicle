@@ -1,6 +1,7 @@
 import {
   type Course,
   type CourseCode,
+  type DeptCode,
   type Plan,
   type Section,
   type SectionKey,
@@ -76,6 +77,49 @@ export function placedSections(plan: Plan, index: CatalogIndex): SectionRef[] {
     if (ref) out.push(ref);
   }
   return out;
+}
+
+/**
+ * The placed sections whose departments are still on their way (`pending`),
+ * as the plan remembers them: when and where they met when they were
+ * placed, which is all a fit turns on. Their courses are stand-ins, for
+ * working out a fit and nothing a person reads.
+ */
+export function rememberedSections(
+  plan: Plan,
+  index: CatalogIndex,
+  pending: ReadonlySet<DeptCode>,
+): SectionRef[] {
+  return plan.courses.flatMap((c) => {
+    if (c.sectionCode === null || !c.snapshot) return [];
+    if (index.courses.has(c.courseCode)) return [];
+    if (!pending.has(c.courseCode.slice(0, 4))) return [];
+    const section: Section = {
+      ...c.snapshot,
+      code: c.sectionCode,
+      notes: null,
+      restriction: null,
+    };
+    return [sectionRef(standIn(c.courseCode, section), section)];
+  });
+}
+
+function standIn(code: CourseCode, section: Section): Course {
+  return {
+    code,
+    title: code,
+    credits: { min: 0, max: 0 },
+    genEds: [],
+    gradingMethods: [],
+    permission: null,
+    description: null,
+    prerequisite: null,
+    corequisite: null,
+    restriction: null,
+    otherNotes: [],
+    crossListings: [],
+    sections: [section],
+  };
 }
 
 /** What a plan remembers about a section when it's placed. */

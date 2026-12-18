@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { PlanStats, WildcardReport } from "~/core/schema";
-import { aGenerateRequest } from "~/fixtures";
 import {
-  coursesSummary,
   differenceLabel,
-  filledTip,
   freeDaysLabel,
   nothingFitsTitle,
   overlapSentence,
-  seatsLabel,
-  seatsShortLabel,
   spanLabel,
   unfitWildcardNote,
   wildcardNote,
@@ -27,21 +22,6 @@ const stats = (patch: Partial<PlanStats> = {}): PlanStats => ({
 });
 
 describe("result labels", () => {
-  it("says which seats are tightest plainly", () => {
-    expect(seatsLabel(stats({ fewestOpenSeats: 0 }))).toBe(
-      "Fewest seats: full",
-    );
-    expect(seatsLabel(stats({ fewestOpenSeats: 3 }))).toBe(
-      "Fewest seats: 3 open",
-    );
-    expect(seatsLabel(stats())).toBeNull();
-    expect(seatsShortLabel(stats({ fewestOpenSeats: 0 }))).toBe("Seats: full");
-    expect(seatsShortLabel(stats({ fewestOpenSeats: 3 }))).toBe(
-      "Seats: 3 open",
-    );
-    expect(seatsShortLabel(stats())).toBeNull();
-  });
-
   it("names free days, else the days on campus, and the span", () => {
     expect(freeDaysLabel(["Tu", "F"], stats())).toBe("Tue, Fri off");
     expect(freeDaysLabel([], stats())).toBe("5 days");
@@ -62,38 +42,6 @@ describe("result labels", () => {
     expect(
       differenceLabel({ ...d, days: "", onlineDays: "", start: null }),
     ).toBe("ENGL101 9009 online");
-  });
-});
-
-describe("coursesSummary", () => {
-  it("says what was asked for in one line", () => {
-    expect(coursesSummary(aGenerateRequest().items)).toBe("2 courses + 1 of 2");
-    expect(
-      coursesSummary([
-        { kind: "course", courseCode: "CMSC351", required: true },
-        { kind: "course", courseCode: "CMSC330", required: false },
-      ]),
-    ).toBe("2 courses (1 optional)");
-  });
-
-  it("names wildcards by their labels", () => {
-    expect(
-      coursesSummary([
-        { kind: "course", courseCode: "CMSC351", required: true },
-        {
-          kind: "wildcard",
-          wildcard: { kind: "pattern", pattern: "CMSC4XX" },
-          required: true,
-          count: 2,
-        },
-        {
-          kind: "wildcard",
-          wildcard: { kind: "gen-ed", code: "DSHS" },
-          required: false,
-          count: 1,
-        },
-      ]),
-    ).toBe("1 course + Any CMSC 400-level ×2 + Any DSHS course (optional)");
   });
 });
 
@@ -139,15 +87,6 @@ describe("wildcard notes", () => {
     ).toBe(
       "Tried the 40 most promising of 408 DSHS courses. Add filters to narrow them down.",
     );
-  });
-
-  it("names the wildcard each course filled", () => {
-    expect(
-      filledTip([
-        { wildcard: "CMSC4XX", courseCode: "CMSC420" },
-        { wildcard: "gen-ed:DSHS", courseCode: "ANTH210" },
-      ]),
-    ).toBe("CMSC420 for Any CMSC 400-level, ANTH210 for Any DSHS course");
   });
 });
 

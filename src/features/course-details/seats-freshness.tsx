@@ -40,8 +40,6 @@ function seatsTip(
     case "loading":
       return "";
     case "live":
-      // One line, so it fits under the card's foot, clear of "Check
-      // Testudo" beside it and the description below (review round 9).
       return `Testudo's own counts, from ${at}`;
     case "behind":
       return `Testudo didn't answer for ${dept ?? "this department"} on the last check, so these are its counts from ${at}`;
@@ -61,6 +59,19 @@ function seatsTip(
  */
 export const LIVE_DOT_MS = 60 * 60_000;
 
+/** The seat counts' time: the loaded term's, else the one given with them. */
+function useSeats(termId: TermId, dept: DeptCode | null, given: string | null) {
+  const now = useNow();
+  const loaded = useSeatsFreshness(termId, dept);
+  return loaded.state === "loading" && given
+    ? {
+        state: "live" as const,
+        text: `Seats as of ${relativeWords(given, now)}`,
+        asOf: given,
+      }
+    : loaded;
+}
+
 /** "Seats as of 2 minutes ago", from Testudo's own time when it gave one. */
 export function SeatsFreshness({
   termId,
@@ -73,20 +84,12 @@ export function SeatsFreshness({
   /**
    * When the counts shown came from elsewhere (Plan's course facts): their
    * time, said as the scheduler says its own while the term's catalog
-   * isn't loaded here (review round 25: Plan's card ended in an empty row).
+   * isn't loaded here (Plan's card ended in an empty row).
    */
   asOf?: string | null;
 }) {
   const now = useNow();
-  const loaded = useSeatsFreshness(termId, dept);
-  const fresh =
-    loaded.state === "loading" && given
-      ? {
-          state: "live" as const,
-          text: `Seats as of ${relativeWords(given, now)}`,
-          asOf: given,
-        }
-      : loaded;
+  const fresh = useSeats(termId, dept, given);
   if (!fresh.text) return null;
   const at = fresh.asOf ? campusTimeWords(fresh.asOf, now) : "";
   const recent =
@@ -101,7 +104,7 @@ export function SeatsFreshness({
         data-testid="seats-freshness"
         data-state={fresh.state}
         className={cn(
-          "flex shrink-0 items-center gap-1.5 text-xs text-faint",
+          "flex shrink-0 items-center gap-1.5 text-muted text-xs",
           RADIUS.mark,
         )}
       >
@@ -133,58 +136,9 @@ function catalogTip(value: CatalogFreshnessValue, dept: DeptCode): string {
 }
 
 /**
- * "Course details from 5 hours ago · Check Testudo": only while a course's
- * details may be behind Testudo (its department couldn't be read, the
- * crawl is late, or this device is offline). Null otherwise.
- */
-export function CatalogFreshness({
-  termId,
-  course,
-}: {
-  termId: TermId;
-  course: CourseCode;
-}) {
-  const dept = course.slice(0, 4);
-  const value = useCatalogFreshness(termId, dept);
-  if (!value) return null;
-  return (
-    <p
-      data-testid="catalog-freshness"
-      data-reason={value.reason}
-      className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted"
-    >
-      <WithTooltip label={catalogTip(value, dept)}>
-        <span
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
-          tabIndex={0}
-          className={cn("", RADIUS.mark)}
-        >
-          {value.text}
-          <span className="sr-only">
-            {exactTimeSuffix(value.text, value.at)}
-          </span>
-        </span>
-      </WithTooltip>
-      <span aria-hidden="true">·</span>
-      <WithTooltip
-        label={`Testudo's Schedule of Classes is the official source: open ${course} there, in a new tab`}
-      >
-        <OutsideLink
-          href={testudoCourseUrl(termId, course)}
-          className="underline underline-offset-2 hover:text-fg"
-        >
-          Check Testudo
-        </OutsideLink>
-      </WithTooltip>
-    </p>
-  );
-}
-
-/**
- * The freshness line above a list of seat counts: course details' sections,
- * Courses, Register, a generated plan's courses and Problems. Every count
- * says when Testudo gave it; in course details (`course`), the details say
- * so too when they may be behind.
+ * The freshness line above a list of seat counts: Courses, Register, a
+ * generated plan's courses and Problems. In course details (`course`) it's
+ * the facts' last line instead, their provenance.
  */
 export function SeatsFreshnessRow({
   termId,
@@ -196,18 +150,66 @@ export function SeatsFreshnessRow({
   /** The counts' own time, where the term's catalog isn't loaded (Plan). */
   asOf?: string | null;
 }) {
+  if (course) return <Provenance termId={termId} course={course} asOf={asOf} />;
   return (
-    <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-0.5 px-4 py-1">
-      {course ? (
-        <span className="mr-auto min-w-0">
-          <CatalogFreshness termId={termId} course={course} />
-        </span>
-      ) : null}
-      <SeatsFreshness
-        termId={termId}
-        dept={course ? course.slice(0, 4) : null}
-        asOf={asOf}
-      />
+    <div className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-1">
+      <SeatsFreshness termId={termId} asOf={asOf} />
     </div>
+  );
+}
+
+/**
+ * "Seats as of 2 minutes ago · Check Testudo": when Testudo's facts are
+ * from, and its own page, the official one. While the course's details may
+ * be behind too (its department couldn't be read, the crawl is late, or
+ * this device is offline), it says both times: "Details Sep 25, seats Sep 24".
+ */
+export function Provenance({
+  termId,
+  course,
+  asOf,
+}: {
+  termId: TermId;
+  course: CourseCode;
+  asOf: string | null;
+}) {
+  const now = useNow();
+  const dept = course.slice(0, 4);
+  const behind = useCatalogFreshness(termId, dept);
+  const seats = useSeats(termId, dept, asOf);
+  return (
+    <p className="mt-1 flex min-h-6 flex-wrap items-center gap-x-1.5 text-muted text-xs">
+      {behind ? (
+        <WithTooltip label={catalogTip(behind, dept)}>
+          <span
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
+            tabIndex={0}
+            data-testid="catalog-freshness"
+            data-reason={behind.reason}
+            className={RADIUS.mark}
+          >
+            {behind.reason === "offline" ? "Offline · details " : "Details "}
+            {relativeWords(behind.asOf, now)}
+            <span className="sr-only">
+              {exactTimeSuffix(relativeWords(behind.asOf, now), behind.at)}
+            </span>
+            {seats.asOf ? `, seats ${relativeWords(seats.asOf, now)}` : null}
+          </span>
+        </WithTooltip>
+      ) : (
+        <SeatsFreshness termId={termId} dept={dept} asOf={asOf} />
+      )}
+      {behind || seats.text ? <span aria-hidden="true">·</span> : null}
+      <WithTooltip
+        label={`Testudo's Schedule of Classes is the official source: open ${course} there, in a new tab`}
+      >
+        <OutsideLink
+          href={testudoCourseUrl(termId, course)}
+          className="underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-fg max-md:min-h-11"
+        >
+          Check Testudo
+        </OutsideLink>
+      </WithTooltip>
+    </p>
   );
 }

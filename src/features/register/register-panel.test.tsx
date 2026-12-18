@@ -70,21 +70,27 @@ describe("Register tab", () => {
       "checklist-ECON200-0101",
     ]);
     await waitFor(() =>
-      expect(rows[1]).toHaveTextContent(/Backup: \w{4}|No backup fits/),
+      expect(rows[1]).toHaveTextContent(/Backup \w{4}|No backup fits/),
     );
     expect(within(list).getAllByText("No backup fits").length).toBeGreaterThan(
       0,
     );
-    expect(within(list).getAllByText(/^Backup:/).length).toBeGreaterThan(0);
-    // The backup leads with its code, then who teaches it; "also fits" is
-    // said once, above the list.
+    // The backup leads with its code, then who teaches it; that it also
+    // fits is said once, above the list.
+    expect(screen.getByTestId("checklist-ECON200-0101")).toHaveTextContent(
+      /Backup 0201\s*·\s*Daniel Novak/,
+    );
+    // The separator goes with the name, so a line that breaks between them
+    // never ends on it.
     expect(
-      within(screen.getByTestId("checklist-ECON200-0101")).getByText(
-        /^Backup:/,
-      ),
-    ).toHaveTextContent("Backup: 0201 · Daniel Novak");
+      [
+        ...screen
+          .getByTestId("checklist-ECON200-0101")
+          .querySelectorAll("[data-phrase]"),
+      ].map((p) => p.textContent?.trim()),
+    ).toEqual(["Backup 0201", "· Daniel Novak"]);
     expect(
-      screen.getByText(/If one fills, try its backup, which also fits/),
+      screen.getByText(/Backups also fit your schedule\./),
     ).toBeInTheDocument();
   });
 
@@ -147,7 +153,7 @@ describe("Register tab", () => {
     stubClipboard();
     await user.click(
       await screen.findByRole("button", {
-        name: /Copy all course and section codes/,
+        name: "Copy all course and section codes",
       }),
     );
     expect(writeText).toHaveBeenCalledWith(
@@ -169,7 +175,7 @@ describe("Register tab", () => {
     stubClipboard();
     await user.click(
       await screen.findByRole("button", {
-        name: /Copy all course and section codes/,
+        name: "Copy all course and section codes",
       }),
     );
     expect(

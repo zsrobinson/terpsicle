@@ -367,6 +367,29 @@ describe("chooseTooltipPlace", () => {
     expect(place).toMatchObject({ side: "left", align: "center" });
   });
 
+  // A section row's bell: the row's copy button across from it, its check
+  // above and the next row's button below.
+  it("wraps its words to clear the control across its row when nowhere else is clear", () => {
+    const bell = { left: 382, top: 300, right: 406, bottom: 324 };
+    const copy = { left: 72, top: 300, right: 96, bottom: 324 };
+    const keep = [
+      copy,
+      { left: 382, top: 270, right: 406, bottom: 294 },
+      { left: 382, top: 336, right: 406, bottom: 360 },
+    ];
+    // The page's boxes are DOMRects, whose sides are getters a spread drops.
+    const rect: typeof region = Object.create(region);
+    const place = chooseTooltipPlace(
+      bell,
+      { width: 306, height: 28 },
+      rect,
+      keep,
+      {},
+    );
+    expect(place).toMatchObject({ side: "left", align: "center", offset: 6 });
+    expect(bell.left - 6 - (place?.width ?? 999)).toBeGreaterThan(copy.right);
+  });
+
   // Review round 15 (the owner): in a dense row, another side at 6px wins
   // over a closer gap; 2px only where no side keeps 6px; never less.
   const dense = { left: 300, top: 228, right: 328, bottom: 256 };

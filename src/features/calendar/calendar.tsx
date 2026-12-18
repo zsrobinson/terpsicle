@@ -37,7 +37,7 @@ import {
   useTabSearch,
 } from "~/features/schedule/schedule-view";
 import { useTermSearch } from "~/features/search/search-store";
-import { useIsMobile } from "~/hooks/use-media-query";
+import { HOVERS, useIsMobile, useMediaQuery } from "~/hooks/use-media-query";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { readFrame, rememberFrame } from "~/lib/boot-hints";
 import {
@@ -52,13 +52,19 @@ import {
   useActiveTerm,
   usePlanProblemsState,
   useTermCatalog,
+  useTermTags,
   useTravel,
 } from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
-import { CalendarViewSwitch, DayAgenda, DayAgendaSkeleton } from "./agenda";
+import {
+  CalendarViewSwitch,
+  DayAgenda,
+  DayAgendaSkeleton,
+  useWeekday,
+} from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
@@ -128,7 +134,7 @@ export function Calendar() {
   const { model, current } = view;
   // On the Search and Generate tabs, hovering a result shows it here: the
   // hint's row is there before the first hover, so no hover ever moves the
-  // grid, and the day names stay in view (UX-REVIEW §4.2).
+  // grid, and the day names stay in view.
   const place = useScheduleView();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   // The hint waits for something to hover: Search's results, Generate's.
@@ -145,6 +151,11 @@ export function Calendar() {
       (place.tab === "generate" && generateResults))
       ? place.tab
       : null;
+  // Pointing at a result is what its hint is about: no result, or no
+  // pointer that hovers, and it has nothing to say.
+  const hoverable = useUi((s) => s.searchHoverable);
+  const pointer = useMediaQuery(HOVERS);
+  const searchHint = previewing === "search" && hoverable && pointer;
   useGhostKeys(view);
   useClearStalePreview(model);
   const bottomInset = useDrawerInset();
@@ -167,8 +178,12 @@ export function Calendar() {
     current && !current.readOnly ? current.termId : null,
   );
   const hours = useWeekHours(current);
+  // A term that isn't in session has no today.
+  const inSession = useTermTags().now === (current?.termId ?? termId);
+  const weekday = useWeekday();
+  const today = inSession ? weekday : null;
   const problems = usePlanProblemsState();
-  // The overlap hint counts what Problems lists (review round 13).
+  // The overlap hint counts what Problems lists.
   const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;
   // Whether the week draws a walk's pill: one fits only in its own gap,
   // so the walk hint waits for one on screen.
@@ -210,13 +225,13 @@ export function Calendar() {
       <WeekFrame
         days={WEEKDAYS}
         // The plan's own hours, as the loaded week fits them, so the hour
-        // lines paint where they stay (review r11: 8am–5pm at 74px an
+        // lines paint where they stay (8am–5pm at 74px an
         // hour, then the plan's 8am–6pm at 67px).
         startMinute={hours.start}
         endMinute={hours.end}
         emptyLabel={EMPTY_WEEK}
         // The No set time strip's room, where the plan's snapshots say it
-        // will show (review round 18).
+        // will show.
         bottomHold={hours.untimed ? UNTIMED_STRIP_HEIGHT : 0}
       />
     );
@@ -270,7 +285,7 @@ export function Calendar() {
       readOnly={current.readOnly}
       color={ghostColor}
     />
-  ) : previewing === "search" ? (
+  ) : searchHint ? (
     <SearchHint />
   ) : previewing === "generate" ? (
     <GenerateHint />
@@ -287,6 +302,7 @@ export function Calendar() {
       fitEndMinute={model.fitEndMinute}
       bottomInset={bottomInset}
       emptyLabel={empty ? EMPTY_WEEK : undefined}
+      today={today}
       // Floating over the grid while there's something to say: no second
       // bar under the family bar (docs/decisions.md, "One bar at the top").
       overlay={hint ? <CanvasHint>{hint}</CanvasHint> : null}
@@ -345,7 +361,7 @@ function useWeekHours(
     [current],
   );
   // Whether "No set time" will show, from the same snapshots: the loading
-  // week holds its room too (review round 18).
+  // week holds its room too.
   const untimed = current ? untimedInSnapshots(current.plan) : null;
   const start = own?.start;
   const end = own?.end;
@@ -387,7 +403,7 @@ function useDrawerInset(): number {
 
 /**
  * The part of the screen where the calendar can be seen: under its day
- * names and the hint floating over the grid, above a phone's drawer.
+ * names, above the hint floating over the grid's foot and a phone's drawer.
  */
 function visibleBand(
   scroller: HTMLElement,
@@ -398,8 +414,12 @@ function visibleBand(
     ?.querySelector<HTMLElement>("[data-canvas-hint]")
     ?.getBoundingClientRect();
   return {
-    top: Math.max(box.top + DAY_HEADER_HEIGHT, hint ? hint.bottom : 0),
-    bottom: Math.min(box.bottom, window.innerHeight - drawerCover),
+    top: box.top + DAY_HEADER_HEIGHT,
+    bottom: Math.min(
+      box.bottom,
+      window.innerHeight - drawerCover,
+      hint ? hint.top : Number.POSITIVE_INFINITY,
+    ),
   };
 }
 
@@ -436,7 +456,7 @@ function scrollIntoBand(
 /**
  * When a course's sections start showing (opened, or hovered in search),
  * brings them into view; and when the open course's section in the plan is
- * added or switched, brings that into view (QA S13: on a phone, a section
+ * added or switched, brings that into view (on a phone, a section
  * added at 1pm landed under the drawer, out of sight).
  */
 function useScrollToGhosts(
@@ -627,7 +647,7 @@ function Grid({
   const hintRef = useRef<HTMLDivElement>(null);
   // The drag hint covers no class or block: of the four corners around the
   // pointer, the first where it lands clear of every item on the grid, or
-  // none at all (review round 6: it sat over an event card).
+  // none at all (it sat over an event card).
   useLayoutEffect(() => {
     const tip = hintRef.current;
     const grid = ref.current;
@@ -814,7 +834,7 @@ function Grid({
   // The keyboard (keyboard.ts): one Tab stop, arrows between everything.
   // Each pill only in its own gap, whole; else a tight walk's badge on the
   // class it goes to, or nothing.
-  const pillScale = blockLinePx() / 13;
+  const pillScale = blockLinePx() / 16;
   const days = columns.map((unfolded, col) => {
     // Side-by-side classes too narrow to name fold into "+N"; while a
     // course's sections show, in a column too narrow for them to share
@@ -827,7 +847,7 @@ function Grid({
     );
     const column = { ...unfolded, entries, ghosts };
     // A badge goes only where it meets none of its block's words, which
-    // keep their top (`classBlockText`, `moreBlockText`; review round 15).
+    // keep their top (`classBlockText`, `moreBlockText`).
     const textHeight = (e: Lane<Timed>) =>
       Math.min(
         layout.yOf(e.end) - layout.yOf(e.start),
@@ -1019,7 +1039,6 @@ function Grid({
                   key={entry.key}
                   entry={entry}
                   height={height}
-                  dimmed={ghostCourse !== null}
                   style={style}
                   width={width}
                   nav={nav(`c:${entry.key}`)}
@@ -1038,9 +1057,6 @@ function Grid({
                   key={entry.key}
                   entry={entry}
                   height={height}
-                  dimmed={
-                    ghostCourse !== null && entry.courseCode !== ghostCourse
-                  }
                   selected={ghostCourse === entry.courseCode}
                   changed={changed?.has(entry.sectionKey) ?? false}
                   watching={watched.has(entry.sectionKey)}
@@ -1063,9 +1079,6 @@ function Grid({
                   <ClassBlock
                     entry={entry}
                     height={height}
-                    dimmed={
-                      ghostCourse !== null && entry.courseCode !== ghostCourse
-                    }
                     selected={ghostCourse === entry.courseCode}
                     changed={changed?.has(entry.sectionKey) ?? false}
                     watching={watched.has(entry.sectionKey)}
@@ -1107,13 +1120,6 @@ function Grid({
                     Number.POSITIVE_INFINITY,
                 )}
                 badge={badged.has(entry.key)}
-                dimmed={
-                  ghostCourse !== null &&
-                  !(
-                    entry.items[0]?.kind === "class" &&
-                    entry.items[0].courseCode === ghostCourse
-                  )
-                }
                 onOpenCourse={openCourse}
                 nav={nav(`c:${entry.key}`)}
               />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { meetingKindWords } from "~/features/course-details/words";
 import {
-  blockRows,
+  blockFit,
   codeLines,
   fitBadge,
   fitsPlace,
@@ -69,18 +69,18 @@ describe("kindPlace", () => {
 describe("codeLines", () => {
   it("keeps the code on one line where it fits", () => {
     expect(codeLines("CMSC351", null)).toEqual(["CMSC351"]);
-    expect(codeLines("CMSC351", 44)).toEqual(["CMSC351"]);
+    expect(codeLines("CMSC351", 52)).toEqual(["CMSC351"]);
   });
 
   // Review round 10: a three-way split at 768px read "CM$ 33(", the parts
   // cut by the block's edge.
   it("gives way in whole parts: department over number, then nothing", () => {
-    expect(codeLines("CMSC351", 26)).toEqual(["CMSC", "351"]);
+    expect(codeLines("CMSC351", 30)).toEqual(["CMSC", "351"]);
     // Room for "351" but not "CMSC": nothing, never the number alone
     // (review round 12: "351", "400", "240" at 320px).
-    expect(codeLines("CMSC351", 20)).toEqual([]);
+    expect(codeLines("CMSC351", 24)).toEqual([]);
     // The 17px a three-way split at 768px leaves inside its padding: no
-    // words, never smaller ones (10px is the floor).
+    // words, never smaller ones (12px is the floor).
     expect(codeLines("CMSC330", 17)).toEqual([]);
     expect(codeLines("CMSC250H", 20)).toEqual([]);
   });
@@ -98,7 +98,7 @@ describe("codeLines", () => {
   it("never gives a part wider than its room", () => {
     for (let room = 0; room < 60; room++)
       for (const line of codeLines("ENGL101", room))
-        expect(line.length * 6.2).toBeLessThanOrEqual(room);
+        expect(line.length * 7.2).toBeLessThanOrEqual(room);
   });
 });
 
@@ -107,21 +107,33 @@ describe("codeLines", () => {
 // over a fourth line's letter tops. Lines go by the block's height as well
 // as its width: one that doesn't fit whole isn't drawn.
 describe("whole lines in a block", () => {
-  const LINE = 13; // text-2xs's line at 16px
+  const LINE = 16; // text-xs's line at 16px
 
   it("counts the lines a block holds inside its border and padding", () => {
-    // A 50-minute class in a 3-way split at 1280: 49px tall, 1px border.
-    // 47px drawn, 37px inside: two lines, not three.
-    expect(blockRows(49, 1, LINE)).toBe(2);
-    expect(blockRows(51, 1, LINE)).toBe(3);
-    // A ghost's 1.5px border.
-    expect(blockRows(51, 1.5, LINE)).toBe(2);
+    // 75 minutes at 1440: three lines in 6px of padding.
+    expect(blockFit(84, LINE)).toEqual({ rows: 4, pad: 6 });
+    expect(blockFit(64, LINE)).toEqual({ rows: 3, pad: 6 });
+    // 50 minutes: two.
+    expect(blockFit(49, LINE)).toEqual({ rows: 2, pad: 6 });
     // Half a pixel short still counts the line whole (layout rounding).
-    expect(blockRows(48.6, 1, LINE)).toBe(2);
-    expect(blockRows(10, 1, LINE)).toBe(0);
-    expect(blockRows(0, 1, LINE)).toBe(0);
+    expect(blockFit(47.6, LINE).rows).toBe(2);
+  });
+
+  it("gives up padding before a line, and a line before its type shrinks", () => {
+    const two = blockFit(42, LINE);
+    expect(two.rows).toBe(2);
+    expect(two.pad).toBeGreaterThanOrEqual(2);
+    expect(two.pad).toBeLessThan(6);
+    expect(blockFit(24, LINE).rows).toBe(1);
+    expect(blockFit(10, LINE).rows).toBe(0);
+    expect(blockFit(0, LINE).rows).toBe(0);
     // Larger text, fewer lines.
-    expect(blockRows(49, 1, 26)).toBe(1);
+    expect(blockFit(49, 32).rows).toBe(1);
+    // Whatever the height, the lines and their padding stay inside it.
+    for (let h = 24; h < 120; h++) {
+      const { rows, pad } = blockFit(h, LINE);
+      expect(rows * LINE + 2 * pad).toBeLessThanOrEqual(h - 4 + 0.5);
+    }
   });
 
   it("keeps the code to the lines there are", () => {
@@ -152,15 +164,14 @@ describe("whole lines in a block", () => {
 
 describe("fitsPlace", () => {
   // A place is whole or not drawn (review round 13:
-  // "SYM 02…" in HIST200's 768px block). "SYM 0215" draws 45.7px.
+  // "SYM 02…" in HIST200's 768px block). "SYM 0215" draws about 55px.
   it("fits a place only in room for all of it", () => {
-    expect(fitsPlace("SYM 0215", 56)).toBe(true);
-    expect(fitsPlace("SYM 0215", 45)).toBe(false);
+    expect(fitsPlace("SYM 0215", 64)).toBe(true);
+    expect(fitsPlace("SYM 0215", 54)).toBe(false);
     expect(fitsPlace("SYM 0215", null)).toBe(true);
-    // Never less than it draws, here or where text draws wider: "MTH
-    // 0303" is 48.75px in one browser and 51 in another.
-    expect(fitsPlace("ESJ 0202", 46)).toBe(false);
-    expect(fitsPlace("MTH 0303", 51)).toBe(false);
+    // Never less than it draws, here or where text draws wider.
+    expect(fitsPlace("ESJ 0202", 55)).toBe(false);
+    expect(fitsPlace("MTH 0303", 58)).toBe(false);
   });
 });
 
@@ -168,17 +179,17 @@ describe("fitsPlace", () => {
 // block at 768px read only "+2". Every merged block names a class.
 describe("moreLines", () => {
   it("names its first class and counts the rest, in whole parts", () => {
-    expect(moreLines("STAT400", 3, 64, 2)).toEqual(["STAT400 +2"]);
-    expect(moreLines("MATH240", 2, 40, 2)).toEqual(["MATH", "240 +1"]);
+    expect(moreLines("STAT400", 3, 76, 2)).toEqual(["STAT400 +2"]);
+    expect(moreLines("MATH240", 2, 46, 2)).toEqual(["MATH", "240 +1"]);
     // Narrower: its name, department over number, the count under.
-    expect(moreLines("MATH240", 2, 26, 3)).toEqual(["MATH", "240", "+1"]);
-    expect(moreLines("MATH240", 2, 26, 2)).toEqual(["MATH", "240"]);
+    expect(moreLines("MATH240", 2, 30, 3)).toEqual(["MATH", "240", "+1"]);
+    expect(moreLines("MATH240", 2, 30, 2)).toEqual(["MATH", "240"]);
     // No room for the count: the name alone (its label counts them).
-    expect(moreLines("STAT400", 3, 26, 1)).toEqual([]);
-    expect(moreLines("STAT400", 3, 46, 1)).toEqual(["STAT400"]);
-    expect(moreLines("STAT400", 3, 38, 2)).toEqual(["STAT", "400 +2"]);
+    expect(moreLines("STAT400", 3, 30, 1)).toEqual([]);
+    expect(moreLines("STAT400", 3, 54, 1)).toEqual(["STAT400"]);
+    expect(moreLines("STAT400", 3, 46, 2)).toEqual(["STAT", "400 +2"]);
     // One class folded: no "+0".
-    expect(moreLines("STAT400", 1, 64, 2)).toEqual(["STAT400"]);
+    expect(moreLines("STAT400", 1, 76, 2)).toEqual(["STAT400"]);
   });
 
   it("never starts its words with + nor says a bare number", () => {
@@ -214,10 +225,10 @@ describe("fitBadge", () => {
   });
 
   it("counts the lines above it inside the block's border and padding", () => {
-    // 69px (50 minutes at 1280): 67 drawn, 45px above the badge, 3 lines.
-    expect(rowsAboveBadge(69, 13)).toBe(3);
+    // 69px (50 minutes at 1280): two lines clear the badge's corner.
+    expect(rowsAboveBadge(69, 16)).toBe(2);
     // 36px: no line above it.
-    expect(rowsAboveBadge(36, 13)).toBe(0);
-    expect(rowsAboveBadge(43, 13)).toBe(1);
+    expect(rowsAboveBadge(36, 16)).toBe(0);
+    expect(rowsAboveBadge(46, 16)).toBe(1);
   });
 });

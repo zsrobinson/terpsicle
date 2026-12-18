@@ -1191,12 +1191,12 @@
   [data-section-header] {
     margin-top: --spacing(4);
   }
+  [data-panel-body] > [data-section-header]:first-child,
+  [data-panel-body] > :first-child > [data-section-header]:first-child,
   [data-panel-body]
-    > :is(
-      [data-section-header]:first-child,
-      :first-child > [data-section-header]:first-child,
-      :first-child > :first-child > [data-section-header]:first-child
-    ) {
+    > :first-child
+    > :first-child
+    > [data-section-header]:first-child {
     margin-top: 0;
   }
 }

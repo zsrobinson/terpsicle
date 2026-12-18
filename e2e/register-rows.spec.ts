@@ -3,8 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 // Review r10, the owner's call (docs/RULES.md §1, §8): a Register row
 // isn't a target. Its Registered check toggles it, by pointer or keyboard;
 // a press on its words does nothing; and a row keeps its height either
-// way, so nothing moves under the pointer (a click on ENGL393 shrank its
-// row 72 to 52px and a second click at the same spot checked CMSC330).
+// way, so nothing moves under the pointer.
 
 async function rowBoxes(page: Page) {
   return page.evaluate(`[...document.querySelectorAll("[data-testid^='checklist-']")].map((r) => {
@@ -74,64 +73,72 @@ test("Register: the check works from the keyboard, and the row takes no fill", a
   );
 });
 
-// Review round 11: Register's rows were 84, 84, 84, 100, 84, 84, 68 and
-// 84px, its overlaps listed one a line (none on a row without one). Now
-// they're on one line on every row, as Courses says a row's problems
-// (docs/RULES.md §12), so every row is one height.
-for (const side of [320, 360, 480] as const)
-  test(`Register: every row is one height at the ${side}px sidebar`, async ({
-    page,
-  }) => {
-    const handle = page.getByRole("separator", { name: "Sidebar width" });
-    if (side === 360) await handle.dblclick();
-    else {
-      await handle.focus();
-      await page.keyboard.press(side === 320 ? "Home" : "End");
-    }
-    await page.mouse.move(1200, 880);
-    await page.waitForTimeout(300);
-    const heights = (await rowBoxes(page)) as { height: number }[];
-    expect(heights.length).toBeGreaterThan(4);
-    expect(
-      new Set(heights.map((r) => Math.round(r.height))).size,
-      JSON.stringify(heights.map((r) => Math.round(r.height))),
-    ).toBe(1);
-  });
-
-// The codes are copy buttons, and look it at rest, on every device (review
-// round 12: a mark shown only on hover read as plain words beside a stray
-// gap, and a finger never saw it): a quiet fill and a copy mark always,
-// which hover and focus strengthen in the same box, so nothing moves.
-test("Register: a code looks like a button at rest, and hover and focus strengthen it in place", async ({
+// "Backup FC01 · Helena Ferreira, Maeve Brennan": where the names don't fit
+// beside the code, they start the next line and the separator goes out of
+// sight with them, so no line starts or ends on one.
+test("Register: no line starts or ends on a separator", async ({
   page,
   isMobile,
 }) => {
+  test.skip(isMobile, "the desktop sidebar");
+  let broke = 0;
+  for (const key of ["Home", "End"]) {
+    await page.getByRole("separator", { name: "Sidebar width" }).focus();
+    await page.keyboard.press(key);
+    await page.waitForTimeout(300);
+    const lines = await page
+      .locator("[data-testid^='checklist-'] [data-phrase-line]")
+      .evaluateAll((all) =>
+        all.map((line) => {
+          const clip = line.parentElement as HTMLElement;
+          const edge = clip.getBoundingClientRect().left;
+          const [first, second] = line.querySelectorAll("[data-phrase]");
+          const sep = second?.querySelector("[data-phrase-sep]");
+          return {
+            clips: getComputedStyle(clip).overflowX === "hidden",
+            breaks:
+              (second?.getBoundingClientRect().top ?? 0) >=
+              (first?.getBoundingClientRect().bottom ?? 0) - 1,
+            hidden: (sep?.getBoundingClientRect().right ?? 0) <= edge + 0.5,
+          };
+        }),
+      );
+    expect(lines.length).toBeGreaterThan(0);
+    broke += lines.filter((l) => l.breaks).length;
+    for (const l of lines)
+      expect(l, key).toEqual({
+        clips: true,
+        breaks: l.breaks,
+        hidden: l.breaks,
+      });
+  }
+  expect(
+    broke,
+    "a backup whose names take a line of their own",
+  ).toBeGreaterThan(0);
+});
+
+// The codes read as text at rest and each copies itself: hover and focus
+// fill it in the same box, so nothing moves.
+test("Register: hover and focus fill a code in place", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a mouse's hover");
   const code = page.locator("[data-copy-code]").first();
   const look = () =>
     code.evaluate((el) => {
-      const mark = el.querySelector<SVGElement>("[data-copy-mark]");
-      const m = mark?.getBoundingClientRect();
       const b = el.getBoundingClientRect();
       return {
         fill: getComputedStyle(el).backgroundColor,
-        mark: mark ? Number(getComputedStyle(mark).opacity) : -1,
-        markColor: mark ? getComputedStyle(mark).color : "",
-        markWidth: m ? Math.round(m.width) : 0,
         box: [b.x, b.y, b.width, b.height].map(Math.round),
       };
     });
   await page.mouse.move(1200, 880);
   const rest = await look();
-  // At rest, on a phone too: the mark drawn and a fill of its own.
-  expect(rest.mark).toBe(1);
-  expect(rest.markWidth).toBeGreaterThan(0);
-  expect(rest.fill).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
-  if (isMobile) return;
   await code.hover();
   await expect.poll(async () => (await look()).fill).not.toBe(rest.fill);
-  const hovered = await look();
-  expect(hovered.markColor).not.toBe(rest.markColor);
-  expect(hovered.box).toEqual(rest.box);
+  expect((await look()).box).toEqual(rest.box);
   await page.mouse.move(1200, 880);
   await expect.poll(async () => (await look()).fill).toBe(rest.fill);
   await code.focus();
@@ -142,7 +149,7 @@ test("Register: a code looks like a button at rest, and hover and focus strength
 });
 
 // Unchecked, the Registered check is an outline on the row, not a grey
-// fill that reads as disabled (review round 11).
+// fill that reads as disabled.
 test("Register: an unchecked check is an outline, not a grey fill", async ({
   page,
 }) => {

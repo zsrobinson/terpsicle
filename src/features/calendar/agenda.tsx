@@ -31,7 +31,7 @@ import { undo } from "~/features/schedule/actions";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
-import { useCampus } from "~/state/data-hooks";
+import { useCampus, useClockValue } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
@@ -63,7 +63,7 @@ export function CalendarViewSwitch({ className }: { className?: string }) {
       value={view}
       onValueChange={setView}
       // On a small phone, icons: the five days need the room beside them
-      // (review round 6: the days scrolled sideways at 375 and 390).
+      // (the days scrolled sideways at 375 and 390).
       options={[
         {
           value: "day",
@@ -97,8 +97,7 @@ function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
 }
 
 /** Today's weekday, or Monday on a weekend: where the agenda opens. */
-export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
-  const today = weekdayAt(now);
+export function defaultAgendaDay(days: readonly Day[], today: Day): Day {
   if (days.includes(today)) return today;
   return days[0] ?? "M";
 }
@@ -110,6 +109,16 @@ export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
 export function weekdayAt(now: Date, timeZone?: string): Day {
   return userClock(now.getTime(), timeZone).weekday;
 }
+
+/**
+ * Today's weekday, kept right past midnight: the app's clock
+ * (`useClockValue`), which re-renders only as the day changes.
+ */
+export function useWeekday(): Day {
+  return useClockValue(readWeekday);
+}
+
+const readWeekday = (now: number): Day => weekdayAt(new Date(now));
 
 interface AgendaProps {
   model: CalendarModel;
@@ -135,14 +144,13 @@ export function DayAgenda({
   const setDay = useUi((s) => s.setAgendaDay);
   // Where it opens, and what's truly today: on a weekend it opens on
   // Monday, which is then "Mon", never "Today".
-  const now = new Date();
-  const today = weekdayAt(now);
-  const first = defaultAgendaDay(model.days, now);
+  const today = useWeekday();
+  const first = defaultAgendaDay(model.days, today);
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
   // The walks come with the campus map. The list draws once they're in,
   // or after the cut-off without them: a walk known later never inserts a
-  // line (review round 16: one came at 4.3s and dropped MATH240 40px); it's
+  // line (one came at 4.3s and dropped MATH240 40px); it's
   // a badge on the class it goes to, as on the week.
   const { state: campus } = useCampus(false);
   const classes = (column?.entryItems ?? []).filter(
@@ -342,7 +350,7 @@ const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
  * its own two cards; one whose earlier class isn't the card above (two
  * classes at once leave two ways) names it, and only when it's tight or
  * there isn't enough time: Problems' Walks list the rest. Matched by section and
- * time, never by time alone (review round 14: "~1 min walk" from CMSC330
+ * time, never by time alone ("~1 min walk" from CMSC330
  * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
  */
 export function agendaRows(
@@ -391,7 +399,7 @@ export function agendaRows(
 /**
  * What each class on the day overlaps, by its card's key: the other
  * classes' codes and the blocks' labels, in the day's order, each once
- * (review round 20: STAT400 and CMSC351, both 10–10:50am, were listed one
+ * (STAT400 and CMSC351, both 10–10:50am, were listed one
  * after the other with nothing saying they clash). A class ending as the
  * next starts doesn't overlap it, and a summer section's dates must meet.
  * A class just removed overlaps nothing. Pure.
@@ -623,7 +631,7 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 
 /**
  * The walk between two classes, on one line from 320 to 430px, its icon
- * at one left edge whatever the verdict (owner, review round 15: lines
+ * at one left edge whatever the verdict (lines
  * wrapped an orphan "time" or "Tight", 32px tall, and a tight line's
  * words started 17px right of a fine one's). The words are the longest
  * form that fits, as measured (`OneLine`): "~8 min walk · 10 min between

@@ -105,10 +105,11 @@ test("a reload with /data out of reach starts from what's saved", {
     await page.keyboard.press("/");
     await page.getByRole("combobox", { name: "Search courses" }).fill(text);
   };
-  await searchFor("cmsc 351");
-  // Search waits for the whole term, so the whole term has loaded.
-  const result = page.locator('[data-course-result="CMSC351"]');
-  await expect(result).toContainText("4 sections", { timeout: 15_000 });
+  await searchFor("cmsc 425");
+  // Search waits for the whole term, so the whole term has loaded. A course
+  // off the plan (one on it says so instead), with its section's time.
+  const result = page.locator('[data-course-result="CMSC425"]');
+  await expect(result).toContainText("TuTh 2pm–3:15pm", { timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(readQueryCache), { timeout: 15_000 })
     .toEqual(
@@ -128,8 +129,8 @@ test("a reload with /data out of reach starts from what's saved", {
   });
   await page.reload();
   await planOnScreen(page);
-  await searchFor("cmsc 351");
-  await expect(result).toContainText("4 sections", { timeout: 15_000 });
+  await searchFor("cmsc 425");
+  await expect(result).toContainText("TuTh 2pm–3:15pm", { timeout: 15_000 });
   await expect(page.getByText("Offline · showing saved data")).toHaveCount(0);
   await expect(
     page
@@ -150,9 +151,10 @@ test("an instructor's rating is PlanetTerp's alone, through the query cache, and
   // PlanetTerp"). The mock's 9 Terpsicle reviews at 3.33 never mix in
   // (docs/decisions.md, "Reviews link out to PlanetTerp"; #260): together
   // they'd read 4.5 from 97, which the preview beside it would contradict.
-  const rating = page.getByRole("button", {
-    name: /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews/,
-  });
+  const rating = page
+    .locator("[data-instructor-meta]")
+    .filter({ hasText: /rated 4\.6 of 5/ })
+    .getByRole("button", { name: "88 reviews of Jada Abernathy" });
   await expect(rating).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(readQueryCache), { timeout: 15_000 })

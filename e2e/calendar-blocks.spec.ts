@@ -51,8 +51,8 @@ test("a class's label sits at the top of its block", async ({ page }) => {
   const count = await blocks.count();
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
-    // py-1 plus the border: the label starts right under the top edge.
-    expect(await labelOffset(blocks.nth(i))).toBeLessThanOrEqual(6);
+    // The block's 6px inset and its border, then the label.
+    expect(await labelOffset(blocks.nth(i))).toBeLessThanOrEqual(7);
   }
 });
 

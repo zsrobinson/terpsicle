@@ -60,9 +60,6 @@ test("generate with CMSC4XX and any DSHS course", async ({
   await expect(page.getByTestId("gen-wildcard-gen-ed:DSHS")).toBeVisible();
 
   await page.getByRole("button", { name: "Generate schedules" }).click();
-  await expect(
-    page.getByText("1 course + Any CMSC 400-level + Any DSHS course"),
-  ).toBeVisible();
   const results = page.getByRole("list", { name: "Generated schedules" });
   const first = results.getByTestId("generated-plan").first();
   // Each plan names the course it took for each wildcard.
