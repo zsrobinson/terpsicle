@@ -87,14 +87,18 @@ export function addedForWords(
 
 /** One thing read from the words; pressing it puts them back in the title. */
 function ReadPart({
+  words,
   label,
   onClear,
-  children,
+  children = words,
 }: {
-  /** "Not the due date". */
+  /** How it was read: "Fri, Oct 9, 5pm". */
+  words: string;
+  /** What a press says: "Not the due date". */
   label: string;
   onClear: () => void;
-  children: ReactNode;
+  /** The words as they look. */
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -102,7 +106,8 @@ function ReadPart({
       <WithTooltip label={label}>
         <button
           type="button"
-          aria-label={label}
+          // Its visible words first, so asking for them by voice finds it.
+          aria-label={`${words}: ${label[0]?.toLowerCase()}${label.slice(1)}`}
           onClick={onClear}
           className="hit inline-flex shrink-0 items-center gap-0.5 transition-colors hover:text-fg"
         >
@@ -146,6 +151,10 @@ export function Composer({
   const date = choice.date !== undefined ? choice.date : parse.date;
   const time = date === null ? null : parse.time;
   const course = parse.course;
+  const due =
+    date === null
+      ? null
+      : `${shortDayLabel(date)}${time === null ? "" : `, ${formatTime(time)}${eastern ? " ET" : ""}`}`;
 
   const reset = () => {
     setText("");
@@ -220,20 +229,25 @@ export function Composer({
         New task
       </label>
       <div className="relative">
-        <Input
-          ref={field}
-          id={COMPOSER_ID}
-          data-private=""
-          autoComplete="off"
-          enterKeyHint="done"
-          spellCheck={false}
-          maxLength={300}
-          aria-describedby={hintId}
-          placeholder="Add a task: essay fri 5pm"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="ph-no-capture pr-8"
-        />
+        <WithTooltip
+          label="Say the day, time and course in your own words"
+          shortcut="Q"
+        >
+          <Input
+            ref={field}
+            id={COMPOSER_ID}
+            data-private=""
+            autoComplete="off"
+            enterKeyHint="done"
+            spellCheck={false}
+            maxLength={300}
+            aria-describedby={hintId}
+            placeholder="Add a task: essay fri 5pm"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="ph-no-capture pr-8"
+          />
+        </WithTooltip>
         {text === "" ? null : (
           <span className="absolute inset-y-0 right-0.5 flex items-center">
             <WithTooltip label="Add task" shortcut="Enter">
@@ -264,21 +278,21 @@ export function Composer({
         ) : (
           <span>Due</span>
         )}
-        {date === null ? null : (
+        {due === null ? null : (
           <ReadPart
+            words={due}
             label={text === "" ? "No due date" : "Not the due date"}
             onClear={() => unread("date", "time")}
           >
-            <span className="tnum whitespace-nowrap">
-              {shortDayLabel(date)}
-              {time === null
-                ? ""
-                : `, ${formatTime(time)}${eastern ? " ET" : ""}`}
-            </span>
+            <span className="tnum whitespace-nowrap">{due}</span>
           </ReadPart>
         )}
         {course === null ? null : (
-          <ReadPart label="Not the course" onClear={() => unread("course")}>
+          <ReadPart
+            words={course}
+            label="Not the course"
+            onClear={() => unread("course")}
+          >
             <span className="ident">{course}</span>
           </ReadPart>
         )}

@@ -108,19 +108,15 @@ import {
   useTodoList,
   weekPhase,
 } from "./use-todo";
-import {
-  openItemDetails,
-  useTodoWorkbench,
-  useTodoWorkbenchMounted,
-} from "./workbench-store";
+import { openItemDetails, useTodoWorkbenchMounted } from "./workbench-store";
 
 // `/todo` (docs/V3.md §3.9): one week, done well. A workbench like
 // Schedule's and Plan's: the family bar with Back, Today, Ahead and the
 // week; the panel (./sidebar) that adds tasks and shows the week by course,
 // in a sidebar or a phone's drawer; and the week itself, seven columns or,
-// where they don't fit, a list of its days. Each week is a URL. Signed out,
-// it's the front door. Nothing here is stored in the browser but the
-// sidebar's width.
+// where they don't fit, a list of its days. Each week is a URL, and so is
+// the course it's narrowed to. Signed out, it's the front door. Nothing here
+// is stored in the browser but the sidebar's width.
 
 export { TODO_CONNECT_PATH, TODO_PATH, useNow } from "./todo-bar";
 
@@ -211,7 +207,9 @@ function useTodoWeek(
   day: IsoDate | undefined,
   on: boolean,
   agenda: boolean,
+  asked: string | undefined,
 ) {
+  const navigate = useNavigate();
   const { now, today } = useNow();
   const client = useQueryClient();
   const week = useQuery({ ...todoWeekQuery(anchor), enabled: on });
@@ -304,7 +302,7 @@ function useTodoWeek(
   }, [items, done, weekFirst, scheduler, colors, hidden, chatOn, today]);
 
   const onHide = useCallback(
-    (row: CourseRow, hide: boolean) => {
+    (row: Pick<CourseRow, "key" | "code">, hide: boolean) => {
       const name = row.code ?? row.key;
       const send = (value: boolean) =>
         void hideTodoCourse(client, row.key, value).then((ok) => {
@@ -412,12 +410,16 @@ function useTodoWeek(
   }, [rows, done, weekFirst, scheduler]);
 
   const onHideCourse = useCallback(
-    (item: TodoItem) => {
-      const key = courseKey(item, scheduler.planCourses);
-      const row = rows.find((r) => r.key === key);
-      if (row) onHide(row, true);
-    },
-    [rows, onHide, scheduler],
+    // By its own course, which may have no row this week.
+    (item: TodoItem) =>
+      onHide(
+        {
+          key: courseKey(item, scheduler.planCourses),
+          code: itemCourse(item, scheduler.planCourses),
+        },
+        true,
+      ),
+    [onHide, scheduler],
   );
 
   const props: ViewProps = {
@@ -445,16 +447,26 @@ function useTodoWeek(
   const mainPlan = scheduler.mainPlans[term];
   const schedule: SidebarSchedule = { term, planId: mainPlan?.id };
 
-  // The week narrowed to one course, while that course has a row to show it.
-  const course = useTodoWorkbench((s) => s.course);
-  const narrowed = rows.some((r) => !r.hidden && r.key === course);
+  // The week narrowed to one course (`?course=`), while that course has a
+  // row to show it.
+  const course = rows.find((r) => !r.hidden && r.key === asked)?.key ?? null;
   const weekItems = useMemo(
     () =>
-      narrowed
-        ? shown.filter((i) => courseKey(i, scheduler.planCourses) === course)
-        : shown,
-    [narrowed, shown, course, scheduler],
+      course === null
+        ? shown
+        : shown.filter((i) => courseKey(i, scheduler.planCourses) === course),
+    [shown, course, scheduler],
   );
+  const onCourse = (key: string | null) =>
+    void navigate({
+      to: TODO_PATH,
+      search: (here) => ({ ...here, course: key ?? undefined }),
+      resetScroll: false,
+    });
+
+  // One for the panel's bars and a phone's drawer at rest, so a week's
+  // confetti goes once whichever sends it.
+  const celebrated = useRef(new Set<string>());
 
   const elms: ElmsNeed =
     feed === null
@@ -478,7 +490,10 @@ function useTodoWeek(
       weekFirst,
       thisWeek: isThisWeek(anchor, today),
       schedule,
+      course,
+      onCourse,
       onHide,
+      celebrated: celebrated.current,
       courses: taskCourses,
       elms,
       // Offline it isn't coming: no placeholders beside the canvas's words.
@@ -691,11 +706,22 @@ function TodoCanvas({
 }
 
 /** `/todo`, whoever's looking. */
-export function TodoPage({ anchor, day }: { anchor?: IsoDate; day?: IsoDate }) {
+export function TodoPage({
+  anchor,
+  day,
+  course,
+}: {
+  anchor?: IsoDate;
+  day?: IsoDate;
+  /** The course the week is narrowed to, by its key. */
+  course?: string;
+}) {
   const status = useAccount((s) => s.status);
   const on = useAccount((s) => s.flags.todo);
   if (status !== "loading" && !on) return <TodoOff />;
-  return <TodoWorkbench status={status} anchor={anchor} day={day} />;
+  return (
+    <TodoWorkbench status={status} anchor={anchor} day={day} course={course} />
+  );
 }
 
 /**
@@ -706,17 +732,19 @@ function TodoWorkbench({
   status,
   anchor: asked,
   day,
+  course,
 }: {
   status: ReturnType<typeof useAccount.getState>["status"];
   anchor?: IsoDate;
   day?: IsoDate;
+  course?: string;
 }) {
   const mobile = useIsMobile();
   const { today } = useNow();
   const anchor = asked ?? today;
   const signedIn = status === "signed-in";
   const agenda = useAgenda(mobile, signedIn);
-  const week = useTodoWeek(anchor, day, signedIn, agenda);
+  const week = useTodoWeek(anchor, day, signedIn, agenda, course);
   const [width, setWidth] = useSidebarWidth();
   useTodoWorkbenchMounted();
   // The canvas's empty state has the one filled button then.

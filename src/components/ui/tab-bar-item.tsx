@@ -76,6 +76,9 @@ export function TabBarItem({
     <WithTooltip label={tooltip} side="top" disabled={current}>
       <Link
         to={to}
+        // Afresh, with nothing of this page's: Todo keeps the `course` of
+        // the page you're on otherwise (src/routes/todo.index.tsx).
+        search={{ course: undefined }}
         preload="intent"
         aria-current={current ? "page" : undefined}
         onClick={(event) => {
