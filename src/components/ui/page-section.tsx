@@ -19,10 +19,15 @@ import type { ComponentProps, ReactNode } from "react";
 export const PAGE_SECTION_TITLE = {
   page: "emph-heading text-base",
   reading: "emph-heading text-base",
+  prose: "emph-heading text-lg",
   nested: "emph-heading text-sm",
-  side: "emph-title text-lg",
-  display: "emph-title text-2xl",
 } as const;
+
+/**
+ * Long-form words on a page of words (Privacy, Terms, Reviews' policy, AI
+ * agents): the 16px step at its own leading, in ink (docs/RULES.md §4).
+ */
+export const PAGE_PROSE = "text-base text-fg";
 
 /**
  * A section's one link at its right, in `aside` ("View schedule"): the
@@ -61,14 +66,12 @@ export function PageSection({
   /** `h2` under a page's `h1`; `h3` inside another section. */
   headingLevel?: 2 | 3;
   /**
-   * `display`: a public reading page's section, set larger and roomier.
-   * `side`: its narrow column's, a step down from `display` and up from
-   * `page`, so what's inside (a term, a name, a count) still reads smaller.
-   * `reading`: a reading page's (`ProductPage` width `text` or `wide`):
+   * `reading`: a page of words' (`ProductPage` width `text` or `wide`):
    * the `page` title, and no rule: sections stand apart by the page's
-   * space alone (docs/RULES.md §8).
+   * space alone (docs/RULES.md §8). `prose`: a long-form page's (Privacy,
+   * Terms), its title a step over its 16px words, at 18px.
    */
-  size?: "page" | "display" | "side" | "reading";
+  size?: "page" | "reading" | "prose";
   children: ReactNode;
   className?: string;
 }) {
@@ -81,15 +84,11 @@ export function PageSection({
         // A rule between sections; the first one in its column, or the one
         // right under a page header, has the header's rule (or its
         // container's edge) above it already.
-        size === "side" || size === "reading"
-          ? // A narrow column's sections stand apart by space alone (owner,
+        size === "page"
+          ? "@container/section flex flex-col gap-2 border-hairline border-t pt-3 first:border-t-0 first:pt-0 [[data-slot=page-header]+&]:border-t-0 [[data-slot=page-header]+&]:pt-0"
+          : // A page of words' sections stand apart by space alone (owner,
             // 2026-09-30: "we don't need a hairline on top of courses/grades").
-            cn(
-              "@container/section flex flex-col",
-              size === "side" ? "gap-4" : "gap-3",
-            )
-          : "@container/section flex flex-col border-hairline border-t first:border-t-0 first:pt-0 [[data-slot=page-header]+&]:border-t-0 [[data-slot=page-header]+&]:pt-0",
-        size === "page" ? "gap-2 pt-3" : size === "display" && "gap-4 pt-6",
+            "@container/section flex flex-col gap-3",
         className,
       )}
     >
@@ -102,9 +101,6 @@ export function PageSection({
           // column (about 342px) then set its "View …" under the title while
           // the main column set it beside (review round 21).
           "flex items-baseline justify-between gap-3 @max-[19rem]/section:flex-col @max-[19rem]/section:items-start @max-[19rem]/section:gap-1",
-          // A phone puts the aside under the larger title, not beside it.
-          size === "display" &&
-            "max-sm:flex-col max-sm:items-start max-sm:gap-1",
         )}
       >
         <Heading
@@ -119,11 +115,7 @@ export function PageSection({
         </Heading>
         {aside ? (
           <div
-            className={cn(
-              size === "page" ? "emph-meta" : "emph-secondary text-sm",
-              // Under the title, it has the column's width to fill.
-              size === "display" && "max-sm:self-stretch",
-            )}
+            className={size === "page" ? "emph-meta" : "emph-secondary text-sm"}
           >
             {aside}
           </div>

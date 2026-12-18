@@ -69,16 +69,24 @@ describe("PageSection", () => {
   });
 });
 
-describe("PageSection at display size", () => {
-  it("sets a public page's section larger and roomier, still under a hairline", () => {
+describe("PageSection on a page of words", () => {
+  it("stands apart by space alone, a long-form page's a step over its 16px words", () => {
     render(
-      <PageSection size="display" title="Reviews" aside="171">
-        <p>A review</p>
-      </PageSection>,
+      <>
+        <PageSection size="reading" title="Recent reviews" aside="View all">
+          <p>A review</p>
+        </PageSection>
+        <PageSection size="prose" title="What we keep">
+          <p>Your plans</p>
+        </PageSection>
+      </>,
     );
-    const heading = screen.getByRole("heading", { level: 2, name: "Reviews" });
-    expect(heading).toHaveClass("text-2xl", "emph-title");
-    expect(heading.closest("section")).toHaveClass("border-t", "pt-6", "gap-4");
-    expect(screen.getByText("171")).toHaveClass("text-sm");
+    const reading = screen.getByRole("heading", { name: "Recent reviews" });
+    expect(reading).toHaveClass("emph-heading", "text-base");
+    expect(reading.closest("section")).not.toHaveClass("border-t");
+    expect(screen.getByText("View all")).toHaveClass("text-sm");
+    const prose = screen.getByRole("heading", { name: "What we keep" });
+    expect(prose).toHaveClass("emph-heading", "text-lg");
+    expect(prose.closest("section")).not.toHaveClass("border-t");
   });
 });

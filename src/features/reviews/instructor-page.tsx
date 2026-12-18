@@ -450,21 +450,22 @@ export function RatingSummary({ combined }: { combined: CombinedRating }) {
   const words = combinedRatingWords(combined);
   const count = combined.reviewCount;
   return (
-    // Beside the header from `lg`: down by the meta line over the title, so
-    // the big number sits on the title's baseline (within a pixel).
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-3">
+    // Beside the header from `lg`: down by the meta line over the title and
+    // its 4px, so the number's line is the title's line, at the title's
+    // size (20/28 semibold), on its baseline.
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2 lg:mt-4 lg:pt-1">
       {combined.rating === null ? (
         <p className="emph-secondary text-sm">No reviews yet.</p>
       ) : (
         <>
           <WithTooltip label={words}>
-            <span className="tnum font-semibold text-3xl text-fg">
+            <span className="tnum font-semibold text-fg text-xl">
               {formatStars(combined.rating)}
             </span>
           </WithTooltip>
           <div className="flex min-w-0 flex-col gap-1">
             <Stars rating={combined.rating} size={14} />
-            <span className="tnum text-muted text-xs" data-testid="rating-math">
+            <span className="tnum text-muted text-sm" data-testid="rating-math">
               from {count.toLocaleString("en-US")} review
               {count === 1 ? "" : "s"}
             </span>

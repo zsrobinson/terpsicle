@@ -41,9 +41,11 @@ function StandIn(
       onBlur={() => props.onFocused(false)}
       autoComplete="off"
       spellCheck={false}
-      // The front page's search is its one main thing: the kit's field a
-      // step taller (40px) from a tablet up.
-      className={cn(variant === "page" && !props.outside && "md:h-10")}
+      // The front page's search is its one main thing: the kit's largest
+      // control (36px, docs/RULES.md §7), with a page of words' 16px.
+      className={cn(
+        variant === "page" && !props.outside && "md:h-9 md:text-base",
+      )}
     />
   );
   const tip = SEARCH_TIP[variant];

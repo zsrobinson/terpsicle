@@ -9,7 +9,7 @@ import {
   TAB_BAR_HEIGHT,
 } from "~/lib/drawer-heights";
 import { PAGE_TITLE } from "~/ui/page-header";
-import { PAGE_SECTION_TITLE } from "~/ui/page-section";
+import { PAGE_PROSE, PAGE_SECTION_TITLE } from "~/ui/page-section";
 
 // The design system as a test (docs/UX-REVIEW.md §2): every UI file uses the
 // type scale, the spacing rhythm and the color tokens, so a panel built next
@@ -1305,25 +1305,18 @@ describe("a reading page's hierarchy", () => {
 
   it("sets a section's title larger than its content", () => {
     expect(typeSize(PAGE_SECTION_TITLE.page)).toBeGreaterThan(BODY);
-    expect(typeSize(PAGE_SECTION_TITLE.side)).toBeGreaterThan(BODY);
-    expect(typeSize(PAGE_SECTION_TITLE.display)).toBeGreaterThan(PROSE);
+    expect(typeSize(PAGE_SECTION_TITLE.reading)).toBeGreaterThan(BODY);
+    // A long-form page's words are the 16px step (docs/RULES.md §4).
+    expect(typeSize(PAGE_PROSE)).toBe(PROSE);
+    expect(typeSize(PAGE_SECTION_TITLE.prose)).toBeGreaterThan(PROSE);
   });
 
   it("sets a page's title larger than its sections' titles", () => {
     expect(typeSize(PAGE_TITLE.page)).toBeGreaterThan(
       typeSize(PAGE_SECTION_TITLE.page),
     );
-    expect(typeSize(PAGE_TITLE.display)).toBeGreaterThan(
-      typeSize(PAGE_SECTION_TITLE.display),
-    );
-  });
-
-  it("steps a narrow column's sections between a page's and a display page's", () => {
-    expect(typeSize(PAGE_SECTION_TITLE.side)).toBeGreaterThan(
-      typeSize(PAGE_SECTION_TITLE.page),
-    );
-    expect(typeSize(PAGE_SECTION_TITLE.side)).toBeLessThan(
-      typeSize(PAGE_SECTION_TITLE.display),
+    expect(typeSize(PAGE_TITLE.reading)).toBeGreaterThan(
+      typeSize(PAGE_SECTION_TITLE.prose),
     );
   });
 

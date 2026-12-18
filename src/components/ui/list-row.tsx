@@ -49,6 +49,7 @@ export const ROW_GAP_PX = 4;
 export function RowList({
   divided = false,
   inset = "row",
+  hover = true,
   as: List = "div",
   className,
   children,
@@ -61,6 +62,12 @@ export function RowList({
    * words beside it (`tile`).
    */
   inset?: "row" | "tile";
+  /**
+   * False for rows that aren't one thing to press (a review, with its own
+   * Report and Edit): no gliding fill, so nothing lights up as though the
+   * whole row would answer.
+   */
+  hover?: boolean;
   as?: "div" | "ul" | "ol";
   children: ReactNode;
 }) {
@@ -71,7 +78,7 @@ export function RowList({
         ComponentProps<"ol">)}
       data-divided={divided ? "" : undefined}
       className={cn(
-        GLIDE_GROUP,
+        hover && GLIDE_GROUP,
         // The row's 8px padding, the tile's 32px and the 12px gap.
         divided &&
           inset === "tile" &&
@@ -79,7 +86,7 @@ export function RowList({
         className,
       )}
     >
-      {List === "div" ? (
+      {!hover ? null : List === "div" ? (
         <GlideFill />
       ) : (
         // The fill's parent is its group: a list may only hold items, so

@@ -1,7 +1,10 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 import { type PlanetTerpReview, planetTerpUrl } from "~/core/schema";
 import { formatFullDate } from "~/core/time/format";
 import { ListRow } from "~/ui/list-row";
+import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Stars } from "./rating";
 import {
@@ -14,27 +17,27 @@ import {
 
 // A PlanetTerp review among ours (owner, 2026-09-28: "let's actually
 // display reviews from planetterp … an info icon or chip mentioning that
-// it's from planetterp"). The same row as one of ours, whose meta line ends
-// "from PlanetTerp": plain words, the site's name a link to the
-// instructor's page there. No author: PlanetTerp publishes none. Plain
-// text, never HTML.
+// it's from planetterp"; docs/decisions.md, "PlanetTerp reviews are shown,
+// marked as theirs"). The same row as one of ours, whose meta line wears a
+// "PlanetTerp" chip: a way out to the instructor's page there, so it ends
+// with the arrow and opens a new tab (CONTEXT.md, "Way out"). No author:
+// PlanetTerp publishes none. Plain text, never HTML.
 
-/** "from PlanetTerp": where a review came from, and the way to it. */
-export function FromPlanetTerp({ slug }: { slug: string }) {
+/** "PlanetTerp ↗": where a review came from, and the way to it. */
+export function PlanetTerpChip({ slug }: { slug: string }) {
   return (
-    <span>
-      from{" "}
-      <WithTooltip label="Written on PlanetTerp, a separate UMD review site. Shown here with thanks.">
-        <a
-          href={planetTerpUrl(slug)}
-          target="_blank"
-          rel="noreferrer"
-          className="hit underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
-        >
-          PlanetTerp
-        </a>
-      </WithTooltip>
-    </span>
+    <WithTooltip label="Written on PlanetTerp, a separate UMD review site. Shown here with thanks.">
+      <OutsideLink
+        href={planetTerpUrl(slug)}
+        className={cn(
+          // A tag's size and corner (RULES §3, §4), outlined: it's a link.
+          "hit h-5 gap-1 border border-hairline-strong px-1.5 font-medium text-muted text-xs transition-colors hover:border-fg hover:text-fg",
+          RADIUS.tag,
+        )}
+      >
+        PlanetTerp
+      </OutsideLink>
+    </WithTooltip>
   );
 }
 
@@ -60,14 +63,14 @@ export function PlanetTerpReviewCard({
           course={showCourse ? review.course : null}
         />
         <div className={REVIEW_META}>
-          <Stars rating={review.rating} size={12} />
+          <Stars rating={review.rating} size={14} />
           {review.expectedGrade ? (
             <span>{expectedWords(review.expectedGrade)}</span>
           ) : null}
           <time dateTime={review.createdDate} className="tnum">
             {formatFullDate(review.createdDate)}
           </time>
-          <FromPlanetTerp slug={review.instructorId} />
+          <PlanetTerpChip slug={review.instructorId} />
         </div>
         <p className={REVIEW_BODY} data-private>
           {review.body}

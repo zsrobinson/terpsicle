@@ -12,7 +12,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { Composer } from "./composer";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
-import { OwnReviewCard } from "./review-card";
+import { OwnReviewCard, ReviewRows } from "./review-card";
 import { useReviews } from "./reviews-store";
 import { SignInPrompt } from "./sign-in-prompt";
 
@@ -71,10 +71,14 @@ export function MyReviewsPage() {
           className="pt-2"
         />
       ) : (
-        <ul>
+        <ReviewRows>
           {reviews.map((r) =>
             editing?.id === r.id ? (
-              <li key={r.id} className="py-3">
+              <li
+                key={r.id}
+                data-glide-item=""
+                className="relative mb-1 px-2 py-2"
+              >
                 <Composer
                   target={{
                     instructorId: r.instructorId,
@@ -113,7 +117,7 @@ export function MyReviewsPage() {
               />
             ),
           )}
-        </ul>
+        </ReviewRows>
       )}
     </ReviewsFrame>
   );

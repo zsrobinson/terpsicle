@@ -27,8 +27,6 @@ const FIRST_RULE = {
   // A reading page's parts stand apart by space alone (docs/RULES.md §8).
   reading: undefined,
   page: "max-lg:[&>section:first-child]:border-t max-lg:[&>section:first-child]:pt-3",
-  display:
-    "max-lg:[&>section:first-child]:border-t max-lg:[&>section:first-child]:pt-6",
 } as const;
 
 export function SplitLayout({
@@ -50,7 +48,7 @@ export function SplitLayout({
   /** With `top`: the narrow column's end, after the wide column on a phone. */
   after?: ReactNode;
   /** The sections' size, for the gaps and the rule over the narrow column. */
-  size?: "page" | "display" | "reading";
+  size?: "page" | "reading";
   /** `data-*` and the like, for the wide column. */
   mainProps?: ComponentProps<"div">;
   /** `data-*`, `aria-label`, for the narrow one. */

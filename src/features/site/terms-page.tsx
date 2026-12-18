@@ -1,5 +1,6 @@
 import { PLANETTERP_HOME, REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
+import { PAGE_PROSE } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
 import {
@@ -26,7 +27,7 @@ export function TermsPage() {
         status={`Last updated ${LEGAL_UPDATED}`}
       />
       <article className="flex flex-col gap-8">
-        <p className="text-sm text-fg leading-5.5">
+        <p className={PAGE_PROSE}>
           How Terpsicle works and what to expect from it, in plain words.
           There's nothing to sign or accept.
         </p>

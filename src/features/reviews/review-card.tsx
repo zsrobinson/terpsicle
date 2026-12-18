@@ -1,11 +1,12 @@
+import { cn } from "cn";
 import { Pencil, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import { reviewStanding } from "~/core/reviews";
 import type { MyReview, PublicReview } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { deleteWithUndo } from "./delete-review";
 import type { ReviewsLevel } from "./level";
@@ -13,28 +14,50 @@ import { Stars } from "./rating";
 import { ReportForm, ReportToggle } from "./report-button";
 import { useReviews } from "./reviews-store";
 
-// One review, as a row of a list: callers put them in a `ul`, and the kit's
-// ListRow draws the hairlines between. Anonymous (V2 §7.5): what a reader
-// gets has no author, so there's nothing to show; the author alone sees
-// "Yours" on their own. The words are plain text, never HTML: React escapes
-// them, and line breaks stay as typed. Three parts, each set once for every
-// review: a name line (who or what it's about, at 14px medium), a meta line
-// (the stars, what the reviewer said about the class, when, where from:
-// 12px, muted), then the words at 14/22.
+// One review, as a row of a list (`ReviewRows`), whose hairlines the kit
+// draws. Anonymous (V2 §7.5): what a reader gets has no author, so there's
+// nothing to show; the author alone sees "Yours" on their own. The words
+// are plain text, never HTML: React escapes them, and line breaks stay as
+// typed. Three parts, each set once for every review, at a page of words'
+// sizes (docs/RULES.md §4): a name line (who or what it's about, 16px
+// medium), a meta line (the stars, what the reviewer said about the class,
+// when, where from: 14px, muted), then the words, 16/24, the long-form
+// step.
 
 /**
- * A review's row: flush with the page's column, 24px from the next with a
- * hairline between, and no hover (it isn't one thing to press). The
- * hairline is drawn, not a border, so the row's corners don't bend it.
+ * Reviews, a row each: the kit's divided list, its hairline from the words'
+ * edge, with no hover (a review isn't one thing to press). Its rows' words
+ * sit on the page's column, the list pulled out by the rows' padding.
  */
-export const REVIEW_ROW =
-  "relative mx-0 mb-0 px-0 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline";
+export function ReviewRows({
+  className,
+  children,
+  ...rest
+}: ComponentProps<"ul"> & { children: ReactNode }) {
+  return (
+    <RowList
+      as="ul"
+      divided
+      hover={false}
+      className={cn("-mx-2", className)}
+      {...(rest as ComponentProps<"div">)}
+    >
+      {children}
+    </RowList>
+  );
+}
+
+/**
+ * A review's row: 20px from the next, words to words, the kit's 4px gap
+ * and hairline in the middle.
+ */
+export const REVIEW_ROW = "mx-0 py-2";
 /** The line over the words: the stars, the term, the grade, the month. */
 export const REVIEW_META =
-  "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted text-xs";
-/** The words themselves. */
+  "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted text-sm";
+/** The words themselves: the long-form step. */
 export const REVIEW_BODY =
-  "mt-1 whitespace-pre-line break-words text-pretty text-fg text-sm leading-5.5";
+  "mt-1 whitespace-pre-line break-words text-pretty text-base text-fg";
 
 /**
  * Who or what a review is about, where its list mixes them: the instructor
@@ -49,7 +72,7 @@ export function ReviewNameLine({
 }) {
   if (!about && !course) return null;
   return (
-    <p className="flex flex-wrap items-baseline gap-x-2 font-medium text-fg text-sm">
+    <p className="flex flex-wrap items-baseline gap-x-2 font-medium text-base text-fg">
       {about}
       {course ? <span className="ident">{course}</span> : null}
     </p>
@@ -104,7 +127,7 @@ export function ReviewCard({
   if (reported)
     return (
       <ListRow as="li" className={REVIEW_ROW}>
-        <article className="text-sm text-muted">
+        <article className="text-base text-muted">
           You reported this review. Thanks: a moderator will look at it.
         </article>
       </ListRow>
@@ -124,7 +147,7 @@ export function ReviewCard({
           course={showCourse ? review.course : null}
         />
         <div className={REVIEW_META}>
-          <Stars rating={review.rating} size={12} />
+          <Stars rating={review.rating} size={14} />
           {context ? <span>{context}</span> : null}
           <span className="tnum">
             {/* A month, never the day (§7.5): the day would help tell who wrote it. */}
@@ -151,7 +174,7 @@ export function ReviewCard({
           <ReportForm reviewId={review.id} onDone={() => setReporting(false)} />
         ) : null}
         {standing?.detail ? (
-          <p className="text-muted text-xs">{standing.detail}</p>
+          <p className="text-muted text-sm">{standing.detail}</p>
         ) : null}
       </article>
     </ListRow>
@@ -191,7 +214,7 @@ export function OwnReviewCard({
         />
         <div className={REVIEW_META}>
           <span className="font-medium text-fg">{standing.label}</span>
-          <Stars rating={review.rating} size={12} />
+          <Stars rating={review.rating} size={14} />
           {context ? <span>{context}</span> : null}
           {onlyYou ? <span>Only you can see this</span> : null}
         </div>
@@ -201,7 +224,7 @@ export function OwnReviewCard({
           </p>
         ) : null}
         {standing.detail ? (
-          <p className="text-muted text-xs">{standing.detail}</p>
+          <p className="text-muted text-sm">{standing.detail}</p>
         ) : null}
         <div className="-ml-2 flex flex-wrap items-center gap-1">
           <OwnActions own={review} level={level} onEdit={onEdit} label={null} />
@@ -225,7 +248,7 @@ function OwnActions({
   const { editable } = reviewStanding(own);
   return (
     <>
-      {label ? <span className="mr-1 text-faint text-xs">{label}</span> : null}
+      {label ? <span className="mr-1 text-muted text-sm">{label}</span> : null}
       {level === "on" && editable && onEdit ? (
         <WithTooltip label="Change your rating or words">
           <Button variant="ghost" size="row" onClick={() => onEdit(own)}>

@@ -30,10 +30,17 @@ describe("AgentsPage", () => {
       expect(help).toHaveAttribute("href", app.help);
       expect(help).toHaveAttribute("target", "_blank");
     }
-    await user.click(
-      screen.getByRole("button", { name: "Copy the server's address" }),
-    );
+    // The kit's field, read-only, so the whole address selects at once.
+    const field = screen.getByRole("textbox", { name: "The server's address" });
+    expect(field).toHaveValue(MCP_URL);
+    expect(field).toHaveAttribute("readonly");
+    const copy = screen.getByRole("button", {
+      name: "Copy the server's address",
+    });
+    expect(copy).toHaveTextContent("Copy");
+    await user.click(copy);
     expect(await navigator.clipboard.readText()).toBe(MCP_URL);
+    expect(copy).toHaveTextContent("Copied");
     expect(screen.getByText(/personal Google account/)).toBeVisible();
     expect(screen.queryByText(/Codex|Claude Code|VS Code|Grok/)).toBeNull();
     expect(

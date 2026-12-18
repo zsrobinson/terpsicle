@@ -23,7 +23,7 @@ import {
 import { GradesBlock } from "./planetterp-blocks";
 import { PlanetTerpReviewCard } from "./planetterp-review";
 import { CombinedRatingBadge } from "./rating";
-import { ReviewCard } from "./review-card";
+import { ReviewCard, ReviewRows } from "./review-card";
 import { ReviewsSearch } from "./search";
 import { StatsRow } from "./stats-row";
 import { YourReviewsColumn } from "./to-review";
@@ -214,11 +214,11 @@ function Browse({ data }: { data: ReviewsHomeData }) {
         <PageSection size="reading" title="Recent reviews">
           {/* A taste of each: the whole review is a click away, on the
               instructor's page for the course. */}
-          <ul className="[&_[data-private]]:line-clamp-6">
+          <ReviewRows className="[&_[data-private]]:line-clamp-6">
             {data.latest.map((item) => (
               <LatestRow key={item.shown.review.id} item={item} level={level} />
             ))}
-          </ul>
+          </ReviewRows>
         </PageSection>
       ) : null}
 
@@ -313,7 +313,7 @@ function About({
       // It follows the columns above: a rule sets it apart from them.
       className="border-hairline border-t pt-6"
     >
-      <div className="flex flex-col gap-3 text-muted text-sm leading-5.5">
+      <div className="flex flex-col gap-3 text-muted text-sm">
         <p>
           Reviews come from students here and on PlanetTerp, a separate UMD
           review site, shown with thanks. Each of PlanetTerp's is marked as

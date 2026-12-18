@@ -213,6 +213,9 @@ describe("an instructor's page", () => {
       "href",
       "https://planetterp.com/professor/brandt",
     );
+    // A way out: a new tab, and the arrow that says it leaves.
+    expect(chip).toHaveAttribute("target", "_blank");
+    expect(chip.querySelector("[data-outside-arrow]")).not.toBeNull();
     await userEvent.setup().hover(chip);
     expect(
       await screen.findByRole("tooltip", { name: /Written on PlanetTerp/ }),
