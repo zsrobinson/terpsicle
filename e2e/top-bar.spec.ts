@@ -65,9 +65,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
   test("has the products as marks, says where you are, and ends with the account", async ({
     page,
   }) => {
-    // Where the demo's bar has room for the product tabs (review round 20:
-    // its costliest part, they come back last, past 1700px here).
-    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/schedule?demo=1");
     await expect(products(page).getByRole("link")).toHaveText([
       "Schedule",
@@ -111,36 +109,6 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       await page.emulateMedia({ colorScheme });
       await scan(page, `the top bar (${colorScheme})`);
     }
-  });
-
-  test("the products show named where the bar has room; narrower, the product menu names where you are", async ({
-    page,
-  }) => {
-    // The products are named where the bar has the room; narrower, never
-    // their marks alone: the product menu stands for them, "terpsicle /
-    // Home ⌄", and holds them (the owner, review round 14: "Show
-    // 'terpsicle / <page> ⌄' on every page"). Where they fit is the page's
-    // own bar's room, never a fixed width (the owner, review round 16):
-    // Home's has it at 1280px, not at 860.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/home");
-    await pageHydrated(page);
-    const chat = products(page).getByRole("link", { name: "Chat" });
-    const name = chat.locator("[data-tab-name]");
-    const width = async () =>
-      Math.round((await name.boundingBox())?.width ?? 0);
-    await expect.poll(width).toBeGreaterThan(20);
-    const trigger = bar(page).locator("[data-bar-menu] button");
-    await expect(trigger).toBeHidden();
-    await page.setViewportSize({ width: 860, height: 900 });
-    await expect(products(page)).toBeHidden();
-    await expect(trigger).toBeVisible();
-    await expect(trigger.locator("[data-menu-name=wordmark]")).toBeVisible();
-    await expect(trigger.locator("[data-menu-name=here]")).toHaveText("Home");
-    await trigger.click();
-    await expect(
-      page.getByRole("menu").getByRole("menuitem", { name: /^Chat/ }),
-    ).toBeVisible();
   });
 
   test("off the products, the bar says which page you're on", async ({
@@ -189,20 +157,13 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     // there would vanish as the page's own bar takes its place.
     await pageHydrated(page);
     await page.keyboard.press("Tab");
-    // The bar's first control: where the products show named, the
-    // wordmark, Home; folded, the product menu that stands for it and the
-    // products (review round 14), its trigger the wordmark's and the
-    // page's names.
-    const named = await products(page).isVisible();
     await expect(
-      named
-        ? bar(page)
-            .getByRole("link", { name: /Terpsicle/ })
-            .filter({ visible: true })
-            .first()
-        : bar(page).locator("[data-bar-menu] button"),
+      bar(page)
+        .getByRole("link", { name: /Terpsicle/ })
+        .filter({ visible: true })
+        .first(),
     ).toBeFocused();
-    // Either way, the first control in the bar's order.
+    // The first control in the bar's order.
     expect(
       await bar(page).evaluate((header) => {
         const first = [
@@ -296,25 +257,13 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       json.flags.reviewsPages = false;
       await route.fulfill({ response, json });
     });
-    // Wherever Reviews is reached: its tab where the products show named,
-    // and the product menu's item where the menu stands for them. No tab
-    // leaves the app (the owner, Dec 9: "Make Reviews a thin page inside
-    // Terpsicle").
+    // No tab leaves the app (the owner, Dec 9: "Make Reviews a thin page
+    // inside Terpsicle").
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     const reviews = products(page).getByRole("link", { name: /^Reviews/ });
     await expect(reviews).toHaveAttribute("href", "/reviews");
     await expect(reviews).not.toHaveAttribute("target", "_blank");
-    // Narrow enough for Home's bar to fold them (review round 16: by its
-    // room, not a fixed width).
-    await page.setViewportSize({ width: 860, height: 900 });
-    await pageHydrated(page);
-    await bar(page).locator("[data-bar-menu] button").click();
-    const item = page
-      .getByRole("menu")
-      .getByRole("menuitem", { name: /^Reviews/ });
-    await expect(item).toHaveAttribute("href", "/reviews");
-    await expect(item).not.toHaveAttribute("target", "_blank");
   });
 });
 

@@ -38,9 +38,11 @@ const ITEMS =
  */
 const SAME_AS_FILL = ".bg-hover-weak";
 
-/** How long a slide takes, and its curve: most of the way in two frames. */
+/**
+ * How long a slide takes. Its curve is the `ease-out` token's: most of the
+ * way in two frames.
+ */
 const SLIDE_MS = 140;
-const SLIDE_EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 /** How far off its item, in px, a pointer still holds it: a list's gaps. */
 const GAP = 8;
@@ -232,7 +234,10 @@ export function GlideFill({
             [drawn(glideFrom(inGroup(now), to)), drawn(to)],
             {
               duration: SLIDE_MS,
-              easing: SLIDE_EASE,
+              // A variable, which this API can't read for itself.
+              easing:
+                getComputedStyle(fill).getPropertyValue("--ease-out").trim() ||
+                "ease-out",
             },
           );
       };

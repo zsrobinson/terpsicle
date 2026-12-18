@@ -160,6 +160,8 @@ Use these when the spec is silent:
 
 ## 7. The brand: the hybrid (owner, 2026-12-05), from Ink (2026-09-26)
 
+**`docs/RULES.md` wins over this section** (2026-12-18). The palette, the marks and the grain below still hold; the corners, shadows, type roles, frame, product menu and section looks here are history wherever RULES.md says otherwise.
+
 **Now: the hybrid.** The owner approved the Rhea mockup's direction on 2026-12-05 ("everything i saw in the report looked amazing i want you to go ahead and implement all of it"): `zsrobinson/shell`'s base-rhea shapes (rounded corners, soft shadows, 1px rings, compact controls with 44px hit areas) and Geist, in Flexoki's color, with a hue per product and soft course tints. The pixel marks stay. `docs/design/hybrid.md` is the plan and its rules; the sections below say what the system is. Ink's history follows, since its palette and marks carry on.
 
 The v2 brand came from a prototype track: a "Bulletin" paper round, then six variations of a risograph ("Riso") direction, then an icons-only round. The owner chose the first Riso variation, **Ink**, with paper grain, and the **Pixel star** icons: "after we lock this in, we can implement the design." On buttons: "i really like the effect we have going in the design guide for buttons." The tokens live in `src/styles.css`; `src/components/design-tokens.test.ts` checks their contrast and spacing.

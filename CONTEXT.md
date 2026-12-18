@@ -31,14 +31,14 @@ Deadlines from ELMS and your own tasks on a calendar at `/todo`, yellow.
 Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, marketing and docs list the products in this order.
 
 **Product menu**:
-The small menu for moving between products where the top bar has no room for their marks, below 1100px, on every page. The owner sometimes says "app switcher".
+The menu for moving between products on a phone, from the wordmark. From `md` the top bar shows every product's mark instead. The owner sometimes says "app switcher".
 
 **Top bar**:
 From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, where you are (the product in its color, or the page's trail), the product's context, and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
 _Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:
-The phone's bottom bar: Home, Schedule, Chat, Plan and Todo, five tabs; the one you're on is a pill in its product's tint with its mark and name, the others their marks alone, in gray; Reviews is reached through Home and a course's reviews. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
+The phone's bottom bar: Home, Schedule, Chat, Plan and Todo, five tabs; the one you're on is a capsule on the hover fill with its mark and name, the others their marks alone, in gray; Reviews is reached through Home and a course's reviews. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
 _Avoid_: bottom nav, dock
 
 **View link**:
@@ -73,10 +73,10 @@ _Avoid_: integration, authorized client (in copy)
 What a connected app may do: `read`, `plans:write`, `todo:write` or `alerts`. The consent page and Settings say each in plain words ("Change your schedule plans and four-year plan").
 
 **Family bar**:
-The one bar on every page: the wordmark, the Early access chip and the five products as tabs (folded into the product menu on narrow screens, and into the tab bar on phones, where the bar keeps only the product's context), the product's context, then the page's own controls (its status, its tools, Share) and the account cluster. The product you're on shows its mark and name, the others just their marks (Home and Settings show only marks), and hovering or tabbing to a tab opens that one tab's name. The Early access chip shows from 1536px, on every bar alike, so the product tabs sit in the same place on every product; narrower, the product menu says it. Code says `AppBar` and `ProductTabs`.
+The one bar on every page: the wordmark, the five products as tabs (the tab bar's on phones, where the bar keeps only the product's context), the product's context, then the page's own controls (its status, its tools, Share) and the account cluster. The product you're on shows its mark and name, the others just their marks (Home and Settings show only marks), and hovering or tabbing to a tab opens that one tab's name. Its form depends only on the window's width, so it's the same on every product. Code says `AppBar` and `ProductTabs`.
 
 **Account cluster**:
-The end of the family bar, the same on every page: Feedback (its icon and "Feedback" from 1100px), the bell (signed in), Support (the coffee button) and the account. Pages add their controls to its left, never inside it. On phones the bell, Feedback and Support are items in the account menu. Code says `AccountCluster`.
+The end of the family bar, the same on every page: Feedback (its icon, and "Feedback" from 1280px), the bell (signed in), Support (the coffee button) and the account. Pages add their controls to its left, never inside it. On phones the bell, Feedback and Support are items in the account menu. Code says `AccountCluster`.
 _Avoid_: toolbar, actions (for this group)
 
 **Mark**:
@@ -84,7 +84,7 @@ One of the six pixel drawings on a 9×9 tile: the umbrella (Terpsicle itself, bl
 _Avoid_: logo (that's the umbrella and the wordmark together), icon (for a product's mark)
 
 **Early access**:
-The small chip beside the wordmark saying Terpsicle's still in active development and may change, from 1536px wide; narrower screens show it in the product menu instead, phones in the account menu, and `/`'s header always has it.
+The words saying Terpsicle's still in active development and may change: in the account menu's About group, and a small chip in `/`'s header.
 _Avoid_: beta, preview
 
 **Coffee button**:

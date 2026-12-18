@@ -3,13 +3,10 @@ import { describe, expect, it } from "vitest";
 import { Card } from "./card";
 
 describe("Card", () => {
-  it("is the app's 14px card, Rhea's soft ring and shadow, for what you press or what floats", () => {
+  it("is paper with a container's corner and a hairline, and no shadow (docs/RULES.md §5)", () => {
     render(<Card>Read 112 reviews</Card>);
-    expect(screen.getByText("Read 112 reviews")).toHaveClass(
-      "rounded-xl",
-      "ring-fg/5",
-      "shadow-sm",
-      "bg-raised",
-    );
+    const card = screen.getByText("Read 112 reviews");
+    expect(card).toHaveClass("rounded-xl", "bg-bg", "ring-hairline");
+    expect(card.className).not.toMatch(/\bshadow-/);
   });
 });

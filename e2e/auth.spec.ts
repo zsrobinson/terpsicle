@@ -195,18 +195,13 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
     page.getByRole("link", { name: /Google Account/ }),
   ).toHaveAttribute("href", "https://myaccount.google.com/personal-info");
   // The site's frame: the products and your account, so any product is one
-  // click back: at this 1280px desktop the product menu, "terpsicle /
-  // Settings ⌄", stands for the products' tabs, which show only where they
-  // fit named, from 1360px (review round 14).
+  // click back.
   await expect(
     accountArea(page).getByRole("button", { name: "Account: Test Admin" }),
   ).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByRole("navigation", { name: "Products" })).toBeHidden();
-  await page.locator('[data-slot="app-bar"] [data-bar-menu] button').click();
   await page
-    .getByRole("menu")
-    .getByRole("menuitem", { name: /^Reviews/ })
+    .getByRole("navigation", { name: "Products" })
+    .getByRole("link", { name: /^Reviews/ })
     .click();
   await expect(page).toHaveURL(/\/reviews\/?$/);
 

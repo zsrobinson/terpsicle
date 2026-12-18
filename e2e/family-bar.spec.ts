@@ -24,8 +24,6 @@ test.afterEach(() => {
 const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
 const tabs = (page: Page) =>
   bar(page).getByRole("navigation", { name: "Products" });
-const tab = (page: Page, name: string) =>
-  tabs(page).getByRole("link", { name, exact: true });
 
 /** How wide a tab's name is drawn: 0 folded, its text's width open. */
 const nameWidth = (link: Locator) =>
@@ -47,24 +45,13 @@ async function hydrated(page: Page) {
   ).toBeVisible();
 }
 
-async function openNames(page: Page) {
-  const names: string[] = [];
-  // A folded name is screen-reader text, a pixel wide.
-  for (const name of ["Schedule", "Reviews", "Chat", "Todo"])
-    if ((await nameWidth(tab(page, name))) > 1) names.push(name);
-  return names;
-}
-
 test("every page marks its product in the bar and says where you are", async ({
   page,
 }) => {
   // Pages loaded in a loop: three times the one journey's budget
   // (scripts/e2e-budgets.ts).
   test.slow();
-  // Wide enough for the demo's product tabs: its bar brings back every part
-  // cheaper than the tabs first (docs/RULES.md, L6), so they show from
-  // ~1706px (~/lib/boot-hints' FIRST_BAR).
-  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   for (const [path, current, where] of [
     ["/reviews", "Reviews", null],
     ["/chat", "Chat", null],
@@ -90,40 +77,6 @@ test("every page marks its product in the bar and says where you are", async ({
     if (where) await expect(crumb(page), path).toHaveText(where);
     else await expect(crumb(page), path).toHaveCount(0);
   }
-});
-
-test("the products show their names, and hovering one repeats nothing", async ({
-  page,
-}) => {
-  // Where the tabs show, every tab shows its name (never five marks with
-  // no names, the owner, review round 14); a hover tooltip saying it again
-  // would repeat the visible words (CLAUDE.md, Conventions), so only
-  // PlanetTerp's, which says more than its name, opens on hover.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/privacy");
-  await hydrated(page);
-  await page.mouse.move(700, 600);
-  await expect
-    .poll(() => openNames(page))
-    .toEqual(["Schedule", "Reviews", "Chat", "Todo"]);
-  await tab(page, "Chat").hover();
-  await page.waitForTimeout(800);
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
-});
-
-test("switching products from the bar leaves every product where it was", async ({
-  page,
-}) => {
-  await page.goto("/reviews");
-  await hydrated(page);
-  const todo = tab(page, "Todo");
-  const before = await todo.boundingBox();
-  await todo.click();
-  await expect(page).toHaveURL(/\/todo/);
-  await expect(todo).toHaveAttribute("aria-current", "page");
-  // Once Todo's own bar is up: while its route loads, the bar is the
-  // loading frame's, and the page's is hidden.
-  await expect.poll(() => todo.boundingBox()).toEqual(before);
 });
 
 test("every page ends its bar the same way: Feedback, the bell, Support and the account", async ({
@@ -182,7 +135,12 @@ test("every page ends its bar the same way: Feedback, the bell, Support and the 
       ]);
       // The last thing in the bar, whatever the page adds.
       const end = await cluster.evaluate(
-        (el) => el.parentElement?.lastElementChild === el,
+        (el) =>
+          ![...(el.parentElement?.children ?? [])].some(
+            (other) =>
+              other.getBoundingClientRect().left >
+              el.getBoundingClientRect().left,
+          ),
       );
       expect(end, path).toBe(true);
     }

@@ -215,10 +215,7 @@ export function Calendar() {
         startMinute={hours.start}
         endMinute={hours.end}
         emptyLabel={EMPTY_WEEK}
-        // The hint's room from the first paint, as the loaded week holds
-        // it (review r9: the grid dropped 36px as the plan came in).
-        holdOverlayRoom
-        // And the No set time strip's, where the plan's snapshots say it
+        // The No set time strip's room, where the plan's snapshots say it
         // will show (review round 18).
         bottomHold={hours.untimed ? UNTIMED_STRIP_HEIGHT : 0}
       />
@@ -293,9 +290,6 @@ export function Calendar() {
       // Floating over the grid while there's something to say: no second
       // bar under the family bar (docs/decisions.md, "One bar at the top").
       overlay={hint ? <CanvasHint>{hint}</CanvasHint> : null}
-      // Its room stays while there's nothing to say, so opening a course
-      // never moves the week under the pointer.
-      holdOverlayRoom
       fitKey={current.plan.courses
         .map((c) => `${c.courseCode} ${c.sectionCode}`)
         .join(",")}
