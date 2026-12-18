@@ -162,7 +162,7 @@ function ActionMenu({
   };
   const triggerRef = useRef<HTMLElement>(null);
   const headingId = useId();
-  // A press outside the desktop menu only closes it (docs/RULES.md, P5);
+  // A press outside the desktop menu only closes it (docs/RULES.md);
   // the phone's sheet has a backdrop of its own.
   const popup = useRef<HTMLDivElement>(null);
   useDismissOnly(popup);
@@ -217,7 +217,7 @@ function ActionMenu({
                 if (own !== undefined && own !== null) return own;
                 if (focusMovedOn()) return false;
                 // A pointer's close: back to the trigger without the ring
-                // (docs/RULES.md, P4), a frame later, to the trigger as it
+                // (docs/RULES.md), a frame later, to the trigger as it
                 // is then: what was picked may have redrawn it (Chat's
                 // Leave), and focusing the one it replaced left focus on
                 // the page.
@@ -600,7 +600,7 @@ function SheetTrigger({
 const menuItemClass = MENU_ITEM;
 
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
-// one marked by its check alone, never a darker fill (docs/RULES.md, C1).
+// one marked by its check alone, never a darker fill (docs/RULES.md).
 const sheetItemClass =
   "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
@@ -637,7 +637,7 @@ function ItemText({
           aria-hidden="true"
           data-item-hint=""
           // text-xs's own 16px a line: `leading-snug`'s 16.5 put every row
-          // after it on a half pixel (review round 11; docs/RULES.md, L6).
+          // after it on a half pixel (review round 11; docs/RULES.md).
           className="block text-muted text-xs leading-4"
         >
           {note.text}
@@ -1065,7 +1065,7 @@ function ActionMenuSegments<T extends string>({
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
-      // One item to the menu's fill (docs/RULES.md, M1): it slides onto
+      // One item to the menu's fill (docs/RULES.md): it slides onto
       // the row under the pointer or the keyboard as onto any row, and
       // stays while a segment has focus; a segment only darkens its words.
       data-glide-item=""

@@ -31,7 +31,7 @@ import { WithTooltip } from "./tooltip";
 // what it picked in place of its label ("400s", "300s, 400s", "3 levels";
 // the owner, review round 11: "Level" alone said nothing of the pick, and
 // the summary line under the chips that named them only repeated them), so
-// a chip holds no room for words it isn't showing (docs/RULES.md, C1, R-C).
+// a chip holds no room for words it isn't showing (docs/RULES.md).
 
 export type FilterName =
   | "gen-eds"
@@ -75,7 +75,7 @@ export function FilterChips({
   show?: readonly FilterName[];
   /**
    * A chip's menu opened or closed: what's under the chips holds its
-   * layout while one is open (docs/RULES.md, R-A).
+   * layout while one is open (docs/RULES.md).
    */
   onMenuOpenChange?: (open: boolean) => void;
 }) {
@@ -256,7 +256,7 @@ function MultiChip<T extends string | number>({
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
-  // Its label while off; on, what it picked (docs/RULES.md, C1): one or
+  // Its label while off; on, what it picked (docs/RULES.md): one or
   // two by name, more counted, so a chip never grows past a few words.
   const words = !active
     ? label
@@ -269,7 +269,7 @@ function MultiChip<T extends string | number>({
   // rewrapping with them in one step while nothing is under the pointer
   // (the owner, review round 13: new words that widened it moved the row
   // under the open menu, round 12; words cut to "2 cred…" to keep its
-  // width, round 13, read as broken). docs/RULES.md, R-A, C1.
+  // width, round 13, read as broken). docs/RULES.md.
   const chip = useRef<HTMLButtonElement>(null);
   const [held, setHeld] = useState<{ words: string; width: number } | null>(
     null,
