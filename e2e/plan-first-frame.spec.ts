@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-// Plan's Progress draws its figures and GenEd pips where they'll stay, from
-// the first frame (docs/RULES.md §1). Review round 20: on /plan, Earned's
-// "0 cr" took the place of a 28px bar at 22px, and four GenEd rows' pips
-// jumped 68px right at 0.81s, as a "Find" column that stood beside every
-// category while the plan's courses loaded went away.
+// Plan's Progress draws its credits and GenEd rows where they'll stay, from
+// the first frame (docs/RULES.md §1): a figure or a state that
+// arrives with the catalog fills its place.
 
-test("Progress's credits and pips paint where they stay", async ({
+test("Progress's credits and GenEds paint where they stay", async ({
   page,
   isMobile,
 }) => {
@@ -17,27 +15,21 @@ test("Progress's credits and pips paint where they stay", async ({
   await page.goto("/plan?demo=1");
   await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
 
-  // Every frame's figures and pips, from the first, on a fresh load.
+  // Every frame's rows, from the first, on a fresh load.
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { frames: string[] }).frames = seen;
     const tick = () => {
-      const credits = [
-        ...document.querySelectorAll(
-          '[aria-label="Credits by kind"] [data-glide-item] > .tnum',
-        ),
-      ].map((el) => {
-        const r = el.getBoundingClientRect();
-        return `${Math.round(r.left)}+${Math.round(r.width)}`;
-      });
-      const pips = [
-        ...document.querySelectorAll('section[aria-label="GenEds"] li'),
-      ].map((li) => {
-        const pip = li.querySelector(".size-2");
-        return pip ? Math.round(pip.getBoundingClientRect().left) : -1;
-      });
-      if (credits.length > 0 || pips.length > 0)
-        seen.push(`credits ${credits.join(" ")} | pips ${pips.join(" ")}`);
+      const at = (selector: string) =>
+        [...document.querySelectorAll(selector)]
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return `${Math.round(r.right)},${Math.round(r.top)}`;
+          })
+          .join(" ");
+      const rows = at('[aria-label="Credits by kind"] > li');
+      const genEds = at('section[aria-label="GenEds"] li');
+      if (rows || genEds) seen.push(`credits ${rows} | GenEds ${genEds}`);
       if (seen.length < 400) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

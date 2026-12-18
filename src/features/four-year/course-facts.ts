@@ -119,7 +119,7 @@ export function usePlanCourseFacts(
     // The scheduler's order (~/state/data-hooks, useSeatsFreshness): the
     // department's own time when its counts were kept from an older crawl,
     // then the counts', then the manifest's, so both products say one time
-    // for the same counts (review round 26: "2 days ago" against "Sep 24").
+    // for the same counts.
     seatsAsOf:
       entry?.seatsAsOf ??
       seats.data?.asOf ??

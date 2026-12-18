@@ -8,7 +8,7 @@ import {
   ProblemRow,
   ProblemsClear,
 } from "~/components/problem-list";
-import { countBySeverity, problemCountWords } from "~/core/problems";
+import { countBySeverity, problemCountFacts } from "~/core/problems";
 import type { Problem, ProblemFix, TermId } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatsFreshness } from "~/features/course-details/seats-freshness";
@@ -53,7 +53,11 @@ export function ProblemsPanel() {
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
         title="Problems"
-        facts={problems.length > 0 ? countFacts(problems) : undefined}
+        facts={
+          problems.length > 0
+            ? problemCountFacts(countBySeverity(problems))
+            : undefined
+        }
       />
       <PanelBody className="pt-2 pb-6">
         {failed && (checking || !current) ? (
@@ -96,18 +100,6 @@ export function ProblemsPanel() {
       </PanelBody>
     </div>
   );
-}
-
-/** "5", "1 note": what the top bar counts, less the word the title says. */
-function countFacts(problems: readonly Problem[]): string[] {
-  const counts = countBySeverity(problems);
-  const n = counts.error + counts.warning;
-  return [
-    ...(n > 0 ? [String(n)] : []),
-    ...(counts.info > 0
-      ? [problemCountWords({ error: 0, warning: 0, info: counts.info })]
-      : []),
-  ];
 }
 
 function Row({
