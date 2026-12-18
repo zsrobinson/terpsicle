@@ -6,8 +6,7 @@ import { RADIUS } from "~/ui/radius";
 export { initials };
 
 /**
- * Someone's initials: in ink for you (the owner: black, not gray; paper in
- * dark), and `quiet` for everyone else in a chat, so yours read as you.
+ * Someone's initials in ink (the owner: black, not gray; paper in dark).
  * Terpsicle never shows or keeps profile pictures (docs/decisions.md), so
  * this is everyone's mark. Decorative: the name is always next to it.
  * `data-private` keeps it out of analytics (docs/ANALYTICS.md "Privacy").
@@ -15,12 +14,9 @@ export { initials };
 export function Avatar({
   name,
   size = "sm",
-  quiet = false,
 }: {
   name: string;
   size?: "sm" | "md" | "lg";
-  /** Someone else, where your own are beside theirs. */
-  quiet?: boolean;
 }) {
   const box =
     size === "lg"
@@ -33,8 +29,7 @@ export function Avatar({
       aria-hidden="true"
       data-private=""
       className={cn(
-        "flex shrink-0 items-center justify-center font-medium",
-        quiet ? "bg-hover text-fg" : "bg-accent text-accent-fg",
+        "flex shrink-0 items-center justify-center bg-accent font-medium text-accent-fg",
         RADIUS.dot,
         box,
       )}

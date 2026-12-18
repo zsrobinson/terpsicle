@@ -207,7 +207,7 @@ _Avoid_: log in, magic link
 The part of a UMD email before the @. It's who a person is to Terpsicle: `x@umd.edu` and `x@terpmail.umd.edu` are one account.
 
 **Initials**:
-The circle with someone's initials that stands for them beside their name: the account button, Settings, a chat message. Yours is ink; in Chat, everyone else's is quiet. Terpsicle has no profile pictures. Code calls it `Avatar`.
+The ink circle with someone's initials that stands for them beside their name: the account button, Settings, a chat message, a room's people. Terpsicle has no profile pictures. Code calls it `Avatar`.
 _Avoid_: profile picture, photo, avatar (in UI)
 
 **Notification**:
