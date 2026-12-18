@@ -3,30 +3,19 @@ import { MessageText } from "~/components/message-text";
 import { ListRow, PanelBody, PanelHeader, PanelNote } from "~/components/panel";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import {
-  ProblemAction,
+  ProblemFixButton,
   ProblemList,
   ProblemRow,
   ProblemsClear,
 } from "~/components/problem-list";
-import type { CatalogIndex } from "~/core/catalog";
 import { countBySeverity, problemCountWords } from "~/core/problems";
-import {
-  type Problem,
-  type ProblemFix,
-  parseSectionKey,
-  type TermId,
-} from "~/core/schema";
+import type { Problem, ProblemFix, TermId } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatsFreshness } from "~/features/course-details/seats-freshness";
-import { sectionMeetingWords } from "~/features/course-details/words";
 import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { Walks } from "~/features/travel/walks";
 import { useCampus } from "~/state/data-hooks";
-import {
-  useCurrentPlan,
-  usePlanProblemsState,
-  useTermCatalog,
-} from "~/state/hooks";
+import { useCurrentPlan, usePlanProblemsState } from "~/state/hooks";
 import { EmptyState } from "~/ui/empty-state";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -166,45 +155,16 @@ function FixButton({
   fix: ProblemFix;
   termId: TermId | null;
 }) {
-  const index = useTermCatalog(termId)?.index;
   if (fix.kind === "watch")
     return termId ? (
       <SeatBell termId={termId} sectionKey={fix.sectionKey} variant="button" />
     ) : null;
   return (
-    <ProblemAction
-      // When it meets, so "Switch ENGL393 to FC01" says what FC01 is.
-      tooltip={`${fix.label}${switchWhen(index, fix)}. You can undo this.`}
-      name={fix.label}
-      onClick={() => applyFix(problem, fix)}
-    >
-      {fixWords(problem, fix)}
-    </ProblemAction>
+    <ProblemFixButton
+      label={fix.label}
+      onApply={() => applyFix(problem, fix)}
+    />
   );
-}
-
-/**
- * The button's words: "Switch to 0201", or "Switch STAT400" where the
- * problem is between two courses and which one moves is the question.
- */
-function fixWords(problem: Problem, fix: ProblemFix): string {
-  const to = fix.kind === "switch" ? parseSectionKey(fix.sectionKey) : null;
-  if (!to) return fix.label;
-  const courses = new Set(
-    problem.subjects.flatMap((s) =>
-      s.kind === "section" ? [parseSectionKey(s.sectionKey)?.courseCode] : [],
-    ),
-  );
-  return courses.size > 1
-    ? `Switch ${to.courseCode}`
-    : `Switch to ${to.sectionCode}`;
-}
-
-/** ": MWF 10–10:50am · KEY 0125" for a switch's section, or "". */
-function switchWhen(index: CatalogIndex | undefined, fix: ProblemFix): string {
-  if (fix.kind !== "switch") return "";
-  const section = index?.sections.get(fix.sectionKey)?.section;
-  return section ? `: ${sectionMeetingWords(section)}` : "";
 }
 
 function Checking() {

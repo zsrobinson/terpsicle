@@ -2,7 +2,6 @@ import { cn } from "cn";
 import { Bell, Bookmark, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CatalogIndex } from "~/core/catalog";
-import { type FitContext, sectionToAdd } from "~/core/fit";
 import type {
   CourseCode,
   CourseColor,
@@ -14,8 +13,6 @@ import type {
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
-import { switchSection } from "~/features/schedule/actions";
-import { buttonVariants } from "~/ui/button";
 import { ListRow, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
@@ -137,13 +134,13 @@ export function PlacedRow({
             <span className="tnum shrink-0">
               {" · "}
               {times.first}
-              {times.more.map(({ kind, when }) => (
-                <span key={when}>
+              {times.more.map((meeting) => (
+                <span key={meeting.id}>
                   {" + "}
-                  {kind ? (
-                    <span className="@max-sm:hidden">{kind} </span>
-                  ) : null}
-                  {when}
+                  {/* A narrow row says when it starts, and the tooltip the
+                      rest. */}
+                  <span className="@max-sm:hidden">{meeting.words}</span>
+                  <span className="@sm:hidden">{meeting.start}</span>
                 </span>
               ))}
             </span>
@@ -187,7 +184,7 @@ function RowProblems({
   if (!worst) return null;
   return (
     <span className="mt-0.5 block">
-      <ProblemLine phrases={phrases} worst={worst} checking={false} />
+      <ProblemLine phrases={phrases} worst={worst} />
     </span>
   );
 }
@@ -215,24 +212,19 @@ function WatchingMark({
   );
 }
 
+/** A course with no section yet: opening it is how one is picked. */
 export function BookmarkRow({
   courseCode,
   index,
-  seats,
-  fit,
   readOnly,
   arrive,
 }: {
   courseCode: CourseCode;
   index: CatalogIndex | undefined;
-  seats: SeatsMap | null;
-  fit: FitContext | null;
   readOnly: boolean;
   arrive: boolean;
 }) {
   const course = index?.courses.get(courseCode);
-  const add =
-    course && fit && !readOnly ? sectionToAdd(fit, course, seats) : null;
   const row = (
     <ListRow
       as="li"
@@ -246,28 +238,11 @@ export function BookmarkRow({
       }
       menu={
         readOnly ? undefined : (
-          <>
-            {add ? (
-              <WithTooltip label={`Add ${add.code}, which fits`} side="left">
-                <button
-                  type="button"
-                  aria-label={`Add ${courseCode} to schedule`}
-                  onClick={() => switchSection(courseCode, add.code, "list")}
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "icon-xs" }),
-                    "relative z-10 text-muted",
-                  )}
-                >
-                  <Plus className="size-4" aria-hidden />
-                </button>
-              </WithTooltip>
-            ) : null}
-            {/* Not on touch: a tap opens the course, which picks a section
-                and drops the bookmark. */}
-            <span className="flex pointer-coarse:hidden">
-              <CourseMenu courseCode={courseCode} placed={null} />
-            </span>
-          </>
+          // Not on touch: a tap opens the course, which lists its sections
+          // and drops the bookmark.
+          <span className="flex pointer-coarse:hidden">
+            <CourseMenu courseCode={courseCode} placed={null} />
+          </span>
         )
       }
     >

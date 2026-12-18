@@ -23,7 +23,6 @@ import {
   useCoursesKnown,
   useCreditsLabel,
   useCurrentPlan,
-  useFitContext,
   usePlanProblemsState,
   useTermCatalog,
 } from "~/state/hooks";
@@ -64,7 +63,6 @@ export function CoursesPanel() {
   const catalogFailed = useCatalog((s) => s.termsState === "error");
   // A course added after the rows are drawn settles in (§5, row 2).
   const arrive = useSettled(current !== null && drawn);
-  const fit = useFitContext();
   const rename = useRename(current);
 
   if (!current && catalogFailed) {
@@ -163,8 +161,6 @@ export function CoursesPanel() {
                         key={entry.courseCode}
                         courseCode={entry.courseCode}
                         index={index}
-                        seats={seats}
-                        fit={fit}
                         readOnly={readOnly}
                         arrive={arrive}
                       />

@@ -10,7 +10,7 @@ const words = (section: Parameters<typeof aSection>[0]) =>
   sectionTimesWords(sectionTimes(aSection(section)));
 
 describe("section words", () => {
-  it("says the first meeting whole and each other by its start", () => {
+  it("says every meeting whole, and what it is where it isn't a lecture", () => {
     expect(
       words({
         meetings: [
@@ -23,7 +23,7 @@ describe("section words", () => {
           }),
         ],
       }),
-    ).toBe("MWF 11–11:50am + discussion F 12pm");
+    ).toBe("MWF 11–11:50am + Discussion F 12–12:50pm");
     expect(
       words({
         meetings: [
@@ -31,7 +31,21 @@ describe("section words", () => {
           aTimedMeeting({ days: ["Th"], start: 840, end: 890 }),
         ],
       }),
-    ).toBe("Tu 11:30am–12:50pm + Th 2pm");
+    ).toBe("Tu 11:30am–12:50pm + Th 2–2:50pm");
+  });
+
+  it("says a narrow row's other meetings by their start, each its own", () => {
+    const lab = aTimedMeeting({
+      days: ["F"],
+      start: 720,
+      end: 770,
+      kind: "lab",
+    });
+    const { more } = sectionTimes(
+      aSection({ meetings: [aTimedMeeting({}), lab, lab] }),
+    );
+    expect(more.map((m) => m.start)).toEqual(["F 12pm", "F 12pm"]);
+    expect(new Set(more.map((m) => m.id)).size).toBe(2);
   });
 
   it("says Online for async sections and No set times for TBA", () => {

@@ -39,8 +39,8 @@ export function PanelHeader({
   sub?: ReactNode;
   /**
    * Counts after the title ("5 courses", "16 credits"), joined by " · ".
-   * The title keeps its room: a fact with none left goes out of sight
-   * whole, never cut ("16 cre…").
+   * A long title gives way to them; only where they alone outgrow the
+   * line does a fact go out of sight, whole and never cut ("16 cre…").
    */
   facts?: readonly ReactNode[];
   right?: ReactNode;

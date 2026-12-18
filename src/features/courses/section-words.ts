@@ -1,16 +1,25 @@
 import type { Section, SectionSnapshot } from "~/core/schema";
 import { formatDays, formatTime } from "~/core/time";
-import { compactTimeRange } from "~/features/course-details/words";
+import {
+  compactTimeRange,
+  meetingKindWords,
+} from "~/features/course-details/words";
 
 // How a section reads on a course's row:
-// "Keiko Ashdown · MWF 11–11:50am + discussion F 12pm".
+// "Keiko Ashdown · MWF 11–11:50am + Discussion F 12–12:50pm".
 
-/** When a section meets: the first meeting whole, each other by its start. */
+/** When a section meets: its first meeting, and any after it. */
 export interface SectionTimes {
   /** "MWF 11–11:50am", "Online" or "No set times". */
   first: string;
-  /** "F 12pm", and what it is where that isn't a lecture. */
-  more: readonly { kind: "discussion" | "lab" | null; when: string }[];
+  more: readonly {
+    /** Its place in the section: two meetings can share their times. */
+    id: number;
+    /** "Discussion F 12–12:50pm"; a lecture's kind goes without saying. */
+    words: string;
+    /** "F 12pm", where the row has no room for the rest. */
+    start: string;
+  }[];
 }
 
 export function sectionTimes(
@@ -26,19 +35,24 @@ export function sectionTimes(
     };
   return {
     first: `${formatDays(first.days)} ${compactTimeRange(first.start, first.end)}`,
-    more: rest.map((m) => ({
-      kind: m.kind === "discussion" || m.kind === "lab" ? m.kind : null,
-      when: `${formatDays(m.days)} ${formatTime(m.start)}`,
-    })),
+    more: rest.map((m, id) => {
+      const days = formatDays(m.days);
+      const when = `${days} ${compactTimeRange(m.start, m.end)}`;
+      return {
+        id,
+        words:
+          m.kind === "lecture"
+            ? when
+            : `${meetingKindWords(m.kind).long} ${when}`,
+        start: `${days} ${formatTime(m.start)}`,
+      };
+    }),
   };
 }
 
-/** "MWF 11–11:50am + discussion F 12pm". */
+/** "MWF 11–11:50am + Discussion F 12–12:50pm". */
 export function sectionTimesWords({ first, more }: SectionTimes): string {
-  return [
-    first,
-    ...more.map(({ kind, when }) => (kind ? `${kind} ${when}` : when)),
-  ].join(" + ");
+  return [first, ...more.map((m) => m.words)].join(" + ");
 }
 
 /** "A. Rivera, B. Chen", or "Instructor TBA". */

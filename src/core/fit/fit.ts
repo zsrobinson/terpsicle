@@ -15,7 +15,6 @@ import {
   sectionKey,
   type TravelSettings,
 } from "../schema";
-import { type SeatsMap, seatCounts } from "../seats/seats";
 import { dayIndex } from "../time/format";
 import {
   type SparseMask,
@@ -337,25 +336,6 @@ export function countFittingSections(ctx: FitContext, course: Course): number {
   let n = 0;
   for (const s of course.sections) if (sectionFits(ctx, course, s)) n++;
   return n;
-}
-
-/**
- * What "Add to schedule" adds: the first section that fits, one with an open
- * seat (or none counted) before a full one. Null when nothing fits. Without
- * a fit yet, every section counts as fitting.
- */
-export function sectionToAdd(
-  ctx: FitContext | null,
-  course: Course,
-  seats: SeatsMap | null,
-): Section | null {
-  const fitting = [...course.sections]
-    .sort((a, b) => a.code.localeCompare(b.code))
-    .filter((s) => ctx === null || sectionFits(ctx, course, s));
-  const open = fitting.find(
-    (s) => seatCounts(seats, sectionKey(course.code, s.code))?.open !== 0,
-  );
-  return open ?? fitting[0] ?? null;
 }
 
 /** The search filter "Fits my plan": any section fits. */

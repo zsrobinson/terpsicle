@@ -22,7 +22,7 @@ import {
   type TravelSettings,
 } from "../schema";
 import { type SeatsMap, seatCounts, seatLevel } from "../seats/seats";
-import { compareDays, formatDays, sortDays } from "../time/format";
+import { compareDays, sortDays } from "../time/format";
 import {
   blockWeekItems,
   itemsOverlap,
@@ -34,6 +34,7 @@ import { planConnections } from "../travel/connections";
 import {
   course,
   daysAndTime,
+  days as daysPart,
   duration,
   joinParts,
   section,
@@ -157,7 +158,8 @@ function connectionProblems(
           duration(first.walkMinutes),
           text(" walk, "),
           duration(first.gapMinutes),
-          text(` between · ${formatDays(days)}`),
+          text(" between · "),
+          daysPart(days),
         ],
         `${a}>${b}`,
         a === b ? [b] : [b, a],

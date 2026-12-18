@@ -162,7 +162,7 @@ export function PageHeader({
   lead?: ReactNode;
   /**
    * `panel` only: the status after the title on its line, not under it. The
-   * title keeps its room and the status is cut first.
+   * title is cut first: a long name is said elsewhere, its facts nowhere.
    */
   inline?: boolean;
   className?: string;
@@ -220,16 +220,18 @@ export function PageHeader({
               inline && "flex items-baseline gap-2",
             )}
           >
-            <h2
-              className={cn(
-                "emph-title truncate text-base leading-5",
-                inline && "max-w-full shrink-0",
-              )}
-            >
+            <h2 className="emph-title min-w-0 truncate text-base leading-5">
               {title}
             </h2>
             {status ? (
-              <div className="emph-meta min-w-0 truncate">{status}</div>
+              <div
+                className={cn(
+                  "emph-meta truncate",
+                  inline ? "max-w-full shrink-0" : "min-w-0",
+                )}
+              >
+                {status}
+              </div>
             ) : null}
           </div>
           {actions}

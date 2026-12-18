@@ -80,7 +80,7 @@ Nobody should have to touch the app when a new semester appears.
 
 ### 3.2 Courses tab (formerly "Plan")
 - The courses in the current plan. Each row is three lines: the dot in the course color, code and title; section, instructor and times; the seats meter and words. A fourth says what's wrong, only when something is. A section with a seat watch on has a filled bell after its seats. "Add a course" is the list's last row, and the header's menu renames, duplicates, shares or deletes the schedule.
-- **Bookmarked:** courses you're considering but haven't placed (a bookmark icon). You add a section, not a course; a course is bookmarked from its details. A row's "+" adds the section that fits best. On a touch screen, a bookmark has no ⋯ and a block no ×: a tap opens the place that has those actions.
+- **Bookmarked:** courses you're considering but haven't placed (a bookmark icon). You add a section, not a course; a course is bookmarked from its details. Opening its row lists its sections to add one from: nothing picks a section for you. On a touch screen, a bookmark has no ⋯ and a block no ×: a tap opens the place that has those actions.
 - **Course color:** clicking a course's color dot opens a small palette of preset colors. The color is per course and the same in every plan.
 - **First visit:** "Build your <term> schedule" with **two equally weighted paths**, stacked (same size and style; neither is secondary; the line under the heading reads "Two ways to start. You can switch anytime."). Each card is a title, a one-line summary and its button, short enough that both buttons fit in the phone drawer at half height:
   - **Build it yourself:** "Search, pick sections, fix what's flagged." Button: **Search for a course**.
@@ -166,7 +166,7 @@ Nobody should have to touch the app when a new semester appears.
 - **Info:** online with no set times; instructor TBA.
 - A section marked **Registered** (§3.10) is never full, few seats left or restricted: you have your seat.
 - Each kind has its own icon, the same in Problems, on its course's row, on the week and in a phone's day. The color is the severity's.
-- Each problem opens the related course or connection. It also offers a one-click fix ("Switch to 0205") when a section fixes it without creating new problems.
+- Each problem opens the related course or connection. It also offers a one-click fix ("Switch to 0205", or "Switch ENGL393 to 0205" where either of two courses could move) when a section fixes it without creating new problems.
 - A full section's fix is **"Watch for a seat"** (bell icon), not a switch: full sections stay a choice. Once on, the watch takes care of it: the problem becomes a note, "Watching for a seat in CMSC351 0101", whose button says "Watching" with a filled bell (and stops it, with Undo), as the section's row and the Courses tab do. The watch needs sign-in, and signing in is part of the fix when signed out (§3.12).
 
 ### 3.7 Travel

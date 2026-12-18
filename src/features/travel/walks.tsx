@@ -1,8 +1,12 @@
 import { cn } from "cn";
 import { SlidersHorizontal } from "lucide-react";
-import { useId } from "react";
 import { messageToText } from "~/components/message-text";
-import { ListRow, PanelNote, SectionHeader } from "~/components/panel";
+import {
+  GroupHeader,
+  ListRow,
+  PanelNote,
+  SectionHeader,
+} from "~/components/panel";
 import { PhraseLine } from "~/components/phrase-line";
 import { parseSectionKey } from "~/core/schema";
 import { formatDays, formatDuration } from "~/core/time";
@@ -67,7 +71,7 @@ export function Walks() {
 /** The walks' pace and routes, said under "Walks": opens Walk settings. */
 function SettingsButton() {
   return (
-    <WithTooltip label="Pace and routes">
+    <WithTooltip label="Walk settings">
       <Button
         variant="ghost"
         size="icon-sm"
@@ -91,12 +95,9 @@ function WalkGroup({
   groups: readonly ConnectionGroup[];
   openId: string | null;
 }) {
-  const id = useId();
   return (
-    <section aria-labelledby={id}>
-      <p id={id} className="px-4 pt-2 pb-1 text-muted text-xs">
-        {label}
-      </p>
+    <section aria-label={label}>
+      <GroupHeader nested headingLevel={4} title={label} />
       <WalkRows {...rows} />
     </section>
   );

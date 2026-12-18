@@ -37,7 +37,6 @@ function renderList(onOpen = vi.fn(), onApply = vi.fn()) {
             key={item.id}
             severity={item.severity}
             title={item.title}
-            openLabel="Open it"
             onOpen={() => onOpen(item.id)}
             detail="Some detail"
             testId={`problem-${item.id}`}
@@ -89,7 +88,6 @@ describe("ProblemList", () => {
             key={item.id}
             severity={item.severity}
             title={item.title}
-            openLabel="Open it"
             onOpen={vi.fn()}
           />
         )}
@@ -121,12 +119,9 @@ describe("ProblemRow", () => {
     const fix = within(row).getByRole("button", {
       name: "Switch ENGL393 to FC01",
     });
+    // Its words are the whole fix, so a tooltip would only repeat them.
     await user.hover(fix);
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "Switch ENGL393 to FC01. You can undo this.",
-      }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("tooltip")).toBeNull();
     await user.click(fix);
     expect(onApply).toHaveBeenCalledOnce();
     expect(onOpen).toHaveBeenCalledOnce();

@@ -1,9 +1,9 @@
-import { cn } from "cn";
 import { termLabel } from "~/core/catalog/terms";
 import { makeMainPlan, openPlan } from "~/features/schedule/actions";
 import { planLabel } from "~/features/schedule/plan-label";
 import { type CurrentPlan, useHasDrafts, useMainPlan } from "~/state/hooks";
 import { Badge } from "~/ui/badge";
+import { Button } from "~/ui/button";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -57,32 +57,35 @@ export function DraftLine({
   const { plan } = current;
   const term = termLabel(plan.termId);
   return (
-    <p data-testid="draft-line" className="px-4 pt-1 pb-2 text-muted text-xs">
-      Your main schedule for {term} is{" "}
-      <WithTooltip label={`Open ${main.name}`}>
-        <button
-          type="button"
-          onClick={() => openPlan(plan.termId, main.id)}
-          className={LINK}
-        >
-          {main.name}
-        </button>
-      </WithTooltip>
-      .{" "}
+    <div
+      data-testid="draft-line"
+      className="flex flex-wrap items-center gap-x-2 px-4 pb-1 text-muted text-xs"
+    >
+      <p>
+        Your main schedule for {term} is{" "}
+        <WithTooltip label={`Open ${main.name}`}>
+          <button
+            type="button"
+            onClick={() => openPlan(plan.termId, main.id)}
+            className="underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+          >
+            {main.name}
+          </button>
+        </WithTooltip>
+        .{" "}
+      </p>
       <WithTooltip
         label={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}. You can undo this`}
       >
-        <button
-          type="button"
-          className={cn(LINK, "whitespace-nowrap text-fg")}
+        <Button
+          variant="link"
+          size="xs"
+          className="whitespace-nowrap px-0"
           onClick={() => makeMainPlan(plan.id, "panel")}
         >
           Make main schedule
-        </button>
+        </Button>
       </WithTooltip>
-    </p>
+    </div>
   );
 }
-
-const LINK =
-  "underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg";

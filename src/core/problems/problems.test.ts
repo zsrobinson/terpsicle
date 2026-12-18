@@ -81,8 +81,8 @@ function partWords(p: MessagePart): string {
       return p.sectionKey.replace("-", " ");
     case "block":
       return p.label;
-    case "day":
-      return p.day;
+    case "days":
+      return p.days.join("");
     case "time":
       return String(p.minutes);
     case "duration":

@@ -111,11 +111,6 @@ export function ProblemRow({
   icon?: LucideIcon;
   /** Its title, as plain text (`MessageText`): it's inside a button. */
   title: ReactNode;
-  /**
-   * What opening it shows ("Open CMSC351"). Unused: the title has no
-   * tooltip, since its words are the row's own (docs/RULES.md).
-   */
-  openLabel?: string;
   onOpen: () => void;
   detail?: ReactNode;
   /** Anything a product adds under the detail (Plan's offering strip). */
@@ -163,7 +158,11 @@ export function ProblemRow({
   );
 }
 
-/** A problem's one-click fix ("Switch to 0205"), with Undo. */
+/**
+ * A problem's one-click fix: "Switch to 0205", or "Switch ENGL393 to 0205"
+ * where it could be either course. Its words are all of it, so it has no
+ * tooltip; the toast has Undo.
+ */
 export function ProblemFixButton({
   label,
   onApply,
@@ -172,22 +171,19 @@ export function ProblemFixButton({
   onApply: () => void;
 }) {
   return (
-    <ProblemAction tooltip={`${label}. You can undo this.`} onClick={onApply}>
+    <Button variant="outline" size="sm" onClick={onApply}>
       {label}
-    </ProblemAction>
+    </Button>
   );
 }
 
 /** Another way to act on a problem: "Add course info". */
 export function ProblemAction({
   tooltip,
-  name,
   onClick,
   children,
 }: {
   tooltip: string;
-  /** Its whole name, where its words are the short of it. */
-  name?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -195,7 +191,7 @@ export function ProblemAction({
     // Beside the button, inside its own row: over it, it would cover the
     // problem's title; under, the next problem.
     <WithTooltip label={tooltip} side="right">
-      <Button variant="outline" size="sm" aria-label={name} onClick={onClick}>
+      <Button variant="outline" size="sm" onClick={onClick}>
         {children}
       </Button>
     </WithTooltip>

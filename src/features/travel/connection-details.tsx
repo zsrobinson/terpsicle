@@ -97,7 +97,10 @@ function Details({
           <div className="flex flex-wrap items-baseline gap-x-2">
             <h2 className="emph-title text-base">
               <span className="ident">{from}</span>
-              <span className="text-muted"> → </span>
+              <span aria-hidden="true" className="text-muted">
+                {" → "}
+              </span>
+              <span className="sr-only"> to </span>
               <span className="ident">{to}</span>
             </h2>
             <span className="emph-meta">Every {daysInWords(days)}</span>

@@ -1,12 +1,18 @@
 import { Fragment } from "react";
 import type { Message } from "~/core/schema";
-import { DAY_LONG_NAMES, formatDuration, formatTime } from "~/core/time";
+import {
+  formatDays,
+  formatDuration,
+  formatTime,
+  spokenDays,
+} from "~/core/time";
 
 /**
  * Core's structured words (`Message`), rendered: course and section codes in
  * Geist Mono; times and durations in the sentence's own font with tabular
  * figures, since mid-sentence mono numbers read as code and space out
- * ("18  min"); everything else as text (core/README.md).
+ * ("18  min"); days as "MWF", read aloud in full; everything else as text
+ * (core/README.md).
  */
 export function MessageText({ message }: { message: Message }) {
   return (
@@ -32,8 +38,8 @@ export function messageToText(message: Message): string {
           return part.sectionKey.replace("-", " ");
         case "block":
           return part.label;
-        case "day":
-          return DAY_LONG_NAMES[part.day];
+        case "days":
+          return spokenDays(part.days);
         case "time":
           return formatTime(part.minutes);
         case "duration":
@@ -52,6 +58,13 @@ function renderPart(part: Message[number]) {
     case "time":
     case "duration":
       return <span className="tnum">{messageToText([part])}</span>;
+    case "days":
+      return (
+        <>
+          <span aria-hidden="true">{formatDays(part.days)}</span>
+          <span className="sr-only">{messageToText([part])}</span>
+        </>
+      );
     default:
       return messageToText([part]);
   }

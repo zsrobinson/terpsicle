@@ -117,17 +117,10 @@ describe("Problems tab", () => {
     const { user } = await renderPlanTab([panels], "problems");
     const overlap = await screen.findByTestId("problem-overlap");
     const fix = within(overlap).getByRole("button", { name: /^Switch / });
-    // The overlap is between two courses, so its words say which one moves;
-    // its name, and its tooltip, say where to.
-    expect(fix).toHaveTextContent(/^Switch ENGL393$/);
-    const label = fix.getAttribute("aria-label") ?? "";
-    // Its tooltip says when the section it switches to meets.
-    await user.hover(fix);
-    expect(
-      await screen.findByRole("tooltip", {
-        name: new RegExp(`^${label}: .+\\. You can undo this\\.$`),
-      }),
-    ).toBeInTheDocument();
+    // The overlap is between two courses, so its words say which one moves
+    // and where to, on the button itself: touch has no tooltip.
+    const label = fix.textContent ?? "";
+    expect(label).toMatch(/^Switch ENGL393 to \w+$/);
     await user.click(fix);
     const switched = openPlanNow()?.courses.find(
       (c) => c.courseCode === "ENGL393",

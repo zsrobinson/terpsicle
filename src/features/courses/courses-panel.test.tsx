@@ -151,19 +151,22 @@ describe("Courses tab", () => {
     });
   });
 
-  it("adds a bookmarked course from its row, in a section that fits", async () => {
+  it("opens a bookmarked course to pick a section, and never picks one", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     const saved = await screen.findByRole("list", { name: "Bookmarked" });
+    // Its row and its ⋯: nothing on it adds a section for you.
+    expect(within(saved).queryByRole("button", { name: /^Add/ })).toBeNull();
     await user.click(
-      await within(saved).findByRole("button", {
-        name: "Add MUSC130 to schedule",
-      }),
+      await within(saved).findByRole("button", { name: /^MUSC130/ }),
     );
-    expect(await screen.findByTestId("course-row-MUSC130")).toBeVisible();
-    const added = openPlanNow()?.courses.find(
-      (c) => c.courseCode === "MUSC130",
-    );
-    expect(added?.sectionCode).not.toBeNull();
+    expect(currentView().drill).toEqual({
+      kind: "course",
+      courseCode: "MUSC130",
+    });
+    expect(
+      openPlanNow()?.courses.find((c) => c.courseCode === "MUSC130")
+        ?.sectionCode,
+    ).toBeNull();
   });
 
   it("renames the schedule in its heading, from the header's menu", async () => {

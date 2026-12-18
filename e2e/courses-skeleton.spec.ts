@@ -63,14 +63,11 @@ test("the Courses tab's placeholder has its rows where the courses land", async 
     // while their problems are worked out.
     expect([3, rows.length]).toContain(held.length);
     // The first lands where the first course does, and each is a course's
-    // height (within its hairline).
+    // height.
     expect(`${held[0]?.[0]}`, `placeholder ${frame}`).toBe(
       rows[0]?.split(":")[0],
     );
     for (const [, height] of held)
-      expect(
-        Math.abs((height ?? 0) - plain),
-        `placeholder ${frame}; a course ${plain}`,
-      ).toBeLessThanOrEqual(1);
+      expect(height, `placeholder ${frame}; a course ${plain}`).toBe(plain);
   }
 });

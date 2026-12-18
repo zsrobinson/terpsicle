@@ -10,7 +10,7 @@ import type {
   SectionKey,
   SectionSnapshot,
 } from "../schema";
-import { formatDateSpan, formatDays } from "../time/format";
+import { formatDateSpan, sortDays } from "../time/format";
 
 // Small builders for the structured text in problems (DATA §9).
 
@@ -22,6 +22,10 @@ export const course = (courseCode: CourseCode): MessagePart => ({
 export const section = (sectionKey: SectionKey): MessagePart => ({
   kind: "section",
   sectionKey,
+});
+export const days = (d: readonly Day[]): MessagePart => ({
+  kind: "days",
+  days: sortDays(d),
 });
 export const time = (minutes: number): MessagePart => ({
   kind: "time",
@@ -42,11 +46,11 @@ export function joinParts(
 
 /** "MW 10am–10:15am" as parts. */
 export function daysAndTime(
-  days: readonly Day[],
+  on: readonly Day[],
   start: number,
   end: number,
 ): Message {
-  return [text(`${formatDays(days)} `), time(start), text("–"), time(end)];
+  return [days(on), text(" "), time(start), text("–"), time(end)];
 }
 
 export const DELIVERY_WORDS = {

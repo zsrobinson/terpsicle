@@ -4,7 +4,6 @@ import { MessageText } from "~/components/message-text";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import type { Message, ProblemKind, Severity } from "~/core/schema";
 import { TONE_TEXT } from "~/lib/emphasis";
-import { Skeleton } from "~/ui/skeleton";
 import { severityTone } from "./problem-words";
 
 // A placed course's problems, on one line of its row in Courses, and its
@@ -23,16 +22,13 @@ export interface Phrase {
 export function ProblemLine({
   phrases,
   worst,
-  checking,
-  empty = "No problems",
+  empty,
   quiet = false,
 }: {
   phrases: readonly Phrase[];
   /** The line's color (its separators and "+N more"): the worst problem's. */
   worst: Severity | null;
-  /** Still working them out: a line of text's skeleton, the same height. */
-  checking: boolean;
-  /** What it says with no problems, if not "No problems". */
+  /** What it says with none, on a list whose every row has the line. */
   empty?: string;
   /** All muted: what it says no longer needs doing (a registered section). */
   quiet?: boolean;
@@ -48,7 +44,7 @@ export function ProblemLine({
   const said = phrases.map((p) => JSON.stringify(p.words)).join("|");
 
   // Before paint: the line is measured and settled the frame it shows.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again when what it says, the room for "+N more" or the checking changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again when what it says or the room for "+N more" changes
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -66,18 +62,8 @@ export function ProblemLine({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [said, room, checking]);
+  }, [said, room]);
 
-  if (checking)
-    return (
-      <span
-        data-row-line=""
-        data-problem-line=""
-        className="flex h-4 items-center"
-      >
-        <Skeleton className="h-2.5 w-2/5" />
-      </span>
-    );
   if (phrases.length === 0)
     return (
       <span
