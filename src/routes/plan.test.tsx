@@ -1280,7 +1280,9 @@ describe("the URL", () => {
       expect(router.state.location.search).toMatchObject({ q: "cmsc42" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: /^CMSC420 3 cr/ }),
+      await screen.findByRole("button", {
+        name: /^CMSC420 Advanced Data Structures/,
+      }),
     );
     // The course's head, as Schedule's course details: its title.
     expect(
@@ -1305,7 +1307,9 @@ describe("the URL", () => {
     await seed(PLAN);
     const user = renderPlan("/plan/search?q=cmsc42");
     await user.click(
-      await screen.findByRole("button", { name: /^CMSC420 3 cr/ }),
+      await screen.findByRole("button", {
+        name: /^CMSC420 Advanced Data Structures/,
+      }),
     );
     expect(
       await screen.findByRole("heading", { name: "Advanced Data Structures" }),
@@ -1457,11 +1461,8 @@ describe("the URL", () => {
     expect(
       await screen.findByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
-    // The ways out, and no page of its own.
-    const out = screen.getByTestId("course-ways-out");
-    expect(
-      within(out).getByRole("link", { name: /On PlanetTerp/ }),
-    ).toBeVisible();
+    // PlanetTerp's page for it, and no page of its own.
+    expect(screen.getByRole("link", { name: /^PlanetTerp/ })).toBeVisible();
     expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back to Problems" }));
     await waitFor(() =>

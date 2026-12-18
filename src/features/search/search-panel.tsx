@@ -273,7 +273,7 @@ export function SearchPanel() {
           >
             <span
               data-testid="result-count"
-              className="tnum min-w-0 flex-1 overflow-hidden py-1"
+              className="tnum min-w-0 flex-1 overflow-hidden py-1 max-md:py-2"
             >
               <PhraseLine
                 phrases={[

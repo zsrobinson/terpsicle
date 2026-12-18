@@ -431,7 +431,7 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
       // while details may be behind, "Check Testudo" (review round 24:
       // "Spring 2027's seats as of Sep 24 at 10:30 PM" here).
       seatsFoot={
-        facts.term && facts.seatsAsOf ? (
+        facts.term ? (
           <SeatsFreshnessRow
             termId={facts.term.id}
             course={code}
