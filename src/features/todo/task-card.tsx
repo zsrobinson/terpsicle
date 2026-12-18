@@ -129,7 +129,9 @@ export function TaskFace({
         // A finger's press fades out. Under a pointer the paper goes at
         // once: fading, it hid the list's fill arriving beneath it.
         "pointer-coarse:transition-colors",
-        done ? "bg-hover-weak ring-transparent" : "bg-bg ring-hairline",
+        // Done is the struck, muted title on the same paper: a fill is the
+        // pointer's and the menu's, and gray here read as a hover.
+        "bg-bg ring-hairline",
         className,
       )}
     >
@@ -151,6 +153,8 @@ export function TaskFace({
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
               <span className={cn("tnum", overdue && "text-warn")}>
+                {/* Said, not only colored; a countdown says "ago" itself. */}
+                {overdue && exact === null ? "Overdue · " : null}
                 {exact === null ? (
                   <span className="whitespace-nowrap">{time}</span>
                 ) : (
@@ -167,7 +171,6 @@ export function TaskFace({
                   </WithTooltip>
                 )}
                 {zone ? " ET" : null}
-                {overdue ? <span className="sr-only">, overdue</span> : null}
               </span>
             )}
           </span>

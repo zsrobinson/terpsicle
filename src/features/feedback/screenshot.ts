@@ -139,6 +139,68 @@ function privateRects(): Rect[] {
     });
 }
 
+/** How long the copy works before it lets a key press through. */
+const SLICE_MS = 12;
+
+/**
+ * Copying the page's styles node by node is seconds of work on a slow
+ * phone: done in one go, it sits between a key press in the sheet and its
+ * letter. `check` gives the main thread back once a slice has run.
+ */
+function timeSlice() {
+  let start = performance.now();
+  return {
+    async check() {
+      if (performance.now() - start < SLICE_MS) return;
+      await yieldToMain();
+      start = performance.now();
+    },
+  };
+}
+
+/** A pause this long in typing is when the copy's last step runs. */
+const QUIET_MS = 700;
+
+/**
+ * Watches for key and pointer presses from the copy's start. The copy's
+ * last step (writing it out and drawing it) can't be sliced: `quiet` holds
+ * it for a pause, so it falls between words rather than within one.
+ */
+function watchTyping() {
+  let last = Number.NEGATIVE_INFINITY;
+  const pressed = () => {
+    last = performance.now();
+  };
+  const events = ["keydown", "pointerdown"] as const;
+  for (const type of events)
+    window.addEventListener(type, pressed, { capture: true, passive: true });
+  return {
+    quiet(): Promise<void> {
+      return new Promise((resolve) => {
+        const check = () => {
+          const since = performance.now() - last;
+          if (since >= QUIET_MS) resolve();
+          else window.setTimeout(check, QUIET_MS - since);
+        };
+        check();
+      });
+    },
+    stop() {
+      for (const type of events)
+        window.removeEventListener(type, pressed, { capture: true });
+    },
+  };
+}
+
+function yieldToMain(): Promise<void> {
+  // `scheduler.yield` resumes ahead of other tasks; elsewhere a new task.
+  const scheduler = (
+    globalThis as { scheduler?: { yield?: () => Promise<void> } }
+  ).scheduler;
+  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 /**
  * The viewport as a canvas, private things boxed out, our own UI left out.
  * `scale` is the canvas's pixels per CSS pixel.
@@ -153,6 +215,8 @@ export async function captureViewport(): Promise<{
     import("modern-screenshot"),
     freezeMaps(),
   ]);
+  const slice = timeSlice();
+  const typing = watchTyping();
   // Measured right before the copy: these are the boxes painted on top.
   const rects = privateRects();
   const { scrollX, scrollY } = window;
@@ -173,7 +237,7 @@ export async function captureViewport(): Promise<{
           ? { transform: `translate(${-scrollX}px, ${-scrollY}px)` }
           : {}),
       },
-      onCloneEachNode: (cloned) => {
+      onCloneEachNode: async (cloned) => {
         // Hidden in the copy as well as boxed on the image: belt and braces.
         // Opacity, since a child can't undo it the way it can visibility.
         if (cloned instanceof HTMLElement && cloned.matches(PRIVATE))
@@ -181,10 +245,13 @@ export async function captureViewport(): Promise<{
         // The page as it is, not as it steps back behind our sheet.
         if (cloned instanceof HTMLElement && cloned.matches(INDENT))
           cloned.style.transform = "none";
+        await slice.check();
       },
+      onCreateForeignObjectSvg: () => typing.quiet(),
       timeout: 10_000,
     });
   } finally {
+    typing.stop();
     thaw();
   }
   const scale = canvas.width / Math.max(1, viewport.width);

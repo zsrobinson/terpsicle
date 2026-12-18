@@ -64,6 +64,31 @@ export const PRODUCT_NAMES: Record<FeedbackProduct, string> = {
   admin: "Admin",
 };
 
+/**
+ * Runs `work` once the next frame has painted and the page is idle (or after
+ * a second at most). Returns a cancel.
+ */
+function afterPaint(work: () => void): () => void {
+  let frame = 0;
+  let idle: (() => void) | null = null;
+  frame = requestAnimationFrame(() => {
+    // The frame after the one that paints the sheet: it's on screen.
+    frame = requestAnimationFrame(() => {
+      if (typeof requestIdleCallback === "function") {
+        const id = requestIdleCallback(work, { timeout: 1000 });
+        idle = () => cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(work, 0);
+        idle = () => window.clearTimeout(id);
+      }
+    });
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    idle?.();
+  };
+}
+
 /** Takes a new screenshot unless the person edited or chose one. */
 function useFreshScreenshot() {
   const includeShot = useDraft((s) => s.includeShot);
@@ -76,8 +101,9 @@ function useFreshScreenshot() {
       return;
     let current = true;
     setShot({ status: "taking" });
-    // After the sheet has painted, so the page underneath is settled.
-    const timer = window.setTimeout(() => {
+    // Off the click that opened the sheet: it paints first, then the copy
+    // starts when the page is idle.
+    const cancel = afterPaint(() => {
       takeScreenshot().then(
         (next) => {
           if (current)
@@ -94,10 +120,10 @@ function useFreshScreenshot() {
             });
         },
       );
-    }, 50);
+    });
     return () => {
       current = false;
-      window.clearTimeout(timer);
+      cancel();
       // Closed before it finished: take it again next time.
       if (useDraft.getState().shot.status === "taking")
         useDraft.getState().setShot({ status: "none" });
@@ -304,56 +330,61 @@ function ScreenshotPreview() {
     </>
   );
 
-  if (shot.status === "taking" || shot.status === "none")
-    return (
-      <div className="space-y-1 pl-6">
-        <Skeleton className="h-24 w-full" />
-        <p className="text-faint text-xs" role="status">
-          Taking a screenshot…
-        </p>
-      </div>
-    );
-  if (shot.status === "failed")
-    return (
-      <div className="space-y-1 pl-6">
-        <p className="text-muted text-xs">
-          {shot.reason === "too-big"
-            ? TOO_BIG
-            : shot.reason === "unreadable"
-              ? "That file isn't an image we can read. Try a PNG, JPEG or WebP."
-              : "Couldn't take a screenshot. Choose an image, or send without one."}
-        </p>
-        {chooser}
-      </div>
-    );
+  // One frame in every state, at the picture's size from the first paint:
+  // nothing below it moves when the picture arrives.
+  const frame = cn(
+    "flex h-32 w-full items-center justify-center overflow-hidden border border-hairline bg-panel",
+    RADIUS.inset,
+  );
+  const ready = shot.status === "ready";
   return (
     <div className="space-y-1 pl-6">
-      <WithTooltip label="Black out or crop parts of it">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className={cn(
-            "block w-full overflow-hidden border border-hairline bg-panel",
-            RADIUS.inset,
-          )}
-        >
-          <img
-            src={shot.shot.url}
-            alt="The screenshot that will be sent"
-            data-testid="feedback-shot"
-            className="mx-auto max-h-32 w-auto object-contain"
-          />
-        </button>
-      </WithTooltip>
+      {ready ? (
+        <WithTooltip label="Black out or crop parts of it">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className={frame}
+          >
+            <img
+              src={shot.shot.url}
+              alt="The screenshot that will be sent"
+              data-testid="feedback-shot"
+              className="h-full w-auto object-contain"
+            />
+          </button>
+        </WithTooltip>
+      ) : shot.status === "failed" ? (
+        <div className={cn(frame, "px-4")}>
+          <p className="text-center text-muted text-xs">
+            {shot.reason === "too-big"
+              ? TOO_BIG
+              : shot.reason === "unreadable"
+                ? "That file isn't an image we can read. Try a PNG, JPEG or WebP."
+                : "Couldn't take a screenshot. Choose an image, or send without one."}
+          </p>
+        </div>
+      ) : (
+        <div className={cn(frame, "relative")}>
+          <Skeleton className="absolute inset-0 rounded-none" />
+          <p className="relative text-faint text-xs" role="status">
+            Taking a screenshot…
+          </p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-1">
-        <Button variant="ghost" onClick={() => setEditing(true)}>
+        {/* Edit waits for the picture, in its place: the row doesn't move. */}
+        <Button
+          variant="ghost"
+          disabled={!ready}
+          onClick={() => setEditing(true)}
+        >
           <Pencil aria-hidden="true" />
           Edit
         </Button>
-
         {chooser}
       </div>
-      {editing ? (
+      {editing && ready ? (
         <RedactEditor
           shot={shot.shot}
           onClose={() => setEditing(false)}
