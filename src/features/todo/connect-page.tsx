@@ -86,24 +86,34 @@ function Connection() {
   );
   if (!feed)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         {spoken}
-        <p className="text-muted">{WHAT_COMES_THROUGH}</p>
-        <ConnectSteps />
-        <ConnectForm onConnected={() => setConnected(true)} />
-        <p className="text-pretty text-muted">{LINK_IS_SECRET}</p>
+        <ConnectSteps>
+          <ConnectForm
+            label="Paste the ELMS calendar link here"
+            submitLabel="Connect"
+            onConnected={() => setConnected(true)}
+          />
+        </ConnectSteps>
+        <p className="text-pretty text-muted">
+          {WHAT_COMES_THROUGH} {LINK_IS_SECRET}
+        </p>
       </div>
     );
 
   const words = feedWords(feed, now);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {spoken}
       {feed.status === "broken" ? (
         <>
-          <p className="text-fg">{words.problem}</p>
-          <ConnectSteps />
-          <ConnectForm submitLabel="Connect the new link" />
+          <p>{words.problem}</p>
+          <ConnectSteps>
+            <ConnectForm
+              label="Paste the new ELMS calendar link here"
+              submitLabel="Connect the new link"
+            />
+          </ConnectSteps>
         </>
       ) : (
         <>
@@ -150,7 +160,6 @@ function useConnection(on: boolean) {
 }
 
 function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
-  const { feed } = useElmsSync();
   // Leaving the page ends Undo's window: send the disconnect now.
   useEffect(() => {
     window.addEventListener("pagehide", flushDisconnect);
@@ -159,30 +168,28 @@ function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
 
   return (
     <>
-      <PageSection title={feed ? "Your link" : "Paste your link"}>
-        {phase === "ready" ? (
-          <Connection />
-        ) : phase === "failed" ? (
-          <InlineError
-            message="We couldn't check your ELMS connection. Check your internet and try again."
-            onRetry={retry}
-          />
-        ) : (
-          <RowSkeleton
-            rows={2}
-            inset={false}
-            label="Checking your ELMS connection"
-          />
-        )}
-      </PageSection>
+      {phase === "ready" ? (
+        <Connection />
+      ) : phase === "failed" ? (
+        <InlineError
+          message="We couldn't check your ELMS connection. Check your internet and try again."
+          onRetry={retry}
+        />
+      ) : (
+        <RowSkeleton
+          rows={3}
+          inset={false}
+          label="Checking your ELMS connection"
+        />
+      )}
       {/* With the connection, not before it: the steps above are taller
           than their placeholder, so this would move down as they came. */}
       {phase === "loading" ? null : (
         <PageSection title="Add a calendar file">
           <p className="text-muted">
-            Deadlines that aren't in ELMS? Add an .ics file you exported. It's
-            read on this device, and only its deadlines are saved. A file
-            doesn't update, so add a new one when your deadlines change.
+            For deadlines that aren't in ELMS: an .ics file you exported. It's
+            read on this device and only its deadlines are saved. Add it again
+            when they change.
           </p>
           <FileDrop />
         </PageSection>
@@ -225,16 +232,18 @@ export function ConnectPage() {
     );
   return (
     <TodoFrame>
-      <PageHeader
-        title={title ?? <Skeleton className="h-6 w-40" />}
-        back={{ label: "Todo", to: TODO_PATH }}
-      />
-      <div className="flex flex-col gap-6">
-        {status === "loading" ? (
-          <RowSkeleton rows={3} inset={false} label="Loading" />
-        ) : (
-          <SignedIn phase={phase} retry={retry} />
-        )}
+      <div className="mx-auto flex w-full max-w-120 flex-col gap-4">
+        <PageHeader
+          title={title ?? <Skeleton className="h-6 w-40" />}
+          back={{ label: "Todo", to: TODO_PATH }}
+        />
+        <div className="flex flex-col gap-10 text-sm">
+          {status === "loading" ? (
+            <RowSkeleton rows={3} inset={false} label="Loading" />
+          ) : (
+            <SignedIn phase={phase} retry={retry} />
+          )}
+        </div>
       </div>
     </TodoFrame>
   );

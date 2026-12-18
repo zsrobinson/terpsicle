@@ -1,56 +1,27 @@
-import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ExternalLink, Plus } from "lucide-react";
-import {
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-  useRef,
-  useState,
-} from "react";
-import {
-  IntegrationLabel,
-  VIEW_LINK,
-} from "~/components/brand/integration-label";
-import { addDays } from "~/core/ics/dates";
+import { Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import type { IsoDate, TodoItem } from "~/core/schema";
 import {
   compareItems,
   dayLabel,
-  dueTimeLabel,
-  dueWords,
-  isElmsUrl,
   shortDayLabel,
-  taskFieldsOf,
   weekDates,
+  weekdayName,
   weekdayShort,
   weekStartOf,
 } from "~/core/todo";
-import { tintStyle } from "~/features/calendar/tint";
-import { DAY_NAMES_HEIGHT } from "~/features/calendar/week-frame";
-import { useEasternLabel } from "~/hooks/use-eastern-label";
-import { Button } from "~/ui/button";
-import {
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
-  PopoverTrigger,
-} from "~/ui/popover";
+import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
-import { dayKind, dayShade } from "./day-shade";
-import { TaskEditor } from "./task-form";
-import { TaskContextMenu, useMoveTask } from "./task-menu";
-import { CourseTag, SOURCE_WORDS, TodoCheckbox } from "./todo-item";
-import { type CheckedVia, Rows, TaskMenu, type ViewProps } from "./todo-lists";
+import { TaskCard, TaskCardSkeleton } from "./task-card";
+import type { ViewProps } from "./todo-lists";
 
-// Todo's week (docs/V3.md §3.9): seven days side by side, edge to edge and
-// shaded as Schedule's week is, each item a card in its course's tint. A
-// click on a day's empty space starts a task on that day. Phones get the
-// same week as its days, one under another.
+// Todo's week (docs/V3.md §3.9): seven days side by side, under the same row
+// of day names as Schedule's. Where seven columns don't fit (a phone, a
+// narrow window), the same cards as a list of days, today first.
 
-/** The items due on each date, soonest first. */
+/** The items due on each date, soonest first. A check never moves one. */
 function byDate(items: readonly TodoItem[]): Map<IsoDate, TodoItem[]> {
   const out = new Map<IsoDate, TodoItem[]>();
   for (const item of [...items].sort(compareItems)) {
@@ -62,566 +33,333 @@ function byDate(items: readonly TodoItem[]): Map<IsoDate, TodoItem[]> {
   return out;
 }
 
-/** "+" on a day: starts a task there. Fills what's left of the day on a desktop. */
-function AddOnDay({
-  date,
-  hover,
-  className,
-  children,
-}: {
-  date: IsoDate;
-  /** Half a step over the day's body at most (./day-shade). */
-  hover: string;
-  className?: string;
-  children?: ReactNode;
-}) {
-  const label = `Add a task on ${shortDayLabel(date)}`;
-  return (
-    <WithTooltip label={label} shortcut="Q">
-      <button
-        type="button"
-        aria-label={label}
-        onClick={() => startTask(date)}
-        className={cn(
-          "group flex w-full items-start gap-1 text-muted text-xs transition-colors hover:text-fg",
-          hover,
-          className,
-        )}
-      >
-        {children ?? (
-          <Plus
-            size={14}
-            aria-hidden="true"
-            className="m-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-          />
-        )}
-      </button>
-    </WithTooltip>
-  );
+/** Whether anything shown is due in the week `anchor` is in. */
+export function weekHasItems(
+  anchor: IsoDate,
+  items: readonly TodoItem[],
+): boolean {
+  const dates = new Set(weekDates(weekStartOf(anchor)));
+  return items.some((i) => i.dueDate !== null && dates.has(i.dueDate));
 }
 
 /**
- * An item's details, from its card (a desktop's popover) or its row (a
- * phone's sheet, ./item-sheet): when, what course, where it came from, and
- * what can be done with it: check it off, open it in ELMS, or (your own
- * task) edit, move a day either way, or delete it.
+ * A day's name and date: muted, quieter once it's gone by, and today in ink
+ * with its date filled in Todo's color.
  */
-export function ItemDetails({
-  item,
-  props,
-  via,
-  startEditing = false,
-  sheet = false,
-  onClose,
+export function DayName({
+  weekday,
+  day,
+  when,
 }: {
-  item: TodoItem;
-  props: ViewProps;
-  via: CheckedVia;
-  /** Opened from the menu's Edit: the fields at once. */
-  startEditing?: boolean;
-  /**
-   * A phone's sheet, which titles it: every action a full-width button,
-   * the ones a desktop keeps in the task's ⋯ and its right-click menu too.
-   */
-  sheet?: boolean;
-  onClose: () => void;
+  weekday: string;
+  /** The day of the month; the signed-out example has none. */
+  day?: number;
+  when: "past" | "today" | "ahead";
 }) {
-  const eastern = useEasternLabel();
-  const [editing, setEditing] = useState(startEditing);
-  const move = useMoveTask(item);
-  const { course, color } = props.look(item);
-  const done = props.done.has(item.uid);
-  const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
-  if (editing)
-    return (
-      <TaskEditor
-        uid={item.uid}
-        initial={taskFieldsOf(item)}
-        courses={props.taskCourses}
-        today={props.today}
-        stacked
-        onClose={onClose}
-      />
-    );
-  const facts = (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted text-xs">
-      <CourseTag code={course} label={item.courseLabel} color={color} />
-      <span className="tnum">{dueWords(item, props.today, { eastern })}</span>
-      <span>{SOURCE_WORDS[item.source]}</span>
-    </p>
-  );
-  const check = (
-    <WithTooltip label={done ? "Put it back on the list" : "Check it off"}>
-      <Button
-        size={sheet ? "default" : "sm"}
-        variant={sheet ? "default" : "outline"}
-        className={sheet ? "w-full" : undefined}
-        onClick={() => {
-          props.onToggle(item, via);
-          onClose();
-        }}
-      >
-        {done ? "Mark not done" : "Mark done"}
-      </Button>
-    </WithTooltip>
-  );
-  const open = link ? (
-    <WithTooltip label="Open it in ELMS, in a new tab">
-      <Button
-        size={sheet ? "default" : "sm"}
-        variant={sheet ? "outline" : "ghost"}
-        className={sheet ? "w-full" : undefined}
-        render={<a href={link} target="_blank" rel="noopener noreferrer" />}
-      >
-        <ExternalLink aria-hidden="true" />
-        Open in ELMS
-      </Button>
-    </WithTooltip>
-  ) : null;
-  if (sheet)
-    return (
-      <div className="flex flex-col gap-4">
-        {facts}
-        <div className="flex flex-col gap-2">
-          {check}
-          {open}
-          {item.source === "own" ? (
-            <>
-              <WithTooltip label="Change its title, date, time or course">
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => setEditing(true)}
-                >
-                  Edit
-                </Button>
-              </WithTooltip>
-              {move ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <WithTooltip label="Move it to the day before">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        move(-1);
-                        onClose();
-                      }}
-                    >
-                      A day earlier
-                    </Button>
-                  </WithTooltip>
-                  <WithTooltip label="Move it to the day after">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        move(1);
-                        onClose();
-                      }}
-                    >
-                      A day later
-                    </Button>
-                  </WithTooltip>
-                </div>
-              ) : null}
-              <WithTooltip label="Delete it, with Undo">
-                <Button
-                  variant="outline"
-                  className="w-full text-error"
-                  onClick={() => {
-                    onClose();
-                    props.onDeleteTask(item);
-                  }}
-                >
-                  Delete
-                </Button>
-              </WithTooltip>
-            </>
-          ) : null}
-        </div>
-      </div>
-    );
   return (
-    <div className="flex flex-col gap-2">
-      {/* The popover's title: it heads what's under it (DESIGN §7.8). */}
-      <p data-private="" className="emph-title break-words text-sm">
-        {item.title}
-      </p>
-      {facts}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {check}
-        {open}
-        {item.source === "own" ? (
-          <TaskMenu
-            item={item}
-            props={props}
-            via={via}
-            onEdit={() => setEditing(true)}
-            onDelete={() => {
-              onClose();
-              props.onDeleteTask(item);
-            }}
-          />
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/** A button that opens an item's details over the calendar. */
-function WithDetails({
-  item,
-  props,
-  via,
-  shown,
-  onShown,
-  anchor,
-  children,
-}: {
-  item: TodoItem;
-  props: ViewProps;
-  via: CheckedVia;
-  /** What it opens under, edge to edge: the whole card, not its title. */
-  anchor: RefObject<Element | null>;
-  /** Open, and whether on its fields (the menu's Edit). */
-  shown: "details" | "edit" | null;
-  onShown: (shown: "details" | "edit" | null) => void;
-  /**
-   * The button: its words are its name (title, course, time), so a screen
-   * reader hears when it's due; Base UI says it opens a dialog.
-   */
-  children: ReactElement;
-}) {
-  const setOpen = (open: boolean) => onShown(open ? "details" : null);
-  return (
-    <Popover open={shown !== null} onOpenChange={setOpen}>
-      <PopoverAnchor virtualRef={anchor} />
-      <WithTooltip label="Details">
-        <PopoverTrigger render={children} />
-      </WithTooltip>
-      <PopoverContent className="w-80 max-w-[calc(100vw-16px)]">
-        <ItemDetails
-          key={shown ?? "closed"}
-          item={item}
-          props={props}
-          via={via}
-          startEditing={shown === "edit"}
-          onClose={() => setOpen(false)}
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/**
- * One item in a week's column: its checkbox, then its title and, under it,
- * its time and course, as a phone's rows have them. The title is what you
- * look for; nothing in the card can run past its edge.
- */
-function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
-  const eastern = useEasternLabel();
-  const done = props.done.has(item.uid);
-  const { course, color } = props.look(item);
-  const [shown, setShown] = useState<"details" | "edit" | null>(null);
-  const card = useRef<HTMLLIElement>(null);
-  return (
-    <TaskContextMenu
-      item={item}
-      props={props}
-      via="week"
-      onEdit={() => setShown("edit")}
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex items-center gap-1.5 font-medium text-xs",
+        when === "today"
+          ? "text-fg"
+          : when === "past"
+            ? "text-faint"
+            : "text-muted",
+      )}
     >
-      <li
-        ref={card}
-        data-testid="todo-chip"
-        style={!done && color ? tintStyle(color) : undefined}
-        className={cn(
-          "flex items-start border text-xs",
-          RADIUS.block,
-          (done || !color) && "border-hairline-strong bg-panel",
-          done && "text-muted",
-        )}
-      >
-        <TodoCheckbox
-          title={item.title}
-          done={done}
-          onToggle={() => props.onToggle(item, "week")}
-          haptic={props.finishes(item)}
-          className="md:size-7"
-        />
-        <WithDetails
-          item={item}
-          props={props}
-          via="week"
-          shown={shown}
-          onShown={setShown}
-          anchor={card}
+      {weekday}
+      {day === undefined ? null : (
+        <span
+          className={cn(
+            "tnum",
+            when === "today" &&
+              cn(
+                "flex size-5 items-center justify-center bg-primary text-primary-fg",
+                RADIUS.dot,
+              ),
+          )}
         >
-          <button
-            type="button"
-            className="min-w-0 flex-1 py-1.5 pr-1.5 text-left"
-          >
-            <span
-              data-private=""
-              className={cn(
-                "line-clamp-3 break-words font-medium text-xs",
-                done && "line-through",
-              )}
-            >
-              {item.title}
-            </span>
-            {/* Faded like a block's time on the tint; muted text on a done
-                card can't fade further and stay readable. A narrow column
-                wraps the course under the time rather than past the edge. */}
-            <span
-              className={cn(
-                "tnum mt-0.5 flex flex-wrap gap-x-1",
-                !done && (color ? "opacity-80" : "text-muted"),
-              )}
-            >
-              {course ? <span className="ident">{course}</span> : null}
-              <span className="whitespace-nowrap">
-                {dueTimeLabel(item, { eastern })}
-              </span>
-            </span>
-          </button>
-        </WithDetails>
-      </li>
-    </TaskContextMenu>
-  );
-}
-
-/** Today's date, marked in Todo's color on its heading. */
-const TODAY_MARK =
-  "bg-product-todo-soft px-1 text-product-todo-text shadow-[inset_0_-2px_0_var(--product-todo-line)]";
-
-/** What a screen reader hears for a day's heading: its whole date and what's due. */
-function DayWords({
-  date,
-  today,
-  count,
-  knowsDue,
-}: {
-  date: IsoDate;
-  today: IsoDate;
-  count: number;
-  knowsDue: boolean;
-}) {
-  const label = dayLabel(date, today);
-  return (
-    <span className="sr-only">
-      {label}
-      {label.includes(",") ? "" : `, ${shortDayLabel(date)}`}
-      {knowsDue ? `: ${count === 0 ? "nothing due" : `${count} due`}` : null}
+          {day}
+        </span>
+      )}
     </span>
   );
 }
 
-/**
- * The day's heading over its column, in the week's row of day names, the
- * height of Schedule's. An h2: each day is a section of the page's h1.
- */
+/** A day's heading. An h2: each day is a section of the page's h1. */
 function DayHead({
   date,
   today,
   count,
   knowsDue,
+  long = false,
+  className,
 }: {
   date: IsoDate;
   today: IsoDate;
   count: number;
   knowsDue: boolean;
+  /** "Friday", where there's room. */
+  long?: boolean;
+  className?: string;
 }) {
-  const isToday = date === today;
+  const label = dayLabel(date, today);
   return (
-    <h2
-      className={cn(
-        // Pinned while the week scrolls, as Schedule's day names are.
-        "sticky top-0 z-10 flex shrink-0 items-center gap-1.5 border-hairline border-b px-2 text-xs",
-        // A day's name heads its column: Label, and today Heading.
-        isToday ? "emph-heading" : "emph-label",
-        dayShade(date, today).head.className,
-      )}
-      // Its own 34px: Todo's week holds no hint room to take a taller row
-      // out of, so the panels' 48px would only add space above it.
-      style={{ height: DAY_NAMES_HEIGHT }}
-    >
-      <span aria-hidden="true">{weekdayShort(date)}</span>
-      <span aria-hidden="true" className={cn("tnum", isToday && TODAY_MARK)}>
-        {Number(date.slice(8))}
+    <h2 className={cn("emph-label flex shrink-0 items-center", className)}>
+      <DayName
+        weekday={long ? weekdayName(date) : weekdayShort(date)}
+        day={Number(date.slice(8))}
+        when={date === today ? "today" : date < today ? "past" : "ahead"}
+      />
+      {/* What a screen reader hears: the whole date, and what's due. */}
+      <span className="sr-only">
+        {label}
+        {label.includes(",") ? "" : `, ${shortDayLabel(date)}`}
+        {knowsDue ? `: ${count === 0 ? "nothing due" : `${count} due`}` : null}
       </span>
-      <DayWords date={date} today={today} count={count} knowsDue={knowsDue} />
     </h2>
   );
 }
 
+/** The rest of a day's column: a click starts a task on it. */
+function AddOnDay({ date }: { date: IsoDate }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Add a task on ${shortDayLabel(date)}`}
+      onClick={() => startTask(date)}
+      className="group flex min-h-10 w-full flex-1 items-start text-left text-muted text-xs outline-hidden"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-9 w-full items-center gap-2 bg-hover-weak px-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-3 group-focus-visible:ring-ring/30",
+          RADIUS.control,
+        )}
+      >
+        <Plus className="size-4 shrink-0" />
+        Add a task
+      </span>
+    </button>
+  );
+}
+
+/** Cards where cards will be, a few to a day, until the week comes. */
+const LOADING_CARDS = [1, 2, 1, 2, 1, 1, 0] as const;
+
 /**
- * Desktop: the week as seven columns, edge to edge under the bar, as
- * Schedule's week is.
+ * The week as seven columns. The day names stay; a day with more than fits
+ * scrolls in its own column, so the rest of the week stays in view.
  */
 export function WeekGrid({
   anchor,
   props,
   ready,
+  empty = null,
 }: {
   anchor: IsoDate;
   props: ViewProps;
-  /**
-   * The week has come. Until then each day is its heading alone: the + that
-   * fills the rest arrives under the day's cards, not above them, to be
-   * pushed down as they come.
-   */
+  /** The week has come; until then, skeleton cards. */
   ready: boolean;
+  /** Nothing's due all week: said once, over the open days. */
+  empty?: ReactNode;
 }) {
   const dates = weekDates(weekStartOf(anchor));
   const due = byDate(props.items);
   return (
-    <section aria-label="The week" className="grid flex-1 grid-cols-7">
+    <section
+      aria-label="The week"
+      aria-busy={!ready || undefined}
+      className="relative grid min-h-0 flex-1 grid-cols-7 grid-rows-[minmax(0,1fr)]"
+    >
+      {ready ? null : (
+        <p role="status" className="sr-only">
+          Loading your deadlines
+        </p>
+      )}
       {dates.map((date, i) => {
         const items = due.get(date) ?? [];
-        const shade = dayShade(date, props.today);
         return (
           <div
             key={date}
             id={`day-${date}`}
-            data-day={dayKind(date, props.today)}
-            className={cn(
-              "flex min-w-0 flex-col",
-              i > 0 && "border-hairline border-l",
-              shade.body.className,
-            )}
+            className="flex min-h-0 min-w-0 flex-col"
           >
             <DayHead
               date={date}
               today={props.today}
               count={items.length}
               knowsDue={props.knowsDue}
+              className={cn(
+                "h-12 border-hairline border-b px-3 pb-px",
+                i > 0 && "border-l",
+              )}
             />
-            {items.length > 0 ? (
-              <ul className="space-y-1 p-1">
-                {items.map((item) => (
-                  <WeekCard key={item.uid} item={item} props={props} />
-                ))}
-              </ul>
-            ) : null}
-            {ready ? (
-              <AddOnDay
-                date={date}
-                hover={shade.hover.className}
-                // Taller when a hint floats at the week's bottom (./todo-page).
-                className="min-h-[max(--spacing(10),var(--todo-hint-room,0px))] flex-1"
-              />
-            ) : null}
+            <div
+              className={cn(
+                "scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain p-1",
+                i > 0 && "border-hairline border-l",
+                empty && "border-transparent",
+              )}
+            >
+              {ready ? (
+                <>
+                  {items.length > 0 ? (
+                    <ul className="flex flex-col gap-1.5 pb-1.5">
+                      {items.map((item) => (
+                        <TaskCard key={item.uid} item={item} props={props} />
+                      ))}
+                    </ul>
+                  ) : null}
+                  <AddOnDay date={date} />
+                </>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  {Array.from({ length: LOADING_CARDS[i] ?? 0 }, (_, n) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: they never reorder
+                    <TaskCardSkeleton key={n} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         );
       })}
+      {empty ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center p-4 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
+          style={{ top: DAY_HEADER_HEIGHT }}
+        >
+          {empty}
+        </div>
+      ) : null}
     </section>
   );
+}
+
+/** One day of the list: its name, pinned while its cards scroll, and them. */
+export function AgendaDay({
+  id,
+  labelledBy,
+  head,
+  children,
+}: {
+  id?: string;
+  labelledBy?: string;
+  head: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={labelledBy} className="pb-3">
+      <div
+        id={labelledBy}
+        className="sticky top-0 z-20 flex h-10 items-center bg-bg"
+      >
+        {head}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A list of cards, 6px apart as on the board. */
+export function CardList({ children }: { children: ReactNode }) {
+  return <ul className="flex flex-col gap-1.5">{children}</ul>;
 }
 
 /**
- * Phones (and a canvas too narrow for seven columns): the week as its days,
- * one under another (docs/design/hybrid.md §2): each day's name, Today and
- * Tomorrow by name, over a card of its rows, with a + to add a task there.
- * An empty day is its heading alone, saying so, so a quiet week stays short.
+ * The week as a list of its days, for a phone and a canvas too narrow for
+ * seven columns. Today first, then the days after it, then the ones gone by;
+ * a day with nothing on it isn't listed, but for today (and the day a
+ * reminder opened).
  */
 export function WeekAgenda({
   anchor,
+  day,
   props,
 }: {
   anchor: IsoDate;
+  /** The day the link asked for (`?day=`), listed whatever's on it. */
+  day?: IsoDate;
   props: ViewProps;
 }) {
-  const dates = weekDates(weekStartOf(anchor));
+  const { today } = props;
   const due = byDate(props.items);
+  const dates = weekDates(weekStartOf(anchor)).filter(
+    (date) => due.has(date) || date === today || date === day,
+  );
+  const thisWeek = weekDates(weekStartOf(anchor)).includes(today);
+  const ahead = thisWeek ? dates.filter((date) => date >= today) : dates;
+  const gone = thisWeek ? dates.filter((date) => date < today) : [];
+  const section = (date: IsoDate) => {
+    const items = due.get(date) ?? [];
+    return (
+      <AgendaDay
+        key={date}
+        id={`day-${date}`}
+        labelledBy={`todo-day-${date}`}
+        head={
+          <DayHead
+            date={date}
+            today={today}
+            count={items.length}
+            knowsDue={props.knowsDue}
+            long
+          />
+        }
+      >
+        {items.length > 0 ? (
+          <CardList>
+            {items.map((item) => (
+              <TaskCard key={item.uid} item={item} props={props} roomy />
+            ))}
+          </CardList>
+        ) : props.knowsDue ? (
+          <p className="text-muted text-sm">Nothing due</p>
+        ) : null}
+      </AgendaDay>
+    );
+  };
   return (
-    <section aria-label="The week" className="flex flex-col gap-4 px-3 pb-4">
-      {dates.map((date) => {
-        const items = due.get(date) ?? [];
-        const open = items.filter((i) => !props.done.has(i.uid));
-        const done = items.filter((i) => props.done.has(i.uid));
-        const add = `Add a task on ${shortDayLabel(date)}`;
-        const isToday = date === props.today;
-        return (
-          <section
-            key={date}
-            id={`day-${date}`}
-            data-day={dayKind(date, props.today)}
-            aria-labelledby={`todo-day-${date}`}
-          >
-            <div className="flex min-h-11 items-center gap-2 pl-1">
-              <h2
-                id={`todo-day-${date}`}
-                className="emph-heading flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm"
-              >
-                <span className={isToday ? "emph-title" : "emph-heading"}>
-                  {dayLabel(date, props.today)}
-                </span>
-                {isToday ? (
-                  <span className={cn("emph-meta tnum text-xs", TODAY_MARK)}>
-                    {shortDayLabel(date)}
-                  </span>
-                ) : date === addDays(props.today, 1) ||
-                  date === addDays(props.today, -1) ? (
-                  <span className="emph-meta text-xs">
-                    {shortDayLabel(date)}
-                  </span>
-                ) : null}
-              </h2>
-              {items.length === 0 && props.knowsDue ? (
-                <span className="emph-meta shrink-0 text-xs">Nothing due</span>
-              ) : null}
-              <WithTooltip label={add} shortcut="Q">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={add}
-                  onClick={() => startTask(date)}
-                >
-                  <Plus aria-hidden="true" />
-                </Button>
-              </WithTooltip>
-            </div>
-            {items.length === 0 ? null : (
-              <ul
-                className={cn(
-                  "bg-panel px-4 ring-1 ring-hairline",
-                  RADIUS.denseContainer,
-                  isToday && "ring-2 ring-primary",
-                )}
-              >
-                <Rows items={open} done={false} props={props} />
-                <Rows items={done} done props={props} />
-              </ul>
-            )}
-          </section>
-        );
-      })}
+    <section aria-label="The week" className="flex flex-col px-4 pt-1">
+      {ahead.map(section)}
+      {gone.length > 0 ? (
+        <>
+          {/* Not a heading: the days under it are. */}
+          <p className="mt-3 border-hairline border-t pt-3 text-muted text-xs">
+            Earlier this week
+          </p>
+          {gone.map(section)}
+        </>
+      ) : null}
     </section>
   );
 }
 
-/** "View schedule" in the week's header: its classes, in the scheduler, on the term's main plan. */
-export function ScheduleLink({
-  term,
-  planId,
-  label,
-  onClick,
-}: {
-  term: string;
-  /** The term's main plan, opened there (V2 §5.5). */
-  planId?: string;
-  label: string;
-  onClick: () => void;
-}) {
+/** The list on its way: two days' names and their cards. */
+export function AgendaSkeleton({ today }: { today: IsoDate }) {
   return (
-    <WithTooltip label={label}>
-      <Link
-        to="/schedule"
-        search={planId ? { term, planId } : { term }}
-        onClick={onClick}
-        className={VIEW_LINK}
+    <div
+      role="status"
+      aria-label="Loading your deadlines"
+      className="px-4 pt-1"
+    >
+      <AgendaDay
+        head={
+          <DayName
+            weekday={weekdayName(today)}
+            day={Number(today.slice(8))}
+            when="today"
+          />
+        }
       >
-        <IntegrationLabel product="schedule" />
-      </Link>
-    </WithTooltip>
+        <div className="flex flex-col gap-1.5">
+          <TaskCardSkeleton />
+          <TaskCardSkeleton />
+          <TaskCardSkeleton />
+        </div>
+      </AgendaDay>
+    </div>
   );
 }

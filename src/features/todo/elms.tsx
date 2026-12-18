@@ -301,7 +301,7 @@ function SyncSettings({
             : "Your assignments and quizzes show up on their due dates, and stay up to date."}
         </p>
         <ConnectSteps />
-        <ConnectForm stacked onConnected={onDone} />
+        <ConnectForm onConnected={onDone} />
         <p>{manage}</p>
       </div>
     );
@@ -312,11 +312,7 @@ function SyncSettings({
       <div className="flex flex-col gap-3 text-xs">
         <p className="emph-label">{words.problem}</p>
         <ConnectSteps />
-        <ConnectForm
-          stacked
-          submitLabel="Save the new link"
-          onConnected={onDone}
-        />
+        <ConnectForm submitLabel="Save the new link" onConnected={onDone} />
         <div className="flex flex-col gap-1 border-hairline border-t pt-3">
           <SyncRow name="Your tasks" words={ours} />
           <p className="pt-1">{manage}</p>
@@ -350,7 +346,6 @@ function SyncSettings({
               Reset your link in ELMS? Paste the new one here.
             </p>
             <ConnectForm
-              stacked
               autoFocus
               submitLabel="Save the new link"
               onConnected={onDone}

@@ -1,0 +1,279 @@
+import { cn } from "cn";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useRef,
+  useState,
+} from "react";
+import type { CourseCode, CourseColor, TodoItem } from "~/core/schema";
+import { dueTimeLabel, isOverdue, relativeDue } from "~/core/todo";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
+import { ItemDetails } from "./item-details";
+import { TaskContextMenu, TaskMenu } from "./task-menu";
+import {
+  CourseDot,
+  CourseName,
+  TodoCheckbox,
+  UndoCheck,
+  useCheckHere,
+} from "./todo-item";
+import type { ViewProps } from "./todo-lists";
+import { openItemDetails } from "./workbench-store";
+
+// The one task card: on the week's board, in its days' list, and in the
+// signed-out page's example. Paper with a hairline; the box, the title, and
+// under it the course's dot, its code and the time. The course's color is
+// the dot alone, so a full week stays calm.
+
+/**
+ * A card's box. Its edge is a ring inside it, so its contents sit 8px from
+ * the outside and a day's name can line up with the checkboxes under it.
+ */
+const CARD = cn(
+  "group/row relative grid grid-cols-[1rem_minmax(0,1fr)_auto] gap-x-2 p-2 ring-1 ring-inset",
+  RADIUS.control,
+);
+
+/** The ⋯: on hover, keyboard focus or while it's open, and always on touch. */
+const CARD_REVEAL =
+  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100";
+
+/** The title's button, whose target is the whole card. */
+const OPENER = cn(
+  "block w-full text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
+  RADIUS.rowAfter,
+);
+
+/** How a card looks, for the real one and the sample's. */
+export function TaskFace({
+  title,
+  done,
+  course,
+  label = null,
+  color,
+  time,
+  overdue = false,
+  roomy = false,
+  checkbox,
+  open,
+  end,
+  className,
+  ref,
+  ...rest
+}: Omit<ComponentProps<"li">, "children" | "color" | "title" | "ref"> & {
+  title: string;
+  done: boolean;
+  course: CourseCode | null;
+  /** ELMS's name for the course, when there's no code. */
+  label?: string | null;
+  color: CourseColor | null;
+  time: ReactNode;
+  overdue?: boolean;
+  /** In a list as wide as the page: the ⋯ has room of its own. */
+  roomy?: boolean;
+  checkbox: ReactNode;
+  /** Wraps the title in the button that opens the details. */
+  open?: (title: ReactNode) => ReactNode;
+  /** Undo and the ⋯. */
+  end?: ReactNode;
+  ref?: Ref<HTMLLIElement>;
+}) {
+  const named = course !== null || label !== null;
+  const words = (
+    <span
+      data-private=""
+      className={cn(
+        "line-clamp-2 break-words font-medium text-sm",
+        done && "text-muted line-through",
+      )}
+    >
+      {title}
+    </span>
+  );
+  return (
+    <li
+      {...rest}
+      ref={ref}
+      className={cn(
+        CARD,
+        "transition-colors",
+        done ? "bg-panel ring-transparent" : "bg-bg ring-hairline",
+        className,
+      )}
+    >
+      {checkbox}
+      <div className="min-w-0">
+        {open ? open(words) : words}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-muted text-xs">
+          <CourseName code={course} label={label} />
+          <span
+            className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
+          >
+            {time}
+            {overdue ? <span className="sr-only">, overdue</span> : null}
+          </span>
+        </p>
+      </div>
+      {end ? (
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            roomy
+              ? "-my-1 -mr-1 self-center"
+              : // Over the title's end, so the title has the card's width.
+                "absolute top-1 right-1",
+          )}
+        >
+          {end}
+        </div>
+      ) : null}
+      {/* Under the box, on the line of the code it colors. */}
+      {named ? (
+        <CourseDot
+          color={color}
+          className="pointer-events-none absolute bottom-3 left-3"
+        />
+      ) : null}
+    </li>
+  );
+}
+
+export function TaskCard({
+  item,
+  props,
+  roomy = false,
+}: {
+  item: TodoItem;
+  props: ViewProps;
+  roomy?: boolean;
+}) {
+  const eastern = useEasternLabel();
+  const done = props.done.has(item.uid);
+  const { course, color } = props.look(item);
+  const overdue = !done && isOverdue(item, props.now, props.today);
+  // In a list there's room to count the hours on the day itself.
+  const relative =
+    roomy && !done ? relativeDue(item, props.now, props.today) : null;
+  const via = roomy ? "list" : "week";
+  const justChecked = useCheckHere(item.uid, roomy);
+  const [shown, setShown] = useState<"details" | "edit" | null>(null);
+  const face = useRef<HTMLLIElement>(null);
+  // A phone opens the page's one details sheet (./item-sheet); a pointer,
+  // a popover on the card.
+  const sheet = props.openDetails;
+  const edit = () =>
+    sheet ? openItemDetails(item.uid, true) : setShown("edit");
+  const card = (
+    <TaskContextMenu item={item} props={props} via={via} onEdit={edit}>
+      <TaskFace
+        ref={face}
+        data-testid="todo-chip"
+        title={item.title}
+        done={done}
+        course={course}
+        label={item.courseLabel}
+        color={color}
+        overdue={overdue}
+        roomy={roomy}
+        className="hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
+        time={relative ?? dueTimeLabel(item, { eastern })}
+        checkbox={
+          <TodoCheckbox
+            title={item.title}
+            done={done}
+            onToggle={() => props.onToggle(item, via)}
+            haptic={props.finishes(item)}
+            className="relative z-10 -m-3.5 -mt-3 md:-m-2 md:-mt-1.5"
+          />
+        }
+        open={(title) =>
+          sheet ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => sheet(item)}
+              className={OPENER}
+            >
+              {title}
+            </button>
+          ) : (
+            <PopoverTrigger
+              render={<button type="button" className={OPENER} />}
+            >
+              {title}
+            </PopoverTrigger>
+          )
+        }
+        end={
+          <>
+            {justChecked ? (
+              <UndoCheck title={item.title} done={justChecked.done} />
+            ) : null}
+            <span
+              className={cn(
+                "relative z-10",
+                CARD_REVEAL,
+                // Paper under it, so the title's end doesn't show through.
+                !roomy && cn("bg-bg", RADIUS.control),
+              )}
+            >
+              <TaskMenu
+                item={item}
+                props={props}
+                via={via}
+                onEdit={edit}
+                size={roomy ? "icon-sm" : "icon-xs"}
+              />
+            </span>
+          </>
+        }
+      />
+    </TaskContextMenu>
+  );
+  if (sheet) return card;
+  return (
+    <Popover
+      open={shown !== null}
+      onOpenChange={(open) => setShown(open ? "details" : null)}
+    >
+      <PopoverAnchor virtualRef={face} />
+      {card}
+      <PopoverContent className="w-80 max-w-[calc(100vw-16px)]">
+        <ItemDetails
+          key={shown ?? "closed"}
+          item={item}
+          props={props}
+          via={via}
+          startEditing={shown === "edit"}
+          onClose={() => setShown(null)}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** A card on its way, in the card's own shape. */
+export function TaskCardSkeleton() {
+  return (
+    <div aria-hidden="true" className={cn(CARD, "ring-hairline")}>
+      <Skeleton className="mt-0.5 size-4" />
+      <div className="flex min-w-0 flex-col">
+        <span className="flex h-5 items-center">
+          <Skeleton className="h-3 w-4/5" />
+        </span>
+        <span className="mt-0.5 flex h-4 items-center">
+          <Skeleton className="h-2.5 w-3/5" />
+        </span>
+      </div>
+    </div>
+  );
+}

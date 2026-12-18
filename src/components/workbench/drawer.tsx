@@ -225,6 +225,8 @@ export interface DrawerPeek {
    * being counted: a skeleton in their place, never a number that's wrong.
    */
   status?: string | null;
+  /** One button at the row's end: Todo's "Add a task". */
+  action?: ReactNode;
 }
 
 export function WorkbenchDrawer({
@@ -581,7 +583,7 @@ function usePageStaysPut() {
  * what's there and what it does.
  */
 function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
-  return (
+  const handle = (
     <WithTooltip label="Raise the panel">
       <button
         type="button"
@@ -590,7 +592,7 @@ function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
         // the row shows, so voice control finds it by them.
         aria-label={`${peek.status ? `${peek.name}, ${peek.status}` : peek.name}. Raise the panel`}
         onClick={onRaise}
-        className="relative flex h-14 w-full shrink-0 items-center gap-1.5 px-4 pt-2 text-left text-sm outline-offset-[-2px]"
+        className="flex h-14 w-full min-w-0 shrink-0 items-center gap-1.5 px-4 pt-2 text-left text-sm outline-offset-[-2px]"
       >
         <span
           aria-hidden="true"
@@ -619,5 +621,13 @@ function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
         ) : null}
       </button>
     </WithTooltip>
+  );
+  return (
+    <div className="relative flex shrink-0 items-center">
+      {handle}
+      {peek.action ? (
+        <div className="shrink-0 pt-2 pr-4">{peek.action}</div>
+      ) : null}
+    </div>
   );
 }

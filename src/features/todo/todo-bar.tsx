@@ -46,7 +46,7 @@ export function useNow(): { now: number; today: IsoDate } {
  * How narrow, in rem, a bar can be and still hold Back, Today and Ahead
  * beside the week's dates: 320px at the default text size. Narrower (a
  * phone at large text, where every control grows too), the bar keeps the
- * dates and the page leads with the three (./phone-week).
+ * dates and the page leads with the three (./todo-page).
  */
 export const WEEK_NAV_REM = 20;
 
@@ -119,7 +119,7 @@ export function WeekNav({
 
 /**
  * Where Back, Today and Ahead are: in the bar beside the week's dates, or
- * leading the page (./phone-week) where the bar has no room for both. The
+ * leading the page (./todo-page) where the bar has no room for both. The
  * bar decides, by the room it has (`TodoBarContext`).
  */
 export const useWeekNavInBar = create<{ inBar: boolean }>(() => ({
