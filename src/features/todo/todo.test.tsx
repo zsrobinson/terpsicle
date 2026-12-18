@@ -897,8 +897,9 @@ describe("the week", () => {
     expect(
       within(friday).getByRole("heading", { name: /^Fri2Today, Oct 2|Today/ }),
     ).toBeInTheDocument();
+    // Said in words on the card, not only by its color (RULES §5).
     const late = screen
-      .getAllByText(", overdue")
+      .getAllByText("Overdue")
       .map(
         (el) => el.closest("li")?.querySelector("[data-private]")?.textContent,
       );

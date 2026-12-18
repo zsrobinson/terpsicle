@@ -237,6 +237,7 @@ export function WorkbenchDrawer({
   peek,
   header,
   children,
+  corner,
 }: {
   snap: DrawerSnap;
   /** The snap now, for events between renders. */
@@ -253,6 +254,12 @@ export function WorkbenchDrawer({
   header: ReactNode;
   /** The sidebar's content. */
   children: ReactNode;
+  /**
+   * A control for the view behind the drawer (Schedule's Day and Week): at
+   * the resting row's end, and beside the grabber at half, whatever the
+   * tool. Not at full, which covers that view.
+   */
+  corner?: ReactNode;
 }) {
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
@@ -463,10 +470,24 @@ export function WorkbenchDrawer({
                     }}
                   >
                     {snap === "peek" ? (
-                      <PeekRow peek={peek} onRaise={() => setSnap("half")} />
+                      <PeekRow
+                        peek={peek}
+                        corner={corner}
+                        onRaise={() => setSnap("half")}
+                      />
                     ) : (
                       <>
-                        <Grabber snap={snap} onSnap={setSnap} />
+                        {corner && snap === "half" ? (
+                          // The grabber's row grows to hold it, at its end.
+                          <div className="relative flex shrink-0 justify-end px-4 pt-2">
+                            <div className="absolute inset-x-0 top-0 flex justify-center">
+                              <Grabber snap={snap} onSnap={setSnap} />
+                            </div>
+                            {corner}
+                          </div>
+                        ) : (
+                          <Grabber snap={snap} onSnap={setSnap} />
+                        )}
                         {header}
                       </>
                     )}
@@ -582,7 +603,15 @@ function usePageStaysPut() {
  * button: a tap (or Enter) raises the drawer to half. Its name says both
  * what's there and what it does.
  */
-function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
+function PeekRow({
+  peek,
+  corner,
+  onRaise,
+}: {
+  peek: DrawerPeek;
+  corner: ReactNode;
+  onRaise: () => void;
+}) {
   const handle = (
     <WithTooltip label="Raise the panel">
       <button
@@ -625,8 +654,11 @@ function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
   return (
     <div className="relative flex shrink-0 items-center">
       {handle}
-      {peek.action ? (
-        <div className="shrink-0 pt-2 pr-4">{peek.action}</div>
+      {peek.action || corner ? (
+        <div className="flex shrink-0 items-center gap-2 pt-2 pr-4">
+          {peek.action}
+          {corner}
+        </div>
       ) : null}
     </div>
   );

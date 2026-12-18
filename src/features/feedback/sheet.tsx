@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { browserName } from "~/core/feedback/context";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
@@ -63,6 +64,31 @@ export const PRODUCT_NAMES: Record<FeedbackProduct, string> = {
   admin: "Admin",
 };
 
+/**
+ * Runs `work` once the next frame has painted and the page is idle (or after
+ * a second at most). Returns a cancel.
+ */
+function afterPaint(work: () => void): () => void {
+  let frame = 0;
+  let idle: (() => void) | null = null;
+  frame = requestAnimationFrame(() => {
+    // The frame after the one that paints the sheet: it's on screen.
+    frame = requestAnimationFrame(() => {
+      if (typeof requestIdleCallback === "function") {
+        const id = requestIdleCallback(work, { timeout: 1000 });
+        idle = () => cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(work, 0);
+        idle = () => window.clearTimeout(id);
+      }
+    });
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    idle?.();
+  };
+}
+
 /** Takes a new screenshot unless the person edited or chose one. */
 function useFreshScreenshot() {
   const includeShot = useDraft((s) => s.includeShot);
@@ -75,8 +101,9 @@ function useFreshScreenshot() {
       return;
     let current = true;
     setShot({ status: "taking" });
-    // After the sheet has painted, so the page underneath is settled.
-    const timer = window.setTimeout(() => {
+    // Off the click that opened the sheet: it paints first, then the copy
+    // starts when the page is idle.
+    const cancel = afterPaint(() => {
       takeScreenshot().then(
         (next) => {
           if (current)
@@ -93,10 +120,10 @@ function useFreshScreenshot() {
             });
         },
       );
-    }, 50);
+    });
     return () => {
       current = false;
-      window.clearTimeout(timer);
+      cancel();
       // Closed before it finished: take it again next time.
       if (useDraft.getState().shot.status === "taking")
         useDraft.getState().setShot({ status: "none" });
@@ -165,12 +192,15 @@ function KindPicker({ admin }: { admin: boolean }) {
 // 14px dialog is concentric with it at 10px, not a pill.
 const FIELD = cn("resize-y", RADIUS.row);
 
+/**
+ * One of the draft's words, read and written here: a key press renders this
+ * field alone, not the sheet around it.
+ */
 function TextField({
   label,
   hint,
   optional = false,
-  value,
-  onChange,
+  field,
   rows,
   autoFocus = false,
   placeholder,
@@ -178,13 +208,14 @@ function TextField({
   label: string;
   hint?: string;
   optional?: boolean;
-  value: string;
-  onChange: (value: string) => void;
+  field: "text" | "expected";
   rows: number;
   autoFocus?: boolean;
   placeholder: string;
 }) {
   const id = useId();
+  const value = useDraft((s) => s[field]);
+  const set = useDraft((s) => s.set);
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="flex items-baseline gap-1.5">
@@ -194,7 +225,7 @@ function TextField({
       <Textarea
         id={id}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => set({ [field]: e.target.value })}
         rows={rows}
         maxLength={4_000}
         // Autofocus in a sheet the person just opened is where they'd type.
@@ -203,7 +234,6 @@ function TextField({
         placeholder={placeholder}
         className={FIELD}
       />
-
       {hint ? (
         <p id={`${id}-hint`} className="text-faint text-xs">
           {hint}
@@ -300,56 +330,62 @@ function ScreenshotPreview() {
     </>
   );
 
-  if (shot.status === "taking" || shot.status === "none")
-    return (
-      <div className="space-y-1 pl-6">
-        <Skeleton className="h-24 w-full" />
-        <p className="text-faint text-xs" role="status">
-          Taking a screenshot…
-        </p>
-      </div>
-    );
-  if (shot.status === "failed")
-    return (
-      <div className="space-y-1 pl-6">
-        <p className="text-muted text-xs">
-          {shot.reason === "too-big"
-            ? TOO_BIG
-            : shot.reason === "unreadable"
-              ? "That file isn't an image we can read. Try a PNG, JPEG or WebP."
-              : "Couldn't take a screenshot. Choose an image, or send without one."}
-        </p>
-        {chooser}
-      </div>
-    );
+  // One frame in every state, at the picture's size from the first paint:
+  // nothing below it moves when the picture arrives.
+  const frame = cn(
+    "flex h-32 w-full items-center justify-center overflow-hidden border border-hairline bg-panel",
+    RADIUS.inset,
+  );
+  const ready = shot.status === "ready";
   return (
     <div className="space-y-1 pl-6">
-      <WithTooltip label="Black out or crop parts of it">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className={cn(
-            "block w-full overflow-hidden border border-hairline bg-panel",
-            RADIUS.inset,
-          )}
-        >
-          <img
-            src={shot.shot.url}
-            alt="The screenshot that will be sent"
-            data-testid="feedback-shot"
-            className="mx-auto max-h-32 w-auto object-contain"
-          />
-        </button>
-      </WithTooltip>
+      {ready ? (
+        <WithTooltip label="Black out or crop parts of it">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className={frame}
+          >
+            <img
+              src={shot.shot.url}
+              alt="The screenshot that will be sent"
+              data-testid="feedback-shot"
+              className="h-full w-auto object-contain"
+            />
+          </button>
+        </WithTooltip>
+      ) : shot.status === "failed" ? (
+        <div className={cn(frame, "px-4")}>
+          <p className="text-center text-muted text-xs">
+            {shot.reason === "too-big"
+              ? TOO_BIG
+              : shot.reason === "unreadable"
+                ? "That file isn't an image we can read. Try a PNG, JPEG or WebP."
+                : "Couldn't take a screenshot. Choose an image, or send without one."}
+          </p>
+        </div>
+      ) : (
+        <div className={cn(frame, "relative")}>
+          {/* The frame's own corners: it clips the pulse to them. */}
+          <Skeleton className={cn("absolute inset-0", RADIUS.inset)} />
+          <p className="relative text-faint text-xs" role="status">
+            Taking a screenshot…
+          </p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-1">
-        <Button variant="ghost" onClick={() => setEditing(true)}>
+        {/* Edit waits for the picture, in its place: the row doesn't move. */}
+        <Button
+          variant="ghost"
+          disabled={!ready}
+          onClick={() => setEditing(true)}
+        >
           <Pencil aria-hidden="true" />
           Edit
         </Button>
-
         {chooser}
       </div>
-      {editing ? (
+      {editing && ready ? (
         <RedactEditor
           shot={shot.shot}
           onClose={() => setEditing(false)}
@@ -399,7 +435,19 @@ export function FeedbackForm({
   onStartPin: () => void;
   autoFocus?: boolean;
 }) {
-  const draft = useDraft();
+  // Not the words themselves: only whether there are any, so typing
+  // doesn't render the whole sheet.
+  const draft = useDraft(
+    useShallow((s) => ({
+      mode: s.mode,
+      includeContext: s.includeContext,
+      includeShot: s.includeShot,
+      reply: s.reply,
+      shotStatus: s.shot.status,
+      set: s.set,
+    })),
+  );
+  const ready = useDraft((s) => s.text.trim().length > 0);
   const signedIn = useAccount((s) => s.status === "signed-in");
   const admin = useAccount((s) => s.user?.isAdmin === true);
   const [sending, setSending] = useState(false);
@@ -408,19 +456,34 @@ export function FeedbackForm({
 
   // Someone who stops being an admin mid-draft goes back to a bug.
   const mode = !admin && draft.mode === "pin" ? "bug" : draft.mode;
-  const ready = draft.text.trim().length > 0;
-  const shotBusy = draft.includeShot && draft.shot.status === "taking";
+  const shotBusy = draft.includeShot && draft.shotStatus === "taking";
 
   const send = async () => {
     if (!ready || sending || shotBusy || mode === "pin") return;
     setSending(true);
     setError(null);
     try {
-      await sendDraft({ ...draft, mode }, product, signedIn);
+      const now = useDraft.getState();
+      await sendDraft(
+        {
+          mode,
+          text: now.text,
+          expected: now.expected,
+          includeContext: now.includeContext,
+          includeShot: now.includeShot,
+          reply: now.reply,
+          shot: now.shot,
+        },
+        product,
+        signedIn,
+      );
       onSent();
     } catch (e) {
       setError(
-        sendFailure(e, draft.includeShot && draft.shot.status === "ready"),
+        sendFailure(
+          e,
+          draft.includeShot && useDraft.getState().shot.status === "ready",
+        ),
       );
     } finally {
       setSending(false);
@@ -461,8 +524,7 @@ export function FeedbackForm({
               <TextField
                 key="bug"
                 label="What happened?"
-                value={draft.text}
-                onChange={(text) => draft.set({ text })}
+                field="text"
                 rows={4}
                 autoFocus={autoFocus}
                 placeholder="I clicked… and then…"
@@ -470,8 +532,7 @@ export function FeedbackForm({
               <TextField
                 label="What did you expect?"
                 optional
-                value={draft.expected}
-                onChange={(expected) => draft.set({ expected })}
+                field="expected"
                 rows={2}
                 placeholder="I thought it would…"
               />
@@ -480,8 +541,7 @@ export function FeedbackForm({
             <TextField
               key="idea"
               label="What would help?"
-              value={draft.text}
-              onChange={(text) => draft.set({ text })}
+              field="text"
               rows={5}
               autoFocus={autoFocus}
               placeholder="It'd help if…"
