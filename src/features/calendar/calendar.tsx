@@ -15,7 +15,6 @@ import {
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
 import { parseSectionKey } from "~/core/schema";
-import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
 import {
   DAY_LONG_NAMES,
@@ -38,7 +37,7 @@ import {
   useOpenConnection,
   useTabSearch,
 } from "~/features/schedule/schedule-view";
-import { useTermSearch } from "~/features/search/search-store";
+import { useIsSearching } from "~/features/search/search-store";
 import { HOVERS, useIsMobile, useMediaQuery } from "~/hooks/use-media-query";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { readFrame, rememberFrame } from "~/lib/boot-hints";
@@ -143,8 +142,7 @@ export function Calendar() {
   // the same thing).
   const generateResults = useTabSearch("generate")?.view === "results";
   const { termId } = useActiveTerm();
-  const search = useTermSearch(termId);
-  const searching = search.query.trim() !== "" || isFiltering(search.filters);
+  const searching = useIsSearching(termId);
   // Asked as the one thing the week draws of it, so a tool switch that
   // changes nothing here never renders it (schedule/README.md, "Speed").
   const previewing = useInView(({ tab, drill }) =>

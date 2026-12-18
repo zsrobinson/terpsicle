@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -70,6 +71,7 @@ export function CourseSearchField({
   onQueryChange,
   tokens,
   count,
+  pending = false,
   active,
   onActiveChange,
   onPick,
@@ -94,6 +96,12 @@ export function CourseSearchField({
   tokens?: FilterTokenSupport;
   /** How many results there are to move through. */
   count: number;
+  /**
+   * The results are still the last query's (a list that follows the box in a
+   * deferred render): Enter waits for this one's, so it never takes a row
+   * the words in the box didn't find.
+   */
+  pending?: boolean;
   /** The highlighted result; -1 for none. */
   active: number;
   onActiveChange: (index: number) => void;
@@ -119,6 +127,18 @@ export function CourseSearchField({
   const own = useRef<HTMLInputElement | null>(null);
   const typed = useRef<FilterToken[]>([]);
   const [said, setSaid] = useState("");
+
+  // Enter on results that hadn't caught up: taken once they have, unless
+  // the words changed again meanwhile.
+  const entered = useRef<string | null>(null);
+  useEffect(() => {
+    if (entered.current === null) return;
+    if (entered.current !== query) entered.current = null;
+    else if (!pending) {
+      entered.current = null;
+      if (count > 0) onPick(enterRow(active, count));
+    }
+  });
 
   const applyToken = (token: FilterToken) => {
     if (!tokens) return;
@@ -177,6 +197,11 @@ export function CourseSearchField({
       case "Enter": {
         if (take(query)) {
           event.preventDefault();
+          return;
+        }
+        if (pending) {
+          event.preventDefault();
+          entered.current = query;
           return;
         }
         if (count === 0) return;

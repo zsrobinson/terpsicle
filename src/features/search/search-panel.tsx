@@ -1,7 +1,10 @@
 import { cn } from "cn";
 import { Bookmark, ChevronDown } from "lucide-react";
 import {
+  memo,
   type ReactNode,
+  useCallback,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -97,10 +100,18 @@ const OVERSCAN = 6;
 export function SearchPanel() {
   const { termId } = useActiveTerm();
   useSearchFromUrl(termId);
-  const { query, filters, sort } = useTermSearch(termId);
+  const asked = useTermSearch(termId);
+  const { query, filters } = asked;
+  // The box and the chips answer at once; the list follows in a render the
+  // next key interrupts, so a letter never waits for its results. Another
+  // term's search is another list: nothing of the last one shows over it.
+  const latest = useMemo(() => ({ termId, asked }), [termId, asked]);
+  const behind = useDeferredValue(latest);
+  const shown = behind.termId === termId ? behind.asked : asked;
+  const { sort } = shown;
   const setQuery = typeQuery;
   const setFilters = pickFilters;
-  const results = useCourseResults(termId, query, filters, sort);
+  const results = useCourseResults(termId, shown.query, shown.filters, sort);
   const info = useSearchInfo(termId);
   const inputRef = useFocusRequest("search");
   const [active, setActive] = useState(-1);
@@ -129,13 +140,13 @@ export function SearchPanel() {
   };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
-  const notOffered = useNotOffered(termId, query, filters);
+  const notOffered = useNotOffered(termId, shown.query, shown.filters);
   const rowCount = courses.length + notOffered.length;
 
-  useSearchAnalytics(query, filters, results);
+  useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
-  useEffect(() => setActive(-1), [query, filters, sort, termId]);
+  useEffect(() => setActive(-1), [query, filters, asked.sort, termId]);
   // What the week's hint needs to know: there's a result to point at.
   const hoverable = courses.length > 0;
   useEffect(() => {
@@ -152,13 +163,16 @@ export function SearchPanel() {
       setHoverCourse(null);
   }, [courses]);
 
-  const open = (index: number) => {
-    const course = courses[index] ?? notOffered[index - courses.length];
-    if (!course) return;
-    useUi.getState().setHoverCourse(null);
-    track("search_result_opened", { position: index });
-    openCourse(course.code);
-  };
+  const open = useCallback(
+    (index: number) => {
+      const course = courses[index] ?? notOffered[index - courses.length];
+      if (!course) return;
+      useUi.getState().setHoverCourse(null);
+      track("search_result_opened", { position: index });
+      openCourse(course.code);
+    },
+    [courses, notOffered],
+  );
 
   if (!termId)
     return (
@@ -211,6 +225,7 @@ export function SearchPanel() {
               : undefined
           }
           count={rowCount}
+          pending={shown !== asked}
           active={active}
           onActiveChange={(next) => {
             setActive(next);
@@ -258,8 +273,8 @@ export function SearchPanel() {
         <ResultsSkeleton />
       ) : rowCount === 0 ? (
         <NoResults
-          query={query}
-          filters={filters}
+          query={shown.query}
+          filters={shown.filters}
           onClearFilter={(next) => setFilters(termId, next)}
         />
       ) : (
@@ -277,12 +292,12 @@ export function SearchPanel() {
               <PhraseLine
                 phrases={[
                   ...resultWords(courses.length, notOffered.length),
-                  ...filterWords(filters, MORE),
+                  ...filterWords(shown.filters, MORE),
                 ]}
                 lines={heldBar?.lines}
               />
             </span>
-            {isFiltering(filters) ? (
+            {isFiltering(shown.filters) ? (
               <WithTooltip label="Turn every filter off">
                 <Button
                   variant="ghost"
@@ -470,7 +485,8 @@ function useSearchAnalytics(
   }, [query, filters, count]);
 }
 
-function ResultList({
+/** Memoized: typing renders the box over it, and it waits for its own results. */
+const ResultList = memo(function ResultList({
   courses,
   notOffered,
   sort,
@@ -675,7 +691,7 @@ function ResultList({
       </RowList>
     </div>
   );
-}
+});
 
 /** A not-offered row's key, apart from the term's own rows' codes. */
 const notOfferedKey = (code: string) => `not-offered-${code}`;

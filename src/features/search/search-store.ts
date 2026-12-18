@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import type { TermId } from "~/core/schema";
-import { NO_FILTERS, type SearchFilters } from "~/core/search/filters";
+import {
+  isFiltering,
+  NO_FILTERS,
+  type SearchFilters,
+} from "~/core/search/filters";
 import type { SearchSort } from "~/core/search/sort";
 import { sameFilters } from "~/core/search/url";
 
@@ -47,4 +51,18 @@ export const useSearchStore = create<SearchState>()((set, get) => ({
 
 export function useTermSearch(termId: TermId | null): TermSearch {
   return useSearchStore((s) => (termId ? (s.byTerm[termId] ?? EMPTY) : EMPTY));
+}
+
+/**
+ * Whether Search has anything to find: what the week asks, so a letter that
+ * only narrows the results doesn't render it (schedule/README.md, "Speed").
+ */
+export function useIsSearching(termId: TermId | null): boolean {
+  return useSearchStore((s) => {
+    const search = termId ? s.byTerm[termId] : undefined;
+    return (
+      search !== undefined &&
+      (search.query.trim() !== "" || isFiltering(search.filters))
+    );
+  });
 }

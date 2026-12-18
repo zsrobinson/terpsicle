@@ -7,7 +7,13 @@ import { bootSidebarOpen } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCampus, useCatalogPolling } from "~/state/data-hooks";
-import { useActiveTerm, useCurrentPlan, useTermSettled } from "~/state/hooks";
+import {
+  useActiveTerm,
+  useCurrentPlan,
+  useTermCatalog,
+  useTermSettled,
+} from "~/state/hooks";
+import { termDocs, useSearchIndex } from "~/state/search-engine";
 import { saveSharedCopy, useShare } from "~/state/share-store";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
@@ -87,6 +93,10 @@ function FollowsTheView() {
   useEffect(() => {
     if (settled) preloadViews();
   }, [settled]);
+  // And Search's index, in steps, so the first letter finds it built.
+  const { termId } = useActiveTerm();
+  const index = useTermCatalog(termId)?.index;
+  useSearchIndex(settled ? index : null, termDocs);
   return null;
 }
 

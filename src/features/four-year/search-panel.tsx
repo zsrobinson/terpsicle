@@ -37,7 +37,7 @@ import {
 import { filterParams, filtersFromParams } from "~/core/search/url";
 import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
-import { useSearchEngine } from "~/state/search-engine";
+import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import {
   ActionMenu,
   ActionMenuRadioGroup,
@@ -344,7 +344,7 @@ export function SearchView() {
     retry: retrySearch,
   } = useCourseSearch();
   const client = useQueryClient();
-  const engine = useSearchEngine();
+  const index = useSearchIndex(rows, rowDocs);
   const info = useMemo(() => (rows ? fourYearSearchInfo(rows) : null), [rows]);
 
   const resolving = useResolving();
@@ -361,12 +361,12 @@ export function SearchView() {
 
   const result = useMemo(
     () =>
-      rows && engine
-        ? searchFourYearCourses(engine, rows, query, filters, {
+      rows && index
+        ? searchFourYearCourses(index, rows, query, filters, {
             wildcard: resolving?.wildcard ?? null,
           })
         : null,
-    [rows, engine, query, filters, resolving],
+    [rows, index, query, filters, resolving],
   );
   const offerings = useResultOfferings(result?.rows);
   const offer = resolving ? null : placeholderOffer(query, filters);

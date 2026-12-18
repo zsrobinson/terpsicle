@@ -9,18 +9,16 @@ import {
   wildcardLabel,
 } from "~/core/catalog";
 import type { Course, CourseCode, Wildcard } from "~/core/schema";
+// Not the ~/core/search barrel: the engine loads on its own
+// (~/state/search-engine).
+import { courseFilter, NO_FILTERS } from "~/core/search/filters";
+import { parseCourseQuery, queryFilters } from "~/core/search/tokens";
 import {
-  type CourseSearch,
-  courseFilter,
-  createCourseSearch,
-  NO_FILTERS,
-  parseCourseQuery,
-  queryCourses,
-  queryFilters,
   suggestWildcards,
   type WildcardSearchInfo,
   wildcardSearchInfo,
-} from "~/core/search";
+} from "~/core/search/wildcards";
+import { termDocs, useSearchIndex } from "~/state/search-engine";
 import {
   CourseResultRow,
   CourseSearchField,
@@ -36,20 +34,9 @@ import { RADIUS } from "~/ui/radius";
 // search uses, so "intro psych", "cmsc4xx" and "DSHS" find what they find
 // in Search. Generate has no filter chips, so a GenEd stays in the box and
 // narrows the courses, as it does before it becomes a chip elsewhere. The
-// search index is built once per catalog, the first time someone types
-// here. Where the field takes wildcards, "CMSC4XX" or "DSHS" suggests
+// index is the one Search uses (~/state/search-engine). Where the field takes wildcards, "CMSC4XX" or "DSHS" suggests
 // itself first, and a department ("CMSC", "CMSC4") suggests its pattern
 // last.
-
-const searches = new WeakMap<CatalogIndex, CourseSearch>();
-function searchFor(index: CatalogIndex): CourseSearch {
-  let search = searches.get(index);
-  if (!search) {
-    search = createCourseSearch(index.courses.values());
-    searches.set(index, search);
-  }
-  return search;
-}
 
 const infos = new WeakMap<CatalogIndex, WildcardSearchInfo>();
 function infoFor(index: CatalogIndex): WildcardSearchInfo {
@@ -111,6 +98,8 @@ export function CourseField({
   const complete = wildcards?.complete ?? false;
   const termName = wildcards?.termName ?? "This term";
 
+  const ready = useSearchIndex(index, termDocs);
+
   const { suggestions, hint } = useMemo((): {
     suggestions: Suggestion[];
     hint: string | null;
@@ -146,11 +135,13 @@ export function CourseField({
       seats: null,
       fit: null,
     });
-    const matches = queryCourses(
-      searchFor(index),
-      parsed,
-      (code) => index.courses.get(code),
-      (course) => !exclude.has(course.code) && keep(course),
+    const matches = (
+      ready?.engine.queryCourses(
+        ready.search,
+        parsed,
+        (code) => index.courses.get(code),
+        (course) => !exclude.has(course.code) && keep(course),
+      ) ?? []
     )
       .slice(0, room)
       .map(
@@ -164,7 +155,7 @@ export function CourseField({
       ],
       hint: found.hint,
     };
-  }, [index, query, exclude, takesWildcards, complete, termName]);
+  }, [index, ready, query, exclude, takesWildcards, complete, termName]);
 
   // What Enter adds is always the marked row, and the fill is on it.
   const active = enterRow(pointed, suggestions.length);
