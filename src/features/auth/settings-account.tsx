@@ -12,7 +12,12 @@ import { OutsideLink } from "~/ui/outside-link";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
+import {
+  REMOVE_NOTE,
+  SIGN_OUT_NOTE,
+  signOutFailure,
+  useAccount,
+} from "./account-store";
 import { Avatar } from "./avatar";
 import { SignInPanel } from "./sign-in-panel";
 
@@ -147,33 +152,31 @@ function AccountActions() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <WithTooltip label="Your schedules and plans stay on this device">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={working !== null}
-          onClick={() => void run("sign-out")}
-        >
-          {working === "sign-out" ? "Signing out…" : "Sign out"}
-        </Button>
-      </WithTooltip>
-      {/* Sign out is the action. Clearing this device too is the rarer
-          one, for a shared computer: a line under it, its words a link,
-          flush with the column at every width. */}
-      <p className="text-muted text-xs">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={working !== null}
+        onClick={() => void run("sign-out")}
+      >
+        {working === "sign-out" ? "Signing out…" : "Sign out"}
+      </Button>
+      {/* Sign out is the action, and this says what it leaves. Clearing
+          this device too is the rarer one, for a shared computer: a line
+          under it, its words a link, flush with the column at every width. */}
+      <p className="text-muted text-sm">{SIGN_OUT_NOTE}</p>
+      <p className="text-muted text-sm">
         On a shared computer?{" "}
-        <WithTooltip label={REMOVE_TOOLTIP}>
-          <button
-            type="button"
-            disabled={working !== null}
-            onClick={() => void run("remove")}
-            className="hit text-fg underline decoration-hairline-strong underline-offset-2 transition-colors hover:decoration-fg disabled:opacity-50"
-          >
-            {working === "remove"
-              ? "Saving and removing…"
-              : "Sign out and remove plans from this device"}
-          </button>
-        </WithTooltip>
+        <button
+          type="button"
+          disabled={working !== null}
+          onClick={() => void run("remove")}
+          className="hit text-fg underline decoration-hairline-strong underline-offset-2 transition-colors hover:decoration-fg disabled:opacity-50"
+        >
+          {working === "remove"
+            ? "Saving and removing…"
+            : "Sign out and remove plans from this device"}
+        </button>
+        . {REMOVE_NOTE}
       </p>
       {failed ? <InlineError message={failed} className="py-0" /> : null}
     </div>

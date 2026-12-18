@@ -3,7 +3,6 @@ import {
   SETTINGS_GROUPS,
   SETTINGS_SECTIONS,
   sectionForHash,
-  settingsSectionAt,
   visibleSections,
 } from "./sections";
 
@@ -44,17 +43,6 @@ describe("Settings' sections", () => {
     expect(ids(visibleSections({ signedIn: true, seatAlerts: true }))).toEqual(
       ids(SETTINGS_SECTIONS),
     );
-  });
-
-  it("finds the section a path is on, for the bar's crumb", () => {
-    expect(settingsSectionAt("/settings/seat-alerts")?.title).toBe(
-      "Seat alerts",
-    );
-    expect(settingsSectionAt("/settings/travel-times/")?.title).toBe(
-      "Travel times",
-    );
-    expect(settingsSectionAt("/settings")).toBeNull();
-    expect(settingsSectionAt("/settings/elsewhere")).toBeNull();
   });
 
   it("sends the old page's parts on to their sections", () => {

@@ -31,8 +31,8 @@ const nameWidth = (link: Locator) =>
     .locator("[data-tab-name]")
     .evaluate((el) => Math.round(el.getBoundingClientRect().width));
 
-/** Where you are, from md (~/components/app-bar's `Crumb`). */
-const crumb = (page: Page) => bar(page).locator("[data-crumb]");
+/** What's after the products: the page's context, never its name. */
+const context = (page: Page) => bar(page).locator("[data-bar-context]");
 
 /** The page's code is running: the account answers once /api/me does. */
 async function hydrated(page: Page) {
@@ -45,23 +45,24 @@ async function hydrated(page: Page) {
   ).toBeVisible();
 }
 
-test("every page marks its product in the bar and says where you are", async ({
+test("every page marks its product in the bar, and a page of words says its own name", async ({
   page,
 }) => {
   // Pages loaded in a loop: three times the one journey's budget
   // (scripts/e2e-budgets.ts).
   test.slow();
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [path, current, where] of [
+  for (const [path, current, title] of [
     ["/reviews", "Reviews", null],
     ["/chat", "Chat", null],
     ["/todo", "Todo", null],
     ["/schedule?demo=1", "Schedule", null],
-    ["/home", null, "Home"],
+    ["/home", null, /,/],
+    ["/signin", null, "Sign in"],
+    ["/privacy", null, /./],
     ["/settings", null, "Settings"],
-    ["/settings/notifications", null, "SettingsNotifications"],
-    ["/settings/travel-times", null, "SettingsTravel times"],
-    ["/settings/your-data", null, "SettingsYour data"],
+    ["/settings/notifications", null, "Notifications"],
+    ["/settings/your-data", null, "Your data"],
   ] as const) {
     await page.goto(path);
     await hydrated(page);
@@ -74,8 +75,16 @@ test("every page marks its product in the bar and says where you are", async ({
       // Its tab names it, and nothing after the tabs says it again.
       await expect.poll(() => nameWidth(marked), path).toBeGreaterThan(20);
     } else await expect(marked, path).toHaveCount(0);
-    if (where) await expect(crumb(page), path).toHaveText(where);
-    else await expect(crumb(page), path).toHaveCount(0);
+    if (!title) continue;
+    // Its title is on the page, and the bar doesn't say it again.
+    await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(
+      title,
+    );
+    await expect(context(page), path).toHaveText("", { useInnerText: true });
+    await expect(
+      bar(page).locator("[data-bar-divider]").filter({ visible: true }),
+      path,
+    ).toHaveCount(0);
   }
 });
 

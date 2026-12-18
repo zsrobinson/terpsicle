@@ -49,7 +49,6 @@ export function SitePage({
  */
 export function SiteHeader({
   notFound = false,
-  borderOnScroll = false,
   context,
   wideContext,
   save,
@@ -57,8 +56,6 @@ export function SiteHeader({
   heading = false,
 }: {
   notFound?: boolean;
-  /** Reviews' public pages: the bar's rule shows once the page scrolls. */
-  borderOnScroll?: boolean;
   /** A product's own context in the bar (Todo's views and week), for the path's. */
   context?: ReactNode;
   /** Context from `md` only, hidden below by CSS (AppBar's `wideContext`). */
@@ -94,7 +91,8 @@ export function SiteHeader({
       save={save}
       status={status}
       heading={heading}
-      borderOnScroll={borderOnScroll}
+      // Reviews' pages of words keep the bar as they scroll.
+      stays={current === "reviews"}
       phoneTitle={notFound ? undefined : phoneTitle(path)}
     />
   );
@@ -106,25 +104,20 @@ export function SiteHeader({
  * the bar names the product.
  */
 function phoneTitle(path: string): ReactNode | undefined {
-  const page = /^\/courses\/([A-Za-z]{4}\d{3}[A-Za-z]?)\/?$/.exec(path)?.[1];
-  if (page) return <span className="ident">{page.toUpperCase()}</span>;
   const slug = /^\/reviews\/([^/]+)\/?$/.exec(path)?.[1];
   const code = slug ? courseFromSlug(slug) : null;
   return code ? <span className="ident">{code}</span> : undefined;
 }
 
 /**
- * The bar's context on pages that aren't a product: Settings, and the
- * owner's admin pages. Neither is in the product menu, so the name says
- * where you are.
+ * The bar's context off the products: nothing, because a page says its own
+ * name (docs/RULES.md §2), but for the owner's admin pages, whose titles
+ * are the queue's or the feedback's and never "Admin".
  */
 function pageContext(path: string): ReactNode {
-  const label = path.startsWith("/settings")
-    ? "Settings"
-    : isAdminPath(path)
-      ? "Admin"
-      : null;
-  return label ? <span className="emph-label text-sm">{label}</span> : null;
+  return isAdminPath(path) ? (
+    <span className="emph-label text-sm">Admin</span>
+  ) : null;
 }
 
 /**

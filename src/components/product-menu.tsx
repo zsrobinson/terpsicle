@@ -33,18 +33,14 @@ const HOME_HINT = "Today's classes and what's due";
 export function ProductMenu({
   current,
   home = false,
-  page,
 }: {
   /** The product you're in; null on Settings and the site's own pages. */
   current: ProductId | null;
   /** You're on Home. */
   home?: boolean;
-  /** Where you are off the products ("Home", "Settings"). */
-  page?: string;
 }) {
   const flags = useAccount((s) => s.flags);
   const here = PRODUCTS.find((p) => p.id === current) ?? null;
-  const hereName = here?.label ?? page;
   return (
     <ActionMenu
       title="Products"
@@ -59,9 +55,9 @@ export function ProductMenu({
           )}
         >
           <Mark id="umbrella" size={20} label="Terpsicle" />
-          {hereName ? (
+          {here ? (
             <span data-menu-name="here" className="font-medium text-sm">
-              {hereName}
+              {here.label}
             </span>
           ) : (
             <span data-menu-name="wordmark" className="flex">

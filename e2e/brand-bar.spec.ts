@@ -170,8 +170,8 @@ test("every phone bar leads with a title, at rest", async ({
   test.slow();
   test.skip(!isMobile, "phones only");
   // The left side is never empty (docs/DESIGN.md §7.8): the product's
-  // context where it has one, the product's name otherwise, before any
-  // scroll.
+  // context where it has one, its name or the wordmark otherwise, before
+  // any scroll. Reviews' is below: its page has the name.
   const leading = () =>
     bar(page).evaluate((el) => {
       const half = el.getBoundingClientRect().width / 2;
@@ -193,7 +193,6 @@ test("every phone bar leads with a title, at rest", async ({
   for (const path of [
     "/home",
     "/schedule?demo=1",
-    "/reviews",
     "/chat",
     "/plan",
     "/todo",
@@ -203,6 +202,27 @@ test("every phone bar leads with a title, at rest", async ({
     await page.goto(path);
     await expect.poll(leading, { message: path }).not.toBe("");
   }
+});
+
+test("a phone's Reviews bar says the page's name once its title is out of sight", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones only");
   await page.goto("/reviews/cmsc131");
-  await expect(bar(page).locator("[data-phone-title]")).toHaveText("CMSC131");
+  await pageHydrated(page);
+  const name = bar(page).locator("[data-phone-title]");
+  const mark = name.locator("svg, img").first();
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toContainText("CMSC131");
+  await expect(mark).toBeVisible();
+  await expect(name).toHaveText("");
+  const at = await mark.boundingBox();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(title).not.toBeInViewport();
+  await expect(name).toHaveText("CMSC131");
+  // The name joins the mark; nothing in the bar moves for it.
+  expect(await mark.boundingBox()).toEqual(at);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(name).toHaveText("");
 });

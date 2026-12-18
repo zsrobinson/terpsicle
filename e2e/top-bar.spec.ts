@@ -89,7 +89,6 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
         .getByRole("link", { name: "Schedule" })
         .locator("[data-tab-name]"),
     ).toBeVisible();
-    await expect(bar(page).locator("[data-crumb]")).toHaveCount(0);
     // The bar's end: Feedback, then the account (signed out, "Sign in"
     // and its More menu), and there's no sidebar.
     const end = [
@@ -126,14 +125,15 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  test("off the products, the bar says which page you're on", async ({
+  test("off the products, the page says its name and the bar marks no product", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/settings/notifications");
-    await expect(bar(page).locator("[data-crumb]")).toHaveText(
-      /Settings.*Notifications/,
-    );
+    await expect(
+      page.getByRole("heading", { name: "Notifications", level: 1 }),
+    ).toBeVisible();
+    await expect(bar(page)).not.toContainText("Settings");
     await expect(
       products(page).getByRole("link", { name: "Schedule" }),
     ).not.toHaveAttribute("aria-current", "page");

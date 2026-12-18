@@ -1019,8 +1019,8 @@
   [data-glide-item]:focus-visible,
   [data-glide] > :is(button, a[href]):focus-visible,
   [data-glide-item]:has(.row-cover:focus-visible):not(
-      :has([data-glide-item] .row-cover:focus-visible)
-    ) {
+    :has([data-glide-item] .row-cover:focus-visible)
+  ) {
     outline: 1px solid var(--ring);
     outline-offset: -1px;
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);

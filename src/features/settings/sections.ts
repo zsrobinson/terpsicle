@@ -9,8 +9,8 @@ import {
 
 // Settings is a list of sections, each its own page (docs/decisions.md,
 // "Settings is a list of sections"). This is the one list of them: the
-// /settings rows, each page's title and the family bar's crumb
-// (Settings › Seat alerts) all read it, so a name changes in one place.
+// /settings rows and each page's title read it, so a name changes in one
+// place.
 
 export const SETTINGS_PATH = "/settings";
 
@@ -26,7 +26,7 @@ export type SettingsSection = {
   readonly id: SettingsSectionId;
   /** Its page, under /settings. */
   readonly path: `/settings/${SettingsSectionId}`;
-  /** Its row's name, its page's title and the crumb's last step. */
+  /** Its row's name and its page's title. */
   readonly title: string;
   readonly icon: LucideIcon;
   /** The glossary's "Watching" mark is a filled bell; Notifications' is plain. */
@@ -110,12 +110,6 @@ export function settingsSection(id: SettingsSectionId): SettingsSection {
   // The list above has every id: the type says so.
   if (!section) throw new Error(`No settings section "${id}"`);
   return section;
-}
-
-/** The section whose page is at `pathname`, if any. */
-export function settingsSectionAt(pathname: string): SettingsSection | null {
-  const path = pathname.replace(/\/+$/, "");
-  return SETTINGS_SECTIONS.find((s) => s.path === path) ?? null;
 }
 
 /** The sections whose rows show, for who's signed in and what's on. */

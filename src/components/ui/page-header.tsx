@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { ChevronLeft } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { buttonVariants } from "./button";
+import { watchPageTitle } from "./page-title";
 import { WithTooltip } from "./tooltip";
 
 // The top of every page and panel (docs/COHESION.md §1.4): a title, one
@@ -244,7 +245,10 @@ export function PageHeader({
           {/* The actions on the title's own line, centred on it, at the
               frame's right edge. */}
           <div className="flex min-w-0 items-center gap-4">
-            <h1 className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}>
+            <h1
+              ref={watchPageTitle}
+              className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}
+            >
               {title}
             </h1>
             {actions ? (

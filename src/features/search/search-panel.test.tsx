@@ -91,6 +91,21 @@ describe("Search tab", () => {
     ).toHaveTextContent(/\d+ sections · (\d+|none) fit(?!s)/);
   });
 
+  // Alone on the last line, "fits" said nothing of what: it wraps with the
+  // fact before it (docs/RULES.md §5).
+  it("keeps whether it fits on the line of the fact it's about", async () => {
+    const { user } = await renderSearch();
+    await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
+    const rows = await screen.findAllByRole("option");
+    const last = rows.flatMap((row) => {
+      const phrase = [...row.querySelectorAll("[data-phrase]")].at(-1);
+      return phrase?.textContent?.match(/ fits?$/) ? [phrase.textContent] : [];
+    });
+    expect(last.some((words) => /pm · fits$/.test(words))).toBe(true);
+    expect(last.some((words) => /sections · \d+ fit$/.test(words))).toBe(true);
+    for (const words of last) expect(words).toMatch(/\w · (\d+ )?fits?$/);
+  });
+
   it("shows a one-section course's meeting time and fit, not a count", async () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc425");
