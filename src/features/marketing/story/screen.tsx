@@ -41,7 +41,7 @@ import { Week } from "./week";
 // picture. The kit's tooltip, select and menus never load up front on `/`
 // (scripts/check-bundle.ts), so the picture takes their classes, not them.
 
-/** A step that's current: the hover's fill and medium words (RULES C3). */
+/** A step that's current: the hover's fill and medium words (RULES §8). */
 const STEP_CURRENT = "bg-hover-weak font-medium text-fg hover:bg-hover-weak";
 
 /**
@@ -105,7 +105,7 @@ export function Screen({
             >
               <Button
                 type="button"
-                // The kit's small ghost button, a pill (R1).
+                // The kit's small ghost button.
                 variant="ghost"
                 size="sm"
                 aria-pressed={current}
@@ -127,7 +127,7 @@ export function Screen({
       <div className="mk-stage relative">
         <div
           className={cn(
-            // A container's corner (R3), clipping the rail and the week.
+            // A container's corner (RULES §3), clipping the rail and the week.
             "mk-app relative z-[2] overflow-hidden border border-keyline bg-bg text-fg",
             RADIUS.container,
           )}

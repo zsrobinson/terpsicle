@@ -115,7 +115,7 @@ export const HOME_ROW = "-mx-2 min-h-14";
 
 /**
  * A row that answers as a whole (its link's `ROW_LINK` covers it): the
- * rows a Home list's gliding fill goes to (docs/RULES.md, C5, M1).
+ * rows a Home list's gliding fill goes to (docs/RULES.md §8).
  */
 export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
 
@@ -123,7 +123,7 @@ export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
 const HOME_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
 /**
- * A list of Home's rows under one gliding fill (RULES M1; review r8: Home's
+ * A list of Home's rows under one gliding fill (RULES §8; review r8: Home's
  * lists had none): the fill slides from row to row, and over a row that
  * isn't one target (a walk between classes) it waits.
  */

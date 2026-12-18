@@ -502,7 +502,7 @@ describe("Course details", () => {
     it("keeps the row's meta line and its fit slot the same, placed or not", async () => {
       const { user } = await renderDetails("CMSC401");
       // What sets the line's size: its classes, the slot's, and every face
-      // the slot holds room for (docs/RULES.md, R-C).
+      // the slot holds room for (docs/RULES.md §1).
       const shape = () => {
         const meta = row("0101").querySelector<HTMLElement>(
           "[data-section-meta]",

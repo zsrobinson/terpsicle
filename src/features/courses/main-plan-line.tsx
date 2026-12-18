@@ -28,7 +28,7 @@ export function PlanHeading({
   current: Pick<CurrentPlan, "source" | "plan">;
 }) {
   const standing = useStanding(current);
-  // The kit's Badge, neutral like the bar's "Next" (docs/RULES.md, K4):
+  // The kit's Badge, neutral like the bar's "Next" (docs/RULES.md §1):
   // a status, never the product's hue, which read as an error beside the
   // name (review round 21). The main schedule keeps its mark. At 16px, the
   // status line's height, so a panel header with one sets its title where

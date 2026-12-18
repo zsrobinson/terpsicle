@@ -22,7 +22,7 @@ export const MIN_HOUR_HEIGHT = 36;
 export const GUTTER_WIDTH = 48;
 /**
  * The day names' row: a sidebar panel's header height, so the calendar's
- * rule and the panel's line up across the window (docs/RULES.md, L5).
+ * rule and the panel's line up across the window (docs/RULES.md §2).
  */
 export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
 
@@ -380,8 +380,8 @@ export function WeekFrame({
             {center}
           </div>
         ) : null}
-        {/* After the grid in the page's order, though it floats over its
-            top: the calendar's first Tab stop stays the week's first class,
+        {/* After the grid in the page's order, as it floats over its
+            foot: the calendar's first Tab stop stays the week's first class,
             and a hint's button comes after it. */}
         {overlay ? (
           <div

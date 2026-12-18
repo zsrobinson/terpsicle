@@ -102,7 +102,7 @@ describe("codeLines", () => {
   });
 });
 
-// A block shows only whole lines (docs/RULES.md, T8; owner, round 11):
+// A block shows only whole lines (owner, round 11):
 // "CMSC" / "330" over a time line cut in half, "MATH" / "240" / "0221"
 // over a fourth line's letter tops. Lines go by the block's height as well
 // as its width: one that doesn't fit whole isn't drawn.
@@ -151,7 +151,7 @@ describe("whole lines in a block", () => {
 });
 
 describe("fitsPlace", () => {
-  // A place is whole or not drawn (docs/RULES.md, T8; review round 13:
+  // A place is whole or not drawn (review round 13:
   // "SYM 02…" in HIST200's 768px block). "SYM 0215" draws 45.7px.
   it("fits a place only in room for all of it", () => {
     expect(fitsPlace("SYM 0215", 56)).toBe(true);
@@ -170,7 +170,7 @@ describe("moreLines", () => {
   it("names its first class and counts the rest, in whole parts", () => {
     expect(moreLines("STAT400", 3, 64, 2)).toEqual(["STAT400 +2"]);
     expect(moreLines("MATH240", 2, 40, 2)).toEqual(["MATH", "240 +1"]);
-    // Narrower: its name, department over number (T8), the count under.
+    // Narrower: its name, department over number, the count under.
     expect(moreLines("MATH240", 2, 26, 3)).toEqual(["MATH", "240", "+1"]);
     expect(moreLines("MATH240", 2, 26, 2)).toEqual(["MATH", "240"]);
     // No room for the count: the name alone (its label counts them).
@@ -191,7 +191,7 @@ describe("moreLines", () => {
             room,
             rows,
           ).entries()) {
-            // Its first line is its class's code, or its department (T8).
+            // Its first line is its class's code, or its department.
             if (i === 0) expect(line).toMatch(/^[A-Z]{4}/);
           }
     // No class in it, or no line's room: no words.

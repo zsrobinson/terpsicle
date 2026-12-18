@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// docs/RULES.md, L2: Problems' Walks come in under its problems, and a
+// docs/RULES.md §1: Problems' Walks come in under its problems, and a
 // tight walk is a problem too, worked out from the campus's routes. Until
 // those are in, the panel keeps its one placeholder, so neither list lands
 // first and is pushed down by the other.

@@ -89,14 +89,14 @@ const HELD_ROW: Record<SettingsSection["shows"], string | undefined> = {
 
 function SectionRow({ section }: { section: SettingsSection }) {
   const Icon = section.icon;
-  // No tooltip: the name and the line under it say what's there (RULES K3).
+  // No tooltip: the name and the line under it say what's there (RULES §7).
   return (
     <Link
       to={section.path}
       data-settings-section={section.id}
       // Rhea's item: the list's gliding fill on hover, inset like the
       // heading's rule on both sides, and the same weak fill where it's the
-      // page you're on, its name in medium (RULES C3). No rules between rows.
+      // page you're on, its name in medium (RULES §8). No rules between rows.
       className={cn(
         "group block text-fg transition-colors data-[status=active]:bg-hover-weak",
         RADIUS.rowMulti,

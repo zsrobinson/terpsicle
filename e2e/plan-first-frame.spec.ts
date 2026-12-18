@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Plan's Progress draws its figures and GenEd pips where they'll stay, from
-// the first frame (docs/RULES.md, L2). Review round 20: on /plan, Earned's
+// the first frame (docs/RULES.md §1). Review round 20: on /plan, Earned's
 // "0 cr" took the place of a 28px bar at 22px, and four GenEd rows' pips
 // jumped 68px right at 0.81s, as a "Find" column that stood beside every
 // category while the plan's courses loaded went away.

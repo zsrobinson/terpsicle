@@ -124,7 +124,7 @@ test("settings shows its title once", async ({ page }) => {
   expect(drawn).toBe(1);
 });
 
-// Review round 13 (docs/RULES.md, L3): the test people were three 528px
+// Review round 13: the test people were three 528px
 // pills with their words at the left; then centred, they sat apart from the
 // heading and text above them, each its own width (review round 14). The
 // kit's buttons, one width (the longest label's), at the heading's left.

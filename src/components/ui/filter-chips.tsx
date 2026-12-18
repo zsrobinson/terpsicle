@@ -83,7 +83,7 @@ export function FilterChips({
     onChange(next, name);
   return (
     // Under the search bar, wrapping onto a second line where they don't
-    // fit (the 360px sidebar): every chip keeps its "on" width (RULES R-C),
+    // fit (the 360px sidebar): every chip keeps its "on" width (RULES §1),
     // so a toggle never rewraps the row or moves what's under it. Never a
     // sideways scroll, which hid the last chip behind a fade (QA S9).
     <div

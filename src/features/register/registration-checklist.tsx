@@ -54,7 +54,7 @@ export function RegistrationChecklist({
   // row's words checked it, the row shrank, and a second press at the
   // same spot checked the next one). Its controls are: the Registered
   // check, the two codes and the bell, each with its own hover, so the
-  // row takes no fill of its own (docs/RULES.md, C5).
+  // row takes no fill of its own (docs/RULES.md §8).
   return (
     <ol aria-label="Registration checklist">
       {ordered.map((ref, i) => (
@@ -175,7 +175,7 @@ function Row({
       {/* The seats, or "Registered", on a line of their own under the
           codes, in both states: beside the codes, the seats' longer words
           wrapped where "Registered" fit, so a check shrank the row by a
-          line and moved every row under the pointer (review r10, R-A).
+          line and moved every row under the pointer (review r10, RULES §1).
           The backup below gets the row's width. */}
       <div className="flex items-center">
         {done ? (
@@ -236,7 +236,7 @@ function Row({
  * button at rest, on every device (review round 12: a mark shown only on
  * hover left a stray gap at rest and nothing at all on a phone): a quiet
  * fill and a muted copy mark always, which hover and focus strengthen in
- * the same box, so nothing beside it moves (docs/RULES.md, C5, R-A).
+ * the same box, so nothing beside it moves (docs/RULES.md §1, §8).
  */
 function CopyCode({
   code,
