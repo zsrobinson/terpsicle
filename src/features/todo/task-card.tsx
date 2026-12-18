@@ -136,30 +136,18 @@ export function TaskFace({
       {checkbox}
       <div className="min-w-0">{open ? open(words) : words}</div>
       {meta ? (
-        // One line where it fits. As the column narrows, the space before
-        // the dot gives way a little, then the time goes under the course,
-        // then "ET" under the time. The gap after the dot never changes.
+        // The card's own two columns: the dot centred under the box, and
+        // the code and the time on the title's edge, at every width. One
+        // line where it fits; as the column narrows the time goes under
+        // the course, then "ET" under the time.
         <p
           id={factsId}
-          className="@max-[1100px]/week:-mx-1 @max-[980px]/week:-mx-0.5 col-span-2 mt-0.5 flex min-w-0 text-muted text-xs"
+          className="col-span-2 mt-0.5 grid min-w-0 grid-cols-subgrid text-muted text-xs"
         >
           {named ? (
-            <>
-              {/* The dot is under the box's middle. */}
-              <span
-                aria-hidden="true"
-                className="w-1 shrink-[99] @max-[1100px]/week:w-2 @max-[980px]/week:w-1.5 @max-[980px]/week:shrink-0"
-              />
-              <CourseDot color={color} className="mt-1" />
-              <span aria-hidden="true" className="w-2.5 shrink-0" />
-            </>
-          ) : (
-            <span
-              aria-hidden="true"
-              className="w-5.5 shrink-0 @max-[1100px]/week:w-6.5 @max-[980px]/week:w-6"
-            />
-          )}
-          <span className="flex min-w-0 flex-wrap gap-x-1">
+            <CourseDot color={color} className="mt-1 justify-self-center" />
+          ) : null}
+          <span className="col-start-2 flex min-w-0 flex-wrap gap-x-1">
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
               <span className={cn("tnum", overdue && "text-warn")}>

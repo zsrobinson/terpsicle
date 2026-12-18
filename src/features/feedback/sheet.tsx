@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { browserName } from "~/core/feedback/context";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
@@ -170,12 +171,15 @@ function KindPicker({ admin }: { admin: boolean }) {
 // 14px dialog is concentric with it at 10px, not a pill.
 const FIELD = cn("resize-y", RADIUS.row);
 
+/**
+ * One of the draft's words, read and written here: a key press renders this
+ * field alone, not the sheet around it.
+ */
 function TextField({
   label,
   hint,
   optional = false,
-  value,
-  onChange,
+  field,
   rows,
   tip,
   autoFocus = false,
@@ -184,14 +188,15 @@ function TextField({
   label: string;
   hint?: string;
   optional?: boolean;
-  value: string;
-  onChange: (value: string) => void;
+  field: "text" | "expected";
   rows: number;
   tip: string;
   autoFocus?: boolean;
   placeholder: string;
 }) {
   const id = useId();
+  const value = useDraft((s) => s[field]);
+  const set = useDraft((s) => s.set);
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="flex items-baseline gap-1.5">
@@ -202,7 +207,7 @@ function TextField({
         <Textarea
           id={id}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => set({ [field]: e.target.value })}
           rows={rows}
           maxLength={4_000}
           // Autofocus in a sheet the person just opened is where they'd type.
@@ -411,7 +416,19 @@ export function FeedbackForm({
   onStartPin: () => void;
   autoFocus?: boolean;
 }) {
-  const draft = useDraft();
+  // Not the words themselves: only whether there are any, so typing
+  // doesn't render the whole sheet.
+  const draft = useDraft(
+    useShallow((s) => ({
+      mode: s.mode,
+      includeContext: s.includeContext,
+      includeShot: s.includeShot,
+      reply: s.reply,
+      shotStatus: s.shot.status,
+      set: s.set,
+    })),
+  );
+  const ready = useDraft((s) => s.text.trim().length > 0);
   const signedIn = useAccount((s) => s.status === "signed-in");
   const admin = useAccount((s) => s.user?.isAdmin === true);
   const [sending, setSending] = useState(false);
@@ -420,19 +437,34 @@ export function FeedbackForm({
 
   // Someone who stops being an admin mid-draft goes back to a bug.
   const mode = !admin && draft.mode === "pin" ? "bug" : draft.mode;
-  const ready = draft.text.trim().length > 0;
-  const shotBusy = draft.includeShot && draft.shot.status === "taking";
+  const shotBusy = draft.includeShot && draft.shotStatus === "taking";
 
   const send = async () => {
     if (!ready || sending || shotBusy || mode === "pin") return;
     setSending(true);
     setError(null);
     try {
-      await sendDraft({ ...draft, mode }, product, signedIn);
+      const now = useDraft.getState();
+      await sendDraft(
+        {
+          mode,
+          text: now.text,
+          expected: now.expected,
+          includeContext: now.includeContext,
+          includeShot: now.includeShot,
+          reply: now.reply,
+          shot: now.shot,
+        },
+        product,
+        signedIn,
+      );
       onSent();
     } catch (e) {
       setError(
-        sendFailure(e, draft.includeShot && draft.shot.status === "ready"),
+        sendFailure(
+          e,
+          draft.includeShot && useDraft.getState().shot.status === "ready",
+        ),
       );
     } finally {
       setSending(false);
@@ -474,8 +506,7 @@ export function FeedbackForm({
                 key="bug"
                 label="What happened?"
                 tip="What you did, and what went wrong"
-                value={draft.text}
-                onChange={(text) => draft.set({ text })}
+                field="text"
                 rows={4}
                 autoFocus={autoFocus}
                 placeholder="I clicked… and then…"
@@ -484,8 +515,7 @@ export function FeedbackForm({
                 label="What did you expect?"
                 optional
                 tip="What you thought would happen instead"
-                value={draft.expected}
-                onChange={(expected) => draft.set({ expected })}
+                field="expected"
                 rows={2}
                 placeholder="I thought it would…"
               />
@@ -495,8 +525,7 @@ export function FeedbackForm({
               key="idea"
               label="What would help?"
               tip="What you'd like Terpsicle to do"
-              value={draft.text}
-              onChange={(text) => draft.set({ text })}
+              field="text"
               rows={5}
               autoFocus={autoFocus}
               placeholder="It'd help if…"
