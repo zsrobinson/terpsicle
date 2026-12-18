@@ -50,9 +50,10 @@ import { reservedRows, useRememberRows } from "./snapshot";
 // "encourage reviews of professors based on the information we know about
 // the user like the courses they're signed up for"), the same list /reviews
 // shows (`instructorsToReview`), from each term's main plan: the classes
-// you finished. With nobody left it isn't there at all (review round 2: a
-// part with nothing to show is left out), and it holds the last visit's
-// rows while it works out who's left.
+// you finished. It's always there, since a phone's tab bar has no Reviews
+// tab and this is the way in: with nobody left, its title, its link and
+// one quiet line. It holds the last visit's rows while it works out who's
+// left.
 //
 // While reviews live on PlanetTerp (docs/decisions.md, "Reviews link out
 // to PlanetTerp"), it's the nudge that sends reviews there: each row opens
@@ -104,12 +105,12 @@ export function useToReview({
       SHOWN,
     );
   }, [local, today, skip]);
-  // Nobody left: the next visit leaves the part out from its first paint.
+  // The next visit holds as many rows from its first paint.
   useRememberRows("review", rows ? rows.length : null);
   return { rows, reviewed };
 }
 
-/** Home's "To review": only while someone's left to review (see `useToReview`). */
+/** Home's "To review": who's left to review (see `useToReview`), or a line saying nobody is. */
 export function ReviewsSection({
   toReview: { rows, reviewed },
   outside,
@@ -132,7 +133,6 @@ export function ReviewsSection({
     useQuery({ ...planetTerpSlugsQuery(people), enabled: people.length > 0 })
       .data ?? {};
 
-  if (rows?.length === 0) return null;
   return (
     <HomeSection
       product="reviews"
@@ -147,7 +147,13 @@ export function ReviewsSection({
         outside ? { href: PLANETTERP_HOME, label: "PlanetTerp" } : undefined
       }
     >
-      {rows !== null ? (
+      {rows?.length === 0 ? (
+        // A row's height and its gap: the one row held for it while it
+        // worked that out.
+        <HomeNote className="mb-1">
+          Nobody to review. Your instructors show here once a class is over.
+        </HomeNote>
+      ) : rows !== null ? (
         <HomeList label="Instructors to review">
           {rows.map((r) =>
             outside ? (
@@ -174,7 +180,8 @@ export function ReviewsSection({
         <HomeNote>Who's left to review shows when you're back online.</HomeNote>
       ) : (
         <HomeSkeleton
-          rows={reservedRows(snapshot, "review")}
+          // Nobody, last time: the note's one row.
+          rows={Math.max(1, reservedRows(snapshot, "review"))}
           label="Loading instructors to review"
         />
       )}

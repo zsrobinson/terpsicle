@@ -698,6 +698,23 @@ describe("a course's page", () => {
     expect(spring).toHaveTextContent(/Ada Brandt.*Average GPA \d\.\d\d/);
   });
 
+  it("names the course in its heading, code and title as words apart", async () => {
+    setAccount({ reviews: "on" });
+    fakeReviewsClient();
+    const page = await loadReviewsPage("cmsc351", undefined);
+    if (page.kind !== "course") throw new Error("the loader didn't find CMSC351");
+    renderPage(
+      <CoursePage
+        data={{ ...page.course, title: "Algorithms" }}
+        reviews={page.reviews}
+        write={null}
+      />,
+      "/reviews/cmsc351",
+    );
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe("CMSC351 Algorithms");
+  });
+
   it("lists who taught it in every term our instructor history has", async () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();

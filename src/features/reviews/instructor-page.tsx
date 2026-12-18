@@ -1,7 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import {
+  IntegrationLabel,
+  VIEW_LINK,
+} from "~/components/brand/integration-label";
 import { PanelNote } from "~/components/panel";
 import { addGradeCounts } from "~/core/grades/grades";
 import {
@@ -35,7 +38,7 @@ import {
   DropdownMenuTrigger,
 } from "~/ui/dropdown-menu";
 import { PageHeader } from "~/ui/page-header";
-import { PageSection, SECTION_LINK } from "~/ui/page-section";
+import { PageSection } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
@@ -392,7 +395,7 @@ function InstructorGrades({
               to="/schedule/course/$code"
               params={{ code: course }}
               onClick={() => crossLinkClicked("reviews", "schedule")}
-              className={SECTION_LINK}
+              className={VIEW_LINK}
             >
               <IntegrationLabel product="schedule" />
             </Link>

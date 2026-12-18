@@ -1,18 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
-import { type ComponentProps, useMemo } from "react";
+import { type ComponentProps, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { termLabel } from "~/core/catalog/terms";
 import {
-  type CalloutId,
+  homeShape,
   homeStatusLine,
   homeTitle,
   isHomeEmpty,
   registeringTerm,
-  setupCallouts,
-  showsSignIn,
 } from "~/core/home";
 import { mainPlanFor } from "~/core/plans/main-plan";
 import type { CourseCode, TermId } from "~/core/schema";
@@ -33,12 +30,7 @@ import { PlanSection } from "./plan-section";
 import { ReviewsSection, useToReview } from "./reviews-section";
 import { NextPlanSection } from "./schedule-section";
 import { HOME_ROW, HomeSection, homeLinkClicked } from "./section";
-import {
-  reservedRows,
-  useHoldBelow,
-  useHomeSnapshot,
-  useRememberRows,
-} from "./snapshot";
+import { useHoldBelow, useHomeSnapshot, useRememberRows } from "./snapshot";
 import { TodaySection } from "./today-section";
 import {
   useHomeAccount,
@@ -58,7 +50,7 @@ import { WeekSection } from "./week-section";
 // and beyond, near to far (the next term's plan, the four-year plan,
 // instructors to review), and last, what isn't set up yet, a row each.
 // A product that isn't set up has no part of its own, and a part with
-// nothing to show isn't there (review round 2). Two columns, the owner's
+// nothing to show isn't there (review round 2), but for To review. Two columns, the owner's
 // "2/3 to current stuff and 1/3 to future stuff", only when Next and
 // beyond has two parts or more to show; otherwise one 720px column with
 // the parts stacked, so a lone heading never sits beside a wide column.
@@ -66,11 +58,14 @@ import { WeekSection } from "./week-section";
 // device, signed out, Home is the kit's empty state; signed in, Today is
 // one row that starts your schedule, and the week and chat follow it.
 //
-// Its shape is settled before the first paint, from this device: the
-// plans, the account's last answer, and Home's snapshot of the last visit
-// (./snapshot), so whatever loads after fills rows already held for it and
-// pushes nothing. What isn't set up comes last, so a row that only an
-// answer can add (Todo's, Chat's) moves nothing either.
+// Its shape comes from this device (`homeShape`, ~/core/home): the plans,
+// the account's last answer, and Home's snapshot of the last visit
+// (./snapshot). The columns are chosen when the parts first paint and kept
+// for the visit; whatever loads after fills rows already held for it, and
+// what's under a part that could still grow waits until it answers. What
+// isn't set up comes last, so a row that only an answer can add (Todo's,
+// Chat's) moves nothing either. To review is always there: a phone's tab
+// bar has no Reviews tab, so it's the way in.
 
 export function HomePage() {
   const clock = useHomeClock();
@@ -118,12 +113,6 @@ export function HomePage() {
       : null;
   const empty = local !== null && isHomeEmpty(local);
   const todoReady = todo.phase === "ready";
-  // This week shows once Todo has an ELMS calendar; until Todo answers, the
-  // last visit's word (no rows remembered: it wasn't connected).
-  const todoShown =
-    signedIn &&
-    flags.todo &&
-    (todoReady ? todo.connected : snapshot.rows?.week !== 0);
 
   // One color per course across the page: Today's classes, the week's and chat's.
   const codes: CourseCode[] = [
@@ -138,95 +127,79 @@ export function HomePage() {
   ];
   const colors = useHomeColors(codes, todo.scheduler);
 
-  // What isn't set up yet, each once it's known, in a fixed order so one
-  // that arrives late joins the end. Signed out, signing in leads.
+  // The page's shape (~/core/home's `homeShape`): which parts show, Set
+  // up's rows, and the columns, chosen at the first paint and kept for the
+  // visit, so nothing painted moves as the rest comes in.
   const nextPlanned = (nextPlan?.courses.length ?? 0) > 0;
-  const setupReady = local !== null && settled && dismissed !== null && known;
-  const setup = useMemo((): CalloutId[] => {
-    if (local === null || !setupReady || dismissed === null) return [];
-    const ids: CalloutId[] = [];
-    if (showsSignIn({ signedIn, signInOn: flags.signIn }, dismissed))
-      ids.push("sign-in");
-    const ranked = setupCallouts(
-      {
-        todo:
-          live && flags.todo
-            ? { connected: todoReady ? todo.connected : null }
-            : null,
-        chat:
-          live && chatShown
-            ? { active: rooms.isSuccess ? rooms.data.length > 0 : null }
-            : null,
-        plan: flags.plan ? { hasPlan: local.fourYear !== null } : null,
-        nextTerm: tags.next
-          ? { termId: tags.next, planned: nextPlanned }
-          : null,
-        now: tags.now,
-      },
-      dismissed,
-      clock.today,
-    );
-    // Known at the first paint first; Todo's and Chat's, which wait on an
-    // answer, join the end.
-    const late = (id: CalloutId) => id === "todo" || id === "chat";
-    // With no plan, the empty state is already the way to the next term's.
-    const shown = ranked.filter((id) => !(empty && id === "next-term"));
-    ids.push(...shown.filter((id) => !late(id)), ...shown.filter(late));
-    return ids;
-  }, [
-    local,
-    setupReady,
-    dismissed,
-    signedIn,
-    live,
-    flags,
-    todoReady,
-    todo.connected,
-    chatShown,
-    rooms.isSuccess,
-    rooms.data,
-    tags,
-    nextPlanned,
+  const [decided, setDecided] = useState<1 | 2 | null>(null);
+  const shape = homeShape({
     empty,
-    clock.today,
-  ]);
+    nextPlanned: tags.next !== null && nextPlanned,
+    fourYear: flags.plan && local !== null && local.fourYear !== null,
+    week:
+      signedIn && flags.todo
+        ? {
+            state: todoReady
+              ? todo.connected
+                ? "connected"
+                : "none"
+              : todo.phase === "failed"
+                ? "failed"
+                : "loading",
+          }
+        : null,
+    chat: chatShown
+      ? {
+          rows: rooms.data
+            ? rooms.data.length
+            : rooms.isError
+              ? "failed"
+              : "loading",
+        }
+      : null,
+    review: toReview.rows
+      ? toReview.rows.length
+      : !outsideReviews && toReview.reviewed.isError
+        ? "failed"
+        : "loading",
+    callouts: {
+      todo:
+        live && flags.todo
+          ? { connected: todoReady ? todo.connected : null }
+          : null,
+      chat:
+        live && chatShown
+          ? { active: rooms.isSuccess ? rooms.data.length > 0 : null }
+          : null,
+      plan:
+        flags.plan && local !== null
+          ? { hasPlan: local.fourYear !== null }
+          : null,
+      nextTerm: tags.next ? { termId: tags.next, planned: nextPlanned } : null,
+      now: tags.now,
+    },
+    account: { signedIn, signInOn: flags.signIn },
+    dismissed,
+    ready: local !== null && settled && known,
+    today: clock.today,
+    remembered: snapshot.rows,
+    decided,
+  });
+  // Nothing is drawn under the date until the device's plans are read:
+  // the first paint with parts is the one that decides.
+  if (local !== null && decided === null) setDecided(shape.columns);
 
   const registering = registeringTerm(tags);
 
-  // A first visit on this device knows no row count for the week or chat,
-  // so until the one still loading settles, what's under it waits.
-  const weekUnknown =
-    todoShown &&
-    snapshot.rows?.week === undefined &&
-    todo.phase !== "ready" &&
-    todo.phase !== "failed";
-  const chatUnknown =
-    chatShown &&
-    snapshot.rows?.chat === undefined &&
-    rooms.data === undefined &&
-    !rooms.isError;
   // Not connected: the next visit leaves This week out from its first paint.
   useRememberRows("week", todoReady && !todo.connected ? 0 : null);
-  const holdChat = useHoldBelow(weekUnknown);
-  const holdBelowNow = useHoldBelow(weekUnknown || chatUnknown);
-  useRememberRows("setup", setupReady ? setup.length : null);
-
-  // Which parts have something to show. One still loading counts as the
-  // last visit left it, so the columns are settled from the first paint.
-  const nextShown = tags.next !== null && nextPlanned;
-  const planShown = flags.plan && local !== null && local.fourYear !== null;
-  const reviewsShown = toReview.rows
-    ? toReview.rows.length > 0
-    : reservedRows(snapshot, "review") > 0;
-  const setupShown = setupReady
-    ? setup.length > 0
-    : (snapshot.rows?.setup ?? (!signedIn && flags.signIn ? 1 : 0)) > 0;
-  // Nothing unread last time: left out until something is.
-  const chatListed =
-    chatShown && !(rooms.data === undefined && snapshot.rows?.chat === 0);
-  const twoColumns =
-    [nextShown, planShown, reviewsShown, setupShown].filter(Boolean).length >=
-    2;
+  useRememberRows("setup", shape.remember.setup);
+  const holdChat = useHoldBelow(shape.unsettled.week);
+  const holdBelowNow = useHoldBelow(
+    shape.unsettled.week || shape.unsettled.chat,
+  );
+  const holdSetup = useHoldBelow(shape.unsettled.review);
+  const twoColumns = shape.columns === 2;
   const emptyPage = local !== null && empty && !signedIn;
 
   const nowParts =
@@ -246,7 +219,7 @@ export function HomePage() {
             colors={colors}
           />
         )}
-        {todoShown ? (
+        {shape.now.week ? (
           <WeekSection
             clock={clock}
             todo={todo}
@@ -256,7 +229,7 @@ export function HomePage() {
             snapshot={snapshot}
           />
         ) : null}
-        {chatListed && chatTerm && !holdChat ? (
+        {shape.now.chat && chatTerm && !holdChat ? (
           <ChatSection
             termId={chatTerm}
             rooms={rooms}
@@ -272,35 +245,35 @@ export function HomePage() {
   const nextParts =
     local === null || holdBelowNow ? null : (
       <>
-        {nextShown ? (
+        {shape.next.nextTerm && nextPlan ? (
           <NextPlanSection
             local={local}
-            next={tags.next}
+            plan={nextPlan}
             campus={campus}
             now={clock.now}
             snapshot={snapshot}
           />
         ) : null}
-        {planShown && local.fourYear !== null ? (
+        {shape.next.plan && local.fourYear !== null ? (
           <PlanSection
             doc={local.fourYear}
             today={clock.today}
             calendars={calendars}
           />
         ) : null}
-        {reviewsShown ? (
-          <ReviewsSection
-            toReview={toReview}
-            outside={outsideReviews}
-            snapshot={snapshot}
-          />
-        ) : null}
-        <SetupGroup
-          ids={setup}
-          today={clock.today}
-          next={tags.next}
-          now={tags.now}
+        <ReviewsSection
+          toReview={toReview}
+          outside={outsideReviews}
+          snapshot={snapshot}
         />
+        {holdSetup ? null : (
+          <SetupGroup
+            ids={shape.setup}
+            today={clock.today}
+            next={tags.next}
+            now={tags.now}
+          />
+        )}
       </>
     );
 
@@ -340,7 +313,9 @@ export function HomePage() {
 /**
  * Today with no plan anywhere on this device, signed in: one row that
  * starts your schedule, on the column's edge like every other part's rows.
- * The button stacks under the words on a phone.
+ * The heading wears Schedule's mark, so the row doesn't; the button says
+ * what to do, the words what you'll get. On a phone the button goes under
+ * them.
  */
 function StartToday({ registering }: { registering: TermId | null }) {
   const term = registering ? termLabel(registering) : null;
@@ -354,39 +329,24 @@ function StartToday({ registering }: { registering: TermId | null }) {
       link={false}
     >
       <ListRow
-        className={cn(
-          HOME_ROW,
-          "max-md:flex-wrap max-md:[&>div:last-child]:basis-full max-md:[&>div:last-child]:pl-8 max-md:[&>div:last-child]:text-left md:[&>div:last-child]:self-center",
-        )}
-        // The mark on the first line, however the words wrap.
-        align="start"
-        lead={
-          <span className="mt-0.5 flex">
-            <IntegrationLabel product="schedule" iconOnly />
-          </span>
-        }
-        secondary="Pick your classes, and Home shows your day here."
+        className={HOME_ROW}
+        stack
+        secondary="Home shows each day's classes and the walks between them."
         trail={
-          <WithTooltip
-            label={term ? `Open Schedule for ${term}` : "Open Schedule"}
+          <Button
+            render={
+              <Link
+                to="/schedule"
+                search={registering ? { term: registering } : undefined}
+                onClick={() => homeLinkClicked("schedule")}
+              />
+            }
           >
-            <Button
-              render={
-                <Link
-                  to="/schedule"
-                  search={registering ? { term: registering } : undefined}
-                  onClick={() => homeLinkClicked("schedule")}
-                />
-              }
-            >
-              Build your schedule
-            </Button>
-          </WithTooltip>
+            {term ? `Build your ${term} schedule` : "Build your schedule"}
+          </Button>
         }
       >
-        <span className="font-medium text-fg">
-          {term ? `Build your ${term} schedule` : "Build your schedule"}
-        </span>
+        <span className="font-medium text-fg">No classes planned yet</span>
       </ListRow>
     </HomeSection>
   );

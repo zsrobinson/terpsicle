@@ -136,6 +136,7 @@ export function ListRow({
   density = "regular",
   size: sizeProp,
   align = "center",
+  stack = false,
   state,
   choice = false,
   as: Row = "div",
@@ -170,6 +171,11 @@ export function ListRow({
   size?: RowSizeName;
   /** `start` for rows of two or more lines, so the columns share a top. */
   align?: "center" | "start";
+  /**
+   * On a phone, the trail goes under the words, at their edge: for a trail
+   * that's a button with words, which a narrow row can't hold beside them.
+   */
+  stack?: boolean;
   /**
    * `current` is the selected row (the plan's own section, the open room);
    * `previewed` is what the calendar shows while you look.
@@ -209,6 +215,7 @@ export function ListRow({
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
           : "transition-colors",
         align === "start" ? "items-start" : "items-center",
+        stack && "max-md:flex-wrap",
         density === "compact" ? "min-h-8 py-1" : "min-h-8 py-2",
         state && "bg-hover-weak",
         className,
@@ -239,6 +246,7 @@ export function ListRow({
           className={cn(
             "tnum shrink-0 text-right",
             size === "reading" ? "text-sm leading-6" : "text-xs leading-5",
+            stack && "max-md:basis-full max-md:text-left md:self-center",
           )}
         >
           {trail}

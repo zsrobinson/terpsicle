@@ -556,10 +556,10 @@ function PageParts() {
         </Demo>
       </PageSection>
 
-      <PageSection title="Footer" aside="PageFooter, on note and reading pages">
+      <PageSection title="Footer" aside="PageFooter, on note, text and wide pages">
         <Demo
-          className={PAGE_WIDTH.reading}
-          caption="A 40px muted line under a reading column. Feedback isn't here: it's in the bar."
+          className={PAGE_WIDTH.text}
+          caption="A 40px muted line under a page of words. Feedback isn't here: it's in the bar."
         >
           <PageFooter />
         </Demo>

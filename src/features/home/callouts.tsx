@@ -19,16 +19,16 @@ import {
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { HOME_ROW_TARGET, ROW_LINK } from "./section";
 
 // Home's "Set up" group (docs/PRODUCT-MODEL.md §3, "/home"): every product
-// you haven't set up, a single-line row each, its mark, what you'd get in a
-// few words, and a chevron; the whole row is the one step that sets it up.
+// you haven't set up, a row each: its mark, the step in a few words, what
+// you'd get under it, and a chevron; the whole row is the one step that
+// sets it up.
 // Signed out, signing in leads it. A product that isn't set up has no part
 // of its own on Home: it's here instead. Closing a row keeps it closed (a
 // synced pref, so every device agrees once you're signed in), with Undo.
@@ -60,7 +60,7 @@ function useDismiss(id: CalloutId): () => void {
   }, [id]);
 }
 
-/** What each row says, where its step goes, and the longer why. */
+/** What each row says, where its step goes, and the why under it. */
 type Words = {
   mark: MarkId;
   title: string;
@@ -78,14 +78,14 @@ function wordsFor(
       return {
         mark: "todo",
         title: "Connect ELMS to see what's due",
-        line: "Home shows what's due in each class and how much of it you've done.",
+        line: "Each class's deadlines here, and how much of each you've done.",
         to: "/todo/connect",
       };
     case "chat":
       return {
         mark: "chat",
         title: "Join your class chat rooms",
-        line: "Ask about the homework, find a study group or compare notes with the people in your sections.",
+        line: "Ask about homework and find study groups in your sections.",
         to: "/chat",
         search: context.now ? { term: context.now } : undefined,
       };
@@ -97,8 +97,8 @@ function wordsFor(
         mark: "schedule",
         title: `Build your ${term} schedule`,
         line: inRegistrationSeason(context.today, next)
-          ? "Registration's coming up. Pick your sections, see what fits your week and watch full ones for an open seat."
-          : "Pick your sections, see what fits your week, and walk into registration with a schedule.",
+          ? "Registration's coming up: pick sections and watch full ones."
+          : "Pick your sections and see what fits your week.",
         to: "/schedule",
         search: { term: next },
       };
@@ -107,14 +107,14 @@ function wordsFor(
       return {
         mark: "plan",
         title: "Map out your four years",
-        line: "Lay out every semester and see your credits and GenEds add up.",
+        line: "Lay out every semester and watch your credits and GenEds add up.",
         to: "/plan",
       };
     case "sign-in":
       return {
         mark: "umbrella",
         title: "Sign in for deadlines, chats and sync",
-        line: "Home also shows what's due in each class, your class chats and instructors to review, and your schedules follow you to every device.",
+        line: "With your UMD Google account. Your schedules follow you to every device.",
         to: "/signin",
         search: { return: HOME_PATH },
       };
@@ -141,14 +141,11 @@ export function SetupGroup({
       aria-labelledby={labelId}
       title={<span id={labelId}>Set up</span>}
     >
-      <div className={`${GLIDE_GROUP} -mx-2`}>
-        <GlideFill items="[data-glide-item][data-row-target]" />
-        <ul aria-labelledby={labelId}>
-          {ids.map((id) => (
-            <SetupRow key={id} id={id} today={today} next={next} now={now} />
-          ))}
-        </ul>
-      </div>
+      <RowList as="ul" aria-labelledby={labelId} className="-mx-2">
+        {ids.map((id) => (
+          <SetupRow key={id} id={id} today={today} next={next} now={now} />
+        ))}
+      </RowList>
     </PageSection>
   );
 }
@@ -173,8 +170,15 @@ function SetupRow({
       as="li"
       data-home-callout={id}
       {...HOME_ROW_TARGET}
-      className="group/setup relative mx-0 min-h-10"
-      lead={<IntegrationLabel product={words.mark} iconOnly />}
+      className="group/setup relative mx-0 min-h-15"
+      align="start"
+      // On the first line, however the words wrap.
+      lead={
+        <span className="mt-1 flex">
+          <IntegrationLabel product={words.mark} iconOnly />
+        </span>
+      }
+      secondary={words.line}
       trail={
         <span className="flex items-center gap-1">
           <WithTooltip label="Don't show this again">
@@ -193,17 +197,15 @@ function SetupRow({
         </span>
       }
     >
-      <WithTooltip label={words.line}>
-        <Link
-          to={words.to}
-          search={words.search}
-          onClick={() => track("home_callout_followed", { callout: id })}
-          // Wrapped, not cut short, where a phone has no room.
-          className={`${ROW_LINK} block text-pretty text-fg`}
-        >
-          {words.title}
-        </Link>
-      </WithTooltip>
+      <Link
+        to={words.to}
+        search={words.search}
+        onClick={() => track("home_callout_followed", { callout: id })}
+        // Wrapped, not cut short, where a phone has no room.
+        className={`${ROW_LINK} block text-pretty font-medium text-fg`}
+      >
+        {words.title}
+      </Link>
     </ListRow>
   );
 }

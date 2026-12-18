@@ -10,9 +10,8 @@ import {
   seatsOpenWords,
 } from "~/core/home";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
-import { mainPlanFor } from "~/core/plans/main-plan";
 import { countBySeverity, planProblems, withWatches } from "~/core/problems";
-import type { Plan, SeatWatch, TermId } from "~/core/schema";
+import type { Plan, SeatWatch } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { campusTimeWords } from "~/core/words/relative";
@@ -27,7 +26,6 @@ import {
   HOME_ROW,
   HOME_ROW_TARGET,
   HomeList,
-  HomeNote,
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
@@ -51,58 +49,47 @@ const WithSeatWatches = lazy(() =>
 
 export function NextPlanSection({
   local,
-  next,
+  plan,
   campus,
   now,
   snapshot,
 }: {
   local: HomeLocal;
-  next: TermId | null;
+  /** The next term's main plan: with none, Home has no part for it. */
+  plan: Plan;
   /** Undefined while it loads: the count waits for it, as the bar's has it. */
   campus: CampusMap | null | undefined;
   now: number;
   snapshot: HomeSnapshot;
 }) {
-  const plan = next ? mainPlanFor(next, local.plans, local.mainPlans) : null;
   const { catalog, retry } = usePlanCatalog(plan);
   const online = useOnline();
   const asOf = catalog?.seats?.asOf ?? null;
   return (
     <HomeSection
       product="schedule"
-      title={next ? termLabel(next) : "Next semester"}
+      title={termLabel(plan.termId)}
       // The tag follows the term's name, as in Schedule's bar and Chat's.
-      tag={
-        next ? <TermTag tag="next" className="ml-2 align-[2px]" /> : undefined
-      }
+      tag={<TermTag tag="next" className="ml-2 align-[2px]" />}
       meta={
-        !online && plan && asOf
+        !online && asOf
           ? `seats as of ${campusTimeWords(asOf, now)}`
           : undefined
       }
       to="/schedule"
-      search={plan ? { term: plan.termId, planId: plan.id } : undefined}
-      tooltip={plan ? `Open ${plan.name} in Schedule` : "Plan your classes"}
+      search={{ term: plan.termId, planId: plan.id }}
+      tooltip={`Open ${plan.name} in Schedule`}
       // The plan's row opens it: Today's part has the one "View schedule".
-      link={plan === null}
+      link={false}
     >
-      {next === null ? (
-        <HomeNote>Next semester's classes aren't listed yet.</HomeNote>
-      ) : plan === null ? (
-        <HomeNote>
-          No schedule for {termLabel(next)} yet. Start one in Schedule when
-          you're ready to register.
-        </HomeNote>
-      ) : (
-        <PlanRows
-          plan={plan}
-          local={local}
-          campus={campus}
-          catalog={catalog}
-          retry={retry}
-          snapshot={snapshot}
-        />
-      )}
+      <PlanRows
+        plan={plan}
+        local={local}
+        campus={campus}
+        catalog={catalog}
+        retry={retry}
+        snapshot={snapshot}
+      />
     </HomeSection>
   );
 }

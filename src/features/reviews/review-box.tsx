@@ -222,7 +222,19 @@ export function ReviewBox({
     );
   }
   return (
-    <section aria-labelledby={id} data-review-box={shown.kind} className={BOX}>
+    <section
+      aria-labelledby={id}
+      data-review-box={shown.kind}
+      className={cn(
+        BOX,
+        // Your class: the box wears the product's hue, as Plan's term
+        // under way and Todo's today do. A question about one (was it
+        // with them?) doesn't claim it.
+        shown.kind === "took" &&
+          (shown.took.instructor !== null || !who) &&
+          "border-primary",
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-1">
         {shown.kind === "took" ? (
           <TookSource

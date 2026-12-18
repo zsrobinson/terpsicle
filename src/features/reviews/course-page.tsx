@@ -2,7 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import {
+  IntegrationLabel,
+  VIEW_LINK,
+} from "~/components/brand/integration-label";
 import { PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import { formatGpa } from "~/core/grades/grades";
@@ -38,7 +41,7 @@ import {
   DropdownMenuTrigger,
 } from "~/ui/dropdown-menu";
 import { PAGE_EYEBROW, PageHeader } from "~/ui/page-header";
-import { PageSection, SECTION_LINK } from "~/ui/page-section";
+import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
@@ -285,7 +288,9 @@ export function CoursePage({
                     <>
                       <span className={cn(PAGE_EYEBROW, "ident mb-1")}>
                         {code}
-                      </span>
+                      </span>{" "}
+                      {/* The space keeps the heading's words apart for a
+                          screen reader and a copy ("CMSC351 Algorithms"). */}
                       {title}
                     </>
                   ) : (
@@ -302,7 +307,8 @@ export function CoursePage({
                         to="/schedule/course/$code"
                         params={{ code }}
                         onClick={() => crossLinkClicked("reviews", "schedule")}
-                        className={SECTION_LINK}
+                        // In a line of words: its 44px is the hit area's.
+                        className={cn(VIEW_LINK, "hit max-md:min-h-0")}
                       >
                         <IntegrationLabel product="schedule" />
                       </Link>

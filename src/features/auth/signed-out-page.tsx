@@ -61,7 +61,7 @@ export function SignedOutPage({
   const content = (
     <>
       <div
-        className={cn("mx-auto flex w-full flex-col gap-8", PAGE_WIDTH.reading)}
+        className={cn("mx-auto flex w-full flex-col gap-8", PAGE_WIDTH.text)}
       >
         <EmptyState
           headingLevel={1}

@@ -25,7 +25,6 @@ import {
   HOME_ROW,
   HOME_ROW_TARGET,
   HomeList,
-  HomeNote,
   HomeSection,
   homeLinkClicked,
   ROW_LINK,
@@ -42,7 +41,8 @@ export function PlanSection({
   today,
   calendars,
 }: {
-  doc: FourYearDoc | null;
+  /** The four-year plan: with none, Home has no part for it. */
+  doc: FourYearDoc;
   today: IsoDate;
   calendars: readonly AcademicCalendar[];
 }) {
@@ -51,15 +51,11 @@ export function PlanSection({
       product="plan"
       title="Four-year plan"
       to="/plan"
-      tooltip={doc ? `Open ${doc.name} in Plan` : "Map out your four years"}
+      tooltip={`Open ${doc.name} in Plan`}
       // The plan's row opens it.
-      link={doc === null}
+      link={false}
     >
-      {doc ? (
-        <FourYearRow doc={doc} today={today} calendars={calendars} />
-      ) : (
-        <HomeNote>No four-year plan yet.</HomeNote>
-      )}
+      <FourYearRow doc={doc} today={today} calendars={calendars} />
     </HomeSection>
   );
 }

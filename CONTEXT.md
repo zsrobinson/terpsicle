@@ -112,7 +112,7 @@ How a navigation moves (a view transition). A **push** goes deeper (a list row t
 _Avoid_: animation (for these), slide-over
 
 **Page kind**:
-How a page sits under the family bar: note (560px: Settings, sign-in), reading (720px: Reviews, Privacy), app (1120px: admin), or full (a workbench and Todo, or Chat's split).
+How a page sits under the family bar: note (560px: sign-in, a form), text (720px: Settings, Privacy, Terms, AI agents, a one-column Home), wide (1120px: Reviews' two columns, Home's two), app (1120px: admin), or full (a workbench and Todo, or Chat's split). A text or wide page is a **page of words**: its column centred, its rows at the reading size.
 
 **Workbench**:
 A product laid out like the scheduler: the rail of views, the sidebar and the canvas, with the same drawer on phones. Schedule and Plan are workbenches. Code has it in `src/components/workbench`.
@@ -129,14 +129,14 @@ _Avoid_: tools menu, drawer tabs
 A semester Testudo lists (fall, spring, summer or winter). A term is **active** while Testudo lists it and **archived** after, shown under "Past terms".
 
 **Home**:
-Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds): **Today** (the day's classes in Now's main plan, the next one tagged "Next · in 40 min", with the walk between buildings; once they're over, the next day's), **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, and **To review** (the instructors of classes you've finished). With no plan anywhere, the empty state stands in Today's place. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`.
+Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds): **Today** (the day's classes in Now's main plan, the next one tagged "Next · in 40 min", with the walk between buildings; once they're over, the next day's), **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, **To review** (the instructors of classes you've finished; always there, as a phone's way to Reviews, one quiet line with nobody left) and **Set up**, a row for each thing not set up yet. A product that isn't set up has no part of its own. Two columns only when Next and beyond has two parts or more, chosen when the parts first paint and kept for the visit; otherwise one 720px column. With no plan anywhere, signed out, the empty state is the page; signed in, Today is one row that starts your schedule. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`.
 _Avoid_: dashboard, greeting
 
 **Setup callout**:
-On Home, the one card for a product you haven't set up: connect ELMS, your class chats, plan the next term or start a four-year plan, its button the page's one filled button, at the end of Next and beyond. One at most, chosen on one visit and shown from the next, so it never appears after the page paints; the next term's plan leads in registration season. Signed out, one **sign-in callout** stands in for the parts that need an account instead. Closing one keeps it closed, on every device once you're signed in. Code says `SetupCalloutId`, `setupCallouts`, `calloutThisVisit`, `HomeCallout`.
+On Home, a row in the **Set up** group, the last part of Next and beyond, for each product you haven't set up: connect ELMS, your class chats, plan the next term or start a four-year plan. Each is its mark, the step and, under it, what you'd get; the whole row is the step. Signed out, the **sign-in callout** leads them; then what's known at the first paint, most useful first (the next term's plan in registration season); Todo's and Chat's, which wait on an answer, last, so arriving late moves nothing. Closing one keeps it closed, on every device once you're signed in. Code says `SetupCalloutId`, `setupCallouts`, `homeShape`, `SetupGroup`.
 
 **Home snapshot**:
-What the last visit to Home settled on, kept on the device: how many rows each part had and which callout the next visit shows. Home reads it before it paints, so a part that loads late fills rows already held for it. Code says `HomeSnapshot` (`terpsicle:home`).
+What the last visit to Home settled on, kept on the device: how many rows each part had, Set up's included, each stored only once it's settled. Home reads it before it paints, so a part that loads late fills rows already held for it and the columns are chosen from it. Code says `HomeSnapshot` (`terpsicle:home`).
 
 **Term tag**:
 The small tag beside a term's name wherever it's named: **Now** (an ink border) on the term in session, **Next** (a hairline) on the first fall or spring still to start, the one you're registering for. Other terms get none; winter and summer are only ever Now. Worked out from the academic calendar, as Plan's term status is, so every product agrees. Code says `TermTag`.
@@ -245,7 +245,7 @@ The JSON file Settings' "Your data" downloads: your plans, four-year plans with 
 _Avoid_: export (Schedule's Export tab is something else), backup, archive
 
 **Settings**:
-A list of sections, each its own page: Account, Notifications, Seat alerts, Travel times, Connected apps and Your data. The bar's crumb names the one you're on ("Settings › Seat alerts"), and a product links straight to its section. The ones that need an account show once you're signed in.
+A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). The bar's crumb names the one you're on ("Settings › Seat alerts"), and a product links straight to its section. The ones that need an account show once you're signed in.
 _Avoid_: preferences, options, settings tabs
 
 **Account key**:
@@ -424,7 +424,7 @@ A signed-in student's rating and text for a course and professor. Readers, moder
 The outside site whose ratings, reviews and grade data we show, with credit and a link.
 
 **PlanetTerp review**:
-A review written on PlanetTerp, shown on Reviews' pages among ours, newest first, with a "PlanetTerp" chip whose tooltip says where it's from and which links there. No author, as on PlanetTerp. The nightly PlanetTerp job keeps them current.
+A review written on PlanetTerp, shown on Reviews' pages among ours, newest first, with a "PlanetTerp" chip, an outside link with its arrow, whose tooltip says where it's from and which opens it there in a new tab. No author, as on PlanetTerp. The nightly PlanetTerp job keeps them current.
 _Avoid_: imported review, external review
 
 **Page address**:
@@ -752,7 +752,7 @@ The tinted strip, with a hairline above and below, that heads a section in a wor
 _Avoid_: section bar, header strip
 
 **Page width**:
-How wide a page's column is, picked by how it's read: **note** (560), **reading** (720), **app** (1120) or **full** (edge to edge). A page picks one and never invents its own.
+How wide a page's column is, picked by how it's read: **note** (560), **text** (720), **wide** (1120, a page of words in two columns), **app** (1120) or **full** (edge to edge). A note, text or wide column is centred, and a page's loading skeleton and its error stand in its own. A page picks one and never invents its own.
 
 **First visit**:
 What a product shows before there's anything of yours in it: its mark, a headline, one sentence and its actions, the same template in all five. Two paths are one filled button and one outlined, never two of a weight. Schedule's sits on the canvas of an empty plan ("Plan A is empty"); Plan's is "Start your four-year plan". Code says `EmptyState`.
