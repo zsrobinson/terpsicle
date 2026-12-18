@@ -145,7 +145,7 @@ function SelectContent({
     "side" | "align" | "sideOffset" | "collisionPadding"
   >) {
   const popup = React.useRef<HTMLDivElement>(null);
-  // A press outside only closes it (docs/RULES.md, P5).
+  // A press outside only closes it (docs/RULES.md).
   useDismissOnly(popup);
   return (
     <SelectPrimitive.Portal>
@@ -193,7 +193,7 @@ function SelectItem({
         // (`GlideFill`); a finger, which the fill skips, gets its own.
         "relative flex min-h-8 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
         MENU_CHECK_ROOM,
-        // The chosen option is medium beside its check (docs/RULES.md, C3).
+        // The chosen option is medium beside its check (docs/RULES.md).
         "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-selected:font-medium data-disabled:opacity-50",
         className,
       )}

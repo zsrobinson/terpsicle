@@ -57,7 +57,7 @@ function DropdownMenuContent({
   ...props
 }: ContentProps) {
   const popup = React.useRef<HTMLDivElement>(null);
-  // A press outside only closes it (docs/RULES.md, P5).
+  // A press outside only closes it (docs/RULES.md).
   useDismissOnly(popup);
   return (
     <MenuPrimitive.Portal>

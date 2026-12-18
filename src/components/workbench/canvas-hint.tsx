@@ -20,7 +20,7 @@ import { RADIUS } from "~/ui/radius";
 // queries (`@xl:` and up) and its words (`HintWords`) measure: a box can't
 // take its width from its content and be a size container too, so the
 // card's content is never one. It isn't a control, so it's a card's
-// corner, not a pill (docs/RULES.md, R1 and R3). It's one line at every
+// corner, not a pill (docs/RULES.md). It's one line at every
 // width: a hint says its words whole where they fit and a shorter form
 // where they don't (`HintWords`); two lines at 768px and on a phone read
 // as a banner (review rounds 11 and 12).
@@ -63,7 +63,7 @@ export function CanvasHint({
 /**
  * A hint's words on one line: `words` where they fit whole, else `short`,
  * else `shortest`, never words cut to "…" while a shorter form would fit
- * (docs/RULES.md, L9; review round 13: "Every section of CMSC351 · click
+ * (docs/RULES.md; review round 13: "Every section of CMSC351 · click
  * one …" at 320px). Measured, since what fits turns on the words (a
  * course's code, a plan's name) as much as on the width: each form is laid
  * out unseen at its own width, and the first that fits the row's room is

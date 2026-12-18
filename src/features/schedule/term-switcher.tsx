@@ -291,7 +291,7 @@ function TermItem({
     <ActionMenuRadioItem
       value={term.id}
       // An icon on every item, so the four-year plan's mark below stands
-      // in the same column (docs/RULES.md, K5).
+      // in the same column (docs/RULES.md).
       icon={<CalendarDays aria-hidden="true" className="text-muted" />}
       hint={
         <span className="flex items-center gap-1.5">

@@ -446,7 +446,7 @@ function ScheduleActions({
   return (
     <>
       {/* The same action has the same icon in every menu: these are
-          Plan's and the phone's (docs/RULES.md, K6). */}
+          Plan's and the phone's (docs/RULES.md). */}
       <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onRename}>
         Rename
       </ActionMenuItem>
@@ -470,7 +470,7 @@ function ScheduleActions({
           }
           disabled={main}
           // Its tooltip, not a line under it: one 32px item among the
-          // menu's others (review r10; docs/RULES.md, K5).
+          // menu's others (review r10; docs/RULES.md).
           tooltip={
             main
               ? `${plan.name} is your main schedule for ${term}: Chat, Plan, Todo and your calendar use it.`
@@ -627,7 +627,7 @@ function NewPlanMenu({
       // As wide as its items need, each hint on one line (review round 9:
       // at 220px "Copy of …"'s hint ran to three lines beside items of
       // one), never wider than the window, and a whole pixel wide
-      // (docs/RULES.md, L6; review round 11: 241.52px).
+      // (docs/RULES.md; review round 11: 241.52px).
       className="w-whole min-w-[220px] max-w-[calc(100vw-2rem)]"
       // Generate's course field takes focus instead of the + button, once
       // the menu has let go of it.
@@ -644,7 +644,7 @@ function NewPlanMenu({
           aria-label="New schedule"
           data-glide-item=""
           className={cn(
-            // The bar's one height (docs/RULES.md, L6).
+            // The bar's one height (docs/RULES.md).
             buttonVariants({ variant: "ghost", size: "icon-sm" }),
             "text-muted max-md:size-7",
           )}

@@ -61,7 +61,7 @@ export type FrameSnapshot = {
    * The week's hours as the open schedule last fitted them, minutes on the
    * hour: the loading week paints at these when the schedule isn't read
    * yet, so its hour lines are where the loaded week keeps them
-   * (docs/RULES.md, L2; review r11: 8am–5pm, then the plan's 8am–6pm).
+   * (docs/RULES.md; review r11: 8am–5pm, then the plan's 8am–6pm).
    * `untimed`: it had a section with no set time, so the loading week
    * holds the No set time strip's room too (review round 18).
    */

@@ -43,7 +43,7 @@
 /*
  * Pressed: `:active`, or a finger's press the page marked on the frame it
  * touched (`data-touch-press`, ~/lib/press-state), since browsers hold
- * `:active` back from a touch (docs/RULES.md, P6). `group-active:` follows.
+ * `:active` back from a touch (docs/RULES.md). `group-active:` follows.
  */
 @custom-variant active (&:is(:active, [data-touch-press]));
 
@@ -69,7 +69,7 @@
   --color-popover: var(--popover);
   --color-hover: var(--hover);
   /*
-   * Hover at 60% (docs/RULES.md, C3): what's under the pointer, and the
+   * Hover at 60% (docs/RULES.md): what's under the pointer, and the
    * gliding fill, sit lighter than what's current, which takes the full
    * hover surface and a medium weight. Never darker than `hover`.
    */
@@ -781,7 +781,7 @@
     touch-action: manipulation;
   }
   /*
-   * The pointer cursor on everything you can press (docs/RULES.md, P1):
+   * The pointer cursor on everything you can press (docs/RULES.md):
    * shadcn create's `pointer` option, widened to every interactive role.
    * A tooltip alone doesn't make words pressable: a tooltip's trigger gets
    * the pointer only when it's a control by its own tag or role.
@@ -1081,8 +1081,7 @@
 /*
  * As wide as its words, rounded up to a whole pixel: a control whose width
  * is its text's (a name, "Sign in") would otherwise be 70.88px wide and put
- * every control after it on half pixels, with blurred edges (docs/RULES.md,
- * L6; review round 10). Where `calc-size` isn't known, plain max-content.
+ * every control after it on half pixels, with blurred edges (docs/RULES.md; review round 10). Where `calc-size` isn't known, plain max-content.
  */
 @utility w-whole {
   width: max-content;
@@ -1104,7 +1103,7 @@
  * A popup's width, rounded up to a whole pixel: as wide as its words, no
  * wider than the room it has (`fit-content`, what it is anyway), so it's
  * never a fraction wide and, placed by an edge, its rows and segments land
- * on whole pixels (docs/RULES.md, L6; review round 11: the term menu
+ * on whole pixels (docs/RULES.md; review round 11: the term menu
  * 244.17px wide, the theme's segments at x 1057.25). Every kit popup
  * (`POSITIONER`'s `data-floating`); a width of its own, any utility, wins.
  */
@@ -1343,7 +1342,7 @@
   }
   [data-slot="app-bar"] :is(a[href], button) {
     position: relative;
-    /* The bar's one control size (docs/RULES.md, L6); the 44px target
+    /* The bar's one control size (docs/RULES.md); the 44px target
        below reaches past it. 32px left a real button 4px wider than its
        first paint's placeholder span (the gate's frame-same, round 8). */
     min-width: 28px;
