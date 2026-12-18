@@ -498,6 +498,13 @@
   .mk-block[data-lanes="2"] .mk-block-time {
     display: none;
   }
+  /* The scheduler's snug padding (entries.tsx, `PAD`), where half a code
+     has no room beside the full one. */
+  @media (max-width: 1099px) {
+    .mk-block[data-lanes="2"] {
+      padding-inline: 4px;
+    }
+  }
   @container mk-lane (min-width: 51px) {
     .mk-block[data-lanes="2"] .mk-code {
       flex-direction: row;
