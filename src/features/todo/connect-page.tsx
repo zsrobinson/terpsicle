@@ -232,18 +232,16 @@ export function ConnectPage() {
     );
   return (
     <TodoFrame>
-      <div className="mx-auto flex w-full max-w-120 flex-col gap-4">
-        <PageHeader
-          title={title ?? <Skeleton className="h-6 w-40" />}
-          back={{ label: "Todo", to: TODO_PATH }}
-        />
-        <div className="flex flex-col gap-8 text-sm">
-          {status === "loading" ? (
-            <RowSkeleton rows={3} inset={false} label="Loading" />
-          ) : (
-            <SignedIn phase={phase} retry={retry} />
-          )}
-        </div>
+      <PageHeader
+        title={title ?? <Skeleton className="h-6 w-40" />}
+        back={{ label: "Todo", to: TODO_PATH }}
+      />
+      <div className="flex flex-col gap-8 text-sm">
+        {status === "loading" ? (
+          <RowSkeleton rows={3} inset={false} label="Loading" />
+        ) : (
+          <SignedIn phase={phase} retry={retry} />
+        )}
       </div>
     </TodoFrame>
   );

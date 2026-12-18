@@ -115,7 +115,14 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
               {body}
             </a>
           ) : (
-            <Link key={p.id} {...props} to={link.href}>
+            // A tab opens its product afresh: Todo keeps the `course` of the
+            // page you're on otherwise (src/routes/todo.index.tsx).
+            <Link
+              key={p.id}
+              {...props}
+              to={link.href}
+              search={{ course: undefined }}
+            >
               {body}
             </Link>
           );

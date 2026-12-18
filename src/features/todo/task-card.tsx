@@ -18,6 +18,7 @@ import {
 } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
+import { WithTooltip } from "~/ui/tooltip";
 import { ItemDetails } from "./item-details";
 import { TaskContextMenu, TaskMenu } from "./task-menu";
 import {
@@ -65,6 +66,8 @@ export function TaskFace({
   label = null,
   color,
   time,
+  exact = null,
+  onTime,
   zone = false,
   overdue = false,
   roomy = false,
@@ -84,6 +87,10 @@ export function TaskFace({
   color: CourseColor | null;
   /** When it's due; null for a task with no date. */
   time: string | null;
+  /** "5pm", where `time` counts down to it: in its tooltip, and read out. */
+  exact?: string | null;
+  /** A click on a counted-down time, which is over the title's target. */
+  onTime?: () => void;
   /** The time says "ET", where there's room: the details always do. */
   zone?: boolean;
   overdue?: boolean;
@@ -127,53 +134,57 @@ export function TaskFace({
       {checkbox}
       <div className="min-w-0">{open ? open(words) : words}</div>
       {meta ? (
-        // One line at every width. In a narrow column the space around the
-        // dot gives way first, then "ET" goes, whole; the course and the
-        // time stay.
+        // One line where it fits. As the column narrows, "ET" goes out of
+        // sight, then the space before the dot gives way a little, then the
+        // time goes under the course. The gap after the dot never changes.
         <p
           id={factsId}
-          className="@max-[980px]/week:-mx-0.5 col-span-2 mt-0.5 flex h-4 min-w-0 items-center text-muted text-xs"
+          className="@max-[1100px]/week:-mx-1 @max-[980px]/week:-mx-0.5 col-span-2 mt-0.5 flex min-w-0 text-muted text-xs"
         >
           {named ? (
             <>
               {/* The dot is under the box's middle. */}
               <span
                 aria-hidden="true"
-                className="w-1 shrink-[99] @max-[980px]/week:w-1.5"
+                className="w-1 shrink-[99] @max-[1100px]/week:w-2 @max-[980px]/week:w-1.5 @max-[980px]/week:shrink-0"
               />
-              <CourseDot color={color} />
-              <span
-                aria-hidden="true"
-                className="w-2.5 min-w-0.5 shrink-[99]"
-              />
-              <span
-                className={cn(
-                  "flex",
-                  course === null ? "min-w-0 shrink-[9]" : "shrink-0",
-                  time !== null && "mr-1",
-                )}
-              >
-                <CourseName code={course} label={label} />
-              </span>
+              <CourseDot color={color} className="mt-1" />
+              <span aria-hidden="true" className="w-2.5 shrink-0" />
             </>
           ) : (
             <span
               aria-hidden="true"
-              className="w-5.5 shrink-0 @max-[980px]/week:w-6"
+              className="w-5.5 shrink-0 @max-[1100px]/week:w-6.5 @max-[980px]/week:w-6"
             />
           )}
-          {time === null ? null : (
-            <span
-              className={cn(
-                "tnum flex h-4 min-w-0 flex-wrap gap-x-1 overflow-hidden whitespace-nowrap",
-                overdue && "text-warn",
-              )}
-            >
-              <span>{time}</span>
-              {zone ? <span> ET</span> : null}
-              {overdue ? <span className="sr-only">, overdue</span> : null}
-            </span>
-          )}
+          <span className="flex min-w-0 flex-wrap gap-x-1">
+            {named ? <CourseName code={course} label={label} /> : null}
+            {time === null ? null : (
+              <span
+                className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
+              >
+                {exact === null ? (
+                  <span>{time}</span>
+                ) : (
+                  <WithTooltip label={`Due today at ${exact}`} side="bottom">
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: over the card's one target so its tooltip opens; the title's button is the keyboard's way */}
+                    {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
+                    <span
+                      className="relative z-10 cursor-pointer"
+                      onClick={onTime}
+                    >
+                      <span>{time}</span>
+                      <span className="sr-only">, at {exact}</span>
+                    </span>
+                  </WithTooltip>
+                )}
+                {zone ? (
+                  <span className="@max-[1240px]/week:sr-only"> ET</span>
+                ) : null}
+                {overdue ? <span className="sr-only">, overdue</span> : null}
+              </span>
+            )}
+          </span>
         </p>
       ) : null}
       {end ? (
@@ -240,6 +251,8 @@ export function TaskCard({
             : "hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
         }
         time={item.dueDate === null ? null : (relative ?? dueTimeLabel(item))}
+        exact={relative === null ? null : dueTimeLabel(item, { eastern })}
+        onTime={() => (sheet ? sheet(item) : setShown("details"))}
         zone={eastern && relative === null && item.dueAt !== null}
         factsId={factsId}
         checkbox={

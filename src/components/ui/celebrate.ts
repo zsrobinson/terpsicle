@@ -54,7 +54,8 @@ function fillDuration(): number {
  * Confetti from `bar` the moment it finishes (`justFinished`), once for each
  * `identity` while the bar is up: unchecking and checking again doesn't send
  * more. `quiet` holds it back, read at the moment it would fire: a course's
- * bar when the week's own bar has the confetti.
+ * bar when the week's own bar has the confetti. Two places that show the
+ * same bar share one `celebrated`, so it's once for both.
  */
 export function useCelebrate(
   bar: RefObject<HTMLElement | null>,
@@ -65,19 +66,21 @@ export function useCelebrate(
     colors,
     size,
     quiet = false,
+    celebrated,
   }: BarCount & {
     colors: readonly ConfettiColor[];
     size: ConfettiSize;
     quiet?: boolean;
+    /** The identities already celebrated; without it, this bar's own. */
+    celebrated?: Set<string>;
   },
 ): void {
   const last = useRef<BarCount | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const own = useRef(new Set<string>());
   // Read when it fires, so a new array each render restarts nothing.
-  const latest = useRef({ colors, size, quiet });
-  latest.current = { colors, size, quiet };
-  // What this bar has celebrated: a week, or a course's week.
-  const celebrated = useRef(new Set<string>());
+  const latest = useRef({ colors, size, quiet, celebrated });
+  latest.current = { colors, size, quiet, celebrated };
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -93,9 +96,9 @@ export function useCelebrate(
     clearTimeout(timer.current);
     const fire = () => {
       const el = bar.current;
-      const { colors, size, quiet } = latest.current;
-      if (!el || quiet || celebrated.current.has(identity)) return;
-      celebrated.current.add(identity);
+      const { colors, size, quiet, celebrated = own.current } = latest.current;
+      if (!el || quiet || celebrated.has(identity)) return;
+      celebrated.add(identity);
       if (reducedMotion()) flashDone(el.parentElement ?? el);
       else burstConfetti(el, colors, size);
     };
