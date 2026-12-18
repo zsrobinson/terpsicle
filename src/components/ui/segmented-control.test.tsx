@@ -38,7 +38,7 @@ describe("SegmentedControl", () => {
     render(<Pace />);
     const group = screen.getByRole("radiogroup", { name: "Your pace" });
     // A soft track, 40px on phones (each segment's hit area is 44px).
-    expect(group).toHaveClass("h-10", "md:h-8", "rounded-2xl", "bg-hover");
+    expect(group).toHaveClass("h-10", "md:h-8", "rounded-lg", "bg-hover-weak");
     for (const radio of screen.getAllByRole("radio"))
       expect(radio).toHaveClass("max-md:hit");
     expect(screen.getAllByRole("radio")).toHaveLength(3);
@@ -52,18 +52,14 @@ describe("SegmentedControl", () => {
     render(<Pace />);
     const group = screen.getByRole("radiogroup", { name: "Your pace" });
     // The track's padding is one variable, and a segment's corner is the
-    // track's less it (docs/RULES.md, R3): 18 - 3 = 15px, never 18 inside 18.
-    expect(group).toHaveClass(
-      "rounded-2xl",
-      "p-(--segments-pad)",
-      "[--segments-pad:calc(var(--spacing)*0.75)]",
-    );
+    // track's less it (docs/RULES.md §3).
+    expect(group).toHaveClass("rounded-lg", "p-(--segments-pad)");
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio).toHaveClass(
-        "rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))]",
+        "rounded-[calc(var(--radius-lg)-var(--segments-pad,0px))]",
         "text-sm",
       );
-      expect(radio).not.toHaveClass("rounded-2xl");
+      expect(radio).not.toHaveClass("rounded-lg");
       expect(radio.className).not.toMatch(/\btext-(xs|base|2xs)\b/);
     }
   });

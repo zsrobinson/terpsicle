@@ -9,7 +9,6 @@ import {
   PanelFooter,
   PanelLabel,
   PanelNote,
-  SECTION_RULE,
   SectionHeader,
 } from "./panel";
 
@@ -28,13 +27,12 @@ describe("SectionHeader", () => {
     const title = screen.getByRole("heading", { name: "Sections" });
     const bar = title.parentElement;
     expect(bar).toHaveTextContent("Sections3 of 14 fitOnly fits");
-    // Rhea's group label (docs/DESIGN.md §7.8): the kit's height, on the
-    // panel's own surface so it covers rows when it sticks, no tint.
+    // On the panel's own surface, so it covers rows when it sticks; no tint.
     expect(bar).toHaveClass("sticky", "top-0", "h-(--band-height)", "bg-bg");
     expect(bar).not.toHaveClass("bg-band", "border-y");
   });
 
-  it("draws the one rule between sections above its label, never inside a section", () => {
+  it("marks each section for its 24px, and draws no line in the panel", () => {
     const { container } = render(
       <PanelBody>
         <SectionHeader title="Credits" />
@@ -55,29 +53,14 @@ describe("SectionHeader", () => {
     // One per section, the described one's on its outer box.
     expect(headers).toHaveLength(3);
     expect(headers[2]).toHaveTextContent("NotesWhat this counts.");
-    for (const header of headers) {
-      // 1px in the hairline color, in the pixel above the label: the body
-      // clips the first one's (and a stuck label's) at its top edge, so the
-      // panel's header never shows two rules (docs/RULES.md, R-D).
-      expect(header).toHaveClass(
-        ...SECTION_RULE.split(" ").filter((c) => c.startsWith("before:")),
-      );
-      expect(header).toHaveClass("before:-top-px", "before:h-px");
-      expect(header).toHaveClass("before:bg-hairline");
-    }
-    // Positioned, so the rule sits on it; a sticky label stays sticky.
-    expect(headers[0]).toHaveClass("relative");
-    expect(headers[1]).toHaveClass("sticky");
-    expect(headers[1]).not.toHaveClass("relative");
-    // Nothing else in a section draws a line: rows and groups are set
-    // apart by space and labels.
+    // Space and the label set sections apart, never a rule (docs/RULES.md
+    // §8): nothing in the body draws a line.
     for (const el of container.querySelectorAll<HTMLElement>(
       "[data-panel-body] *",
-    )) {
-      if (el.closest("[data-section-header]")) continue;
-      expect(el.className).not.toMatch(/\bborder-(t|b|y)\b/);
-      expect(el.className).not.toMatch(/\bbefore:bg-hairline\b/);
-    }
+    ))
+      expect(el.className).not.toMatch(
+        /\bborder-(t|b|y)\b|\b(before|after):bg-hairline\b/,
+      );
   });
 
   it("draws every section the same way: PanelLabel is the label too", () => {
@@ -158,7 +141,7 @@ describe("ListRow", () => {
         </li>
       </ul>,
     );
-    // Rhea's items: spacing and the hover fill separate rows, not lines.
+    // One-line rows have no lines between them; the hover fill is inset 8px.
     for (const id of ["first", "last"]) {
       expect(screen.getByTestId(id).className).not.toMatch(/border-b/);
       expect(screen.getByTestId(id)).toHaveClass("rounded-lg", "mx-2");
@@ -174,7 +157,7 @@ describe("ListRow", () => {
 describe("PanelBody", () => {
   it("scrolls without a reserved gutter, so its content has the panel's full width", () => {
     // The gutter cost every row 11px with classic scrollbars, and rules
-    // stopped short of the header's (docs/RULES.md, R-D; review round 5).
+    // stopped short of the header's.
     const { container } = render(
       <PanelBody>
         <p>Filters</p>

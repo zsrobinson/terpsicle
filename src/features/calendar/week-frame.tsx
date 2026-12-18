@@ -29,14 +29,6 @@ export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
 /** The day names' own row, as a calendar with no hint room above it draws it. */
 export const DAY_NAMES_HEIGHT = 34;
 
-/**
- * What the day names' row was (34px) before it took the panels' height. The
- * 14px it grew comes out of the room held for the hint, and the hint rides
- * up over the row's bottom by as much, so the grid's first hour sits where
- * it always did: the taller row adds no space above the grid.
- */
-const HEADER_GROWTH = DAY_HEADER_HEIGHT - DAY_NAMES_HEIGHT;
-
 export interface CalendarLayout {
   days: readonly Day[];
   /** Minutes since midnight at the top and bottom of the grid (whole hours). */
@@ -132,15 +124,6 @@ export function hourLabel(minute: number): string {
 
 /** The space between the day names and the hint, and the hint and the grid. */
 const OVERLAY_GAP = 8;
-
-/**
- * A one-line hint's room (`CanvasHint`: 34px, a 24px small button or a 20px
- * line in 4px of padding and a 1px border, at least 34) with its gaps: what
- * `holdOverlayRoom` keeps. A hint is one line at every width, its words in
- * fewer where the whole don't fit (`HintWords`): two lines at 768px and on
- * a phone moved the grid as they came (review rounds 11 and 12).
- */
-const ONE_LINE_ROOM = 34 + 2 * OVERLAY_GAP;
 
 /**
  * The room the floating hint takes at the top of the grid: its height and a

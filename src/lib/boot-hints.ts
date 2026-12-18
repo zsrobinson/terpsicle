@@ -159,8 +159,7 @@ function applyBootHints(
     root.setAttribute(attrs.account, signedIn === "1" ? "in" : "out");
     const params = new URL(window.location.href).searchParams;
     // A shared link's term is read-only, drawn without the picker's
-    // chevron or its room (review round 13: a 34px gap before the slash),
-    // so its slot isn't held at the picker's width (below), nor at the
+    // chevron or its room, so its slot isn't held at the picker's width (below), nor at the
     // snapshot's term, which is this browser's own and not the link's
     // (~/features/schedule/term-slot).
     const shared = params.has("plan");

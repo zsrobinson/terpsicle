@@ -23,7 +23,7 @@ describe("ListRow", () => {
     expect(secondary).toHaveClass("emph-secondary", "text-xs");
     expect(secondary.previousSibling).toHaveTextContent("0201");
     const row = secondary.parentElement?.parentElement;
-    // Two lines: Rhea's 10px, never a pill behind them (docs/RULES.md, R2).
+    // A row's corner, its fill inset 8px from the panel's edges.
     expect(row).toHaveClass(
       "items-start",
       "rounded-lg",
