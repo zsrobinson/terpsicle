@@ -89,7 +89,7 @@ async function renderPanel(docOverrides: Parameters<typeof aFourYear>[0] = {}) {
     "/plan/import",
   );
   // Named by its step's heading.
-  const box = await screen.findByLabelText("Paste it here");
+  const box = await screen.findByLabelText("2. Paste it here");
   return {
     user,
     go,
@@ -152,10 +152,10 @@ describe("paste", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["Copy your unofficial transcript", "Paste it here"]);
+    ).toEqual(["1. Copy your unofficial transcript", "2. Paste it here"]);
     expect(screen.getByText(/open Unofficial Transcript/)).toBeInTheDocument();
     expect(screen.getAllByText(/stays in this browser/)).toHaveLength(1);
-    expect(screen.getByLabelText("Paste it here")).toHaveFocus();
+    expect(screen.getByLabelText("2. Paste it here")).toHaveFocus();
     expect(screen.getByRole("link", { name: "My plan" })).toHaveAttribute(
       "href",
       "/plan",
@@ -175,7 +175,7 @@ describe("paste", () => {
 
   it("keeps the paste out of spell checkers and analytics", async () => {
     await renderPanel();
-    const box = screen.getByLabelText("Paste it here");
+    const box = screen.getByLabelText("2. Paste it here");
     expect(box).toHaveAttribute("spellcheck", "false");
     expect(box).toHaveAttribute("data-private");
   });
@@ -202,7 +202,7 @@ describe("paste", () => {
 });
 
 describe("check", () => {
-  it("shows what was read by semester, with the catalog title and the transcript's", async () => {
+  it("shows what was read by semester, with the catalog's title", async () => {
     const { paste: type } = await renderPanel();
     await type(paste("synthetic-ap-transfer"));
     const fall = screen.getByRole("region", {
@@ -213,9 +213,8 @@ describe("check", () => {
     expect(
       await within(fall).findByText("Object-Oriented Programming I"),
     ).toBeInTheDocument();
-    expect(
-      within(fall).getByText("Object-Oriented Prog I"),
-    ).toBeInTheDocument();
+    // An ordinary UMD course isn't labeled as credit from elsewhere.
+    expect(within(fall).queryByText(/transfer credit/)).toBeNull();
     for (const term of [
       "Before UMD",
       "Winter 2025",
@@ -278,8 +277,8 @@ describe("check", () => {
   it("leaves a line out, and ticks a skipped one back in", async () => {
     const { paste: type, user } = await renderPanel();
     await type(paste("synthetic-in-progress"));
-    // The count is in the check's summary while "or"s wait for picks.
-    const summary = screen.getByText(/ to add$/);
+    // The count is over the list while "or"s wait for picks.
+    const summary = screen.getByText(/^\d+ courses from /);
     const count = Number(summary.textContent?.match(/\d+/)?.[0]);
     await user.click(screen.getByRole("checkbox", { name: "Import BMGT110" }));
     expect(
@@ -297,7 +296,7 @@ describe("check", () => {
     await type(paste("synthetic-ap-transfer"));
     const field = screen.getByLabelText(/Testudo lists it as CHEM1XX/);
     expect(
-      screen.getByText("It imports as 4 cr of AP credit."),
+      screen.getByText("It imports as 4 credits of AP credit."),
     ).toBeInTheDocument();
     await user.type(field, "chem 1");
     expect(
@@ -447,7 +446,7 @@ describe("import", () => {
     await renderPanel({ entries: [typed, planned] });
     expect(screen.queryByText(/This replaces your done/)).toBeNull();
     const panel = { user: userEvent.setup() };
-    await panel.user.click(screen.getByLabelText("Paste it here"));
+    await panel.user.click(screen.getByLabelText("2. Paste it here"));
     await panel.user.paste(paste("synthetic-four-semesters"));
     expect(
       screen.getByText(/This replaces your done and in-progress semesters/),

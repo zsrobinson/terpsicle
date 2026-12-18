@@ -56,7 +56,7 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   // Back is to Search; a phone's drawer arrives at peek, over nothing.
   if (isMobile) await showPlanBoard(page);
   const todos = fall.getByRole("link", { name: "View todos" });
-  // The card's foot, scrolled clear of a phone's resting drawer.
+  // The card's header, scrolled clear of a phone's resting drawer.
   if (isMobile)
     await todos.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await todos.click();

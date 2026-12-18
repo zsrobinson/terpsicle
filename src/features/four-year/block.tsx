@@ -669,7 +669,7 @@ export function EntryBlock({
           data-state={open ? "current" : undefined}
           style={style}
           className={cn(
-            "group/row relative flex items-center pointer-coarse:pr-10",
+            "group/row relative flex items-center pointer-coarse:pr-8",
             RADIUS.row,
             ROW_GAP,
             // A row whose menu is open wears the hover's own fill, as the

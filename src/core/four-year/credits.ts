@@ -213,9 +213,3 @@ export function columnCreditsLabel({
   if (creditsMax > credits) return `${credits}–${creditsMax} credits`;
   return `${credits} ${credits === 1 ? "credit" : "credits"}`;
 }
-
-/** "5 courses · 15 cr", "1 course · 3 cr". */
-export function columnLabel(summary: ColumnSummary): string {
-  const { entries } = summary;
-  return `${entries} ${entries === 1 ? "course" : "courses"} · ${columnCredits(summary)}`;
-}

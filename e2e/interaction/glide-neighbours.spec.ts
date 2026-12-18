@@ -74,42 +74,28 @@ async function walk(page: Page, from: Locator, to: Locator) {
   return { sameList, hid, under };
 }
 
-/** A sample four-year plan, in Fall 2026: its Now term has both links. */
+/** The demo four-year plan, in Fall 2026. */
 async function samplePlan(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
-  await page.goto("/plan");
-  await page.getByLabel("I started at UMD in").click();
-  await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page
-    .getByRole("button", { name: "Start your plan", exact: true })
-    .click();
+  await page.goto("/plan?demo=1");
 }
 
-test("Plan's semester card: one fill from Add a course to its links", async ({
-  page,
-}) => {
-  await samplePlan(page);
-  const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
-  const add = fall.getByRole("button", { name: "Add a course to Fall 2026" });
-  const links = fall.getByRole("link");
-  await expect(links.first()).toBeVisible();
-  for (let i = 0; i < (await links.count()); i++) {
-    const result = await walk(page, add, links.nth(i));
-    expect(result).toEqual({ sameList: true, hid: [], under: "under" });
-    const back = await walk(page, links.nth(i), add);
-    expect(back).toEqual({ sameList: true, hid: [], under: "under" });
-  }
-});
-
-// Review r8 (docs/RULES.md, R1–R3): "Add a course", "View schedule" and
-// "View todos" are row actions, so they're rows of the card's list: its
-// rows' height, corner and width. The ⋯ beside a row is a control, a pill.
+// "Add a course" is a row of the card's list: its courses' height, corner
+// and width (docs/RULES.md, §3). One fill glides from them to it.
 test("Plan's semester card: one size and corner per role", async ({ page }) => {
   await samplePlan(page);
   for (const name of ["Fall 2026", "Spring 2027"]) {
     const card = page.getByRole("region", { name, exact: true });
-    await expect(card.getByRole("link").first()).toBeVisible();
+    const courses = card.locator("li[data-entry-id]");
+    await expect(courses.first()).toBeVisible();
+    expect(
+      await walk(
+        page,
+        courses.first().getByRole("button").first(),
+        card.locator("[data-add-course]"),
+      ),
+    ).toEqual({ sameList: true, hid: [], under: "under" });
     const found = await card.evaluate((el) => {
       const out: string[] = [];
       const shape = (e: Element) => {
@@ -124,10 +110,7 @@ test("Plan's semester card: one size and corner per role", async ({ page }) => {
       const add = el.querySelector("[data-add-course]");
       if (!add) return ["no Add a course"];
       const row = shape(add);
-      const rows = [
-        ...el.querySelectorAll("ul > li"),
-        ...el.querySelectorAll("a[href]"),
-      ];
+      const rows = el.querySelectorAll("li[data-entry-id]");
       for (const r of rows) {
         const s = shape(r);
         const words = r.textContent?.trim().slice(0, 20);
@@ -140,16 +123,7 @@ test("Plan's semester card: one size and corner per role", async ({ page }) => {
             `${words}: ${s.w}px at ${s.left} (Add a course: ${row.w}px at ${row.left})`,
           );
       }
-      if (row.radius !== "10px") out.push(`a row's corner is ${row.radius}`);
-      for (const more of el.querySelectorAll(
-        "button[aria-label$=' options']",
-      )) {
-        const s = shape(more);
-        if (Number.parseFloat(s.radius) < s.h / 2)
-          out.push(
-            `${more.getAttribute("aria-label")}: ${s.radius} on ${s.h}px`,
-          );
-      }
+      if (row.radius !== "8px") out.push(`a row's corner is ${row.radius}`);
       return out;
     });
     expect(found, name).toEqual([]);

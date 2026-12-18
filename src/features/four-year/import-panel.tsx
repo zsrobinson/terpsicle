@@ -265,7 +265,7 @@ function Row({
           aria-label={`Import ${name}`}
           // 44px to hit on a phone, hanging over the row's padding rather
           // than pushing its words.
-          className="max-md:-mx-3 max-md:size-11"
+          className="-mr-1 max-md:-mx-3 max-md:size-11"
         />
         <span
           className={cn(
@@ -291,7 +291,7 @@ function Row({
         </span>
       </div>
       {/* What it needs from you, under its name. */}
-      <div className="space-y-2 pl-7 *:last:pb-2">
+      <div className="space-y-2 pl-6 *:last:pb-2 max-md:pl-8">
         {row.skipped ? (
           <p className="text-muted text-xs">
             {included
