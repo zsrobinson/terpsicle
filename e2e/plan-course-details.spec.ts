@@ -123,7 +123,9 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   ).toBeDisabled();
 
   await page.goto("/plan/problems");
-  await expect(page.getByText(/^No problems\. /)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "No problems" }),
+  ).toBeVisible();
   // Its Humanities, and the seminar's History and I-Series, count.
   await page.goto("/plan");
   const gened = page.getByRole("region", { name: "Credits and GenEds" });

@@ -105,14 +105,14 @@ export function ProblemsBadge({ className }: { className?: string }) {
  */
 export function PlanView({
   tab,
-  status,
+  facts,
   lead,
   footer,
   children,
 }: {
   tab: PlanTab;
-  /** The header's one line: "1 problem". */
-  status?: ReactNode;
+  /** Counts beside the title: "2", "1 note". */
+  facts?: readonly ReactNode[];
   /** Before the title: a panel view's Back. */
   lead?: ReactNode;
   /** Pinned under the body: the panel's one action, or Progress's way out. */
@@ -125,7 +125,7 @@ export function PlanView({
     <section aria-label={view.tip} className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
         title={<span id={titleId}>{view.label}</span>}
-        sub={status}
+        facts={facts}
         lead={lead}
       />
       <PanelBody
