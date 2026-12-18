@@ -714,6 +714,10 @@ _Avoid_: custom todo, personal item, reminder
 **No date**:
 Where own tasks without a due date go: a section of Todo's panel, and on a phone a part of the week's list.
 
+**Overdue**:
+A deadline or task not done and past its due: one due at a time is overdue once that time has passed; one due any time that day, only once the day has. It says so in a word, "Overdue", beside its time, in the warn color; a countdown says it itself ("Due 2 hours ago"), and in its first minute, "Due now", it's neither said nor colored. Done is never overdue. Code says `isOverdue`.
+_Avoid_: late, past due, missed
+
 **Due tomorrow**:
 Todo's one notification: at 6pm in College Park, one push listing what's due the next day and not done. Connecting ELMS turns it on.
 

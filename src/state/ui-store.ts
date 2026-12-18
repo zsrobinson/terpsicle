@@ -56,9 +56,10 @@ export interface UiState {
   agendaDay: Day | null;
   /**
    * Whether a phone's Day and Week switch is offered: set by the calendar,
-   * shown by the drawer (./mobile-drawer). Not persisted.
+   * shown by the drawer (./mobile-drawer); null until the calendar knows.
+   * Not persisted.
    */
-  calendarSwitchable: boolean;
+  calendarSwitchable: boolean | null;
   /** Mobile bottom drawer position (not persisted). */
   drawerSnap: DrawerSnap;
   /**
@@ -98,7 +99,7 @@ export interface UiState {
   requestFocus: (tab: RailTab, replace?: boolean) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
   setCalendarView: (view: "day" | "week") => void;
-  setCalendarSwitchable: (switchable: boolean) => void;
+  setCalendarSwitchable: (switchable: boolean | null) => void;
   setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setSearchHoverable: (hoverable: boolean) => void;
@@ -127,7 +128,7 @@ export const INITIAL_UI_STATE = {
   drawerSnap: "peek",
   calendarView: "day",
   agendaDay: null,
-  calendarSwitchable: false,
+  calendarSwitchable: null,
   restored: false,
   hoverCourse: null,
   searchHoverable: false,

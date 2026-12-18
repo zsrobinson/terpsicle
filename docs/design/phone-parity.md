@@ -88,7 +88,7 @@ New phone layout: the mock's Home. A date line and greeting; Today (the next cla
 
 ## Schedule
 
-New phone layout: the header's title is the term and plan (it opens the plans sheet), then the Day | Week control, then ⋯ (the tools).
+New phone layout: the header's title is the term and plan (it opens the plans sheet), then ⋯ (the tools). The Day | Week control is in the drawer's corner (corrected 2026-12-18: it was planned for the header, then built at the top of each view; see `docs/decisions.md`, "A phone's Day | Week switch is in the drawer").
 
 As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its strip, where the seven-tab rail was, names the tool you're in and opens the Tools menu (every tool, Problems with its count), with Search beside it; at rest the strip and the plan's header are the tray. A tool is a pushed page (the drawer at full, the tab bar stepped aside) led by Back to Courses; a course's details and a generated plan stay at half, over the calendar, where their sections show as ghosts. Day is the default: a day picker (today first, each day with class-count dots), then the day's classes as an agenda with "~N min walk" between them, labelled an estimate. Week is today's grid, restyled; at large text sizes Week shows Day. A courses tray sits above the tab bar: "5 courses · 18 cr" opens the courses sheet (today's Courses tab), beside Search for a course. The rail's tools (Search, Problems, Travel, Blocks, Generate, Register) are their routes, pushed over the schedule with Back and no tab bar, and listed in ⋯ with Problems' count; the drawer goes.
 
@@ -114,7 +114,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [x] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88` (390 ✓ 360 ✓)
 
 ### Day and Week
-- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default (Day | Week); desktop keeps Week — `features/calendar/agenda.tsx` (390 ✓ 360 ✓)
+- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default; Day | Week in the drawer's corner (the end of its resting row, and beside the grabber at half), offered once the plan has a timed class; "No set time" at the end of the day's list; desktop keeps Week — `features/calendar/agenda.tsx`, `features/calendar/view-switch.tsx` (390 ✓ 360 ✓)
 - [x] **Week grid** — both; the class blocks are soft tints with a ring and a bar (`tint.ts`); at large text sizes Day replaces it — `features/calendar/calendar.tsx` (390 ✓ 360 ✓)
 - [x] **Open a class → course; tap again or empty time closes** — both — `calendar.tsx:671-746` (390 ✓ 360 ✓)
 - [x] **Class context menu: See details, Bookmark instead, Remove** — desktop: right-click — phone: long-press, and the same items on the course page — `calendar.tsx:730` (390 ✓ 360 ✓)

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// A phone's day picker and Day/Week switch fit their row with room to
-// spare, down to 320: never a sideways scroll (review round 6: 216px of
-// days in 212 at 375).
+// A phone's day picker fits its row with room to spare, down to 320: never
+// a sideways scroll (review round 6: 216px of days in 212 at 375). The
+// row is the days' alone; Day and Week are in the drawer's corner.
 
 for (const width of [320, 360, 375, 390, 414])
   test(`the day picker fits at ${width}px`, { tag: "@phone" }, async ({

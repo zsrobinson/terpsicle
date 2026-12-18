@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MeUser } from "~/core/schema";
 import type { FeedbackSendInput } from "~/core/schema/feedback";
@@ -215,23 +216,55 @@ describe("the feedback sheet", () => {
     );
   });
 
-  it("keeps the send button's name while the screenshot's taken, said once by the preview", async () => {
+  it("sends what's pressed while the screenshot's taken, once it's in, said once by the preview", async () => {
     const taken = await takeScreenshot();
     let done: (shot: Shot) => void = () => {};
     vi.mocked(takeScreenshot).mockReturnValueOnce(
       new Promise((resolve) => (done = resolve)),
     );
-    const { user } = renderForm();
+    const { user, onSent } = renderForm();
     await user.type(screen.getByLabelText("What happened?"), "It broke");
-    const send = screen.getByRole("button", { name: "Send feedback" });
-    expect(send).toBeDisabled();
+    await waitFor(() => expect(takeScreenshot).toHaveBeenCalledTimes(2));
     expect(screen.getAllByText(/Taking a screenshot/)).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent(
       "Taking a screenshot…",
     );
+    // Pressed before the picture's in: never dropped, and the copy stops
+    // waiting for a pause in typing.
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
+    const options = vi.mocked(takeScreenshot).mock.calls[1]?.[0];
+    expect(options?.hurry?.aborted).toBe(true);
+    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    expect(api.send).not.toHaveBeenCalled();
     done(taken);
-    await waitFor(() => expect(send).toBeEnabled());
-    expect(send).toHaveAccessibleName("Send feedback");
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(sent()).toMatchObject({
+      text: "It broke",
+      screenshot: { type: "image/webp", data: "UklGRg==" },
+    });
+    // Its "Sent" toast and Undo, gone before the next test looks.
+    toast.dismiss();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull(),
+    );
+  });
+
+  it("stops the screenshot when it's closed, and takes one clean one when it opens again", async () => {
+    vi.mocked(takeScreenshot).mockReturnValueOnce(new Promise(() => {}));
+    renderForm();
+    await waitFor(() => expect(takeScreenshot).toHaveBeenCalledTimes(1));
+    const stopped = vi.mocked(takeScreenshot).mock.calls[0]?.[0]?.signal;
+    expect(stopped?.aborted).toBe(false);
+    cleanup();
+    expect(stopped?.aborted).toBe(true);
+    expect(useDraft.getState().shot.status).toBe("none");
+    // Opened again: one new copy, not stopped, and the picture is its.
+    renderForm();
+    expect(await screen.findByTestId("feedback-shot")).toBeVisible();
+    expect(takeScreenshot).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(takeScreenshot).mock.calls[1]?.[0]?.signal?.aborted).toBe(
+      false,
+    );
   });
 
   it("says what each check sends on the page, and keeps a tooltip for ⌘↵ alone", async () => {

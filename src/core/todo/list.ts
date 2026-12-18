@@ -168,6 +168,9 @@ export function isHiddenItem(
   return matchFeedCourse(item.courseLabel).some((c) => hidden.has(c.code));
 }
 
+/** The countdown within a minute either side of the due time. */
+export const DUE_NOW = "Due now";
+
 /**
  * How an item due today reads, from `nowMs`: "Due in 3 hours", "Due in 25
  * minutes", "Due now", or "Due 2 hours ago". Null for anything not due
@@ -182,7 +185,7 @@ export function relativeDue(
 ): string | null {
   if (item.dueAt === null || item.dueDate !== today) return null;
   const diff = Date.parse(item.dueAt) - nowMs;
-  if (Math.abs(diff) < MINUTE_MS) return "Due now";
+  if (Math.abs(diff) < MINUTE_MS) return DUE_NOW;
   const words = spanWords(Math.abs(diff));
   return diff > 0 ? `Due in ${words}` : `Due ${words} ago`;
 }

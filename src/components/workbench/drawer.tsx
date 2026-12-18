@@ -3,6 +3,7 @@ import { cn } from "cn";
 import {
   type CSSProperties,
   type ReactNode,
+  type Ref,
   type RefObject,
   useCallback,
   useEffect,
@@ -360,6 +361,26 @@ export function WorkbenchDrawer({
   // Raise it all the way, as a phone's own search sheets do; it stays there
   // when the keyboard goes, with the results now the screen.
   const content = useRef<HTMLDivElement>(null);
+  // A press on the resting row or the grabber moves the drawer, and the
+  // handle it pressed may be gone at the new snap: focus goes to the one
+  // that's there, so a keyboard isn't dropped on the page.
+  const peekHandle = useRef<HTMLButtonElement>(null);
+  const grabber = useRef<HTMLButtonElement>(null);
+  const handoff = useRef(false);
+  const step = (next: DrawerSnap) => {
+    const focused = document.activeElement;
+    handoff.current =
+      focused !== null &&
+      (focused === peekHandle.current || focused === grabber.current);
+    setSnap(next);
+  };
+  useLayoutEffect(() => {
+    if (!handoff.current) return;
+    handoff.current = false;
+    const handle = snap === "peek" ? peekHandle.current : grabber.current;
+    if (handle !== document.activeElement)
+      handle?.focus({ preventScroll: true });
+  }, [snap]);
   useEffect(() => {
     const focused = document.activeElement;
     if (
@@ -471,23 +492,31 @@ export function WorkbenchDrawer({
                   >
                     {snap === "peek" ? (
                       <PeekRow
+                        ref={peekHandle}
                         peek={peek}
                         corner={corner}
-                        onRaise={() => setSnap("half")}
+                        onRaise={() => step("half")}
                       />
                     ) : (
                       <>
-                        {corner && snap === "half" ? (
-                          // The grabber's row grows to hold it, at its end.
-                          <div className="relative flex shrink-0 justify-end px-4 pt-2">
-                            <div className="absolute inset-x-0 top-0 flex justify-center">
-                              <Grabber snap={snap} onSnap={setSnap} />
+                        {/* One place in the tree at half and full, so a
+                            keyboard's focus stays on the grabber as it
+                            steps. With a corner, its row is the corner's
+                            height at both, so nothing under it moves as the
+                            corner comes and goes. */}
+                        <div
+                          className={cn(
+                            "relative flex shrink-0 flex-col",
+                            corner !== undefined && "h-12",
+                          )}
+                        >
+                          <Grabber ref={grabber} snap={snap} onSnap={step} />
+                          {snap === "half" && corner ? (
+                            <div className="absolute top-2 right-4">
+                              {corner}
                             </div>
-                            {corner}
-                          </div>
-                        ) : (
-                          <Grabber snap={snap} onSnap={setSnap} />
-                        )}
+                          ) : null}
+                        </div>
                         {header}
                       </>
                     )}
@@ -553,9 +582,11 @@ const NEXT_SNAP: Record<DrawerSnap, DrawerSnap> = {
  * and a screen reader can move the drawer too.
  */
 function Grabber({
+  ref,
   snap,
   onSnap,
 }: {
+  ref: Ref<HTMLButtonElement>;
   snap: DrawerSnap;
   onSnap: (snap: DrawerSnap) => void;
 }) {
@@ -565,6 +596,7 @@ function Grabber({
       label={next === "peek" ? "Lower the panel" : "Raise the panel"}
     >
       <button
+        ref={ref}
         type="button"
         aria-label={next === "peek" ? "Lower the panel" : "Raise the panel"}
         onClick={() => onSnap(next)}
@@ -604,10 +636,12 @@ function usePageStaysPut() {
  * what's there and what it does.
  */
 function PeekRow({
+  ref,
   peek,
   corner,
   onRaise,
 }: {
+  ref: Ref<HTMLButtonElement>;
   peek: DrawerPeek;
   corner: ReactNode;
   onRaise: () => void;
@@ -615,6 +649,7 @@ function PeekRow({
   const handle = (
     <WithTooltip label="Raise the panel">
       <button
+        ref={ref}
         type="button"
         data-drawer-peek=""
         // What's there, then what a press does; it starts with the words

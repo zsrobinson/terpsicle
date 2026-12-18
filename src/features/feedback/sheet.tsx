@@ -89,8 +89,12 @@ function afterPaint(work: () => void): () => void {
   };
 }
 
-/** Takes a new screenshot unless the person edited or chose one. */
-function useFreshScreenshot() {
+/**
+ * Takes a new screenshot unless the person edited or chose one. Closing the
+ * sheet stops it; `hurry` (Send, pressed while it's taken) has it stop
+ * waiting for a pause in typing.
+ */
+function useFreshScreenshot(hurry: RefObject<(() => void) | null>) {
   const includeShot = useDraft((s) => s.includeShot);
   const mode = useDraft((s) => s.mode);
   useEffect(() => {
@@ -100,11 +104,17 @@ function useFreshScreenshot() {
     if (shot.status === "ready" && (shot.shot.edited || shot.shot.fromFile))
       return;
     let current = true;
+    const stopped = new AbortController();
+    const hurried = new AbortController();
+    hurry.current = () => hurried.abort();
     setShot({ status: "taking" });
     // Off the click that opened the sheet: it paints first, then the copy
     // starts when the page is idle.
     const cancel = afterPaint(() => {
-      takeScreenshot().then(
+      takeScreenshot({
+        signal: stopped.signal,
+        hurry: hurried.signal,
+      }).then(
         (next) => {
           if (current)
             useDraft.getState().setShot({ status: "ready", shot: next });
@@ -112,23 +122,26 @@ function useFreshScreenshot() {
           else releaseShot(next);
         },
         (error: unknown) => {
+          // Closed while it was taken: stopped, not failed.
+          if (!current) return;
           console.warn("Feedback screenshot failed", error);
-          if (current)
-            useDraft.getState().setShot({
-              status: "failed",
-              reason: error instanceof ShotTooBigError ? "too-big" : "error",
-            });
+          useDraft.getState().setShot({
+            status: "failed",
+            reason: error instanceof ShotTooBigError ? "too-big" : "error",
+          });
         },
       );
     });
     return () => {
       current = false;
       cancel();
+      stopped.abort();
+      hurry.current = null;
       // Closed before it finished: take it again next time.
       if (useDraft.getState().shot.status === "taking")
         useDraft.getState().setShot({ status: "none" });
     };
-  }, [includeShot, mode]);
+  }, [includeShot, mode, hurry]);
 }
 
 const MODES: {
@@ -452,14 +465,24 @@ export function FeedbackForm({
   const admin = useAccount((s) => s.user?.isAdmin === true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useFreshScreenshot();
+  // Send pressed while the screenshot's taken: it goes once the picture's
+  // in, never dropped.
+  const [queued, setQueued] = useState(false);
+  const hurry = useRef<(() => void) | null>(null);
+  useFreshScreenshot(hurry);
 
   // Someone who stops being an admin mid-draft goes back to a bug.
   const mode = !admin && draft.mode === "pin" ? "bug" : draft.mode;
   const shotBusy = draft.includeShot && draft.shotStatus === "taking";
 
   const send = async () => {
-    if (!ready || sending || shotBusy || mode === "pin") return;
+    if (!ready || sending || mode === "pin") return;
+    if (shotBusy) {
+      setQueued(true);
+      hurry.current?.();
+      return;
+    }
+    setQueued(false);
     setSending(true);
     setError(null);
     try {
@@ -489,6 +512,12 @@ export function FeedbackForm({
       setSending(false);
     }
   };
+
+  const latestSend = useRef(send);
+  latestSend.current = send;
+  useEffect(() => {
+    if (queued && !shotBusy) void latestSend.current();
+  }, [queued, shotBusy]);
 
   // Whole phrases, wrapping only between them, no line starting or ending
   // on "·" (docs/RULES.md §12; review round 17: a line began "· Light"),
@@ -587,10 +616,14 @@ export function FeedbackForm({
           {/* Send is the way to try again, right below. */}
           {error ? <InlineError className="py-0" message={error} /> : null}
           <WithTooltip label="Send feedback" shortcut={modKey("↵")}>
-            <Button type="submit" disabled={!ready || sending || shotBusy}>
-              {/* Waiting for the screenshot, it keeps its name: the preview
-                  above says what's happening. */}
-              {sending ? "Sending…" : "Send feedback"}
+            <Button
+              type="submit"
+              disabled={!ready || sending || queued}
+              aria-busy={sending || queued || undefined}
+            >
+              {/* Pressed while the screenshot's taken, it says it's sending
+                  and goes when the picture's in; the preview says why. */}
+              {sending || queued ? "Sending…" : "Send feedback"}
             </Button>
           </WithTooltip>
         </>

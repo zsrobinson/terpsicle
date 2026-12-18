@@ -885,7 +885,7 @@ describe("the week", () => {
     expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
   });
 
-  it("marks today, and shows a late item's time as late", async () => {
+  it("marks today, and says an overdue item is overdue", async () => {
     vi.setSystemTime(new Date("2026-10-02T18:00:00.000Z"));
     fakeClient({ items, done: ["event-assignment-2"] });
     signedIn();
@@ -898,12 +898,12 @@ describe("the week", () => {
       within(friday).getByRole("heading", { name: /^Fri2Today, Oct 2|Today/ }),
     ).toBeInTheDocument();
     // Said in words on the card, not only by its color (RULES §5).
-    const late = screen
+    const overdue = screen
       .getAllByText("Overdue")
       .map(
         (el) => el.closest("li")?.querySelector("[data-private]")?.textContent,
       );
-    expect(late).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
+    expect(overdue).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
   });
 
   it("says once that nothing's due, with the way to add a task", async () => {

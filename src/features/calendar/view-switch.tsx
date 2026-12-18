@@ -9,12 +9,20 @@ import { SegmentedControl } from "~/ui/segmented-control";
 // drawer doesn't load the calendar's.
 
 /** The phone calendar's view switch: Day (the default) or Week. */
-export function CalendarViewSwitch({ className }: { className?: string }) {
+export function CalendarViewSwitch({
+  controls,
+  className,
+}: {
+  /** The calendar's id, when the switch is outside it (the drawer). */
+  controls?: string;
+  className?: string;
+}) {
   const view = useUi((s) => s.calendarView);
   const setView = useUi((s) => s.setCalendarView);
   return (
     <SegmentedControl
       label="Calendar view"
+      controls={controls}
       value={view}
       onValueChange={setView}
       // On a small phone, icons: the five days need the room beside them

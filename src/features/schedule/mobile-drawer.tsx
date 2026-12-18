@@ -13,6 +13,7 @@ import { currentView } from "./schedule-nav";
 import { drillName } from "./schedule-view";
 import { SidebarContent } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
+import { CALENDAR_MAIN_ID } from "./skip-links";
 import { tabById } from "./tabs";
 
 // Phones (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the scheduler's sidebar in
@@ -90,8 +91,18 @@ export function MobileDrawer() {
       peek={useSchedulePeek()}
       // A drill-in's Back and name are its header: one row, not two.
       header={depth > 0 ? null : <ScheduleDrawerStrip />}
-      // Day and Week, in one place for both views and every tool.
-      corner={switchable ? <CalendarViewSwitch /> : null}
+      // Day and Week, in one place for both views and every tool. Until
+      // the calendar knows whether there's a week to switch to, the
+      // switch's room is kept, so it doesn't push in once it does.
+      corner={
+        switchable === null ? (
+          <div inert className="invisible">
+            <CalendarViewSwitch />
+          </div>
+        ) : switchable ? (
+          <CalendarViewSwitch controls={CALENDAR_MAIN_ID} />
+        ) : null
+      }
     >
       <SidebarContent />
     </WorkbenchDrawer>

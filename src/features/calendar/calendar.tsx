@@ -207,17 +207,20 @@ export function Calendar() {
   // between until there's one, and a course's sections or a previewed plan
   // are the week's own. The switch sits in the drawer, in the same place in
   // both views (./mobile-drawer), so pressing it twice needs one aim.
+  // While the plan's model loads there's no answer yet, and the last one
+  // stands, so the switch doesn't blink out and back between plans.
   const switchable =
-    mobile &&
-    weekFits &&
-    model !== null &&
-    !view.previewing &&
-    !model.ghost &&
-    model.columns.some((c) => c.entryItems.some((e) => e.kind === "class"));
+    model === null
+      ? null
+      : mobile &&
+        weekFits &&
+        !view.previewing &&
+        !model.ghost &&
+        model.columns.some((c) => c.entryItems.some((e) => e.kind === "class"));
   useEffect(() => {
-    useUi.getState().setCalendarSwitchable(switchable);
+    if (switchable !== null) useUi.getState().setCalendarSwitchable(switchable);
   }, [switchable]);
-  useEffect(() => () => useUi.getState().setCalendarSwitchable(false), []);
+  useEffect(() => () => useUi.getState().setCalendarSwitchable(null), []);
 
   // Loading: the view the plan will show, so a phone's day never paints
   // the week's grid first (a phone opens on Day unless Week was chosen).

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { DrawerSnap } from "~/core/schema";
 import { Sheet, SheetTitle } from "~/ui/sheet";
@@ -12,10 +12,12 @@ function Harness({
   start = "half",
   drawer = true,
   status = "4 courses, 14 credits",
+  corner,
 }: {
   start?: DrawerSnap;
   drawer?: boolean;
   status?: string | null;
+  corner?: ReactNode;
 }) {
   const [snap, setSnap] = useState<DrawerSnap>(start);
   const [sheet, setSheet] = useState(false);
@@ -35,6 +37,7 @@ function Harness({
             onSnap={setSnap}
             title="Sidebar"
             peek={{ name: "Courses", status }}
+            corner={corner}
             header={
               <nav aria-label="Tools">
                 <button type="button">Search</button>
@@ -178,6 +181,32 @@ describe("WorkbenchDrawer", () => {
     expect(el).toHaveAttribute("data-snap", "full");
     await user.click(screen.getByRole("button", { name: "Lower the panel" }));
     expect(el).toHaveAttribute("data-snap", "peek");
+  });
+
+  it("keeps a keyboard on its handle as it steps peek → half → full", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness start="peek" corner={<button type="button">Week</button>} />,
+    );
+    const el = await drawer();
+    screen.getByRole("button", { name: PEEK }).focus();
+    await user.keyboard("{Enter}");
+    expect(el).toHaveAttribute("data-snap", "half");
+    const grabber = screen.getByRole("button", { name: "Raise the panel" });
+    expect(grabber).toHaveFocus();
+    // The corner shows beside it at half, and not at full.
+    expect(screen.getByRole("button", { name: "Week" })).toBeVisible();
+    await user.keyboard("{Enter}");
+    expect(el).toHaveAttribute("data-snap", "full");
+    // The same button, not a new one: it stayed where it was in the tree.
+    expect(screen.getByRole("button", { name: "Lower the panel" })).toBe(
+      grabber,
+    );
+    expect(grabber).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Week" })).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(el).toHaveAttribute("data-snap", "peek");
+    expect(screen.getByRole("button", { name: PEEK })).toHaveFocus();
   });
 
   it("rises from peek when something inside takes focus", async () => {

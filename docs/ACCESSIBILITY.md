@@ -109,7 +109,7 @@ About 15 minutes per reader. Use `?demo=1` on a local `pnpm dev:mock`, or real d
 
 ### VoiceOver on iOS (Safari)
 1. Settings → Accessibility → VoiceOver on. Load the page.
-2. Swipe right from the top: "Skip to calendar", "Skip to sidebar", the logo, term, plans, problems, the calendar's days and classes, then the drawer's grabber, tabs and panel.
+2. Swipe right from the top: "Skip to calendar", "Skip to sidebar", the logo, term, plans, problems, the calendar's days and classes (then "No set time", at the end of the day), then the drawer: at rest its row and the "Calendar view" switch (Day, Week) at its end; raised, its grabber, the switch beside it at half, then its tabs and panel.
 3. Double-tap "Raise the panel": the drawer rises; swipe into it. Double-tap again for full, again for peek.
 4. Double-tap a class: course details open in the drawer. Swipe to a ghost and double-tap: the section switches.
 5. Rotor → Headings in course details: the course's title, "Sections", group headers.

@@ -68,10 +68,13 @@ export function SegmentedControl<T extends string>({
   value,
   onValueChange,
   haptic = true,
+  controls,
   className,
 }: {
   /** The group's accessible name ("Your pace"). */
   label: string;
+  /** The id of what it changes, when that's elsewhere on the page. */
+  controls?: string;
   options: readonly SegmentOption<T>[];
   value: T;
   onValueChange: (value: T) => void;
@@ -81,6 +84,7 @@ export function SegmentedControl<T extends string>({
   return (
     <RadioGroup
       aria-label={label}
+      aria-controls={controls}
       value={value}
       onValueChange={(next) => {
         const option = options.find((o) => o.value === next);
