@@ -121,7 +121,7 @@ Since 2026-09-27 it has also hit `scroll-list-back` (scrolling the drawer's Sear
 
 **Why it isn't the page:**
 - The page process holds a steady ~570 MB, and the runner has ~14.9 GB free.
-- No WebGL is involved: the Travel tab mounts MapLibre only in a connection's details.
+- No WebGL is involved: MapLibre mounts only in a connection's details.
 - Safari's page process in the iOS Simulator doesn't use this compositor. Ten runs of `tabs` there showed no crash, and its log showed no memory warning or jetsam (Safari holds ~190–220 MB).
 
 **Upstream.**

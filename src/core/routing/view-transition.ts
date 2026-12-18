@@ -49,6 +49,13 @@ const TOP_PATHS: ReadonlySet<string> = new Set([
   ...Object.values(PLAN_VIEW_PATHS),
 ]);
 
+/** The rail tab a scheduler drill-in sits over when its URL names none. */
+const DRILL_TABS: ReadonlyMap<string, keyof typeof TAB_PATHS> = new Map([
+  ["result", "generate"],
+  ["connection", "problems"],
+  ["walk-settings", "problems"],
+] as const);
+
 /** Products whose every page is one of its tabs. */
 const ALL_TABS: ReadonlySet<string> = new Set(["admin"]);
 
@@ -85,7 +92,7 @@ export function screenOf(
   let base = top;
   if (product === "schedule") {
     const tab = text(search.tab);
-    const fallback = segments[1] === "result" ? "generate" : "courses";
+    const fallback = DRILL_TABS.get(segments[1] ?? "") ?? "courses";
     base =
       (TAB_PATHS as Record<string, string>)[tab ?? fallback] ??
       TAB_PATHS[fallback];

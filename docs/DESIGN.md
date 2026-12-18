@@ -103,7 +103,7 @@ All four variants used the Workbench layout. They differed only in where course 
 | Search hover | **On** | (see above) |
 | Problems | Tab + count | "don't yell at the user with that extra box. again, problems might show up when the user is still figuring out their schedule. that's okay." |
 | Problem order | Most serious first | |
-| Travel settings | Travel tab | |
+| Travel settings | Walk settings, from Problems' Walks (the Travel tab until December 2026) | |
 | Explaining estimates | One line + "How?" | |
 | Connection details | **Map of the route** | "YES to the map omg that'd look so cool. i'd prefer only doing this if we're able to display the actual route … not a straight line because that makes it seem like our calculation is a straight line … please call it the accessible option, or accessible whatever, and not "step-free"." |
 | Adding blocks | Drag + form | "we don't need location, etc. … i just think the blocks would be nice mostly as a thing to see extra stuff you'd have and to restrict the searching." |

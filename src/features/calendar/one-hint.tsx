@@ -16,6 +16,7 @@ import {
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
 import { useScheduleView } from "~/features/schedule/schedule-view";
+import { tabById } from "~/features/schedule/tabs";
 import { useIsMobile, usePressWord } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
 import { Kbd } from "~/ui/kbd";
@@ -114,7 +115,10 @@ function useHintWords(
   const phone = useIsMobile();
   switch (id) {
     case "overlap":
-      return { ...overlapHintWords(overlaps), tab: "3" };
+      return {
+        ...overlapHintWords(overlaps),
+        tab: tabById("problems").shortcut,
+      };
     case "walk":
       // Only a tight or not-enough walk is drawn: a pill where it fits its
       // gap, else a warning badge on the class it goes to (T9). Shown only
@@ -142,7 +146,7 @@ function useHintWords(
         words: "Registered for a class? Check it off in Register.",
         short: "Registered? Check it off in Register.",
         shortest: "Check off classes in Register.",
-        tab: "7",
+        tab: tabById("register").shortcut,
       };
   }
 }

@@ -21,6 +21,8 @@ import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { sectionMeetingWords } from "~/features/course-details/words";
 import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { planLabel } from "~/features/schedule/plan-label";
+import { Walks } from "~/features/travel/walks";
+import { useCampus } from "~/state/data-hooks";
 import {
   useCurrentPlan,
   usePlanProblemsState,
@@ -35,7 +37,8 @@ import { LinkedMessage } from "./linked-message";
 // most serious first, in the list Plan's Problems view shares
 // (~/components/problem-list). Calm on purpose: no banners, no red boxes.
 // Someone weighing two overlapping courses should be able to read this
-// without feeling scolded (DESIGN §5).
+// without feeling scolded (DESIGN §5). Under them, Walks: the trips between
+// classes, the same check read the same way (docs/PRODUCT-MODEL.md §2.1).
 
 /** Problems that quote a seat count. */
 const SEAT_KINDS: ReadonlySet<Problem["kind"]> = new Set([
@@ -46,8 +49,14 @@ const SEAT_KINDS: ReadonlySet<Problem["kind"]> = new Set([
 
 export function ProblemsPanel() {
   const current = useCurrentPlan();
-  const { problems, checking } = usePlanProblemsState();
+  const { problems, checking: checkingPlan } = usePlanProblemsState();
   const hasPlaced = current?.plan.courses.some((c) => c.sectionCode !== null);
+  // Tight walks wait for the campus's routes: until they're in too, one more
+  // problem would land above Walks and push them down (docs/RULES.md, L2).
+  const campus = useCampus(false).state;
+  const checking =
+    checkingPlan ||
+    (hasPlaced === true && (campus === "idle" || campus === "loading"));
   // Nothing to check the plan against until the term's courses load.
   const failed = useCatalogFailure() !== null;
 
@@ -96,6 +105,7 @@ export function ProblemsPanel() {
             />
           </>
         )}
+        {checking || !current ? null : <Walks />}
       </PanelBody>
     </div>
   );
@@ -110,7 +120,7 @@ function openLabel(subject: Subject | undefined): string {
     case "connection":
       return "Open this connection";
     case "block":
-      return "Open Blocks";
+      return "Open this block";
     default:
       return "Open";
   }

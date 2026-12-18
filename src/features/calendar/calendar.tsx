@@ -752,7 +752,7 @@ function Grid({
   const canDrag = !readOnly && !pending && !browsing;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    // Touch scrolls the calendar; on phones, blocks come from the Blocks tab.
+    // Touch scrolls the calendar; on phones, blocks come from Courses.
     if (!canDrag || event.button !== 0 || event.pointerType === "touch") return;
     if (!onEmpty(event)) return;
     const at = pointAt(event);
@@ -855,7 +855,7 @@ function Grid({
                 .badge
             : false;
       // Its bottom corner where its words leave it room, else riding its
-      // top corner, else not drawn (Travel and Problems list it).
+      // top corner, else not drawn (Problems lists it).
       if (corner) return [w];
       return w.over ? [{ ...w, box: w.over }] : [];
     });
@@ -995,7 +995,8 @@ function Grid({
     >
       <p id={KEYS_ID} className="sr-only">
         Arrow keys move around the calendar: left and right change the day, up
-        and down go through the day. To block off time, use the Blocks tab.
+        and down go through the day. To block off time, use Add a block in
+        Courses.
       </p>
       {days.map(({ column, pills, more, walks, badged }) => {
         // Reading order is time order, so a screen reader hears "STAT400,
@@ -1244,9 +1245,9 @@ function Grid({
           // Placed once it's measured, clear of the grid's items (above).
           style={{ left: hint.x + 12, top: hint.y + 14, visibility: "hidden" }}
         >
-          {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). Words
-              alone: a bare "5" said nothing of what it was. */}
-          Drag to block off time, or add one in Blocks
+          {/* The keyboard's way in is Courses' "Add a block" (WCAG
+              2.5.7). */}
+          Drag to block off time, or add one in Courses
         </div>
       ) : null}
     </div>

@@ -33,8 +33,20 @@ function Details() {
 function Connection() {
   return <p>Connection details</p>;
 }
+function Block() {
+  const { blockId } = useDrillEntry("block");
+  return <p>{blockId === null ? "A new block" : `Block ${blockId}`}</p>;
+}
+function WalkSettings() {
+  return <p>Pace and accessible routes</p>;
+}
 const routes: ShellRoutes = {
-  drills: { course: Details, connection: Connection },
+  drills: {
+    course: Details,
+    connection: Connection,
+    block: Block,
+    "walk-settings": WalkSettings,
+  },
 };
 
 const rail = () => screen.getByRole("navigation", { name: "Sidebar tabs" });
@@ -89,11 +101,12 @@ describe("old-style URLs", () => {
       routes,
       path: "/schedule?tab=travel&connection=M%3Aa%3Eb",
     });
+    // Travel's walks are in Problems now.
     expect(currentPath()).toMatch(
-      /^\/schedule\/connection\/M%3Aa%3Eb\?tab=travel$/,
+      /^\/schedule\/connection\/M%3Aa%3Eb\?tab=problems$/,
     );
     expect(screen.getByText("Connection details")).toBeVisible();
-    expect(railTab("Travel")).toHaveAttribute("aria-pressed", "true");
+    expect(railTab("Problems")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("drop a generated plan that's gone after a reload, for Generate", async () => {
@@ -137,8 +150,8 @@ describe("old-style URLs", () => {
   it("keep a share link on /schedule, and open the saved view under it", async () => {
     await renderShell({ routes, path: "/schedule?plan=abc" });
     expect(currentPath()).toBe("/schedule?plan=abc");
-    await restore({ lastTab: "travel" });
-    expect(currentPath()).toMatch(/^\/schedule\/travel\?plan=abc&term=/);
+    await restore({ lastTab: "problems" });
+    expect(currentPath()).toMatch(/^\/schedule\/problems\?plan=abc&term=/);
   });
 });
 
@@ -163,17 +176,66 @@ describe("plain /schedule", () => {
 
   it("gives way to the first view opened from it, so Back doesn't stop there", async () => {
     const { router, user } = await renderShell({ routes, path: "/schedule" });
-    await user.click(railTab("Travel"));
-    expect(currentPath()).toBe("/schedule/travel");
+    await user.click(railTab("Problems"));
+    expect(currentPath()).toBe("/schedule/problems");
     expect(historyIndex(router)).toBe(0);
   });
 
   it("never undoes a tab opened while saved state was loading", async () => {
     const { user } = await renderShell({ routes, path: "/schedule" });
-    await user.click(railTab("Travel"));
-    await restore({ lastTab: "blocks" });
-    expect(currentPath()).toMatch(/^\/schedule\/travel\?term=/);
-    expect(railTab("Travel")).toHaveAttribute("aria-pressed", "true");
+    await user.click(railTab("Problems"));
+    await restore({ lastTab: "search" });
+    expect(currentPath()).toMatch(/^\/schedule\/problems\?term=/);
+    expect(railTab("Problems")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("drill-ins under the tool they belong to", () => {
+  it("opens a block's link over Courses, and the form that adds one", async () => {
+    await renderShell({ routes, path: "/schedule/block/block-work" });
+    expect(screen.getByText("Block block-work")).toBeVisible();
+    expect(railTab("Courses")).toHaveAttribute("aria-pressed", "true");
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(currentPath()).toBe("/schedule/courses");
+
+    act(() => openDrill({ kind: "block", blockId: null }));
+    expect(currentPath()).toBe("/schedule/block/new?tab=courses");
+    expect(screen.getByText("A new block")).toBeVisible();
+  });
+
+  it("opens a connection's link and Walk settings' over Problems", async () => {
+    await renderShell({ routes, path: "/schedule/connection/M%3Aa%3Eb" });
+    expect(currentView()).toEqual({
+      tab: "problems",
+      drill: { kind: "connection", connectionId: "M:a>b" },
+    });
+    // Its settings drill in over it, and Back returns to it.
+    act(() => openDrill({ kind: "walk-settings" }));
+    expect(currentPath()).toBe("/schedule/walk-settings?tab=problems");
+    expect(screen.getByText("Pace and accessible routes")).toBeVisible();
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(currentView().drill?.kind).toBe("connection");
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(currentPath()).toBe("/schedule/problems");
+  });
+
+  it("goes back from a connection to the tool it was opened over", async () => {
+    await renderShell({ routes, path: "/schedule/search" });
+    act(() => openDrill({ kind: "connection", connectionId: "M:a>b" }));
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(currentPath()).toBe("/schedule/search");
   });
 });
 
@@ -251,8 +313,8 @@ describe("history", () => {
 
   it("a move through history reopens a collapsed sidebar", async () => {
     const { router, user } = await renderShell({ routes });
-    await user.click(railTab("Travel"));
-    await user.click(railTab("Travel"));
+    await user.click(railTab("Problems"));
+    await user.click(railTab("Problems"));
     expect(useUi.getState().sidebarOpen).toBe(false);
     act(() => router.history.back());
     await settle();
@@ -322,13 +384,13 @@ describe("the term and the open plan", () => {
     await renderDemo();
     act(() =>
       goTo({
-        tab: "travel",
+        tab: "problems",
         drill: { kind: "connection", connectionId: "M:a>b" },
       }),
     );
     await settle();
     expect(useUi.getState()).toMatchObject({
-      lastTab: "travel",
+      lastTab: "problems",
       lastDrill: { kind: "connection", connectionId: "M:a>b" },
     });
     // A generated plan isn't saved (results aren't), so none is remembered.

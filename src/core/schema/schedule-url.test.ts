@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BlockParamSchema,
   DrillSearchSchema,
   LegacyScheduleSearchSchema,
   ResultIdSchema,
@@ -73,6 +74,24 @@ describe("each route's own params", () => {
     expect(SearchTabSearchSchema.parse(search)).toEqual({ q: "cmsc" });
     expect(DrillSearchSchema.parse(search)).toEqual({ tab: "search" });
     expect(DrillSearchSchema.parse({ tab: "calendar" })).toEqual({});
+    // A tab that's gone is the one it moved into.
+    expect(DrillSearchSchema.parse({ tab: "travel" })).toEqual({
+      tab: "problems",
+    });
+    expect(DrillSearchSchema.parse({ tab: "blocks" })).toEqual({
+      tab: "courses",
+    });
+    expect(DrillSearchSchema.parse({ tab: "export" })).toEqual({
+      tab: "register",
+    });
+  });
+});
+
+describe("a block's drill-in", () => {
+  it("is `new`, or a block's id", () => {
+    expect(BlockParamSchema.parse("new")).toBeNull();
+    expect(BlockParamSchema.parse("block-work")).toBe("block-work");
+    expect(BlockParamSchema.safeParse("<b>").success).toBe(false);
   });
 });
 

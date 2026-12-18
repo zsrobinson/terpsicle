@@ -123,13 +123,38 @@ test.describe("old-style URLs redirect to their routes, replacing the entry", ()
     );
     await expect(openView(page)).toHaveText("Connection");
     expect(decodeURIComponent(path(page))).toBe(`/schedule/connection/${id}`);
-    expect(param(page, "tab")).toBe("travel");
-    await expect(railTab(page, "Travel")).toHaveAttribute(
+    // Travel's walks are in Problems now.
+    expect(param(page, "tab")).toBe("problems");
+    await expect(railTab(page, "Problems")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await page.goBack();
-    await expect(page).toHaveURL(/\/schedule\/travel\?/);
+    await expect(page).toHaveURL(/\/schedule\/problems\?/);
+  });
+
+  test("/schedule/travel and /schedule/blocks go where they moved, params kept", async ({
+    page,
+  }) => {
+    // Two cold loads of the scheduler in one test.
+    test.setTimeout(60_000);
+    await page.goto("/privacy");
+    for (const [old, now] of [
+      ["travel", "problems"],
+      ["blocks", "courses"],
+    ] as const) {
+      await page.goto(`/schedule/${old}?demo=1&term=202701`);
+      await expect(page).toHaveURL(new RegExp(`/schedule/${now}\\?`), {
+        timeout: 20_000,
+      });
+      expect(param(page, "term")).toBe("202701");
+      await expect(
+        railTab(page, now === "problems" ? "Problems" : "Courses"),
+      ).toHaveAttribute("aria-pressed", "true");
+      // Replaced, so Back leaves the app's old address behind.
+      await page.goBack();
+      await expect(page).toHaveURL(/\/privacy$/);
+    }
   });
 
   test("?term= alone opens the saved view in that term", async ({ page }) => {
@@ -145,17 +170,17 @@ test.describe("old-style URLs redirect to their routes, replacing the entry", ()
 
   test("a plain /schedule opens the saved view", async ({ page }) => {
     await arrive(page, "/schedule?demo=1");
-    await railTab(page, "Travel").click();
-    await expect(page).toHaveURL(/\/schedule\/travel\?/);
+    await railTab(page, "Problems").click();
+    await expect(page).toHaveURL(/\/schedule\/problems\?/);
     // The tab shows (and is saved) inside its transition, a frame after
     // the URL moves.
-    await expect(railTab(page, "Travel")).toHaveAttribute(
+    await expect(railTab(page, "Problems")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await page.goto("/schedule");
-    await expect(page).toHaveURL(/\/schedule\/travel\?/);
-    await expect(railTab(page, "Travel")).toHaveAttribute(
+    await expect(page).toHaveURL(/\/schedule\/problems\?/);
+    await expect(railTab(page, "Problems")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -170,8 +195,8 @@ test.describe("history", () => {
 
   test("Back and Forward go across tabs and drill-ins", async ({ page }) => {
     await arrive(page, "/schedule?demo=1");
-    await railTab(page, "Travel").click();
-    await expect(page).toHaveURL(/\/schedule\/travel\?/);
+    await railTab(page, "Problems").click();
+    await expect(page).toHaveURL(/\/schedule\/problems\?/);
     await calendar(page)
       .locator('[data-day="M"] [data-verdict]')
       .first()
@@ -194,7 +219,7 @@ test.describe("history", () => {
     await expect(openView(page)).toHaveText("Connection");
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
-    await expect(railTab(page, "Travel")).toHaveAttribute(
+    await expect(railTab(page, "Problems")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -216,7 +241,7 @@ test.describe("history", () => {
     page,
   }) => {
     await arrive(page, "/schedule?demo=1");
-    await railTab(page, "Travel").click();
+    await railTab(page, "Problems").click();
     await calendar(page)
       .locator('[data-day="M"] [data-verdict]')
       .first()
@@ -228,9 +253,9 @@ test.describe("history", () => {
     await expect(openView(page)).toHaveText("Connection", { timeout: 20_000 });
     expect(page.url()).toBe(before);
     await expect(page.getByTestId("verdict")).toBeVisible();
-    await page.getByRole("button", { name: "Back to Travel" }).click();
+    await page.getByRole("button", { name: "Back to Problems" }).click();
     await expect(openView(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/schedule\/travel\?/);
+    await expect(page).toHaveURL(/\/schedule\/problems\?/);
   });
 });
 
@@ -243,22 +268,22 @@ test("a tab's route loads on hover, before the click", async ({
   await page.setViewportSize({ width: 1280, height: 1300 });
   // The tab's component, split out of its route file by the router: in dev,
   // the route file with `?tsr-split=component`; in a build, its own chunk.
-  const travelChunk =
+  const problemsChunk =
     // (Vite adds `t=` before it to a file edited since the server started.)
-    /schedule\.travel\.tsx\?(?:[^#\s]*&)?tsr-split=component|\/schedule\.travel-[\w-]+\.js/;
+    /schedule\.problems\.tsx\?(?:[^#\s]*&)?tsr-split=component|\/schedule\.problems-[\w-]+\.js/;
   const requested: string[] = [];
   page.on("request", (request) => requested.push(request.url()));
   await arrive(page, "/schedule?demo=1");
-  expect(requested.filter((url) => travelChunk.test(url))).toEqual([]);
+  expect(requested.filter((url) => problemsChunk.test(url))).toEqual([]);
 
-  const loaded = page.waitForRequest(travelChunk);
-  await railTab(page, "Travel").hover();
+  const loaded = page.waitForRequest(problemsChunk);
+  await railTab(page, "Problems").hover();
   await loaded;
-  await railTab(page, "Travel").click();
-  await expect(page).toHaveURL(/\/schedule\/travel\?/);
+  await railTab(page, "Problems").click();
+  await expect(page).toHaveURL(/\/schedule\/problems\?/);
   await expect(
     page.getByRole("complementary", { name: "Sidebar" }).getByRole("heading", {
-      name: "Travel",
+      name: "Problems",
     }),
   ).toBeVisible();
 
@@ -279,14 +304,11 @@ test.describe("phone", () => {
   }) => {
     await arrive(page, "/schedule?demo=1");
     const drawer = page.locator("[data-snap]");
-    const more = scheduleTools(page).getByRole("button", {
-      name: /More tools$/,
-    });
-    await openScheduleTool(page, true, "Travel");
-    await expect(page).toHaveURL(/\/schedule\/travel\?/);
+    await openScheduleTool(page, true, "Problems");
+    await expect(page).toHaveURL(/\/schedule\/problems\?/);
     // A tool is a tab, not a pushed page: the drawer stays at half.
     await expect(drawer).toHaveAttribute("data-snap", "half");
-    // Lowered, the calendar shows: a course read over Travel.
+    // Lowered, the calendar shows: a course read over Problems.
     await drawer.getByRole("button", { name: "Raise the panel" }).click();
     await expect(drawer).toHaveAttribute("data-snap", "full");
     await drawer.getByRole("button", { name: "Lower the panel" }).click();
@@ -295,7 +317,7 @@ test.describe("phone", () => {
     await block(page, "CMSC351").click();
     await expect(openView(page)).toHaveText("CMSC351");
     await expect(
-      drawer.getByRole("button", { name: "Back to Travel" }),
+      drawer.getByRole("button", { name: "Back to Problems" }),
     ).toBeVisible();
     // Back and the course's name are the one header row.
     await expect(scheduleTools(page)).toHaveCount(0);
@@ -303,10 +325,12 @@ test.describe("phone", () => {
     // The phone's back gesture is the browser's Back.
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
-    await expect(more).toHaveAttribute("aria-label", "Travel. More tools");
+    await expect(
+      scheduleTools(page).getByRole("button", { name: /^Problems/ }),
+    ).toHaveAttribute("aria-pressed", "true");
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC351");
-    await drawer.getByRole("button", { name: "Back to Travel" }).click();
+    await drawer.getByRole("button", { name: "Back to Problems" }).click();
     await expect(openView(page)).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(/\/schedule\/courses\?/);

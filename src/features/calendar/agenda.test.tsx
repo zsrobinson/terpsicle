@@ -269,10 +269,10 @@ describe("agendaRows", () => {
       // ENGL393's tight walk to PSYC100, named: the card above is CMSC330.
       ["ENGL393>tight"],
       [">ok"],
-      // CMSC330's fine walk to CMSC351 isn't beside it: Travel lists it.
+      // CMSC330's fine walk to CMSC351 isn't beside it: Walks lists it.
       [],
       // CMSC351's tight walk, from the card above; STAT400's fine one,
-      // from further up, is left to Travel.
+      // from further up, is left to Walks.
       [">tight"],
     ]);
   });

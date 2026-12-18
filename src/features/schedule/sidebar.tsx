@@ -17,12 +17,13 @@ import {
 } from "~/components/panel-load-boundary";
 import { DrillBackBar } from "~/components/workbench/back-bar";
 import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
-import { TravelSkeleton } from "~/components/workbench/travel-skeleton";
 import {
+  BLOCK_PATH,
   CONNECTION_PATH,
   COURSE_PATH,
   RESULT_PATH,
   TAB_PATHS,
+  WALK_SETTINGS_PATH,
 } from "~/core/routing/schedule-location";
 import type { RailTab } from "~/core/schema";
 import { ScheduleHistoryStateSchema } from "~/core/schema/schedule-url";
@@ -46,6 +47,8 @@ import { tabById } from "./tabs";
 const DRILL_PATHS: Record<DrillKind, string> = {
   course: COURSE_PATH,
   connection: CONNECTION_PATH,
+  block: BLOCK_PATH,
+  "walk-settings": WALK_SETTINGS_PATH,
   "generated-plan": RESULT_PATH,
 };
 
@@ -295,12 +298,11 @@ function Layer({
 
 /**
  * A tab's own loading shape, where the generic one (rows of dots) isn't
- * what loads (review r10: Travel's sat 64px above its connections; r11:
- * Courses' rows came in 28px lower and 62px further apart).
+ * what loads (review r11: Courses' rows came in 28px lower and 62px further
+ * apart).
  */
 const TAB_SKELETONS: Partial<Record<RailTab, () => ReactNode>> = {
   courses: () => <CoursesSkeleton />,
-  travel: TravelSkeleton,
 };
 
 function TabPanel({ tab }: { tab: RailTab }) {

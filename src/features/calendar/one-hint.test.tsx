@@ -63,10 +63,10 @@ describe("one hint at a time", () => {
     expect(screen.getByText(/^Hint: Two things on your week/)).toHaveClass(
       "sr-only",
     );
-    // Its tab's shortcut is said ("Press 3", the kit's key), and only where
+    // Its tab's shortcut is said ("Press 4", the kit's key), and only where
     // there's a keyboard: hidden on a touch screen and on a phone.
     const shortcut = document.querySelector("[data-hint-shortcut]");
-    expect(shortcut).toHaveTextContent(/^Press 3$/);
+    expect(shortcut).toHaveTextContent(/^Press 4$/);
     expect(shortcut?.querySelector("kbd")).not.toBeNull();
     expect(shortcut).toHaveClass("pointer-coarse:hidden", "max-md:hidden");
   });

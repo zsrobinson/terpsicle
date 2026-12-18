@@ -9,7 +9,7 @@ import { DAY_SHORT_NAMES, formatDays, formatTimeRange } from "~/core/time";
 import type { TravelMath } from "~/core/travel";
 import { listWords } from "~/core/words";
 
-// How travel numbers read in the Travel tab and connection details.
+// How travel numbers read in Problems' Walks and connection details.
 
 /** "1,999 ft": always feet in the math, so the arithmetic can be checked. */
 export function exactFeet(feet: number): string {
