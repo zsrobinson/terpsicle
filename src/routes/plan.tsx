@@ -76,7 +76,12 @@ function placeOf(here: PlanPlace, patch: Patch) {
 }
 
 function PlanRoute() {
-  const search = Route.useSearch();
+  // All but Search's words (`PlanPlace`), kept as one object while the rest
+  // says the same, so typing doesn't render the page.
+  const search = Route.useSearch({
+    select: ({ q: _q, ...place }) => place,
+    structuralSharing: true,
+  });
   const navigate = useNavigate();
   const router = useRouter();
 
