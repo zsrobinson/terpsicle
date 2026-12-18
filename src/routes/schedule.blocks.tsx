@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BlocksPanel } from "~/features/blocks/blocks-panel";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// The Blocks tab (SPEC §3.8). Its panel shows in the sidebar
-// (src/features/schedule/sidebar.tsx), in its own chunk, loaded on first use or on intent
-// (hovering its rail tab).
+// Blocks was a tab until December 2026 (docs/decisions.md, "Schedule has five
+// tools"): they're the last group in Courses, so old links land there,
+// replacing the entry.
 export const Route = createFileRoute("/schedule/blocks")({
-  component: BlocksPanel,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/schedule/courses", search, replace: true });
+  },
 });

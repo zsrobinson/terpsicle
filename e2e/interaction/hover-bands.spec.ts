@@ -3,7 +3,7 @@ import { openScheduleTool } from "../sidebar";
 
 // A row's hover is the list's gliding fill at the row's corner, inset in
 // the panel (docs/RULES.md, R2 and M1), never a square band from edge to
-// edge (review round 7: Travel's "Typical pace… Change" row and Register's
+// edge (review round 7: Walks' "Typical pace… Change" row and Register's
 // "Copy all…" and "Add to your calendar" rows). This hovers every row-like
 // control in each of the scheduler's sidebar tabs and lists any fill the
 // hover paints that is square and as wide as the panel.
@@ -82,7 +82,7 @@ test("no row in the sidebar hovers as a square band across the panel", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the sidebar at 1280");
-  // It hovers every row in seven tabs, one at a time: ~31s on a quiet
+  // It hovers every row in five tabs, one at a time: ~31s on a quiet
   // machine, more on a busy CI runner, past the default 30s.
   test.setTimeout(120_000);
   await page.goto("/schedule?demo=1");
@@ -90,15 +90,7 @@ test("no row in the sidebar hovers as a square band across the panel", {
     timeout: 20_000,
   });
   const found: string[] = [];
-  for (const tab of [
-    "Courses",
-    "Search",
-    "Problems",
-    "Travel",
-    "Blocks",
-    "Register",
-    "Generate",
-  ]) {
+  for (const tab of ["Courses", "Search", "Problems", "Register", "Generate"]) {
     await openScheduleTool(page, false, tab);
     await expect(page.locator("[data-slot=row-skeleton]")).toHaveCount(0, {
       timeout: 20_000,

@@ -43,8 +43,7 @@ test.describe("desktop", () => {
     test(`a block's five days share one line, equal widths, in a ${width}px sidebar`, {
       tag: "@critical",
     }, async ({ page }) => {
-      await page.goto("/schedule/blocks?demo=1");
-      await page.getByRole("button", { name: "Add a block" }).click();
+      await page.goto("/schedule/block/new?demo=1");
       const days = page.getByRole("group", { name: "Days" });
       await expect(days.getByRole("button")).toHaveCount(5);
       // The width a drag of the sidebar's edge sets.

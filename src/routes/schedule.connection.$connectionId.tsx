@@ -4,8 +4,8 @@ import { DrillSearchSchema } from "~/core/schema/schedule-url";
 import { ConnectionDetails } from "~/features/travel/connection-details";
 
 // Connection details (SPEC §3.7): the walk between two back-to-back classes,
-// drilled in over `?tab=`. Opened from Travel, the calendar's pills and
-// Problems.
+// drilled in over `?tab=` (Problems when absent). Opened from Problems and
+// the calendar's pills.
 export const Route = createFileRoute("/schedule/connection/$connectionId")({
   validateSearch: DrillSearchSchema,
   component: ConnectionDetails,

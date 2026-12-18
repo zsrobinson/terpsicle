@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   BOOT_ATTRS,
+  barPageOf,
   bootHintsInitScript,
   bootSidebarOpen,
   FLAGS_KEY,
@@ -20,6 +21,13 @@ const root = () => document.documentElement;
 function runHeadScript() {
   new Function(bootHintsInitScript)();
 }
+
+/** Every step a scheduler route has under `/schedule`, from its file. */
+const SCHEDULE_STEPS = Object.keys(
+  import.meta.glob("/src/routes/schedule.*.tsx"),
+)
+  .map((file) => file.split("/schedule.")[1]?.split(".")[0] ?? "")
+  .filter((step) => step !== "index");
 
 afterEach(() => {
   localStorage.clear();
@@ -327,5 +335,29 @@ describe("the head script", () => {
     runHeadScript();
     expect(root().style.getPropertyValue(BOOT_ATTRS.initials)).toBe("");
     expect(root().hasAttribute(BOOT_ATTRS.term)).toBe(false);
+  });
+});
+
+describe("the scheduler's routes", () => {
+  // Both copies of the list: a route missing from one draws the missing
+  // page's bar first, then folds into the scheduler's.
+  it.each(SCHEDULE_STEPS)("/schedule/%s draws the scheduler's bar", (step) => {
+    expect(barPageOf(`/schedule/${step}`)).toBe("schedule");
+
+    const width = window.innerWidth;
+    window.innerWidth = 1440;
+    try {
+      window.history.replaceState(null, "", `/schedule/${step}`);
+      rememberFrame({
+        bar: {
+          "schedule:n": [1500, 0, 0, 0, 0, 0, 0, 0, 0],
+          "missing:n": [0, 1500, 0, 0, 0, 0, 0, 0, 0],
+        },
+      });
+      runHeadScript();
+      expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1");
+    } finally {
+      window.innerWidth = width;
+    }
   });
 });

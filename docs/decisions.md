@@ -457,6 +457,11 @@ Revisit if: Settings grows past about ten sections, or a section needs another's
 
 ## Schedule
 
+### Schedule has five tools
+2026-12-09 · owner · one feature
+"Give Schedule five tools, not seven.": Courses, Search, Generate, Problems and Register, `1` to `5`. A tool earns its place on the rail when the canvas changes while you use it and you come back to it (docs/PRODUCT-MODEL.md §2.1, "The rail test"). Blocks is Courses' last group, since a block is a thing in the schedule like a course; Travel is Problems' second group, Walks, since it's the same check read the same way. A block's form and Walk settings are drill-ins. `/schedule/blocks`, `/schedule/travel` and saved prefs that name either go to the tool each moved into. Problems' count is still its problems, never its walks.
+Revisit if: people can't find their blocks or walks once they aren't tools, or a sixth tool passes the rail test.
+
 ### Inside Schedule they're called schedules
 2026-12-10 · owner · one feature
 Zach: call them schedules. Schedule's copy says "schedule" for a term's named set of sections: its tabs ("New schedule", "1 more schedule", "Make main schedule"), the main schedule and drafts, Generate's results, and where Chat, Todo and Home name the main schedule. New ones are "Schedule A", "Schedule B", "Copy of …"; names saved earlier ("Plan A") stay. Plan, the four-year product, keeps "plan". Code identifiers (`Plan`, `plans`, `plan/*`) don't change: copy only.
@@ -1092,8 +1097,8 @@ Revisit if: people lose track of which product they're in with the tint gone, wh
 
 ### The phone workbench: arrive at peek, a tool is a tab
 2026-12-08 · agent (docs/PRODUCT-MODEL.md §8, PR 5) · phones
-Schedule's and Plan's drawers rest at peek on every arrival, a link to a tool or a course included, so the canvas is what you see and nothing moves as the page loads; only a first visit's way in raises them (Schedule's guide until it moves to the canvas, Plan's Samples). Choosing a tool from the tool strip is a tab, not a pushed page: it raises peek to half and otherwise leaves the drawer where it is. Schedule's seven tools don't fit 390px, so Travel and Blocks fold into the strip's More menu (with Undo and Redo) rather than scrolling sideways, until they fold into Problems and Courses (PR 7); the strip still scrolls as a fallback for large text. This replaces the pushed pages of docs/design/hybrid.md §2.
-Revisit if: people arriving from a link look for the panel and don't find the peek row, or PR 7 leaves more than five tools. (changed 2026-12-08, PR 9 part 2: Plan's Import is a reading page with no drawer, and the first visit's Samples raises it to half, not full, so the sample you pick shows on the semesters above it; coming back from Import is an arrival, at peek.)
+Schedule's and Plan's drawers rest at peek on every arrival, a link to a tool or a course included, so the canvas is what you see and nothing moves as the page loads; only a first visit's way in raises them (Schedule's guide until it moves to the canvas, Plan's Samples). Choosing a tool from the tool strip is a tab, not a pushed page: it raises peek to half and otherwise leaves the drawer where it is. Schedule's five tools fit the strip, and the menu after them holds Undo and Redo; the strip still scrolls as a fallback for large text. This replaces the pushed pages of docs/design/hybrid.md §2.
+Revisit if: people arriving from a link look for the panel and don't find the peek row, or the rail has more than five tools. (changed 2026-12-09: Travel and Blocks, folded into the strip's More menu until PR 7, left with it: "Schedule has five tools".) (changed 2026-12-08, PR 9 part 2: Plan's Import is a reading page with no drawer, and the first visit's Samples raises it to half, not full, so the sample you pick shows on the semesters above it; coming back from Import is an arrival, at peek.)
 
 ### One chip size; a filter chip names short picks only
 2026-12-10 · owner (PR 429, review round 6) · app-wide

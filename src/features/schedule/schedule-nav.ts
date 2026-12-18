@@ -7,12 +7,14 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { pickTerm } from "~/core/catalog";
 import { chipParams } from "~/core/generate/url";
 import {
+  BLOCK_PATH,
   CONNECTION_PATH,
   COURSE_PATH,
   compactSearch,
   RESULT_PATH,
   type ScheduleLocation,
   TAB_PATHS,
+  WALK_SETTINGS_PATH,
 } from "~/core/routing/schedule-location";
 import type { DrillTarget } from "~/core/schema";
 import {
@@ -169,6 +171,14 @@ export function locationOf(
         params: { connectionId: drill.connectionId },
         search: { ...search, tab },
       };
+    case "block":
+      return {
+        to: BLOCK_PATH,
+        params: { blockId: drill.blockId ?? "new" },
+        search: { ...search, tab },
+      };
+    case "walk-settings":
+      return { to: WALK_SETTINGS_PATH, search: { ...search, tab } };
     case "generated-plan":
       return {
         to: RESULT_PATH,
@@ -256,6 +266,8 @@ export function preloadView(view: ScheduleView): void {
 const DRILL_PATHS: Record<DrillEntry["kind"], string> = {
   course: COURSE_PATH,
   connection: CONNECTION_PATH,
+  block: BLOCK_PATH,
+  "walk-settings": WALK_SETTINGS_PATH,
   "generated-plan": RESULT_PATH,
 };
 

@@ -38,7 +38,7 @@ import { type HomeClock, usePlanCatalog } from "./use-home";
 
 // "Today" (docs/PRODUCT-MODEL.md §3, "/home"): the day's classes in the
 // main plan of the term in session (Now), a row each, the next one tagged,
-// and between two buildings, the walk, as the Travel tab works it out. The
+// and between two buildings, the walk, as Schedule works it out. The
 // ones that are over stay, quieter, so the day reads whole; once they're
 // all over (or on a day without classes), the next day with classes
 // follows. From the plan's own snapshots, so it shows at once, offline

@@ -6,7 +6,7 @@ import { track } from "~/lib/analytics";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 
-// The Travel tab's changes and navigation (SPEC §3.7). Settings save without
+// Walks' settings and navigation (SPEC §3.7). Settings save without
 // undo history: they're preferences, not plan edits, and every pill updates
 // the moment they change.
 

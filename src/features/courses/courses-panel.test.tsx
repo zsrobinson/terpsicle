@@ -289,7 +289,12 @@ describe("Courses tab", () => {
       // The panel says only that, in words, not "0 courses · 0 credits".
       expect(within(sidebar).getByText("No courses yet")).toBeInTheDocument();
       expect(within(sidebar).queryByTestId("first-visit")).toBeNull();
-      expect(within(sidebar).queryByRole("button")).toBeNull();
+      // Neither way in twice: the panel's only button is its Blocks group's.
+      expect(
+        within(sidebar)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["Add a block"]);
       // One filled, one outline: equally reachable, not equally loud.
       const searchButton = within(guide).getByRole("button", {
         name: "Search for a course",

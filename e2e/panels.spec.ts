@@ -10,15 +10,7 @@ import { openScheduleTool } from "./sidebar";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const TABS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TABS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 /**
  * In every visible panel body: the section labels after the first without

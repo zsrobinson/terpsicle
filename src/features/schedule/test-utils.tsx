@@ -44,6 +44,8 @@ export interface ShellRoutes {
 const DRILL_PATHS: Record<DrillKind, string> = {
   course: "course/$code",
   connection: "connection/$connectionId",
+  block: "block/$blockId",
+  "walk-settings": "walk-settings",
   "generated-plan": "result/$resultId",
 };
 

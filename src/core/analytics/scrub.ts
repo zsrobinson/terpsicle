@@ -45,6 +45,7 @@ const PATH_PATTERNS: readonly { route: string; params: readonly string[] }[] = [
   // the person's own sections. (`/schedule/result/…` is a run's own id.)
   { route: "/schedule/course", params: [":code"] },
   { route: "/schedule/connection", params: [":connectionId"] },
+  { route: "/schedule/block", params: [":blockId"] },
   { route: "/schedule/result", params: [":resultId"] },
   // The calendar feed's link is a secret (V2.md §6.7): Settings' "Add to
   // Apple Calendar" is a link to it, and a click on it carries its href.

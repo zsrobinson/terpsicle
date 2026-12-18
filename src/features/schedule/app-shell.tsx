@@ -152,7 +152,7 @@ function searchFromKey() {
 }
 
 /**
- * `/` and ⌘K search, `1`–`7` tabs, ⌘Z undo, ⇧⌘Z redo. Esc lives with the
+ * `/` and ⌘K search, `1`–`5` tabs, ⌘Z undo, ⇧⌘Z redo. Esc lives with the
  * sidebar.
  */
 function useShellShortcuts() {
