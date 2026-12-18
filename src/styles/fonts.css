@@ -133,7 +133,8 @@
    0.6001, with its ascent and descent. Every letter is one width, so this
    one can be exact, and a column of codes holds still as Geist Mono lands
    (e2e/header-first-paint.spec.ts). Set to 4/7 of the em until
-   2026-12-18, it was 5% narrow: CMSC351 grew from 48px to 50px. Each
+   2026-12-18, it was 5% narrow: at 12px CMSC351 grew from 48px to 50.4px,
+   and at 14px from 56px to 58.8px. Each
    system face is a family of its own, since one face has one size-adjust;
    the stack tries them in order (styles.css, --font-mono). */
 @font-face {

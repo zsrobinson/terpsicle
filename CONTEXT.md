@@ -755,7 +755,7 @@ What a product shows before there's anything of yours in it: its mark, a headlin
 _Avoid_: onboarding, welcome screen
 
 **Start page**:
-The one composition a **first visit** or a **signed-out page** takes when it's the whole page: the mark a fixed way down from the sheet's top, the title, one sentence, the actions, then words or an **example**. Code says `StartPage`.
+A product's whole page before you can use it: its **first visit**, its **signed-out page**, or "Chat isn't open yet". One composition: the mark a fixed way down from the sheet's top, the title, one sentence, the actions, then words or an **example**. Code says `StartPage`.
 _Avoid_: landing page (that's `/`), hero, splash
 
 **Example**:

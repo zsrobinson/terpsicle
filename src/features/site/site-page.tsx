@@ -1,14 +1,11 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AppBar } from "~/components/app-bar";
 import { feedbackProduct } from "~/core/feedback/path";
 import { courseFromSlug } from "~/core/reviews/slugs";
-import { isAdminPath, SCHEDULE_PATH } from "~/core/routing";
+import { isAdminPath } from "~/core/routing";
 import { PRODUCTS } from "~/lib/products";
-import { Button } from "~/ui/button";
-import { PageHeader } from "~/ui/page-header";
 import { type PageWidth, ProductPage } from "~/ui/product-page";
-import { WithTooltip } from "~/ui/tooltip";
 
 // The frame for pages outside the scheduler (the coming-soon pages,
 // `/privacy`, not found, sign-in, Settings, Reviews, Todo, Plan, admin): the
@@ -130,32 +127,4 @@ function bootContextFor(path: string): ReactNode {
   return path.startsWith("/todo") || path.startsWith("/chat") ? (
     <span aria-hidden="true" />
   ) : undefined;
-}
-
-/** The one call to action off the scheduler: View schedule. */
-export function OpenScheduleButton() {
-  return (
-    <WithTooltip label="Plan your classes">
-      <Button className="w-fit" render={<Link to={SCHEDULE_PATH} />}>
-        View schedule
-      </Button>
-    </WithTooltip>
-  );
-}
-
-/** A page another track fills in later: its name, and what's coming. */
-export function ComingSoonPage({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <SitePage>
-      <PageHeader title={title} status="Coming soon" />
-      <p className="text-muted">{children}</p>
-      <OpenScheduleButton />
-    </SitePage>
-  );
 }

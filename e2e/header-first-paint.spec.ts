@@ -849,13 +849,14 @@ for (const [when, late] of [
   ["2 seconds late", 2000],
   ["never there", null],
 ] as const)
-  test(`no word moves with the faces ${when}`, { tag: "@critical" }, async ({
-    browser,
-  }) => {
+  test(`no word moves with the faces ${when}`, {
+    // 300ms takes the same path as 2 seconds: past the first paint.
+    ...(late === 300 ? {} : { tag: "@critical" }),
+  }, async ({ browser }) => {
     test.setTimeout(120_000);
-    for (const [path, width, words] of [
-      ["/privacy", 390, "Analytics and feedback"],
-      ["/todo", 1440, "ENGL101"],
+    for (const [path, width, words, face] of [
+      ["/privacy", 390, "Analytics and feedback", "/geist-latin"],
+      ["/todo", 1440, "ENGL101", "/geist-mono-latin"],
     ] as const) {
       const context = await browser.newContext({
         viewport: { width, height: 900 },
@@ -877,7 +878,11 @@ for (const [when, late] of [
         });
         // Past the faces' arrival, and a moment more.
         await page.waitForTimeout(3500);
-        expect(faces, path).not.toEqual([]);
+        // The face this page is here for was asked for, and held back.
+        expect(
+          faces.some((url) => url.includes(face)),
+          `${path}: ${faces.join(" ")}`,
+        ).toBe(true);
         expect(
           await page.evaluate(
             () => (window as unknown as { __words: string[] }).__words,

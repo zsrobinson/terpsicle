@@ -110,7 +110,12 @@ export function EmptyState({
       )}
     >
       {mark ? (
-        <div className="flex size-10 items-center justify-center">{mark}</div>
+        <div
+          data-slot="empty-state-mark"
+          className="flex size-10 items-center justify-center"
+        >
+          {mark}
+        </div>
       ) : null}
       <div className="flex flex-col gap-1">
         <Heading className="emph-title text-balance text-xl">{title}</Heading>

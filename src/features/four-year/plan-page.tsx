@@ -39,6 +39,7 @@ import { readSidebarWidth } from "~/state/sidebar-width-pref";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
 import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
+import { StartPageSkeleton } from "~/ui/start-page";
 import { createDocForImport, openDemoPlan } from "./actions";
 import { Board } from "./board";
 import { fourYearDb, startFourYear, useReloadWhenIndexStale } from "./data";
@@ -413,7 +414,11 @@ function useArrivalWithoutPlan(
   }, [ready, hasPlan, tab, today, demo, nav]);
 }
 
-/** Before the plans are read: an empty sheet, or a phone's skeleton. */
+/**
+ * Before the plans are read: an empty sheet, or a phone's skeleton, the start
+ * page's unless this browser had a plan (~/lib/boot-hints), so what comes
+ * next starts where it did.
+ */
 function PlansLoading({ importing }: { importing: boolean }) {
   return (
     <>
@@ -421,11 +426,21 @@ function PlansLoading({ importing }: { importing: boolean }) {
       <p role="status" className="sr-only max-md:hidden">
         Loading your four-year plans
       </p>
-      <div className="flex flex-1 flex-col md:hidden">
-        <ProductPage width="app" className="gap-8 pt-6">
+      <div
+        className={cn(
+          "flex flex-1 flex-col md:hidden",
+          !importing && "hidden max-md:[:root[data-boot-four-year]_&]:flex",
+        )}
+      >
+        <ProductPage width="app">
           <PageSkeleton label="Loading your four-year plans" />
         </ProductPage>
       </div>
+      {importing ? null : (
+        <div className="flex flex-1 flex-col md:hidden [:root[data-boot-four-year]_&]:hidden">
+          <StartPageSkeleton label="Loading your four-year plans" />
+        </div>
+      )}
     </>
   );
 }
@@ -470,9 +485,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           ) : (
             <Suspense
               fallback={
-                <ProductPage width="app" footer>
-                  <PageSkeleton label="Loading your four-year plans" />
-                </ProductPage>
+                <StartPageSkeleton label="Loading your four-year plans" />
               }
             >
               <PlanFirstVisit today={today} nav={nav} />

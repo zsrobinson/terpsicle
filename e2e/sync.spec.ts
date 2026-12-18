@@ -79,8 +79,11 @@ async function openDemo(page: Page) {
  * its sync started. The engine is a chunk of its own that loads once /api/me
  * says who's here, and on a busy dev server that alone outlasts an
  * assertion's 5s: every CI failure here was `saved` still reading "off" on a
- * page it had just opened. So the engine's first pull is waited for as an
- * action is, and `saved` times only the saving.
+ * page it had just opened. So the engine's first pull is waited for, and
+ * `saved` times only the saving. The 15s is that chunk, unbundled and cold,
+ * then the first pull, on a 2-core CI runner (chat.spec.ts gives its first
+ * list the same); it's how long someone who just signed in could watch the
+ * dot before sync starts, so find what got slower before raising it.
  */
 async function signIn(page: Page, userId: string) {
   if (!page.url().startsWith("http")) await openScheduler(page);
@@ -94,8 +97,9 @@ async function signIn(page: Page, userId: string) {
     return result.return ?? "";
   }, userId);
   expect(next).toContain("/schedule");
-  const pulled = page.waitForResponse((response) =>
-    response.url().endsWith("/api/sync/pull"),
+  const pulled = page.waitForResponse(
+    (response) => response.url().endsWith("/api/sync/pull") && response.ok(),
+    { timeout: 15_000 },
   );
   await page.goto(next);
   await pulled;

@@ -740,37 +740,68 @@ export async function figureRepeats(page: Page): Promise<Finding[]> {
   return repeatedFigures(await page.evaluate(inspectFigures));
 }
 
+/** The smallest text a phone's field can have before focus zooms the page. */
+export const MIN_FIELD_PX = 16;
+
+/** Inputs with nothing to type in: iOS doesn't zoom into them. */
+const NO_TYPING = new Set(
+  "button submit reset color checkbox radio range file image hidden".split(" "),
+);
+
+export type ShownField = {
+  /** "input", "textarea", "select", or a `contenteditable`'s element. */
+  tag: string;
+  /** An input's type. */
+  type?: string;
+  name: string;
+  /** Its text's size, in px. */
+  size: number;
+};
+
 /**
  * Fields on a phone whose text is under 16px: iOS Safari zooms the page in
  * when one is focused, and doesn't zoom back. `src/styles.css` sets them all
  * at once; this reads what each one ends up with.
  */
+export function undersizedFields(fields: readonly ShownField[]): Finding[] {
+  return fields
+    .filter(
+      (field) =>
+        field.size < MIN_FIELD_PX &&
+        !(field.tag === "input" && NO_TYPING.has(field.type ?? "text")),
+    )
+    .map((field) => ({
+      check: "field-size",
+      element: `${field.tag} "${field.name}"`,
+      detail: `its text is ${field.size}px: under ${MIN_FIELD_PX}px, focusing it zooms iOS Safari in`,
+    }));
+}
+
+/** The visible fields, read in the page. */
+export function inspectFields(): ShownField[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      "input, textarea, select, [contenteditable=true]",
+    ),
+  ]
+    .filter((field) => field.checkVisibility())
+    .map((field) => ({
+      tag: field.tagName.toLowerCase(),
+      ...(field instanceof HTMLInputElement ? { type: field.type } : {}),
+      name:
+        field.getAttribute("aria-label") ??
+        field.getAttribute("placeholder") ??
+        field.id,
+      size: Number.parseFloat(getComputedStyle(field).fontSize),
+    }));
+}
+
 export async function smallFields(
   page: Page,
   viewport: Viewport,
 ): Promise<Finding[]> {
   if (viewport !== "phone") return [];
-  const found = await page.evaluate(() =>
-    [
-      ...document.querySelectorAll<HTMLElement>(
-        "input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden]), textarea, select, [contenteditable=true]",
-      ),
-    ].flatMap((field) => {
-      const size = Number.parseFloat(getComputedStyle(field).fontSize);
-      if (!field.checkVisibility() || size >= 16) return [];
-      const name =
-        field.getAttribute("aria-label") ??
-        field.getAttribute("placeholder") ??
-        field.id;
-      return [
-        {
-          element: `${field.tagName.toLowerCase()} "${name}"`,
-          detail: `its text is ${size}px: under 16px, focusing it zooms iOS Safari in`,
-        },
-      ];
-    }),
-  );
-  return found.map((f) => ({ check: "field-size", ...f }));
+  return undersizedFields(await page.evaluate(inspectFields));
 }
 
 /** A panel header's height (docs/PRODUCT-MODEL.md §4 rule 17). */
