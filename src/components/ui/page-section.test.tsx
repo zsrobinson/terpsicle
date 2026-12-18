@@ -21,6 +21,22 @@ describe("PageSection", () => {
     );
   });
 
+  it("puts a product's mark in the heading, before the title, out of its name", () => {
+    render(
+      <PageSection
+        size="reading"
+        title="Today"
+        mark={<svg aria-hidden="true" data-mark="schedule" />}
+      >
+        <p>CMSC351</p>
+      </PageSection>,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Today" });
+    const mark = heading.querySelector("[data-mark]");
+    expect(mark).not.toBeNull();
+    expect(heading.firstElementChild?.contains(mark)).toBe(true);
+  });
+
   it("leaves the rule to a page header right above it (QA2's double rule)", () => {
     render(
       <>

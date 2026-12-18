@@ -1,6 +1,7 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import { type ReactNode, useId } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { CourseCode } from "~/components/course-code";
 import type { CourseCode as Code, CourseColor, TermId } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
@@ -87,6 +88,9 @@ export function HomeSection({
     <PageSection
       size="reading"
       aria-labelledby={id}
+      // Each part shows a piece of its product, so it wears its mark: and
+      // with the mark on the title, the "View …" link beside it needn't.
+      mark={<IntegrationLabel product={product} iconOnly />}
       title={
         <span id={id}>
           {title}

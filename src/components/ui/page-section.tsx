@@ -35,6 +35,7 @@ export const SECTION_LINK =
 export function PageSection({
   id,
   title,
+  mark,
   aside,
   headingLevel = 2,
   size = "page",
@@ -48,6 +49,13 @@ export function PageSection({
    */
   id?: string;
   title: ReactNode;
+  /**
+   * The product's mark before the title, where a section shows a piece of
+   * another product (docs/DESIGN.md §7.9): its `IntegrationLabel`,
+   * `iconOnly`. The kit sets its 6px before the words, so every section
+   * wearing one sets it alike.
+   */
+  mark?: ReactNode;
   /** Muted words or one quiet control at the label's right ("3 watching"). */
   aside?: ReactNode;
   /** `h2` under a page's `h1`; `h3` inside another section. */
@@ -106,6 +114,7 @@ export function PageSection({
             ]
           }
         >
+          {mark ? <span className="mr-1.5">{mark}</span> : null}
           {title}
         </Heading>
         {aside ? (
