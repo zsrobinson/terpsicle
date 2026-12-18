@@ -262,6 +262,18 @@ test(
     const first = `Anyone want to study for the midterm? ${tag}`;
     await send(page, first);
     await expect(message(page, first)).toBeVisible();
+    // Messages are what this page is for, so they're the reading size, not
+    // a row's 14px: the words, who wrote them, and what you write back.
+    const item = message(page, first);
+    for (const text of [
+      item.locator("[data-message-body]"),
+      item.getByText(/^E2E/).first(),
+      page.getByRole("textbox", { name: /^Message/ }),
+    ]) {
+      await expect(text).toHaveCSS("font-size", "16px");
+      await expect(text).toHaveCSS("line-height", "24px");
+    }
+    await expect(item.locator("time")).toHaveCSS("font-size", "12px");
     // Nothing says it's being checked: it just looks sent.
     await expect(message(page, first).getByTestId("held-note")).toHaveCount(0);
     await expect(message(page, first).getByText(/checking/i)).toHaveCount(0);

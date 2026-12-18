@@ -594,7 +594,8 @@ function MessagesSkeleton() {
           className="flex gap-3"
         >
           <Skeleton className={cn("size-8 shrink-0", RADIUS.dot)} />
-          <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+          {/* A name and one line, each a message's 24px. */}
+          <div className="flex min-w-0 flex-1 flex-col gap-3 py-2.5">
             <Skeleton className="h-3 w-28" />
             <Skeleton className="h-3" style={{ width: `${width * 100}%` }} />
           </div>
