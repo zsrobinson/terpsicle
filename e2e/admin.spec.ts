@@ -202,11 +202,10 @@ test("the admin publishes, undoes, removes with a reason, then reads the log", {
   }
 });
 
-test("the admin removes a chat message from its link and stops its author, then undoes it", async ({
-  page,
-  browser,
-  isMobile,
-}, info) => {
+test("the admin removes a chat message from its link and stops its author, then undoes it", {
+  tag: "@critical",
+}, async ({ page, browser, isMobile }) => {
+  const info = test.info();
   // Two people, a live socket and moderation: longer than most specs.
   test.slow();
   const tag = `${info.project.name}-${Date.now().toString(36)}`;
@@ -256,8 +255,10 @@ test("the admin removes a chat message from its link and stops its author, then 
 
   // A message's link is its room's address with ?message= (what Copy
   // link puts on the clipboard).
+  // The server's id, once it has the message: until then the row has one of
+  // its own, and no Copy link.
+  await expect(mine).toHaveAttribute("data-message-id", /^(?!local-)./);
   const id = await mine.getAttribute("data-message-id");
-  expect(id).toBeTruthy();
   const url = new URL(author.url());
   url.search = "";
   url.searchParams.set("message", id ?? "");
