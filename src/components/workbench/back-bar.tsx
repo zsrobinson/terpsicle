@@ -51,7 +51,8 @@ export function DrillBackBar({
         aria-current="page"
         // A course's own title, right under this, says its code.
         className={cn(
-          "min-w-0 truncate font-medium text-sm",
+          // The panel header's title, by its name in a drill-in.
+          "emph-title min-w-0 truncate text-base leading-5",
           mono && "sr-only",
         )}
       >

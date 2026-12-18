@@ -117,7 +117,9 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
     .click();
 
   // The sign-in it offers comes back to the app, already watching.
-  await expect(page.getByText("Sign in to watch for a seat.")).toBeVisible();
+  await expect(
+    page.getByText("Sign in and we'll let you know when one opens."),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Sign in (test mode)" }).click();
   await page.getByRole("button", { name: "Sign in as Test Student" }).click();
   await expect(

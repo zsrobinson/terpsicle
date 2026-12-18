@@ -21,7 +21,7 @@ const railTab = (name: string) => within(rail()).getByRole("button", { name });
 
 /** A stand-in Search panel: a field, a long list, and a way to drill in. */
 function FakeSearch() {
-  const ref = useFocusRequest<HTMLInputElement>("search");
+  const ref = useFocusRequest("search");
   return (
     <div>
       <h2>Search</h2>
@@ -206,6 +206,32 @@ describe("AppShell", () => {
         screen.getByRole("textbox", { name: "Search courses" }),
       ).toHaveFocus(),
     );
+  });
+
+  it("the search keys select what's in the field, so typing replaces it; a click doesn't", async () => {
+    const { user } = await renderShell({ routes: fakeRoutes });
+    await user.click(railTab("Search"));
+    const field = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Search courses",
+    });
+    await user.type(field, "cmsc351");
+    // From the field itself, where ⌘K types nothing.
+    await user.keyboard("{Control>}k{/Control}");
+    await user.keyboard("stat4");
+    expect(field).toHaveValue("stat4");
+    // `/`, from outside it.
+    await user.keyboard("{Escape}");
+    expect(field).not.toHaveFocus();
+    await user.keyboard("/");
+    await waitFor(() => expect(field).toHaveFocus());
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+    await user.keyboard("math");
+    expect(field).toHaveValue("math");
+    // The rail's button focuses it too, with nothing selected.
+    await user.click(railTab("Courses"));
+    await user.click(railTab("Search"));
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field.selectionStart).toBe(field.selectionEnd);
   });
 
   it("shortcuts don't fire while typing in a field", async () => {

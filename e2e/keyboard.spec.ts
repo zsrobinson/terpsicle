@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openClassBlock } from "./schedule-calendar";
+import { signInNewUser } from "./test-user";
 
 // The app without a mouse: skip links, drill-ins that take focus and
 // give it back on Esc, the calendar's blocks and ghosts, menus, the color
@@ -206,4 +207,51 @@ test("course details open up from the keyboard", async ({ page }) => {
   await page.getByRole("button", { name: "Grades ↓" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("grade-bars")).toBeInViewport();
+});
+
+test("the search key selects what's in every product's search, so typing replaces it", async ({
+  page,
+}) => {
+  // Pages loaded in a loop: three times one journey's budget.
+  test.slow();
+  const replaces = async (key: string, name: string | RegExp) => {
+    const box = page
+      .getByRole("combobox", { name })
+      .or(page.getByRole("searchbox", { name }))
+      .filter({ visible: true });
+    await expect(async () => {
+      await page.keyboard.press(key);
+      await expect(box).toBeFocused({ timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
+    await box.fill("cmsc351");
+    if (key.length === 1)
+      await page.evaluate(() =>
+        (document.activeElement as HTMLElement | null)?.blur(),
+      );
+    await page.keyboard.press(key);
+    await expect(box).toBeFocused();
+    await page.keyboard.type("stat4");
+    await expect(box).toHaveValue("stat4");
+    // A click puts the caret where it lands, with nothing selected.
+    await page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    );
+    await box.click();
+    expect(
+      await box.evaluate((el) => {
+        const input = el as HTMLInputElement;
+        return input.selectionStart === input.selectionEnd;
+      }),
+    ).toBe(true);
+  };
+  // Search's own key, 2, is one of them.
+  for (const key of ["ControlOrMeta+k", "/", "2"])
+    await replaces(key, "Search courses");
+  await page.goto("/plan?demo=1");
+  for (const key of ["ControlOrMeta+k", "/", "2"])
+    await replaces(key, "Search courses");
+  await page.goto("/reviews");
+  await replaces("ControlOrMeta+k", "Search instructors and courses");
+  await signInNewUser(page, "/chat");
+  await replaces("ControlOrMeta+k", "Find a course's chat");
 });

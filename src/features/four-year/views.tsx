@@ -6,10 +6,10 @@ import {
   Search,
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
-import { PanelBody, PanelHeader } from "~/components/panel";
+import { PanelBody, PanelHeader, PanelSearchHeader } from "~/components/panel";
 import { CountBadge } from "~/components/workbench/rail";
 import type { PlanTab } from "~/core/schema";
-import { useProblemCounts } from "./model";
+import { useModel, useProblemCounts } from "./model";
 
 // Plan's places (docs/PRODUCT-MODEL.md §2.1, §3). Three tools on its rail
 // and its phone drawer's strip, in this order, matching Schedule's first
@@ -88,7 +88,10 @@ export function isPlanTool(tab: PlanTab): boolean {
  * them; notes don't count. Red only for an error.
  */
 export function ProblemsBadge({ className }: { className?: string }) {
+  const { problemsState } = useModel();
   const counts = useProblemCounts();
+  // Says nothing until the bar and the Problems view do.
+  if (problemsState !== "ready") return null;
   return (
     <CountBadge
       count={counts.error + counts.warning}
@@ -107,6 +110,7 @@ export function PlanView({
   tab,
   facts,
   lead,
+  field,
   footer,
   children,
 }: {
@@ -115,6 +119,8 @@ export function PlanView({
   facts?: readonly ReactNode[];
   /** Before the title: a panel view's Back. */
   lead?: ReactNode;
+  /** Search's field, which is its header (`PanelSearchHeader`). */
+  field?: ReactNode;
   /** Pinned under the body: the panel's one action, or Progress's way out. */
   footer?: ReactNode;
   children: ReactNode;
@@ -123,11 +129,17 @@ export function PlanView({
   const titleId = useId();
   return (
     <section aria-label={view.tip} className="flex min-h-0 flex-1 flex-col">
-      <PanelHeader
-        title={<span id={titleId}>{view.label}</span>}
-        facts={facts}
-        lead={lead}
-      />
+      {field ? (
+        <PanelSearchHeader title={view.label} titleId={titleId}>
+          {field}
+        </PanelSearchHeader>
+      ) : (
+        <PanelHeader
+          title={<span id={titleId}>{view.label}</span>}
+          facts={facts}
+          lead={lead}
+        />
+      )}
       <PanelBody
         focusable
         labelledBy={titleId}

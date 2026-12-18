@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
-import { PageHeader } from "~/ui/page-header";
+import { PANEL_HEADER_ROW, PageHeader } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
 
 // The row and the group bar are the kit's (src/components/ui/list-row.tsx),
@@ -26,24 +26,28 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 // section, then a group.
 
 /**
- * The 48px header at the top of a tab panel: a title, its facts after it or a
- * muted line under it, and actions. The page kit's `PageHeader` at panel size.
+ * The 48px header at the top of a tab panel, one line: a title, its facts or
+ * its status after it, and actions. The page kit's `PageHeader` at panel size.
  */
 export function PanelHeader({
   title,
-  sub,
   facts,
+  keep,
+  status,
   right,
   lead,
 }: {
   title: ReactNode;
-  sub?: ReactNode;
   /**
-   * Counts after the title ("5 courses", "16 credits"), joined by " · ".
-   * A long title gives way to them; only where they alone outgrow the
-   * line does a fact go out of sight, whole and never cut ("16 cre…").
+   * Counts after the title ("16 credits", "5 courses"), joined by " · ".
+   * The first is never cut: a later one goes out of sight first, whole, then
+   * the title shortens.
    */
   facts?: readonly ReactNode[];
+  /** How many facts are never cut, where it's more than the first. */
+  keep?: number;
+  /** Words after the title, in place of facts: which schedule, how far along. */
+  status?: ReactNode;
   right?: ReactNode;
   /** A `BackButton` before the title, for a view that steps back in the panel. */
   lead?: ReactNode;
@@ -52,28 +56,41 @@ export function PanelHeader({
     <PageHeader
       size="panel"
       title={title}
-      inline={facts !== undefined}
-      status={facts?.length ? <HeaderFacts facts={facts} /> : sub}
+      status={status}
+      facts={facts}
+      keep={keep}
       actions={right}
       lead={lead}
     />
   );
 }
 
-function HeaderFacts({ facts }: { facts: readonly ReactNode[] }) {
+/**
+ * Search's header, in Schedule and in Plan: the field is the header, in the
+ * band every tool's title sits in, so the rule under it stays put as you
+ * switch tools. The title is there for screen readers; on screen the tab and
+ * the field have said it.
+ */
+export function PanelSearchHeader({
+  title,
+  titleId,
+  children,
+}: {
+  title: string;
+  titleId?: string;
+  /** The kit's `CourseSearchField`, `size="band"`. */
+  children: ReactNode;
+}) {
   return (
-    // One line of a wrapping row, the rest clipped. The first item, a
-    // zero-width space, makes the first fact wrap away too where even it
-    // doesn't fit.
-    <span className="flex h-4 flex-wrap overflow-hidden before:w-0 before:content-['\200b']">
-      {facts.map((fact, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: facts are positional
-        <span key={i} className="whitespace-pre">
-          {i > 0 ? " · " : null}
-          {fact}
-        </span>
-      ))}
-    </span>
+    <div
+      data-panel-header="search"
+      className={cn("flex items-center px-4", PANEL_HEADER_ROW)}
+    >
+      <h2 id={titleId} className="sr-only">
+        {title}
+      </h2>
+      {children}
+    </div>
   );
 }
 

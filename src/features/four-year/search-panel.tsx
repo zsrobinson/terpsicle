@@ -35,7 +35,7 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
-import { searchKeyWords } from "~/lib/shortcuts";
+import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
 import { useSearchEngine } from "~/state/search-engine";
 import {
@@ -104,12 +104,17 @@ export const useSearchFocus = create<{
    * and with it the drawer, over the semesters.
    */
   answered: number;
+  /** The last request was the search shortcut's: select what's in the box. */
+  replace: boolean;
   /** Where Search was opened from, for `four_year_course_added`. */
   via: "search" | "column";
-}>()(() => ({ asked: 0, answered: 0, via: "search" }));
+}>()(() => ({ asked: 0, answered: 0, replace: false, via: "search" }));
 
-export function focusSearch(via: "search" | "column" = "search"): void {
-  useSearchFocus.setState((s) => ({ asked: s.asked + 1, via }));
+export function focusSearch(
+  via: "search" | "column" = "search",
+  replace = false,
+): void {
+  useSearchFocus.setState((s) => ({ asked: s.asked + 1, via, replace }));
 }
 
 /** Enter in the box acts on the highlighted result, else the top one. */
@@ -168,7 +173,9 @@ function ResultRow({
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
             <span
               data-testid="plan-search-added"
-              className="flex items-center gap-1 text-muted text-xs"
+              // The action column hangs 6px into the row's padding, for a
+              // button's edge. Words end where the rows' words do.
+              className="mr-1.5 flex items-center gap-1 whitespace-nowrap text-muted text-xs"
             >
               <Check size={13} aria-hidden="true" />
               Added
@@ -290,7 +297,7 @@ function Resolving({
         </WithTooltip>
       </p>
       <div className="flex flex-wrap items-center gap-x-1">
-        <TermField entry={entry} className="-ml-2 px-2 max-md:min-h-11" />
+        <TermField entry={entry} />
         <OrderButtons entry={entry} />
         <span className="ml-auto flex">
           <CreditsField entry={entry} />
@@ -300,7 +307,8 @@ function Resolving({
   );
 }
 
-export function SearchPanel() {
+/** The Search view, on its route (`/plan/search`). */
+export function SearchView() {
   const { doc, target } = useModel();
   const nav = usePlanNav();
   // The URL keeps the query (`?q=`, replaced as you type) so Back from a
@@ -344,9 +352,11 @@ export function SearchPanel() {
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
     // On a phone the panel is in the drawer: focus raises it too.
-    if (asked <= useSearchFocus.getState().answered) return;
+    const { answered, replace } = useSearchFocus.getState();
+    if (asked <= answered) return;
     useSearchFocus.setState({ answered: asked });
-    input.current?.focus();
+    if (replace) focusToReplace(input.current);
+    else input.current?.focus();
   }, [asked]);
 
   const result = useMemo(
@@ -425,9 +435,11 @@ export function SearchPanel() {
         );
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="space-y-2 border-hairline border-b px-4 py-3">
+    <PlanView
+      tab="search"
+      field={
         <CourseSearchField
+          size="band"
           inputRef={input}
           id={SEARCH_INPUT_ID}
           query={query}
@@ -451,6 +463,17 @@ export function SearchPanel() {
             field: searchKeyWords(),
           }}
         />
+      }
+      footer={
+        <RemoveFooter
+          entries={resolving ? [resolving] : []}
+          onGone={() =>
+            nav.back({ tab: undefined, wildcard: undefined, q: undefined })
+          }
+        />
+      }
+    >
+      <div className="space-y-2 px-4 pt-3 pb-2">
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {activeWords}
         </p>
@@ -644,7 +667,7 @@ export function SearchPanel() {
           ) : null}
         </>
       )}
-    </div>
+    </PlanView>
   );
 }
 
@@ -685,7 +708,7 @@ function TargetMenu() {
   const nav = usePlanNav();
   const terms = columns.includes(target) ? columns : [...columns, target];
   return (
-    <span className="flex items-center gap-1">
+    <span className="flex items-center gap-2">
       Adding to
       <ActionMenu
         title="Add courses to"
@@ -693,13 +716,12 @@ function TargetMenu() {
         className="w-[200px]"
         trigger={
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             aria-label={`Adding to ${fourYearTermLabel(target)}. Change the semester`}
-            className="-my-1 gap-1 px-1.5 font-medium text-fg"
           >
             {fourYearTermLabel(target)}
-            <ChevronDown aria-hidden="true" className="size-3.5 text-muted" />
+            <ChevronDown aria-hidden="true" className="text-muted" />
           </Button>
         }
       >
@@ -796,25 +818,4 @@ function describeRow(
   if (offer && active === 0)
     return `Placeholder ${offer.kind === "pattern" ? offer.pattern : offer.code}. Enter adds it.`;
   return row ? `${row[0]}, ${row[1]}. Enter ${enterDoes}.` : "";
-}
-
-/** The Search view, on its route (`/plan/search`). */
-export function SearchView() {
-  const nav = usePlanNav();
-  const resolving = useResolving();
-  return (
-    <PlanView
-      tab="search"
-      footer={
-        <RemoveFooter
-          entries={resolving ? [resolving] : []}
-          onGone={() =>
-            nav.back({ tab: undefined, wildcard: undefined, q: undefined })
-          }
-        />
-      }
-    >
-      <SearchPanel />
-    </PlanView>
-  );
 }

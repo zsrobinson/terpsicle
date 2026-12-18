@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { raiseDrawer } from "./sidebar";
+import { liveToasts } from "./toasts";
 
 // Menus on a phone are sheets (docs/decisions.md, "Menus are ActionMenus"):
 // a button's menu, a submenu inside one, and a row's long-press menu all open
@@ -110,6 +112,8 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
   await expect(
     page.getByRole("button", { name: "Actions for STAT400" }),
   ).toBeHidden();
+  // The drawer comes to rest, so the press lands on the row.
+  await settle(page);
   await longPress(page, row);
   const sheet = page.getByRole("dialog", { name: "STAT400" });
   await expect(sheet).toHaveAttribute("data-slot", "action-sheet");
@@ -136,4 +140,55 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
   await expect(
     page.getByRole("button", { name: "Bookmark instead" }),
   ).toBeVisible();
+});
+
+test("a section's row opens the same sheet, sign-in to watch it in its own pane", async ({
+  page,
+}) => {
+  await page.goto("/schedule/course/CMSC351?demo=1");
+  await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
+  await raiseDrawer(page);
+  const row = page.locator("[data-section='0101']");
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await row.getByRole("button", { name: "Actions for 0101" }).tap();
+  const sheet = page.getByRole("dialog", { name: "CMSC351 0101" });
+  await expect(sheet).toHaveAttribute("data-slot", "action-sheet");
+  // When it meets, under its name.
+  await expect(sheet).toContainText("MWF 10–10:50am");
+  await settle(page);
+  const rows = sheet.getByRole("menuitem").filter({ visible: true });
+  // What changes the schedule first, then the rest; every one a full row.
+  await expect(rows).toHaveText([
+    /^Switch to 0101/,
+    /^Copy section number/,
+    /^Watch for a seat/,
+  ]);
+  const sizes = () =>
+    rows.evaluateAll((els) =>
+      els.map((el) => {
+        const { width, height } = el.getBoundingClientRect();
+        return { wide: width === window.innerWidth, tall: height >= 44 };
+      }),
+    );
+  expect(await sizes()).toEqual(
+    Array.from({ length: 3 }, () => ({ wide: true, tall: true })),
+  );
+  // Signed out: why, and the way in, where the list was; no popover over it.
+  await rows.last().tap();
+  await expect(sheet).toContainText(
+    "Sign in and we'll let you know when one opens.",
+  );
+  await expect(sheet).not.toContainText("Find out when");
+  await expect(rows).toHaveText([
+    /^Watch for a seat/,
+    /^Sign in \(test mode\)/,
+  ]);
+  expect(await sizes()).toEqual(
+    Array.from({ length: 2 }, () => ({ wide: true, tall: true })),
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await rows.first().tap();
+  await sheet.getByRole("menuitem", { name: "Switch to 0101" }).tap();
+  await expect(sheet).toBeHidden();
+  await expect(liveToasts(page)).toContainText("0101");
 });

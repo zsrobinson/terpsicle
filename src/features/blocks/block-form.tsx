@@ -144,16 +144,14 @@ export function BlockForm({
       </PanelBody>
       <PanelFooter>
         {onRemove ? (
-          <WithTooltip label="You can undo this">
-            <Button
-              type="button"
-              variant="ghost"
-              className="-ml-3 text-error hover:text-error"
-              onClick={onRemove}
-            >
-              Remove
-            </Button>
-          </WithTooltip>
+          <Button
+            type="button"
+            variant="ghost"
+            className="-ml-3"
+            onClick={onRemove}
+          >
+            Remove
+          </Button>
         ) : null}
         <WithTooltip label={problem ?? ""} disabled={!problem}>
           {/* A disabled button gets no hover, so the tooltip sits on a wrapper. */}

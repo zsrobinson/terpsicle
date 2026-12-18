@@ -147,7 +147,7 @@ function SchedulerSidebar() {
 /** Search opened with its box focused: `/`, or ⌘K from anywhere in Schedule. */
 function searchFromKey() {
   openTab("search", "shortcut");
-  useUi.getState().requestFocus("search");
+  useUi.getState().requestFocus("search", true);
   return true;
 }
 

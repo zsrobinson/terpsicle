@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PanelSearchHeader } from "~/components/panel";
 import { COURSE_PALETTE } from "~/core/color";
 import type { FitContext } from "~/core/fit";
 import type { NotOfferedMatch } from "~/core/history/offered";
@@ -65,7 +66,6 @@ import {
   TOKEN_CHIP,
 } from "~/ui/filter-chips";
 import { ROW_GAP_PX, RowList } from "~/ui/list-row";
-import { PANEL_HEADER_ROW } from "~/ui/page-header";
 import { PHRASE_LINE_PX, PhraseLine } from "~/ui/phrase-line";
 import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
@@ -102,7 +102,7 @@ export function SearchPanel() {
   const setFilters = pickFilters;
   const results = useCourseResults(termId, query, filters, sort);
   const info = useSearchInfo(termId);
-  const inputRef = useFocusRequest<HTMLInputElement>("search");
+  const inputRef = useFocusRequest("search");
   const [active, setActive] = useState(-1);
   // While a filter's menu is open, the results bar keeps the height and lines
   // it had as the menu opened, so the list under it never moves as the picks
@@ -163,9 +163,9 @@ export function SearchPanel() {
   if (!termId)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className={cn("flex items-center px-4", FIELD_ROW)}>
-          <Skeleton className="h-8 w-full" />
-        </div>
+        <PanelSearchHeader title="Search">
+          <Skeleton className="h-9 w-full md:h-8" />
+        </PanelSearchHeader>
         <div className="shrink-0 px-4 pt-3 pb-1">
           <Skeleton className="h-7 w-3/5" />
         </div>
@@ -184,16 +184,15 @@ export function SearchPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* The box is the header here; screen readers still get a title. */}
-      <h2 className="sr-only">Search</h2>
       <ResultCount
         count={
           results.status === "ready" && rowCount > 0 ? courses.length : null
         }
         notOffered={notOffered.length}
       />
-      <div className={cn("flex items-center px-4 *:flex-1", FIELD_ROW)}>
+      <PanelSearchHeader title="Search">
         <CourseSearchField
+          size="band"
           inputRef={inputRef}
           query={query}
           onQueryChange={(next) => setQuery(termId, next)}
@@ -231,7 +230,7 @@ export function SearchPanel() {
           }}
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
-      </div>
+      </PanelSearchHeader>
       <div className="@container shrink-0 px-4 pt-3 pb-1">
         <FilterChips
           filters={filters}
@@ -938,9 +937,6 @@ function NoResults({
     </div>
   );
 }
-
-/** The field's row: a panel header's, with room for its phone height. */
-const FIELD_ROW = cn(PANEL_HEADER_ROW, "max-md:h-16");
 
 /**
  * Centered in the panel; on a phone near the top, clear of the keyboard the

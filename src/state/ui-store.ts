@@ -28,6 +28,8 @@ export type { DrawerSnap };
 export interface FocusRequest {
   tab: RailTab;
   seq: number;
+  /** The search shortcut's: what's in the field is selected, to type over. */
+  replace: boolean;
 }
 
 export interface UiState {
@@ -88,7 +90,7 @@ export interface UiState {
   toggleGroup: (key: string) => void;
   /** Clamped to 320–480px. A drag commits once, on release. */
   setSidebarWidth: (px: number) => void;
-  requestFocus: (tab: RailTab) => void;
+  requestFocus: (tab: RailTab, replace?: boolean) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
   setCalendarView: (view: "day" | "week") => void;
   setAgendaDay: (day: Day) => void;
@@ -150,7 +152,8 @@ export const useUi = create<UiState>()((set, get) => ({
     const sidebarWidth = clampSidebarWidth(px);
     if (get().sidebarWidth !== sidebarWidth) set({ sidebarWidth });
   },
-  requestFocus: (tab) => set({ focusRequest: { tab, seq: ++focusSeq } }),
+  requestFocus: (tab, replace = false) =>
+    set({ focusRequest: { tab, seq: ++focusSeq, replace } }),
   setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
   setCalendarView: (calendarView) => set({ calendarView }),
   setAgendaDay: (agendaDay) => set({ agendaDay }),

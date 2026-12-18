@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Link2, Share2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Input } from "~/ui/input";
@@ -176,7 +176,7 @@ export function ShareButton({
                   {copied ? (
                     <Check aria-hidden="true" />
                   ) : (
-                    <Copy aria-hidden="true" />
+                    <Link2 aria-hidden="true" />
                   )}
                 </SwapIcon>
                 <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
