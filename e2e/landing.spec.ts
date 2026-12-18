@@ -24,11 +24,15 @@ const marketingHeading = (page: Page) =>
 const scheduler = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
-/** Resolves once the scheduler has saved its first plan and set the flag. */
+/**
+ * Resolves once the scheduler has saved its first plan and set the flag: a
+ * cold load, its term and a save, over 5s on a slow CI runner.
+ */
 async function returning(page: Page): Promise<void> {
   await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem("terpsicle:returning")),
+    .poll(
+      () => page.evaluate(() => localStorage.getItem("terpsicle:returning")),
+      { timeout: 20_000 },
     )
     .toBe("1");
 }

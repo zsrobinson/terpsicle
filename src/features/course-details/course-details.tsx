@@ -46,6 +46,8 @@ export interface DetailsApi {
   jumpToGrades: () => void;
   /** The rest of the panel is drawn, not only its first frame. */
   rest: boolean;
+  /** All of it is drawn at once: a jump down it has to land. */
+  whole: boolean;
 }
 
 export function CourseDetails({
@@ -95,13 +97,21 @@ export function CourseDetails({
   // The title and facts draw first, with the first few sections; the rest
   // of the panel follows in a render a tap interrupts, all of it under what's
   // there (schedule/README.md, "Speed"). A link's jump needs it all to land.
-  const rest = useDeferredValue(true, Boolean(jumpTo));
+  const settled = useDeferredValue(true, Boolean(jumpTo));
+  // "Grades ↓", counted: a click before the rest is in draws it all first.
+  const [asked, setAsked] = useState(0);
+  const rest = settled || asked > 0;
+  const whole = jumpTo !== null || asked > 0;
   const gradesRef = useRef<HTMLElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
 
   // Stable, so 92 memoized rows don't all re-render when one thing changes.
   const jumpToGrades = useCallback(() => {
     track("course_details_tab", { tab: "grades" });
+    setAsked((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    if (asked === 0) return;
     // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
     const still = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
@@ -110,7 +120,7 @@ export function CourseDetails({
       block: "start",
       behavior: still ? "auto" : "smooth",
     });
-  }, []);
+  }, [asked]);
 
   // Honor a link's jump once, on arrival: it can land a moment after the
   // panel does (a first entry's view is settled in an effect).
@@ -149,7 +159,7 @@ export function CourseDetails({
           setAboutOpen(open);
         }}
       />
-      {children({ jumpToGrades, rest })}
+      {children({ jumpToGrades, rest, whole })}
       {rest
         ? wrapGrades(
             <section

@@ -1,4 +1,11 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeShare } from "~/core/share";
 import {
@@ -15,6 +22,7 @@ import { openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell, type ShellRoutes } from "~/features/schedule/test-utils";
 import { SearchPanel } from "~/features/search/search-panel";
 import {
+  aCourse,
   aMeUser,
   aPlanetTerpReview,
   aSeatWatch,
@@ -33,6 +41,7 @@ import {
 import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
+import { CourseDetails as DetailsPanel } from "./course-details";
 import { ScheduleCourseDetails as CourseDetails } from "./schedule-course";
 
 const panels: ShellRoutes = { drills: { course: CourseDetails } };
@@ -1221,6 +1230,41 @@ describe("Course details", () => {
       expect(track).toHaveBeenCalledWith("course_details_tab", {
         tab: "grades",
       });
+    });
+
+    it("are drawn, with every row over them, by the click that asks for them", () => {
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      const frames: { rest: boolean; whole: boolean }[] = [];
+      render(
+        <DetailsPanel
+          course={aCourse({ code: "CMSC351" })}
+          offering={null}
+          planetTerp={{
+            data: null,
+            state: "ready",
+            source: null,
+            retry: () => {},
+          }}
+          seats={null}
+          onOpenCourse={() => {}}
+        >
+          {({ jumpToGrades, rest, whole }) => {
+            frames.push({ rest, whole });
+            return (
+              <button type="button" onClick={jumpToGrades}>
+                Grades
+              </button>
+            );
+          }}
+        </DetailsPanel>,
+      );
+      // The first frame, with Grades still to come.
+      expect(frames[0]).toEqual({ rest: false, whole: false });
+      fireEvent.click(screen.getByRole("button", { name: "Grades" }));
+      expect(frames.at(-1)).toEqual({ rest: true, whole: true });
+      expect(scrolled).toHaveBeenCalledOnce();
+      expect(scrolled.mock.contexts[0]).toBe(screen.getByTestId("grades"));
     });
   });
 

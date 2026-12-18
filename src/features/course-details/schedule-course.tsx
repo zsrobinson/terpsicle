@@ -207,7 +207,7 @@ function Details({
       }
       seatsFoot={<SeatsFreshnessRow termId={termId} course={course.code} />}
     >
-      {({ jumpToGrades, rest }) => (
+      {({ jumpToGrades, rest, whole }) => (
         <>
           {/* After a watch starts here: notifications on this device? (V2 §6.7) */}
           <PushAskCard moment="seat-watch" className="mx-4 mt-3" />
@@ -226,7 +226,7 @@ function Details({
             onToggleReviews={toggleReviews}
             onJumpToGrades={jumpToGrades}
             rest={rest}
-            whole={jumpTo !== null}
+            whole={whole}
           />
         </>
       )}
