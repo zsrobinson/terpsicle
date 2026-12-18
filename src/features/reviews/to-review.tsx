@@ -132,7 +132,7 @@ export function YourReviewsColumn() {
   return (
     <>
       <PageSection
-        size="side"
+        size="reading"
         title={mineHere ? "Review your classes" : "Classes you took"}
         aside={rows.length > 0 ? <ClassesFrom rows={rows} /> : undefined}
       >
@@ -171,7 +171,7 @@ export function YourReviewsColumn() {
 
       {yours.length > 0 ? (
         <PageSection
-          size="side"
+          size="reading"
           title="Your reviews"
           aside={
             <WithTooltip label="Everything you've written, and where each stands">

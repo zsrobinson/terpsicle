@@ -61,7 +61,10 @@ export function WeekSection({
   const check = useCheckOff(todo.done);
   const ready = todo.phase === "ready";
   // A note stands in a row's place: one row's height.
-  useRememberRows("week", ready ? Math.max(1, rows.length) : null);
+  useRememberRows(
+    "week",
+    ready && todo.connected ? Math.max(1, rows.length) : null,
+  );
 
   return (
     <HomeSection

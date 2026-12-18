@@ -57,19 +57,13 @@ export function ReviewsHomePage({
   return (
     <ReviewsFrame page="home" wide>
       <PageHeader
-        size="display"
-        // The product's name is the page's (owner, 2026-09-29): anyone here
-        // has already found it's free to read.
-        title={
-          <span className="block text-4xl md:text-5xl">
-            Terpsicle <span className="text-product-reviews-text">Reviews</span>
-          </span>
-        }
+        size="reading"
+        title="Reviews"
+        status="Reviews and grades for UMD's instructors and courses, from students here and on PlanetTerp."
         actions={
           level === "on" ? (
             <WithTooltip label="Find who taught you, or the course you took">
               <Button
-                size="lg"
                 onClick={() => {
                   setWriting(true);
                   searchRef.current?.focus();
@@ -85,7 +79,6 @@ export function ReviewsHomePage({
             // of its own on a phone) pushed the list 60px down (owner,
             // review round 15). Unseen and out of reach until it's real.
             <Button
-              size="lg"
               aria-hidden="true"
               tabIndex={-1}
               data-room-for="write-a-review"
@@ -98,7 +91,7 @@ export function ReviewsHomePage({
         }
       />
       <SplitLayout
-        size="display"
+        size="reading"
         main={
           <>
             <ReviewsSearch
@@ -137,7 +130,7 @@ export function ReviewsHomePage({
       {/* Under both columns, in the wide one's width: on a phone, what's
           yours comes before the fine print. */}
       <SplitLayout
-        size="display"
+        size="reading"
         main={<About level={level} signedIn={signedIn} />}
         side={null}
       />
@@ -154,7 +147,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
   const found = results.instructors.length + results.courses.length;
   return (
     <PageSection
-      size="display"
+      size="reading"
       title={
         isDeptQuery(q) && results.instructors.length === 0 ? (
           <>
@@ -221,7 +214,7 @@ function Browse({ data }: { data: ReviewsHomeData }) {
   return (
     <>
       {data.latest.length > 0 ? (
-        <PageSection size="display" title="Recent reviews">
+        <PageSection size="reading" title="Recent reviews">
           {/* A taste of each: the whole review is a click away, on the
               instructor's page for the course. */}
           <ul className="[&_[data-private]]:line-clamp-6">
@@ -233,7 +226,7 @@ function Browse({ data }: { data: ReviewsHomeData }) {
       ) : null}
 
       {data.mostTaken.length > 0 ? (
-        <PageSection size="display" title="Most taken">
+        <PageSection size="reading" title="Most taken">
           <ul>
             {data.mostTaken.slice(0, SHOWN).map(([code, title, students]) => (
               <ListRow
@@ -269,7 +262,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
   return (
     <>
       {data.totals?.counts.some((n) => n > 0) ? (
-        <PageSection size="side" title="Grades across UMD">
+        <PageSection size="reading" title="Grades across UMD">
           <GradesBlock
             record={{ counts: data.totals.counts, semesters: 0 }}
             gradesThrough={data.gradesThrough}
@@ -278,7 +271,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
         </PageSection>
       ) : null}
       {data.mostReviewed.length > 0 ? (
-        <PageSection size="side" title="Most reviewed">
+        <PageSection size="reading" title="Most reviewed">
           <ul>
             {data.mostReviewed
               .slice(0, SHOWN)
@@ -318,12 +311,12 @@ function About({
 }) {
   return (
     <PageSection
-      size="display"
+      size="reading"
       title="Where this comes from"
-      // It follows the columns above: it keeps its rule.
-      className="first:border-t first:pt-6"
+      // It follows the columns above: a rule sets it apart from them.
+      className="border-hairline border-t pt-6"
     >
-      <div className="flex flex-col gap-3 text-base text-muted">
+      <div className="flex flex-col gap-3 text-muted text-sm leading-5.5">
         <p>
           Reviews come from students here and on PlanetTerp, a separate UMD
           review site, shown with thanks. Each of PlanetTerp's is marked as
@@ -425,9 +418,9 @@ function ReviewAbout({
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
         search={course ? { course } : {}}
-        className="text-base hover:underline"
+        className="hover:underline"
       >
-        <span className="font-medium text-fg">{who}</span>
+        <span>{who}</span>
         {course ? (
           <>
             {" "}
@@ -445,7 +438,7 @@ function InstructorLink({ id, name }: { id: InstructorId; name: string }) {
       <Link
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
-        className={cn(ROW_LINK, "block truncate text-base hover:underline")}
+        className={cn(ROW_LINK, "block truncate text-sm hover:underline")}
       >
         {name}
       </Link>
@@ -463,7 +456,7 @@ function CourseLink({ code, title }: { code: CourseCode; title: string }) {
         data-vt-course={code}
         className={cn(
           ROW_LINK,
-          "flex min-w-0 items-baseline gap-2 text-base hover:underline",
+          "flex min-w-0 items-baseline gap-2 text-sm hover:underline",
         )}
       >
         <span className="ident shrink-0 font-medium">{code}</span>

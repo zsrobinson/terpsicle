@@ -777,8 +777,7 @@ describe("a course's page", () => {
     expect(await screen.findByText("Ours about Brandt.")).toBeInTheDocument();
     expect(screen.getByText("Theirs about Brandt.")).toBeInTheDocument();
     const cards = container.querySelectorAll("article[data-review]");
-    for (const card of cards)
-      expect(card).toHaveTextContent(/^About Ada Brandt/);
+    for (const card of cards) expect(card).toHaveTextContent(/^Ada Brandt/);
   });
 
   it("asks who taught you from its one Write a review", async () => {
@@ -960,9 +959,9 @@ describe("/reviews", () => {
     });
     const data = await loadReviewsHome(undefined);
     await renderPage(<ReviewsHomePage data={data} q="" />);
-    // The product by name; being free goes without saying.
+    // Titled like every page: the product's name; being free goes without saying.
     expect(
-      screen.getByRole("heading", { name: "Terpsicle Reviews", level: 1 }),
+      screen.getByRole("heading", { name: "Reviews", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/no sign-in/)).toBeNull();
     // The numbers, as PlanetTerp's front page counts them.
@@ -972,10 +971,7 @@ describe("/reviews", () => {
       ["Reviews", "21,044"],
     ] as const)
       expect(
-        screen
-          .getByText(label, { selector: "dt" })
-          .closest("div")
-          ?.querySelector(".sr-only"),
+        screen.getByText(label, { selector: "dt" }).closest("div"),
       ).toHaveTextContent(n);
     // The newest reviews, ours and PlanetTerp's, each saying who it's about.
     const recent = screen

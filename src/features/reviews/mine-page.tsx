@@ -39,6 +39,7 @@ export function MyReviewsPage() {
   return (
     <ReviewsFrame>
       <PageHeader
+        size="reading"
         title="Your reviews"
         status="Readers never see who wrote a review. This page is only for you."
       />
@@ -101,15 +102,12 @@ export function MyReviewsPage() {
                         to="/reviews/$slug"
                         params={{ slug: instructorSlug(r.instructorId) }}
                         search={{ course: r.course }}
-                        className="font-medium hover:underline"
+                        className="hover:underline"
                       >
                         {r.instructorName}
                       </Link>
                     </WithTooltip>
-                    <span className="text-muted">
-                      {" · "}
-                      <span className="ident">{r.course}</span>
-                    </span>
+                    <span className="ident">{r.course}</span>
                   </>
                 }
               />

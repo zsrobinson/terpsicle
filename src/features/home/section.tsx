@@ -1,26 +1,25 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import { type ReactNode, useId } from "react";
 import { CourseCode } from "~/components/course-code";
+import { SectionHeader } from "~/components/panel";
 import type { CourseCode as Code, CourseColor, TermId } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
 import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
+import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
-import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the kit's
-// `PageSection`, never a box, under the product's mark and a plain title,
-// with the product's one "View …" link at the right (rubric 5), or, for a
-// product that lives on another site for now, a way out there.
+// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the kit's section
+// label, never a box or a rule, with the product's one "View …" link at the
+// right as a ghost button, or, for a product that lives on another site for
+// now, a way out there. Space alone sets the parts apart (RULES §8).
 //
 // Every row and every one-line note is one height (`HOME_ROW`), and a part
 // that loads reserves its rows at that height (`HomeSkeleton`, from the
@@ -37,6 +36,7 @@ export function HomeSection({
   tag,
   meta,
   outside,
+  link = true,
   children,
 }: {
   product: ProductId;
@@ -53,51 +53,61 @@ export function HomeSection({
   tooltip: string;
   /** Another site in place of the product's page: its address and words. */
   outside?: { href: string; label: string };
+  /**
+   * False where the part's own row already opens the product (the next
+   * term's plan): "View schedule" twice on one page says it twice.
+   */
+  link?: boolean;
   children: ReactNode;
 }) {
-  const linkClass =
-    // inline-block: its baseline is its text's, so it sits on the title's
-    // line while its padding makes a 44px target on phones.
-    "inline-block whitespace-nowrap font-medium text-muted text-xs transition-colors hover:text-fg max-md:-my-3 max-md:py-3";
+  const id = useId();
+  const action = !link ? undefined : outside ? (
+    <WithTooltip label={tooltip}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-mr-3 shrink-0 whitespace-nowrap text-muted"
+        render={<a href={outside.href} {...OUTSIDE_TAB} />}
+      >
+        {outside.label}
+        <OutsideArrow />
+      </Button>
+    </WithTooltip>
+  ) : (
+    <WithTooltip label={tooltip}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-mr-3 shrink-0 whitespace-nowrap text-muted"
+        render={
+          <Link
+            to={to}
+            search={search}
+            params={params}
+            onClick={() => homeLinkClicked(product)}
+          />
+        }
+      >
+        {viewWords(product)}
+      </Button>
+    </WithTooltip>
+  );
   return (
-    <PageSection
-      title={
-        // Inline, not flex: the heading's baseline stays its words', so the
-        // link beside it lines up with them rather than the mark's edge.
-        <span>
-          <IntegrationLabel product={product}>{title}</IntegrationLabel>
-          {tag}
-          {meta ? <span className="emph-meta ml-2">{meta}</span> : null}
-        </span>
-      }
-      aside={
-        <WithTooltip label={tooltip}>
-          {outside ? (
-            <a href={outside.href} {...OUTSIDE_TAB} className={linkClass}>
-              {outside.label}
-              <OutsideArrow className="ml-0.5 inline align-[-1px]" />
-            </a>
-          ) : (
-            <Link
-              to={to}
-              search={search}
-              params={params}
-              onClick={() => homeLinkClicked(product)}
-              className={linkClass}
-            >
-              {viewWords(product)}
-              <ArrowRight
-                size={13}
-                aria-hidden="true"
-                className="ml-1 inline align-[-2px]"
-              />
-            </Link>
-          )}
-        </WithTooltip>
-      }
-    >
+    <section aria-labelledby={id} className="flex flex-col">
+      <SectionHeader
+        flush
+        level={2}
+        title={
+          <span id={id}>
+            {title}
+            {tag}
+            {meta ? <span className="emph-meta ml-2">{meta}</span> : null}
+          </span>
+        }
+        right={action}
+      />
       {children}
-    </PageSection>
+    </section>
   );
 }
 
@@ -195,7 +205,7 @@ export function HomeNote({
   return (
     <p
       className={cn(
-        "emph-secondary flex min-h-14 items-center text-pretty text-xs",
+        "emph-secondary flex min-h-14 items-center text-pretty text-sm",
         className,
       )}
     >

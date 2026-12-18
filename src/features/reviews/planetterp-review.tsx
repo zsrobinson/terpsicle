@@ -1,37 +1,40 @@
-import { cn } from "cn";
-import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { type PlanetTerpReview, planetTerpUrl } from "~/core/schema";
 import { formatFullDate } from "~/core/time/format";
 import { ListRow } from "~/ui/list-row";
-import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Stars } from "./rating";
-import { expectedWords, REVIEW_BODY, REVIEW_ROW } from "./review-card";
+import {
+  expectedWords,
+  REVIEW_BODY,
+  REVIEW_META,
+  REVIEW_ROW,
+  ReviewNameLine,
+} from "./review-card";
 
 // A PlanetTerp review among ours (owner, 2026-09-28: "let's actually
 // display reviews from planetterp … an info icon or chip mentioning that
-// it's from planetterp"). The same row as one of ours, with a chip saying
-// where it's from, which links to the instructor's PlanetTerp page. No
-// author: PlanetTerp publishes none. Plain text, never HTML.
+// it's from planetterp"). The same row as one of ours, whose meta line ends
+// "from PlanetTerp": plain words, the site's name a link to the
+// instructor's page there. No author: PlanetTerp publishes none. Plain
+// text, never HTML.
 
-/** "PlanetTerp ⓘ": where a review came from, and the way to it. */
-export function PlanetTerpChip({ slug }: { slug: string }) {
+/** "from PlanetTerp": where a review came from, and the way to it. */
+export function FromPlanetTerp({ slug }: { slug: string }) {
   return (
-    <WithTooltip label="Written on PlanetTerp, a separate UMD review site. Shown here with thanks.">
-      <a
-        href={planetTerpUrl(slug)}
-        target="_blank"
-        rel="noreferrer"
-        className={cn(
-          "hit inline-flex items-center gap-1 border border-hairline-strong px-2 text-muted text-xs transition-colors hover:border-fg hover:text-fg",
-          RADIUS.control,
-        )}
-      >
-        PlanetTerp
-        <Info size={12} aria-hidden="true" />
-      </a>
-    </WithTooltip>
+    <span>
+      from{" "}
+      <WithTooltip label="Written on PlanetTerp, a separate UMD review site. Shown here with thanks.">
+        <a
+          href={planetTerpUrl(slug)}
+          target="_blank"
+          rel="noreferrer"
+          className="hit underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+        >
+          PlanetTerp
+        </a>
+      </WithTooltip>
+    </span>
   );
 }
 
@@ -48,27 +51,23 @@ export function PlanetTerpReviewCard({
   return (
     <ListRow as="li" align="start" className={REVIEW_ROW}>
       <article
-        className="flex flex-col gap-2"
+        className="flex min-w-0 flex-1 flex-col gap-1"
         data-review={review.id}
         data-source="planetterp"
       >
-        {about ? <p className="text-sm text-muted">{about}</p> : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <Stars rating={review.rating} size={14} />
-          {showCourse && review.course ? (
-            <span className="ident font-medium">{review.course}</span>
-          ) : null}
+        <ReviewNameLine
+          about={about}
+          course={showCourse ? review.course : null}
+        />
+        <div className={REVIEW_META}>
+          <Stars rating={review.rating} size={12} />
           {review.expectedGrade ? (
-            <span className="text-muted">
-              {expectedWords(review.expectedGrade)}
-            </span>
+            <span>{expectedWords(review.expectedGrade)}</span>
           ) : null}
-          <span className="ml-auto flex items-center gap-3">
-            <PlanetTerpChip slug={review.instructorId} />
-            <time dateTime={review.createdDate} className="tnum text-faint">
-              {formatFullDate(review.createdDate)}
-            </time>
-          </span>
+          <time dateTime={review.createdDate} className="tnum">
+            {formatFullDate(review.createdDate)}
+          </time>
+          <FromPlanetTerp slug={review.instructorId} />
         </div>
         <p className={REVIEW_BODY} data-private>
           {review.body}

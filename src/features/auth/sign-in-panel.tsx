@@ -104,8 +104,8 @@ export function SignInPanel({
   pitch?: boolean;
 }) {
   return (
-    <div className="space-y-3">
-      {pitch ? <p className="text-fg">{SIGN_IN_PITCH}</p> : null}
+    <div className="space-y-4">
+      {pitch ? <p className="emph-secondary text-sm">{SIGN_IN_PITCH}</p> : null}
       <GoogleSignIn returnTo={returnTo} from={from} />
       <p className="text-muted text-xs">
         Use your {UMD_ACCOUNTS_WORDS} account. We keep your name and email,

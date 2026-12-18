@@ -8,18 +8,29 @@ import { WithTooltip } from "./tooltip";
 // (docs/COHESION.md §1.4). This is the page under the app bar: the frame
 // draws the bar, and this draws `main` and, on pages you read, the footer.
 //
-//   note     560  one thing to read or one form: Settings, sign-in, not found
-//   reading  720  prose and lists read top to bottom: Reviews, Privacy
+//   text     720  a reading page: Home's, Settings', Reviews', the legal pages
+//   wide    1040  a reading page in two columns: Home, Reviews' landing
+//   note     560  one thing to read or one form
+//   reading  720  prose and lists read top to bottom
 //   app     1120  a list you scan across columns: Todo
 //   full          a tool with panes, edge to edge: Chat's split
 //
-// Every width starts 16px under the bar, keeps a 16px gutter and never
-// scrolls sideways; a canvas scrolls inside its own pane.
+// `text` and `wide` share one frame, 1040 wide and centred on the sheet,
+// and a `text` page keeps to the frame's first 720: moving between Settings
+// and Reviews, the column's left edge and the title's line never move.
+// They start 32px under the bar (16px on a phone); the others start 16px
+// under it. Every width keeps a 16px gutter and never scrolls sideways; a
+// canvas scrolls inside its own pane.
 
-export type PageWidth = "note" | "reading" | "app" | "full";
+export type PageWidth = "text" | "wide" | "note" | "reading" | "app" | "full";
+
+/** The reading frame: `text` and `wide` pages, and their footer. */
+const READING_FRAME = "mx-auto w-full max-w-[1088px] px-4 md:px-6";
 
 /** The column's max width, by page kind. */
 export const PAGE_WIDTH: Record<Exclude<PageWidth, "full">, string> = {
+  text: "max-w-[720px]",
+  wide: "max-w-[1040px]",
   note: "max-w-[560px]",
   reading: "max-w-[720px]",
   app: "max-w-[1120px]",
@@ -38,7 +49,7 @@ type ProductPageProps = {
   className?: string;
 } & (
   | {
-      width: "note" | "reading";
+      width: "text" | "note" | "reading";
       /** Privacy, Terms and About Terpsicle; on by default. */
       footer?: boolean;
     }
@@ -47,7 +58,7 @@ type ProductPageProps = {
        * App pages have no footer unless they're read like a website
        * (Reviews' two-column pages); nothing sits under a canvas.
        */
-      width: "app";
+      width: "app" | "wide";
       footer?: boolean;
     }
   | {
@@ -74,9 +85,35 @@ export function ProductPage(props: ProductPageProps) {
       </main>
     );
   const footer =
-    props.width === "note" || props.width === "reading"
+    props.width === "note" ||
+    props.width === "reading" ||
+    props.width === "text"
       ? (props.footer ?? true)
       : (props.footer ?? false);
+  if (width === "text" || width === "wide")
+    return (
+      <div
+        data-sheet=""
+        className={cn(
+          "flex min-h-0 flex-1 flex-col pb-[max(var(--safe-bottom),var(--tab-bar-space))]",
+          PAGE_SHEET,
+        )}
+      >
+        <div className={cn(READING_FRAME, "flex flex-1 flex-col")}>
+          <main
+            data-reading-column={width}
+            className={cn(
+              "flex w-full flex-1 flex-col gap-6 pt-4 pb-8 md:pt-8",
+              PAGE_WIDTH[width],
+              className,
+            )}
+          >
+            {children}
+          </main>
+        </div>
+        {footer ? <PageFooter className={READING_FRAME} /> : null}
+      </div>
+    );
   return (
     // The page's end scrolls up clear of the tab bar and the home indicator.
     <div

@@ -105,6 +105,7 @@ export function BackButton({
  */
 export const PAGE_TITLE = {
   page: "emph-title text-lg",
+  reading: "emph-title text-xl",
   display: "emph-title text-balance text-3xl",
 } as const;
 
@@ -127,6 +128,11 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 16px, with
  *   a 12px meta line under it or none, actions at the right, and a view
  *   switch under it all.
+ * - `reading`: a reading page's (`ProductPage` width `text` or `wide`): the
+ *   `h1` at 20/28 semibold, one muted 14px line under it, the actions at
+ *   its right, and no rule. Back sits in the page's top padding from a
+ *   tablet up, so a sub-page's title is on the same line as every other
+ *   page's; on a phone it's over the title.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -151,7 +157,7 @@ export function PageHeader({
   /** A `ViewSwitch`. */
   views?: ReactNode;
   actions?: ReactNode;
-  size?: "page" | "panel" | "display";
+  size?: "page" | "panel" | "display" | "reading";
   /** `display` only: what the page is ("Instructor"), over the title. */
   eyebrow?: ReactNode;
   /**
@@ -161,6 +167,33 @@ export function PageHeader({
   lead?: ReactNode;
   className?: string;
 }) {
+  if (size === "reading")
+    return (
+      <header
+        data-slot="page-header"
+        className={cn(
+          "relative flex shrink-0 flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4",
+          className,
+        )}
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {back ? (
+            <BackLink
+              {...back}
+              className="mb-1 md:absolute md:bottom-full md:mb-1.5"
+            />
+          ) : null}
+          <h1 className={PAGE_TITLE.reading}>{title}</h1>
+          {status ? (
+            <div className="emph-secondary text-pretty text-sm">{status}</div>
+          ) : null}
+        </div>
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        ) : null}
+        {views ? <div className="min-w-0 md:basis-full">{views}</div> : null}
+      </header>
+    );
   if (size === "display")
     return (
       <header

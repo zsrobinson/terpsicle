@@ -252,16 +252,16 @@ export function InstructorPage({
   return (
     <ReviewsFrame page="instructor" wide>
       <SplitLayout
-        size="display"
+        size="reading"
         top={
           <>
             <PageHeader
-              size="display"
-              eyebrow={data.ta ? "Teaching assistant" : "Instructor"}
+              size="reading"
               title={name}
               status={
                 taught.length > 0 ? (
                   <TaughtLine
+                    ta={data.ta}
                     courses={taught}
                     more={data.courses.length > STATUS_COURSES}
                     onMore={() => {
@@ -271,16 +271,15 @@ export function InstructorPage({
                       setFilterOpen(true);
                     }}
                   />
+                ) : data.ta ? (
+                  "Teaching assistant"
                 ) : undefined
               }
             />
             {box}
           </>
         }
-        sideProps={{
-          "aria-label": `More about ${name}`,
-          className: SIDE_START,
-        }}
+        sideProps={{ "aria-label": `More about ${name}` }}
         side={<RatingSummary combined={combined} />}
         // Under the rating on a wide screen; after the reviews on a phone.
         after={<InstructorGrades data={data} name={name} />}
@@ -312,10 +311,13 @@ export function InstructorPage({
  * (owner, 2026-09-30).
  */
 function TaughtLine({
+  ta,
   courses,
   more,
   onMore,
 }: {
+  /** A teaching assistant: said first, since the page has no label over the name. */
+  ta: boolean;
   courses: readonly CourseCode[];
   more: boolean;
   onMore: () => void;
@@ -324,6 +326,7 @@ function TaughtLine({
     "ident text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg";
   return (
     <span>
+      {ta ? "Teaching assistant · " : null}
       Taught{" "}
       {courses.map((c, i) => (
         <span key={c}>
@@ -383,7 +386,7 @@ function InstructorGrades({
   if (course)
     return (
       <PageSection
-        size="side"
+        size="reading"
         title={
           <>
             Grades in <span className="ident">{course}</span>
@@ -424,7 +427,7 @@ function InstructorGrades({
   };
   return (
     <PageSection
-      size="side"
+      size="reading"
       title="Grades"
       aside={
         data.courses.length === 1
@@ -443,32 +446,29 @@ function InstructorGrades({
   );
 }
 
-/** The narrow column starts level with the name, past the header's top space. */
-const SIDE_START = "lg:pt-8";
-
 /**
- * The big number, its stars filled to it, and how many reviews it's from,
- * on the product's soft purple: the one thing on the page that should
- * stand out. Where the reviews come from is on each review, and the math
+ * The number, its stars filled to it, and how many reviews it's from, level
+ * with the name: the page's one figure, set large in ink, with no panel
+ * behind it. Where the reviews come from is on each review, and the math
  * is in the tooltip (owner, 2026-09-29: no notice or source here).
  */
 export function RatingSummary({ combined }: { combined: CombinedRating }) {
   const words = combinedRatingWords(combined);
   const count = combined.reviewCount;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-product-reviews-soft px-6 py-6">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       {combined.rating === null ? (
-        <p className="text-base">No reviews yet.</p>
+        <p className="emph-secondary text-sm">No reviews yet.</p>
       ) : (
         <>
           <WithTooltip label={words}>
-            <span className="tnum font-semibold text-5xl text-product-reviews-text">
+            <span className="tnum font-semibold text-3xl text-fg">
               {formatStars(combined.rating)}
             </span>
           </WithTooltip>
           <div className="flex min-w-0 flex-col gap-1">
-            <Stars rating={combined.rating} size={22} />
-            <span className="tnum text-sm text-muted" data-testid="rating-math">
+            <Stars rating={combined.rating} size={14} />
+            <span className="tnum text-muted text-xs" data-testid="rating-math">
               from {count.toLocaleString("en-US")} review
               {count === 1 ? "" : "s"}
             </span>
@@ -494,7 +494,7 @@ function CoursePickMenu({
   return (
     <DropdownMenu>
       <WithTooltip label="Pick the course they taught you">
-        <DropdownMenuTrigger render={<Button size="lg" />}>
+        <DropdownMenuTrigger render={<Button />}>
           Write a review
           <ChevronDown aria-hidden="true" />
         </DropdownMenuTrigger>

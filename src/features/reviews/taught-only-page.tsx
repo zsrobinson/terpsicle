@@ -121,12 +121,11 @@ export function TaughtOnlyPage({
   return (
     <ReviewsFrame page="instructor" wide>
       <SplitLayout
-        size="display"
+        size="reading"
         top={
           <>
             <PageHeader
-              size="display"
-              eyebrow="Instructor"
+              size="reading"
               title={name}
               status={<TaughtCourses courses={courses} />}
             />
@@ -149,14 +148,11 @@ export function TaughtOnlyPage({
             </div>
           </>
         }
-        sideProps={{
-          "aria-label": `More about ${name}`,
-          className: "lg:pt-8",
-        }}
+        sideProps={{ "aria-label": `More about ${name}` }}
         side={<RatingSummary combined={combineRatings([])} />}
         after={<WhatTheyTaught data={data} />}
         main={
-          <PageSection size="display" title={<ReviewsTitle count={0} />}>
+          <PageSection size="reading" title={<ReviewsTitle count={0} />}>
             <PanelNote className={PAGE_NOTE}>
               Nobody's reviewed {name} yet. PlanetTerp doesn't list them, so
               there are no ratings or grades of theirs to show.
@@ -200,13 +196,13 @@ function WhatTheyTaught({ data }: { data: TaughtOnlyPageData }) {
   for (const row of data.taught)
     terms.set(row.termId, [...(terms.get(row.termId) ?? []), row]);
   return (
-    <PageSection size="side" title="What they taught">
+    <PageSection size="reading" title="What they taught">
       <div className="flex flex-col gap-6">
         {[...terms].map(([termId, rows]) => (
           <div key={termId} className="flex flex-col gap-1">
             {/* As "Who taught it" on a course's page: the term over its
                 courses, a rule filling the rest of its line. */}
-            <h3 className="emph-heading flex items-center gap-3 text-base">
+            <h3 className="emph-heading flex items-center gap-3 text-sm">
               <span className="shrink-0">{termLabel(termId)}</span>
               <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
             </h3>

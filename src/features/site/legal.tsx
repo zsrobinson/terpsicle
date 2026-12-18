@@ -25,9 +25,9 @@ export function LegalSection({
   children: ReactNode;
 }) {
   return (
-    <PageSection title={title} className="text-fg">
-      {/* The prose is what these pages are for: ink, not muted. */}
-      <div className="flex flex-col gap-3 leading-relaxed">{children}</div>
+    <PageSection size="reading" title={title} className="text-fg">
+      {/* The prose is what these pages are for: ink, not muted, 14/22. */}
+      <div className="flex flex-col gap-3 text-sm leading-5.5">{children}</div>
     </PageSection>
   );
 }

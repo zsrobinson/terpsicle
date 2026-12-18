@@ -254,7 +254,7 @@ export function SearchBox({
                   className={cn(
                     "flex min-h-9 w-full select-none items-center gap-2 px-2 py-1.5 text-left outline-none data-highlighted:bg-hover max-md:min-h-11",
                     RADIUS.row,
-                    variant === "page" && !outside ? "text-base" : "text-sm",
+                    "text-sm",
                   )}
                 >
                   <HitRow hit={hit} />
@@ -301,9 +301,7 @@ export function SearchBox({
           onClear={() => {
             setQuery("");
           }}
-          className={cn(
-            variant === "page" && !outside && "h-12 pl-4 text-base md:h-12",
-          )}
+          className={cn(variant === "page" && !outside && "md:h-10")}
         />
       )}
     />

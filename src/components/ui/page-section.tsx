@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
  */
 export const PAGE_SECTION_TITLE = {
   page: "emph-heading text-base",
+  reading: "emph-heading text-base",
   nested: "emph-heading text-sm",
   side: "emph-title text-lg",
   display: "emph-title text-2xl",
@@ -46,8 +47,11 @@ export function PageSection({
    * `display`: a public reading page's section, set larger and roomier.
    * `side`: its narrow column's, a step down from `display` and up from
    * `page`, so what's inside (a term, a name, a count) still reads smaller.
+   * `reading`: a reading page's (`ProductPage` width `text` or `wide`):
+   * the `page` title, and no rule: sections stand apart by the page's
+   * space alone (docs/RULES.md §8).
    */
-  size?: "page" | "display" | "side";
+  size?: "page" | "display" | "side" | "reading";
   children: ReactNode;
   className?: string;
 }) {
@@ -59,10 +63,13 @@ export function PageSection({
         // A rule between sections; the first one in its column, or the one
         // right under a page header, has the header's rule (or its
         // container's edge) above it already.
-        size === "side"
+        size === "side" || size === "reading"
           ? // A narrow column's sections stand apart by space alone (owner,
             // 2026-09-30: "we don't need a hairline on top of courses/grades").
-            "@container/section flex flex-col gap-4"
+            cn(
+              "@container/section flex flex-col",
+              size === "side" ? "gap-4" : "gap-3",
+            )
           : "@container/section flex flex-col border-hairline border-t first:border-t-0 first:pt-0 [[data-slot=page-header]+&]:border-t-0 [[data-slot=page-header]+&]:pt-0",
         size === "page" ? "gap-2 pt-3" : size === "display" && "gap-4 pt-6",
         className,

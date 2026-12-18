@@ -39,6 +39,28 @@ describe("ProductPage", () => {
     expect(screen.queryByRole("banner")).toBeNull();
   });
 
+  // Every page of words shares one frame (Settings, Home, Reviews, the
+  // legal pages): a text page keeps to its first 720px, a wide one fills
+  // it, so their left edges and titles never move between them.
+  it.each([
+    ["text", "max-w-[720px]", true],
+    ["wide", "max-w-[1040px]", false],
+  ] as const)(
+    "a %s page sits in the one reading frame",
+    async (width, cls, footer) => {
+      renderInRouter(
+        <ProductPage width={width}>
+          <p>Body</p>
+        </ProductPage>,
+      );
+      const main = await screen.findByRole("main");
+      expect(main).toHaveClass(cls, "pt-4", "md:pt-8");
+      expect(main).toHaveAttribute("data-reading-column", width);
+      expect(main.parentElement).toHaveClass("mx-auto", "max-w-[1088px]");
+      expect(screen.queryByRole("contentinfo") !== null).toBe(footer);
+    },
+  );
+
   it("drops the footer on a reading page that asks", async () => {
     renderInRouter(
       <ProductPage width="reading" footer={false}>

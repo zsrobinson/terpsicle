@@ -228,7 +228,7 @@ export function CoursePage({
   // Its grades, then who taught it: the narrow column's second part.
   const more = (
     <>
-      <PageSection size="side" title="Grades">
+      <PageSection size="reading" title="Grades">
         {grades ? (
           <GradesBlock record={grades} gradesThrough={data.gradesThrough} />
         ) : (
@@ -238,7 +238,7 @@ export function CoursePage({
         )}
       </PageSection>
       <PageSection
-        size="side"
+        size="reading"
         title="Who taught it"
         aside={rows.length > 0 ? rows.length : undefined}
       >
@@ -270,12 +270,11 @@ export function CoursePage({
   return (
     <ReviewsFrame page="course" wide>
       <SplitLayout
-        size="display"
+        size="reading"
         top={
           <>
             <PageHeader
-              size="display"
-              eyebrow="Course"
+              size="reading"
               title={
                 // One box the row you opened it from grows into
                 // (~/lib/view-transition); a wrapped inline one can't be.
@@ -315,13 +314,13 @@ export function CoursePage({
             {box}
           </>
         }
-        sideProps={{ "aria-label": `More about ${code}`, className: "lg:pt-8" }}
+        sideProps={{ "aria-label": `More about ${code}` }}
         side={<RatingSummary combined={combined} />}
         // Under the rating on a wide screen; after the reviews on a phone.
         after={more}
         main={
           <PageSection
-            size="display"
+            size="reading"
             title={<ReviewsTitle count={combined.reviewCount} />}
             aside={
               <div className={FILTER_ROW}>
@@ -380,7 +379,7 @@ export function CoursePage({
   );
 }
 
-/** "About Clyde Kruskal", linking to their page for this course. */
+/** "Clyde Kruskal": a review's name line, linking to their page for this course. */
 function AboutInstructor({
   id,
   code,
@@ -391,19 +390,16 @@ function AboutInstructor({
   name: string | null;
 }) {
   return (
-    <>
-      About{" "}
-      <WithTooltip label={`All reviews of ${name ?? "them"} in ${code}`}>
-        <Link
-          to="/reviews/$slug"
-          params={{ slug: instructorSlug(id) }}
-          search={{ course: code }}
-          className="hit font-medium text-fg hover:underline"
-        >
-          {name ?? "this instructor"}
-        </Link>
-      </WithTooltip>
-    </>
+    <WithTooltip label={`All reviews of ${name ?? "them"} in ${code}`}>
+      <Link
+        to="/reviews/$slug"
+        params={{ slug: instructorSlug(id) }}
+        search={{ course: code }}
+        className="hit hover:underline"
+      >
+        {name ?? "An instructor"}
+      </Link>
+    </WithTooltip>
   );
 }
 
@@ -438,7 +434,7 @@ function TeachingNow({
             >
               <Link
                 {...rowLink(row, code)}
-                className="hit font-medium text-base hover:underline"
+                className="hit font-medium text-sm hover:underline"
               >
                 {row.name}
               </Link>
@@ -493,7 +489,7 @@ function WriteMenu({
   return (
     <DropdownMenu>
       <WithTooltip label={`Pick who taught you ${code}`}>
-        <DropdownMenuTrigger render={<Button size="lg" />}>
+        <DropdownMenuTrigger render={<Button />}>
           Write a review
           <ChevronDown aria-hidden="true" />
         </DropdownMenuTrigger>
@@ -548,7 +544,7 @@ function TermGroup({
     <div className="flex flex-col gap-1">
       {/* The term over its names, a rule filling the rest of its line, so
           one term reads apart from the next (owner, 2026-09-29). */}
-      <h3 className="emph-heading flex items-center gap-3 text-base">
+      <h3 className="emph-heading flex items-center gap-3 text-sm">
         <span className="shrink-0">{label}</span>
         {now ? (
           <span className="shrink-0 font-normal text-muted text-xs">

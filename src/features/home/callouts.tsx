@@ -1,8 +1,8 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { cn } from "cn";
-import { X } from "lucide-react";
-import { type ReactNode, useCallback, useId } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import { ChevronRight, X } from "lucide-react";
+import { useCallback, useId } from "react";
+import { Mark } from "~/components/brand/mark";
+import { SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type CalloutId,
@@ -12,7 +12,6 @@ import {
 } from "~/core/home";
 import { HOME_PATH } from "~/core/routing";
 import type { IsoDate, TermId } from "~/core/schema";
-import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import {
   saveSyncedPrefs,
   useAccountPrefsSettled,
@@ -21,17 +20,20 @@ import {
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
-import { RADIUS } from "~/ui/radius";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ListRow } from "~/ui/list-row";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
+import { HOME_ROW_TARGET, ROW_LINK } from "./section";
 
-// Home's callouts (docs/PRODUCT-MODEL.md §3, "/home"): at most one setup
-// callout, for a product you haven't set up, saying what you'd see and
-// linking to the one step that sets it up, its button the page's one
-// filled button; or, signed out, the one that says what signing in adds.
-// Which setup callout is the page's, decided before it paints (~/core/home
-// `calloutThisVisit`). Closing one keeps it closed (a synced pref, so every
-// device agrees once you're signed in), with Undo.
+// Home's "Set up" group (docs/PRODUCT-MODEL.md §3, "/home"): every product
+// you haven't set up, a single-line row each, its mark, what you'd get in a
+// few words, and a chevron; the whole row is the one step that sets it up.
+// Signed out, signing in leads it. A product that isn't set up has no part
+// of its own on Home: it's here instead. Closing a row keeps it closed (a
+// synced pref, so every device agrees once you're signed in), with Undo.
+// The group is the page's last part, so a row that arrives late (Todo's
+// and Chat's need an answer) moves nothing.
 
 /** The callouts you've closed; null until they can be read (the account's, signed in). */
 export function useDismissedCallouts(): ReadonlySet<string> | null {
@@ -58,47 +60,14 @@ function useDismiss(id: CalloutId): () => void {
   }, [id]);
 }
 
-/** What each callout says, and its one step. */
+/** What each row says, where its step goes, and the longer why. */
 type Words = {
   mark: MarkId;
   title: string;
   line: string;
-  action: ReactNode;
-};
-
-/** The one step, as the kit's filled button: a link into the product. */
-function StepLink({
-  id,
-  label,
-  hint,
-  to,
-  search,
-}: {
-  id: CalloutId;
-  /** A way into another product says it with the product's mark. */
-  label: ReactNode;
-  /** Its tooltip: where it goes. */
-  hint: string;
   to: LinkProps["to"];
   search?: LinkProps["search"];
-}) {
-  return (
-    <WithTooltip label={hint}>
-      <Button
-        className="w-fit"
-        render={
-          <Link
-            to={to}
-            search={search}
-            onClick={() => track("home_callout_followed", { callout: id })}
-          />
-        }
-      >
-        {label}
-      </Button>
-    </WithTooltip>
-  );
-}
+};
 
 function wordsFor(
   id: CalloutId,
@@ -108,31 +77,17 @@ function wordsFor(
     case "todo":
       return {
         mark: "todo",
-        title: "See this week's assignments here",
-        line: "Connect your ELMS calendar, and Home shows what's due in each class and how much of it you've done.",
-        action: (
-          <StepLink
-            id={id}
-            label="Connect ELMS"
-            hint="Paste your ELMS calendar link in Todo"
-            to="/todo/connect"
-          />
-        ),
+        title: "Connect ELMS to see what's due",
+        line: "Home shows what's due in each class and how much of it you've done.",
+        to: "/todo/connect",
       };
     case "chat":
       return {
         mark: "chat",
-        title: "Every class has a chat room",
+        title: "Join your class chat rooms",
         line: "Ask about the homework, find a study group or compare notes with the people in your sections.",
-        action: (
-          <StepLink
-            id={id}
-            label={<IntegrationLabel product="chat" />}
-            hint="Your class chats"
-            to="/chat"
-            search={context.now ? { term: context.now } : undefined}
-          />
-        ),
+        to: "/chat",
+        search: context.now ? { term: context.now } : undefined,
       };
     case "next-term": {
       const next = context.next;
@@ -144,49 +99,59 @@ function wordsFor(
         line: inRegistrationSeason(context.today, next)
           ? "Registration's coming up. Pick your sections, see what fits your week and watch full ones for an open seat."
           : "Pick your sections, see what fits your week, and walk into registration with a schedule.",
-        action: (
-          <StepLink
-            id={id}
-            label={<IntegrationLabel product="schedule" />}
-            hint={`Open Schedule for ${term}`}
-            to="/schedule"
-            search={{ term: next }}
-          />
-        ),
+        to: "/schedule",
+        search: { term: next },
       };
     }
     case "plan":
       return {
         mark: "plan",
         title: "Map out your four years",
-        line: "Lay out every semester and see your credits and GenEds add up. Start from your transcript or a sample plan.",
-        action: (
-          <StepLink
-            id={id}
-            label="Start a four-year plan"
-            hint="Open Plan"
-            to="/plan"
-          />
-        ),
+        line: "Lay out every semester and see your credits and GenEds add up.",
+        to: "/plan",
       };
     case "sign-in":
       return {
         mark: "umbrella",
-        title: "Sign in for more",
-        line: "Sign in and Home also shows what's due in each class, your class chats and instructors to review, and your schedules follow you to every device.",
-        action: (
-          <GoogleSignIn
-            returnTo={HOME_PATH}
-            from="home"
-            onStart={() => track("home_callout_followed", { callout: id })}
-          />
-        ),
+        title: "Sign in for deadlines, chats and sync",
+        line: "Home also shows what's due in each class, your class chats and instructors to review, and your schedules follow you to every device.",
+        to: "/signin",
+        search: { return: HOME_PATH },
       };
   }
 }
 
-/** One callout: the product's mark, what you'd get, its step, and Close. */
-export function HomeCallout({
+/** The "Set up" group: a row for each thing not set up yet. */
+export function SetupGroup({
+  ids,
+  today,
+  next,
+  now,
+}: {
+  ids: readonly CalloutId[];
+  today: IsoDate;
+  next: TermId | null;
+  now: TermId | null;
+}) {
+  const labelId = useId();
+  if (ids.length === 0) return null;
+  return (
+    <section aria-labelledby={labelId} className="flex flex-col">
+      <SectionHeader flush level={2} title={<span id={labelId}>Set up</span>} />
+      <div className={`${GLIDE_GROUP} -mx-2`}>
+        <GlideFill items="[data-glide-item][data-row-target]" />
+        <ul aria-labelledby={labelId}>
+          {ids.map((id) => (
+            <SetupRow key={id} id={id} today={today} next={next} now={now} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** One thing to set up: its mark, a few words, and the row is the step. */
+function SetupRow({
   id,
   today,
   next,
@@ -198,54 +163,43 @@ export function HomeCallout({
   now: TermId | null;
 }) {
   const dismiss = useDismiss(id);
-  const titleId = useId();
   const words = wordsFor(id, { today, next, now });
   if (!words) return null;
   return (
-    // A hairline, not a Card's keyline and offset: the box isn't what you
-    // press, its one button is, and a suggestion stays quieter than what
-    // Home shows of what you've set up (UX-PRINCIPLES §2, the weakest
-    // grouping that works).
-    // biome-ignore lint/a11y/useSemanticElements: a <section> would take SplitLayout's first-section rule, made for PageSections.
-    <div
-      role="region"
-      aria-labelledby={titleId}
+    <ListRow
+      as="li"
       data-home-callout={id}
-      // Narrow in rem (a phone at large text), the mark goes (the title says
-      // it), so the words aren't a word a line beside it and Close.
-      className={cn(
-        "@container flex items-start gap-3 bg-raised p-4 shadow-offset ring-1 ring-keyline",
-        RADIUS.container,
-      )}
+      {...HOME_ROW_TARGET}
+      className="group/setup relative mx-0 min-h-10"
+      lead={<Mark id={words.mark} size={20} />}
+      trail={
+        <span className="flex items-center gap-1">
+          <WithTooltip label="Don't show this again">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Close "${words.title}"`}
+              onClick={dismiss}
+              // Over the row's link; shown on hover and focus, always on touch.
+              className="relative z-10 text-muted opacity-0 group-hover/setup:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </WithTooltip>
+          <ChevronRight size={16} aria-hidden="true" className="text-muted" />
+        </span>
+      }
     >
-      <IntegrationLabel
-        product={words.mark}
-        iconOnly
-        className="mt-px @max-[18rem]:hidden"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 id={titleId} className="emph-heading text-sm">
-            {words.title}
-          </h2>
-          {/* A readable line in Now's wide column. */}
-          <p className="emph-secondary max-w-[62ch] text-pretty text-xs">
-            {words.line}
-          </p>
-        </div>
-        {words.action}
-      </div>
-      <WithTooltip label="Don't show this again">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Close "${words.title}"`}
-          onClick={dismiss}
-          className="-mt-1.5 -mr-1.5"
+      <WithTooltip label={words.line}>
+        <Link
+          to={words.to}
+          search={words.search}
+          onClick={() => track("home_callout_followed", { callout: id })}
+          className={`${ROW_LINK} block truncate text-fg text-sm`}
         >
-          <X aria-hidden="true" />
-        </Button>
+          {words.title}
+        </Link>
       </WithTooltip>
-    </div>
+    </ListRow>
   );
 }

@@ -680,24 +680,21 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
-  // One setup callout, chosen on one visit and shown from the next, so it
-  // never appears after the page has painted.
+  // What isn't set up, a row each in one group at the end of the narrow
+  // column: the ones only an answer adds (Todo's, Chat's) join its end, so
+  // nothing above them moves.
   {
     route: "/home",
     state: "setup callout",
     kind: "signed in",
     path: "/home",
     signedIn: true,
-    setup: async (page) => {
-      await homeDemoPlans(page);
-      await page.goto("/home");
-      await expect(
-        page.locator("[data-home-callout-next]"),
-      ).not.toHaveAttribute("data-home-callout-next", "", LOAD);
-    },
+    setup: homeDemoPlans,
     ready: async (page) => {
       await homeReady(page);
-      await expect(page.locator("[data-home-callout]")).toBeVisible(LOAD);
+      await expect(page.locator("[data-home-callout]").first()).toBeVisible(
+        LOAD,
+      );
     },
   },
   {
@@ -1631,7 +1628,7 @@ export const SCREENS: readonly ScreenState[] = [
     state: "signed out",
     kind: "signed out",
     path: "/reviews",
-    ready: heading("Terpsicle Reviews", 1),
+    ready: heading("Reviews", 1),
   },
   // What production shows while our pages are off: the thin page in the
   // frame (the owner, Dec 9). Mock mode keeps the pages on, so /api/me

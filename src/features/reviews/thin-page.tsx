@@ -52,7 +52,7 @@ function OutRow({
   return (
     <ListRow
       as="li"
-      className="relative px-0 hover:bg-hover"
+      className="relative -mx-2 px-2 hover:bg-hover"
       secondary={secondary}
       trail={
         <span
@@ -84,7 +84,7 @@ function YourClasses() {
   // section is for the classes you took, not a prompt.
   if (rows === null || rows.length === 0) return null;
   return (
-    <PageSection title="Your classes">
+    <PageSection size="reading" title="Your classes">
       <ul aria-label="Your classes">
         {rows.map((r) => {
           const who = r.instructor;
@@ -127,8 +127,9 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
       <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
         <SiteHeader />
       </div>
-      <ProductPage width="reading" className="gap-6">
+      <ProductPage width="text">
         <PageHeader
+          size="reading"
           title="Reviews"
           status={
             <span>
@@ -149,7 +150,7 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
         <ReviewsSearch variant="page" outside />
         <YourClasses />
         {most.length > 0 ? (
-          <PageSection title="Most reviewed">
+          <PageSection size="reading" title="Most reviewed">
             <ul aria-label="Most reviewed">
               {most.map(([slug, name, count, rating]) => (
                 <OutRow

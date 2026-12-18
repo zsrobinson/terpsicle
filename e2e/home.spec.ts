@@ -7,11 +7,10 @@ import { liveToasts } from "./toasts";
 // its title; Now in the wide column and Next and beyond in the narrow one
 // on a desktop, one column in that order on a phone; the bar's wordmark
 // going Home; today's classes with the next one marked and the walk
-// between buildings; the term you register for with its problems; one
-// callout at most, decided before the page paints (signing in, signed
-// out; a setup callout chosen on one visit and shown on the next), closed
-// and staying closed; an empty device's one way in; and signed in, this
-// week's deadlines by class, checked off with Undo.
+// between buildings; the term you register for with its problems; what
+// isn't set up, a row each in one "Set up" group at the end, closed and
+// staying closed; an empty device's one way in; and signed in, this week's
+// deadlines by class, checked off with Undo.
 
 // Home reads the person's own clock (review r10: one today with the
 // scheduler), so these run as a student in College Park, on New York's.
@@ -66,7 +65,7 @@ async function signIn(page: Page) {
   await page.goto(next);
 }
 
-test("signed out in the fall: the date, Spring 2027's plan and problems, and one sign-in callout", async ({
+test("signed out in the fall: the date, Spring 2027's plan and problems, and signing in under Set up", async ({
   page,
   isMobile,
 }) => {
@@ -92,22 +91,27 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
   await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
   await expect(next).toContainText(/\d+ problems?|No problems/);
-  // Todo and Chat need an account: one callout says what signing in adds,
-  // in their place, and it's the only one.
-  await expect(callout(page, "sign-in")).toContainText("Sign in for more");
+  // Todo and Chat need an account: signing in leads Set up, a row whose
+  // link says what it adds; the four-year plan, not started, is a row too.
+  const setup = section(page, "Set up");
+  await expect(setup.locator("[data-home-callout]").first()).toHaveAttribute(
+    "data-home-callout",
+    "sign-in",
+  );
   await expect(
-    callout(page, "sign-in").getByRole("link", { name: /^Sign in/ }),
+    callout(page, "sign-in").getByRole("link", { name: /^Sign in for/ }),
   ).toBeVisible();
-  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
+  await expect(callout(page, "plan")).toBeVisible();
+  await expect(section(page, "Four-year plan")).toHaveCount(0);
   await expect(column(page, "now").locator("[data-home-callout]")).toHaveCount(
-    1,
+    0,
   );
   // Nothing of the account's shows signed out.
   await expect(section(page, /^This week/)).toHaveCount(0);
   await expect(section(page, /^Unread chat/)).toHaveCount(0);
-  // Near to far: the next term, then the four-year plan, then reviews.
+  // Near to far: the next term, then reviews, then what isn't set up.
   const tops = await Promise.all(
-    [next, section(page, "Four-year plan"), section(page, "To review")].map(
+    [next, section(page, "To review"), setup].map(
       async (part) => (await part.boundingBox())?.y ?? Number.NaN,
     ),
   );
@@ -227,15 +231,15 @@ test("phone: one column, Now first, then Next", async ({ page, isMobile }) => {
   expect(Math.round(next.x)).toBe(Math.round(now.x));
   expect(Math.round(next.width)).toBe(Math.round(now.width));
   expect(next.y).toBeGreaterThanOrEqual(now.y + now.height);
-  // Near to far: today, then signing in where the account's parts would
-  // be, then Spring 2027's plan.
+  // Near to far: today, then Spring 2027's plan, then what isn't set up,
+  // signing in first.
   await expect(callout(page, "sign-in")).toBeVisible();
   const today = await section(page, "Today").boundingBox();
-  const suggestion = await callout(page, "sign-in").boundingBox();
   const spring = await section(page, "Spring 2027 Next").boundingBox();
+  const suggestion = await callout(page, "sign-in").boundingBox();
   if (!today || !suggestion || !spring) throw new Error("expected all three");
-  expect(suggestion.y).toBeGreaterThan(today.y + today.height);
-  expect(spring.y).toBeGreaterThan(suggestion.y + suggestion.height);
+  expect(spring.y).toBeGreaterThan(today.y + today.height);
+  expect(suggestion.y).toBeGreaterThan(spring.y + spring.height);
   // No sideways scroll.
   expect(
     await page.evaluate(
@@ -271,72 +275,63 @@ test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
   }
 });
 
-test("an empty device: one way in, and signing in's callout, closed and staying closed", async ({
+test("an empty device: what Terpsicle is, one way in, and the other products under it", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
   await page.goto("/home");
 
-  // No plan anywhere: the kit's empty state stands where Today would be,
-  // its button the page's one filled button.
-  const empty = column(page, "now").locator('[data-slot="empty-state"]');
+  // No plan anywhere, signed out: the kit's empty state is the page, its
+  // button the page's one filled button.
+  const empty = page.locator('[data-slot="empty-state"]');
   await expect(empty).toContainText("Build your Spring 2027 schedule");
   await expect(section(page, "Today")).toHaveCount(0);
+  await expect(column(page, "now")).toHaveCount(0);
   await expect(
-    empty.getByRole("link", { name: "View schedule" }),
+    empty.getByRole("link", { name: "Build your schedule" }),
   ).toHaveAttribute("href", /\/schedule\?term=202701/);
-  // One callout: signing in. No setup callout beside the empty state.
-  await expect(callout(page, "sign-in")).toBeVisible();
-  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
-
-  await callout(page, "sign-in")
-    .getByRole("button", { name: /^Close/ })
-    .click();
-  await expect(callout(page, "sign-in")).toHaveCount(0);
-  await expect(liveToasts(page)).toContainText(
-    "You won't see that on Home again",
-  );
-  // Nothing takes its place.
-  await expect(page.locator("[data-home-callout]")).toHaveCount(0);
-
-  await page.reload();
-  await expect(empty).toBeVisible();
+  // The other products, a quiet row of links under it.
+  const others = page.getByRole("navigation", { name: "The other products" });
+  await expect(others.getByRole("link", { name: "Todo" })).toBeVisible();
+  await expect(others.getByRole("link", { name: "Schedule" })).toHaveCount(0);
+  // Nothing to set up beside it: the empty state is the one way in.
   await expect(page.locator("[data-home-callout]")).toHaveCount(0);
 });
 
-test("signed in: a setup callout is chosen on one visit and shown on the next", async ({
+test("signed in: what isn't set up is a row each, closed and staying closed", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
   await withDemoPlans(page);
   await signIn(page);
-
-  // The first visit decides, and shows nothing new after it paints.
   await page.goto("/home");
-  const chosen = column(page, "next");
-  await expect(chosen).not.toHaveAttribute("data-home-callout-next", "", {
-    timeout: 10_000,
-  });
-  const id = await chosen.getAttribute("data-home-callout-next");
-  expect(id).toBeTruthy();
-  expect(id).not.toBe("none");
-  await expect(page.locator("[data-home-callout]")).toHaveCount(0);
 
-  // The next one shows it, at the end of Next and beyond, and only it.
-  await page.goto("/home");
-  const shown = callout(page, id ?? "");
-  await expect(shown).toBeVisible();
-  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
-  await expect(column(page, "next").locator("> *").last()).toHaveAttribute(
-    "data-home-callout",
-    id ?? "",
+  // Set up is the last part of Next and beyond, a row per thing, and
+  // signed in, signing in isn't one of them.
+  const setup = section(page, "Set up");
+  const first = setup.locator("[data-home-callout]").first();
+  await expect(first).toBeVisible({ timeout: 10_000 });
+  await expect(
+    column(page, "next").locator("> section").last(),
+  ).toHaveAttribute(
+    "aria-labelledby",
+    (await setup.getAttribute("aria-labelledby")) ?? "",
   );
+  await expect(callout(page, "sign-in")).toHaveCount(0);
+  const id = (await first.getAttribute("data-home-callout")) ?? "";
+  expect(id).not.toBe("");
 
-  // Closed, it stays closed, and another waits for the visit after.
-  await shown.getByRole("button", { name: /^Close/ }).click();
-  await expect(shown).toHaveCount(0);
+  // Its row leads where it's set up; closed, it stays closed.
+  await expect(first.getByRole("link")).toHaveAttribute("href", /^\//);
+  await first.getByRole("button", { name: /^Close/ }).click();
+  await expect(callout(page, id)).toHaveCount(0);
+  await expect(liveToasts(page)).toContainText(
+    "You won't see that on Home again",
+  );
   await page.goto("/home");
-  await expect(callout(page, id ?? "")).toHaveCount(0);
+  await expect(section(page, "Today")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(callout(page, id)).toHaveCount(0);
 });
 
 test("signed in: this week by class, checked off with Undo", async ({

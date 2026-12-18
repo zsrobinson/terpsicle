@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import { SyncedPrefsSchema } from "../schema";
 import {
   type CalloutFacts,
-  calloutThisVisit,
   DISMISSED_CALLOUTS_MAX,
   dismissedCallouts,
   inRegistrationSeason,
-  isSetupCallout,
   setupCallouts,
   showsSignIn,
   withCalloutDismissed,
@@ -100,33 +98,6 @@ describe("showsSignIn", () => {
     expect(showsSignIn(out, new Set(["sign-in"]))).toBe(false);
     expect(showsSignIn({ ...out, signInOn: false }, NONE)).toBe(false);
     expect(showsSignIn({ ...out, signedIn: true }, NONE)).toBe(false);
-  });
-});
-
-describe("calloutThisVisit", () => {
-  it("shows the last visit's choice at once, while the facts come in", () => {
-    expect(calloutThisVisit("todo", null)).toBe("todo");
-  });
-
-  it("keeps it while it still applies, even when another now ranks first", () => {
-    expect(calloutThisVisit("plan", ["next-term", "plan"])).toBe("plan");
-  });
-
-  it("drops it once it's set up or closed", () => {
-    expect(calloutThisVisit("todo", ["plan"])).toBeNull();
-    expect(calloutThisVisit("todo", [])).toBeNull();
-  });
-
-  it("leaves a callout that only now applies for the next visit", () => {
-    expect(calloutThisVisit(null, ["todo"])).toBeNull();
-    expect(calloutThisVisit(undefined, null)).toBeNull();
-  });
-
-  it("ignores anything stored that isn't a setup callout", () => {
-    expect(calloutThisVisit("sign-in", null)).toBeNull();
-    expect(calloutThisVisit("<b>", ["todo"])).toBeNull();
-    expect(isSetupCallout("next-term")).toBe(true);
-    expect(isSetupCallout(3)).toBe(false);
   });
 });
 

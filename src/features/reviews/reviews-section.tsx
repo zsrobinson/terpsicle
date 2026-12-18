@@ -265,7 +265,7 @@ export function ReviewsSection({
 
   return (
     <PageSection
-      size="display"
+      size="reading"
       title={<ReviewsTitle count={count} course={course} />}
       aside={
         <div className={FILTER_ROW}>

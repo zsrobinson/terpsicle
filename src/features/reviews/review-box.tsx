@@ -194,7 +194,7 @@ export function ReviewBox({
     );
     action = standing.editable ? (
       <WithTooltip label="Change what you wrote">
-        <Button variant="outline" size="lg" onClick={() => onEdit(review)}>
+        <Button variant="outline" onClick={() => onEdit(review)}>
           <PenLine aria-hidden="true" />
           Edit your review
         </Button>
@@ -222,18 +222,7 @@ export function ReviewBox({
     );
   }
   return (
-    <section
-      aria-labelledby={id}
-      data-review-box={shown.kind}
-      className={cn(
-        BOX,
-        // Your class: the box wears the product's color. A question about
-        // one (was it with them?) doesn't claim it.
-        shown.kind === "took" &&
-          (shown.took.instructor !== null || !who) &&
-          "border-product-reviews",
-      )}
-    >
+    <section aria-labelledby={id} data-review-box={shown.kind} className={BOX}>
       <div className="flex min-w-0 flex-col gap-1">
         {shown.kind === "took" ? (
           <TookSource
@@ -241,7 +230,7 @@ export function ReviewBox({
             className="mb-1 text-muted text-xs"
           />
         ) : null}
-        <h2 id={id} className="emph-heading text-balance text-lg">
+        <h2 id={id} className="emph-heading text-balance text-base">
           {title}
         </h2>
         <p className="text-sm text-muted">{line}</p>
@@ -253,7 +242,7 @@ export function ReviewBox({
 
 /** The box: title and words on the left, the one action on the right (a phone stacks them). */
 const BOX = cn(
-  "flex flex-col gap-4 border border-hairline-strong p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+  "flex flex-col gap-4 border border-hairline p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
   RADIUS.container,
 );
 
@@ -262,10 +251,10 @@ function ReviewBoxPlaceholder() {
   return (
     <div aria-hidden="true" data-review-box="waiting" className={BOX}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-5 w-full max-w-md" />
       </div>
-      <Skeleton className="h-9 w-40 shrink-0 max-md:h-11" />
+      <Skeleton className="h-8 w-36 shrink-0 max-md:h-11" />
     </div>
   );
 }
@@ -299,7 +288,7 @@ export function WriteReviewButton({
 }) {
   return (
     <WithTooltip label={tooltip}>
-      <Button size="lg" onClick={onClick}>
+      <Button onClick={onClick}>
         <PenLine aria-hidden="true" />
         Write a review
       </Button>

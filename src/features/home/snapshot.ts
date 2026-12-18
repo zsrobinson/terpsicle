@@ -9,7 +9,7 @@ import {
 // on, read before the first paint so this visit starts in that shape (the
 // frame's own snapshot is ~/lib/boot-hints'). Home renders only in the
 // browser, so its first render can read it. Each part writes its row count
-// once it's known; the page writes the setup callout the next visit shows.
+// once it's known.
 
 /** Where it's kept, on this device only. */
 export const HOME_SNAPSHOT_KEY = "terpsicle:home";

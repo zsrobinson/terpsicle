@@ -34,8 +34,8 @@ import {
 // "Four-year plan" (docs/PRODUCT-MODEL.md §3, "/home"): the four-year
 // plan's credits and GenEds in one row, counted as Plan counts them and in
 // Plan's own words (`genEdTallyLine`), the credits with a bar toward 120.
-// Without one on this device, a note says so; Plan's setup callout may ask
-// for one at the end of the page (./callouts).
+// Without one on this device, Home leaves this part out, and "Set up" at
+// the end of the page offers to start one (./callouts).
 
 export function PlanSection({
   doc,
@@ -52,6 +52,8 @@ export function PlanSection({
       title="Four-year plan"
       to="/plan"
       tooltip={doc ? `Open ${doc.name} in Plan` : "Map out your four years"}
+      // The plan's row opens it.
+      link={doc === null}
     >
       {doc ? (
         <FourYearRow doc={doc} today={today} calendars={calendars} />

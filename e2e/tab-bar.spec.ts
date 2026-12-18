@@ -296,6 +296,12 @@ test("a Chat room takes the bottom for its composer", async ({ page }) => {
 
 test("toasts sit above it", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  // A plan on this device, so Home lists what isn't set up, each closable.
+  await page.goto("/schedule/courses?demo=1");
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Share" }),
+  ).toBeVisible();
+  await page.waitForTimeout(1000);
   await page.goto("/home");
   await hydrated(page);
   const close = page

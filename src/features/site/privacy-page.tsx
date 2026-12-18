@@ -81,14 +81,16 @@ const KEPT: readonly [what: string, howLong: string][] = [
 ];
 
 export function PrivacyPage() {
-  // The note width: about 85 characters a line, for prose read start to
-  // finish.
   return (
-    <SitePage layout="note">
-      <PageHeader title="Privacy" status={`Updated ${LEGAL_UPDATED}`} />
-      <article className="flex flex-col gap-6 leading-relaxed">
+    <SitePage layout="text">
+      <PageHeader
+        size="reading"
+        title="Privacy"
+        status={`Last updated ${LEGAL_UPDATED}`}
+      />
+      <article className="flex flex-col gap-8">
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-fg">
+          <p className="text-sm text-fg leading-5.5">
             What Terpsicle keeps about you, why, who else handles it, how long
             it stays and how to delete it.
           </p>

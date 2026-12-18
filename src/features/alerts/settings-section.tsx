@@ -13,7 +13,7 @@ export function SeatWatchesSection() {
   const list = useSeatWatches();
   const loaded = list.data !== undefined;
   return (
-    <PageSection title="Watching for a seat">
+    <PageSection size="reading" title="Watching for a seat">
       {loaded ? (
         <WatchingList />
       ) : list.isError ? (

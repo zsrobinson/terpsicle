@@ -1,17 +1,18 @@
 import { cn } from "cn";
 import { Star } from "lucide-react";
 
-// Stars, every product's: gold with a darker gold line in light mode (the
-// fill alone is too pale on paper to read as a shape, and the old dark
-// yellow read as brown; owner, 2026-09-29), one gold in dark mode. A rating
-// fills as much of each star as it has: 4.6 is four stars and three fifths.
+// Stars, every product's: small marks in the interface's muted ink, never
+// gold (docs/RULES.md §5: hue is for a course, a primary action or a state,
+// and a rating is none of them). Empty ones are the strong hairline. A
+// rating fills as much of each star as it has: 4.6 is four stars and three
+// fifths.
 
 /** A rating as it's read out: 4, 4.5, 4.6 (never 4.0). */
 export function starsWords(rating: number): string {
   return `${Number(rating.toFixed(1))} out of 5 stars`;
 }
 
-/** One gold star, beside a number ("★ 4.2"); decoration, since the number says it. */
+/** One star, beside a number ("★ 4.2"); decoration, since the number says it. */
 export function StarMark({
   size = 11,
   className,
@@ -23,7 +24,7 @@ export function StarMark({
     <Star
       size={size}
       aria-hidden="true"
-      className={cn("shrink-0 fill-star text-star-line", className)}
+      className={cn("shrink-0 fill-muted text-muted", className)}
     />
   );
 }
@@ -52,7 +53,7 @@ export function Stars({
   );
 }
 
-/** One star, `fill` of it (0 to 1, clamped) in gold from the left. */
+/** One star, `fill` of it (0 to 1, clamped) filled from the left. */
 export function StarPart({ size, fill }: { size: number; fill: number }) {
   const part = Math.min(1, Math.max(0, fill));
   return (
@@ -67,7 +68,7 @@ export function StarPart({ size, fill }: { size: number; fill: number }) {
           className="absolute inset-y-0 left-0 overflow-hidden"
           style={{ width: `${part * 100}%` }}
         >
-          <Star size={size} className="fill-star text-star-line" />
+          <Star size={size} className="fill-muted text-muted" />
         </span>
       ) : null}
     </span>

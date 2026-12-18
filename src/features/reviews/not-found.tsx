@@ -32,7 +32,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
   return (
     <ReviewsFrame>
       <PageHeader
-        size="display"
+        size="reading"
         title={
           what === "instructor" ? "Instructor not found" : "Course not found"
         }
@@ -44,12 +44,12 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
       />
       {/* The same shape as every page we don't have: say so, then the way on. */}
       <WithTooltip label="Search every UMD instructor and course">
-        <Button size="lg" className="w-fit" render={<Link to="/reviews" />}>
+        <Button className="w-fit" render={<Link to="/reviews" />}>
           Search reviews
         </Button>
       </WithTooltip>
       {suggestions.length > 0 ? (
-        <PageSection size="display" title="Did you mean">
+        <PageSection size="reading" title="Did you mean">
           <ul>
             {suggestions.map((s) => (
               <ListRow
@@ -70,7 +70,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       params={{ slug: courseSlug(s.code) }}
                       className={cn(
                         ROW_LINK,
-                        "font-medium text-base hover:underline",
+                        "font-medium text-sm hover:underline",
                       )}
                     >
                       {s.label}
@@ -81,7 +81,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       params={{ slug: instructorSlug(s.id) }}
                       className={cn(
                         ROW_LINK,
-                        "font-medium text-base hover:underline",
+                        "font-medium text-sm hover:underline",
                       )}
                     >
                       {s.label}

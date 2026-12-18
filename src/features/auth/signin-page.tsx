@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { useEffect } from "react";
 import {
   safeReturnPath,
@@ -33,8 +34,38 @@ export function SignInPage({
   }, [error]);
 
   return (
-    <AccountPage title="Sign in" busy={status === "loading"}>
-      {error ? <p className="text-fg">{signInErrorMessage(error)}</p> : null}
+    <AccountPage
+      title="Sign in"
+      busy={status === "loading"}
+      foot={
+        <>
+          <p>
+            Google says your organization blocked Terpsicle? UMD's Google
+            settings stopped that account. Try your other UMD account if you
+            have one ({UMD_ACCOUNTS_WORDS}), or ask UMD's IT Service Desk to
+            allow Terpsicle. Schedule and Plan work without signing in.
+          </p>
+          <WithTooltip label="Everything works without signing in">
+            <a
+              href={back}
+              className="w-fit font-medium text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+            >
+              Back to Terpsicle
+            </a>
+          </WithTooltip>
+        </>
+      }
+    >
+      {error ? (
+        <p className="flex items-start gap-2 text-error">
+          <CircleAlert
+            size={16}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0"
+          />
+          {signInErrorMessage(error)}
+        </p>
+      ) : null}
       {status === "loading" ? (
         <RowSkeleton
           rows={1}
@@ -48,20 +79,6 @@ export function SignInPage({
       ) : error === "unavailable" ? null : (
         <p className="text-muted">{signInErrorMessage("unavailable")}</p>
       )}
-      <p className="text-muted text-xs">
-        If Google says your organization blocked Terpsicle, UMD's Google
-        settings stopped that account. Try your other UMD account if you have
-        one ({UMD_ACCOUNTS_WORDS}), or ask UMD's IT Service Desk to allow
-        Terpsicle. Schedule and Plan work without signing in.
-      </p>
-      <WithTooltip label="Everything works without signing in">
-        <a
-          href={back}
-          className="w-fit text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
-        >
-          Back to Terpsicle
-        </a>
-      </WithTooltip>
     </AccountPage>
   );
 }

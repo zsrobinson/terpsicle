@@ -83,6 +83,8 @@ export function NextPlanSection({
       to="/schedule"
       search={plan ? { term: plan.termId, planId: plan.id } : undefined}
       tooltip={plan ? `Open ${plan.name} in Schedule` : "Plan your classes"}
+      // The plan's row opens it: Today's part has the one "View schedule".
+      link={plan === null}
     >
       {next === null ? (
         <HomeNote>Next semester's classes aren't listed yet.</HomeNote>

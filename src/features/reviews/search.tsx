@@ -41,11 +41,9 @@ function StandIn(
       onBlur={() => props.onFocused(false)}
       autoComplete="off"
       spellCheck={false}
-      // The thin page's field is the kit's pill, as Schedule's Search
-      // (review, final round): the large one is our own front page's.
-      className={cn(
-        variant === "page" && !props.outside && "h-12 pl-4 text-base md:h-12",
-      )}
+      // The front page's search is its one main thing: the kit's field a
+      // step taller (40px) from a tablet up.
+      className={cn(variant === "page" && !props.outside && "md:h-10")}
     />
   );
   const tip = SEARCH_TIP[variant];

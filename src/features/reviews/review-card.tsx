@@ -17,16 +17,44 @@ import { useReviews } from "./reviews-store";
 // ListRow draws the hairlines between. Anonymous (V2 §7.5): what a reader
 // gets has no author, so there's nothing to show; the author alone sees
 // "Yours" on their own. The words are plain text, never HTML: React escapes
-// them, and line breaks stay as typed. Set for reading: the words at 16px,
-// what the reviewer said about the class on the line over them.
+// them, and line breaks stay as typed. Three parts, each set once for every
+// review: a name line (who or what it's about, at 14px medium), a meta line
+// (the stars, what the reviewer said about the class, when, where from:
+// 12px, muted), then the words at 14/22.
 
-/** A review's row: roomy, since each is a short read of its own. */
-export const REVIEW_ROW = "px-0 py-4";
-/** The line over the words: the stars, the course, the term and the month. */
-const META = "flex flex-wrap items-center gap-x-3 gap-y-1 text-sm";
+/**
+ * A review's row: flush with the page's column, 24px from the next with a
+ * hairline between, and no hover (it isn't one thing to press). The
+ * hairline is drawn, not a border, so the row's corners don't bend it.
+ */
+export const REVIEW_ROW =
+  "relative mx-0 mb-0 px-0 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline";
+/** The line over the words: the stars, the term, the grade, the month. */
+export const REVIEW_META =
+  "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted text-xs";
 /** The words themselves. */
 export const REVIEW_BODY =
-  "whitespace-pre-line break-words text-prose text-pretty";
+  "mt-1 whitespace-pre-line break-words text-pretty text-fg text-sm leading-5.5";
+
+/**
+ * Who or what a review is about, where its list mixes them: the instructor
+ * by name, the course by its code.
+ */
+export function ReviewNameLine({
+  about,
+  course,
+}: {
+  about?: ReactNode;
+  course: string | null;
+}) {
+  if (!about && !course) return null;
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 font-medium text-fg text-sm">
+      {about}
+      {course ? <span className="ident">{course}</span> : null}
+    </p>
+  );
+}
 
 /** "Took it Fall 2025 · Got an A-": what the author chose to say. */
 function contextWords(review: {
@@ -87,15 +115,18 @@ export function ReviewCard({
     // The date stays inside the article (not the row's trail): the article
     // is the whole review.
     <ListRow as="li" align="start" className={REVIEW_ROW}>
-      <article className="flex flex-col gap-2" data-review={review.id}>
-        {about ? <p className="text-sm text-muted">{about}</p> : null}
-        <div className={META}>
-          <Stars rating={review.rating} size={14} />
-          {showCourse ? (
-            <span className="ident font-medium">{review.course}</span>
-          ) : null}
-          {context ? <span className="text-muted">{context}</span> : null}
-          <span className="tnum ml-auto text-faint">
+      <article
+        className="flex min-w-0 flex-1 flex-col gap-1"
+        data-review={review.id}
+      >
+        <ReviewNameLine
+          about={about}
+          course={showCourse ? review.course : null}
+        />
+        <div className={REVIEW_META}>
+          <Stars rating={review.rating} size={12} />
+          {context ? <span>{context}</span> : null}
+          <span className="tnum">
             {/* A month, never the day (§7.5): the day would help tell who wrote it. */}
             <time dateTime={review.createdMonth}>
               {formatMonthYear(review.createdMonth)}
@@ -106,7 +137,7 @@ export function ReviewCard({
         <p className={REVIEW_BODY} data-private>
           {review.body}
         </p>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="-ml-2 flex flex-wrap items-center gap-1">
           {own ? (
             <OwnActions own={own} level={level} onEdit={onEdit} label="Yours" />
           ) : level !== "off" ? (
@@ -150,18 +181,19 @@ export function OwnReviewCard({
   const onlyYou = review.status !== "published";
   return (
     <ListRow as="li" align="start" className={REVIEW_ROW}>
-      <article className="flex flex-col gap-2" data-review={review.id}>
-        {about ? <p className="text-sm">{about}</p> : null}
-        <div className={META}>
-          <span className="bg-hover px-1.5 font-medium">{standing.label}</span>
-          <Stars rating={review.rating} size={14} />
-          {showCourse ? (
-            <span className="ident font-medium">{review.course}</span>
-          ) : null}
-          {context ? <span className="text-muted">{context}</span> : null}
-          {onlyYou ? (
-            <span className="ml-auto text-faint">Only you can see this</span>
-          ) : null}
+      <article
+        className="flex min-w-0 flex-1 flex-col gap-1"
+        data-review={review.id}
+      >
+        <ReviewNameLine
+          about={about}
+          course={showCourse ? review.course : null}
+        />
+        <div className={REVIEW_META}>
+          <span className="font-medium text-fg">{standing.label}</span>
+          <Stars rating={review.rating} size={12} />
+          {context ? <span>{context}</span> : null}
+          {onlyYou ? <span>Only you can see this</span> : null}
         </div>
         {review.body ? (
           <p className={REVIEW_BODY} data-private>
@@ -171,7 +203,7 @@ export function OwnReviewCard({
         {standing.detail ? (
           <p className="text-muted text-xs">{standing.detail}</p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="-ml-2 flex flex-wrap items-center gap-1">
           <OwnActions own={review} level={level} onEdit={onEdit} label={null} />
         </div>
       </article>

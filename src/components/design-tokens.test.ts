@@ -220,12 +220,11 @@ const ROUND_FULL_FILES = new Set([
 
 /**
  * Where a product's tint paints a surface or a mark, never a selection:
- * Reviews' rating band, the marketing story's Plan card, a gen-ed's planned
+ * the marketing story's Plan card, a gen-ed's planned
  * pip, Todo's today mark and a date the composer read. Never add a selected
  * or current item here (docs/RULES.md, C3).
  */
 const TINT_SURFACE_FILES = new Set([
-  "/src/features/reviews/instructor-page.tsx",
   "/src/features/marketing/story/pieces.tsx",
   "/src/features/four-year/gen-ed-panel.tsx",
   "/src/features/todo/calendar.tsx",
