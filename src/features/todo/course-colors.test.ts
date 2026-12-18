@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCAL_DB_NAME } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import {
@@ -8,7 +8,7 @@ import {
   settleAccountPrefs,
 } from "~/features/prefs/synced-prefs";
 import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
-import { aPlan, aPlanCourse } from "~/fixtures";
+import { aMeUser, aPlan, aPlanCourse } from "~/fixtures";
 import { TerpsicleDb } from "~/state/db";
 import {
   NO_SCHEDULER_COURSES,
@@ -151,5 +151,37 @@ describe("useSchedulerCourses", () => {
     act(() => settleAccountPrefs());
     await waitFor(() => expect(result.current.known).toBe(true));
     expect(result.current.colors).toEqual({});
+  });
+
+  async function syncedAs(userId: string) {
+    const db = new TerpsicleDb(LOCAL_DB_NAME);
+    await db.settings.put({ key: "sync", value: { userId, cursor: 0 } });
+    db.close();
+  }
+
+  it("doesn't wait again on a browser that has synced with the account", async () => {
+    // Signed in, with no schedules anywhere, and the account not heard from
+    // on this page yet.
+    useAccount.setState({ status: "signed-in", user: aMeUser() });
+    await syncedAs(aMeUser().id);
+    const { result } = renderHook(() => useSchedulerCourses());
+    await waitFor(() => expect(result.current.known).toBe(true));
+    expect(result.current.colors).toEqual({});
+  });
+
+  it("waits on one that synced with someone else's", async () => {
+    useAccount.setState({ status: "signed-in", user: aMeUser() });
+    await syncedAs("user_someone_else");
+    const { result } = renderHook(() => useSchedulerCourses());
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(result.current.known).toBe(false);
+  });
+
+  it("doesn't wait offline, when the account can't answer", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    useAccount.setState({ status: "signed-in", user: aMeUser() });
+    const { result } = renderHook(() => useSchedulerCourses());
+    await waitFor(() => expect(result.current.known).toBe(true));
+    online.mockRestore();
   });
 });

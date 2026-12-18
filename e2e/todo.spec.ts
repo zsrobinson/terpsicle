@@ -463,10 +463,10 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
       .click();
     const sheet = page.getByRole("dialog", { name: "Office hours" });
     await expect(
-      sheet.getByRole("button", { name: "A day later" }),
+      sheet.getByRole("menuitem", { name: "Move a day later" }),
     ).toBeVisible();
     await axe(page, "an item's details");
-    await sheet.getByRole("button", { name: "Edit" }).click();
+    await sheet.getByRole("menuitem", { name: "Edit" }).click();
   } else {
     await day
       .getByRole("button", { name: "Office hours", exact: true })
@@ -497,7 +497,7 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
       .click();
     await page
       .getByRole("dialog", { name: "Office hours, bring Project 2" })
-      .getByRole("button", { name: "Delete" })
+      .getByRole("menuitem", { name: "Delete" })
       .click();
   } else {
     await noDate.getByText("Office hours, bring Project 2").hover();
@@ -824,4 +824,57 @@ test("a course wears Schedule's color on a browser that's never seen it, with no
   await fresh.waitForTimeout(1000);
   expect(await seen()).toEqual(["var(--course-pink-dot)"]);
   await device.close();
+});
+
+test("someone with no schedules sees their dots at once on a second visit, however slow the account is", async ({
+  page,
+}) => {
+  await signInNewUser(page, "/todo");
+  const date = shift(today(), 1);
+  expect(
+    await post(page, "todo/save-task", {
+      uid: "own-second-visit-01",
+      title: "Lab report",
+      courseCode: "CMSC216",
+      dueDate: date,
+      dueTime: null,
+    }),
+  ).toBe(200);
+  const dot = page
+    .locator(`#day-${date} li`, { hasText: "Lab report" })
+    .locator('[style*="background-color"]');
+  await page.goto(`/todo?date=${date}`);
+  await expect(dot).toBeVisible({ timeout: 15_000 });
+  // The account has answered, with no schedules in it, and said so here.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const open = indexedDB.open("terpsicle");
+            open.onerror = () => resolve(false);
+            open.onsuccess = () => {
+              const db = open.result;
+              const row = db
+                .transaction("settings")
+                .objectStore("settings")
+                .get("sync");
+              row.onsuccess = () => {
+                db.close();
+                resolve(row.result !== undefined);
+              };
+              row.onerror = () => resolve(false);
+            };
+          }),
+      ),
+    )
+    .toBe(true);
+
+  // The next visit's sync never answers: its dots don't wait for it.
+  await page.route("**/api/sync/**", () => {});
+  await page.goto(`/todo?date=${date}`);
+  await expect(
+    page.locator(`#day-${date}`).getByText("Lab report"),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(dot).toBeVisible({ timeout: 1_500 });
 });

@@ -811,8 +811,8 @@ export const PANEL_HEADER_HEIGHT = 48;
  * A panel's anatomy (rule 17): one header row of 48px, a phone's drill-in's
  * Back bar in place of the tool strip rather than under it, and one scroll
  * area in a workbench's panel; and in every panel header on the page, the
- * title level with its actions. Panels with no header pass (Search's field
- * stands in for one); a panel the drawer hides at peek has no height and
+ * title level with its actions. Search's header is its field, its title for a
+ * screen reader alone; a panel the drawer hides at peek has no height and
  * isn't read.
  */
 export async function panelAnatomy(page: Page): Promise<Finding[]> {

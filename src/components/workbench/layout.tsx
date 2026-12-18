@@ -152,6 +152,7 @@ export function WorkbenchSidebar({
       id={id}
       aria-label="Sidebar"
       hidden={!open}
+      data-sheet-side=""
       data-slide-panel=""
       data-slide={slide ? "" : undefined}
       // Its slide clips what runs past it (styles.css), all but the resize

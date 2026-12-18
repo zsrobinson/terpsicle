@@ -112,6 +112,8 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
   await expect(
     page.getByRole("button", { name: "Actions for STAT400" }),
   ).toBeHidden();
+  // The drawer comes to rest, so the press lands on the row.
+  await settle(page);
   await longPress(page, row);
   const sheet = page.getByRole("dialog", { name: "STAT400" });
   await expect(sheet).toHaveAttribute("data-slot", "action-sheet");
@@ -149,7 +151,7 @@ test("a section's row opens the same sheet, sign-in to watch it in its own pane"
   const row = page.locator("[data-section='0101']");
   await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await row.getByRole("button", { name: "Actions for 0101" }).tap();
-  const sheet = page.getByRole("dialog", { name: "CMSC351 · 0101" });
+  const sheet = page.getByRole("dialog", { name: "CMSC351 0101" });
   await expect(sheet).toHaveAttribute("data-slot", "action-sheet");
   // When it meets, under its name.
   await expect(sheet).toContainText("MWF 10–10:50am");
@@ -173,7 +175,10 @@ test("a section's row opens the same sheet, sign-in to watch it in its own pane"
   );
   // Signed out: why, and the way in, where the list was; no popover over it.
   await rows.last().tap();
-  await expect(sheet).toContainText("Find out when CMSC351 0101 has a seat");
+  await expect(sheet).toContainText(
+    "Sign in and we'll let you know when one opens.",
+  );
+  await expect(sheet).not.toContainText("Find out when");
   await expect(rows).toHaveText([
     /^Watch for a seat/,
     /^Sign in \(test mode\)/,

@@ -274,7 +274,11 @@ export function WeekFrame({
       className={cn("flex h-full min-h-0 flex-col", className)}
     >
       {top}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        // The hours' gutter is left of the days (styles.css, toasts).
+        data-week-hours=""
+        className="relative flex min-h-0 flex-1 flex-col"
+      >
         <div
           ref={scrollRef}
           data-calendar-scroll=""

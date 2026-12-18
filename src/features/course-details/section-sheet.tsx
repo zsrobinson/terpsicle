@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowRightLeft, Bell, Minus, Plus } from "lucide-react";
-import type { ReactElement } from "react";
+import { ArrowRightLeft, Bell, Minus, Plus, Settings } from "lucide-react";
+import { type ReactElement, useEffect } from "react";
 import {
   type CourseCode,
   type Section,
@@ -20,7 +20,9 @@ import { currentPath } from "~/features/auth/sign-in-panel";
 import { COURSE_ACTIONS } from "~/features/courses/action-names";
 import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";
+import { SectionName } from "~/features/courses/section-name";
 import { switchSection } from "~/features/schedule/actions";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import {
   ActionMenu,
@@ -30,8 +32,7 @@ import {
   ActionMenuSub,
   ActionMenuText,
 } from "~/ui/action-menu";
-import { WatchHow } from "./watch-explainer";
-import { SIGN_IN_TO_WATCH, WatchHeadline, watchLine } from "./watch-words";
+import { signInToWatch, watchLine } from "./watch-words";
 import { meetingWords } from "./words";
 
 // On a touch screen, what a tap on a section's row opens: the kit's menu (a
@@ -41,6 +42,21 @@ import { meetingWords } from "./words";
 // (scripts/check-bundle.ts).
 
 const ICON = "text-muted";
+
+/**
+ * What a term's first watch does. In its own chunk, which brings the
+ * notification settings with it: only a first watch asks for them.
+ */
+const WatchHow = lazyComponent(
+  () => import("./watch-explainer").then((m) => m.WatchHow),
+  WatchInALine,
+  { Loading: WatchInALine },
+);
+
+/** The same, in a line, until the rest is here. */
+function WatchInALine({ full }: { full: boolean }) {
+  return <p>{watchLine(full)}.</p>;
+}
 
 export interface SectionSheetProps {
   /** The row's button. */
@@ -81,7 +97,7 @@ export function SectionSheet({
       onOpenChange={onOpenChange}
       trigger={trigger}
       tooltip={null}
-      title={`${courseCode} · ${code}`}
+      title={<SectionName courseCode={courseCode} sectionCode={code} />}
       description={
         meetings.length === 0
           ? "Contact the department for times"
@@ -159,7 +175,6 @@ function WatchItem({
   const watches = useSeatWatchList();
   const watch = useMutation(watchSeatMutation());
   const stop = useMutation(stopWatchingMutation());
-  const label = `${courseCode} ${code}`;
   const watching = state.kind === "watching";
   const icon = (
     <Bell
@@ -186,7 +201,7 @@ function WatchItem({
       return (
         <ActionMenuItem
           icon={icon}
-          tooltip={watchLine(full)}
+          tooltip="You won't hear when a seat opens"
           disabled={watch.isPending || stop.isPending}
           onSelect={() => stop.mutate({ termId, sectionKey: key })}
         >
@@ -202,8 +217,7 @@ function WatchItem({
           className="w-72"
         >
           <ActionMenuText>
-            <WatchHeadline label={label} full={full} />
-            <p className="mt-1">{SIGN_IN_TO_WATCH}</p>
+            <p>{signInToWatch(full)}</p>
           </ActionMenuText>
           <SignInMenuItem
             returnTo={currentPath()}
@@ -217,25 +231,46 @@ function WatchItem({
       return (watches ?? []).some((w) => w.termId === termId) ? (
         start
       ) : (
-        <ActionMenuSub
-          label="Watch for a seat"
-          hint={watchLine(full)}
+        <FirstWatch
+          full={full}
           icon={icon}
-          className="w-80"
-        >
-          <ActionMenuText>
-            <WatchHow label={label} full={full} />
-          </ActionMenuText>
-          <ActionMenuItem
-            icon={icon}
-            onSelect={() => watch.mutate({ termId, sectionKey: key })}
-          >
-            Start watching
-          </ActionMenuItem>
-          <ActionMenuLinkItem render={<Link to="/settings/notifications" />}>
-            Change how alerts reach you
-          </ActionMenuLinkItem>
-        </ActionMenuSub>
+          onWatch={() => watch.mutate({ termId, sectionKey: key })}
+        />
       );
   }
+}
+
+/** The term's first watch: what it does, then the row that starts it. */
+function FirstWatch({
+  full,
+  icon,
+  onWatch,
+}: {
+  full: boolean;
+  icon: ReactElement;
+  onWatch: () => void;
+}) {
+  // Fetched as the sheet opens, so the pane has its words when it's tapped.
+  useEffect(() => void WatchHow.preload(), []);
+  return (
+    <ActionMenuSub
+      label="Watch for a seat"
+      hint={watchLine(full)}
+      icon={icon}
+      className="w-80"
+    >
+      <ActionMenuText>
+        <WatchHow full={full} />
+      </ActionMenuText>
+      <ActionMenuItem icon={icon} onSelect={onWatch}>
+        Start watching
+      </ActionMenuItem>
+      <ActionMenuLinkItem
+        icon={<Settings aria-hidden="true" className={ICON} />}
+        render={<Link to="/settings/notifications" />}
+      >
+        Change how we let you know
+      </ActionMenuLinkItem>
+    </ActionMenuSub>
+  );
 }

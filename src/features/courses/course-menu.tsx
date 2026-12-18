@@ -23,6 +23,7 @@ import { RADIUS } from "~/ui/radius";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { copySectionNumber } from "./copy-section";
+import { SectionName } from "./section-name";
 
 // A course's actions: its row's ⋯ and right click in Courses, and a right
 // click (or a long press) on its blocks in the calendar.
@@ -33,9 +34,11 @@ export interface Placed {
   color: CourseColor;
 }
 
-/** A course's menu is titled for it: "CMSC131 · 0101" once placed. */
-function menuTitle(courseCode: CourseCode, placed: Placed | null): string {
-  return placed ? `${courseCode} · ${placed.sectionCode}` : courseCode;
+/** A course's menu is titled for it: "CMSC131 0101" once placed. */
+function menuTitle(courseCode: CourseCode, placed: Placed | null) {
+  return (
+    <SectionName courseCode={courseCode} sectionCode={placed?.sectionCode} />
+  );
 }
 
 /** The row's ⋯ button: the same actions as its right-click menu. */

@@ -251,10 +251,18 @@ export function useIndexDepts(depts: readonly DeptCode[]): IndexDepts {
   });
 }
 
-/** The departments a doc's courses need, loaded, and what they know. */
+/**
+ * The departments a doc's courses need, loaded, and what they know. Loading
+ * until each has answered, the moment before there's a data source included:
+ * a doc whose courses aren't known yet has no credits or problems to show.
+ */
 export function useDocDepts(doc: FourYearDoc | null): IndexDepts {
   const depts = useMemo(() => docDepts(doc), [doc]);
-  return useIndexDepts(depts);
+  const { lookup, loading, failed } = useIndexDepts(depts);
+  const answered = depts.every(
+    (dept) => lookup.loadedDepts.has(dept) || failed.has(dept),
+  );
+  return { lookup, failed, loading: loading || !answered };
 }
 
 /**

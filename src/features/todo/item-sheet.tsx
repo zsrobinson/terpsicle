@@ -1,13 +1,22 @@
 import { useRef } from "react";
+import { taskFieldsOf } from "~/core/todo";
+import { ActionSheet } from "~/ui/action-menu";
 import { Sheet, SheetTitle } from "~/ui/sheet";
-import { ItemDetails } from "./item-details";
+import { ItemFacts } from "./item-facts";
+import { TaskEditor } from "./task-form";
+import { TaskMenuItems } from "./task-menu";
 import type { ViewProps } from "./todo-lists";
-import { closeItemDetails, useTodoWorkbench } from "./workbench-store";
+import {
+  closeItemDetails,
+  openItemDetails,
+  useTodoWorkbench,
+} from "./workbench-store";
 
-// A phone's item details (docs/design/phone-parity.md, "An item"): a row's
-// tap opens them in a sheet, the desktop's popover's words and actions with
-// the ones its ⋯ and right-click menu hold (Edit, a day earlier or later,
-// Delete) as buttons. One sheet for the page, on the item it was opened on.
+// What a tap on a phone's row opens (docs/design/phone-parity.md, "An
+// item"): the kit's menu sheet, as a section's row opens in Schedule, with
+// the item's when and whose under its title and the rows its long press has.
+// Edit puts the task's fields in a sheet in its place. One sheet for the
+// page, on the item it was opened on.
 
 export function ItemSheet({ props }: { props: ViewProps }) {
   const details = useTodoWorkbench((s) => s.details);
@@ -19,33 +28,56 @@ export function ItemSheet({ props }: { props: ViewProps }) {
   const last = useRef(item);
   if (item) last.current = item;
   const shown = item ?? last.current;
+  const editing = details?.editing ?? false;
+  if (!shown) return null;
+  const title = (
+    <span data-private="" className="break-words">
+      {shown.title}
+    </span>
+  );
   return (
-    <Sheet
-      open={item !== null}
-      onOpenChange={(open) => {
-        if (!open) closeItemDetails();
-      }}
-    >
-      {shown ? (
+    <>
+      <ActionSheet
+        open={item !== null && !editing}
+        onOpenChange={(open) => {
+          // Edit closes it too, and its fields have opened by then.
+          if (!open && !useTodoWorkbench.getState().details?.editing)
+            closeItemDetails();
+        }}
+        title={title}
+        description={<ItemFacts item={shown} props={props} inLine />}
+        // Edit's fields have the focus.
+        finalFocus={() =>
+          useTodoWorkbench.getState().details?.editing ? false : null
+        }
+      >
+        <TaskMenuItems
+          item={shown}
+          props={props}
+          via="list"
+          onEdit={() => openItemDetails(shown.uid, true)}
+        />
+      </ActionSheet>
+      <Sheet
+        open={item !== null && editing}
+        onOpenChange={(open) => {
+          if (!open) closeItemDetails();
+        }}
+      >
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-6">
           {/* Its title heads what's under it (DESIGN §7.8). */}
-          <SheetTitle
-            data-private=""
-            className="emph-title break-words text-sm"
-          >
-            {shown.title}
-          </SheetTitle>
-          <ItemDetails
-            key={`${shown.uid} ${details?.editing ? "edit" : "details"}`}
-            item={shown}
-            props={props}
-            via="list"
-            sheet
-            startEditing={details?.editing ?? false}
+          <SheetTitle className="emph-title text-sm">{title}</SheetTitle>
+          <TaskEditor
+            key={shown.uid}
+            uid={shown.uid}
+            initial={taskFieldsOf(shown)}
+            courses={props.taskCourses}
+            today={props.today}
+            stacked
             onClose={closeItemDetails}
           />
         </div>
-      ) : null}
-    </Sheet>
+      </Sheet>
+    </>
   );
 }

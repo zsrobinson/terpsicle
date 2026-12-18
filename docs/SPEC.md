@@ -125,7 +125,7 @@ Nobody should have to touch the app when a new semester appears.
   - Testudo's notes, whole, under the status line: who can register in amber, the rest muted, and a "click here" sentence as "More on Testudo ↗";
   - one **icon button** with a tooltip (and its key, `↵`): plus adds the section, arrows switch the plan's section to it, and the plan's own shows a check (a minus on hover) that takes it back out, undoably;
   - on hover or focus, a copy button for its number under the code, and a bell on low or full sections (§3.12): "Watch for a seat", then "Watching" with a filled bell;
-  - on a touch screen the icon button is the row's only one. A tap anywhere else on the row opens the kit's menu sheet, named for the section with its times under it: the same add, switch or remove, then **Copy section number** and the bell, in words. Signed out, or the first time, the bell's row opens what it needs in the same sheet. A watched section's row keeps a small filled bell.
+  - on a touch screen the icon button is the row's only one. A tap anywhere else on the row opens the kit's menu, which on a phone is a sheet named for the section ("CMSC351 0101") with its times under it: the same add, switch or remove, then **Copy section number** and the bell, in words. Signed out, or the first time, the bell's row opens what it needs in the same sheet. A watched section's row keeps a small filled bell.
 
   Sections that don't fit stay in place, with their label. **Full sections can be added** like any other; the plan then shows the "full" problem, whose fix is to watch for a seat (§3.6).
 - **Many sections** (over 20) add the plan's own section pinned under the Sections bar; "Only fits" appears from 9 sections.
@@ -240,7 +240,7 @@ Registration day's checklist (`/schedule/register`; old `/schedule/export` links
 
 Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **Seat watch**; the words people see are **"Watch for a seat"** and, once on, **"Watching"**.
 - **Where:** a bell on low or full sections in course details, and the full-section problem's fix (§3.6). Full sections can be added like any other.
-- **Signed in:** one click starts the watch, with Undo in the toast ("Watching CMSC351 0101. We'll email you when a seat opens."). No email to type, no confirmation link.
+- **Signed in:** one click starts the watch, with Undo in the toast ("Watching CMSC351 0101. We'll let you know when a seat opens."). No email to type, no confirmation link.
 - **Signed out:** the bell opens a small sign-in sheet ("Sign in to get seat alerts."). The app remembers the section for this tab and turns the watch on when the person comes back signed in.
 - **Watching shows everywhere the section does:** a filled bell and "Watching" on its row in course details and in the Courses tab; a small bell on its calendar block, with "Watching for a seat" in the tooltip; and in Problems, where the full problem becomes a note, "Watching for a seat in CMSC351 0101" (it's taken care of, so it no longer counts as a problem).
 - **The Watching list:** Settings › Seat alerts (`/settings/seat-alerts`, "Watching for a seat" in the account menu), and in Register while there are any. Stop is immediate, with Undo. No confirmation dialogs anywhere.

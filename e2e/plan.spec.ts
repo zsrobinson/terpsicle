@@ -283,3 +283,35 @@ test("a course already in the plan moves, and Share names the plan", async ({
     page.getByRole("button", { name: "Fall 2026. Move ENGL101" }),
   ).toBeVisible();
 });
+
+test("Problems says nothing it would take back while the plan's courses load", async ({
+  page,
+}) => {
+  await page.goto("/plan?demo=1");
+  await expect(page.getByText("14 credits").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  // What the page says, frame by frame, on a full load.
+  await page.addInitScript(() => {
+    const said = new Set<string>();
+    Object.assign(window, { said });
+    const look = () => {
+      // The whole page: the bar counts problems too.
+      const words = document.body?.innerText ?? "";
+      if (/No problems/.test(words)) said.add("No problems");
+      const light = /\w+ \d{4} has \d+ credits?/.exec(words);
+      if (light) said.add(light[0]);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goto("/plan/problems");
+  await expect(page.getByTestId("problem-prereq-order").first()).toBeAttached({
+    timeout: 20_000,
+  });
+  expect(
+    await page.evaluate(() => [
+      ...(window as unknown as { said: Set<string> }).said,
+    ]),
+  ).toEqual([]);
+});

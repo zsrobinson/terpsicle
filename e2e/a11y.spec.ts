@@ -141,7 +141,7 @@ for (const scheme of ["light", "dark"] as const) {
       const row = page.locator('[data-section="0101"]');
       await row.evaluate((el) => el.scrollIntoView({ block: "end" }));
       // A finger's bell is with the row's other actions, where a tap opens.
-      const actions = page.getByRole("dialog", { name: "CMSC351 · 0101" });
+      const actions = page.getByRole("dialog", { name: "CMSC351 0101" });
       if (isMobile) {
         await row.getByRole("button", { name: "Actions for 0101" }).tap();
         await expect(actions).toBeVisible();

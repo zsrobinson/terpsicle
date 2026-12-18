@@ -61,7 +61,11 @@ import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { switchSection } from "~/features/schedule/actions";
-import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
+import {
+  COARSE_POINTER,
+  useIsMobile,
+  useMediaQuery,
+} from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
 import { lazyComponent } from "~/lib/lazy-component";
@@ -732,11 +736,15 @@ function TouchActions({
   const [open, setOpen] = useState(false);
   // A menu on the row once it's been tapped, not on every row of a list.
   const [opened, setOpened] = useState(false);
+  // What the kit's menu says of its trigger once it's here: a sheet on a
+  // phone, a menu from a tablet up.
+  const phone = useIsMobile();
   const button = (onClick?: () => void) => (
     <button
       type="button"
-      aria-haspopup="dialog"
-      aria-expanded={open}
+      {...(onClick
+        ? { "aria-haspopup": phone ? "dialog" : "menu", "aria-expanded": open }
+        : {})}
       aria-label={`Actions for ${section.code}`}
       data-row-open=""
       onPointerDown={() => void SectionSheet.preload()}

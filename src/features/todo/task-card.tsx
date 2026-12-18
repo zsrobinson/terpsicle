@@ -91,7 +91,7 @@ export function TaskFace({
   exact?: string | null;
   /** A click on a counted-down time, which is over the title's target. */
   onTime?: () => void;
-  /** The time says "ET", where there's room: the details always do. */
+  /** The time says "ET": for a reader whose clock isn't New York's. */
   zone?: boolean;
   overdue?: boolean;
   /** In a list as wide as the page: the ⋯ has room of its own. */
@@ -134,9 +134,9 @@ export function TaskFace({
       {checkbox}
       <div className="min-w-0">{open ? open(words) : words}</div>
       {meta ? (
-        // One line where it fits. As the column narrows, "ET" goes out of
-        // sight, then the space before the dot gives way a little, then the
-        // time goes under the course. The gap after the dot never changes.
+        // One line where it fits. As the column narrows, the space before
+        // the dot gives way a little, then the time goes under the course,
+        // then "ET" under the time. The gap after the dot never changes.
         <p
           id={factsId}
           className="@max-[1100px]/week:-mx-1 @max-[980px]/week:-mx-0.5 col-span-2 mt-0.5 flex min-w-0 text-muted text-xs"
@@ -160,17 +160,15 @@ export function TaskFace({
           <span className="flex min-w-0 flex-wrap gap-x-1">
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
-              <span
-                className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
-              >
+              <span className={cn("tnum", overdue && "text-warn")}>
                 {exact === null ? (
-                  <span>{time}</span>
+                  <span className="whitespace-nowrap">{time}</span>
                 ) : (
                   <WithTooltip label={`Due today at ${exact}`} side="bottom">
                     {/* biome-ignore lint/a11y/noStaticElementInteractions: over the card's one target so its tooltip opens; the title's button is the keyboard's way */}
                     {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
                     <span
-                      className="relative z-10 cursor-pointer"
+                      className="relative z-10 cursor-pointer whitespace-nowrap"
                       onClick={onTime}
                     >
                       <span>{time}</span>
@@ -178,9 +176,7 @@ export function TaskFace({
                     </span>
                   </WithTooltip>
                 )}
-                {zone ? (
-                  <span className="@max-[1240px]/week:sr-only"> ET</span>
-                ) : null}
+                {zone ? " ET" : null}
                 {overdue ? <span className="sr-only">, overdue</span> : null}
               </span>
             )}

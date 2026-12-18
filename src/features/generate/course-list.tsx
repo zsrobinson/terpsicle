@@ -364,7 +364,7 @@ function RemoveButton({
     <WithTooltip label={label}>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label={label}
         onClick={onRemove}
         className="text-muted"
@@ -446,7 +446,7 @@ function Row({
           data-row-actions=""
           className={cn(
             "flex shrink-0 items-center",
-            children ? "-mt-1 max-md:-mt-2" : "-mt-0.5 -mr-1.5",
+            children ? "-mt-1 max-md:-mt-2" : "-my-1 -mr-2",
           )}
         >
           <span className={cn("flex", ROW_REVEAL)}>{remove}</span>

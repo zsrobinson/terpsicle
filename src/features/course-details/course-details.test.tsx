@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeShare } from "~/core/share";
 import {
   fakeSeatWatchesClient,
@@ -430,7 +430,7 @@ describe("Course details", () => {
           within(row("0101")).getByRole("button", { name: "Actions for 0101" }),
         );
         const menu = await screen.findByRole("menu", {
-          name: "CMSC351 · 0101",
+          name: "CMSC351 0101",
         });
         // The kit's rows, the one that changes the schedule first.
         expect(
@@ -456,6 +456,71 @@ describe("Course details", () => {
       } finally {
         window.matchMedia = desktop;
       }
+    });
+
+    describe("on a touch screen, the seat watch in what a tap on the row opens", () => {
+      const desktop = window.matchMedia;
+      beforeEach(() => {
+        window.matchMedia = ((query: string) => ({
+          matches: query === "(pointer: coarse)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        })) as unknown as typeof window.matchMedia;
+      });
+      afterEach(() => {
+        window.matchMedia = desktop;
+      });
+
+      it("says what a term's first watch does, then starts it", async () => {
+        const client = fakeSeatWatchesClient();
+        const { user } = await renderDetails();
+        await user.click(
+          within(row("0101")).getByRole("button", { name: "Actions for 0101" }),
+        );
+        await user.click(
+          await screen.findByRole("menuitem", { name: /^Watch for a seat/ }),
+        );
+        const how = await screen.findByTestId("watch-explainer-how");
+        expect(how).toHaveTextContent(`We'll email ${aMeUser().email}`);
+        // The menu and its row have said what this is: no third title.
+        expect(screen.queryByText(/^Find out when/)).toBeNull();
+        expect(
+          screen.getByRole("menuitem", { name: "Change how we let you know" }),
+        ).toHaveAttribute("href", "/settings/notifications");
+        // Nothing starts until its own row.
+        expect(client.watch).not.toHaveBeenCalled();
+        // By its key: jsdom leaves a submenu's row without pointer events.
+        act(() =>
+          screen.getByRole("menuitem", { name: "Start watching" }).focus(),
+        );
+        await user.keyboard("{Enter}");
+        expect(client.watch).toHaveBeenCalledWith({
+          termId: TEST_TERM_ID,
+          sectionKey: "CMSC351-0101",
+        });
+      });
+
+      it("stops one, and says what stopping does", async () => {
+        const client = fakeSeatWatchesClient([aSeatWatch()]);
+        const { user, queryClient } = await renderDetails();
+        act(() => watching(queryClient, aMeUser(), aSeatWatch()));
+        await user.click(
+          within(row("0101")).getByRole("button", { name: "Actions for 0101" }),
+        );
+        const stop = await screen.findByRole("menuitem", {
+          name: /^Stop watching for a seat/,
+        });
+        act(() => stop.focus());
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(
+          "You won't hear when a seat opens",
+        );
+        await user.click(stop);
+        expect(client.unwatch).toHaveBeenCalledWith({
+          termId: TEST_TERM_ID,
+          sectionKey: "CMSC351-0101",
+        });
+      });
     });
 
     it("shows every meeting on its section's row, labelled, with no shared line", async () => {
@@ -861,9 +926,9 @@ describe("Course details", () => {
         }),
       );
       expect(
-        await screen.findByText("Sign in to watch for a seat.", {
-          exact: false,
-        }),
+        await screen.findByText(
+          "Sign in and we'll let you know when one opens.",
+        ),
       ).toBeVisible();
       // The frame's own Sign in sits in the app bar: this one is the watch's.
       const signIn = within(

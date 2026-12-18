@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { courseColors } from "~/core/color";
 import { mainPlanFor } from "~/core/plans/main-plan";
@@ -11,9 +11,11 @@ import {
   IsoDateTimeSchema,
   LOCAL_DB_NAME,
   LocalIdSchema,
+  LocalSyncMetaSchema,
   MainPlansSchema,
   TermIdSchema,
 } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
 import {
   followAccountPrefs,
   useAccountPrefsSettled,
@@ -38,12 +40,18 @@ export interface SchedulerCourses {
   planCourses: ReadonlySet<CourseCode>;
   /** Each term's main plan, for View schedule. */
   mainPlans: Readonly<Partial<Record<string, TodoMainPlan>>>;
+  /**
+   * Whose account this browser's schedules have synced with, if any: an
+   * empty read is that account's answer, not a wait for one.
+   */
+  account: string | null;
 }
 
 export const NO_SCHEDULER_COURSES: SchedulerCourses = {
   colors: {},
   planCourses: new Set(),
   mainPlans: {},
+  account: null,
 };
 
 const PlanCoursesRowSchema = z.object({
@@ -57,6 +65,18 @@ const PlanCoursesRowSchema = z.object({
   colors: z.record(CourseCodeSchema, CourseColorSchema).optional(),
 });
 const MainPlansRowSchema = z.object({ value: MainPlansSchema });
+const SyncRowSchema = z.object({ value: LocalSyncMetaSchema });
+
+/** One row of the settings store, as it is. */
+function settingsRow(rows: readonly unknown[], key: string): unknown {
+  return rows.find(
+    (row) =>
+      typeof row === "object" &&
+      row !== null &&
+      "key" in row &&
+      row.key === key,
+  );
+}
 
 function readAll(db: IDBDatabase, store: string): Promise<unknown[]> {
   return new Promise((resolve) => {
@@ -112,14 +132,9 @@ export function readSchedulerCourses(
           return parsed.success ? [parsed.data] : [];
         });
         const chosen = MainPlansRowSchema.safeParse(
-          settingsRows.find(
-            (row) =>
-              typeof row === "object" &&
-              row !== null &&
-              "key" in row &&
-              row.key === "mainPlans",
-          ),
+          settingsRow(settingsRows, "mainPlans"),
         );
+        const sync = SyncRowSchema.safeParse(settingsRow(settingsRows, "sync"));
         const planCourses = new Set<CourseCode>();
         const mainPlans: Record<string, TodoMainPlan> = {};
         // Later terms last, so a course in two main plans wears the
@@ -136,7 +151,12 @@ export function readSchedulerCourses(
           // A course's hue in its main plan, as Schedule paints it there.
           Object.assign(colors, main.colors);
         }
-        resolve({ colors, planCourses, mainPlans });
+        resolve({
+          colors,
+          planCourses,
+          mainPlans,
+          account: sync.success ? sync.data.value.userId : null,
+        });
       });
     };
   });
@@ -145,9 +165,10 @@ export function readSchedulerCourses(
 /** The scheduler's courses, and whether they're all it has. */
 export interface SchedulerCoursesNow extends SchedulerCourses {
   /**
-   * A course that isn't here has no color in Schedule. False on a browser
-   * that has none of the person's schedules, until the account has answered
-   * (or ACCOUNT_PREFS_WAIT_MS has passed).
+   * A course that isn't here has no color in Schedule. False only on a
+   * browser that has none of the person's schedules and has never synced
+   * with their account, until the account has answered (or
+   * ACCOUNT_PREFS_WAIT_MS has passed). Offline it can't, so nothing waits.
    */
   readonly known: boolean;
 }
@@ -162,6 +183,7 @@ export function useSchedulerCourses(): SchedulerCoursesNow {
     ...NO_SCHEDULER_COURSES,
     known: false,
   });
+  const userId = useAccount((s) => s.user?.id ?? null);
   const settled = useAccountPrefsSettled();
   // Plan sync carries the colors, and nothing else on /todo starts it.
   useEffect(() => followAccountPrefs(), []);
@@ -176,7 +198,9 @@ export function useSchedulerCourses(): SchedulerCoursesNow {
         if (asked !== newest) return;
         const some =
           found.planCourses.size > 0 || Object.keys(found.colors).length > 0;
-        setCourses({ ...found, known: settled || some });
+        // Offline, the account can't answer.
+        const waiting = !settled && !some && navigator.onLine;
+        setCourses({ ...found, known: !waiting });
       });
     };
     read();
@@ -191,7 +215,14 @@ export function useSchedulerCourses(): SchedulerCoursesNow {
       window.removeEventListener(SYNC_CHANGED_EVENT, read);
     };
   }, [settled]);
-  return courses;
+  // This browser has synced with the account before: what it has is the
+  // account's answer, even when it has no schedules.
+  const synced =
+    courses.account !== null && (userId === null || userId === courses.account);
+  return useMemo(
+    () => ({ ...courses, known: courses.known || synced }),
+    [courses, synced],
+  );
 }
 
 /**

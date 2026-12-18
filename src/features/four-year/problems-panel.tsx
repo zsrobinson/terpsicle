@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MessageText } from "~/components/message-text";
 import { OfferingStrip } from "~/components/offering-strip";
 import {
@@ -12,6 +13,7 @@ import { problemCountFacts } from "~/core/problems/count-words";
 import type { FourYearProblem } from "~/core/schema/four-year";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
+import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { applyFix, removeEntries } from "./actions";
 import { useModel, usePlanNav, useProblemCounts } from "./model";
@@ -208,10 +210,20 @@ export function ProblemsPanel() {
 
 /** The Problems view, on its route (`/plan/problems`). */
 export function ProblemsView() {
+  const { deptsLoading } = useModel();
+  // Credits and prerequisites are the catalog's: until the plan's courses are
+  // in, rows on the way, not "No problems" or a list that's about to change.
+  // Only the first time: a course added from another department leaves the
+  // list up.
+  const [checked, setChecked] = useState(!deptsLoading);
+  if (!deptsLoading && !checked) setChecked(true);
   const facts = problemCountFacts(useProblemCounts());
   return (
-    <PlanView tab="problems" facts={facts.length > 0 ? facts : undefined}>
-      <ProblemsPanel />
+    <PlanView
+      tab="problems"
+      facts={checked && facts.length > 0 ? facts : undefined}
+    >
+      {checked ? <ProblemsPanel /> : <RowSkeleton label="Checking your plan" />}
     </PlanView>
   );
 }

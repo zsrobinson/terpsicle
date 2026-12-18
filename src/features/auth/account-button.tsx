@@ -3,9 +3,9 @@ import {
   Ellipsis,
   LogIn,
   LogOut,
+  Minus,
   Settings,
   ShieldCheck,
-  Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AboutItems } from "~/components/product-menu";
@@ -386,7 +386,8 @@ function AccountItems({
       <ActionMenuItem
         keepOpen
         tooltip={REMOVE_TOOLTIP}
-        icon={<Trash2 aria-hidden="true" className="text-muted" />}
+        // Taken off this device, not deleted: they stay on the account.
+        icon={<Minus aria-hidden="true" className="text-muted" />}
         onSelect={() => run(true)}
       >
         Sign out and remove plans from this device

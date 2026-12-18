@@ -97,7 +97,7 @@ type Shape =
   | {
       kind: "sheet";
       /** The sheet's title: a group label that only repeats it isn't drawn. */
-      title: string;
+      title: ReactNode;
       close: () => void;
       /** The submenu showing in the list's place, if one is. */
       sub: string | null;
@@ -135,7 +135,7 @@ function ActionMenu({
   tooltipCard?: ReactNode;
   shortcut?: string;
   /** Names the menu, and heads the sheet on phones. */
-  title: string;
+  title: ReactNode;
   /** A muted line under the sheet's title ("Spring 2027"). */
   description?: ReactNode;
   align?: "start" | "center" | "end";
@@ -320,7 +320,7 @@ function MenuSheet({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   finalFocus: () => HTMLElement | boolean | null;
   children: ReactNode;
@@ -394,6 +394,47 @@ function MenuSheet({
   );
 }
 
+/**
+ * A menu's sheet with no trigger of its own: a phone's one sheet for a list,
+ * opened on whichever row was tapped (Todo's tasks). The same rows as an
+ * `ActionMenu`'s, for a page that only has it on a phone.
+ */
+function ActionSheet({
+  finalFocus,
+  ...props
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: ReactNode;
+  description?: ReactNode;
+  /** As `ActionMenu`'s: `false` leaves focus where an item sent it. */
+  finalFocus?: () => HTMLElement | false | null;
+  children: ReactNode;
+}) {
+  // What was pressed to open it, if the press focused it.
+  const opener = useRef<HTMLElement | null>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (props.open !== wasOpen) {
+    setWasOpen(props.open);
+    if (props.open)
+      opener.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+  }
+  return (
+    <MenuSheet
+      {...props}
+      finalFocus={() => {
+        quietTooltips();
+        return (
+          finalFocus?.() ?? (focusMovedOn() ? false : stillHere(opener.current))
+        );
+      }}
+    />
+  );
+}
+
 /** Whether a finger (or a button) is down now, kept by `useHeldPointer`. */
 let held = false;
 let watching = false;
@@ -460,7 +501,7 @@ function ActionContextMenu({
   /** What a right click or a long press lands on: the row, the card. */
   target: ReactElement;
   /** Names the menu, and heads the sheet on phones: the row's own name. */
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   /** Classes for the desktop menu's card. */
   className?: string;
@@ -1458,6 +1499,7 @@ export {
   ActionMenuSeparator,
   ActionMenuSub,
   ActionMenuText,
+  ActionSheet,
   NO_ICON,
   usePhoneMenus,
 };

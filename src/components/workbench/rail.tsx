@@ -25,7 +25,10 @@ export function WorkbenchRail({
   // On a short screen (a phone on its side gets this layout) the views run
   // past the bottom: the rail scrolls, with no scrollbar eating its width.
   return (
-    <div className="flex w-14 shrink-0 flex-col items-center overflow-y-auto pb-2 [scrollbar-width:none]">
+    <div
+      data-rail=""
+      className="flex w-14 shrink-0 flex-col items-center overflow-y-auto pb-2 [scrollbar-width:none]"
+    >
       <nav
         aria-label={label}
         className={cn("flex flex-col items-center gap-1", GLIDE_GROUP)}

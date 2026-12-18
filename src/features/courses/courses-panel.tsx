@@ -91,8 +91,10 @@ export function CoursesPanel() {
     ...(plan.courses.length === 0
       ? ["No courses yet"]
       : [
-          `${placed.length} ${placed.length === 1 ? "course" : "courses"}`,
+          // Credits first: what a narrow panel cuts is the count of the rows
+          // under it, and nothing else on the page says the credits.
           credits,
+          `${placed.length} ${placed.length === 1 ? "course" : "courses"}`,
         ]),
   ].filter((fact) => fact != null);
 

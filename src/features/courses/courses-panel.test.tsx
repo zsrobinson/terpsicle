@@ -31,6 +31,11 @@ describe("Courses tab", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText("5 courses")).toBeVisible();
     expect(screen.getByText("16 credits")).toBeVisible();
+    // Credits first: a narrow panel cuts from the end, and this is the
+    // schedule's only total.
+    expect(
+      screen.getByText("16 credits").parentElement?.parentElement,
+    ).toHaveTextContent(/16 credits · 5 courses$/);
     // Its seat counts say when Testudo gave them.
     expect(await screen.findByText(/^Seats as of /)).toBeInTheDocument();
     const row = await screen.findByTestId("course-row-CMSC351");
@@ -239,7 +244,7 @@ describe("Courses tab", () => {
     const section = openPlanNow()?.courses.find(
       (c) => c.courseCode === "STAT400",
     )?.sectionCode;
-    expect(menu).toHaveAccessibleName(`STAT400 · ${section}`);
+    expect(menu).toHaveAccessibleName(`STAT400 ${section}`);
     expect(
       within(menu)
         .getAllByRole("menuitem")

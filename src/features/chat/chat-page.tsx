@@ -342,6 +342,8 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
       <PageHeader title="Chat" className="sr-only" />
       <nav
         id={CHAT_LIST_ID}
+        // What's left of the sheet is the canvas (styles.css, toasts).
+        data-sheet-side={mobile ? undefined : ""}
         aria-label="Rooms"
         hidden={listHidden}
         // Its fade back in is for browsers without typed view transitions;

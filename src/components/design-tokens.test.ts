@@ -374,34 +374,77 @@ const withoutComments = (source: string): string =>
     c.replace(/[^\n]/g, " "),
   );
 
+/** Red words or a red fill, under a hover or any other variant. */
+const RED = /[\w:-]*\b(?:text|bg)-error(?:-soft)?\b/g;
+/** Red that comes with a pointer or the keyboard: only a control has it. */
+const RED_WHEN_PRESSED =
+  /\b(?:hover|focus|focus-visible|active|data-highlighted|data-popup-open):(?:text|bg)-error\b/g;
+
 /**
- * "file:line: <Button …>" for every `Button` outside the kit that writes its
- * own red. Red is a delete's (docs/RULES.md §7), and the kit has both looks:
- * `destructive` and, for words alone, `ghost-destructive`.
+ * "file:line: what" for every control outside the kit that writes its own
+ * red: on a `Button` or a plain `button`, beside `buttonVariants`, through a
+ * class constant either wears, or as a hover on anything. Red is a delete's
+ * (docs/RULES.md §7), and the kit has both looks: `destructive` and, for
+ * words alone, `ghost-destructive`.
  */
 function redButtonsByClass(sources: Record<string, string>): string[] {
   const found: string[] = [];
   for (const [file, raw] of Object.entries(sources)) {
-    if (!file.endsWith(".tsx") || file.startsWith("/src/components/ui/"))
+    if (!/\.tsx?$/.test(file) || file.startsWith("/src/components/ui/"))
       continue;
     const source = withoutComments(raw);
-    for (const m of source.matchAll(/<Button\b/g)) {
+    const at = (index: number, what: string) =>
+      found.push(
+        `${file}:${source.slice(0, index).split("\n").length}: ${what}`,
+      );
+    // Consts whose value has a red class, and where they're worn.
+    const reds = [
+      ...source.matchAll(/\bconst (\w+)(?::[^=]+)? =\s*([^;]*);/g),
+    ].flatMap((m) =>
+      // A whole component's body isn't a class constant.
+      !/=>|</.test(m[2] ?? "") && (m[2] ?? "").match(RED) ? [m[1] ?? ""] : [],
+    );
+    const redIn = (text: string) => [
+      ...(text.match(RED) ?? []),
+      ...reds.filter((name) => new RegExp(`\\b${name}\\b`).test(text)),
+    ];
+    const tags: { start: number; end: number }[] = [];
+    for (const m of source.matchAll(/<(Button|button)\b/g)) {
       const start = m.index + m[0].length;
-      const red = source
-        .slice(start, tagEnd(source, start))
-        .match(/[\w:-]*\btext-error\b/g);
-      if (red)
-        found.push(
-          `${file}:${source.slice(0, start).split("\n").length}: <Button ${red.join(" ")}>`,
-        );
+      const end = tagEnd(source, start);
+      tags.push({ start, end });
+      const red = redIn(source.slice(start, end));
+      if (red.length > 0) at(m.index, `<${m[1]} ${red.join(" ")}>`);
     }
+    // A link dressed as a button: what's in the same className.
+    for (const m of source.matchAll(/className=\{/g)) {
+      const start = m.index + "className=".length;
+      const value = source.slice(start, braceEnd(source, start));
+      if (!/\bbuttonVariants\(/.test(value)) continue;
+      const red = redIn(value);
+      if (red.length > 0) at(m.index, `buttonVariants ${red.join(" ")}`);
+    }
+    // On a button it's been said.
+    for (const m of source.matchAll(RED_WHEN_PRESSED))
+      if (!tags.some((t) => t.start < m.index && m.index < t.end))
+        at(m.index, m[0]);
   }
   return found;
 }
 
+/** Where the `{` at `from` closes. */
+function braceEnd(source: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}" && --depth === 0) return i + 1;
+  }
+  return source.length;
+}
+
 /**
  * "file:line: words" for every menu item whose look and act disagree: one in
- * red (`variant="destructive"`) that doesn't say Delete, or one that says
+ * red (the kit's destructive item) that doesn't say Delete, or one that says
  * Delete and isn't. Remove, Leave, Hide, Clear and Sign out are undone by
  * doing the other thing, so they stay in ink.
  */
@@ -422,7 +465,10 @@ function menuItemsMiscolored(sources: Record<string, string>): string[] {
         .slice(end + 1, close)
         .replace(/\s+/g, " ")
         .trim();
-      const red = /variant="destructive"/.test(source.slice(start, end));
+      // `variant="destructive"`, or DropdownMenuItem's `destructive`.
+      const red = /\bdestructive\b(?!=\{false\})/.test(
+        source.slice(start, end),
+      );
       if (red !== /^Delete\b/.test(words))
         found.push(
           `${file}:${source.slice(0, start).split("\n").length}: ${words}`,
@@ -777,6 +823,27 @@ describe("the rules", () => {
         `<Button variant="ghost-destructive">Delete</Button> <p className="text-error">No</p>`,
       ),
     ).toEqual([]);
+    // A plain button, as the week's tool strip had.
+    expect(
+      red(`<button type="button" className="text-muted hover:text-error" />`),
+    ).toHaveLength(1);
+    // A class constant, on a button or with a hover of its own.
+    expect(
+      red(
+        `const QUIET = "text-error";\nconst a = <Button className={QUIET} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(red(`const QUIET = "hover:text-error";`)).toHaveLength(1);
+    expect(
+      red(
+        `<a className={cn(buttonVariants({ variant: "ghost" }), "text-error")} />`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      red(
+        `const WRONG = "text-error";\nconst a = <p className={WRONG}><Button /></p>;`,
+      ),
+    ).toEqual([]);
   });
 
   it("find a menu item red for anything but a delete", () => {
@@ -787,6 +854,11 @@ describe("the rules", () => {
         `<ActionMenuItem variant="destructive" onSelect={() => go()}>\n  Remove\n</ActionMenuItem>`,
       ),
     ).toBe(1);
+    expect(
+      off(
+        `<DropdownMenuItem destructive onClick={go}>Leave</DropdownMenuItem> <DropdownMenuItem onClick={go}>Delete</DropdownMenuItem>`,
+      ),
+    ).toBe(2);
     expect(off(`<ActionMenuItem onSelect={go}>Delete</ActionMenuItem>`)).toBe(
       1,
     );

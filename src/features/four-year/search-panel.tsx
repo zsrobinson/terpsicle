@@ -294,7 +294,7 @@ function Resolving({
         </WithTooltip>
       </p>
       <div className="flex flex-wrap items-center gap-x-1">
-        <TermField entry={entry} className="-ml-2 px-2 max-md:min-h-11" />
+        <TermField entry={entry} />
         <OrderButtons entry={entry} />
         <span className="ml-auto flex">
           <CreditsField entry={entry} />
@@ -304,7 +304,8 @@ function Resolving({
   );
 }
 
-export function SearchPanel() {
+/** The Search view, on its route (`/plan/search`). */
+export function SearchView() {
   const { doc, target } = useModel();
   const nav = usePlanNav();
   // The URL keeps the query (`?q=`, replaced as you type) so Back from a
@@ -431,8 +432,9 @@ export function SearchPanel() {
         );
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="space-y-2 border-hairline border-b px-4 py-3">
+    <PlanView
+      tab="search"
+      field={
         <CourseSearchField
           inputRef={input}
           id={SEARCH_INPUT_ID}
@@ -457,6 +459,17 @@ export function SearchPanel() {
             field: searchKeyWords(),
           }}
         />
+      }
+      footer={
+        <RemoveFooter
+          entries={resolving ? [resolving] : []}
+          onGone={() =>
+            nav.back({ tab: undefined, wildcard: undefined, q: undefined })
+          }
+        />
+      }
+    >
+      <div className="space-y-2 px-4 pt-3 pb-2">
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {activeWords}
         </p>
@@ -650,7 +663,7 @@ export function SearchPanel() {
           ) : null}
         </>
       )}
-    </div>
+    </PlanView>
   );
 }
 
@@ -691,7 +704,7 @@ function TargetMenu() {
   const nav = usePlanNav();
   const terms = columns.includes(target) ? columns : [...columns, target];
   return (
-    <span className="flex items-center gap-1">
+    <span className="flex items-center gap-2">
       Adding to
       <ActionMenu
         title="Add courses to"
@@ -699,13 +712,12 @@ function TargetMenu() {
         className="w-[200px]"
         trigger={
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             aria-label={`Adding to ${fourYearTermLabel(target)}. Change the semester`}
-            className="-my-1 gap-1 px-1.5 font-medium text-fg"
           >
             {fourYearTermLabel(target)}
-            <ChevronDown aria-hidden="true" className="size-3.5 text-muted" />
+            <ChevronDown aria-hidden="true" className="text-muted" />
           </Button>
         }
       >
@@ -802,25 +814,4 @@ function describeRow(
   if (offer && active === 0)
     return `Placeholder ${offer.kind === "pattern" ? offer.pattern : offer.code}. Enter adds it.`;
   return row ? `${row[0]}, ${row[1]}. Enter ${enterDoes}.` : "";
-}
-
-/** The Search view, on its route (`/plan/search`). */
-export function SearchView() {
-  const nav = usePlanNav();
-  const resolving = useResolving();
-  return (
-    <PlanView
-      tab="search"
-      footer={
-        <RemoveFooter
-          entries={resolving ? [resolving] : []}
-          onGone={() =>
-            nav.back({ tab: undefined, wildcard: undefined, q: undefined })
-          }
-        />
-      }
-    >
-      <SearchPanel />
-    </PlanView>
-  );
 }

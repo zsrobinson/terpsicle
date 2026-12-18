@@ -224,7 +224,7 @@ test("the search key selects what's in every product's search, so typing replace
       await expect(box).toBeFocused({ timeout: 1000 });
     }).toPass({ timeout: 20_000 });
     await box.fill("cmsc351");
-    if (key === "/")
+    if (key.length === 1)
       await page.evaluate(() =>
         (document.activeElement as HTMLElement | null)?.blur(),
       );
@@ -244,11 +244,12 @@ test("the search key selects what's in every product's search, so typing replace
       }),
     ).toBe(true);
   };
-  await replaces("ControlOrMeta+k", "Search courses");
-  await replaces("/", "Search courses");
+  // Search's own key, 2, is one of them.
+  for (const key of ["ControlOrMeta+k", "/", "2"])
+    await replaces(key, "Search courses");
   await page.goto("/plan?demo=1");
-  await replaces("ControlOrMeta+k", "Search courses");
-  await replaces("/", "Search courses");
+  for (const key of ["ControlOrMeta+k", "/", "2"])
+    await replaces(key, "Search courses");
   await page.goto("/reviews");
   await replaces("ControlOrMeta+k", "Search instructors and courses");
   await signInNewUser(page, "/chat");

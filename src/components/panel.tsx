@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
-import { PageHeader } from "~/ui/page-header";
+import { PANEL_HEADER_ROW, PageHeader } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
 
 // The row and the group bar are the kit's (src/components/ui/list-row.tsx),
@@ -57,6 +57,42 @@ export function PanelHeader({
       actions={right}
       lead={lead}
     />
+  );
+}
+
+/**
+ * Search's header, in Schedule and in Plan: the field is the header, in the
+ * band every tool's title sits in, so the rule under it stays put as you
+ * switch tools. The title is there for screen readers; on screen the tab and
+ * the field have said it.
+ *
+ * On a phone the field's box is 36px, for its ring to fit the band, and what
+ * you tap in it is still 44px.
+ */
+export function PanelSearchHeader({
+  title,
+  titleId,
+  children,
+}: {
+  title: string;
+  titleId?: string;
+  /** The kit's `CourseSearchField`. */
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-panel-header="search"
+      className={cn(
+        "flex items-center px-4 *:data-[slot=search-field]:flex-1",
+        "max-md:*:data-[slot=search-field]:h-9 max-md:[&_input]:h-11",
+        PANEL_HEADER_ROW,
+      )}
+    >
+      <h2 id={titleId} className="sr-only">
+        {title}
+      </h2>
+      {children}
+    </div>
   );
 }
 

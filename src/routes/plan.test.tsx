@@ -53,7 +53,7 @@ import {
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { isApple } from "~/lib/shortcuts";
-import { createBucketDataSource } from "~/state/data-source";
+import { type Bucket, createBucketDataSource } from "~/state/data-source";
 import { TerpsicleDb } from "~/state/db";
 import { termsQuery } from "~/state/query/catalog";
 import { connectPublished } from "~/state/query/published";
@@ -101,10 +101,14 @@ let router: ReturnType<typeof createRouter>;
  * The real `/plan` routes (the layout's search schema, a route per view,
  * a course's drill-in, the old `?tab=` and `?course=` links, push and
  * replace, Back) on a memory history,
- * in `client` when given (else a fresh one per render).
+ * in `client` when given (else a fresh one per render), reading `bucket`.
  */
-function renderPlan(initial = "/plan", client?: QueryClient) {
-  connectPublished(createBucketDataSource(mockDataSource));
+function renderPlan(
+  initial = "/plan",
+  client?: QueryClient,
+  bucket: Bucket = mockDataSource,
+) {
+  connectPublished(createBucketDataSource(bucket));
   // Before the page's own call, which then shares this start.
   void startFourYear();
   const root = createRootRoute();
@@ -1002,6 +1006,58 @@ describe("a saved plan", () => {
     expect(within(column("Spring 2027")).getAllByText(/CMSC999/)).toHaveLength(
       1,
     );
+  });
+
+  it("doesn't call a full semester light while its courses are on their way", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          // 6 credits of its own, and 8 the catalog has to say.
+          aFourYearWildcardEntry({
+            id: "entry_pick_1",
+            term: "202701",
+            credits: 3,
+          }),
+          aFourYearWildcardEntry({
+            id: "entry_pick_2",
+            term: "202701",
+            credits: 3,
+          }),
+          aFourYearEntry({
+            id: "entry_math140",
+            term: "202701",
+            code: "MATH140",
+          }),
+          aFourYearEntry({
+            id: "entry_math141",
+            term: "202701",
+            code: "MATH141",
+          }),
+        ],
+      }),
+    );
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    renderPlan("/plan/problems", undefined, {
+      get: async (key) => {
+        if (/^courses\/.*MATH/.test(key)) await held;
+        return mockDataSource.get(key);
+      },
+    });
+    expect(
+      await screen.findByRole("status", { name: "Checking your plan" }),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Spring 2027 has/)).toBeNull();
+    act(() => arrive());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("status", { name: "Checking your plan" }),
+      ).toBeNull(),
+    );
+    expect(screen.queryByText(/^Spring 2027 has/)).toBeNull();
   });
 });
 
