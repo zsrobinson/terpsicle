@@ -175,7 +175,7 @@ export function barPageOf(pathname: string, search = ""): string {
 
 /** The scheduler's routes' second steps (src/routes/schedule.*). */
 const SCHEDULE_STEP =
-  /^(|blocks|connection|course|courses|export|generate|problems|register|result|search|travel)$/;
+  /^(|block|blocks|connection|course|courses|export|generate|problems|register|result|search|travel|walk-settings)$/;
 
 /**
  * Which page's bar this window shows (`barPageOf`), signed in its own
@@ -535,7 +535,7 @@ function applyBootHints(
     const step = steps[1] ?? "";
     const page =
       step === "schedule" &&
-      !/^(|blocks|connection|course|courses|export|generate|problems|register|result|search|travel)$/.test(
+      !/^(|block|blocks|connection|course|courses|export|generate|problems|register|result|search|travel|walk-settings)$/.test(
         steps[2] ?? "",
       )
         ? "missing"
