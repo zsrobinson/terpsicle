@@ -12,6 +12,7 @@ import {
   FRAME,
   FRAME_REGIONS,
   figureRepeats,
+  focusRings,
   frameBoxes,
   frameChanges,
   frameSame,
@@ -265,6 +266,8 @@ for (const screen of SCREENS)
         ["layout shifts", () => layoutShifts(page)],
         ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],
+        // Last, since it moves focus; the same in both themes' markup.
+        ["focus", async () => (theme === "light" ? focusRings(page) : [])],
       ] as const)
         try {
           findings.push(...(await check()));

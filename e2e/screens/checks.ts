@@ -1011,6 +1011,192 @@ export async function cursors(page: Page): Promise<Finding[]> {
   return wrongCursors(await page.evaluate(inspectCursors));
 }
 
+/** What one Tab stop drew that isn't there once focus has moved on. */
+export type FocusStop = {
+  element: string;
+  /** Not drawn: no size, or nothing of it shows (`opacity: 0`). */
+  unseen: boolean;
+  /** Every outline, ring or fill focus drew, and where. */
+  marks: {
+    /** "row" is the list row the stop is the main control of. */
+    on: "self" | "row" | "around" | "inside";
+    kind: "ring" | "fill";
+    detail: string;
+  }[];
+  /** It's a list row's main control: the ring belongs on the row. */
+  row: boolean;
+};
+
+/**
+ * Starts the Tab walk: a function in the page that names what has focus and
+ * what it drew. A mark counts by its difference: what's drawn on the
+ * control, around it or in it with focus there and not after, so a card's
+ * own edge or a popover's shadow isn't taken for a ring.
+ */
+export function watchFocus(): void {
+  const still = document.createElement("style");
+  // Read where a ring ends up, not partway in.
+  still.textContent =
+    "*, *::before, *::after { transition: none !important; animation: none !important }";
+  document.head.append(still);
+  type Where = FocusStop["marks"][number]["on"];
+  type Read = { on: Where; el: Element; pseudo: string | null; was: string[] };
+  const clear = (color: string) => /^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
+  /** [ring, fill] as drawn on an element or its pseudo-element now. */
+  const draws = (el: Element, pseudo: string | null): string[] => {
+    const css = getComputedStyle(el, pseudo);
+    if (pseudo && css.content === "none") return ["", ""];
+    const rings: string[] = [];
+    const width = Number.parseFloat(css.outlineWidth);
+    if (css.outlineStyle !== "none" && width > 0 && !clear(css.outlineColor))
+      rings.push(`outline ${css.outlineWidth} ${css.outlineColor}`);
+    // Layers apart: a comma outside a color's own parentheses.
+    for (const layer of css.boxShadow.split(/,(?![^(]*\))/)) {
+      const color = layer.match(/[a-z-]+\([^)]*\)|#[0-9a-f]+/i)?.[0];
+      const lengths = layer.replace(color ?? "", "").match(/-?[\d.]+px/g);
+      const spread = Number.parseFloat(lengths?.[3] ?? "0");
+      if (color && !clear(color) && spread > 0)
+        rings.push(`shadow ${spread}px ${color}`);
+    }
+    const fill = clear(css.backgroundColor) ? "" : css.backgroundColor;
+    return [
+      rings.join(" + "),
+      `${fill}${css.textDecorationLine === "none" ? "" : css.textDecorationColor}`,
+    ];
+  };
+  /**
+   * The row a stop is the main control of: a press on the row's own space
+   * lands on it (it, or its pseudo-element, covers the row), or it fills
+   * most of the row. A row's ⋯ or copy button isn't one, and rings itself.
+   */
+  const rowOf = (el: HTMLElement): Element | null => {
+    const row = el.parentElement?.closest("[data-glide-item]");
+    if (!row) return null;
+    const covers = ["::before", "::after"].some((pseudo) => {
+      const css = getComputedStyle(el, pseudo);
+      return (
+        css.content !== "none" &&
+        css.position === "absolute" &&
+        [css.top, css.right, css.bottom, css.left].every((at) => at === "0px")
+      );
+    });
+    if (covers && el.offsetParent === row) return row;
+    const area = (of: Element) => {
+      const box = of.getBoundingClientRect();
+      return box.width * box.height;
+    };
+    return area(el) > area(row) * 0.6 ? row : null;
+  };
+  let last: { el: Element; stop: FocusStop; reads: Read[] } | null = null;
+  const seen = new Set<Element>();
+  const settle = (): FocusStop | null => {
+    if (!last) return null;
+    for (const { on, el, pseudo, was } of last.reads) {
+      const now = draws(el, pseudo);
+      (["ring", "fill"] as const).forEach((kind, i) => {
+        const drawn = was[i] ?? "";
+        if (drawn !== "" && drawn !== now[i])
+          last?.stop.marks.push({ on, kind, detail: drawn });
+      });
+    }
+    const { stop } = last;
+    last = null;
+    return stop;
+  };
+  (
+    window as unknown as {
+      __focusStop: () => { left: FocusStop | null; done: boolean };
+    }
+  ).__focusStop = () => {
+    const left = settle();
+    const el = document.activeElement;
+    if (!el || el === document.body || seen.has(el))
+      return { left, done: true };
+    seen.add(el);
+    const row = el instanceof HTMLElement ? rowOf(el) : null;
+    const reads: Read[] = [];
+    const read = (on: Where, of: Element) => {
+      for (const pseudo of [null, "::before", "::after"])
+        reads.push({ on, el: of, pseudo, was: draws(of, pseudo) });
+    };
+    read("self", el);
+    if (row) read("row", row);
+    for (let up = el.parentElement, n = 0; up && n < 4; n++) {
+      if (up !== row) read("around", up);
+      up = up.parentElement;
+    }
+    for (const part of el.querySelectorAll("*")) read("inside", part);
+    // A field drawn by what's beside it (a file's drop area).
+    if (el.nextElementSibling) read("around", el.nextElementSibling);
+    const box = el.getBoundingClientRect();
+    let opacity = 1;
+    for (let up: Element | null = el; up; up = up.parentElement)
+      opacity *= Number.parseFloat(getComputedStyle(up).opacity);
+    last = {
+      el,
+      reads,
+      stop: {
+        element: `${el.tagName.toLowerCase()} "${(
+          el.getAttribute("aria-label") ??
+          el.textContent ??
+          ""
+        )
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 60)}"`,
+        unseen:
+          box.width < 2 || box.height < 2 || opacity === 0 || box.right < 0,
+        marks: [],
+        row: row !== null,
+      },
+    };
+    return { left, done: false };
+  };
+}
+
+/** What's wrong with where focus shows, stop by stop (docs/RULES.md §8). */
+export function wrongFocus(stops: readonly FocusStop[]): Finding[] {
+  return stops.flatMap(({ element, unseen, marks, row }): Finding[] => {
+    const rings = marks.filter((m) => m.kind === "ring");
+    const bad = (detail: string) => [
+      { check: "focus" as const, element, detail },
+    ];
+    if (unseen) return bad("Tab stops on it and it isn't drawn");
+    if (rings.length === 0) return bad("Tab stops on it and it draws no ring");
+    if (row && !rings.some((m) => m.on === "row"))
+      return bad(
+        `a row's ring is on ${rings.map((m) => m.on).join(", ")}, not on the row`,
+      );
+    return [];
+  });
+}
+
+/** The most Tab stops a walk takes: past this, they repeat a list's rows. */
+const MAX_STOPS = 70;
+
+/** Tabs through the page and checks every stop. Last: it moves focus. */
+export async function focusRings(page: Page): Promise<Finding[]> {
+  return wrongFocus(await focusStops(page));
+}
+
+export async function focusStops(page: Page): Promise<FocusStop[]> {
+  await page.evaluate(watchFocus);
+  const stops: FocusStop[] = [];
+  for (let n = 0; n < MAX_STOPS; n++) {
+    await page.keyboard.press("Tab");
+    const { left, done } = await page.evaluate(() =>
+      (
+        window as unknown as {
+          __focusStop: () => { left: FocusStop | null; done: boolean };
+        }
+      ).__focusStop(),
+    );
+    if (left) stops.push(left);
+    if (done) break;
+  }
+  return stops;
+}
+
 /**
  * Covered and clipped text, filled buttons per view and sideways scroll,
  * read in the page. Serialized into the page whole, so it uses nothing

@@ -101,12 +101,14 @@ const seen = (el: Element) =>
 
 /**
  * Where focus lands on `item`: the item, when it takes focus; else its
- * main control, marked `data-glide-focus` or the largest (a row's button
- * that covers it, not the color dot or the ⋯ beside it).
+ * main control, the one that covers it (`row-cover`) or is marked
+ * `data-glide-focus`, or the largest (not the color dot or the ⋯ beside it).
  */
 function focusTarget(item: Element): HTMLElement | null {
   if (item.matches(FOCUSABLE)) return item instanceof HTMLElement ? item : null;
-  const marked = item.querySelector<HTMLElement>("[data-glide-focus]");
+  const marked = item.querySelector<HTMLElement>(
+    "[data-glide-focus], .row-cover",
+  );
   if (marked && seen(marked)) return marked;
   let best: HTMLElement | null = null;
   let most = -1;

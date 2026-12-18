@@ -112,7 +112,7 @@ export function ReviewsPreviewButton({
       aria-label={`${words} of ${name}`}
       onPointerDown={phone ? () => void PreviewSheet.preload() : undefined}
       onClick={phone ? () => onOpenChange(!open) : undefined}
-      className="-mb-2 tnum pb-2 underline decoration-hairline-strong underline-offset-4 outline-hidden transition-colors hover:text-fg focus-visible:text-fg focus-visible:decoration-fg aria-expanded:text-fg max-md:hit"
+      className="-mb-2 tnum pb-2 underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-fg aria-expanded:text-fg max-md:hit"
     >
       <IntegrationLabel product="reviews">{words}</IntegrationLabel>
     </button>

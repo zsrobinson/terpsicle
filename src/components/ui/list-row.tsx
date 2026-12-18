@@ -36,11 +36,28 @@ export const SECTION_BAND =
 export const ROW_GAP = "mb-1";
 
 /**
- * What shows on its row's hover or focus, and always on touch. A row whose
- * tap opens the same actions leaves its ⋯ out on touch instead.
+ * On a row's one control (its button or link): it covers the row, so a
+ * press lands wherever the fill shows, and focus on it draws the ring on the
+ * row, the fill's own box and corners (styles.css `row-cover`). What else
+ * can be pressed in the row sits above it (`relative z-10`).
+ */
+export const ROW_COVER = "row-cover";
+
+/**
+ * What shows while its row is in use (pointed at, holding the keyboard's
+ * focus, or with its menu open), and always on touch. A row whose tap opens
+ * the same actions leaves its ⋯ out on touch instead. The row is a
+ * `group/row`, as `ListRow` is.
  */
 export const ROW_REVEAL =
-  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:has-data-popup-open:opacity-100";
+  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-focus-visible/row:opacity-100 pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:group-has-data-popup-open/row:opacity-100";
+
+/**
+ * What a `ROW_REVEAL` stands in the place of (a count, a row's credits): the
+ * two trade places, so a row at rest has no empty column and nothing moves.
+ */
+export const ROW_YIELD =
+  "pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0";
 
 /** `ROW_GAP` in pixels, for a list that places its rows itself (a windowed one). */
 export const ROW_GAP_PX = 4;

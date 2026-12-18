@@ -17,8 +17,6 @@ export const RADIUS = {
   row: "rounded-lg",
   /** `row`, kept as a name for call sites that say they're multi-line. */
   rowMulti: "rounded-lg",
-  /** `row` on a row's `after:` overlay: the press target over the whole row. */
-  rowAfter: "after:rounded-lg",
   /** 12px: a card, a popover, a menu, a toast, the sheet. */
   container: "rounded-xl",
   /** `container`, forced over a library's own corner (sonner's toast). */

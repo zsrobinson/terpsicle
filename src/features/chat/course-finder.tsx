@@ -7,13 +7,12 @@ import { type CourseCode, courseRoomId } from "~/core/schema";
 import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useChatHome } from "./chat-home";
 import type { ChatGo } from "./nav";
 import { chatCourseRowsQuery } from "./queries";
-import { ROW_LINK } from "./room-row";
 
 // Finding any course's chat from the chat list (V2.md §8.2: course rooms
 // are open to anyone signed in), for someone with no classes in a synced
@@ -159,7 +158,7 @@ export function CourseFinder({
                 disabled={opening !== null}
                 onClick={() => void open(code)}
                 className={cn(
-                  ROW_LINK,
+                  ROW_COVER,
                   "flex w-full min-w-0 items-baseline gap-2 text-left text-sm",
                 )}
               >

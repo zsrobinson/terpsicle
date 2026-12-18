@@ -901,6 +901,8 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+    /* What has no corners of its own (a link in a sentence) gets a mark's. */
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -965,11 +967,57 @@
     background: var(--hairline);
     pointer-events: none;
   }
-  [data-divided] > [data-glide-item]:is(:hover, [data-state])::before,
   [data-divided]
-    > [data-glide-item]:is(:hover, [data-state])
+    > [data-glide-item]:is(
+      :hover,
+      [data-state],
+      :has(.row-cover:focus-visible)
+    )::before,
+  [data-divided]
+    > [data-glide-item]:is(:hover, [data-state], :has(.row-cover:focus-visible))
     + [data-glide-item]::before {
     visibility: hidden;
+  }
+}
+
+/*
+ * A row's one control (`ROW_COVER`, ~/ui/list-row): it covers the row, so a
+ * click lands wherever the row's fill shows.
+ */
+@utility row-cover {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/*
+ * The focus ring where a fill glides (~/ui/glide): on the fill's own box
+ * and corners, whether the item is the control or a row with a `row-cover`
+ * in it, never a box around a row's words. The line clears 3:1 and survives
+ * forced colors; the halo is the kit's. It's the item's, not the fill's: the
+ * fill goes where the pointer goes, and the ring stays with the keyboard.
+ */
+@layer utilities {
+  [data-glide-item] {
+    /* There from the start, so a row's color transition never fades a ring
+       in from the text's own color. */
+    outline-color: var(--ring);
+  }
+  [data-glide-item] .row-cover:focus-visible {
+    border-color: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+  [data-glide-item]:focus-visible,
+  [data-glide] > :is(button, a[href]):focus-visible,
+  [data-glide-item]:has(.row-cover:focus-visible):not(
+      :has([data-glide-item] .row-cover:focus-visible)
+    ) {
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
   }
 }
 
@@ -1375,8 +1423,10 @@
  * status too (review round 9: the browser's dark outline on some, the
  * kit's halo on the rest).
  */
-[data-slot="app-bar"] :is(a[href], button):focus-visible {
-  @apply outline-hidden ring-3 ring-ring/30;
+[data-slot="app-bar"] :is(a[href], button):not(.row-cover):focus-visible {
+  @apply ring-3 ring-ring/30;
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
 }
 
 /*

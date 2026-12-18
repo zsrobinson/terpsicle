@@ -40,7 +40,13 @@ import {
 import { Button } from "~/ui/button";
 import { useCelebrate } from "~/ui/celebrate";
 import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
-import { ListRow, RowList } from "~/ui/list-row";
+import {
+  ListRow,
+  ROW_COVER,
+  ROW_REVEAL,
+  ROW_YIELD,
+  RowList,
+} from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -233,8 +239,8 @@ function WeekRow({
           aria-pressed={action ? undefined : picked}
           onClick={onPick}
           className={cn(
-            "min-w-0 flex-1 truncate text-left text-sm outline-hidden after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-            RADIUS.rowAfter,
+            "min-w-0 flex-1 truncate text-left text-sm",
+            ROW_COVER,
             code && "ident",
             muted && "text-muted",
           )}
@@ -244,16 +250,16 @@ function WeekRow({
         {/* The count gives its place to the ⋯ under a pointer; a finger sees
             both. */}
         <span className="relative flex shrink-0 items-center gap-1">
-          <span
-            className={cn(
-              menu &&
-                "transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0",
-            )}
-          >
+          <span className={cn(menu && "transition-opacity", menu && ROW_YIELD)}>
             {count}
           </span>
           {menu ? (
-            <span className="-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100">
+            <span
+              className={cn(
+                "-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:transition-opacity",
+                ROW_REVEAL,
+              )}
+            >
               {menu}
             </span>
           ) : null}

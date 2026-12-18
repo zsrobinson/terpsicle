@@ -8,7 +8,7 @@ import {
   unreadWords,
 } from "~/core/chat";
 import type { ChatLatestMessage } from "~/core/schema";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -17,9 +17,6 @@ import { WithTooltip } from "~/ui/tooltip";
 // "Nelson's Sections", "Section 0101"), and once it has messages its newest
 // one under it, with when that came and how many you haven't read (or, muted,
 // the muted bell) at the right. Only your rooms are ever listed.
-
-/** A row's one control, answering for the whole row (which is `relative`). */
-export const ROW_LINK = "after:absolute after:inset-0";
 
 /** How many you haven't read, in Chat's blue. */
 export function UnreadMark({ count }: { count: number }) {
@@ -170,7 +167,7 @@ export function RoomRow({
           aria-current={current ? "page" : undefined}
           onClick={onOpen}
           className={cn(
-            ROW_LINK,
+            ROW_COVER,
             "block w-full min-w-0 truncate text-left",
             bold && "font-semibold",
           )}

@@ -53,8 +53,8 @@ describe("SearchField", () => {
     expect(box.parentElement).toHaveClass(
       "h-11",
       "md:h-8",
-      "focus-within:border-ring",
-      "focus-within:ring-3",
+      "has-[input:focus-visible]:border-ring",
+      "has-[input:focus-visible]:ring-3",
     );
     expect(
       screen.queryByRole("button", { name: "Clear the search" }),

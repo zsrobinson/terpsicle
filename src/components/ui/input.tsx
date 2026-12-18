@@ -78,7 +78,7 @@ function SearchField({
       data-slot="search-field"
       className={cn(
         FIELD,
-        "flex items-center gap-2 pl-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 has-disabled:opacity-50",
+        "flex items-center gap-2 pl-2.5 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/30 has-disabled:opacity-50",
         size === "band" && "max-md:h-9",
         className,
       )}

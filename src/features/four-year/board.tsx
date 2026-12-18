@@ -28,6 +28,7 @@ import { Button } from "~/ui/button";
 import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ROW_REVEAL, ROW_YIELD } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
@@ -43,7 +44,6 @@ import {
 import { useTermListSettled } from "./data";
 import { type DropState, useDrag, useDrop } from "./drag";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
-import { SWAP_IN, SWAP_OUT } from "./reveal";
 import { focusSearch } from "./search-panel";
 
 // The four-year grid, the workbench's canvas: "Before UMD", then a group per
@@ -363,10 +363,10 @@ export function TermColumn({
       </span>
       <TermCredits
         term={term}
-        className={readOnly ? undefined : cn("pointer-coarse:pr-8", SWAP_OUT)}
+        className={readOnly ? undefined : cn("pointer-coarse:pr-8", ROW_YIELD)}
       />
       {readOnly ? null : (
-        <div className={cn("absolute right-1 z-10", SWAP_IN)}>
+        <div className={cn("absolute right-1 z-10", ROW_REVEAL)}>
           <SemesterMenu term={term} links={links} />
         </div>
       )}

@@ -62,6 +62,11 @@ export type CheckId =
   | "field-size"
   /** Something you can press without the pointer cursor, or disabled with it. */
   | "cursor"
+  /**
+   * A Tab stop with no ring, or not drawn at all, or a list row's ring
+   * anywhere but on the row (docs/RULES.md §8).
+   */
+  | "focus"
   /** The state didn't come up (its content, hydration or data). */
   | "load";
 
