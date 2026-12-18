@@ -26,17 +26,20 @@ const STYLES =
 const THEMES = readTokens(STYLES);
 const MODES: Theme[] = ["light", "dark"];
 
-/** A block's fill against the page: a shape with its ring, not a smudge. */
-const MIN_FILL = 1.2;
+/** A block's fill against the page: clearly a shape, not a smudge. */
+const MIN_FILL = 1.25;
 /**
- * Every two courses apart in OKLab (deltaEOK), part by part. A just
- * noticeable difference is 0.02. The fills are soft on purpose (docs/
- * RULES.md §5), so a block is its fill and its ring together: the fills
- * 0.045 apart, all by hue, and the rings more, since a 1px line shows less
- * of its color. The 8px list dots stand alone, and two only stop looking
- * alike from 0.10.
+ * Every two courses apart in OKLab (deltaEOK), part by part, by what reads
+ * as two different colors at a glance, not merely a just-noticeable
+ * difference (0.02). Measured for review r9 by drawing pairs of blocks side
+ * by side at the calendar's size in both themes, from 0.02 to 0.10 apart:
+ * fills at 0.04–0.05 still read as one color's two shades (cyan and blue
+ * at 0.026 sat side by side on the preview and read as one), and from 0.06
+ * they read as two colors in both themes. A ring is a 1px line, which
+ * shows less of its color, so it needs more; the bars and the 8px list
+ * dots are smaller still, and two only stop looking alike from 0.10.
  */
-const MIN_DELTA_E = { bg: 0.045, ring: 0.07, border: 0.1 } as const;
+const MIN_DELTA_E = { bg: 0.06, ring: 0.07, border: 0.1 } as const;
 
 function rgb(value: string | undefined): [number, number, number] {
   const m = /^#([0-9a-f]{6})$/i.exec(value ?? "");
