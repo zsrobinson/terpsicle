@@ -347,7 +347,13 @@ test("the description opens and closes without moving or restyling a line", asyn
         ),
       };
     });
-  const height = async () => (await description.boundingBox())?.height ?? 0;
+  // Its height once it has opened or shut: an accordion takes --dur-slow.
+  const height = async () => {
+    await description.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
+    return (await description.boundingBox())?.height ?? 0;
+  };
   const description = page
     .getByTestId("about-course")
     .getByText(/^A systematic study/);

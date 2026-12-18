@@ -214,7 +214,9 @@ test("a Chat room opens with a push and closes with a pop on a phone, instantly 
     return body.return ?? "";
   }, userId);
   await page.goto(next);
-  await page.getByRole("button", { name: "Find a course" }).click();
+  // A desktop's finder is already there, above its rooms.
+  if (isMobile)
+    await page.getByRole("button", { name: "Find a course" }).click();
   const box = page.getByRole("searchbox", { name: "Find a course's chat" });
   await box.fill("cmsc131");
   await expect(
@@ -223,9 +225,8 @@ test("a Chat room opens with a push and closes with a pop on a phone, instantly 
 
   const start = (await types(page)).length;
   await box.press("Enter");
-  await expect(
-    page.getByRole("textbox", { name: /^Message CMSC131/ }),
-  ).toBeVisible();
+  // Not joined yet, so it's the room's messages that show, over "Join".
+  await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
   if (isMobile) expect(await nextType(page, start)).toBe("push");
   else await noTransition(page, start);
   // The room is in its place from the first frame: no slide of its own.

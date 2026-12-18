@@ -69,7 +69,7 @@ export function TravelSettingsForm({
           onCheckedChange={setAccessible}
           className={cn("w-full items-start gap-3 px-2 py-1", RADIUS.row)}
         >
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 text-sm">
             <FieldLabel>Accessible routes</FieldLabel>
             <span className="mt-0.5 block text-muted text-xs">
               Ramps, elevators and accessible entrances, from UMD's campus map
