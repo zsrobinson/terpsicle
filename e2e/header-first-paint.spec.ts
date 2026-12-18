@@ -789,3 +789,103 @@ for (const [name, path, width] of [
       await context.close();
     }
   });
+
+/**
+ * Runs in the page from its first byte: every frame, where each piece of
+ * text in the page is and how wide, and each that's later somewhere else.
+ */
+function recordWords() {
+  const w = window as unknown as { __words: string[] };
+  w.__words = [];
+  const first = new Map<string, DOMRect>();
+  const said = new Set<string>();
+  const t0 = performance.now();
+  const range = document.createRange();
+  const frame = () => {
+    const times = new Map<string, number>();
+    const texts = document.body
+      ? document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      : null;
+    while (texts?.nextNode()) {
+      const node = texts.currentNode as Text;
+      const words = node.data.trim();
+      const parent = node.parentElement;
+      if (!words || !parent?.checkVisibility()) continue;
+      if (!parent.closest("[data-slot=app-bar], main")) continue;
+      range.selectNodeContents(node);
+      const box = range.getBoundingClientRect();
+      if (box.width < 2) continue;
+      const nth = (times.get(words) ?? 0) + 1;
+      times.set(words, nth);
+      const key = `${words.slice(0, 40)} #${nth}`;
+      const was = first.get(key);
+      if (!was) first.set(key, box);
+      else if (
+        !said.has(key) &&
+        (["x", "y", "width", "height"] as const).some(
+          (side) => Math.abs(was[side] - box[side]) >= 1,
+        )
+      ) {
+        said.add(key);
+        const at = (r: DOMRect) =>
+          [r.x, r.y, r.width, r.height].map((n) => n.toFixed(1)).join(" ");
+        w.__words.push(
+          `${Math.round(performance.now() - t0)}ms ${key}: ${at(was)} → ${at(box)}`,
+        );
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+// Geist lands after the first paint on a slow first visit, and it's never
+// swapped in then (src/styles/fonts.css): its stand-in is off by a pixel or
+// two a word, so the swap moved the bar's labels and broke paragraphs
+// elsewhere. Geist Mono is swapped in, and its stand-in is exact. The bar
+// and a page of words on a phone, then the bar and a week of course codes.
+for (const [when, late] of [
+  ["300ms late", 300],
+  ["2 seconds late", 2000],
+  ["never there", null],
+] as const)
+  test(`no word moves with the faces ${when}`, { tag: "@critical" }, async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    for (const [path, width, words] of [
+      ["/privacy", 390, "Analytics and feedback"],
+      ["/todo", 1440, "ENGL101"],
+    ] as const) {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        const faces: string[] = [];
+        // Not the dev server's `?import`, a module that names the file.
+        await page.route(/geist[^?]*\.woff2$/, async (route) => {
+          faces.push(route.request().url());
+          if (late === null) return route.abort();
+          await new Promise((done) => setTimeout(done, late));
+          await route.continue();
+        });
+        await page.addInitScript(recordWords);
+        await page.goto(path);
+        await expect(page.getByText(words).first()).toBeVisible({
+          timeout: LOAD,
+        });
+        // Past the faces' arrival, and a moment more.
+        await page.waitForTimeout(3500);
+        expect(faces, path).not.toEqual([]);
+        expect(
+          await page.evaluate(
+            () => (window as unknown as { __words: string[] }).__words,
+          ),
+          path,
+        ).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  });
