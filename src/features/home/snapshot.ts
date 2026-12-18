@@ -61,6 +61,14 @@ export function useRememberRows(part: HomeRowsPart, count: number | null) {
   }, [part, count]);
 }
 
+/** Remembers the columns every part asked for, once they've all answered (null: not yet). */
+export function useRememberColumns(columns: 1 | 2 | null) {
+  useEffect(() => {
+    if (columns === null) return;
+    rememberHome((s) => ({ ...s, columns }));
+  }, [columns]);
+}
+
 /** How long a first visit holds back what's under a part of unknown height. */
 export const FIRST_VISIT_HOLD_MS = 3000;
 

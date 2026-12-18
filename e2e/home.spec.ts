@@ -370,14 +370,25 @@ test("desktop: one 720px column when Next and beyond has one part, kept for the 
   await expect(page.locator("[data-home-callout]")).toHaveCount(0);
 });
 
-test("a first visit, signed in: nothing painted moves, and the columns are the first paint's", async ({
-  page,
-}) => {
+test("a first visit, signed in: nothing painted moves, and the columns are the first paint's", {
+  tag: "@critical",
+}, async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
   await withDemoPlans(page);
   await signIn(page);
-  // Where each part of Home stood the moment the parts were first drawn:
-  // React commits, the observer measures, and only then does it paint.
+  // Where the title's left edge stood at every change from its first
+  // frame, and where each part of Home stood the moment the parts were
+  // first drawn: React commits, the observer measures, and only then does
+  // it paint.
+  await page.addInitScript(() => {
+    const lefts = new Set<number>();
+    (window as unknown as { homeTitleLefts: Set<number> }).homeTitleLefts =
+      lefts;
+    new MutationObserver(() => {
+      const title = document.querySelector("main h1");
+      if (title) lefts.add(Math.round(title.getBoundingClientRect().left));
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.addInitScript(() => {
     type Part = { column: string; title: string; top: number };
     const parts = (): Part[] =>
@@ -445,6 +456,27 @@ test("a first visit, signed in: nothing painted moves, and the columns are the f
         );
     }
   }
+
+  // The title never moved, from its first frame: the columns it painted
+  // in were the ones the page kept.
+  const titleLefts = () =>
+    page.evaluate(() => [
+      ...(window as unknown as { homeTitleLefts: Set<number> }).homeTitleLefts,
+    ]);
+  const firstVisit = await titleLefts();
+  expect(firstVisit).toHaveLength(1);
+
+  // Coming back, the title paints where the settled page had it, before
+  // the plans and the terms are read, and stays there.
+  await page.reload();
+  await expect(callout(page, "todo")).toBeVisible({ timeout: 10_000 });
+  await expect(section(page, "To review")).toBeVisible();
+  const settled = await page
+    .getByRole("main")
+    .getByRole("heading", { level: 1 })
+    .boundingBox();
+  if (!settled) throw new Error("expected the title");
+  expect(await titleLefts()).toEqual([Math.round(settled.x)]);
 });
 
 test("signed in: this week by class, checked off with Undo", async ({
@@ -500,6 +532,57 @@ test("signed in: this week by class, checked off with Undo", async ({
   // phone's way to Reviews, its title, its link and one quiet line.
   const review = section(page, "To review");
   await expect(review).toContainText("Nobody to review.");
+  await expect(review.getByRole("link")).toHaveCount(1);
+});
+
+test("signed in with plans, everyone reviewed: nobody to review, in one quiet line", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  await signIn(page);
+  await page.goto("/home");
+  // The demo's summer classes are over: their instructors are to review.
+  const review = section(page, "To review");
+  const list = review.getByRole("list", { name: "Instructors to review" });
+  await expect(list).toBeVisible({ timeout: 10_000 });
+  const people = await list.locator("li[data-glide-item]").evaluateAll((rows) =>
+    rows.map((row) => ({
+      name: row.querySelector("[data-private]")?.textContent ?? "",
+      course: row.querySelector(".ident")?.textContent ?? "",
+    })),
+  );
+  expect(people.length).toBeGreaterThan(0);
+
+  // You've written a review of each, waiting for a person to read it.
+  await page.route("**/api/reviews/mine", (route) =>
+    route.fulfill({
+      json: {
+        reviews: people.map(({ name, course }, i) => ({
+          id: `review${String(i).padStart(16, "0")}`,
+          instructorId: name.toLowerCase().replaceAll(" ", "-"),
+          instructorName: name,
+          reviewedName: name,
+          course,
+          termId: null,
+          rating: 4,
+          grade: null,
+          body: "Clear lectures.",
+          status: "held",
+          reason: null,
+          pendingEdit: null,
+          createdAt: "2026-09-20T12:00:00.000Z",
+          publishedAt: null,
+          editedAt: null,
+        })),
+      },
+    }),
+  );
+  await page.reload();
+  // To review stays, the phone's way to Reviews: its title, its link and
+  // one quiet line, in the row its list held.
+  await expect(review).toContainText("Nobody to review.", { timeout: 10_000 });
+  await expect(list).toHaveCount(0);
   await expect(review.getByRole("link")).toHaveCount(1);
 });
 

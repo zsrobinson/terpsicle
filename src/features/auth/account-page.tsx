@@ -25,7 +25,7 @@ export function AccountPage({
 }) {
   return (
     <SitePage layout="note" footer>
-      <Card className="gap-6 [--card-spacing:--spacing(6)] md:mt-4 md:[--card-spacing:--spacing(8)]">
+      <Card size="lg" className="gap-6 md:mt-4">
         <div className="flex flex-col items-start gap-4">
           <Mark id="umbrella" size={40} />
           <PageHeader size="reading" title={title} />

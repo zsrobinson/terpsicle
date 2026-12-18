@@ -494,7 +494,7 @@ function CoursePickMenu({
   return (
     <DropdownMenu>
       <WithTooltip label="Pick the course they taught you">
-        <DropdownMenuTrigger render={<Button />}>
+        <DropdownMenuTrigger render={<Button size="lg" />}>
           Write a review
           <ChevronDown aria-hidden="true" />
         </DropdownMenuTrigger>

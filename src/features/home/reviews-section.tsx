@@ -263,7 +263,7 @@ function OutsideRow({
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
-          <PenLine size={13} aria-hidden="true" />
+          <PenLine size={14} aria-hidden="true" />
           Review
           <OutsideArrow />
         </span>

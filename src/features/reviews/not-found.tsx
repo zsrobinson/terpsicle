@@ -2,11 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { courseSlug, instructorSlug, type Suggestion } from "~/core/reviews";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
-import { PAGE_ROW, ReviewsFrame, ROW_LINK } from "./frame";
+import { ReviewsFrame, ROW_LINK } from "./frame";
 
 // An instructor or course page nobody publishes (a mistyped link, or an old
 // one): a real 404 from the server, with what they may have meant.
@@ -44,18 +44,18 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
       />
       {/* The same shape as every page we don't have: say so, then the way on. */}
       <WithTooltip label="Search every UMD instructor and course">
-        <Button className="w-fit" render={<Link to="/reviews" />}>
+        <Button size="lg" className="w-fit" render={<Link to="/reviews" />}>
           Search reviews
         </Button>
       </WithTooltip>
       {suggestions.length > 0 ? (
         <PageSection size="reading" title="Did you mean">
-          <ul>
+          <RowList as="ul" edge="column">
             {suggestions.map((s) => (
               <ListRow
                 key={s.kind === "course" ? s.code : s.id}
                 as="li"
-                className={cn(PAGE_ROW, "relative")}
+                className="relative"
               >
                 <WithTooltip
                   label={
@@ -90,7 +90,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                 </WithTooltip>
               </ListRow>
             ))}
-          </ul>
+          </RowList>
         </PageSection>
       ) : null}
     </ReviewsFrame>

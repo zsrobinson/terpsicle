@@ -992,7 +992,10 @@ describe("/reviews", () => {
       ["Reviews", "21,044"],
     ] as const)
       expect(
-        screen.getByText(label, { selector: "dt" }).closest("div"),
+        screen
+          .getByText(label, { selector: "dt" })
+          .closest("div")
+          ?.querySelector(".sr-only"),
       ).toHaveTextContent(n);
     // The newest reviews, ours and PlanetTerp's, each saying who it's about.
     const recent = screen

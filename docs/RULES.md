@@ -45,8 +45,8 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 | --- | --- | --- |
 | `text-xs` | 12/16 | meta: counts, timestamps, captions, section labels, tags |
 | `text-sm` | 14/20 | the default: a workbench row's primary line, body, controls; a page of words' row facts and fine print |
-| `text-base` | 16/24 | a panel's or drill-in's title, a page section's title; on a page of words, a row's primary line and long-form body |
-| `text-lg` | 18/24 | a workbench page's title; a long-form page's section titles (Privacy, Terms, the review policy, AI agents) |
+| `text-base` | 16/24 | a panel's or drill-in's title, a workbench page's section title; on a page of words, a row's primary line and long-form body |
+| `text-lg` | 18/24 | a workbench page's title; on a page of words, a section's title (Home's parts, Settings' groups, Reviews' sections, a long-form page's) |
 | `text-xl` | 20/28 | a page of words' title, an empty state's headline, a figure that leads its page (an instructor's rating) |
 | `text-2xs` | 10/13 | only a rail label, a counter badge, and a calendar block too small for 12px |
 

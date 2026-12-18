@@ -80,7 +80,7 @@ describe("homeShape: the columns", () => {
   it("keeps the columns this visit chose, whatever arrives after", () => {
     // Only Todo's and Chat's rows: none at the first paint, then two, then
     // none once they turn out set up. The columns stay as they painted.
-    const first = homeShape({ ...LOADING, remembered: { setup: 2 } });
+    const first = homeShape({ ...LOADING, remembered: { rows: { setup: 2 } } });
     expect(first.columns).toBe(2);
     const decided = first.columns;
     expect(homeShape({ ...LOADING, decided }).columns).toBe(2);
@@ -98,9 +98,39 @@ describe("homeShape: the columns", () => {
     expect(homeShape({ ...SETTLED, decided: 1 }).columns).toBe(1);
   });
 
+  it("paints with the last visit's columns, before the plans and the terms are read", () => {
+    // A returning visit: at the first paint nothing says the next term is
+    // planned or there's a four-year plan, so the count alone would say
+    // one column and the plans' arrival two, moving the title over.
+    const firstPaint: HomeShapeFacts = {
+      ...LOADING,
+      ready: false,
+      remembered: { rows: { setup: 0 }, columns: 2 },
+    };
+    const first = homeShape(firstPaint);
+    expect(first.columns).toBe(2);
+    // Kept once painted, whatever the plans say.
+    expect(
+      homeShape({
+        ...SETTLED,
+        nextPlanned: false,
+        fourYear: false,
+        decided: first.columns,
+      }).columns,
+    ).toBe(2);
+    // No visit before: what this device knows at the first paint.
+    expect(
+      homeShape({ ...firstPaint, remembered: { rows: { setup: 0 } } }).columns,
+    ).toBe(1);
+  });
+
   it("goes by the last visit's settled count over a guess", () => {
-    expect(homeShape({ ...LOADING, remembered: { setup: 0 } }).columns).toBe(1);
-    expect(homeShape({ ...LOADING, remembered: { setup: 3 } }).columns).toBe(2);
+    expect(
+      homeShape({ ...LOADING, remembered: { rows: { setup: 0 } } }).columns,
+    ).toBe(1);
+    expect(
+      homeShape({ ...LOADING, remembered: { rows: { setup: 3 } } }).columns,
+    ).toBe(2);
   });
 });
 
@@ -125,6 +155,18 @@ describe("homeShape: what it remembers", () => {
     });
     expect(settled.setup).toEqual(["plan", "todo", "chat"]);
     expect(settled.remember.setup).toBe(3);
+  });
+
+  it("remembers the columns every part asked for, once everything has answered", () => {
+    // Painted in one, but two parts turned up: the next visit paints two.
+    expect(homeShape({ ...SETTLED, decided: 1 }).remember.columns).toBe(2);
+    expect(
+      homeShape({ ...SETTLED, nextPlanned: false, fourYear: false }).remember
+        .columns,
+    ).toBe(1);
+    // The terms or the account still out (`ready`), or Todo and Chat: not yet.
+    expect(homeShape({ ...SETTLED, ready: false }).remember.columns).toBeNull();
+    expect(homeShape(LOADING).remember.columns).toBeNull();
   });
 
   it("remembers nothing until the closed rows are read and the account has answered", () => {
@@ -179,7 +221,8 @@ describe("homeShape: which parts show", () => {
   it("always shows To review, the phone's way to Reviews", () => {
     expect(homeShape({ ...SETTLED, review: 0 }).next.reviews).toBe(true);
     expect(
-      homeShape({ ...LOADING, remembered: { review: 0 } }).next.reviews,
+      homeShape({ ...LOADING, remembered: { rows: { review: 0 } } }).next
+        .reviews,
     ).toBe(true);
   });
 
@@ -190,19 +233,39 @@ describe("homeShape: which parts show", () => {
     );
     expect(homeShape({ ...SETTLED, week: null }).now.week).toBe(false);
     expect(homeShape(LOADING).now.week).toBe(true);
-    expect(homeShape({ ...LOADING, remembered: { week: 0 } }).now.week).toBe(
-      false,
-    );
+    expect(
+      homeShape({ ...LOADING, remembered: { rows: { week: 0 } } }).now.week,
+    ).toBe(false);
+  });
+
+  it("shows This week and unread chat when they fail to load, whatever the last visit had", () => {
+    const failed = homeShape({
+      ...LOADING,
+      week: { state: "failed" },
+      chat: { rows: "failed" },
+      remembered: { rows: { week: 0, chat: 0 } },
+    });
+    expect(failed.now).toEqual({ week: true, chat: true });
+    expect(
+      homeShape({
+        ...LOADING,
+        week: { state: "failed" },
+        chat: { rows: "failed" },
+      }).now,
+    ).toEqual({ week: true, chat: true });
   });
 
   it("lists unread chat while it loads, unless the last visit had none", () => {
     expect(homeShape(LOADING).now.chat).toBe(true);
-    expect(homeShape({ ...LOADING, remembered: { chat: 0 } }).now.chat).toBe(
-      false,
-    );
     expect(
-      homeShape({ ...LOADING, chat: { rows: 1 }, remembered: { chat: 0 } }).now
-        .chat,
+      homeShape({ ...LOADING, remembered: { rows: { chat: 0 } } }).now.chat,
+    ).toBe(false);
+    expect(
+      homeShape({
+        ...LOADING,
+        chat: { rows: 1 },
+        remembered: { rows: { chat: 0 } },
+      }).now.chat,
     ).toBe(true);
     expect(homeShape({ ...SETTLED, chat: null }).now.chat).toBe(false);
   });
@@ -217,15 +280,17 @@ describe("homeShape: what waits", () => {
   it("holds what's under a loading part remembered as empty, which would push it on arriving", () => {
     const shape = homeShape({
       ...LOADING,
-      remembered: { week: 0, chat: 0, review: 0 },
+      remembered: { rows: { week: 0, chat: 0, review: 0 } },
     });
     expect(shape.unsettled).toEqual({ week: true, chat: true, review: true });
   });
 
   it("holds nothing under a part whose rows are held, or that has answered", () => {
     expect(
-      homeShape({ ...LOADING, remembered: { week: 2, chat: 1, review: 3 } })
-        .unsettled,
+      homeShape({
+        ...LOADING,
+        remembered: { rows: { week: 2, chat: 1, review: 3 } },
+      }).unsettled,
     ).toEqual({ week: false, chat: false, review: false });
     expect(homeShape(SETTLED).unsettled).toEqual({
       week: false,

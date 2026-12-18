@@ -7,7 +7,7 @@ import {
 } from "~/core/schema/keys";
 import { SiteHeader } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
@@ -52,7 +52,7 @@ function OutRow({
   return (
     <ListRow
       as="li"
-      className="relative -mx-2 px-2 hover:bg-hover"
+      className="relative"
       secondary={secondary}
       trail={
         <span
@@ -85,7 +85,7 @@ function YourClasses() {
   if (rows === null || rows.length === 0) return null;
   return (
     <PageSection size="reading" title="Your classes">
-      <ul aria-label="Your classes">
+      <RowList as="ul" aria-label="Your classes" edge="column" divided>
         {rows.map((r) => {
           const who = r.instructor;
           const href =
@@ -111,7 +111,7 @@ function YourClasses() {
             </OutRow>
           );
         })}
-      </ul>
+      </RowList>
     </PageSection>
   );
 }
@@ -151,7 +151,7 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
         <YourClasses />
         {most.length > 0 ? (
           <PageSection size="reading" title="Most reviewed">
-            <ul aria-label="Most reviewed">
+            <RowList as="ul" aria-label="Most reviewed" edge="column" divided>
               {most.map(([slug, name, count, rating]) => (
                 <OutRow
                   key={slug}
@@ -166,7 +166,7 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
                   {name}
                 </OutRow>
               ))}
-            </ul>
+            </RowList>
           </PageSection>
         ) : null}
       </ProductPage>

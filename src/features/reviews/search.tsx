@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { Search as SearchIcon } from "lucide-react";
 import { type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { useIsMobile } from "~/hooks/use-media-query";
@@ -41,11 +40,8 @@ function StandIn(
       onBlur={() => props.onFocused(false)}
       autoComplete="off"
       spellCheck={false}
-      // The front page's search is its one main thing: the kit's largest
-      // control (36px, docs/RULES.md §7), with a page of words' 16px.
-      className={cn(
-        variant === "page" && !props.outside && "md:h-9 md:text-base",
-      )}
+      // A page's search is its one main thing, ours or the thin page's.
+      large={variant === "page"}
     />
   );
   const tip = SEARCH_TIP[variant];

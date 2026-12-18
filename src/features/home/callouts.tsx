@@ -84,7 +84,8 @@ function wordsFor(
     case "chat":
       return {
         mark: "chat",
-        title: "Join your class chat rooms",
+        // Your plan's rooms are already yours: Join is for a course outside it.
+        title: "Talk with your classmates in Chat",
         line: "Ask about homework and find study groups in your sections.",
         to: "/chat",
         search: context.now ? { term: context.now } : undefined,
@@ -141,7 +142,7 @@ export function SetupGroup({
       aria-labelledby={labelId}
       title={<span id={labelId}>Set up</span>}
     >
-      <RowList as="ul" aria-labelledby={labelId} className="-mx-2">
+      <RowList as="ul" aria-labelledby={labelId} edge="column" divided>
         {ids.map((id) => (
           <SetupRow key={id} id={id} today={today} next={next} now={now} />
         ))}
@@ -170,7 +171,7 @@ function SetupRow({
       as="li"
       data-home-callout={id}
       {...HOME_ROW_TARGET}
-      className="group/setup relative mx-0 min-h-15"
+      className="group/setup relative min-h-15"
       align="start"
       // On the first line, however the words wrap.
       lead={

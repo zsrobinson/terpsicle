@@ -39,8 +39,8 @@ export type HomeShapeFacts = {
   /** The terms and the account have answered: until then Set up shows nothing. */
   ready: boolean;
   today: IsoDate;
-  /** The last visit's row counts (Home's snapshot). */
-  remembered: NonNullable<HomeSnapshot["rows"]> | undefined;
+  /** What the last visit settled on (Home's snapshot): its row counts and columns. */
+  remembered: HomeSnapshot;
   /** The columns this visit painted with; null before its first paint. */
   decided: 1 | 2 | null;
 };
@@ -52,10 +52,14 @@ export type HomeShape = {
   next: { nextTerm: boolean; plan: boolean; reviews: true; setup: boolean };
   /** Set up's rows, in order. */
   setup: CalloutId[];
-  /** Two columns once Next and beyond has two parts or more: kept for the visit. */
+  /**
+   * Two columns once Next and beyond has two parts or more. The first
+   * paint's, kept for the visit; the first paint takes the last visit's,
+   * since the device's plans and the terms aren't read yet.
+   */
   columns: 1 | 2;
-  /** Counts to keep for the next visit; null: not settled yet. */
-  remember: { setup: number | null };
+  /** What to keep for the next visit; null: not settled yet. */
+  remember: { setup: number | null; columns: 1 | 2 | null };
   /**
    * Parts still loading whose rows no visit has held, or held as none:
    * whatever's under them waits, so their arriving moves nothing.
@@ -67,7 +71,7 @@ const NONE: ReadonlySet<string> = new Set();
 
 /** Which parts show, in what order, and in how many columns. Pure. */
 export function homeShape(facts: HomeShapeFacts): HomeShape {
-  const remembered = facts.remembered ?? {};
+  const remembered = facts.remembered.rows ?? {};
   const known = facts.ready && facts.dismissed !== null;
   const setup = known ? setupOrder(facts, facts.dismissed ?? NONE) : [];
   // Settled: every row Set up could have is known, Todo's and Chat's too.
@@ -81,20 +85,22 @@ export function homeShape(facts: HomeShapeFacts): HomeShape {
     ? setup.length
     : (remembered.setup ?? setupOrder(facts, facts.dismissed ?? NONE).length);
   const parts = [facts.nextPlanned, facts.fourYear, true, setupRows > 0];
-  const columns = facts.decided ?? (parts.filter(Boolean).length >= 2 ? 2 : 1);
+  const wanted = parts.filter(Boolean).length >= 2 ? 2 : 1;
+  const columns = facts.decided ?? facts.remembered.columns ?? wanted;
 
   const week = facts.week?.state;
   const chat = facts.chat?.rows;
   return {
     now: {
+      // A part that failed shows, whatever the last visit had: it says so.
       week:
-        week === undefined
-          ? false
-          : week === "connected" || (week !== "none" && remembered.week !== 0),
+        week === "connected" ||
+        week === "failed" ||
+        (week === "loading" && remembered.week !== 0),
       chat:
-        chat === undefined
-          ? false
-          : typeof chat === "number" || remembered.chat !== 0,
+        typeof chat === "number" ||
+        chat === "failed" ||
+        (chat === "loading" && remembered.chat !== 0),
     },
     next: {
       nextTerm: facts.nextPlanned,
@@ -104,7 +110,12 @@ export function homeShape(facts: HomeShapeFacts): HomeShape {
     },
     setup,
     columns,
-    remember: { setup: settled ? setup.length : null },
+    // `settled` takes the plans, the terms and the account too (`ready`),
+    // so the columns kept are the ones every part asked for.
+    remember: {
+      setup: settled ? setup.length : null,
+      columns: settled ? wanted : null,
+    },
     unsettled: {
       week: week === "loading" && !(remembered.week ?? 0),
       chat: chat === "loading" && !(remembered.chat ?? 0),

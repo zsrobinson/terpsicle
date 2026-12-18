@@ -17,7 +17,7 @@ import {
   HOME_ROW,
   HomeCourseLink,
   HomeError,
-  HomeNote,
+  HomeList,
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
@@ -83,12 +83,8 @@ export function WeekSection({
           rows={reservedRows(snapshot, "week")}
           label="Loading your deadlines"
         />
-      ) : !todo.connected ? (
-        <HomeNote>
-          Connect your ELMS calendar in Todo to see what's due in each class.
-        </HomeNote>
       ) : (
-        <ul aria-label="This week, by class">
+        <HomeList label="This week, by class">
           {rows.map((row) => (
             <ClassWeekRow
               key={row.key}
@@ -99,7 +95,7 @@ export function WeekSection({
               onCheck={check}
             />
           ))}
-        </ul>
+        </HomeList>
       )}
     </HomeSection>
   );

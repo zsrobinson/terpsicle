@@ -194,7 +194,7 @@ export function ReviewBox({
     );
     action = standing.editable ? (
       <WithTooltip label="Change what you wrote">
-        <Button variant="outline" onClick={() => onEdit(review)}>
+        <Button variant="outline" size="lg" onClick={() => onEdit(review)}>
           <PenLine aria-hidden="true" />
           Edit your review
         </Button>
@@ -300,7 +300,7 @@ export function WriteReviewButton({
 }) {
   return (
     <WithTooltip label={tooltip}>
-      <Button onClick={onClick}>
+      <Button size="lg" onClick={onClick}>
         <PenLine aria-hidden="true" />
         Write a review
       </Button>

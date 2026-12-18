@@ -301,9 +301,7 @@ export function SearchBox({
           onClear={() => {
             setQuery("");
           }}
-          className={cn(
-            variant === "page" && !outside && "md:h-9 md:text-base",
-          )}
+          large={variant === "page"}
         />
       )}
     />

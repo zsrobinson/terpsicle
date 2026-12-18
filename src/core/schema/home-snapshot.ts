@@ -26,6 +26,12 @@ export const HomeSnapshotSchema = z.object({
     })
     .partial()
     .optional(),
+  /**
+   * The columns every part asked for, once they'd all answered: this
+   * visit's first paint takes them, since it's before the device's plans
+   * and the terms are read, and the columns are kept for the visit.
+   */
+  columns: z.union([z.literal(1), z.literal(2)]).optional(),
 });
 export type HomeSnapshot = z.infer<typeof HomeSnapshotSchema>;
 

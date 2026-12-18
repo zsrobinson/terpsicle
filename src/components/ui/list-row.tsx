@@ -53,6 +53,7 @@ export const ROW_GAP_PX = 4;
 export function RowList({
   divided = false,
   inset = "row",
+  edge = "panel",
   glide = true,
   as: List = "div",
   className,
@@ -66,6 +67,12 @@ export function RowList({
    * words beside it (`tile`).
    */
   inset?: "row" | "tile";
+  /**
+   * Where the rows' words start: 16px in, on a panel's gutter (`panel`), or
+   * on a page of words' column edge (`column`: the title's, as on Home,
+   * Settings and Reviews), with their fill 8px past it on either side.
+   */
+  edge?: "panel" | "column";
   /**
    * False where the rows share an outer list's gliding fill (`GLIDE_GROUP`),
    * or aren't one thing to press (a review, with its own Report and Edit):
@@ -84,6 +91,8 @@ export function RowList({
       data-divided={divided ? "" : undefined}
       className={cn(
         glide && GLIDE_GROUP,
+        // Each row's own 8px margin and 8px padding, taken back.
+        edge === "column" && "-mx-4",
         // The row's 8px padding, the tile's 32px and the 12px gap.
         divided &&
           inset === "tile" &&
@@ -107,6 +116,9 @@ export function RowList({
 
 /** A row's size: `panel` (14 over 12) or `reading` (16 over 14). */
 export type RowSizeName = "panel" | "reading";
+
+/** A reading row's main line: the step a page of words' section titles sit over. */
+export const READING_ROW_TEXT = "text-base";
 
 const RowSizeContext = createContext<RowSizeName>("panel");
 
@@ -231,7 +243,7 @@ export function ListRow({
       <div
         className={cn(
           "min-w-0 flex-1",
-          size === "reading" && "text-base",
+          size === "reading" && READING_ROW_TEXT,
           state === "current" && "font-medium",
         )}
       >

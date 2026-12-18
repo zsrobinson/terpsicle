@@ -82,13 +82,13 @@ export function AgentsPage() {
             Add this address to your app as a custom connector. Course data
             needs no sign-in.
           </p>
-          <CopyField text={MCP_URL} what="the server's address" />
+          <CopyField text={MCP_URL} label="Server address" />
           <RowList
             as="ul"
             divided
             glide={false}
             aria-label="Where it goes in each app"
-            className="-mx-2"
+            edge="column"
           >
             {AGENT_APPS.map((app) => (
               <AppRow key={app.name} app={app} />
@@ -200,7 +200,6 @@ function AppRow({ app }: { app: AgentApp }) {
     <ListRow
       as="li"
       align="start"
-      className="mx-0"
       secondary={app.where}
       trail={
         <ProseOutsideLink
@@ -220,20 +219,20 @@ function AppRow({ app }: { app: AgentApp }) {
  * Something to paste somewhere else: the kit's field, read-only and in
  * mono, and Copy beside it. Its words say what it does, so no tooltip.
  */
-function CopyField({ text, what }: { text: string; what: string }) {
+function CopyField({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-2">
       <Input
         readOnly
         value={text}
-        aria-label={`The ${what.replace(/^the /, "")}`}
+        aria-label={label}
         onFocus={(e) => e.currentTarget.select()}
         className="ident flex-1"
       />
+      {/* Named by its words, beside the field they copy. */}
       <Button
         variant="outline"
-        aria-label={`Copy ${what}`}
         onClick={async () => {
           if (await copyText(text)) setCopied(true);
         }}
@@ -241,6 +240,9 @@ function CopyField({ text, what }: { text: string; what: string }) {
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {copied ? "Copied" : "Copy"}
       </Button>
+      <span role="status" className="sr-only">
+        {copied ? `${label} copied` : ""}
+      </span>
     </div>
   );
 }

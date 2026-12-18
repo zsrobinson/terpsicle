@@ -60,7 +60,7 @@ export function SettingsPage() {
       <nav
         aria-label="Settings"
         aria-busy={status === "loading"}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-8"
       >
         {SETTINGS_GROUPS.map((group) => {
           const rows = sections.filter((s) => s.group === group.id);
@@ -78,7 +78,7 @@ export function SettingsPage() {
                   : undefined
               }
             >
-              <RowList as="ul" divided inset="tile" className="-mx-2">
+              <RowList as="ul" divided inset="tile" edge="column">
                 {rows.map((section) => (
                   <SectionRow
                     key={section.id}
@@ -119,7 +119,7 @@ function SectionRow({
   return (
     <ListRow
       as="li"
-      className={cn("mx-0", className)}
+      className={className}
       lead={
         <span
           className={cn(

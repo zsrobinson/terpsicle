@@ -30,7 +30,10 @@ export function HomeMeter({
   const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
     <span
-      className={cn("inline-flex flex-col items-end gap-1", className)}
+      // A block, not inline: an inline meter sits on its row's 24px line by
+      // its first line's baseline, which its placeholder doesn't have, so
+      // the two stood 2px apart (26px, then 28).
+      className={cn("flex flex-col items-end gap-1", className)}
       data-home-meter=""
     >
       <span className="tnum text-sm" data-figure={figure}>
@@ -70,7 +73,7 @@ export function HomeMeterSkeleton({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("inline-flex flex-col items-end gap-1", className)}
+      className={cn("flex flex-col items-end gap-1", className)}
     >
       <span className="flex h-5 items-center">
         <Skeleton className="h-3 w-26" />

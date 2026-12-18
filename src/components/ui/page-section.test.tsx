@@ -70,7 +70,7 @@ describe("PageSection", () => {
 });
 
 describe("PageSection on a page of words", () => {
-  it("stands apart by space alone, a long-form page's a step over its 16px words", () => {
+  it("stands apart by space alone, its title a step over its 16px rows or words", () => {
     render(
       <>
         <PageSection size="reading" title="Recent reviews" aside="View all">
@@ -82,7 +82,8 @@ describe("PageSection on a page of words", () => {
       </>,
     );
     const reading = screen.getByRole("heading", { name: "Recent reviews" });
-    expect(reading).toHaveClass("emph-heading", "text-base");
+    // 18px, between a page's 20px title and its rows' 16px main lines.
+    expect(reading).toHaveClass("emph-heading", "text-lg");
     expect(reading.closest("section")).not.toHaveClass("border-t");
     expect(screen.getByText("View all")).toHaveClass("text-sm");
     const prose = screen.getByRole("heading", { name: "What we keep" });

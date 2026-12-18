@@ -504,7 +504,7 @@ function WriteMenu({
   return (
     <DropdownMenu>
       <WithTooltip label={`Pick who taught you ${code}`}>
-        <DropdownMenuTrigger render={<Button />}>
+        <DropdownMenuTrigger render={<Button size="lg" />}>
           Write a review
           <ChevronDown aria-hidden="true" />
         </DropdownMenuTrigger>

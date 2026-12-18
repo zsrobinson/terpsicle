@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { Footprints } from "lucide-react";
 import { Fragment } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -11,6 +10,7 @@ import {
   nextClassDay,
   startsInWords,
   type TodayClass,
+  type TodayWalk,
   walkWords,
 } from "~/core/home";
 import type {
@@ -22,6 +22,7 @@ import type {
 } from "~/core/schema";
 import { formatTime, formatTimeRange, spokenTimeRange } from "~/core/time";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
+import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { meetingKindWords } from "~/features/course-details/words";
 import { Badge } from "~/ui/badge";
 import { ListRow } from "~/ui/list-row";
@@ -233,15 +234,10 @@ function ClassList({
               <ListRow
                 as="li"
                 density="compact"
-                // A fact between two classes, at the rows' facts' 14px: the
-                // panel's size, whose primary line takes the row's.
-                size="panel"
-                className="-mx-2 text-muted text-sm"
-                lead={
-                  <span className="flex w-16 justify-end">
-                    <Footprints size={14} aria-hidden="true" />
-                  </span>
-                }
+                // A fact between two classes: muted, one line, at its
+                // place's size like every row on the page.
+                className="text-muted"
+                lead={<WalkIcon verdict={c.walk.verdict} />}
               >
                 <span className="block truncate">{walkWords(c.walk)}</span>
               </ListRow>
@@ -257,6 +253,23 @@ function ClassList({
         );
       })}
     </HomeList>
+  );
+}
+
+/** A walk's icon, as the week and Problems draw it, in its verdict's tone. */
+function WalkIcon({ verdict }: { verdict: TodayWalk["verdict"] }) {
+  const Icon = VERDICT_ICON[verdict];
+  return (
+    <span className="flex h-6 w-16 items-center justify-end">
+      <Icon
+        size={14}
+        aria-hidden="true"
+        className={cn(
+          verdict === "tight" && "text-warn",
+          verdict === "insufficient" && "text-error",
+        )}
+      />
+    </span>
   );
 }
 

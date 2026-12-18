@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { termLabel } from "~/core/catalog/terms";
@@ -20,7 +20,7 @@ import { SitePage } from "~/features/site/site-page";
 import { listedProducts } from "~/lib/products";
 import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
@@ -30,7 +30,12 @@ import { PlanSection } from "./plan-section";
 import { ReviewsSection, useToReview } from "./reviews-section";
 import { NextPlanSection } from "./schedule-section";
 import { HOME_ROW, HomeSection, homeLinkClicked } from "./section";
-import { useHoldBelow, useHomeSnapshot, useRememberRows } from "./snapshot";
+import {
+  useHoldBelow,
+  useHomeSnapshot,
+  useRememberColumns,
+  useRememberRows,
+} from "./snapshot";
 import { TodaySection } from "./today-section";
 import {
   useHomeAccount,
@@ -182,18 +187,22 @@ export function HomePage() {
     dismissed,
     ready: local !== null && settled && known,
     today: clock.today,
-    remembered: snapshot.rows,
+    remembered: snapshot,
     decided,
   });
-  // Nothing is drawn under the date until the device's plans are read:
-  // the first paint with parts is the one that decides.
-  if (local !== null && decided === null) setDecided(shape.columns);
+  // The title paints at once, so the first render decides the columns: the
+  // last visit's, which every part had answered (Home's snapshot), as the
+  // plans and the terms aren't read yet. Kept for the visit; a part that
+  // turns up later (a plan for the next term once the calendars say which
+  // term that is) fills the columns there are, and the next visit has it.
+  if (decided === null) setDecided(shape.columns);
 
   const registering = registeringTerm(tags);
 
   // Not connected: the next visit leaves This week out from its first paint.
   useRememberRows("week", todoReady && !todo.connected ? 0 : null);
   useRememberRows("setup", shape.remember.setup);
+  useRememberColumns(shape.remember.columns);
   const holdChat = useHoldBelow(shape.unsettled.week);
   const holdBelowNow = useHoldBelow(
     shape.unsettled.week || shape.unsettled.chat,
@@ -201,6 +210,11 @@ export function HomePage() {
   const holdSetup = useHoldBelow(shape.unsettled.review);
   const twoColumns = shape.columns === 2;
   const emptyPage = local !== null && empty && !signedIn;
+  // In two columns, Next and beyond is beside Now on a wide screen and
+  // needn't wait; on a phone it's under Now, so it waits there (hidden,
+  // not left out, so nothing in it reloads).
+  const holdNext = holdBelowNow && !twoColumns;
+  const sideHeld = holdBelowNow && twoColumns;
 
   const nowParts =
     local === null ? null : (
@@ -240,10 +254,9 @@ export function HomePage() {
         ) : null}
       </>
     );
-  // On a phone, and in one column, Next and beyond is under Now, so it
-  // waits with it.
+  // In one column Next and beyond is under Now, so it waits with it.
   const nextParts =
-    local === null || holdBelowNow ? null : (
+    local === null || holdNext ? null : (
       <>
         {shape.next.nextTerm && nextPlan ? (
           <NextPlanSection
@@ -278,7 +291,7 @@ export function HomePage() {
     );
 
   return (
-    <SitePage layout={emptyPage || twoColumns ? "wide" : "text"} footer={false}>
+    <SitePage layout={twoColumns ? "wide" : "text"} footer={false}>
       <PageHeader
         size="reading"
         title={homeTitle(clock.today)}
@@ -287,12 +300,24 @@ export function HomePage() {
       {/* The device's plans come first: until they're read, nothing is
           drawn below the date, so nothing moves when they arrive. */}
       {local === null ? null : emptyPage ? (
-        <HomeEmpty registering={registering} plan={flags.plan} />
+        <HomeEmpty registering={registering} plan={flags.plan}>
+          {/* The phone's only way to Reviews, here too. */}
+          <ReviewsSection
+            toReview={toReview}
+            outside={outsideReviews}
+            snapshot={snapshot}
+          />
+        </HomeEmpty>
       ) : twoColumns ? (
         <SplitLayout
           size="reading"
           mainProps={{ "data-home-column": "now" } as ComponentProps<"div">}
-          sideProps={{ "data-home-column": "next" } as ComponentProps<"div">}
+          sideProps={
+            {
+              "data-home-column": "next",
+              className: sideHeld ? "max-lg:hidden" : undefined,
+            } as ComponentProps<"div">
+          }
           main={nowParts}
           side={nextParts}
         />
@@ -328,26 +353,28 @@ function StartToday({ registering }: { registering: TermId | null }) {
       // The row's button is the way to Schedule.
       link={false}
     >
-      <ListRow
-        className={HOME_ROW}
-        stack
-        secondary="Home shows each day's classes and the walks between them."
-        trail={
-          <Button
-            render={
-              <Link
-                to="/schedule"
-                search={registering ? { term: registering } : undefined}
-                onClick={() => homeLinkClicked("schedule")}
-              />
-            }
-          >
-            {term ? `Build your ${term} schedule` : "Build your schedule"}
-          </Button>
-        }
-      >
-        <span className="font-medium text-fg">No classes planned yet</span>
-      </ListRow>
+      <RowList edge="column" glide={false}>
+        <ListRow
+          className={HOME_ROW}
+          stack
+          secondary="Home shows each day's classes and the walks between them."
+          trail={
+            <Button
+              render={
+                <Link
+                  to="/schedule"
+                  search={registering ? { term: registering } : undefined}
+                  onClick={() => homeLinkClicked("schedule")}
+                />
+              }
+            >
+              {term ? `Build your ${term} schedule` : "Build your schedule"}
+            </Button>
+          }
+        >
+          <span className="font-medium text-fg">No classes planned yet</span>
+        </ListRow>
+      </RowList>
     </HomeSection>
   );
 }
@@ -359,9 +386,12 @@ function StartToday({ registering }: { registering: TermId | null }) {
 function HomeEmpty({
   registering,
   plan,
+  children,
 }: {
   registering: TermId | null;
   plan: boolean;
+  /** What follows, at the empty state's width. */
+  children: ReactNode;
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8">
@@ -385,6 +415,7 @@ function HomeEmpty({
             </WithTooltip>
           ))}
       </nav>
+      <div className="mt-6 w-full max-w-sm">{children}</div>
     </div>
   );
 }

@@ -31,16 +31,18 @@ describe("AgentsPage", () => {
       expect(help).toHaveAttribute("target", "_blank");
     }
     // The kit's field, read-only, so the whole address selects at once.
-    const field = screen.getByRole("textbox", { name: "The server's address" });
+    const field = screen.getByRole("textbox", { name: "Server address" });
     expect(field).toHaveValue(MCP_URL);
     expect(field).toHaveAttribute("readonly");
-    const copy = screen.getByRole("button", {
-      name: "Copy the server's address",
-    });
-    expect(copy).toHaveTextContent("Copy");
+    // Named by the words it shows, so its name and its words never disagree.
+    const copy = screen.getByRole("button", { name: "Copy" });
     await user.click(copy);
     expect(await navigator.clipboard.readText()).toBe(MCP_URL);
-    expect(copy).toHaveTextContent("Copied");
+    expect(copy).toHaveAccessibleName("Copied");
+    // And said once it has, where a screen reader hears it.
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Server address copied",
+    );
     expect(screen.getByText(/personal Google account/)).toBeVisible();
     expect(screen.queryByText(/Codex|Claude Code|VS Code|Grok/)).toBeNull();
     expect(

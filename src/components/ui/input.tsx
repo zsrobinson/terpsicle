@@ -54,12 +54,19 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
  */
 function SearchField({
   className,
+  large = false,
   value,
   onClear,
   clearLabel = "Clear the search",
   hint,
   ...props
 }: Omit<React.ComponentProps<"input">, "type"> & {
+  /**
+   * A page's one main thing (Reviews' search): the kit's largest control,
+   * 36px with a page of words' 16px from a tablet up (docs/RULES.md §7), as
+   * a `Button` at `lg`. A phone's field is 44px at 16px either way.
+   */
+  large?: boolean;
   /** Shows Clear while there's text. Esc in the field is the caller's. */
   onClear?: () => void;
   clearLabel?: string;
@@ -73,6 +80,7 @@ function SearchField({
       className={cn(
         FIELD,
         "flex items-center gap-2 pl-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 has-disabled:opacity-50",
+        large && "md:h-9 md:text-base",
         className,
       )}
     >

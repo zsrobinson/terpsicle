@@ -23,8 +23,7 @@ export type SignInFrom =
   | "reviews"
   | "chat"
   | "todo"
-  | "seat-watch"
-  | "home";
+  | "seat-watch";
 
 /** Where a sign-in should come back to: this page. */
 export function currentPath(): string {

@@ -10,6 +10,7 @@ import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
+import { RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -114,10 +115,10 @@ export function homeLinkClicked(to: ProductId): void {
 
 /**
  * Every row on Home and every note standing in for rows: one height, so a
- * part is as tall as its row count. Its words keep the column's edge; its
- * hover fill reaches past it, as Rhea's inset rows do in a panel.
+ * part is as tall as its row count. Its list (`HomeList`, or a `RowList`
+ * at the column's `edge`) keeps its words on the column's edge.
  */
-export const HOME_ROW = "-mx-2 min-h-15";
+export const HOME_ROW = "min-h-15";
 
 /**
  * A row that answers as a whole (its link's `ROW_LINK` covers it): the
@@ -129,9 +130,10 @@ export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
 const HOME_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
 /**
- * A list of Home's rows under one gliding fill (RULES §8; review r8: Home's
- * lists had none): the fill slides from row to row, and over a row that
- * isn't one target (a walk between classes) it waits.
+ * A list of Home's rows, on the column's edge, a hairline between each two
+ * (its rows run to two lines), under one gliding fill (RULES §8; review r8:
+ * Home's lists had none): the fill slides from row to row, and over a row
+ * that isn't one target (a walk between classes) it waits.
  */
 export function HomeList({
   label,
@@ -143,7 +145,10 @@ export function HomeList({
   return (
     <div className={GLIDE_GROUP}>
       <GlideFill items={HOME_GLIDE_ITEMS} />
-      <ul aria-label={label}>{children}</ul>
+      {/* The group's own fill, which skips what isn't a target, not the list's. */}
+      <RowList as="ul" aria-label={label} edge="column" divided glide={false}>
+        {children}
+      </RowList>
     </div>
   );
 }

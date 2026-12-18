@@ -7,12 +7,12 @@ import { combineRatings, courseSlug, instructorSlug } from "~/core/reviews";
 import type { CourseCode, InstructorId } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
-import { PAGE_NOTE, PAGE_ROW, ReviewsFrame, ROW_LINK } from "./frame";
+import { PAGE_NOTE, ReviewsFrame, ROW_LINK } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
 import {
   isDeptQuery,
@@ -64,6 +64,7 @@ export function ReviewsHomePage({
           level === "on" ? (
             <WithTooltip label="Find who taught you, or the course you took">
               <Button
+                size="lg"
                 onClick={() => {
                   setWriting(true);
                   searchRef.current?.focus();
@@ -79,6 +80,7 @@ export function ReviewsHomePage({
             // of its own on a phone) pushed the list 60px down (owner,
             // review round 15). Unseen and out of reach until it's real.
             <Button
+              size="lg"
               aria-hidden="true"
               tabIndex={-1}
               data-room-for="write-a-review"
@@ -177,7 +179,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
               wide={results.courses.length === 0}
             >
               {results.instructors.map(([id, name]) => (
-                <ListRow key={id} as="li" className={cn(PAGE_ROW, "relative")}>
+                <ListRow key={id} as="li" className="relative">
                   <InstructorLink id={id} name={name} />
                 </ListRow>
               ))}
@@ -189,11 +191,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
               wide={results.instructors.length === 0}
             >
               {results.courses.map(([code, title]) => (
-                <ListRow
-                  key={code}
-                  as="li"
-                  className={cn(PAGE_ROW, "relative")}
-                >
+                <ListRow key={code} as="li" className="relative">
                   <CourseLink code={code} title={title} />
                 </ListRow>
               ))}
@@ -224,12 +222,12 @@ function Browse({ data }: { data: ReviewsHomeData }) {
 
       {data.mostTaken.length > 0 ? (
         <PageSection size="reading" title="Most taken">
-          <ul>
+          <RowList as="ul" edge="column">
             {data.mostTaken.slice(0, SHOWN).map(([code, title, students]) => (
               <ListRow
                 key={code}
                 as="li"
-                className={cn(PAGE_ROW, "relative")}
+                className="relative"
                 trail={
                   <span className="tnum text-muted">
                     {students.toLocaleString("en-US")}
@@ -239,7 +237,7 @@ function Browse({ data }: { data: ReviewsHomeData }) {
                 <CourseLink code={code} title={title} />
               </ListRow>
             ))}
-          </ul>
+          </RowList>
           <p className="text-faint text-xs">
             Courses offered now, by how many students PlanetTerp's grade data
             counts.
@@ -269,14 +267,14 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
       ) : null}
       {data.mostReviewed.length > 0 ? (
         <PageSection size="reading" title="Most reviewed">
-          <ul>
+          <RowList as="ul" edge="column">
             {data.mostReviewed
               .slice(0, SHOWN)
               .map(([id, name, count, rating]) => (
                 <ListRow
                   key={id}
                   as="li"
-                  className={cn(PAGE_ROW, "relative")}
+                  className="relative"
                   trail={
                     <CombinedRatingBadge
                       combined={combineRatings([
@@ -288,7 +286,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
                   <InstructorLink id={id} name={name} />
                 </ListRow>
               ))}
-          </ul>
+          </RowList>
           <p className="text-faint text-xs">
             Instructors with the most reviews on PlanetTerp.
           </p>
@@ -479,12 +477,14 @@ function ResultGroup({
       <h3 id={id} className="emph-heading text-xs">
         {title}
       </h3>
-      <ul
+      <RowList
+        as="ul"
         aria-labelledby={id}
+        edge="column"
         className={cn(wide && "gap-x-8 sm:columns-2 [&>li]:break-inside-avoid")}
       >
         {children}
-      </ul>
+      </RowList>
     </div>
   );
 }

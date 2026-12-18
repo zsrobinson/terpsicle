@@ -45,7 +45,6 @@ export function ReviewsFrame({
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
       <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
         <SiteHeader
-          borderOnScroll
           wideContext={search ? <BarSearch /> : undefined}
           status={search ? <PhoneSearchButton /> : undefined}
         />
@@ -56,13 +55,6 @@ export function ReviewsFrame({
     </div>
   );
 }
-
-/**
- * A `ListRow` on a reading page sits flush with the page's column, its
- * words on the title's left edge (the kit's prototype), not inset as in a
- * panel. Pass it as the row's `className`.
- */
-export const PAGE_ROW = "mx-0 px-0";
 
 /**
  * A section's one line of words (a `PanelNote`: "No reviews yet"), set like

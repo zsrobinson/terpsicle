@@ -11,14 +11,15 @@ import type { ComponentProps, ReactNode } from "react";
 
 /**
  * Each size's title, a step up from what it heads: on a reading page, larger
- * type carries the hierarchy (docs/DESIGN.md §7.8). A page's sections sit
- * between its `h1` (`text-lg`) and their 14px content. One nested in another
- * (`h3`) is its content's size, set apart by weight alone.
- * `src/components/design-tokens.test.ts` holds these to the type scale.
+ * type carries the hierarchy (docs/DESIGN.md §7.8). An app page's sections
+ * sit between its `h1` (`text-lg`) and their 14px content; a page of words'
+ * at 18px, between its 20px `h1` and its rows' 16px main lines (RULES §4).
+ * One nested in another (`h3`) is its content's size, set apart by weight
+ * alone. `src/components/design-tokens.test.ts` holds these to the type scale.
  */
 export const PAGE_SECTION_TITLE = {
   page: "emph-heading text-base",
-  reading: "emph-heading text-base",
+  reading: "emph-heading text-lg",
   prose: "emph-heading text-lg",
   nested: "emph-heading text-sm",
 } as const;
