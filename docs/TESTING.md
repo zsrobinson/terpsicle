@@ -42,7 +42,7 @@ over 30 hours old.
 Actions → **Browser diagnostics** → **Run workflow**, on the branch to inspect:
 
 - **regression** runs the complete existing Chromium desktop/phone suite
-  (including broad axe, tooltip and presentation checks), with two shards.
+  (including broad axe, tooltip and presentation checks), in eight shards.
 - **visual** renders all six main screens at desktop and phone widths in both
   themes. Empty URL uses the signed-in mock app; a URL inspects a deployment
   signed out. Download the `page-renders` artifact and inspect its grids.
