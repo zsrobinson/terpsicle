@@ -29,6 +29,7 @@ import {
   ActionMenuSeparator,
   ActionMenuSub,
   ActionMenuText,
+  NO_ICON,
   usePhoneMenus,
 } from "~/ui/action-menu";
 import { BAR_PICKER, Button } from "~/ui/button";
@@ -146,7 +147,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
             onValueChange={setActive}
           >
             {docs.map((d) => (
-              <ActionMenuRadioItem key={d.id} value={d.id}>
+              <ActionMenuRadioItem key={d.id} value={d.id} icon={NO_ICON}>
                 {d.name}
               </ActionMenuRadioItem>
             ))}
@@ -154,7 +155,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           <ActionMenuSeparator />
         </>
       ) : null}
-      {/* Every item has its icon: one label column. */}
+      {/* Every action has its icon: one label column. */}
       <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onRename}>
         Rename
       </ActionMenuItem>
@@ -359,7 +360,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         <>
           <ActionMenuRadioGroup value={doc.id} onValueChange={setActive}>
             {docs.map((d) => (
-              <ActionMenuRadioItem key={d.id} value={d.id}>
+              <ActionMenuRadioItem key={d.id} value={d.id} icon={NO_ICON}>
                 {d.name}
               </ActionMenuRadioItem>
             ))}

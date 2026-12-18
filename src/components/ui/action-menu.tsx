@@ -939,6 +939,12 @@ function ActionMenuRadioGroup({
   );
 }
 
+/**
+ * `icon` for a row without one in a menu where others have theirs: the
+ * column kept empty, so every label starts in one place.
+ */
+const NO_ICON = <span aria-hidden="true" className="size-4 shrink-0" />;
+
 function ActionMenuRadioItem({
   value,
   children,
@@ -1446,5 +1452,6 @@ export {
   ActionMenuSeparator,
   ActionMenuSub,
   ActionMenuText,
+  NO_ICON,
   usePhoneMenus,
 };

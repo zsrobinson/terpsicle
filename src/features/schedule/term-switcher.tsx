@@ -26,6 +26,7 @@ import {
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
   ActionMenuSeparator,
+  NO_ICON,
 } from "~/ui/action-menu";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import { switchTerm } from "./actions";
@@ -290,6 +291,8 @@ function TermItem({
   return (
     <ActionMenuRadioItem
       value={term.id}
+      // The four-year plan's mark, below, is the menu's one icon.
+      icon={NO_ICON}
       hint={
         <span className="flex items-center gap-1.5">
           {marked ? <MainPlanMark className="size-1.5" /> : null}
