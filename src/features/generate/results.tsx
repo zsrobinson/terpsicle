@@ -485,7 +485,7 @@ function ResultRow({
         rest.length > 0 ? (
           <span className="tnum block overflow-hidden">
             <PhraseLine
-              phrases={rest.flatMap((kind) =>
+              phrases={rest.flatMap((kind): ReactNode[] =>
                 kind === "shape"
                   ? facts.shape.split(" · ")
                   : [
