@@ -60,6 +60,8 @@ export type CheckId =
   | "repeat"
   /** On a phone, a field whose text is under 16px: focusing it zooms iOS. */
   | "field-size"
+  /** Something you can press without the pointer cursor, or disabled with it. */
+  | "cursor"
   /** The state didn't come up (its content, hydration or data). */
   | "load";
 

@@ -8,7 +8,7 @@ import { type CourseCode, courseRoomId } from "~/core/schema";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useChatHome } from "./chat-home";
@@ -133,14 +133,14 @@ export function CourseFinder({
         ) : null}
       </div>
       {typed !== "" && results.length > 0 ? (
-        <ul aria-label="Courses">
+        <RowList as="ul" aria-label="Courses">
           {results.map(([code, title], i) => (
             <ListRow
               key={code}
               as="li"
               density="compact"
               className={cn(
-                "relative hover:bg-hover max-md:min-h-11",
+                "hover:bg-hover max-md:min-h-11",
                 opening !== null && "opacity-60",
               )}
             >
@@ -163,7 +163,7 @@ export function CourseFinder({
               </WithTooltip>
             </ListRow>
           ))}
-        </ul>
+        </RowList>
       ) : null}
       {notOffered ? (
         <PanelNote className="py-0">

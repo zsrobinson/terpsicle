@@ -334,14 +334,14 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
         id={CHAT_LIST_ID}
         aria-label="Rooms"
         hidden={listHidden}
-        // Its fade back in is for browsers without typed view transitions;
+        // Its slide back in is for browsers without typed view transitions;
         // elsewhere the pop draws it (src/styles/transitions.css).
         data-vt-fallback={mobile ? "" : undefined}
         className={cn(
           // min-w-0: a long newest message truncates, never widens the list.
           "flex min-h-0 min-w-0 flex-col",
           mobile
-            ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
+            ? "slide-in-from-left-8 flex-1 animate-in duration-(--dur-pop-back) ease-sheet"
             : "relative w-sidebar shrink-0 border-hairline border-r",
         )}
       >
@@ -495,7 +495,7 @@ function CourseRoom({
   const pane = cn(
     "flex min-w-0 flex-1 flex-col",
     mobile &&
-      "animate-in slide-in-from-right-8 fade-in-0 duration-(--dur-base) ease-out motion-reduce:animate-none",
+      "slide-in-from-right-8 animate-in duration-(--dur-push) ease-sheet",
   );
   const fallback = mobile ? "" : undefined;
   const backToList: BackTo = { label: "Your classes", to: "/chat" };

@@ -32,6 +32,7 @@ import {
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
+import { Collapse } from "~/ui/collapse";
 import { ListRow, RowList } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
@@ -150,12 +151,12 @@ function SameTimes({ others }: { others: readonly string[] }) {
           </WithTooltip>,
         ]}
       />
-      {open ? (
-        <p className="mt-0.5">
+      <Collapse open={open} speed="slow">
+        <p className="pt-0.5">
           <span className="ident text-fg">{others.join(", ")}</span>. Rooms may
           differ. Switch any time in course details.
         </p>
-      ) : null}
+      </Collapse>
     </div>
   );
 }

@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GLIDE_GROUP, GlideFill } from "./glide";
+import { GLIDE_GROUP, GlideFill, SLIDE_MS } from "./glide";
+
+const STYLES =
+  import.meta.glob<string>("/src/styles.css", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  })["/src/styles.css"] ?? "";
 
 function Group() {
   return (
@@ -148,6 +155,59 @@ describe("GlideFill", () => {
       pointerType: "mouse",
     });
     expect(fill(container)).toHaveAttribute("data-resting");
+  });
+
+  it("rests over an open submenu's parent, which wears its look", () => {
+    const { container } = render(
+      <div className={GLIDE_GROUP}>
+        <GlideFill />
+        <button
+          type="button"
+          aria-expanded="true"
+          className="data-popup-open:bg-hover-weak"
+        >
+          Color
+        </button>
+      </div>,
+    );
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Color" }), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)).toHaveAttribute("data-resting");
+  });
+
+  it("is on the first match as a search's results are drawn, and again as they change", async () => {
+    const Results = ({ codes }: { codes: string[] }) => (
+      <div role="listbox" aria-label="Courses" className={GLIDE_GROUP}>
+        <GlideFill />
+        {codes.map((code, i) => (
+          <div
+            key={code}
+            role="option"
+            tabIndex={-1}
+            aria-selected={i === 0}
+            data-glide-item=""
+            data-state={i === 0 ? "previewed" : undefined}
+          >
+            {code}
+          </div>
+        ))}
+      </div>
+    );
+    const { container, rerender } = render(<Results codes={["CMSC131"]} />);
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    rerender(<Results codes={["MATH140", "MATH141"]} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    // Nothing matches: no fill over nothing.
+    rerender(<Results codes={[]} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+  });
+
+  it("slides for as long as the token says", () => {
+    const token = /--dur-glide:\s*(\d+)ms;/.exec(STYLES)?.[1];
+    expect(Number(token)).toBe(SLIDE_MS);
   });
 
   it("goes to the row, not the button inside it", () => {

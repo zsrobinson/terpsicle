@@ -127,7 +127,9 @@ export function TaskFace({
         roomy && "grid-cols-[1rem_minmax(0,1fr)_auto]",
         !meta && "items-center",
         "transition-colors",
-        done ? "bg-hover-weak ring-transparent" : "bg-bg ring-hairline",
+        done
+          ? "not-hover:bg-hover-weak ring-transparent"
+          : "bg-bg ring-hairline",
         className,
       )}
     >
@@ -238,6 +240,7 @@ export function TaskCard({
       <TaskFace
         ref={face}
         data-testid="todo-chip"
+        data-glide-item=""
         title={item.title}
         done={done}
         course={course}
@@ -245,11 +248,7 @@ export function TaskCard({
         color={color}
         overdue={overdue}
         roomy={roomy}
-        className={
-          done
-            ? "hover:bg-hover has-data-popup-open:bg-hover"
-            : "hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
-        }
+        className="hover:bg-hover menu-open:bg-hover-weak"
         time={item.dueDate === null ? null : (relative ?? dueTimeLabel(item))}
         exact={relative === null ? null : dueTimeLabel(item, { eastern })}
         onTime={() => (sheet ? sheet(item) : setShown("details"))}

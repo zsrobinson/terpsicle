@@ -30,6 +30,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `panel-anatomy` | On a phone, a workbench panel (Schedule's or Plan's, `data-workbench-panel`) has more than one header row, a header (`data-panel-header`) that isn't 48px give or take a pixel, more than one area that scrolls, or the tool strip showing over a drill-in's Back bar (`docs/PRODUCT-MODEL.md` §4 rule 17). A panel with no header passes (Search's field stands in for one), and so does one the drawer holds at peek. Desktop waits on its own pass: a desktop panel header with a status line is 52px. |
 | `repeat` | The same figure of the student's shows twice in one capture: two visible elements, outside an open popup, menu or sheet, with the same `data-figure` label (`docs/PRODUCT-MODEL.md` §4.2 rule 5, one number, one home). A figure's one home marks itself (`data-figure="Credits"`, `"GPA"`, `"GenEds"`, `"Credits by kind"`); two that agree are still a repeat. |
 | `field-size` | On a phone, a visible text field's words are under 16px: focusing it makes iOS Safari zoom the page in, and it doesn't zoom back. |
+| `cursor` | Something you can press (a control by its tag or role, or anything with a click handler of its own) doesn't show the pointer, or something disabled does (`docs/RULES.md` §7). A cursor picked on purpose passes: a drag's grab, a resize edge's arrows, the calendar's crosshair. |
 | `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
 
 The design-system test (`src/components/design-tokens.test.ts`) holds the

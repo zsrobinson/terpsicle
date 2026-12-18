@@ -181,6 +181,10 @@ describe("Notifications", () => {
   it("marks everything read", async () => {
     api.read.mockResolvedValue({ unread: 0 });
     const { user, list } = await open();
+    for (const row of list.querySelectorAll("[data-glide-item]"))
+      expect(
+        row.closest("[data-glide]")?.querySelectorAll("[data-glide-fill]"),
+      ).toHaveLength(1);
     // The server, once they're read (the bell asks again after a read).
     const at = minutesAgo(0);
     api.unread.mockResolvedValue({ unread: 0 });

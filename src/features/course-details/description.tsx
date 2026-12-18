@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { Button } from "~/ui/button";
+import { useGrow } from "~/ui/collapse";
 
 /** A muted label over its text, at full length: whether you can register can turn on the last words. */
 export function LabelledText({
@@ -53,6 +54,8 @@ export function Description({
     return () => watch.disconnect();
   }, [open, text]);
 
+  const growFrom = useGrow(ref, open);
+
   return (
     <div data-testid="about-course">
       <p
@@ -68,7 +71,10 @@ export function Description({
           size="sm"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => onOpenChange(!open)}
+          onClick={() => {
+            growFrom();
+            onOpenChange(!open);
+          }}
           // Its words on the text's left edge.
           className="-ml-2 mt-1 px-2 text-muted"
         >

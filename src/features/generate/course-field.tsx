@@ -22,6 +22,7 @@ import {
   wildcardSearchInfo,
 } from "~/core/search";
 import { CourseResultRow, CourseSearchField } from "~/ui/course-search";
+import { GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 
@@ -205,10 +206,11 @@ export function CourseField({
           role="listbox"
           aria-label="Suggested courses"
           className={cn(
-            "absolute inset-x-0 top-full z-20 mt-1 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
+            "absolute inset-x-0 top-full isolate z-20 mt-1 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
             RADIUS.denseContainer,
           )}
         >
+          <GlideFill />
           {suggestions.map((s, i) => {
             const shared = {
               id: `${listId}-${i}`,

@@ -192,9 +192,11 @@
  * stops transitions outright (at the end of this file).
  *
  *   --dur-quick     120ms  exits; text and icon swaps; a digit rolling
+ *   --dur-glide     140ms  the hover's fill, from one item to the next
  *   --dur-base      180ms  popups in; rows making room; the sliding pill;
- *                          something of yours settling in
- *   --dur-slow      280ms  accordions; toasts; a tab's name opening
+ *                          a name opening beside its icon (a product's tab,
+ *                          a block's tool); something of yours settling in
+ *   --dur-slow      280ms  accordions; toasts; a progress bar filling
  *   --dur-push      350ms  a phone's push in, and --dur-pop-back its way
  *                          back (300ms)
  *   --dur-sheet     450ms  sheets and the workbench drawer's snaps
@@ -205,6 +207,9 @@
  *   --ease-in-out   things that move while staying on screen
  *   --ease-spring   a spring with about 4% overshoot: a switch's thumb
  *   --ease-sheet    sheets, the drawer, the sidebar panel
+ *
+ * A bare `transition-colors` (no duration named: a hover's color) runs on
+ * --dur-quick and --ease-out, Tailwind's own defaults being neither.
  *
  * The names before §5 (--dur-pop, --dur-control, --dur-reveal, --dur-tab,
  * --ease-pop, --ease-control) are gone: each caller now names the moment's
@@ -231,9 +236,12 @@
     1
   );
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: var(--dur-quick);
+  --default-transition-timing-function: var(--ease-out);
 }
 :root {
   --dur-quick: 120ms;
+  --dur-glide: 140ms;
   --dur-base: 180ms;
   --dur-slow: 280ms;
   --dur-push: 350ms;
@@ -901,7 +909,7 @@
  * (`@media (hover: hover)`), so on a phone a row or a ghost button gave no
  * sign it was touched. Whatever hovers to the soft gray presses to it too, on
  * every device: at once on the way in, fading out over the element's own
- * 150ms transition on release, as iOS's own lists do. Filled and outline
+ * transition (--dur-quick) on release, as iOS's own lists do. Filled and outline
  * buttons press into their shadow instead (~/ui/button).
  */
 @layer utilities {
@@ -987,9 +995,8 @@
       [aria-selected="true"],
       [aria-pressed="true"],
       [aria-checked="true"],
-      [aria-expanded="true"],
-      [data-popup-open]
-    ):hover,
+      [aria-expanded="true"]
+    ):is(:hover, [data-popup-open]),
   /* A group whose controls sit inside wrappers (the bar's right end):
      every one of its controls, at any depth. */
   [data-glide][data-glide-deep]
@@ -999,9 +1006,8 @@
     [aria-selected="true"],
     [aria-pressed="true"],
     [aria-checked="true"],
-    [aria-expanded="true"],
-    [data-popup-open]
-  ):hover {
+    [aria-expanded="true"]
+  ):is(:hover, [data-popup-open]) {
     background-color: transparent;
   }
 }
@@ -1634,6 +1640,19 @@
   :root:has([data-page-footer]) {
     --toast-footer: 2.75rem;
   }
+}
+
+/*
+ * Toasts rise, shuffle and leave on our motion tokens, not sonner's own
+ * 400ms `ease`. It takes a closed one out of the page after 200ms, so on its
+ * own timing a toast went half way and vanished; --dur-quick fits inside.
+ */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: var(--dur-slow);
+  transition-timing-function: var(--ease-out);
+}
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"] {
+  transition-duration: var(--dur-quick);
 }
 
 /*

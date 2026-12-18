@@ -10,6 +10,7 @@ import { NO_FILTERS } from "~/core/search/filters";
 import { useSearchEngine } from "~/state/search-engine";
 import { Button } from "~/ui/button";
 import { CourseResultRow, CourseSearchField } from "~/ui/course-search";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -145,9 +146,11 @@ export function CountsAsField({
           aria-label="Courses it could count as"
           className={cn(
             "overflow-hidden border border-hairline bg-raised",
+            GLIDE_GROUP,
             RADIUS.inset,
           )}
         >
+          <GlideFill />
           {results.map((row, i) => (
             <CourseResultRow
               key={row[0]}
@@ -160,7 +163,7 @@ export function CountsAsField({
               title={row[1]}
               meta={searchRowCredits(row)}
               state={i === active ? "previewed" : undefined}
-              className="cursor-pointer hover:bg-hover"
+              className="hover:bg-hover"
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(row[0])}
             />

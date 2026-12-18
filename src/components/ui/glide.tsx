@@ -7,6 +7,7 @@ import {
   glideStep,
   nearBox,
 } from "~/core/glide";
+import { durationToken, easeToken, reducedMotion } from "./motion";
 
 // The hover of every list (docs/RULES.md §8, §10): one soft fill per group.
 // It appears under the pointer at once, slides between neighbours, and goes
@@ -44,13 +45,17 @@ const ITEMS =
  * only `previewed`: styles.css leaves that look to the glide, so stepping
  * aside there would leave the row with no fill at all.
  */
-const SAME_AS_FILL = ".bg-hover-weak:not([data-state='previewed'])";
+const SAME_AS_FILL = [
+  ".bg-hover-weak:not([data-state='previewed'])",
+  // An open one wears it too: a submenu's parent.
+  "[aria-expanded='true'][class*=':bg-hover-weak']",
+].join();
 
 /**
- * How long a slide takes. Its curve is the `ease-out` token's: most of the
- * way in two frames.
+ * How long a slide takes: `--dur-glide`, here for the timers that wait for
+ * it. Its curve is the `ease-out` token's: most of the way in two frames.
  */
-const SLIDE_MS = 140;
+export const SLIDE_MS = 140;
 
 /** The attributes that say an item is selected, or isn't any more. */
 const SELECTION = [
@@ -78,9 +83,6 @@ const INERT =
  */
 const OWN_ARROWS =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='menu'], [role='menubar'], [role='listbox'], [role='radiogroup'], [role='tablist'], [role='grid'], [role='tree'], [role='treegrid'], [role='toolbar'], [role='combobox'], [role='slider'], [role='spinbutton']";
-
-const reducedMotion = () =>
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Whether `el` is drawn: not `display: none`, nor `visibility: hidden`. */
 const seen = (el: Element) =>
@@ -238,11 +240,8 @@ export function GlideFill({
           sliding = fill.animate(
             [drawn(glideFrom(inGroup(now), to)), drawn(to)],
             {
-              duration: SLIDE_MS,
-              // A variable, which this API can't read for itself.
-              easing:
-                getComputedStyle(fill).getPropertyValue("--ease-out").trim() ||
-                "ease-out",
+              duration: durationToken(fill, "--dur-glide", SLIDE_MS),
+              easing: easeToken(fill, "--ease-out"),
             },
           );
       };
@@ -383,12 +382,28 @@ export function GlideFill({
 
       // An item highlighted without focus moving (a menu's active item, a
       // listbox's option under the arrow keys) takes the fill.
+      const DRAWN_LIT = "[data-highlighted], [data-state='previewed']";
       const HIGHLIGHT =
         "[data-highlighted], [aria-selected='true'], [data-state='previewed']";
+      /** The item highlighted as the list is drawn (a search's first match). */
+      const drawn = () => {
+        if (pointerIn) return;
+        const el = group.querySelector(DRAWN_LIT);
+        const item = el ? itemOf(el) : null;
+        if (item) show(item);
+      };
+      drawn();
       const highlights =
         typeof MutationObserver === "undefined"
           ? null
           : new MutationObserver((records) => {
+              // New rows under the same words: their first one is already
+              // lit, so no attribute of it changes.
+              if (records.some((r) => r.type === "childList")) {
+                if (shown && !shown.isConnected) hide();
+                if (!shown) drawn();
+                if (records.every((r) => r.type === "childList")) return;
+              }
               // The element that just lit, not one lit all along (a
               // selected tab's `aria-selected`), nor one whose attribute was
               // only set again to what it was (a select re-rendering its
@@ -416,11 +431,17 @@ export function GlideFill({
               }
               // The highlight went out, and no pointer or focus holds the
               // fill: it goes too.
-              if (!pointerIn && shown && !group.querySelector(":focus-visible"))
+              if (
+                !pointerIn &&
+                shown &&
+                !shown.matches(DRAWN_LIT) &&
+                !group.querySelector(":focus-visible")
+              )
                 hide();
             });
       highlights?.observe(group, {
         subtree: true,
+        childList: true,
         attributes: true,
         attributeFilter: ["data-highlighted", "aria-selected", "data-state"],
         attributeOldValue: true,

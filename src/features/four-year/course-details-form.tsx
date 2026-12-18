@@ -16,6 +16,7 @@ import type {
   FourYearCreditEntry,
 } from "~/core/schema/four-year";
 import { Button } from "~/ui/button";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { Input } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { Switch } from "~/ui/switch";
@@ -135,7 +136,8 @@ function GenEdToggles({
       <p className="text-muted text-xs">{note}</p>
       {/* On or off, each one: the kit's Switch, as Settings' are, so on
           reads as ink and off as the outline, not as two grays. */}
-      <div className="-mx-2 flex flex-col pt-1">
+      <div className={cn("-mx-2 mt-1 flex flex-col", GLIDE_GROUP)}>
+        <GlideFill />
         {GEN_ED_CODES.map((c) => {
           const on = value.includes(c);
           const label = GEN_ED_LABELS[c] ?? c;
@@ -145,6 +147,7 @@ function GenEdToggles({
               label={on ? `Doesn't count as ${label}` : `Counts as ${label}`}
             >
               <Switch
+                data-glide-item=""
                 checked={on}
                 onCheckedChange={() => toggle(c)}
                 className={cn(

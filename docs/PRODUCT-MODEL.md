@@ -382,8 +382,9 @@ Motion shows a relationship from the model, or it isn't there. Navigation betwee
 | Token | Value | Use |
 |---|---|---|
 | `--dur-quick` | 120ms | exits, text and icon swaps |
-| `--dur-base` | 180ms | popups in, rows making room, the sliding pill |
-| `--dur-slow` | 280ms | accordions, toasts, a tab's name |
+| `--dur-glide` | 140ms | a list's one hover fill, sliding to the next row |
+| `--dur-base` | 180ms | popups in, rows making room, the sliding pill, a name opening beside its icon |
+| `--dur-slow` | 280ms | accordions, toasts, a progress bar filling |
 | `--dur-push` / `--dur-pop-back` | 350ms / 300ms | a phone's push and pop (unchanged) |
 | `--dur-sheet` | 450ms | sheets and drawer detents (unchanged) |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | entrances, swaps |
@@ -403,9 +404,9 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`kit-check`, `--dur-base` on `--ease-out`): Registered, a done task. |
 | 5 | Which one of several | Position in the frame | One `SlidingPill`, `--dur-base`, `--ease-in-out`: the phone tab bar (17B, as is), the drawer's tool strip, the rail's current tool, segmented controls. |
 | 6 | Where a floating thing came from | Anchoring | Popups grow from their trigger (Base UI's `--transform-origin`), 96% and fade in on `--dur-base`, out on `--dur-quick`. Tooltips arrive late, travel between neighbors without re-fading, leave at once. Dialogs from 97%, no backdrop. Toasts rise with a fade, three deep. |
-| 7 | Depth on a phone | Going in and coming back | Push and pop slide; the drawer snaps between detents on `--dur-sheet`. |
+| 7 | Depth on a phone | Going in and coming back | Push and pop slide, and never fade; the drawer snaps between detents on `--dur-sheet`. |
 | 8 | The save dot | Saving | A pulsing ring while saving (opacity only), still otherwise. |
-| 9 | The hover glide (4B) | Where the pointer is | The highlight slides between rows in menus, the rail and settings lists. Not on class lists. |
+| 9 | The hover glide (4B) | Where the pointer is | One fill slides between the rows of every list and menu, on `--dur-glide`, and rests on a selected row (docs/RULES.md §8). |
 | 10 | Accordions | Disclosure | `Collapse` with the chevron turning, `--dur-slow`. |
 
 Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, anything on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.

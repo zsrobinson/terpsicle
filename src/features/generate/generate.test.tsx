@@ -1000,6 +1000,11 @@ describe("Generate", () => {
     const first = within(list).getAllByRole("option")[0];
     expect(first).toHaveTextContent("Any CMSC 400-level");
     expect(first).toHaveTextContent(/\d+ courses/);
+    // Enter's pick wears the list's one sliding fill before you point at
+    // anything (docs/RULES.md §8).
+    const fills = list.querySelectorAll("[data-glide-fill]");
+    expect(fills).toHaveLength(1);
+    expect(fills[0]).toHaveAttribute("data-shown", "true");
     await user.keyboard("{Enter}");
     const cmsc4xx = { kind: "pattern", pattern: "CMSC4XX" };
     expect(draft()?.items).toEqual([

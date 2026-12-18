@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useAccount } from "~/features/auth/account-store";
 import { listedProducts, productLink } from "~/lib/products";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { Mark } from "./brand/mark";
@@ -28,7 +28,7 @@ export function ProductList() {
   if (!known) return null;
   return (
     <nav aria-label="Where to go">
-      <ul className="-mx-4">
+      <RowList as="ul" className="-mx-4">
         {listedProducts(flags, null).map((product) => {
           const link = productLink(product, flags, null);
           const words = (
@@ -41,7 +41,7 @@ export function ProductList() {
             <ListRow
               key={product.id}
               as="li"
-              className="relative hover:bg-hover"
+              className="hover:bg-hover"
               lead={<Mark id={product.id} size={30} className="size-7.5" />}
               secondary={link.outside ? link.hint : product.hint}
             >
@@ -63,7 +63,7 @@ export function ProductList() {
             </ListRow>
           );
         })}
-      </ul>
+      </RowList>
     </nav>
   );
 }

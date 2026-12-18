@@ -63,6 +63,7 @@ import {
   CHIP_TOUCH,
   CHIP_UNSELECTED,
 } from "~/ui/chip";
+import { GlideFill } from "~/ui/glide";
 import { Textarea } from "~/ui/input";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -885,7 +886,7 @@ function Toolbar({
         // Floats over the message's corner on a desktop. A phone's tap opens
         // it under the message instead, where it covers nothing (the name
         // and time would sit under it on a narrow screen).
-        "z-10 w-fit items-center bg-popover p-1 shadow-offset ring-1 ring-hairline max-md:mt-1 max-md:ml-auto md:absolute md:-top-3.5 md:right-2",
+        "isolate z-10 w-fit items-center bg-popover p-1 shadow-offset ring-1 ring-hairline max-md:mt-1 max-md:ml-auto max-md:relative md:absolute md:-top-3.5 md:right-2",
         RADIUS.container,
         shown || menuOpen || pickerOpen
           ? "flex"
@@ -895,6 +896,7 @@ function Toolbar({
             "hidden group-has-focus-visible:flex md:group-focus-within:flex md:group-hover:flex",
       )}
     >
+      <GlideFill />
       {writable && visible ? (
         <ReactionPicker
           item={item}

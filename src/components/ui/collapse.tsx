@@ -1,5 +1,14 @@
 import { cn } from "cn";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { durationToken, easeToken, reducedMotion } from "./motion";
 
 // Making room (docs/PRODUCT-MODEL.md §5, rows 2 and 10): a block that opens
 // and shuts by its rows, `grid-template-rows` 0fr to 1fr, so the things
@@ -59,6 +68,41 @@ export function Collapse({
       </div>
     </div>
   );
+}
+
+/**
+ * An accordion whose shut state still shows some of it (a paragraph clamped
+ * to four lines), so its rows can't fold to nothing: the block goes from the
+ * one height to the other on the accordion's own timing. Call what it
+ * returns just before `open` changes.
+ */
+export function useGrow(
+  ref: RefObject<HTMLElement | null>,
+  open: boolean,
+): () => void {
+  const before = useRef<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: plays as it opens or shuts
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const from = before.current;
+    before.current = null;
+    if (!el || from === null || !el.animate || reducedMotion()) return;
+    const to = el.offsetHeight;
+    if (from === to) return;
+    el.animate(
+      [
+        { height: `${from}px`, overflow: "clip" },
+        { height: `${to}px`, overflow: "clip" },
+      ],
+      {
+        duration: durationToken(el, "--dur-slow", 280),
+        easing: easeToken(el, "--ease-out"),
+      },
+    );
+  }, [open]);
+  return useCallback(() => {
+    before.current = ref.current?.offsetHeight ?? null;
+  }, [ref]);
 }
 
 /**

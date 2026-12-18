@@ -24,6 +24,11 @@ const SOURCES = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
+const STYLESHEETS = import.meta.glob<string>(
+  ["/src/styles.css", "/src/styles/*.css"],
+  { query: "?raw", import: "default", eager: true },
+);
+
 interface Rule {
   pattern: RegExp;
   /** Class names and colors live in components; .ts files hold logic. */
@@ -732,6 +737,33 @@ describe("the UI", () => {
 
   it("moves only on the motion tokens, never a raw duration or curve", () => {
     expect(scan(SOURCES, RULES.motionValue)).toEqual([]);
+    // The stylesheets too, but for a press, which is there at once.
+    expect(
+      Object.values(STYLESHEETS)
+        .join("\n")
+        .match(/^\s*(?:transition|animation)[a-z-]*:[^;]*\b[\d.]+m?s\b/gm)
+        ?.filter((line) => !/\b0s\b/.test(line)) ?? [],
+    ).toEqual([]);
+  });
+
+  it("gives an unnamed duration and curve the tokens, not Tailwind's", () => {
+    // `transition-colors` alone ran 150ms on Tailwind's own curve.
+    const css = Object.values(STYLESHEETS).join("\n");
+    expect(css).toContain("--default-transition-duration: var(--dur-quick);");
+    expect(css).toContain(
+      "--default-transition-timing-function: var(--ease-out);",
+    );
+  });
+
+  it("animates from a script on the tokens too", () => {
+    const raw = Object.entries(SOURCES).flatMap(([file, source]) =>
+      [...source.matchAll(/\.animate\(([\s\S]*?)\n\s*\);/g)]
+        .filter((call) => /\bduration:\s*\d/.test(call[1] ?? ""))
+        .map(() => file),
+    );
+    // Reduce Motion's stand-in for confetti: a slow flash of color, seen
+    // rather than waited for, with no moment of its own in the table.
+    expect(raw).toEqual(["/src/components/ui/confetti.ts"]);
   });
 
   it("colors only with tokens (bg-panel, text-muted, …), never raw values", () => {
