@@ -221,12 +221,12 @@ export function RoomView({
   // The cards over the composer: toasts rise above them too (./composer).
   const [cards, setCards] = useState<HTMLDivElement | null>(null);
   // Who joined, as grouped lines between the messages (the owner, 2026-09-29).
-  const joins = useQuery({ ...roomJoinsQuery(room), enabled: readable });
-  const joined = useJoined(
-    courseCode,
-    joins,
-    conversation?.you?.directoryId ?? null,
-  );
+  // Anyone can ask a course's own room; the others, once the socket lets you in.
+  const joins = useQuery({
+    ...roomJoinsQuery(room),
+    enabled: readable || room.kind === "course",
+  });
+  const joined = useJoined(courseCode, joins);
   // Joining puts you in the field, where the bar was.
   const [justJoined, setJustJoined] = useState(false);
   const queryClient = useQueryClient();

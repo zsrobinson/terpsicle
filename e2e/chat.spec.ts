@@ -163,8 +163,9 @@ test("signed out, Chat says what it keeps and what classmates see", async ({
   ).toBeVisible();
 });
 
-test("with no classes yet, find any course and open its room", async ({
+test("with no classes yet, find any course, read its room and join it", async ({
   page,
+  isMobile,
 }) => {
   // Someone new: no synced plans, so no rooms of their own.
   await page.goto("/privacy");
@@ -183,11 +184,14 @@ test("with no classes yet, find any course and open its room", async ({
   await expect(
     page.getByRole("heading", { name: "Your rooms come from your schedule" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "View schedule" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Schedule" })).toBeVisible();
   // The finder: already in the list on a desktop, and brought in on a phone.
-  await page.getByRole("button", { name: "Find a course" }).click();
   const box = page.getByRole("searchbox", { name: "Find a course's chat" });
-  await expect(box).toBeFocused();
+  const find = page.getByRole("button", { name: "Find a course" });
+  if (isMobile) {
+    await find.click();
+    await expect(box).toBeFocused();
+  } else await expect(find).toHaveCount(0);
   await box.fill("cmsc131");
   await expect(
     page.getByRole("list", { name: "Courses" }).getByRole("button").first(),
@@ -197,9 +201,18 @@ test("with no classes yet, find any course and open its room", async ({
   await expect(page).toHaveURL(
     (url) => url.pathname === "/chat/CMSC131/everyone",
   );
-  await expect(
-    page.getByRole("textbox", { name: /^Message CMSC131/ }),
-  ).toBeVisible();
+  // Not yours yet: one bar says so where you'd write, and Join swaps it for
+  // the field, in the same place.
+  const bar = page.getByRole("region", { name: "Join this room" });
+  await expect(bar).toContainText("You're reading CMSC131 · Everyone");
+  const field = page.getByRole("textbox", { name: /^Message CMSC131/ });
+  await expect(field).toHaveCount(0);
+  const before = await bar.boundingBox();
+  await bar.getByRole("button", { name: "Join" }).click();
+  await expect(field).toBeFocused();
+  await expect(bar).toHaveCount(0);
+  const after = await field.locator("xpath=ancestor::div[2]").boundingBox();
+  expect(after).toEqual(before);
 });
 
 test(

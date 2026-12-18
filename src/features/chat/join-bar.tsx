@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Join } from "~/core/chat";
 import type { CourseCode } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
 import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -22,8 +23,8 @@ import { showNote } from "./undo";
 export function useJoined(
   courseCode: CourseCode,
   joins: { data?: readonly Join[]; isPending: boolean },
-  you: string | null,
 ): boolean | null {
+  const you = useAccount((s) => s.user?.id ?? null);
   const termId = useChatHome((s) => s.termId);
   const followed = useChatHome((s) =>
     termId ? (s.follows[termId] ?? []).includes(courseCode) : false,

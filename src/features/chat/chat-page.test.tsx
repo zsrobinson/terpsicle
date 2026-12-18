@@ -540,9 +540,9 @@ describe("ChatPage", () => {
         name: "Your rooms come from your schedule",
       }),
     ).toBeInTheDocument();
-    // The first-visit template: View schedule filled, Find a course beside it.
+    // The first-visit template: Open Schedule filled, Find a course beside it.
     expect(
-      screen.getByRole("link", { name: "View schedule" }),
+      screen.getByRole("link", { name: "Open Schedule" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Find a course" }));
@@ -645,16 +645,15 @@ describe("ChatPage", () => {
         name: "Your rooms come from your schedule",
       }),
     ).toBeInTheDocument();
-    // The scheduler stays, second.
-    expect(screen.getByRole("link", { name: "View schedule" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open Schedule" })).toHaveAttribute(
       "href",
       "/schedule",
     );
 
-    // On a desktop the finder is already in the list: Find a course goes there.
-    await user.click(screen.getByRole("button", { name: "Find a course" }));
+    // On a desktop the finder is already in the list, so the pane doesn't
+    // offer it again.
+    expect(screen.queryByRole("button", { name: "Find a course" })).toBeNull();
     const box = screen.getByRole("searchbox", { name: "Find a course's chat" });
-    expect(box).toHaveFocus();
     await user.type(box, "algorithms");
     const results = await screen.findByRole("list", { name: "Courses" });
     expect(
@@ -743,7 +742,7 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
     expect(go).not.toHaveBeenCalled();
   });
-  it("joins a course you opened from its room's header, and leaves it from Options with undo", async () => {
+  it("joins a course you opened from the bar where you'd write, and leaves it from Options with undo", async () => {
     quietSockets();
     signedIn();
     const client = fakeClient();
@@ -759,14 +758,20 @@ describe("ChatPage", () => {
     expect(
       await within(list).findByRole("button", { name: "Everyone" }),
     ).toHaveAttribute("aria-current", "page");
-    await user.click(await screen.findByRole("button", { name: "Join" }));
+    const bar = await screen.findByRole("region", { name: "Join this room" });
+    expect(bar).toHaveTextContent("You're reading CMSC351 · Everyone");
+    expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull();
+    // The one Join there is.
+    await user.click(screen.getByRole("button", { name: "Join" }));
     expect(client.chat.follow).toHaveBeenCalledWith({
       termId: fixtureTermId,
       courseCode: "CMSC351",
     });
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Join" })).toBeNull(),
+    // The field takes its place, ready to type in.
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: /^Message/ })).toHaveFocus(),
     );
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
     // The room's one button: Options, as a menu.
     await user.click(screen.getByRole("button", { name: "Options" }));
     await user.click(
@@ -780,6 +785,30 @@ describe("ChatPage", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(client.chat.follow).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets you write in a course you joined on another device", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    vi.spyOn(chatApi, "joins").mockResolvedValue({
+      status: "ok",
+      joins: [
+        { author: aChatAuthor({ directoryId: USER.id }), at: FIXTURE_NOW },
+      ],
+    });
+    await page({ course: "CMSC351", room: "everyone" });
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    expect(client.chat.follow).not.toHaveBeenCalled();
   });
 });
 
