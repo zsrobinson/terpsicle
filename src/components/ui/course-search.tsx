@@ -83,6 +83,7 @@ export function CourseSearchField({
   inputRef,
   size,
   className,
+  onBlur,
   ...rest
 }: Omit<
   ComponentProps<"input">,
@@ -98,8 +99,8 @@ export function CourseSearchField({
   count: number;
   /**
    * The results are still the last query's (a list that follows the box in a
-   * deferred render): Enter waits for this one's, so it never takes a row
-   * the words in the box didn't find.
+   * deferred render), or on their way: the arrows and Enter wait for this
+   * one's, so they never take a row the words in the box didn't find.
    */
   pending?: boolean;
   /** The highlighted result; -1 for none. */
@@ -128,15 +129,24 @@ export function CourseSearchField({
   const typed = useRef<FilterToken[]>([]);
   const [said, setSaid] = useState("");
 
-  // Enter on results that hadn't caught up: taken once they have, unless
-  // the words changed again meanwhile.
-  const entered = useRef<string | null>(null);
+  // Arrows and Enter on results that hadn't caught up: they count from the
+  // top of the ones on their way, once those are in, so neither ever means a
+  // row of the last list. Another letter, or leaving the box, drops them.
+  // When nothing matches, they end there: the list says so, and Enter on it
+  // does nothing either way.
+  const held = useRef<{ query: string; at: number; enter: boolean } | null>(
+    null,
+  );
   useEffect(() => {
-    if (entered.current === null) return;
-    if (entered.current !== query) entered.current = null;
+    const keys = held.current;
+    if (!keys) return;
+    if (keys.query !== query) held.current = null;
     else if (!pending) {
-      entered.current = null;
-      if (count > 0) onPick(enterRow(active, count));
+      held.current = null;
+      if (count === 0) return;
+      const at = Math.min(count - 1, keys.at);
+      if (keys.enter) onPick(enterRow(at, count));
+      else if (at !== active) onActiveChange(at);
     }
   });
 
@@ -185,13 +195,17 @@ export function CourseSearchField({
     switch (event.key) {
       case "ArrowDown":
       case "ArrowUp": {
+        const step = (at: number) =>
+          event.key === "ArrowDown" ? at + 1 : Math.max(0, at - 1);
+        if (pending) {
+          event.preventDefault();
+          const keys = held.current ?? { query, at: active, enter: false };
+          if (!keys.enter) held.current = { ...keys, at: step(keys.at) };
+          return;
+        }
         if (count === 0) return;
         event.preventDefault();
-        onActiveChange(
-          event.key === "ArrowDown"
-            ? Math.min(count - 1, active + 1)
-            : Math.max(0, active - 1),
-        );
+        onActiveChange(Math.min(count - 1, step(active)));
         return;
       }
       case "Enter": {
@@ -201,7 +215,10 @@ export function CourseSearchField({
         }
         if (pending) {
           event.preventDefault();
-          entered.current = query;
+          held.current = {
+            ...(held.current ?? { query, at: active }),
+            enter: true,
+          };
           return;
         }
         if (count === 0) return;
@@ -258,6 +275,10 @@ export function CourseSearchField({
         onQueryChange(next);
       }}
       onKeyDown={onKeyDown}
+      onBlur={(event) => {
+        held.current = null;
+        onBlur?.(event);
+      }}
       onClear={() => {
         onQueryChange("");
         own.current?.focus();

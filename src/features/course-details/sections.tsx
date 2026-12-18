@@ -13,7 +13,6 @@ import {
   memo,
   type ReactNode,
   type RefCallback,
-  startTransition,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -122,10 +121,8 @@ export interface SectionsProps {
   openReviews: ReadonlySet<string>;
   onToggleReviews: (name: string) => void;
   onJumpToGrades: () => void;
-  /** The rest of the panel is drawn (`CourseDetails`): more than a few rows. */
-  rest: boolean;
-  /** Every row at once: a link is scrolling to what's under them. */
-  whole: boolean;
+  /** How many rows are drawn so far (`CourseDetails`' batches). */
+  drawn: number;
   /**
    * The "Sections" heading's level: 3 under the drill-in's h2, 2 on a
    * course's page, right under its h1 (headings go down one at a time).
@@ -181,28 +178,6 @@ export function Sections(props: SectionsProps) {
   return <SectionList {...props} />;
 }
 
-/** Enough rows to say what the list is, with the panel's title. */
-const FIRST_ROWS = 5;
-/** How many more each render after it: a frame or two's work. */
-const NEXT_ROWS = 16;
-
-/**
- * How many of a course's rows are drawn: a few with the panel's title, more
- * with the rest of the panel (over what's under them, so they push nothing
- * that's there), then a batch at a time, in renders a tap interrupts.
- * ENGL101's 92 rows took a third of a second in one go, with the title
- * waiting on them (schedule/README.md, "Speed").
- */
-function useRowsDrawn(count: number, rest: boolean, whole: boolean): number {
-  const [drawn, setDrawn] = useState(FIRST_ROWS + NEXT_ROWS);
-  useEffect(() => {
-    if (rest && !whole && drawn < count)
-      startTransition(() => setDrawn(drawn + NEXT_ROWS));
-  }, [drawn, count, rest, whole]);
-  if (whole) return count;
-  return rest ? drawn : FIRST_ROWS;
-}
-
 /** How many of the longest lines stand in for the rows still to come. */
 const LONGEST = 6;
 
@@ -221,8 +196,7 @@ function longestMeetings(course: Course): Meeting[] {
 }
 
 function SectionList(props: SectionsProps) {
-  const { course, fit, placedCode } = props;
-  const drawn = useRowsDrawn(course.sections.length, props.rest, props.whole);
+  const { course, fit, placedCode, drawn } = props;
   const more = drawn < course.sections.length;
   const toCome = useMemo(
     () => (more ? longestMeetings(course) : null),
@@ -261,6 +235,7 @@ function SectionList(props: SectionsProps) {
     <KindsFit.Provider value={kindsFit}>
       <section
         aria-label="Sections"
+        aria-busy={more || undefined}
         data-testid="sections"
         className="@container/sections"
       >

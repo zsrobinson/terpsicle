@@ -8,6 +8,7 @@ import { GeneratePanel } from "~/features/generate/generate-panel";
 import { ProblemsPanel } from "~/features/problems/problems-panel";
 import { SearchPanel } from "~/features/search/search-panel";
 import { useSearchStore } from "~/features/search/search-store";
+import { TEST_TERM_ID } from "~/state/testing";
 import { openDrill } from "./schedule-nav";
 import { type ShellRoutes, settle, showTab } from "./test-utils";
 
@@ -25,6 +26,7 @@ const firstFrame = vi.hoisted(() => ({
   seen: null as null | {
     title: boolean;
     rows: number;
+    busy: boolean;
     grades: boolean;
     ghosts: number;
   },
@@ -62,6 +64,17 @@ vi.mock("~/features/generate/course-list", async (original) => {
     await original<typeof import("~/features/generate/course-list")>();
   return { ...real, CourseList: counting("Generate's form", real.CourseList) };
 });
+vi.mock("~/ui/course-search", async (original) => {
+  const real = await original<typeof import("~/ui/course-search")>();
+  return {
+    ...real,
+    CourseResultRow: counting("a result in Search", real.CourseResultRow),
+  };
+});
+vi.mock("~/components/problem-list", async (original) => {
+  const real = await original<typeof import("~/components/problem-list")>();
+  return { ...real, ProblemRow: counting("a problem", real.ProblemRow) };
+});
 vi.mock("./top-bar", async (original) => {
   const real = await original<typeof import("./top-bar")>();
   return { ...real, TopBar: counting("the bar", real.TopBar) };
@@ -76,16 +89,22 @@ vi.mock("~/features/course-details/header", async (original) => {
   return {
     ...real,
     DetailsHeader(props: Parameters<typeof real.DetailsHeader>[0]) {
+      const { title } = props.course;
       useLayoutEffect(() => {
         const all = (selector: string) =>
           document.querySelectorAll(selector).length;
         firstFrame.seen ??= {
-          title: all("h2.emph-title.text-xl") === 1,
+          title:
+            screen.queryByRole("heading", {
+              level: 2,
+              name: title,
+            }) !== null,
           rows: all("[data-section]"),
+          busy: all("[data-testid=sections][aria-busy=true]") === 1,
           grades: all("[data-testid=grades]") > 0,
           ghosts: renders.get("a ghost") ?? 0,
         };
-      }, []);
+      }, [title]);
       return <real.DetailsHeader {...props} />;
     },
   };
@@ -130,16 +149,27 @@ describe("Schedule draws what changed", () => {
     useSearchStore.setState({ byTerm: {} });
   });
 
-  it("a click on the rail renders the rail, not the week, the bar or the other tools", async () => {
+  it("a click on the rail renders the rail, not the week's classes, the bar or any tool's rows", async () => {
     await renderSchedule();
+    // Something in each tool to draw again: Search's results too.
+    act(() => useSearchStore.getState().setQuery(TEST_TERM_ID, "cmsc"));
     const tools = ["search", "generate", "problems", "courses"] as const;
     // Once round first: opening Problems is taking a hint's advice, and the
     // hint leaves the week the one time.
-    for (const tab of tools) await counted(() => showTab(tab));
+    const drawn = new Set<string>();
+    for (const tab of tools)
+      for (const part of Object.keys(await counted(() => showTab(tab))))
+        drawn.add(part);
+    expect(drawn).toContain("a result in Search");
+    expect(drawn).toContain("a problem");
     for (const tab of tools) {
       const rendered = await counted(() => showTab(tab));
+      // Search's results have a hint on the week, so going to them and from
+      // them draws its frame the once, and nothing in it.
+      const hint = tab === "search" || tab === "generate";
       expect(rendered, `opening ${tab}`).toEqual({
         "the rail": expect.any(Number),
+        ...(hint ? { "the week": 1 } : {}),
       });
     }
   });
@@ -152,12 +182,14 @@ describe("Schedule draws what changed", () => {
     expect(firstFrame.seen).toEqual({
       title: true,
       rows: 5,
+      busy: true,
       grades: false,
       ghosts: 0,
     });
     // And then they're all there.
     const details = within(screen.getByTestId("sections"));
     expect(details.getAllByRole("listitem").length).toBeGreaterThan(5);
+    expect(screen.getByTestId("sections")).not.toHaveAttribute("aria-busy");
     expect(screen.getByTestId("grades")).toBeInTheDocument();
     expect(rendered["a ghost"]).toBeGreaterThan(0);
     expect(rendered).not.toHaveProperty("the bar");
@@ -175,6 +207,6 @@ describe("Schedule draws what changed", () => {
     expect(
       screen.getByRole("option", { name: /^CMSC351/ }),
     ).toBeInTheDocument();
-    expect(rendered).toEqual({});
+    expect(rendered).toEqual({ "a result in Search": expect.any(Number) });
   });
 });

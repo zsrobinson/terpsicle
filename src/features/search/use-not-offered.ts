@@ -20,11 +20,18 @@ import { searchInfoFor } from "./use-course-search";
 // Courses a search matches that the term doesn't have (the owner,
 // 2026-10-05: "if i search for class X on the schedule tab, nothing shows
 // up. we do know this course exists, though"). They come from the offered
-// file (DATA.md §3.5), read only once someone types, and show after the
+// file (DATA.md §3.5), read once someone's in the box, and show after the
 // term's own results, greyed, with when they run. A search with filters on
 // shows none: the file doesn't know sections, GenEds or levels.
 
-const NONE: readonly NotOfferedMatch[] = [];
+export type NotOffered = {
+  readonly courses: readonly NotOfferedMatch[];
+  /** Some could still come: the file they're in is on its way. */
+  readonly pending: boolean;
+};
+
+const NONE: NotOffered = { courses: [], pending: false };
+const PENDING: NotOffered = { courses: [], pending: true };
 
 const courses = new WeakMap<
   HistoryOffered,
@@ -49,12 +56,16 @@ const offeredDocs = (engine: SearchEngine, file: HistoryOffered) =>
     engine.searchRowDoc([code, title ?? code, min ?? 0, max ?? 0, []]),
   );
 
-/** The search's matches the term doesn't have, best first; none while anything loads. */
+/**
+ * The search's matches the term doesn't have, best first. `soon`: the box
+ * has focus, so the file is fetched ahead of the first letter.
+ */
 export function useNotOffered(
   termId: TermId | null,
   query: string,
   filters: SearchFilters,
-): readonly NotOfferedMatch[] {
+  soon: boolean,
+): NotOffered {
   const catalog = useTermCatalog(termId);
   const terms = useCatalog((s) => s.terms);
   const source = usePublishedSource((s) => s.source);
@@ -71,21 +82,27 @@ export function useNotOffered(
     !isFiltering(filters)
       ? parsed.text.trim()
       : "";
-  const manifest = useQuery({
-    ...offeredManifestQuery(source),
-    enabled: text !== "",
-  });
+  const enabled = text !== "" || soon;
+  const manifest = useQuery({ ...offeredManifestQuery(source), enabled });
   const file = useQuery({
     ...offeredQuery(source, manifest.data?.hash),
-    enabled: text !== "",
+    enabled,
   });
   const ready = useSearchIndex(file.data, offeredDocs);
+  // A read that failed once isn't waited for: it's tried again unseen.
+  const reading = manifest.data ? file : manifest;
+  const pending =
+    index !== undefined &&
+    (file.data
+      ? !ready
+      : reading.fetchStatus === "fetching" && reading.failureCount === 0);
   return useMemo(() => {
-    if (!text || !index || !ready || !file.data || !terms || !termId)
-      return NONE;
+    if (!text) return NONE;
+    if (pending) return PENDING;
+    if (!index || !ready || !file.data || !terms || !termId) return NONE;
     const { engine, search } = ready;
     const now = terms.reduce((a, t) => (t.id > a ? t.id : a), termId);
-    return notOfferedMatches({
+    const courses = notOfferedMatches({
       ranked: engine.searchCourses(search, text),
       inTerm: (code) => index.courses.has(code),
       offered: offeredCourses(file.data),
@@ -97,5 +114,6 @@ export function useNotOffered(
       termId,
       query: text,
     });
-  }, [text, index, ready, file.data, terms, termId]);
+    return { courses, pending: false };
+  }, [text, pending, index, ready, file.data, terms, termId]);
 }

@@ -473,12 +473,8 @@ test.describe("desktop", () => {
     const lines = async () =>
       // Its 6px above and below, then 16px lines.
       Math.round((((await count.boundingBox())?.height ?? 0) - 12) / 16);
-    // The courses the term doesn't have come in after its own, and their
-    // words are the second line: the top is read once they're there.
-    await expect
-      .poll(lines, { message: "the count takes two lines to begin with" })
-      .toBe(2);
-    const before = { top: await top() };
+    const before = { top: await top(), lines: await lines() };
+    expect(before.lines, "the count takes two lines to begin with").toBe(2);
     await page.getByRole("button", { name: "Filters" }).click();
     await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
     await expect(count).toHaveText(/^\d+ courses?\s*· 2 credits$/);

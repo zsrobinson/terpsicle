@@ -18,7 +18,8 @@ import {
   type WildcardSearchInfo,
   wildcardSearchInfo,
 } from "~/core/search/wildcards";
-import { termDocs, useSearchIndex } from "~/state/search-engine";
+import { useCatalog } from "~/state/catalog-store";
+import { useTermSearchIndex } from "~/state/search-engine";
 import {
   CourseResultRow,
   CourseSearchField,
@@ -98,7 +99,11 @@ export function CourseField({
   const complete = wildcards?.complete ?? false;
   const termName = wildcards?.termName ?? "This term";
 
-  const ready = useSearchIndex(index, termDocs);
+  // Once the whole term is in, as Search does.
+  const settled = useCatalog((s) =>
+    index ? (s.byTerm[index.termId]?.settled ?? false) : false,
+  );
+  const ready = useTermSearchIndex(settled ? index : null);
 
   const { suggestions, hint } = useMemo((): {
     suggestions: Suggestion[];

@@ -1,10 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type JSX, useCallback, useEffect, useState } from "react";
 // Not the barrel: the route tree carries this schema to every page.
-import {
-  type ScheduleSearch,
-  ScheduleSearchSchema,
-} from "~/core/schema/schedule-url";
+import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
 import { scheduleHead } from "~/core/seo/products";
 import { App } from "~/features/schedule/app";
 import { initAnalytics, track } from "~/lib/analytics";
@@ -63,7 +60,11 @@ function SchedulePage() {
   // Plan's "View schedule" (docs/V3.md §2.12), as the page was opened: the
   // term in the URL can change before the handoff runs.
   const [handoff] = useState(() => {
-    const { from, term } = router.state.location.search as ScheduleSearch;
+    // The router's own copy is the URL's raw words (`202701` is a number):
+    // only `useSearch` hands back what the schema made of them.
+    const { from, term } = ScheduleSearchSchema.parse(
+      router.state.location.search,
+    );
     return from === "plan" ? { termId: term } : null;
   });
   const dropFrom = useCallback(() => {

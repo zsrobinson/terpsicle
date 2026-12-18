@@ -72,6 +72,49 @@ describe("CourseSearchField", () => {
     expect(onPick).toHaveBeenCalledTimes(1);
   });
 
+  it("arrows pressed before the results are in move through them, not the last ones", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const { rerender } = render(<Box onPick={onPick} count={50} pending />);
+    await user.type(box(), "cmsc{ArrowDown}{ArrowDown}");
+    // Nothing moves over the last query's rows.
+    expect(screen.getByTestId("active")).toHaveTextContent("-1");
+    rerender(<Box onPick={onPick} />);
+    expect(screen.getByTestId("active")).toHaveTextContent("1");
+    expect(onPick).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("and an Enter after them takes the row they'd have reached", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const { rerender } = render(<Box onPick={onPick} count={50} pending />);
+    await user.type(box(), "cmsc{ArrowDown}{ArrowDown}{Enter}{ArrowDown}");
+    rerender(<Box onPick={onPick} count={2} />);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("a waiting Enter that finds nothing opens nothing, then or later", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const { rerender } = render(<Box onPick={onPick} pending />);
+    await user.type(box(), "zzzz{Enter}");
+    rerender(<Box onPick={onPick} count={0} />);
+    rerender(<Box onPick={onPick} count={3} />);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it("leaving the box takes a waiting Enter back", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const { rerender } = render(<Box onPick={onPick} pending />);
+    await user.type(box(), "cmsc{Enter}");
+    await user.tab();
+    rerender(<Box onPick={onPick} />);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it("moves through results with the arrows, stopping at the ends", async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();

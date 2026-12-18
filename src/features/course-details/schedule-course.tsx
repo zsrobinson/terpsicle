@@ -189,6 +189,7 @@ function Details({
       seats={seats}
       stale={stale}
       jumpTo={jumpTo}
+      rows={course.sections.length}
       onOpenCourse={openCourse}
       mark={
         <ColorMark
@@ -207,7 +208,7 @@ function Details({
       }
       seatsFoot={<SeatsFreshnessRow termId={termId} course={course.code} />}
     >
-      {({ jumpToGrades, rest, whole }) => (
+      {({ jumpToGrades, drawn }) => (
         <>
           {/* After a watch starts here: notifications on this device? (V2 §6.7) */}
           <PushAskCard moment="seat-watch" className="mx-4 mt-3" />
@@ -225,8 +226,7 @@ function Details({
             openReviews={openReviews}
             onToggleReviews={toggleReviews}
             onJumpToGrades={jumpToGrades}
-            rest={rest}
-            whole={whole}
+            drawn={drawn}
           />
         </>
       )}

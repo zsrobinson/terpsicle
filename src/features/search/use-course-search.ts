@@ -13,13 +13,8 @@ import {
   wildcardSearchInfo,
 } from "~/core/search/wildcards";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
-
 import { useFitContext, useTermCatalog } from "~/state/hooks";
-import {
-  type ReadySearch,
-  termDocs,
-  useSearchIndex,
-} from "~/state/search-engine";
+import { type ReadySearch, useTermSearchIndex } from "~/state/search-engine";
 
 // Course search on the main thread (core measured ~3 ms a keystroke on a full
 // term). Everything goes through `useCourseResults`. The engine and the
@@ -87,7 +82,7 @@ export function useCourseResults(
   // Only the whole term: the departments on screen load first, and results
   // from those alone would read as "no such course".
   const loading = !catalog?.settled;
-  const ready = useSearchIndex(loading ? null : index, termDocs);
+  const ready = useTermSearchIndex(loading ? null : index);
   const found = useMemo((): CourseResults => {
     if (!active) return { status: "idle" };
     if (!index || loading || !ready) return { status: "loading" };

@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeShare } from "~/core/share";
 import {
@@ -1235,7 +1236,7 @@ describe("Course details", () => {
     it("are drawn, with every row over them, by the click that asks for them", () => {
       const scrolled = vi.fn();
       Element.prototype.scrollIntoView = scrolled;
-      const frames: { rest: boolean; whole: boolean }[] = [];
+      const frames: number[] = [];
       render(
         <DetailsPanel
           course={aCourse({ code: "CMSC351" })}
@@ -1247,10 +1248,11 @@ describe("Course details", () => {
             retry: () => {},
           }}
           seats={null}
+          rows={92}
           onOpenCourse={() => {}}
         >
-          {({ jumpToGrades, rest, whole }) => {
-            frames.push({ rest, whole });
+          {({ jumpToGrades, drawn }) => {
+            frames.push(drawn);
             return (
               <button type="button" onClick={jumpToGrades}>
                 Grades
@@ -1260,12 +1262,46 @@ describe("Course details", () => {
         </DetailsPanel>,
       );
       // The first frame, with Grades still to come.
-      expect(frames[0]).toEqual({ rest: false, whole: false });
+      expect(frames[0]).toBe(5);
       fireEvent.click(screen.getByRole("button", { name: "Grades" }));
-      expect(frames.at(-1)).toEqual({ rest: true, whole: true });
+      expect(frames.at(-1)).toBe(92);
       expect(scrolled).toHaveBeenCalledOnce();
       expect(scrolled.mock.contexts[0]).toBe(screen.getByTestId("grades"));
     });
+  });
+
+  it("a long course's Grades come with its last rows, never pushed down by them", () => {
+    const frames: { drawn: number; grades: boolean }[] = [];
+    function Rows({ drawn }: { drawn: number }) {
+      useLayoutEffect(() => {
+        const grades = document.querySelector("[data-testid=grades]") !== null;
+        frames.push({ drawn, grades });
+      });
+      return null;
+    }
+    render(
+      <DetailsPanel
+        course={aCourse({ code: "ENGL101" })}
+        offering={null}
+        planetTerp={{
+          data: null,
+          state: "ready",
+          source: null,
+          retry: () => {},
+        }}
+        seats={null}
+        rows={50}
+        onOpenCourse={() => {}}
+      >
+        {({ drawn }) => <Rows drawn={drawn} />}
+      </DetailsPanel>,
+    );
+    expect(frames).toEqual([
+      { drawn: 5, grades: false },
+      { drawn: 21, grades: false },
+      { drawn: 37, grades: false },
+      { drawn: 50, grades: true },
+    ]);
   });
 
   it("says when a course isn't offered this term", async () => {

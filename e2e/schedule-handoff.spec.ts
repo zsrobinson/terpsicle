@@ -50,10 +50,9 @@ async function add(page: Page, isMobile: boolean, query: string, name: string) {
   if (isMobile) await lowerPlanDrawer(page);
 }
 
-test("View schedule makes Spring's plan, View four-year plan comes back, and the second trip opens the same plan", async ({
-  page,
-  isMobile,
-}) => {
+test("View schedule makes Spring's plan, View four-year plan comes back, and the second trip opens the same plan", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();

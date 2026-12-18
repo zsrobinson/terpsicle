@@ -19,7 +19,7 @@ import {
   BlockParamSchema,
   ConnectionIdSchema,
   DrillSearchSchema,
-  type GenerateTabSearch,
+  GenerateTabSearchSchema,
   ResultIdSchema,
   ScheduleHistoryStateSchema,
 } from "~/core/schema/schedule-url";
@@ -214,7 +214,13 @@ export function useInView<T>(select: (view: ScheduleView) => T): T {
   const follower = historyFollower(router);
   const subscribe = useCallback(
     (onChange: () => void) => {
-      const stops = [follower.subscribe(onChange), useUi.subscribe(onChange)];
+      const stops = [
+        follower.subscribe(onChange),
+        // The one thing read from the store: it changes on every hover too.
+        useUi.subscribe((ui, was) => {
+          if (ui.lastTab !== was.lastTab) onChange();
+        }),
+      ];
       return () => {
         for (const stop of stops) stop();
       };
@@ -269,13 +275,15 @@ export function useTabSearch(tab: RailTab): Record<string, unknown> | null {
   );
 }
 
+/** Generate's view as its URL names it; null on every other route. */
+const generateViewAt = ({ location, route }: Place): GenerateView | null =>
+  route === TAB_PATHS.generate
+    ? (GenerateTabSearchSchema.parse(location.search).view ?? "form")
+    : null;
+
 /** Whether Generate is on screen with its results, not its form. */
 export function useGenerateResults(): boolean {
-  return usePlace(
-    ({ location, route }) =>
-      route === TAB_PATHS.generate &&
-      (location.search as GenerateTabSearch).view === "results",
-  );
+  return usePlace((place) => generateViewAt(place) === "results");
 }
 
 /**
@@ -285,12 +293,7 @@ export function useGenerateResults(): boolean {
  */
 export function useGenerateView(): GenerateView {
   const remembered = useGenerateRun((s) => s.view);
-  return usePlace(({ location, route }) => {
-    if (route !== TAB_PATHS.generate) return remembered;
-    return (location.search as GenerateTabSearch).view === "results"
-      ? "results"
-      : "form";
-  });
+  return usePlace((place) => generateViewAt(place) ?? remembered);
 }
 
 /** A drill-in's short name: "CMSC351", "Connection", "Option 3". */

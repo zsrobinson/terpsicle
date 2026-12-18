@@ -29,6 +29,7 @@ import {
 } from "~/core/routing/schedule-location";
 import type { RailTab } from "~/core/schema";
 import { ScheduleHistoryStateSchema } from "~/core/schema/schedule-url";
+import { savesData } from "~/lib/saves-data";
 import { useShortcut } from "~/lib/shortcuts";
 import type { DrillEntry, DrillKind } from "~/state/drill";
 import { useTermSettled } from "~/state/hooks";
@@ -144,7 +145,7 @@ export function SidebarContent() {
     return goBack();
   });
 
-  const settled = useTermSettled();
+  const ahead = useTermSettled() && !savesData();
   const containerRef = useRef<HTMLDivElement>(null);
   useDrillFocus(containerRef, stack);
 
@@ -159,8 +160,9 @@ export function SidebarContent() {
       {TABS.map(({ id }) => {
         const opened = id === tab || visited.includes(id);
         // Until the term is in, only what's been opened: drawing the others
-        // would take the first load's time, and draw them empty.
-        if (!opened && !settled) return null;
+        // would take the first load's time, and draw them empty. Nor where
+        // the browser saves data: their code would come with them.
+        if (!opened && !ahead) return null;
         return (
           <Layer key={id} active={id === tab && stack.length === 0}>
             {/* A tool not opened yet is drawn ahead, when the browser has

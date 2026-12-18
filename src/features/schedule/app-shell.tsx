@@ -13,7 +13,7 @@ import {
   useTermCatalog,
   useTermSettled,
 } from "~/state/hooks";
-import { termDocs, useSearchIndex } from "~/state/search-engine";
+import { useTermSearchIndex } from "~/state/search-engine";
 import { saveSharedCopy, useShare } from "~/state/share-store";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
@@ -42,6 +42,7 @@ import {
   WorkbenchSidebar,
 } from "~/components/workbench/layout";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { savesData } from "~/lib/saves-data";
 import { TABS } from "./tabs";
 import { TermSwitcher } from "./term-switcher";
 import { TopBar } from "./top-bar";
@@ -90,13 +91,14 @@ function FollowsTheView() {
   // finger gives no hover to start it on, and a view whose code isn't here
   // shows its skeleton for a third of a second, however fast the rest is.
   const settled = useTermSettled();
+  const ahead = settled && !savesData();
   useEffect(() => {
-    if (settled) preloadViews();
-  }, [settled]);
+    if (ahead) preloadViews();
+  }, [ahead]);
   // And Search's index, in steps, so the first letter finds it built.
   const { termId } = useActiveTerm();
   const index = useTermCatalog(termId)?.index;
-  useSearchIndex(settled ? index : null, termDocs);
+  useTermSearchIndex(ahead ? index : null);
   return null;
 }
 

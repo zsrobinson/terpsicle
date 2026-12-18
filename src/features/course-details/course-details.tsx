@@ -1,5 +1,6 @@
 import {
   type ReactNode,
+  startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -44,10 +45,29 @@ export interface PlanetTerpRead {
 export interface DetailsApi {
   /** Scrolls Grades into view (the Sections bar's "Grades ↓"). */
   jumpToGrades: () => void;
-  /** The rest of the panel is drawn, not only its first frame. */
-  rest: boolean;
-  /** All of it is drawn at once: a jump down it has to land. */
-  whole: boolean;
+  /** How many of the product's own rows to draw so far. */
+  drawn: number;
+}
+
+/** Enough rows to say what the list is, with the panel's title. */
+const FIRST_ROWS = 5;
+/** How many more each render after it: a frame or two's work. */
+const NEXT_ROWS = 16;
+
+/**
+ * How many of the panel's `count` rows are drawn: a few with its title, then
+ * a batch at a time, in renders a tap interrupts. ENGL101's 92 rows took a
+ * third of a second in one go, with the title waiting on them
+ * (schedule/README.md, "Speed").
+ */
+function useRowsDrawn(count: number, rest: boolean, whole: boolean): number {
+  const [drawn, setDrawn] = useState(FIRST_ROWS + NEXT_ROWS);
+  useEffect(() => {
+    if (rest && !whole && drawn < count)
+      startTransition(() => setDrawn(drawn + NEXT_ROWS));
+  }, [drawn, count, rest, whole]);
+  if (whole) return count;
+  return Math.min(count, rest ? drawn : FIRST_ROWS);
 }
 
 export function CourseDetails({
@@ -62,6 +82,7 @@ export function CourseDetails({
   seatsFoot,
   strip = false,
   jumpTo = null,
+  rows = 0,
   onOpenCourse,
   children,
   wrapFacts = (facts) => facts,
@@ -82,6 +103,8 @@ export function CourseDetails({
   strip?: boolean;
   /** A link's jump on arrival: grades scrolls to Grades, about opens the description. */
   jumpTo?: CourseDetailsTab | null;
+  /** How many rows the product's own part lists (Schedule's sections). */
+  rows?: number;
   onOpenCourse: (code: CourseCode) => void;
   children: (api: DetailsApi) => ReactNode;
   /**
@@ -101,7 +124,7 @@ export function CourseDetails({
   // "Grades ↓", counted: a click before the rest is in draws it all first.
   const [asked, setAsked] = useState(0);
   const rest = settled || asked > 0;
-  const whole = jumpTo !== null || asked > 0;
+  const drawn = useRowsDrawn(rows, rest, jumpTo !== null || asked > 0);
   const gradesRef = useRef<HTMLElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
 
@@ -159,8 +182,9 @@ export function CourseDetails({
           setAboutOpen(open);
         }}
       />
-      {children({ jumpToGrades, rest, whole })}
-      {rest
+      {children({ jumpToGrades, drawn })}
+      {/* With the last rows: each batch before them would push it down. */}
+      {rest && drawn >= rows
         ? wrapGrades(
             <section
               ref={gradesRef}

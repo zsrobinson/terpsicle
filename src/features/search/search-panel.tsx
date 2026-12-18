@@ -14,7 +14,10 @@ import {
 import { PanelSearchHeader } from "~/components/panel";
 import { COURSE_PALETTE } from "~/core/color";
 import type { FitContext } from "~/core/fit";
-import type { NotOfferedMatch } from "~/core/history/offered";
+import {
+  NOT_OFFERED_LIMIT,
+  type NotOfferedMatch,
+} from "~/core/history/offered";
 import type { Course, CourseColor, DeptCode, TermId } from "~/core/schema";
 // Not the ~/core/search barrel: it carries the text index, which loads
 // on its own (~/state/search-engine).
@@ -39,6 +42,7 @@ import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
 import { rowsInView, rowTops } from "~/lib/row-window";
+import { savesData } from "~/lib/saves-data";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import {
@@ -139,8 +143,23 @@ export function SearchPanel() {
   };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
-  const notOffered = useNotOffered(termId, shown.query, shown.filters);
+  // Their file is asked for as the box takes focus, so it's usually here by
+  // the first results. When it isn't, the line over the list keeps the room
+  // their count could take, and says it when it comes: the list, once drawn,
+  // never moves down for it.
+  const [soon, setSoon] = useState(false);
+  const { courses: notOffered, pending: moreToCome } = useNotOffered(
+    termId,
+    shown.query,
+    shown.filters,
+    soon,
+  );
+  const [roomFor, setRoomFor] = useState<string | null>(null);
+  if (moreToCome && roomFor !== shown.query) setRoomFor(shown.query);
   const rowCount = courses.length + notOffered.length;
+  // "No courses" waits for them too, rather than be taken back.
+  const waiting =
+    results.status === "loading" || (rowCount === 0 && moreToCome);
 
   useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
@@ -224,7 +243,7 @@ export function SearchPanel() {
               : undefined
           }
           count={rowCount}
-          pending={shown !== asked}
+          pending={shown !== asked || waiting}
           active={active}
           onActiveChange={(next) => {
             setActive(next);
@@ -242,6 +261,7 @@ export function SearchPanel() {
             label: "Jump to search from anywhere",
             field: searchKeyWords(),
           }}
+          onFocus={() => setSoon(!savesData())}
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
@@ -268,7 +288,7 @@ export function SearchPanel() {
             </>
           }
         />
-      ) : results.status === "loading" ? (
+      ) : waiting ? (
         <ResultsSkeleton />
       ) : rowCount === 0 ? (
         <NoResults
@@ -294,6 +314,11 @@ export function SearchPanel() {
                   ...filterWords(shown.filters, MORE),
                 ]}
                 lines={heldBar?.lines}
+                room={
+                  roomFor === shown.query && notOffered.length === 0
+                    ? notOfferedWords(NOT_OFFERED_LIMIT)
+                    : undefined
+                }
               />
             </span>
             {isFiltering(shown.filters) ? (
@@ -344,9 +369,11 @@ const MORE: readonly FilterName[] = ["open-seats", "credits", "level"];
 export function resultWords(count: number, notOffered: number): string[] {
   return [
     `${count} ${count === 1 ? "course" : "courses"}`,
-    ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
+    ...(notOffered > 0 ? [notOfferedWords(notOffered)] : []),
   ];
 }
+
+const notOfferedWords = (count: number) => `${count} not offered this term`;
 
 const SORT_NAMES: Record<SearchSort, string> = {
   relevance: "Best match",
