@@ -44,12 +44,7 @@ export function JoinButton({ courseCode }: { courseCode: CourseCode }) {
   };
   return (
     <WithTooltip label={`Keep ${courseCode}'s course room in your list`}>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={busy}
-        onClick={() => void join()}
-      >
+      <Button size="sm" disabled={busy} onClick={() => void join()}>
         Join
       </Button>
     </WithTooltip>

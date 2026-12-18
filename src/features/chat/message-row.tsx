@@ -24,6 +24,7 @@ import {
   CHAT_REPORT_REASON_WORDS,
   type ChatItem,
   chatErrorWords,
+  clockWords,
   DELETED_MESSAGE_WORDS,
   HELP_LINE_LINKS,
   HELP_LINE_WORDS,
@@ -56,6 +57,12 @@ import {
   ActionMenuSub,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import {
+  CHIP_ROWS,
+  CHIP_SELECTED,
+  CHIP_TOUCH,
+  CHIP_UNSELECTED,
+} from "~/ui/chip";
 import { Textarea } from "~/ui/input";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -69,17 +76,11 @@ import { showNote } from "./undo";
 
 // One message (V2.md §8.6): the author's name and initials, the text as
 // plain text (never HTML), reactions, and what only its author sees. A reply
-// has the quote of what it answers over it, as Discord does (the owner,
-// 2026-12-07): a curved line from its initials, the original's author and
-// one line of their words, which takes you to the original. A message that wasn't posted is tinted yellow (the warn
-// tokens) with one plain line saying why, so it's clear at a glance (the
-// owner, 2026-09-28), and never red. A message still being checked looks
-// sent (the owner, 2026-09-27). Hover, focus or a tap shows its actions; a
-// right click, or a long press on a phone, opens them as the kit's context
-// menu (the owner, 2026-09-29). Report is a submenu of reasons: one choice
-// hides the message for you, with Undo (nobody reads reports, 2026-12-05).
-// Under your own message that touched on self-harm, the help line: one
-// quiet line saying where to get help, for you alone (the owner, 2026-12-05).
+// has the quote of what it answers over it, which takes you to the original.
+// A message that wasn't posted is tinted yellow with one plain line saying
+// why (the owner, 2026-09-28), never red; one still being checked looks sent.
+// Hover, focus or a tap shows its actions; a right click, or a long press on
+// a phone, opens them as a menu.
 
 // The reaction picker and its emoji data load on the first React: about
 // 100 KB that Chat itself never waits for (scripts/check-bundle.ts).
@@ -92,7 +93,7 @@ const PickerBody = lazyComponent(
     </p>
   ),
   // The picker's size while it comes, so it opens once, not twice.
-  { Loading: () => <div className="h-[23.5rem]" /> },
+  { Loading: () => <div className="h-90" /> },
 );
 const PickerSheet = lazyComponent(
   () => loadPicker().then((m) => m.EmojiPickerSheet),
@@ -169,40 +170,47 @@ export const MessageRow = memo(function MessageRow({
       data-highlighted={highlighted ? "" : undefined}
       // A jump moves focus here, so a keyboard carries on from the original.
       tabIndex={-1}
-      // A jump's highlight fades only where motion is welcome.
       className={cn(
-        "group relative px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-safe:transition-colors motion-safe:duration-(--dur-slow)",
-        showHeader ? "pt-2 pb-1" : "py-0.5",
+        "group relative px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        RADIUS.row,
+        // A run of one person's messages reads as one: the gap is between
+        // people.
+        showHeader ? "mt-3 py-1" : held !== null ? "py-1" : "py-0.5",
         held !== null
-          ? // Only you see it: tinted, with a warn edge, in both themes.
+          ? // Only you see it.
             "bg-warn-soft"
           : highlighted
-            ? // Jumped to: a soft gray, never a product tint.
-              "bg-accent-soft"
+            ? "bg-hover"
             : cn(
                 // Lit while its ⋯ menu, reaction picker or right-click menu
                 // is open.
-                "hover:bg-hover menu-open:bg-hover",
-                selected && "bg-hover",
+                "hover:bg-hover-weak menu-open:bg-hover-weak",
+                selected && "bg-hover-weak",
               ),
       )}
     >
-      {held !== null ? (
-        <span
-          aria-hidden="true"
-          data-held-edge=""
-          className="absolute inset-y-0 left-0 w-0.5 bg-warn"
-        />
-      ) : null}
       {quote ? <ReplyQuote quote={quote} onJump={actions.jumpTo} /> : null}
       <div className="flex gap-3">
-        <div className="w-8 shrink-0 pt-0.5">
-          {showHeader ? <Avatar name={item.author.name} size="md" /> : null}
+        <div className="w-8 shrink-0">
+          {showHeader ? (
+            <span className="block pt-0.5">
+              <Avatar name={item.author.name} size="md" />
+            </span>
+          ) : (
+            // The time of one message in a run, on hover; the article's own
+            // name says it to a screen reader.
+            <span
+              aria-hidden="true"
+              className="tnum hidden whitespace-nowrap text-center text-muted text-xs leading-5.5 group-hover:block"
+            >
+              {clockWords(item.createdAt).replace(/[ap]m$/, "")}
+            </span>
+          )}
         </div>
         <div className="min-w-0 flex-1">
           {showHeader ? (
             <div className="flex items-baseline gap-2">
-              <span className="truncate font-semibold" data-private="">
+              <span className="truncate font-medium" data-private="">
                 {item.author.name}
               </span>
               <WithTooltip label={new Date(item.createdAt).toLocaleString()}>
@@ -216,7 +224,7 @@ export const MessageRow = memo(function MessageRow({
             </div>
           ) : null}
           {item.deleted ? (
-            <p data-message-body="" className="text-muted italic">
+            <p data-message-body="" className="text-muted leading-5.5 italic">
               {DELETED_MESSAGE_WORDS}
             </p>
           ) : mode === "edit" ? (
@@ -233,8 +241,7 @@ export const MessageRow = memo(function MessageRow({
               // A classmate's words: boxed out of feedback screenshots.
               data-private=""
               className={cn(
-                // A readable measure on a wide screen.
-                "max-w-[72ch] whitespace-pre-wrap break-words",
+                "whitespace-pre-wrap break-words leading-5.5",
                 item.local?.state === "failed" && "text-muted",
               )}
             >
@@ -362,7 +369,7 @@ function ReplyQuote({
             onClick={() => onJump(quote.id)}
             className="flex min-w-0 items-baseline gap-1.5 text-left transition-colors hover:text-fg max-md:hit"
           >
-            <span className="shrink-0 font-semibold text-fg" data-private="">
+            <span className="shrink-0 text-fg" data-private="">
               {quote.authorName}
             </span>
             <span className="min-w-0 truncate" data-private="">
@@ -619,7 +626,7 @@ function HelpLine() {
       data-testid="help-line"
       data-private=""
       aria-live="off"
-      className="mt-1 max-w-[72ch] text-muted text-xs"
+      className="mt-1 text-muted text-xs"
     >
       {HELP_LINE_WORDS.before}
       <WithTooltip label="Open 988lifeline.org in a new tab">
@@ -672,13 +679,18 @@ function chipLabel(emoji: string, count: number, yours: boolean): string {
   return `${emoji}, ${count} reaction${count === 1 ? "" : "s"}${yours ? ", you reacted" : ""}`;
 }
 
-const CHIP =
-  "tnum flex h-6 items-center gap-1 border px-2 text-xs transition-colors max-md:h-11 max-md:px-3";
+/** A reaction: the kit's chip at 24px, its count in the check's place. */
+const CHIP = cn(
+  "tnum flex h-6 items-center justify-center gap-1 border px-2 text-xs transition-colors",
+  CHIP_TOUCH,
+  RADIUS.control,
+);
 
 /**
  * Reactions under a message (PRODUCT-MODEL §6.2): a chip for each emoji
- * with its count, in the order they were first used, wrapping. Yours has
- * the ring; a click toggles yours. The last chip is "Add reaction".
+ * with its count, in the order they were first used, wrapping. Yours is
+ * filled; a click toggles yours. The last chip, "Add reaction", shows with
+ * the row's other actions.
  */
 function Reactions({
   item,
@@ -693,7 +705,7 @@ function Reactions({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    <div className={cn("mt-1 mb-0.5 flex flex-wrap gap-x-1", CHIP_ROWS)}>
       {Object.entries(item.reactions).map(([emoji, who]) => {
         if (!who) return null;
         const yours = you !== null && who.includes(you.directoryId);
@@ -705,12 +717,7 @@ function Reactions({
               aria-label={chipLabel(emoji, who.length, yours)}
               disabled={!canReact}
               onClick={() => onReact(item, emoji, !yours)}
-              className={cn(
-                CHIP,
-                yours
-                  ? "border-fg bg-hover text-fg"
-                  : "border-hairline-strong text-muted hover:bg-hover",
-              )}
+              className={cn(CHIP, yours ? CHIP_SELECTED : CHIP_UNSELECTED)}
             >
               <span aria-hidden="true" className="text-sm leading-none">
                 {emoji}
@@ -779,7 +786,8 @@ function ReactionPicker({
         onClick={phone ? () => setOpen(!open) : undefined}
         className={cn(
           CHIP,
-          "border-hairline-strong text-muted hover:bg-hover hover:text-fg",
+          CHIP_UNSELECTED,
+          "pointer-fine:opacity-0 pointer-fine:focus-visible:opacity-100 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:aria-expanded:opacity-100",
         )}
       >
         <SmilePlus size={14} aria-hidden="true" />
@@ -820,7 +828,8 @@ function ReactionPicker({
       <PopoverContent
         align="end"
         aria-label="Add a reaction"
-        className="w-[19.5rem] p-2"
+        // Eight 32px emoji and the scroll's own edge, in 4px of padding.
+        className="w-68 p-1"
       >
         <PickerBody {...picker} />
       </PopoverContent>
@@ -864,8 +873,8 @@ function Toolbar({
         // Floats over the message's corner on a desktop. A phone's tap opens
         // it under the message instead, where it covers nothing (the name
         // and time would sit under it on a narrow screen).
-        "z-10 w-fit items-center border border-keyline bg-raised shadow-offset max-md:mt-1 max-md:ml-auto md:absolute md:-top-3 md:right-4",
-        RADIUS.denseContainer,
+        "z-10 w-fit items-center bg-popover p-1 shadow-offset ring-1 ring-hairline max-md:mt-1 max-md:ml-auto md:absolute md:-top-5 md:right-2",
+        RADIUS.container,
         shown || menuOpen || pickerOpen
           ? "flex"
           : "hidden group-focus-within:flex md:group-hover:flex",

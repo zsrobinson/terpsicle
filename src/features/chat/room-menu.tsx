@@ -3,9 +3,9 @@ import {
   BellOff,
   BookOpen,
   CheckCheck,
+  Ellipsis,
   Info,
   LogOut,
-  SlidersHorizontal,
 } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { CourseCode as CourseCodeLink } from "~/components/course-code";
@@ -17,19 +17,17 @@ import {
   ActionMenuItem,
   ActionMenuLinkItem,
   ActionMenuSeparator,
+  ActionMenuText,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { isMuted, useChatHome, useChatUnread, useMainPlan } from "./chat-home";
 import { followCourse, muteRoom, unfollowCourse } from "./chat-mutations";
 import { showNote, showUndo } from "./undo";
 
-// A room's actions, in two places: the one button in its top bar (the
-// owner, 2026-09-29: "we don't need the room info thing, just a button in
-// that top bar (with icon and label)"), "Options", a menu (a sheet on a
-// phone) with mute or unmute, leave a course you joined, and what's
-// allowed; and its row's right-click (or long-press) menu in the list, with
-// mark read, mute or unmute, and leave. Who's here shows in the room
-// itself, as joins; how many, in the header.
+// A room's actions, in two places: Options in its header (mute, leave a
+// course you joined, what's allowed), and its row's right-click or long-press
+// menu in the list. Who's here shows in the room itself, as joins; how many,
+// in the header.
 
 // "Posting here": neutral and matter-of-fact, never a lecture (the owner,
 // 2026-09-28: "like you're a cop"), and nothing about a bot reading every
@@ -96,30 +94,26 @@ export function RoomMenu({
   return (
     <ActionMenu
       title={room.label}
-      // Who's in it, which a desktop's list says in the room's tooltip: a
-      // phone's sheet says it under the title.
-      description={room.description}
-      tooltip="Mute, leave, and what's allowed"
+      tooltip="Options"
       align="end"
       trigger={
-        // Its word beside the icon from `md`; a phone's header gives the
-        // room's name that room, so there it's the icon, named.
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           disabled={busy}
-          aria-label={muted ? "Muted" : "Options"}
-          className="max-md:size-11 max-md:px-0"
+          aria-label="Options"
+          className="-mr-1.5"
         >
-          {muted ? (
-            <BellOff aria-hidden="true" />
-          ) : (
-            <SlidersHorizontal aria-hidden="true" />
-          )}
-          <span className="max-md:hidden">{muted ? "Muted" : "Options"}</span>
+          <Ellipsis />
         </Button>
       }
     >
+      {/* Who's in it, and when a section meets: what the header leaves out. */}
+      <ActionMenuText>
+        {room.description}
+        {room.detail ? <span className="block">{room.detail}</span> : null}
+      </ActionMenuText>
+      <ActionMenuSeparator />
       <ActionMenuItem
         icon={muted ? <Bell /> : <BellOff />}
         tooltip={

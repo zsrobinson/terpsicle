@@ -143,8 +143,12 @@ export function SectionHeader({
         description === undefined && className,
       )}
     >
-      <Heading className="font-medium text-muted text-xs">{title}</Heading>
-      {count !== undefined ? <span className="emph-meta">{count}</span> : null}
+      <Heading className="min-w-0 truncate font-medium text-muted text-xs">
+        {title}
+      </Heading>
+      {count !== undefined ? (
+        <span className="emph-meta shrink-0">{count}</span>
+      ) : null}
       {right ? (
         <div className="ml-auto flex min-w-0 items-center gap-3">{right}</div>
       ) : null}

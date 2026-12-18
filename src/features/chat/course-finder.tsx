@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { PanelNote } from "~/components/panel";
 import { EVERYONE_NAME, roomPlace } from "~/core/chat/room-paths";
@@ -134,19 +133,12 @@ export function CourseFinder({
         ) : null}
       </div>
       {typed !== "" && results.length > 0 ? (
-        <ul aria-label="Courses" className="border-hairline border-y">
+        <ul aria-label="Courses">
           {results.map(([code, title], i) => (
             <ListRow
               key={code}
               as="li"
               density="compact"
-              trail={
-                <ChevronRight
-                  size={14}
-                  aria-hidden="true"
-                  className="text-muted"
-                />
-              }
               className={cn(
                 "relative hover:bg-hover max-md:min-h-11",
                 opening !== null && "opacity-60",
@@ -162,10 +154,10 @@ export function CourseFinder({
                   onClick={() => void open(code)}
                   className={cn(
                     ROW_LINK,
-                    "block w-full truncate text-left text-xs",
+                    "block w-full truncate text-left text-sm",
                   )}
                 >
-                  <span className="ident font-semibold">{code}</span>
+                  <span className="ident font-medium">{code}</span>
                   <span className="ml-2 text-muted">{title}</span>
                 </button>
               </WithTooltip>

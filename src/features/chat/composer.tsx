@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowUp, Info, X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import {
   type KeyboardEvent,
   useEffect,
@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelNote } from "~/components/panel";
 import {
   insertMention,
   type Mentionable,
@@ -19,23 +18,20 @@ import {
 import { answersHint, MODERATION_POLICY } from "~/core/moderation";
 import { CHAT_TEXT_MAX } from "~/core/schema";
 import { Button } from "~/ui/button";
-import { Textarea } from "~/ui/input";
+import { FIELD_BOX, FIELD_BOX_TEXT } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // The composer (V2.md §8.6): plain text, Enter to send and Shift+Enter for a
 // new line, and "What's allowed" one tap away. Nothing here says a message
-// will be checked (the owner, 2026-09-27). The one exception is a plain
-// note, shown once per browser, when a draft looks like answers to graded
-// work: a fact, not a lecture (2026-09-28); it never stops the message.
-// It's there while the room connects too: a send then waits in the session
-// and goes once the room's open. Typing "@" offers the room's members
-// (loaded the first time), and picking one writes their full name, which is
-// how the object finds who to notify. A message's Reply puts "Replying to"
-// over the field, as Discord does (the owner, 2026-12-07): × or Esc takes it
-// back, and sending clears it. It's part of the composer, so on a phone it
-// rides above the keyboard with the field.
+// will be checked (the owner, 2026-09-27); a plain note, once per browser,
+// shows when a draft looks like answers to graded work, and never stops it.
+// It's there while the room connects too: a send then waits in the session.
+// Typing "@" offers the room's members, and picking one writes their full
+// name, which is how the object finds who to notify.
 
 /** Show how much room is left once it's this little. */
 const SHOW_LEFT = 200;
@@ -72,6 +68,7 @@ export function Composer({
   allowedOpen,
   onAllowedOpenChange,
   toastsAbove = null,
+  typing = "",
   replyingTo = null,
   onCancelReply,
 }: {
@@ -92,6 +89,8 @@ export function Composer({
    * (the room's Posting here and reminder cards), while it shows.
    */
   toastsAbove?: HTMLElement | null;
+  /** "Noor is typing…", at the end of the line under the field. */
+  typing?: string;
   /** The message your next send answers, by its author's name and id. */
   replyingTo?: { id: string; name: string } | null;
   /** × or Esc on "Replying to": the next send answers nothing. */
@@ -129,13 +128,16 @@ export function Composer({
 
   if (disabledReason)
     return (
-      <PanelNote className="border-hairline border-t">
+      <p className="px-4 pt-2 pb-[max(--spacing(4),var(--safe-bottom))] text-center text-muted text-sm">
         {disabledReason}
-      </PanelNote>
+      </p>
     );
 
   const send = () => {
-    if (!text) return;
+    if (!text) {
+      field.current?.focus();
+      return;
+    }
     // Seen once, it's done its job; the message goes either way.
     if (hint) {
       markAnswersHintSeen();
@@ -198,7 +200,7 @@ export function Composer({
     // the keyboard comes up over it.
     <div
       ref={setBox}
-      className="relative shrink-0 border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+      className="relative shrink-0 px-4 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
     >
       {mentions.open ? (
         <div
@@ -206,8 +208,8 @@ export function Composer({
           role="listbox"
           aria-label="Mention someone in this room"
           className={cn(
-            "absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
-            RADIUS.denseContainer,
+            "absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden p-1",
+            POPUP_CARD,
           )}
         >
           {mentions.matches.map((who, i) => (
@@ -225,7 +227,8 @@ export function Composer({
               // Classmates' names: boxed out of feedback screenshots.
               data-private=""
               className={cn(
-                "truncate px-3 py-1.5 text-fg text-xs max-md:py-3",
+                "truncate px-2 py-1.5 text-sm max-md:py-3",
+                RADIUS.row,
                 i === mentions.active && "bg-hover",
               )}
             >
@@ -234,47 +237,40 @@ export function Composer({
           ))}
         </div>
       ) : null}
-      {replyingTo ? (
-        <div
-          data-testid="replying-to"
-          className="mb-1.5 flex items-center gap-2 text-muted text-xs"
-        >
-          <p className="min-w-0 flex-1 truncate">
-            Replying to{" "}
-            <span className="font-semibold text-fg" data-private="">
-              {replyingTo.name}
-            </span>
-          </p>
-          {onCancelReply ? (
-            <WithTooltip label="Cancel reply" shortcut="Esc">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Cancel reply"
-                className="shrink-0"
-                onClick={() => {
-                  onCancelReply();
-                  field.current?.focus();
-                }}
-              >
-                <X />
-              </Button>
-            </WithTooltip>
-          ) : null}
-        </div>
-      ) : null}
-      <div className="flex items-end gap-2">
-        <label htmlFor={id} className="sr-only">
-          {replyingTo ? `Reply to ${replyingTo.name}` : label}
-        </label>
-        <WithTooltip
-          label={
-            loadMembers
-              ? "Type @ to mention someone here. Shift+Enter starts a new line."
-              : "Shift+Enter starts a new line."
-          }
-        >
-          <Textarea
+      <div className={FIELD_BOX}>
+        {replyingTo ? (
+          <div
+            data-testid="replying-to"
+            className="flex items-center gap-2 pl-2 text-muted text-xs"
+          >
+            <p className="min-w-0 flex-1 truncate">
+              Replying to{" "}
+              <span className="text-fg" data-private="">
+                {replyingTo.name}
+              </span>
+            </p>
+            {onCancelReply ? (
+              <WithTooltip label="Cancel reply" shortcut="Esc">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Cancel reply"
+                  onClick={() => {
+                    onCancelReply();
+                    field.current?.focus();
+                  }}
+                >
+                  <X />
+                </Button>
+              </WithTooltip>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="flex items-end gap-1">
+          <label htmlFor={id} className="sr-only">
+            {replyingTo ? `Reply to ${replyingTo.name}` : label}
+          </label>
+          <textarea
             id={id}
             ref={field}
             value={draft}
@@ -293,29 +289,63 @@ export function Composer({
             aria-activedescendant={
               mentions.open ? optionId(mentions.active) : undefined
             }
-            // One line is Send's height: 32px beside it on a desktop, 44px
-            // on a phone, the line in the middle. It grows with what's in
-            // it, a placeholder wrapped at large text too, up to six lines.
-            className="field-sizing-content max-h-[calc(6lh+1rem)] min-h-8 flex-1 resize-none pt-1.5 pb-1 max-md:min-h-11 max-md:py-2 max-md:leading-6"
+            // One line is Send's height; it grows with what's in it, a
+            // placeholder wrapped at large text too, up to six lines.
+            className={cn(
+              FIELD_BOX_TEXT,
+              "max-h-[calc(6lh+--spacing(3))] px-2 py-1.5 leading-5 max-md:py-2 max-md:leading-6",
+            )}
           />
-        </WithTooltip>
-        <WithTooltip label="Send" shortcut="↵">
-          <Button size="icon" aria-label="Send" disabled={!text} onClick={send}>
-            <ArrowUp />
-          </Button>
-        </WithTooltip>
+          <WithTooltip label="Send" shortcut="↵">
+            <Button
+              size="icon"
+              // Quiet until there's something to send, then the room's one
+              // filled button.
+              variant={text ? "default" : "ghost"}
+              aria-label="Send"
+              aria-disabled={!text}
+              className={cn(!text && "text-muted")}
+              onClick={send}
+            >
+              <ArrowUp />
+            </Button>
+          </WithTooltip>
+        </div>
       </div>
-      <div className="mt-1 flex min-h-4 items-center gap-3 text-muted text-xs">
+      <div className="mt-1.5 flex min-h-4 items-center gap-3 px-3 text-muted text-xs max-md:min-h-8">
         <Allowed open={allowedOpen} onOpenChange={onAllowedOpenChange} />
         {hint ? (
           <span role="status" className="min-w-0">
             {ANSWERS_HINT}
           </span>
         ) : null}
+        <span aria-live="polite" className="ml-auto min-w-0 truncate">
+          {typing}
+        </span>
         {left <= SHOW_LEFT ? (
-          <span className="tnum ml-auto shrink-0">{left} left</span>
+          <span className="tnum shrink-0">{left} left</span>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** The composer's place while its room is on its way. */
+export function ComposerSkeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "shrink-0 px-4 pb-[max(--spacing(3),var(--safe-bottom))]",
+        className,
+      )}
+    >
+      <div
+        className={cn(FIELD_BOX, "flex h-10.5 items-center px-3 max-md:h-12.5")}
+      >
+        <Skeleton className="h-3 w-40" />
+      </div>
+      <div className="mt-1.5 min-h-4 max-md:min-h-8" />
     </div>
   );
 }
@@ -382,40 +412,39 @@ export function Allowed({
       {...(open === undefined ? {} : { open })}
       {...(onOpenChange ? { onOpenChange } : {})}
     >
-      <WithTooltip label="Chat's rules">
-        <PopoverTrigger
-          render={
-            <button
-              type="button"
-              className="flex shrink-0 items-center gap-1 underline-offset-2 hover:text-fg hover:underline max-md:min-h-11"
-            />
-          }
-        >
-          <Info size={12} aria-hidden="true" />
-          {policy.title}
-        </PopoverTrigger>
-      </WithTooltip>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit"
+          />
+        }
+      >
+        {policy.title}
+      </PopoverTrigger>
       <PopoverContent
         align="start"
         // A phone's width, less its gutters; a column on a desktop.
-        className="w-80 text-xs max-md:w-[calc(100vw-2rem)]"
+        className="flex max-h-(--available-height) w-96 flex-col gap-3 overflow-y-auto max-md:w-[calc(100vw-2rem)]"
         aria-labelledby={titleId}
       >
-        <h2 id={titleId} className="emph-title mb-1 text-sm">
-          {policy.title}
-        </h2>
-        <p className="mb-2">{policy.intro}</p>
+        <div className="flex flex-col gap-1">
+          <h2 id={titleId} className="emph-title text-base">
+            {policy.title}
+          </h2>
+          <p className="text-muted">{policy.intro}</p>
+        </div>
         {policy.sections.map((section) => (
-          <div key={section.heading} className="mb-2">
-            <h3 className="emph-heading">{section.heading}</h3>
-            <ul className="list-disc pl-4 text-muted">
+          <div key={section.heading} className="flex flex-col gap-1">
+            <h3 className="emph-label">{section.heading}</h3>
+            <ul className="flex list-disc flex-col gap-1 pl-4 text-muted">
               {section.items.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
         ))}
-        <p className="text-muted">{policy.process}</p>
+        <p className="text-muted text-xs">{policy.process}</p>
       </PopoverContent>
     </Popover>
   );

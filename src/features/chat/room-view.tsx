@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ArrowDown, UserPlus, WifiOff } from "lucide-react";
+import { ArrowDown, WifiOff } from "lucide-react";
 import {
   Fragment,
   type ReactNode,
@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelNote } from "~/components/panel";
+import { Mark } from "~/components/brand/mark";
 import {
   type ChatItem,
   campusDay,
@@ -50,17 +50,18 @@ import {
 } from "~/features/prefs/synced-prefs";
 import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
-import { InlineError } from "~/ui/inline-error";
+import { type EmptyAction, EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
+import { PAGE_WIDTH } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
+import { reloadPage } from "~/ui/reload";
 import { Skeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import { useChatHome } from "./chat-home";
-import { Composer } from "./composer";
+import { isMuted, useChatHome, useChatUnread } from "./chat-home";
+import { Composer, ComposerSkeleton } from "./composer";
 import { announceHelpLineOnce } from "./help-line";
-import type { MessageActions } from "./message-row";
-import { MessageRow } from "./message-row";
+import { type MessageActions, MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
@@ -75,6 +76,42 @@ import { dismissUndo, showNote, showUndo, useNow } from "./undo";
 // jump): the header, the messages' pane and the composer are there while
 // the room connects, with message-shaped bars at the bottom where the
 // latest messages will land.
+
+/** A room's one column, its messages and its composer both. */
+const COLUMN = cn("mx-auto w-full", PAGE_WIDTH.reading);
+
+/** A course's room for everyone, as an empty state's way on. */
+export const everyoneRoom = (course: CourseCode): EmptyAction => ({
+  label: "Open Everyone",
+  to: "/chat/$course/$room",
+  params: { course, room: "everyone" },
+});
+
+/** What a room's pane says when there's no room in it to read. */
+export function RoomMoment({
+  title,
+  line,
+  primary,
+}: {
+  title: string;
+  line: ReactNode;
+  primary?: EmptyAction;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-8"
+    >
+      <EmptyState
+        headingLevel={3}
+        mark={<Mark id="chat" size={40} />}
+        title={title}
+        line={line}
+        primary={primary}
+      />
+    </div>
+  );
+}
 
 /**
  * Where this browser kept the courses whose rules it had seen, before they
@@ -259,6 +296,14 @@ export function RoomView({
 
   const actions = useMessageActions(session, room, reply, jumpTo);
   const rulesSeen = useRulesSeen(courseCode);
+  // The room draws in one go: its messages, who joined between them, and
+  // whether the posting note sits under them. Each arriving on its own moved
+  // the others.
+  const drawn = useDrawn(
+    room.id,
+    loaded,
+    !joins.isPending && rulesSeen.seen !== null,
+  );
 
   // You've posted: the moment an answer is worth hearing about (V2 §6.7).
   // It asks once a message of yours is actually up, never after one that
@@ -297,22 +342,21 @@ export function RoomView({
   // under its name (sends wait in the session and go when it's back).
   const link =
     welcomed && status === "offline"
-      ? "Offline. What you send goes when you're back."
+      ? compact
+        ? "Offline"
+        : "Offline. What you send goes when you're back."
       : welcomed && status === "connecting"
         ? "Reconnecting…"
         : null;
 
-  // One line under the room's name, the same height before and after the
-  // room says how many people are in it.
-  // The count before the room's detail: on a phone the line truncates from
-  // the end, and how many people are here matters more.
-  // A phone shows the course and who's here; the room's sections and
-  // professors would only be cut off.
+  const unread = useChatUnread();
+  const mutes = useChatHome((s) => s.mutes);
+  // The rest of what there is to say about a room is in its Options.
   const facts = [
     courseCode,
-    // Nobody yet reads as a dead room; the room's detail says enough.
+    // Nobody yet reads as a dead room.
     roomState && roomState.members > 0 ? peopleWords(roomState.members) : null,
-    compact ? null : room.detail,
+    isMuted(mutes, unread, room.id) ? "Muted" : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -321,18 +365,17 @@ export function RoomView({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
+        inline
         back={compact ? back : undefined}
         title={room.name}
         status={
           link ? (
             <span role="status" className="flex items-center gap-1.5">
               <WifiOff size={12} aria-hidden="true" className="shrink-0" />
-              {link}
+              <span className="truncate">{link}</span>
             </span>
-          ) : facts ? (
-            facts
           ) : (
-            <Skeleton className="my-0.5 h-3 w-20" />
+            facts
           )
         }
         actions={
@@ -354,18 +397,19 @@ export function RoomView({
           <Connecting status={status} onReconnect={onReconnect} />
         )
       ) : !readable ? (
-        // Only by an old link: your rooms come from your plans.
-        <PanelNote>
-          This room isn't one of yours. Your rooms come from the sections in
-          your schedules.
-        </PanelNote>
+        // Only by an old link.
+        <RoomMoment
+          title="This room isn't one of yours"
+          line="Your rooms come from the sections in your schedules. Everyone in the course has one room together."
+          primary={everyoneRoom(courseCode)}
+        />
       ) : (
         <Messages
           key={room.id}
           items={items}
           quotes={quotes}
           jump={jump}
-          loaded={loaded}
+          loaded={drawn}
           more={list?.more ?? false}
           firstUnread={firstUnread}
           you={conversation?.you ?? null}
@@ -380,13 +424,7 @@ export function RoomView({
       )}
 
       {(readable && welcomed) || connecting ? (
-        <>
-          <p
-            aria-live="polite"
-            className="min-h-5 truncate px-4 text-muted text-xs"
-          >
-            {typingWords(typists.map((t) => t.name))}
-          </p>
+        <div className={cn(COLUMN, "shrink-0")}>
           {/* The cards over the composer, which can't push it or the
               messages off a phone at large text: past three tenths of the
               screen, they scroll in their own box. */}
@@ -394,7 +432,7 @@ export function RoomView({
             ref={setCards}
             className="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden"
           >
-            {rulesSeen.seen === false && !disabledReason ? (
+            {drawn && rulesSeen.seen === false && !disabledReason ? (
               <PostingHere onClose={rulesSeen.markSeen} />
             ) : null}
             <PushAskCard moment="chat-post" className="mx-4 mb-2" />
@@ -408,6 +446,7 @@ export function RoomView({
             replyingTo={replyingTo}
             onCancelReply={() => setReplying(null)}
             disabledReason={disabledReason}
+            typing={typingWords(typists.map((t) => t.name))}
             onTyping={() => session?.typing(room.id)}
             allowedOpen={allowedOpen}
             onAllowedOpenChange={setAllowedOpen}
@@ -431,7 +470,7 @@ export function RoomView({
                 });
             }}
           />
-        </>
+        </div>
       ) : null}
     </div>
   );
@@ -471,37 +510,49 @@ function useQuotes(
 }
 
 /**
- * "Posting here", the first time you open a room: two plain lines
- * over the composer, where you'd post. "Got it" or a first post closes it on
- * every device (a synced pref).
+ * Whether the room has what it draws at once (`rest`, beside its loaded
+ * messages), or has waited long enough for it. Once drawn, it stays.
+ */
+const REST_WAIT_MS = 2000;
+
+function useDrawn(roomId: string, loaded: boolean, rest: boolean): boolean {
+  const [drawnFor, setDrawnFor] = useState<string | null>(null);
+  const ready = loaded && rest;
+  if (ready && drawnFor !== roomId) setDrawnFor(roomId);
+  useEffect(() => {
+    if (!loaded || ready) return;
+    const timer = setTimeout(() => setDrawnFor(roomId), REST_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [loaded, ready, roomId]);
+  return loaded && (ready || drawnFor === roomId);
+}
+
+/**
+ * The posting note, the first time you open a room: over the composer, where
+ * you'd post. "Got it" or a first post closes it on every device (a synced
+ * pref); What's allowed says the same from then on.
  */
 function PostingHere({ onClose }: { onClose: () => void }) {
+  const [first, ...rest] = ROOM_RULES;
   return (
     <section
       aria-label="Posting here"
       className={cn(
-        "mx-4 mb-2 flex items-start gap-3 border border-hairline bg-panel px-3 py-2 text-xs",
-        RADIUS.denseContainer,
+        "mx-4 mb-2 flex items-center gap-4 border border-hairline px-4 py-3",
+        RADIUS.container,
       )}
     >
-      <div className="min-w-0 flex-1">
-        <h3 className="emph-heading">Posting here</h3>
-        <ul className="text-muted">
-          {ROOM_RULES.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="text-balance">{first}</p>
+        {rest.map((rule) => (
+          <p key={rule} className="text-pretty text-muted text-xs">
+            {rule}
+          </p>
+        ))}
       </div>
-      <WithTooltip label="Hide this in every room">
-        <Button
-          size="sm"
-          variant="outline"
-          className="shrink-0"
-          onClick={onClose}
-        >
-          Got it
-        </Button>
-      </WithTooltip>
+      <Button size="sm" variant="outline" onClick={onClose}>
+        Got it
+      </Button>
     </section>
   );
 }
@@ -516,7 +567,10 @@ function MessagesSkeleton() {
     <div
       role="status"
       aria-label="Loading messages"
-      className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden pb-2"
+      className={cn(
+        "flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden px-4 pb-4",
+        COLUMN,
+      )}
     >
       {rows.map((width, i) => (
         <div
@@ -524,10 +578,10 @@ function MessagesSkeleton() {
           // biome-ignore lint/suspicious/noArrayIndexKey: see above
           key={i}
           aria-hidden="true"
-          className="flex gap-3 px-4 pt-2 pb-1"
+          className="flex gap-3"
         >
           <Skeleton className={cn("size-8 shrink-0", RADIUS.dot)} />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
             <Skeleton className="h-3 w-28" />
             <Skeleton className="h-3" style={{ width: `${width * 100}%` }} />
           </div>
@@ -549,17 +603,9 @@ export function RoomSkeleton({ back }: { back?: BackTo }) {
         size="panel"
         back={back}
         title={<Skeleton className="my-0.5 h-4 w-40" />}
-        status={<Skeleton className="my-0.5 h-3 w-24" />}
       />
       <MessagesSkeleton />
-      <div className="min-h-5" />
-      <div
-        aria-hidden="true"
-        className="border-hairline border-t px-4 pt-2 pb-3"
-      >
-        <Skeleton className="h-8 w-full max-md:h-11" />
-        <div className="mt-1 min-h-4 max-md:min-h-11" />
-      </div>
+      <ComposerSkeleton className={COLUMN} />
     </div>
   );
 }
@@ -573,31 +619,35 @@ function Connecting({
 }) {
   if (status === "signed-out")
     return (
-      <InlineError
-        className="px-4"
-        message="You're signed out. Sign in again to see this room."
+      <RoomMoment
+        title="You're signed out"
+        line="Sign in again to see this room."
+        // Signed out, the page it loads is Chat's sign-in, which comes back.
+        primary={{ label: "Sign in", onClick: () => reloadPage() }}
       />
     );
   if (status === "outdated")
     return (
-      <InlineError
-        className="px-4"
-        message={chatErrorWords("old-client")}
-        reload
+      <RoomMoment
+        title="Chat has a new version"
+        line={chatErrorWords("old-client")}
+        primary={{ label: "Reload", onClick: () => reloadPage() }}
       />
     );
   if (status === "unavailable")
     return (
-      <InlineError
-        className="px-4"
-        message="This course's chat isn't reachable right now."
-        onRetry={onReconnect}
-        retryTooltip="Connect to this course's chat again"
+      <RoomMoment
+        title="We can't reach this room"
+        line="This course's chat isn't reachable right now."
+        primary={{ label: "Try again", onClick: onReconnect }}
       />
     );
   if (status === "offline")
     return (
-      <PanelNote>You're offline. The room opens when you're back.</PanelNote>
+      <RoomMoment
+        title="You're offline"
+        line="The room opens when you're back."
+      />
     );
   return <MessagesSkeleton />;
 }
@@ -703,7 +753,7 @@ function Messages({
     el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
     el.focus({ preventScroll: true });
     setLit(jump.id);
-  }, [jump, items]);
+  }, [jump, items, loaded]);
   useEffect(() => {
     if (!lit) return;
     const timer = setTimeout(() => setLit(null), JUMP_LIT_MS);
@@ -772,7 +822,7 @@ function Messages({
         // keyboard access").
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log needs a focus stop to scroll by keyboard
         tabIndex={0}
-        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2 outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;
@@ -788,8 +838,12 @@ function Messages({
       >
         <div
           ref={content}
-          // A room sits on its newest, by the composer.
-          className="flex min-h-full flex-col justify-end"
+          // A room sits on its newest, by the composer. 8px, and each row's
+          // 8px inside its fill: its words start where the composer does.
+          className={cn(
+            "flex min-h-full flex-col justify-end px-2 pt-2 pb-4",
+            COLUMN,
+          )}
         >
           {more ? (
             <div className="flex justify-center py-2">
@@ -803,20 +857,7 @@ function Messages({
           {!loaded ? (
             <MessagesSkeleton />
           ) : rows.length === 0 ? (
-            <>
-              {(joinsBefore.get(null) ?? []).map((g) => (
-                <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
-              ))}
-              <PanelNote className="py-6 text-center">
-                {/* What to do, where you can (PRODUCT-MODEL §9 item 26;
-                    review round 24): the composer is right under it. */}
-                <p>
-                  {writable
-                    ? "No messages yet. Write the first one below."
-                    : "No messages yet."}
-                </p>
-              </PanelNote>
-            </>
+            <NoMessages joins={joins} you={youId} writable={writable} />
           ) : (
             rows.map((item, i) => {
               const prev = rows[i - 1];
@@ -895,8 +936,8 @@ function Messages({
             variant="outline"
             size="sm"
             onClick={toNewest}
-            // At the right edge: toasts take the middle, over the composer.
-            className="absolute right-4 bottom-3 z-10"
+            // Over the column's foot, where the newest message is.
+            className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 shadow-offset"
           >
             <ArrowDown aria-hidden="true" />
             {newBelow ? "New messages" : "Latest"}
@@ -941,6 +982,43 @@ function useHelpLineAnnouncement(id: ChatMessageId | null): string {
 }
 
 /**
+ * A room nobody's written in, in the middle of its pane: who's here, if
+ * anyone is, and that the first message is yours to write.
+ */
+function NoMessages({
+  joins,
+  you,
+  writable,
+}: {
+  joins: Parameters<typeof joinGroups>[0];
+  you: string | null;
+  writable: boolean;
+}) {
+  const people = joins.map((j) => j.author);
+  return (
+    <EmptyState
+      headingLevel={3}
+      className="px-4 py-8"
+      mark={<Mark id="chat" size={40} />}
+      title="No messages yet"
+      line={
+        <>
+          {people.length > 0 ? (
+            <>
+              <span data-join-line="" data-private="">
+                {joinWords(people, you)}
+              </span>
+              {". "}
+            </>
+          ) : null}
+          {writable ? "Ask the first question, or just say hi." : null}
+        </>
+      }
+    />
+  );
+}
+
+/**
  * "Alex, Sam and 3 others joined": a small, quiet line (GroupMe's, the
  * owner, 2026-09-29), with everyone's name and the time in its tooltip.
  */
@@ -957,9 +1035,8 @@ function JoinLine({
   return (
     <p
       data-join-line=""
-      className="flex items-center justify-center gap-1.5 px-4 py-1 text-center text-muted text-xs"
+      className="mt-4 flex justify-center px-2 text-center text-muted text-xs"
     >
-      <UserPlus size={12} aria-hidden="true" className="shrink-0" />
       <WithTooltip label={`${everyone} · ${whenWords(group.at, nowIso)}`}>
         <span className="truncate" data-private="">
           {joinWords(group.people, you)}
@@ -971,21 +1048,21 @@ function JoinLine({
 
 function DayDivider({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 px-4 pt-3 pb-1 text-muted text-xs">
+    <div className="mt-6 mb-1 flex items-center gap-3 px-2 text-muted text-xs first:mt-2">
       <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
-      <span className="font-medium">{label}</span>
+      {label}
       <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
     </div>
   );
 }
 
+/** Where what you hadn't read starts. */
 function NewDivider() {
   return (
-    <div className="flex items-center gap-3 px-4 py-1 text-xs">
-      <span aria-hidden="true" className="h-px flex-1 bg-fg" />
-      <span className="font-semibold">
-        New<span className="sr-only"> messages</span>
-      </span>
+    <div className="mt-4 mb-1 flex items-center gap-3 px-2 text-xs">
+      <span aria-hidden="true" className="h-px flex-1 bg-hairline-strong" />
+      <span className="font-medium">New messages</span>
+      <span aria-hidden="true" className="h-px flex-1 bg-hairline-strong" />
     </div>
   );
 }
