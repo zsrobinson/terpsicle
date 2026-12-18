@@ -41,7 +41,7 @@ export function SeatMeter({
   meter?: boolean;
   /** Words over the meter, right-aligned: a list row's trail column. */
   stacked?: boolean;
-  /** One of a list's seat lines, laid out alike (`data-seat-line`, R-E). */
+  /** One of a list's seat lines, laid out alike (`data-seat-line`, RULES §12). */
   line?: boolean;
   className?: string;
 }) {

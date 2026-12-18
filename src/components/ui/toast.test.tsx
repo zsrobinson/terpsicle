@@ -226,7 +226,7 @@ describe("noteToast", () => {
 
 describe("Toaster's shape", () => {
   // Review r8: toasts were 24px pills, and a two-line one wrapped inside a
-  // pill. A toast is a small card: the container's corner (R3).
+  // pill. A toast is a small card: the container's corner (RULES §3).
   it("gives every toast the container's corner, and no other", async () => {
     renderToaster();
     act(() => {

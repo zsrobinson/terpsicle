@@ -250,7 +250,7 @@ function ColorMark({
   ) : (
     // The picker's room (its 24px target, -6px each side: 12px), so the
     // code beside it never moves as the course goes in or out of the plan
-    // (docs/RULES.md, R-C).
+    // (docs/RULES.md §1).
     <span
       aria-hidden="true"
       className="flex size-3 shrink-0 items-center justify-center"
@@ -278,7 +278,7 @@ function ChatWayIn({
   // Its room from the first paint, as a skeleton of its button while the
   // account says whether Chat is on and its code comes in: it arrived
   // 0.5s after the rest and pushed the facts and sections down 36px
-  // (docs/RULES.md, L2; review round 10).
+  // (docs/RULES.md §1; review round 10).
   const pending = <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
   if (!known && chatTermId === termId)
     return <div className="mt-2">{pending}</div>;
@@ -351,7 +351,7 @@ function Actions({
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {/* One short line, whatever the plan's name: above the button, a
-          longer one lay over the course's color (docs/RULES.md, K3). */}
+          longer one lay over the course's color (docs/RULES.md §7). */}
       <WithTooltip label="You can undo this" shortcut="⌘Z">
         {/* "Remove" on screen, so it and "Bookmark instead" share a line
             in the sidebar; the plan is in its name. */}

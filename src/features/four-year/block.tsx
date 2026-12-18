@@ -672,7 +672,7 @@ export function EntryBlock({
   };
 
   // The tooltip says what the row can't: which problem, or the whole of a
-  // title that's cut short (docs/RULES.md, K3).
+  // title that's cut short (docs/RULES.md §4).
   const [first] = problems;
   return (
     <ActionContextMenu

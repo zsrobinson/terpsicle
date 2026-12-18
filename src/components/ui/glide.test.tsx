@@ -203,7 +203,7 @@ describe("GlideFill", () => {
   });
 
   it("clears the moment the pointer leaves, even off a control whose tooltip is open", () => {
-    // R-B: an open tooltip marks its trigger `data-popup-open`; that held
+    // An open tooltip marks its trigger `data-popup-open`; that held
     // the fill on a top-bar tab until reload.
     const { container } = render(
       <nav aria-label="Tabs" className={GLIDE_GROUP}>

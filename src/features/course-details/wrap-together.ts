@@ -1,4 +1,4 @@
-// Neighbours wrap together or none do (docs/RULES.md, R-E): a set of lines
+// Neighbours wrap together or none do (docs/RULES.md §12): a set of lines
 // laid out the same way (a section's meetings) either all fit on one line
 // each, or all take their narrow layout, never one wrapped beside whole ones.
 
@@ -39,7 +39,7 @@ export function measureLines(box: HTMLElement): LineParts[] {
 
 /**
  * Whether a list's rows take their narrow layout: when any row's lines
- * wouldn't all fit whole in that row's width, every row does (R-E, decided
+ * wouldn't all fit whole in that row's width, every row does (RULES §12, decided
  * for the list, not row by row). A row with no width (a closed group's)
  * has nothing to say.
  */
@@ -59,7 +59,7 @@ export function meetingsWrap(boxes: Iterable<HTMLElement>): boolean {
 /**
  * Whether every instructor's header puts their rating and GPA under their
  * name: when any one's name and facts don't fit side by side in the room
- * its header leaves them (R-E: "Ting Jiang ★3.1 (36)" whole beside
+ * its header leaves them (RULES §12: "Ting Jiang ★3.1 (36)" whole beside
  * "Clyde Kruskal" with its rating gone; review round 9). The parts never
  * wrap or shrink, so they measure the same in either layout.
  */

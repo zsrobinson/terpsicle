@@ -17,7 +17,15 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { LOCAL_DB_NAME } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
@@ -182,6 +190,12 @@ const PLAN = aFourYear({
     aFourYearEntry({ id: "entry_cmsc351", term: "202701", code: "CMSC351" }),
     aFourYearWildcardEntry({ id: "entry_cmsc4xx", term: "202708" }),
   ],
+});
+
+// The first visit is its own chunk. Loaded here, so the first test to draw it
+// doesn't spend its wait for the heading on reading the module.
+beforeAll(async () => {
+  await import("~/features/four-year/first-visit");
 });
 
 beforeEach(async () => {

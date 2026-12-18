@@ -14,7 +14,7 @@ import { type RefObject, useEffect } from "react";
 // its target, so nothing on the page under it acts. Base UI's own listeners
 // on that target still run, so the popup still closes, and the press can't
 // move focus (`preventDefault` on its mousedown), so focus goes back to the
-// popup's trigger as a pointer's close leaves it (P4). Hover is untouched:
+// popup's trigger as a pointer's close leaves it. Hover is untouched:
 // only presses are stopped, and the next press acts as usual.
 
 type Entry = {

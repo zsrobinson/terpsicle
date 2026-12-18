@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Plan's Progress draws its credits and GenEd rows where they'll stay, from
-// the first frame (docs/RULES.md, "Nothing moves"): a figure or a state that
+// the first frame (docs/RULES.md §1): a figure or a state that
 // arrives with the catalog fills its place.
 
 test("Progress's credits and GenEds paint where they stay", async ({

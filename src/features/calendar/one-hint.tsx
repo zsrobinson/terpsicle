@@ -121,7 +121,7 @@ function useHintWords(
       };
     case "walk":
       // Only a tight or not-enough walk is drawn: a pill where it fits its
-      // gap, else a warning badge on the class it goes to (T9). Shown only
+      // gap, else a warning badge on the class it goes to. Shown only
       // while one is.
       return {
         words: `The pills and warnings on your week are walks with little time. ${press} one for the route.`,

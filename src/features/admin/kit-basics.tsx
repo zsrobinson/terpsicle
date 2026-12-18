@@ -15,6 +15,7 @@ import { PanelHeader, SectionHeader } from "~/components/panel";
 import {
   CountBadge,
   RailButton,
+  railHint,
   WorkbenchRail,
 } from "~/components/workbench/rail";
 import { ProblemsCount } from "~/components/workbench/status";
@@ -466,12 +467,17 @@ function Frame() {
         )}
       >
         <WorkbenchRail label="Sample tools">
-          {TOOLS.map(([label, icon]) => (
+          {TOOLS.map(([label, icon], i) => (
             <RailButton
               key={label}
               icon={icon}
               label={label}
-              hint={label}
+              hint={railHint(label, {
+                current: label === tool,
+                open: true,
+                drilled: false,
+              })}
+              shortcut={String(i + 1)}
               current={label === tool}
               open
               controls="kit-sheet"

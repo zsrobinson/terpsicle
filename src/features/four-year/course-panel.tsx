@@ -252,7 +252,7 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
   const ready = useReadyOrLate(facts.settled && history !== null);
   // Drawn after the wait, what hadn't come waits behind one line, and
   // shows only when asked: what arrives may not move what's below it; a
-  // press may.
+  // press may (docs/RULES.md §1).
   const drawn = useRef<{
     late: Record<LatePart, boolean>;
     course: CourseIndexEntry | Course;

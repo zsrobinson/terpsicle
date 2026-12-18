@@ -159,7 +159,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           <ActionMenuSeparator />
         </>
       ) : null}
-      {/* Every item has its icon (docs/RULES.md, K5): one label column. */}
+      {/* Every item has its icon: one label column. */}
       <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onRename}>
         Rename
       </ActionMenuItem>

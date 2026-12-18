@@ -85,7 +85,7 @@ export function InstructorMeta({
   // decides that for every instructor at once, ./sections), and where they
   // don't fit on one line, the GPA takes the next: never out of sight, so
   // a narrower sidebar never shows less (review round 9). The separator
-  // stays with the rating, so no line starts with it (docs/RULES.md, R-E).
+  // stays with the rating, so no line starts with it (docs/RULES.md §12).
   return (
     <span
       data-instructor-meta=""

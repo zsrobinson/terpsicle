@@ -147,8 +147,8 @@ export function ogSvg(): string {
     );
   }
   // The tight walk as the scheduler draws it with no room for its pill: a
-  // badge in the top right corner of the class it goes to (docs/RULES.md,
-  // T9), its warning triangle in the badge.
+  // badge in the top right corner of the class it goes to,
+  // its warning triangle in the badge.
   for (const w of walksOf(START)) {
     const e = weekEntries(START).find(
       (x) =>

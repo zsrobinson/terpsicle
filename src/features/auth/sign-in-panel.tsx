@@ -153,7 +153,7 @@ export function TestSignIn({ returnTo }: { returnTo: string }) {
       </p>
       {/* The kit's buttons, one column at the longest label's width, at
           the heading's left: as wide as the page they were 528px pills
-          (review round 13; docs/RULES.md, L3), and centred they stood apart
+          (review round 13), and centred they stood apart
           from the words above them (review round 14). */}
       <div data-test-users="" className="grid w-max max-w-full gap-1.5">
         {TEST_USERS.map(({ identity, isAdmin }) => (

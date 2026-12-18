@@ -170,8 +170,8 @@ export function Calendar() {
   const problems = usePlanProblemsState();
   // The overlap hint counts what Problems lists (review round 13).
   const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;
-  // Whether the week draws a walk's pill: one fits only in its own gap
-  // (T9), so the walk hint waits for one on screen.
+  // Whether the week draws a walk's pill: one fits only in its own gap,
+  // so the walk hint waits for one on screen.
   const [pillDrawn, setPillDrawn] = useState(false);
   // One hint at a time, and only while the canvas has nothing else to say
   // (the hints below): ./one-hint.
@@ -334,7 +334,7 @@ export function Calendar() {
  * from its saved sections (`planHours`), else the hours this browser last
  * fitted (the frame snapshot, for a schedule not read yet or a shared
  * link's before its sections load), else 8am–5pm. Keeps the snapshot to
- * the open plan's (docs/RULES.md, L2).
+ * the open plan's (docs/RULES.md §1).
  */
 function useWeekHours(
   current: CalendarView["current"],
@@ -813,10 +813,10 @@ function Grid({
 
   // The keyboard (keyboard.ts): one Tab stop, arrows between everything.
   // Each pill only in its own gap, whole; else a tight walk's badge on the
-  // class it goes to, or nothing (docs/RULES.md, T9).
+  // class it goes to, or nothing.
   const pillScale = blockLinePx() / 13;
   const days = columns.map((unfolded, col) => {
-    // Side-by-side classes too narrow to name fold into "+N" (T8); while a
+    // Side-by-side classes too narrow to name fold into "+N"; while a
     // course's sections show, in a column too narrow for them to share
     // their lanes, the classes lie under them instead (`foldColumn`).
     const { entries, ghosts, more } = foldColumn(
@@ -1195,7 +1195,7 @@ function Grid({
             data-empty=""
             data-day={column.day}
             // The day's walks, drawn or not (a pill where its gap holds
-            // one, else a tight one's badge, T9): what
+            // one, else a tight one's badge): what
             // e2e/travel-pills.spec.ts counts against.
             data-walks={walks}
             className="relative h-full min-w-0 flex-1"

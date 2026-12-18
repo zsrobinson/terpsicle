@@ -110,15 +110,15 @@ export function RegisterPanel() {
           </>
         )}
 
-        {/* The panel's actions are one list (RULES M1; review r8: "Copy
+        {/* The panel's actions are one list (RULES §8; review r8: "Copy
             all" and "Add to your calendar" were two fills that faded
             between them): the fill slides from one to the other and waits
             over the header between them. */}
         <div className={GLIDE_GROUP}>
           <GlideFill items={ACTION_ROW} />
           {empty ? null : (
-            // The checklist's own action: in its section, so no rule
-            // above it (docs/RULES.md, R-D).
+            // The checklist's own action: in its section, so nothing
+            // divides it from the rows above (docs/RULES.md §8).
             <ActionRow
               icon={<Copy size={15} />}
               label="Copy all course and section codes"
@@ -199,7 +199,7 @@ function ActionRow({
   icon: ReactNode;
   label: string;
   hint: string;
-  /** Only to say more than the label and hint do (docs/RULES.md, K3). */
+  /** Only to say more than the label and hint do (docs/RULES.md §7). */
   tooltip?: string;
   disabled?: boolean;
   onClick: () => void;
@@ -226,7 +226,7 @@ function ActionRow({
       </span>
     </button>
   );
-  // A row of the panel's actions (RULES R2, M1): inset 8px with the row's
+  // A row of the panel's actions (RULES §8): inset 8px with the row's
   // corner, under the actions' gliding fill, never a square band edge to
   // edge (review round 7). A disabled one takes no fill.
   return (

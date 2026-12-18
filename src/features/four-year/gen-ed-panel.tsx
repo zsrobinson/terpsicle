@@ -32,8 +32,8 @@ export const FACT_ROW = "min-h-8 py-1 text-sm max-md:min-h-11";
 
 /**
  * What the GenEds' gliding fill goes to: only a row that does something (a
- * category still short). A met category's row takes no fill (docs/RULES.md,
- * C3).
+ * category still short). A met category's row takes no fill (docs/RULES.md
+ * §8).
  */
 export const GEN_ED_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 

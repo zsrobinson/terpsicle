@@ -34,6 +34,14 @@ import { TermSlot } from "./term-slot";
 // Below `lg` there's no room for the term and even one tab, so a tablet has
 // the phone's one control for both (./plans-menu), by CSS.
 
+/**
+ * Gone on a tablet while a shared link is open: there's no room for "Save"
+ * and Close beside them, which they drew over. The rail's Problems button
+ * has the same count, and a shared schedule has nothing of yours to save.
+ * By the head script's mark, so the first paint is the last.
+ */
+const SHARED_FOLD = "contents md:max-lg:[:root[data-boot-shared]_&]:hidden";
+
 export function TopBar({
   term,
   plans,
@@ -100,8 +108,16 @@ export function TopBar({
         </>
       }
       share={<ScheduleShare />}
-      save={(phone) => <ScheduleSaveDot phone={phone} />}
-      status={<ProblemsButton />}
+      save={(phone) => (
+        <span className={SHARED_FOLD}>
+          <ScheduleSaveDot phone={phone} />
+        </span>
+      )}
+      status={
+        <span className={SHARED_FOLD}>
+          <ProblemsButton />
+        </span>
+      }
     />
   );
 }
@@ -167,12 +183,14 @@ function ProblemsButton() {
   const failed = useCatalogFailure() !== null;
   return (
     <ProblemsSlot>
-      <ProblemsStatus
-        counts={counts}
-        checking={failed || (!empty && (state.checking || !inputsIn))}
-        shortcut={tabById("problems").shortcut}
-        onOpen={() => openTab("problems", "click")}
-      />
+      {failed ? null : (
+        <ProblemsStatus
+          counts={counts}
+          checking={!empty && (state.checking || !inputsIn)}
+          shortcut={tabById("problems").shortcut}
+          onOpen={() => openTab("problems", "click")}
+        />
+      )}
     </ProblemsSlot>
   );
 }

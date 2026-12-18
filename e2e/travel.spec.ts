@@ -8,7 +8,7 @@ import { OPEN_VIEW } from "./sidebar";
 test.skip(({ isMobile }) => isMobile, "desktop interactions");
 
 // The demo's walks are in 10-minute gaps, and a pill is drawn only where
-// its gap holds it whole (docs/RULES.md, T9): a week tall enough for them.
+// its gap holds it whole: a week tall enough for them.
 test.use({ viewport: { width: 1280, height: 1300 } });
 
 let errors: string[] = [];
@@ -108,7 +108,7 @@ test("details draw UMD's route; Accessible routes changes the estimate", async (
   await expect(page.getByText(/step-free/i)).toHaveCount(0);
 });
 
-// Review round 13 (docs/RULES.md, T3): "Accessible routes" was 14px and
+// Review round 13 (docs/RULES.md §4): "Accessible routes" was 14px and
 // bolder beside "Your pace" and "Extra time per trip" (12px, 500). All
 // three are the settings' one label.
 test("the settings' three labels are one size and weight", async ({ page }) => {

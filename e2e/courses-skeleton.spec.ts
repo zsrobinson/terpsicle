@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Review r11 (docs/RULES.md, L2): every Schedule load showed the Courses
+// Review r11 (docs/RULES.md §1): every Schedule load showed the Courses
 // tab's generic placeholder, rows at y96 46px apart, for ~200ms before the
 // courses landed at y124 108px apart. The placeholder is the shape of what
 // loads: the header's two lines, the seats' line, and rows of a course's
