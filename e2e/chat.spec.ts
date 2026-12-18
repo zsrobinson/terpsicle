@@ -205,13 +205,16 @@ test(
   async ({ page, browser, isMobile }, info) => {
     // Two people, a live socket and moderation: longer than most specs.
     test.slow();
-    const { course, section } = courseFor(info);
+    // A course no other test writes in: "E2E is typing…" is "E2E and E2E are
+    // typing…" with someone from another test in the room.
+    const course = isMobile ? "PHIL140" : "MATH240";
+    const section = "0101";
     const tag = `${info.project.name}-${Date.now().toString(36)}`;
     await signInNewUser(page, "/chat");
-    await syncPlan(page, "tstudent");
+    await syncPlan(page, "tstudent", [course]);
     const classmate = await newPerson(browser, info);
     await signInNewUser(classmate.page, "/chat");
-    await syncPlan(classmate.page, "tclassmate");
+    await syncPlan(classmate.page, "tclassmate", [course]);
 
     // The list: your classes, grouped by course, with your rooms. A fresh
     // account's first list is several round trips in a row (the session, the
