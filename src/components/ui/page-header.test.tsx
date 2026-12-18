@@ -129,6 +129,28 @@ describe("PageHeader at panel size", () => {
     expect(status).not.toHaveClass("shrink-0");
   });
 
+  it("never cuts the first of its facts: the title gives way first", async () => {
+    renderInRouter(
+      <PageHeader
+        size="panel"
+        title="Spring with the hard math sequence"
+        facts={["16 credits", "5 courses"]}
+      />,
+    );
+    const h2 = await screen.findByRole("heading", { level: 2 });
+    expect(h2).not.toHaveClass("min-w-0");
+    // From its floor to its own width, and never past it.
+    expect(h2).toHaveClass("basis-32", "max-w-max", "shrink-0");
+    expect(h2.parentElement).toHaveTextContent(/16 credits · 5 courses$/);
+    expect(screen.getByText("16 credits").parentElement).toHaveClass(
+      "shrink-0",
+    );
+    expect(screen.getByText(/5 courses/).parentElement).toHaveClass(
+      "min-w-0",
+      "overflow-hidden",
+    );
+  });
+
   it("gives a title alone the whole line", async () => {
     renderInRouter(<PageHeader size="panel" title="Generate" />);
     const h2 = await screen.findByRole("heading", { level: 2 });

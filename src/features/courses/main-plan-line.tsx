@@ -33,7 +33,10 @@ export function PlanHeading({
   // 16px tall, so the title sits where every panel's does.
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate">{planLabel(current)}</span>
+      {/* Cut short, its tooltip says the whole name. */}
+      <WithTooltip label={planLabel(current)} wordless>
+        <span className="truncate">{planLabel(current)}</span>
+      </WithTooltip>
       {standing?.isMain ? (
         <Badge className="h-4 px-1.5 font-normal text-fg">
           <MainPlanMark className="size-1.5" />

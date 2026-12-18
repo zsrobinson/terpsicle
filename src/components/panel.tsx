@@ -32,17 +32,20 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 export function PanelHeader({
   title,
   facts,
+  keep,
   status,
   right,
   lead,
 }: {
   title: ReactNode;
   /**
-   * Counts after the title ("5 courses", "16 credits"), joined by " · ".
-   * One the title leaves no room for goes out of sight whole, never cut
-   * ("16 cre…").
+   * Counts after the title ("16 credits", "5 courses"), joined by " · ".
+   * The first is never cut: a later one goes out of sight first, whole, then
+   * the title shortens.
    */
   facts?: readonly ReactNode[];
+  /** How many facts are never cut, where it's more than the first. */
+  keep?: number;
   /** Words after the title, in place of facts: which schedule, how far along. */
   status?: ReactNode;
   right?: ReactNode;
@@ -53,7 +56,9 @@ export function PanelHeader({
     <PageHeader
       size="panel"
       title={title}
-      status={facts?.length ? <HeaderFacts facts={facts} /> : status}
+      status={status}
+      facts={facts}
+      keep={keep}
       actions={right}
       lead={lead}
     />
@@ -93,23 +98,6 @@ export function PanelSearchHeader({
       </h2>
       {children}
     </div>
-  );
-}
-
-function HeaderFacts({ facts }: { facts: readonly ReactNode[] }) {
-  return (
-    // One line of a wrapping row, the rest clipped. The first item, a
-    // zero-width space, makes the first fact wrap away too where even it
-    // doesn't fit.
-    <span className="flex h-4 flex-wrap overflow-hidden before:w-0 before:content-['\200b']">
-      {facts.map((fact, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: facts are positional
-        <span key={i} className="whitespace-pre">
-          {i > 0 ? " · " : null}
-          {fact}
-        </span>
-      ))}
-    </span>
   );
 }
 

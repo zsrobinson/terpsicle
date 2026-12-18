@@ -102,7 +102,27 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
       exact: true,
     }),
   ).toHaveCount(0);
-  await expect(page.getByTestId("plan-search-added")).toBeVisible();
+  const added = page.getByTestId("plan-search-added");
+  await expect(added).toBeVisible();
+  // Its words end where the panel's content does (the field over it), clear
+  // of the course's title.
+  const edges = await added.evaluate((el) => {
+    const row = el.closest("[data-glide-item]");
+    const field = document.querySelector(
+      "[data-panel-header=search] [data-slot=search-field]",
+    );
+    const title = row?.querySelector("[data-result-title]");
+    return {
+      past:
+        el.getBoundingClientRect().right -
+        (field?.getBoundingClientRect().right ?? 0),
+      gap:
+        el.getBoundingClientRect().left -
+        (title?.getBoundingClientRect().right ?? Number.POSITIVE_INFINITY),
+    };
+  });
+  expect(Math.abs(edges.past)).toBeLessThanOrEqual(1);
+  expect(edges.gap).toBeGreaterThanOrEqual(8);
 
   // Titles by the start of their words, as in Schedule's Search (owner,
   // 2026-09-28: "intro psych" found nothing here).

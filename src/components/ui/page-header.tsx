@@ -121,13 +121,58 @@ export const PANEL_HEADER_HEIGHT = 48;
 export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
 
 /**
+ * A title with facts after it: it starts at its floor (128px, which beside a
+ * "Main" tag is about 8 characters and an ellipsis) and grows to its own
+ * width before a later fact gets any room. A title shorter than the floor is
+ * its own width.
+ */
+const TITLE_BESIDE_FACTS = "max-w-max shrink-0 grow-[9999] basis-32";
+
+/** A panel header's facts: the first `keep` whole, the rest where there's room. */
+function HeaderFacts({
+  facts,
+  keep,
+}: {
+  facts: readonly ReactNode[];
+  keep: number;
+}) {
+  const rest = facts.slice(keep);
+  const fact = (value: ReactNode, i: number) => (
+    <span key={i} className="whitespace-pre">
+      {i > 0 ? " · " : null}
+      {value}
+    </span>
+  );
+  return (
+    // The two parts are the title's own flex neighbours, so the three share
+    // the line's room between them.
+    <div className="emph-meta contents">
+      <span data-header-facts="kept" className="shrink-0 whitespace-pre">
+        {facts.slice(0, keep).map(fact)}
+      </span>
+      {rest.length > 0 ? (
+        // One line of a wrapping row, the rest clipped. The first item, a
+        // zero-width space, makes the first fact wrap away too where even it
+        // doesn't fit.
+        <span
+          data-header-facts="rest"
+          className="-ml-2 flex h-4 min-w-0 max-w-max grow basis-0 flex-wrap overflow-hidden before:w-0 before:content-['\200b']"
+        >
+          {rest.map((value, i) => fact(value, i + keep))}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
  * - `panel`: the 48px panel header (`PanelHeader`), one line in every
  *   product: an `h2` at 16px, its 12px status after it, actions at the right
- *   and level with them, and a view switch under it all. The status is cut
- *   before the title.
+ *   and level with them, and a view switch under it all. A status in words
+ *   is cut before the title; of its `facts`, the first is never cut.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -137,6 +182,8 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
 export function PageHeader({
   title,
   status,
+  facts,
+  keep = 1,
   back,
   views,
   actions,
@@ -148,6 +195,14 @@ export function PageHeader({
   title: ReactNode;
   /** One line of facts: counts, freshness, at most one cross-link. */
   status?: ReactNode;
+  /**
+   * `panel` only, in place of `status`: counts after the title, joined by
+   * " · ". What gives way, in order: the later facts, each whole or out of
+   * sight; then the title, down to its floor. The first `keep` are never cut.
+   */
+  facts?: readonly ReactNode[];
+  /** How many of `facts` are never cut. */
+  keep?: number;
   back?: BackTo;
   /** A `ViewSwitch`. */
   views?: ReactNode;
@@ -212,13 +267,19 @@ export function PageHeader({
             <h2
               className={cn(
                 "emph-title truncate text-base leading-5",
-                // Alone it has the line (a rename's field fills it).
-                status ? "max-w-full shrink-0" : "min-w-0 flex-1",
+                facts?.length
+                  ? TITLE_BESIDE_FACTS
+                  : // Alone it has the line (a rename's field fills it).
+                    status
+                    ? "max-w-full shrink-0"
+                    : "min-w-0 flex-1",
               )}
             >
               {title}
             </h2>
-            {status ? (
+            {facts?.length ? (
+              <HeaderFacts facts={facts} keep={keep} />
+            ) : status ? (
               <div className="emph-meta min-w-0 truncate">{status}</div>
             ) : null}
           </div>

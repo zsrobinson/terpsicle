@@ -172,7 +172,9 @@ function ResultRow({
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
             <span
               data-testid="plan-search-added"
-              className="flex items-center gap-1 text-muted text-xs"
+              // The action column hangs 6px into the row's padding, for a
+              // button's edge. Words end where the rows' words do.
+              className="mr-1.5 flex items-center gap-1 whitespace-nowrap text-muted text-xs"
             >
               <Check size={13} aria-hidden="true" />
               Added

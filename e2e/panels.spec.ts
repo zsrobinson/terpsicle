@@ -377,3 +377,92 @@ test("a panel's header is one line, the same in every product", async ({
       at,
     ).toBeLessThanOrEqual(1);
 });
+
+/** What a person sees of Courses' header: its name, and which facts are whole. */
+function coursesHeader(page: Page) {
+  return page
+    .locator("[data-panel-header]")
+    .filter({ has: page.getByRole("button", { name: /^Actions for / }) })
+    .filter({ visible: true })
+    .evaluate((header) => {
+      const clip = (el: Element) => {
+        // The box left of it once everything that hides overflow has cut it.
+        let { left, right, top, bottom } = el.getBoundingClientRect();
+        for (let up = el.parentElement; up; up = up.parentElement) {
+          if (getComputedStyle(up).overflowX === "visible") continue;
+          const box = up.getBoundingClientRect();
+          left = Math.max(left, box.left);
+          right = Math.min(right, box.right);
+          top = Math.max(top, box.top);
+          bottom = Math.min(bottom, box.bottom);
+        }
+        return { width: right - left, height: bottom - top };
+      };
+      const whole = (words: RegExp) => {
+        const el = [
+          ...header.querySelectorAll("[data-header-facts] > span"),
+        ].find((span) => words.test(span.textContent ?? ""));
+        if (!el) return false;
+        const { width, height } = el.getBoundingClientRect();
+        const shown = clip(el);
+        return shown.width > width - 1 && shown.height > height / 2;
+      };
+      const name = header.querySelector<HTMLElement>("h2 .truncate");
+      return {
+        credits: whole(/credits$/),
+        count: whole(/courses$/),
+        name: name?.clientWidth ?? 0,
+        cut: name !== null && name.scrollWidth > name.clientWidth,
+      };
+    });
+}
+
+test("Courses' header always says the credits: the count goes first, then the end of the name", async ({
+  page,
+  isMobile,
+}) => {
+  const size = (width: number) =>
+    page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+  if (isMobile) await size(390);
+  await page.goto("/schedule/courses?demo=1");
+  if (isMobile) await raiseDrawer(page);
+  const actions = page
+    .getByRole("button", { name: "Actions for Schedule A", exact: true })
+    .filter({ visible: true })
+    .last();
+  await expect(
+    page.locator("[data-header-facts=kept]").filter({ visible: true }),
+  ).toHaveText("16 credits", { timeout: 20_000 });
+  // "Schedule A" and Main, in the narrowest panel (320px) and the next.
+  const short = { credits: true, cut: false };
+  if (!isMobile) {
+    await size(1000);
+    await expect
+      .poll(() => coursesHeader(page))
+      .toMatchObject({ ...short, count: false });
+  }
+  await size(isMobile ? 390 : 1440);
+  await expect
+    .poll(() => coursesHeader(page))
+    .toMatchObject({ ...short, count: true });
+
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const field = page.locator("[data-panel-header] input");
+  await field.fill("Spring with the hard math sequence");
+  await field.press("Enter");
+  for (const width of isMobile ? [390, 320] : [1440, 1024, 1000]) {
+    await size(width);
+    await expect
+      .poll(() => coursesHeader(page), `the long name at ${width}px`)
+      .toMatchObject({ credits: true, count: false, cut: true });
+    // About 8 characters and an ellipsis, at the least.
+    expect((await coursesHeader(page)).name).toBeGreaterThanOrEqual(72);
+  }
+  if (isMobile) return;
+  // Cut short, it says the rest in its tooltip.
+  await page.locator("[data-panel-header] h2 .truncate").first().hover();
+  await expect(
+    page.getByRole("tooltip", { name: "Spring with the hard math sequence" }),
+  ).toBeVisible();
+});

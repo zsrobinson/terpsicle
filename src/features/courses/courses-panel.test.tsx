@@ -31,10 +31,13 @@ describe("Courses tab", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText("5 courses")).toBeVisible();
     expect(screen.getByText("16 credits")).toBeVisible();
-    // Credits first: a narrow panel cuts from the end, and this is the
-    // schedule's only total.
+    // Credits first, the fact that's never cut: this is the schedule's only
+    // total.
     expect(
-      screen.getByText("16 credits").parentElement?.parentElement,
+      screen.getByText("16 credits").closest("[data-header-facts=kept]"),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("heading", { name: /^Schedule A/ }).parentElement,
     ).toHaveTextContent(/16 credits · 5 courses$/);
     // Its seat counts say when Testudo gave them.
     expect(await screen.findByText(/^Seats as of /)).toBeInTheDocument();
