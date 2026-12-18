@@ -331,37 +331,39 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     <ProductPage width="full" className="flex-row">
       {/* The page's one h1: the panes' headers say where you are. */}
       <PageHeader title="Chat" className="sr-only" />
-      <nav
-        id={CHAT_LIST_ID}
-        aria-label="Rooms"
-        hidden={listHidden || failed}
-        // Its fade back in is for browsers without typed view transitions;
-        // elsewhere the pop draws it (src/styles/transitions.css).
-        data-vt-fallback={mobile ? "" : undefined}
-        className={cn(
-          // min-w-0: a long newest message truncates, never widens the list.
-          "flex min-h-0 min-w-0 flex-col",
-          mobile
-            ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
-            : "relative w-sidebar shrink-0 border-hairline border-r",
-        )}
-      >
-        <RoomList
-          currentRoom={room}
-          go={go}
-          empty={empty}
-          finder={finder}
-          onFind={toggleFinder}
-        />
-        {/* Resized like Schedule's and Plan's sidebars, to the same width. */}
-        {mobile || listWidth === null ? null : (
-          <SidebarResizeHandle
-            controls={CHAT_LIST_ID}
-            width={listWidth}
-            onWidth={setListWidth}
+      {failed ? null : (
+        <nav
+          id={CHAT_LIST_ID}
+          aria-label="Rooms"
+          hidden={listHidden}
+          // Its fade back in is for browsers without typed view transitions;
+          // elsewhere the pop draws it (src/styles/transitions.css).
+          data-vt-fallback={mobile ? "" : undefined}
+          className={cn(
+            // min-w-0: a long newest message truncates, never widens the list.
+            "flex min-h-0 min-w-0 flex-col",
+            mobile
+              ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
+              : "relative w-sidebar shrink-0 border-hairline border-r",
+          )}
+        >
+          <RoomList
+            currentRoom={room}
+            go={go}
+            empty={empty}
+            finder={finder}
+            onFind={toggleFinder}
           />
-        )}
-      </nav>
+          {/* Resized like Schedule's and Plan's sidebars, to the same width. */}
+          {mobile || listWidth === null ? null : (
+            <SidebarResizeHandle
+              controls={CHAT_LIST_ID}
+              width={listWidth}
+              onWidth={setListWidth}
+            />
+          )}
+        </nav>
+      )}
       {room && course && termId ? (
         <CourseRoom
           key={`${course}#${attempt}`}
