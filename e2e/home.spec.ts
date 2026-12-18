@@ -338,8 +338,8 @@ test("desktop: one 720px column when Next and beyond has one part, kept for the 
   isMobile,
 }) => {
   test.skip(isMobile, "a phone is always one column");
-  // In Spring 2027, with nothing of the demo's over and no Fall 2027 plan:
-  // Next and beyond is To review and Set up's rows.
+  // In Spring 2027, with no Fall 2027 plan and no four-year plan: Next and
+  // beyond is To review (the demo's summer classes) and Set up's rows.
   await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
   await withDemoPlans(page);
   await page.goto("/home");
@@ -360,7 +360,7 @@ test("desktop: one 720px column when Next and beyond has one part, kept for the 
 
   // The next visit paints one column, To review under Now.
   await page.goto("/home");
-  await expect(section(page, "To review")).toContainText("Nobody to review.");
+  await expect(section(page, "To review")).toBeVisible();
   const now = await column(page, "now").boundingBox();
   const next = await column(page, "next").boundingBox();
   if (!now || !next) throw new Error("expected both parts of the page");
