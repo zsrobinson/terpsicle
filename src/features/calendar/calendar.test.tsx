@@ -308,36 +308,51 @@ describe("calendar", () => {
     expect(calendar.querySelector("[data-ghost]")).not.toBeNull();
   });
 
-  it("on the Search tab, the hint's row is there before a hover, and the day names stay", async () => {
-    await renderDemo();
-    act(() => goTo({ tab: "search", drill: null }));
-    // With nothing searched there's nothing to hover, and no hint.
-    expect(document.querySelector("[data-canvas-hint]")).toBeNull();
-    act(() => useSearchStore.getState().setQuery(fixtureTermId, "cmsc"));
-    const idle = screen.getByText("Hover a result to see its sections here.");
-    // The hint floats over the grid, so its words changing move nothing.
-    const card = idle.closest("[data-canvas-hint]");
-    expect(card).not.toBeNull();
-    act(() => useUi.getState().setHoverCourse("CMSC330"));
-    expect(
-      screen
-        .getByText(/Showing every section of/)
-        .closest("[data-canvas-hint]"),
-    ).toBe(card);
-    expect(screen.getByText("Mon")).toBeVisible();
-    act(() => useUi.getState().setHoverCourse(null));
-    expect(
-      screen.getByText("Hover a result to see its sections here."),
-    ).toBeVisible();
-    // Other tabs have no hint at all.
-    act(() => goTo({ tab: "courses", drill: null }));
-    expect(
-      screen.queryByText("Hover a result to see its sections here."),
-    ).toBeNull();
-    // Nor has Generate's form: there's no plan to hover until it has results.
-    act(() => goTo({ tab: "generate", drill: null }));
-    expect(screen.queryByText("Hover a schedule to see it here.")).toBeNull();
-    expect(document.querySelector("[data-canvas-hint]")).toBeNull();
+  it("on the Search tab, says what hovering does once there's a result to hover", async () => {
+    let hovers = true;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === "(hover: hover)" && hovers,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    const words = "Hover a result to see its sections here.";
+    try {
+      await renderDemo();
+      act(() => goTo({ tab: "search", drill: null }));
+      // Nothing searched, then a search that finds nothing: no hint.
+      expect(document.querySelector("[data-canvas-hint]")).toBeNull();
+      act(() => useSearchStore.getState().setQuery(fixtureTermId, "cmsc"));
+      expect(document.querySelector("[data-canvas-hint]")).toBeNull();
+      act(() => useUi.getState().setSearchHoverable(true));
+      // The hint floats over the grid, so its words changing move nothing.
+      const card = screen.getByText(words).closest("[data-canvas-hint]");
+      expect(card).not.toBeNull();
+      act(() => useUi.getState().setHoverCourse("CMSC330"));
+      expect(
+        screen
+          .getByText(/Showing every section of/)
+          .closest("[data-canvas-hint]"),
+      ).toBe(card);
+      expect(screen.getByText("Mon")).toBeVisible();
+      act(() => useUi.getState().setHoverCourse(null));
+      expect(screen.getByText(words)).toBeVisible();
+      // Other tabs have no hint at all.
+      act(() => goTo({ tab: "courses", drill: null }));
+      expect(screen.queryByText(words)).toBeNull();
+      // Nor has Generate's form: there's no plan to hover until it has results.
+      act(() => goTo({ tab: "generate", drill: null }));
+      expect(document.querySelector("[data-canvas-hint]")).toBeNull();
+      // Nor a finger, which can't hover.
+      hovers = false;
+      act(() => goTo({ tab: "search", drill: null }));
+      expect(document.querySelector("[data-canvas-hint]")).toBeNull();
+    } finally {
+      media.mockRestore();
+    }
   });
 
   it("a hovered search result shows its sections without making them clickable", async () => {

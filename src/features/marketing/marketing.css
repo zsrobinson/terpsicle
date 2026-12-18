@@ -354,7 +354,7 @@
 }
 @media (min-width: 1024px) {
   .mk-screen {
-    --mk-hour: 44px;
+    --mk-hour: 52px;
     --mk-bar: 44px;
     --mk-rail: 56px;
     top: 72px;
@@ -485,8 +485,8 @@
 /* Two classes side by side are a third of a day wide. Each block says what
    fits whole inside its 6px of padding, by its own width (a container), as
    the scheduler's narrow blocks give way: the code on one line where it
-   fits (42px), else the number under the letters; then the start time
-   whole ("9:30am", 36px), else none, as the scheduler says it: never its
+   fits (51px), else the number under the letters; then the start time
+   whole ("9:30am", 43px), else none, as the scheduler says it: never its
    digits alone ("9:30" beside "10–10:50am", review round 13). Never a
    room, a kind or a time cut short ("9:30a…", "IRB 0…"), and never a code
    against the block's edge (review rounds 11 and 12). */
@@ -498,12 +498,12 @@
   .mk-block[data-lanes="2"] .mk-block-time {
     display: none;
   }
-  @container mk-lane (min-width: 42px) {
+  @container mk-lane (min-width: 51px) {
     .mk-block[data-lanes="2"] .mk-code {
       flex-direction: row;
     }
   }
-  @container mk-lane (min-width: 36px) {
+  @container mk-lane (min-width: 43px) {
     .mk-block:not([data-size="s"]) .mk-block-time {
       display: block;
     }

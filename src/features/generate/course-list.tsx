@@ -40,6 +40,7 @@ import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
 import type { DraftUpdate } from "./use-draft";
@@ -48,9 +49,8 @@ import type { DraftUpdate } from "./use-draft";
 // rows, each Required or Optional, plus "pick N of these" groups. Pointing
 // at a course's row, or tabbing to it, draws its sections on the calendar
 // as ghosts, as Search does, so the canvas answers while the form is filled
-// in (the rail test). A row says its state in words
-// on its own button ("Required" / "Optional") rather than in a solid or
-// dashed outline: the state is the thing a person changes here, so it reads
+// in (the rail test). A row says its state in words,
+// in the field that changes it ("Required" / "Optional"), so it reads
 // without a legend (the owner, 2026-12-07: "everything ... should be
 // rethought").
 
@@ -314,10 +314,11 @@ export function AddFrom({
 }
 
 /**
- * A row's state, on its own button: what a click changes, in words. Quiet
- * where it's the usual answer (required), in ink where it's the exception.
+ * Whether every schedule has the course: a choice of two, in a field as every
+ * other setting of the form. One width for either word, so nothing in the
+ * row moves.
  */
-function RequiredButton({
+function RoleSelect({
   name,
   required,
   tip,
@@ -329,19 +330,26 @@ function RequiredButton({
   onToggle: () => void;
 }) {
   return (
-    <WithTooltip label={tip}>
-      <Button
-        variant="ghost"
-        size="xs"
-        aria-pressed={required}
-        aria-label={`${name}, ${required ? "required" : "optional"}`}
-        onClick={onToggle}
-        // One width for either word, its end on the panel's edge.
-        className={cn("w-16 justify-end px-1.5", required && "text-muted")}
-      >
-        {required ? "Required" : "Optional"}
-      </Button>
-    </WithTooltip>
+    <Select
+      value={required ? "required" : "optional"}
+      onValueChange={(next) => {
+        if ((next === "required") !== required) onToggle();
+      }}
+    >
+      <WithTooltip label={tip}>
+        <SelectTrigger
+          size="xs"
+          aria-label={`${name}: ${required ? "required" : "optional"}`}
+          className="w-21"
+        >
+          <span>{required ? "Required" : "Optional"}</span>
+        </SelectTrigger>
+      </WithTooltip>
+      <SelectContent align="end">
+        <SelectItem value="required">Required</SelectItem>
+        <SelectItem value="optional">Optional</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -469,14 +477,10 @@ function CourseRow({
       }
     >
       {onToggle && required !== null ? (
-        <RequiredButton
+        <RoleSelect
           name={courseCode}
           required={required}
-          tip={
-            required
-              ? "Every schedule includes it. Click to make it optional."
-              : "Added when it fits. Click to make it required."
-          }
+          tip={required ? "Every schedule includes it" : "Added when it fits"}
           onToggle={onToggle}
         />
       ) : null}
@@ -507,8 +511,8 @@ function wildcardStatus(
         : `${many} of ${matches} ${noun(matches)}`;
   return {
     text: item.required
-      ? `Required: every schedule includes ${which}. Click to make it optional.`
-      : `Optional: ${which}, added when it fits. Click to make it required.`,
+      ? `Every schedule includes ${which}`
+      : `Adds ${which} when it fits`,
     missing: false,
   };
 }
@@ -557,7 +561,7 @@ function WildcardRow({
       struck={status.missing}
       remove={<RemoveButton label={removeLabel} onRemove={onRemove} />}
     >
-      <RequiredButton
+      <RoleSelect
         name={`${label}${item.count > 1 ? ` ×${item.count}` : ""}`}
         required={item.required}
         tip={status.text}

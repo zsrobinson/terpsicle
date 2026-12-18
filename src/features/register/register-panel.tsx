@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Copy } from "lucide-react";
 import { useMemo } from "react";
 import {
   PanelBody,
@@ -28,10 +28,9 @@ import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow, RowList } from "~/ui/list-row";
-import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { copySectionCodes, downloadIcs, TESTUDO_DROP_ADD } from "./actions";
+import { copySectionCodes, downloadIcs } from "./actions";
 import { RegistrationChecklist } from "./registration-checklist";
 
 // The Register tab (SPEC §3.10): registration day's checklist. What to
@@ -98,18 +97,6 @@ export function RegisterPanel() {
                   ? sections.length
                   : `${done} of ${sections.length} registered`
               }
-              right={
-                <WithTooltip label="Copy every code, one course to a line, like CMSC351 0101">
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="-mr-2 whitespace-nowrap px-2 text-muted"
-                    onClick={() => void copySectionCodes(plan)}
-                  >
-                    Copy all
-                  </Button>
-                </WithTooltip>
-              }
             />
             <p className="px-4 pb-2 text-pretty text-muted text-xs">
               The sections most likely to fill go first. Backups also fit your
@@ -168,14 +155,15 @@ export function RegisterPanel() {
           />
         ) : null}
       </PanelBody>
-      {empty || readOnly ? null : (
+      {empty ? null : (
         <PanelFooter>
-          <WithTooltip label="Testudo's Drop/Add, where you enter these codes">
+          <WithTooltip label="One per line, like CMSC351 0101">
             <Button
               className="flex-1"
-              render={<OutsideLink href={TESTUDO_DROP_ADD} />}
+              onClick={() => void copySectionCodes(plan)}
             >
-              Register on Testudo
+              <Copy aria-hidden="true" />
+              Copy all course and section codes
             </Button>
           </WithTooltip>
         </PanelFooter>

@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   ChartColumn,
   Check,
+  Copy,
   Minus,
   Plus,
 } from "lucide-react";
@@ -42,6 +43,7 @@ import {
 } from "~/core/fit";
 import {
   type Course,
+  type CourseCode,
   type Meeting,
   type PlanetTerpDept,
   type Section,
@@ -55,6 +57,7 @@ import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
 import { formatDateSpan } from "~/core/time";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { removeCourse } from "~/features/courses/actions";
+import { copySectionNumber } from "~/features/courses/copy-section";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { switchSection } from "~/features/schedule/actions";
 import { track } from "~/lib/analytics";
@@ -574,14 +577,17 @@ const SectionRow = memo(function SectionRow({
       lead={
         // The plan's own in ink at medium weight, every other muted and
         // regular, hovered or not. In a fixed box, so the weight moves nothing.
-        <span
-          data-section-code=""
-          className={cn(
-            "block w-9 ident text-sm",
-            current ? "font-medium text-fg" : "font-normal text-muted",
-          )}
-        >
-          {section.code}
+        <span className="block w-9">
+          <span
+            data-section-code=""
+            className={cn(
+              "block ident text-sm",
+              current ? "font-medium text-fg" : "font-normal text-muted",
+            )}
+          >
+            {section.code}
+          </span>
+          <CopyNumber courseCode={course.code} code={section.code} />
         </span>
       }
     >
@@ -668,6 +674,39 @@ const SectionRow = memo(function SectionRow({
     </ListRow>
   );
 });
+
+/**
+ * Copies the section's number, from the empty line under it: what Testudo's
+ * form asks for once you've chosen. Over the row's cover, so a press copies
+ * and never switches.
+ */
+function CopyNumber({
+  courseCode,
+  code,
+}: {
+  courseCode: CourseCode;
+  code: SectionCode;
+}) {
+  return (
+    <WithTooltip label={`Copy section number ${code}`} side="bottom">
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Copy section number ${code}`}
+        data-copy-section=""
+        onClick={() => void copySectionNumber(courseCode, code)}
+        // Its 24px on the row's second line, its mark under the number's
+        // first digit.
+        className={cn(
+          "-mb-1.5 -ml-1.5 relative z-10 block! max-md:size-6 text-muted [&_svg]:mx-auto",
+          ROW_REVEAL,
+        )}
+      >
+        <Copy aria-hidden="true" />
+      </Button>
+    </WithTooltip>
+  );
+}
 
 /**
  * Under a section's meetings: its seats, delivery and dates, and a problem

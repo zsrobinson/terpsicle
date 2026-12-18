@@ -144,7 +144,7 @@ describe("Register tab", () => {
     stubClipboard();
     await user.click(
       await screen.findByRole("button", {
-        name: "Copy all",
+        name: "Copy all course and section codes",
       }),
     );
     expect(writeText).toHaveBeenCalledWith(
@@ -166,7 +166,7 @@ describe("Register tab", () => {
     stubClipboard();
     await user.click(
       await screen.findByRole("button", {
-        name: "Copy all",
+        name: "Copy all course and section codes",
       }),
     );
     expect(

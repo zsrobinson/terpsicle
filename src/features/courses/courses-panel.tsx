@@ -41,7 +41,6 @@ import { dotStyle } from "~/features/calendar/tint";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { FourYearLine } from "~/features/plan-handoff/four-year-line";
 import { setCourseColor } from "~/features/schedule/actions";
-import { copyText } from "~/features/share/clipboard";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import { useCampus } from "~/state/data-hooks";
@@ -65,11 +64,11 @@ import { useSettled } from "~/ui/collapse";
 import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
-import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
+import { copySectionNumber } from "./copy-section";
 import { DraftLine, PlanHeading } from "./main-plan-line";
 import { ProblemLine } from "./problem-line";
 import { mostSevere, problemWords } from "./problem-words";
@@ -669,15 +668,4 @@ function MenuItems({
       </ActionMenuItem>
     </>
   );
-}
-
-/** For Testudo's registration form, which asks for the section by number. */
-async function copySectionNumber(
-  courseCode: CourseCode,
-  sectionCode: SectionCode,
-): Promise<void> {
-  if (await copyText(sectionCode))
-    noteToast(`Copied ${courseCode}'s section number, ${sectionCode}`, {
-      id: "clipboard",
-    });
 }

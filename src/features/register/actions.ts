@@ -17,9 +17,6 @@ import { noteToast } from "~/ui/toast";
 // Testudo, the Registered marks and the .ics file. Feedback is a toast;
 // failures say what happened and what to do.
 
-/** Testudo's registration page, behind the school's sign-in. */
-export const TESTUDO_DROP_ADD = "https://app.testudo.umd.edu/main/dropAdd";
-
 /** One "CMSC351 0101" per line, in plan order: how Testudo's registration takes them. */
 export function sectionCodes(plan: Pick<Plan, "courses">): string[] {
   return plan.courses.flatMap((c) =>

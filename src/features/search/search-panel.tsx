@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bookmark, Check, ChevronDown, Plus } from "lucide-react";
+import { Bookmark, ChevronDown, Plus } from "lucide-react";
 import {
   type ReactNode,
   useEffect,
@@ -8,11 +8,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { COURSE_PALETTE } from "~/core/color";
 import { type FitContext, sectionToAdd } from "~/core/fit";
 import type { NotOfferedMatch } from "~/core/history/offered";
 import type {
   Course,
   CourseCode,
+  CourseColor,
   DeptCode,
   SectionCode,
   TermId,
@@ -35,6 +37,7 @@ import {
   resultSummary,
   sectionCountWords,
 } from "~/core/search/summary";
+import { dotStyle } from "~/features/calendar/tint";
 import { openCourse } from "~/features/courses/actions";
 import { switchSection } from "~/features/schedule/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
@@ -141,6 +144,12 @@ export function SearchPanel() {
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
   useEffect(() => setActive(-1), [query, filters, sort, termId]);
+  // What the week's hint needs to know: there's a result to point at.
+  const hoverable = courses.length > 0;
+  useEffect(() => {
+    useUi.getState().setSearchHoverable(hoverable);
+    return () => useUi.getState().setSearchHoverable(false);
+  }, [hoverable]);
   // The hovered result's ghosts shouldn't outlive the panel being on screen.
   useEffect(() => () => useUi.getState().setHoverCourse(null), []);
   // Nor the result: typing narrows the list under a resting pointer, and the
@@ -505,6 +514,7 @@ function ResultList({
     return null;
   };
   // Placed or bookmarked, by course: what each result's trail says.
+  const colors = current?.colors;
   const inPlan = useMemo(
     () =>
       new Map(
@@ -650,6 +660,7 @@ function ResultList({
                   : null
               }
               inPlan={inPlan.get(course.code) ?? null}
+              color={colors?.[course.code] ?? COURSE_PALETTE[0]}
               sortNote={sortNote(course)}
               active={index === active}
               onOpen={() => onOpen(index)}
@@ -697,6 +708,7 @@ function ResultRow({
   fit,
   add,
   inPlan,
+  color,
   sortNote,
   active,
   onOpen,
@@ -710,6 +722,8 @@ function ResultRow({
   /** The section its plus adds; null where there's none to add. */
   add: SectionCode | null;
   inPlan: "placed" | "bookmarked" | null;
+  /** The schedule's color for it, once it's placed. */
+  color: CourseColor;
   /** What the list is sorted by, for this course ("★ 4.6", "12 open"). */
   sortNote: ReactNode;
   active: boolean;
@@ -728,7 +742,11 @@ function ResultRow({
       credits={course.credits}
       genEds={genEds}
       note={sortNote}
-      meta={summaryPhrases(course, fit)}
+      meta={
+        inPlan === "placed"
+          ? [<OnSchedule key="placed" color={color} />]
+          : summaryPhrases(course, fit)
+      }
       id={`search-result-${index}`}
       role="option"
       aria-selected={active}
@@ -756,12 +774,7 @@ function ResultRow({
       trail={
         // Always as wide, so nothing in the row moves as its plus shows.
         <span className="flex size-5 items-center justify-center text-muted">
-          {inPlan === "placed" ? (
-            <>
-              <Check size={16} aria-hidden="true" />
-              <span className="sr-only">In schedule</span>
-            </>
-          ) : inPlan === "bookmarked" ? (
+          {inPlan === "bookmarked" ? (
             <>
               <Bookmark size={14} fill="currentColor" aria-hidden="true" />
               <span className="sr-only">Bookmarked</span>
@@ -772,6 +785,23 @@ function ResultRow({
         </span>
       }
     />
+  );
+}
+
+/**
+ * A course you're taking says so, in its color on the week: how its sections
+ * fit around a schedule it's already in isn't a question.
+ */
+function OnSchedule({ color }: { color: CourseColor }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className={cn("size-2", RADIUS.dot)}
+        style={dotStyle(color)}
+      />
+      On your schedule
+    </span>
   );
 }
 

@@ -121,8 +121,9 @@ describe("Generate", () => {
     expect(draft()?.items).toEqual([
       { kind: "course", courseCode: "CMSC351", required: true },
     ]);
-    const chip = screen.getByRole("button", { name: "CMSC351, required" });
+    const chip = screen.getByRole("combobox", { name: "CMSC351: required" });
     await user.click(chip);
+    await user.click(await screen.findByRole("option", { name: "Optional" }));
     expect(draft()?.items[0]).toMatchObject({ required: false });
     await user.click(screen.getByRole("button", { name: "Remove CMSC351" }));
     expect(draft()?.items).toEqual([]);
@@ -137,8 +138,8 @@ describe("Generate", () => {
     }));
     for (const c of demoPlan.courses)
       expect(
-        screen.getByRole("button", {
-          name: `${c.courseCode}, ${c.sectionCode !== null ? "required" : "optional"}`,
+        screen.getByRole("combobox", {
+          name: `${c.courseCode}: ${c.sectionCode !== null ? "required" : "optional"}`,
         }),
       ).toBeVisible();
     expect(screen.getByText("from Schedule A")).toBeVisible();
@@ -169,10 +170,10 @@ describe("Generate", () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC132"));
     expect(
-      screen.getByRole("button", { name: "CMSC132, required" }),
+      screen.getByRole("combobox", { name: "CMSC132: required" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "CMSC351, required" }),
+      screen.queryByRole("combobox", { name: "CMSC351: required" }),
     ).toBeNull();
     expect(screen.queryByText("from Schedule A")).toBeNull();
 
@@ -205,7 +206,7 @@ describe("Generate", () => {
     await user.unhover(row);
     expect(useUi.getState().hoverCourse).toBeNull();
     // Tabbing to the row's buttons does the same.
-    within(row).getByRole("button", { name: "STAT400, required" }).focus();
+    within(row).getByRole("combobox", { name: "STAT400: required" }).focus();
     expect(useUi.getState().hoverCourse).toBe("STAT400");
   });
 
@@ -786,12 +787,15 @@ describe("Generate", () => {
     const { user } = await renderGenerate();
     act(() => setCourses("ENGL101", "CMSC351"));
     expect(screen.queryByText(/join when they fit/)).toBeNull();
-    await user.click(screen.getByRole("button", { name: "ENGL101, required" }));
+    await user.click(
+      screen.getByRole("combobox", { name: "ENGL101: required" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Optional" }));
     expect(
       screen.getByText("Optional courses join when they fit."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "ENGL101, optional" }),
+      screen.getByRole("combobox", { name: "ENGL101: optional" }),
     ).toHaveTextContent("Optional");
   });
 
@@ -988,10 +992,11 @@ describe("Generate", () => {
     ]);
 
     await addCourse(user, "CMSC4XX");
-    const chip = screen.getByRole("button", {
-      name: "Any CMSC 400-level ×2, required",
+    const chip = screen.getByRole("combobox", {
+      name: "Any CMSC 400-level ×2: required",
     });
     await user.click(chip);
+    await user.click(await screen.findByRole("option", { name: "Optional" }));
     expect(draft()?.items[0]).toMatchObject({ required: false, count: 2 });
     await user.click(
       screen.getByRole("button", { name: "Remove one CMSC 400-level course" }),

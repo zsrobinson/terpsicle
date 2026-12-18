@@ -81,8 +81,14 @@ describe("Search tab", () => {
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     expect(row).toHaveTextContent("3 cr");
     expect(row).toHaveTextContent("Algorithms");
-    expect(row).toHaveTextContent("In schedule");
-    expect(row).toHaveTextContent(/4 sections · 1 fit(?!s)/);
+    // On the schedule already: that, rather than how its sections fit it.
+    expect(row).toHaveTextContent("On your schedule");
+    expect(row).not.toHaveTextContent(/ fit/);
+    await user.clear(box);
+    await user.type(box, "cmsc 132");
+    expect(
+      await screen.findByRole("option", { name: /^CMSC132/ }),
+    ).toHaveTextContent(/\d+ sections · (\d+|none) fit(?!s)/);
   });
 
   it("shows a one-section course's meeting time and fit, not a count", async () => {
@@ -307,9 +313,9 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc");
     await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
-    // "4 sections · 2 fit", or a one-section course's "… · Fits".
+    // "4 sections · 2 fit", a one-section course's "… · Fits", or yours.
     for (const row of screen.getAllByRole("option"))
-      expect(row).toHaveTextContent(/ · ([1-9]\d* fit|Fits)/);
+      expect(row).toHaveTextContent(/ · ([1-9]\d* fit|Fits|On your schedule)/);
     expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
   });
 

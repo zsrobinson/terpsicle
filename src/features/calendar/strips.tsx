@@ -22,10 +22,11 @@ import { dotStyle, tintStyle } from "./tint";
 
 const HINT_CLASS = "@container flex min-w-0 flex-1 items-center gap-2 text-xs";
 
-/** The Search tab before any hover: where the sections will show, and how. */
+/**
+ * The Search tab, results in and none hovered yet: where the sections will
+ * show, and how. Only for a pointer that hovers (./calendar).
+ */
 export function SearchHint() {
-  // A tap opens the result instead of hovering it (#48).
-  const touch = useMediaQuery(COARSE_POINTER);
   return (
     <div className={HINT_CLASS}>
       <span
@@ -37,16 +38,8 @@ export function SearchHint() {
       />
       <HintWords
         className="text-muted"
-        words={
-          touch
-            ? "Tap a result to see its sections here."
-            : "Hover a result to see its sections here."
-        }
-        short={
-          touch
-            ? "Tap a result to see it here."
-            : "Hover a result to see it here."
-        }
+        words="Hover a result to see its sections here."
+        short="Hover a result to see it here."
       />
     </div>
   );

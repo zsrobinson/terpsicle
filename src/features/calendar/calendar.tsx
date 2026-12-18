@@ -37,7 +37,7 @@ import {
   useTabSearch,
 } from "~/features/schedule/schedule-view";
 import { useTermSearch } from "~/features/search/search-store";
-import { useIsMobile } from "~/hooks/use-media-query";
+import { HOVERS, useIsMobile, useMediaQuery } from "~/hooks/use-media-query";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { readFrame, rememberFrame } from "~/lib/boot-hints";
 import {
@@ -151,6 +151,11 @@ export function Calendar() {
       (place.tab === "generate" && generateResults))
       ? place.tab
       : null;
+  // Pointing at a result is what its hint is about: no result, or no
+  // pointer that hovers, and it has nothing to say.
+  const hoverable = useUi((s) => s.searchHoverable);
+  const pointer = useMediaQuery(HOVERS);
+  const searchHint = previewing === "search" && hoverable && pointer;
   useGhostKeys(view);
   useClearStalePreview(model);
   const bottomInset = useDrawerInset();
@@ -279,7 +284,7 @@ export function Calendar() {
       readOnly={current.readOnly}
       color={ghostColor}
     />
-  ) : previewing === "search" ? (
+  ) : searchHint ? (
     <SearchHint />
   ) : previewing === "generate" ? (
     <GenerateHint />

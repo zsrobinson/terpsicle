@@ -2,10 +2,9 @@ import { cn } from "cn";
 import { Copy } from "lucide-react";
 import { Fragment } from "react";
 import { MessageText } from "~/components/message-text";
-import { MetaSep } from "~/components/panel";
 import type { SectionRef } from "~/core/catalog";
 import type { FitContext } from "~/core/fit";
-import type { LocalId, SectionKey, TermId } from "~/core/schema";
+import type { LocalId, Section, SectionKey, TermId } from "~/core/schema";
 import {
   backupSection,
   canWatchSeats,
@@ -23,6 +22,7 @@ import { usePlanProblems } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { Checkbox } from "~/ui/checkbox";
 import { ListRow, ROW_REVEAL, RowList } from "~/ui/list-row";
+import { PhraseLine } from "~/ui/phrase-line";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyCode, setRegistered } from "./actions";
@@ -188,11 +188,16 @@ function Row({
             // "No backup fits" would read as a scheduling problem.
             "The only section"
           ) : backup ? (
-            <>
-              Backup <span className="ident">{backup.code}</span>
-              <MetaSep />
-              {instructorsLabel(backup)}
-            </>
+            <span className="block overflow-hidden">
+              <PhraseLine
+                phrases={[
+                  <span key="backup">
+                    Backup <span className="ident">{backup.code}</span>
+                  </span>,
+                  <Names key="names" of={backup} />,
+                ]}
+              />
+            </span>
           ) : fit ? (
             "No backup fits"
           ) : (
@@ -212,6 +217,24 @@ function Row({
         <CopyCode code={ref.section.code} what="section" />
       </span>
     </ListRow>
+  );
+}
+
+/** A section's instructors, breaking between two of them and never inside one. */
+function Names({ of }: { of: Section }) {
+  const names = instructorsLabel(of).split(", ");
+  return (
+    <span className="whitespace-normal">
+      {names.map((name, i) => (
+        <Fragment key={name}>
+          {i > 0 ? " " : null}
+          <span className="whitespace-nowrap">
+            {name}
+            {i < names.length - 1 ? "," : null}
+          </span>
+        </Fragment>
+      ))}
+    </span>
   );
 }
 

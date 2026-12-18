@@ -416,6 +416,23 @@ describe("Course details", () => {
         expect(row("0401")).toHaveTextContent("In Schedule A"),
       );
     });
+
+    it("copies a section's number without switching to it", async () => {
+      const { user } = await renderDetails();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(window.navigator, "clipboard", {
+        configurable: true,
+        value: { writeText },
+      });
+      const before = openPlanNow()?.courses;
+      await user.click(
+        within(row("0401")).getByRole("button", {
+          name: "Copy section number 0401",
+        }),
+      );
+      expect(writeText).toHaveBeenCalledWith("0401");
+      expect(openPlanNow()?.courses).toEqual(before);
+    });
   });
 
   describe("as Testudo says it", () => {

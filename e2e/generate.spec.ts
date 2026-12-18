@@ -56,10 +56,10 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
   // optional. Keep four.
   await expect(page.getByText("from Schedule A")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "CMSC351, required" }),
+    page.getByRole("combobox", { name: "CMSC351: required" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "MUSC130, optional" }),
+    page.getByRole("combobox", { name: "MUSC130: optional" }),
   ).toBeVisible();
   for (const code of ["ECON200", "MUSC130", "PHIL140"]) {
     await page.getByRole("button", { name: `Remove ${code}` }).click();
