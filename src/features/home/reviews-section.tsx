@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PenLine, X } from "lucide-react";
 import { useMemo } from "react";
@@ -50,9 +50,9 @@ import { reservedRows, useRememberRows } from "./snapshot";
 // "encourage reviews of professors based on the information we know about
 // the user like the courses they're signed up for"), the same list /reviews
 // shows (`instructorsToReview`), from each term's main plan: the classes
-// you finished. It's always there, so a phone, whose tab bar has no Reviews
-// tab, always has its way in, and it holds the last visit's rows while it
-// works out who's left.
+// you finished. With nobody left it isn't there at all (review round 2: a
+// part with nothing to show is left out), and it holds the last visit's
+// rows while it works out who's left.
 //
 // While reviews live on PlanetTerp (docs/decisions.md, "Reviews link out
 // to PlanetTerp"), it's the nudge that sends reviews there: each row opens
@@ -64,20 +64,25 @@ import { reservedRows, useRememberRows } from "./snapshot";
 /** Rows shown: the newest terms' first. */
 const SHOWN = 3;
 
-export function ReviewsSection({
+/** Who's left to review: null until it's known. Home reads it to lay out. */
+export interface ToReview {
+  rows: readonly InstructorToReview[] | null;
+  reviewed: UseQueryResult<ReadonlySet<string>>;
+}
+
+export function useToReview({
   local,
   today,
   outside,
   signedIn,
-  snapshot,
 }: {
-  local: HomeLocal;
+  /** Null until the device's plans are read. */
+  local: HomeLocal | null;
   today: IsoDate;
   /** Reviews live on PlanetTerp: our pages are off. */
   outside: boolean;
   signedIn: boolean;
-  snapshot: HomeSnapshot;
-}) {
+}): ToReview {
   const reviewed = useQuery({
     ...reviewedKeysQuery(),
     enabled: !outside && signedIn,
@@ -91,7 +96,7 @@ export function ReviewsSection({
       ? (reviewed.data ?? null)
       : NOBODY;
   const rows = useMemo(() => {
-    if (skip === null) return null;
+    if (local === null || skip === null) return null;
     // Each term's main plan, the one you took (V2 §5.5), not the drafts:
     // picked inside, the same way /reviews asks for it.
     return instructorsToReview(local.plans, today, skip, local.mainPlans).slice(
@@ -99,9 +104,22 @@ export function ReviewsSection({
       SHOWN,
     );
   }, [local, today, skip]);
-  // A note stands in a row's place: one row's height.
-  useRememberRows("review", rows ? Math.max(1, rows.length) : null);
+  // Nobody left: the next visit leaves the part out from its first paint.
+  useRememberRows("review", rows ? rows.length : null);
+  return { rows, reviewed };
+}
 
+/** Home's "To review": only while someone's left to review (see `useToReview`). */
+export function ReviewsSection({
+  toReview: { rows, reviewed },
+  outside,
+  snapshot,
+}: {
+  toReview: ToReview;
+  /** Reviews live on PlanetTerp: our pages are off. */
+  outside: boolean;
+  snapshot: HomeSnapshot;
+}) {
   // Where each row goes on PlanetTerp: read once there are rows.
   const people = useMemo(
     () =>
@@ -114,6 +132,7 @@ export function ReviewsSection({
     useQuery({ ...planetTerpSlugsQuery(people), enabled: people.length > 0 })
       .data ?? {};
 
+  if (rows?.length === 0) return null;
   return (
     <HomeSection
       product="reviews"
@@ -129,27 +148,21 @@ export function ReviewsSection({
       }
     >
       {rows !== null ? (
-        rows.length === 0 ? (
-          <HomeNote>No finished classes left to review.</HomeNote>
-        ) : (
-          <HomeList label="Instructors to review">
-            {rows.map((r) =>
-              outside ? (
-                <OutsideRow
-                  key={reviewedKey(r.course, r.name)}
-                  r={r}
-                  slug={
-                    slugs[
-                      `${courseDept(r.course)}:${instructorNameKey(r.name)}`
-                    ]
-                  }
-                />
-              ) : (
-                <ReviewRow key={reviewedKey(r.course, r.name)} r={r} />
-              ),
-            )}
-          </HomeList>
-        )
+        <HomeList label="Instructors to review">
+          {rows.map((r) =>
+            outside ? (
+              <OutsideRow
+                key={reviewedKey(r.course, r.name)}
+                r={r}
+                slug={
+                  slugs[`${courseDept(r.course)}:${instructorNameKey(r.name)}`]
+                }
+              />
+            ) : (
+              <ReviewRow key={reviewedKey(r.course, r.name)} r={r} />
+            ),
+          )}
+        </HomeList>
       ) : !outside && reviewed.isError ? (
         <HomeError
           rows={reservedRows(snapshot, "review")}

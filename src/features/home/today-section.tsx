@@ -23,8 +23,8 @@ import type {
 import { formatTime, formatTimeRange, spokenTimeRange } from "~/core/time";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { meetingKindWords } from "~/features/course-details/words";
+import { Badge } from "~/ui/badge";
 import { ListRow } from "~/ui/list-row";
-import { RADIUS } from "~/ui/radius";
 import type { HomeLocal } from "./local";
 import {
   HOME_ROW,
@@ -318,30 +318,19 @@ function ClassRow({
   );
 }
 
-/** "Now", "Next · in 40 min" or "Done": the one word a glance needs. */
+/**
+ * "Now", "Next · in 40 min" or "Done": the one word a glance needs. Now and
+ * Next are the kit's badge: Next its soft fill, Now outlined in ink.
+ */
 function StatusTag({ status }: { status: Status }) {
   if (status === "over") return <span className="text-muted">Done</span>;
   if (status === "now")
-    return (
-      <span
-        className={cn(
-          "inline-flex h-[18px] items-center border border-fg px-1.5 text-fg text-xs",
-          RADIUS.control,
-        )}
-      >
-        Now
-      </span>
-    );
+    return <Badge className="border-fg bg-transparent text-fg">Now</Badge>;
   if (typeof status === "object")
     return (
-      <span
-        className={cn(
-          "inline-flex h-[18px] items-center bg-accent-soft px-1.5 font-medium text-fg text-xs",
-          RADIUS.control,
-        )}
-      >
+      <Badge className="text-fg">
         {status.next ? `Next · ${status.next}` : "Next"}
-      </span>
+      </Badge>
     );
   return null;
 }

@@ -21,6 +21,8 @@ export const HomeSnapshotSchema = z.object({
       review: RowCountSchema,
       /** Watched sections with a seat open. */
       watches: RowCountSchema,
+      /** What isn't set up: with Next and beyond, it decides the columns. */
+      setup: RowCountSchema,
     })
     .partial()
     .optional(),

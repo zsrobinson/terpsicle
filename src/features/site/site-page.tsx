@@ -21,17 +21,26 @@ export type SiteLayout = PageWidth;
 export function SitePage({
   children,
   layout = "note",
+  footer,
   notFound = false,
 }: {
   children: ReactNode;
   layout?: SiteLayout;
+  /** The kit's default for the width when left out (`ProductPage`). */
+  footer?: boolean;
   /** The 404 page, whose bar belongs to no product (see SiteHeader). */
   notFound?: boolean;
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
       <SiteHeader notFound={notFound} />
-      <ProductPage width={layout}>{children}</ProductPage>
+      {layout === "full" ? (
+        <ProductPage width="full">{children}</ProductPage>
+      ) : (
+        <ProductPage width={layout} footer={footer}>
+          {children}
+        </ProductPage>
+      )}
     </div>
   );
 }

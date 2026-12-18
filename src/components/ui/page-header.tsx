@@ -110,6 +110,13 @@ export const PAGE_TITLE = {
 } as const;
 
 /**
+ * A reading page's one meta line over its title (`PageHeader` `eyebrow`,
+ * or a block inside the title when it names the page, as a course's code
+ * does): 12px, muted.
+ */
+export const PAGE_EYEBROW = "emph-meta block";
+
+/**
  * Every panel header's height, in px: a tool's, a drill-in's Back bar. The
  * canvas's header (the calendar's day names) takes the same, so their rules
  * line up across the sheet.
@@ -128,11 +135,12 @@ export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 16px, with
  *   a 12px meta line under it or none, actions at the right, and a view
  *   switch under it all.
- * - `reading`: a reading page's (`ProductPage` width `text` or `wide`): the
- *   `h1` at 20/28 semibold, one muted 14px line under it, the actions at
- *   its right, and no rule. Back sits in the page's top padding from a
- *   tablet up, so a sub-page's title is on the same line as every other
- *   page's; on a phone it's over the title.
+ * - `reading`: a reading page's (`ProductPage` width `text` or `wide`): an
+ *   optional 12px meta line, the `h1` at 20/28 semibold with the actions
+ *   centred on its line at the right, one muted 14px line under it, and no
+ *   rule. Back sits in the page's top padding from a tablet up, so a
+ *   sub-page's title is on the same line as every other page's; on a
+ *   phone it's over the title.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -158,7 +166,7 @@ export function PageHeader({
   views?: ReactNode;
   actions?: ReactNode;
   size?: "page" | "panel" | "display" | "reading";
-  /** `display` only: what the page is ("Instructor"), over the title. */
+  /** `display` and `reading`: what the page is ("Instructor"), over the title. */
   eyebrow?: ReactNode;
   /**
    * `panel` only: a `BackButton` before the title, for a view of the panel
@@ -171,27 +179,31 @@ export function PageHeader({
     return (
       <header
         data-slot="page-header"
-        className={cn(
-          "relative flex shrink-0 flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4",
-          className,
-        )}
+        className={cn("relative flex shrink-0 flex-col gap-3", className)}
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           {back ? (
             <BackLink
               {...back}
               className="mb-1 md:absolute md:bottom-full md:mb-1.5"
             />
           ) : null}
-          <h1 className={PAGE_TITLE.reading}>{title}</h1>
+          {eyebrow ? <div className={PAGE_EYEBROW}>{eyebrow}</div> : null}
+          {/* The actions on the title's own line, centred on it, at the
+              frame's right edge. */}
+          <div className="flex min-w-0 items-center gap-4">
+            <h1 className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}>
+              {title}
+            </h1>
+            {actions ? (
+              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+            ) : null}
+          </div>
           {status ? (
             <div className="emph-secondary text-pretty text-sm">{status}</div>
           ) : null}
         </div>
-        {actions ? (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
-        ) : null}
-        {views ? <div className="min-w-0 md:basis-full">{views}</div> : null}
+        {views ? <div className="min-w-0">{views}</div> : null}
       </header>
     );
   if (size === "display")

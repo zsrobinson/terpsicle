@@ -676,13 +676,11 @@ export const SCREENS: readonly ScreenState[] = [
     },
     ready: async (page) => {
       await homeReady(page);
-      // This week's rows, from test mode's ELMS feed, or its note.
-      await expect(
-        page
-          .locator("[data-home-class]")
-          .or(page.getByText("Nothing's due this week."))
-          .first(),
-      ).toBeVisible(LOAD);
+      // This week's rows, from test mode's ELMS feed: it has something due
+      // in every week it's read in (days -2 to 6, src/core/todo/test-feed.ts).
+      await expect(page.locator("[data-home-class]").first()).toBeVisible(
+        LOAD,
+      );
     },
   },
   // What isn't set up, a row each in one group at the end of the narrow

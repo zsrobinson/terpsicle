@@ -257,11 +257,11 @@ export function InstructorPage({
           <>
             <PageHeader
               size="reading"
+              eyebrow={data.ta ? "Teaching assistant" : "Instructor"}
               title={name}
               status={
                 taught.length > 0 ? (
                   <TaughtLine
-                    ta={data.ta}
                     courses={taught}
                     more={data.courses.length > STATUS_COURSES}
                     onMore={() => {
@@ -271,8 +271,6 @@ export function InstructorPage({
                       setFilterOpen(true);
                     }}
                   />
-                ) : data.ta ? (
-                  "Teaching assistant"
                 ) : undefined
               }
             />
@@ -311,13 +309,10 @@ export function InstructorPage({
  * (owner, 2026-09-30).
  */
 function TaughtLine({
-  ta,
   courses,
   more,
   onMore,
 }: {
-  /** A teaching assistant: said first, since the page has no label over the name. */
-  ta: boolean;
   courses: readonly CourseCode[];
   more: boolean;
   onMore: () => void;
@@ -326,7 +321,6 @@ function TaughtLine({
     "ident text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg";
   return (
     <span>
-      {ta ? "Teaching assistant · " : null}
       Taught{" "}
       {courses.map((c, i) => (
         <span key={c}>

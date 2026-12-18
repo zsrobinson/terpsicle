@@ -2,7 +2,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import { formatGpa } from "~/core/grades/grades";
@@ -37,7 +36,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "~/ui/dropdown-menu";
-import { PageHeader } from "~/ui/page-header";
+import { PAGE_EYEBROW, PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { SplitLayout } from "~/ui/split-layout";
@@ -278,9 +277,19 @@ export function CoursePage({
               title={
                 // One box the row you opened it from grows into
                 // (~/lib/view-transition); a wrapped inline one can't be.
+                // The code is the line over the name, and stays in the
+                // heading, since it's what the page is.
                 <span className="block" data-vt-course={code}>
-                  <span className="ident">{code}</span>
-                  {title ? ` ${title}` : null}
+                  {title ? (
+                    <>
+                      <span className={cn(PAGE_EYEBROW, "ident mb-1")}>
+                        {code}
+                      </span>
+                      {title}
+                    </>
+                  ) : (
+                    <span className="ident">{code}</span>
+                  )}
                 </span>
               }
               status={
@@ -292,9 +301,9 @@ export function CoursePage({
                         to="/schedule/course/$code"
                         params={{ code }}
                         onClick={() => crossLinkClicked("reviews", "schedule")}
-                        className="hit inline-flex items-center gap-1 text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+                        className="hit underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
                       >
-                        <IntegrationLabel product="schedule" />
+                        View schedule
                       </Link>
                     </WithTooltip>
                   </>

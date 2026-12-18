@@ -60,12 +60,11 @@ export function WeekSection({
   );
   const check = useCheckOff(todo.done);
   const ready = todo.phase === "ready";
-  // A note stands in a row's place: one row's height.
-  useRememberRows(
-    "week",
-    ready && todo.connected ? Math.max(1, rows.length) : null,
-  );
+  // Nothing due: the next visit leaves the part out from its first paint.
+  useRememberRows("week", ready && todo.connected ? rows.length : null);
 
+  // Nothing due is nothing to show: the part isn't there (review round 2).
+  if (ready && todo.connected && rows.length === 0) return null;
   return (
     <HomeSection
       product="todo"
@@ -88,8 +87,6 @@ export function WeekSection({
         <HomeNote>
           Connect your ELMS calendar in Todo to see what's due in each class.
         </HomeNote>
-      ) : rows.length === 0 ? (
-        <HomeNote>Nothing's due this week.</HomeNote>
       ) : (
         <ul aria-label="This week, by class">
           {rows.map((row) => (

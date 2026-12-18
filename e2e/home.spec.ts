@@ -9,8 +9,9 @@ import { liveToasts } from "./toasts";
 // going Home; today's classes with the next one marked and the walk
 // between buildings; the term you register for with its problems; what
 // isn't set up, a row each in one "Set up" group at the end, closed and
-// staying closed; an empty device's one way in; and signed in, this week's
-// deadlines by class, checked off with Undo.
+// staying closed; a part with nothing to show left out; an empty device's
+// one way in; and signed in, this week's deadlines by class, checked off
+// with Undo.
 
 // Home reads the person's own clock (review r10: one today with the
 // scheduler), so these run as a student in College Park, on New York's.
@@ -109,14 +110,17 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
   // Nothing of the account's shows signed out.
   await expect(section(page, /^This week/)).toHaveCount(0);
   await expect(section(page, /^Unread chat/)).toHaveCount(0);
-  // Near to far: the next term, then reviews, then what isn't set up.
+  // Nobody to review yet (none of the demo's classes is over): no part
+  // for it, rather than a line saying so.
+  await expect(section(page, "To review")).toHaveCount(0);
+  // Near to far: the next term, then what isn't set up.
   const tops = await Promise.all(
-    [next, section(page, "To review"), setup].map(
+    [next, setup].map(
       async (part) => (await part.boundingBox())?.y ?? Number.NaN,
     ),
   );
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  expect(new Set(tops).size).toBe(3);
+  expect(new Set(tops).size).toBe(2);
 
   // No product is current on Home: Home is, the bar's wordmark (its link
   // to Home) from md, where the products are tabs beside it.
@@ -192,10 +196,9 @@ test("in the term: today's classes, the next one marked, with the walk between b
   await expect(page.locator("[data-slot=page-header]")).toContainText(
     /Week \d+ of Spring 2027|Spring 2027/,
   );
-  // Next is Fall 2027, which the demo has no plan for: its section says so.
-  await expect(section(page, "Fall 2027 Next")).toContainText(
-    "No schedule for Fall 2027 yet.",
-  );
+  // Next is Fall 2027, which the demo has no plan for: no part of its own
+  // (starting it is Set up's, when registration's near).
+  await expect(section(page, /^Fall 2027/)).toHaveCount(0);
 });
 
 test("desktop: Now takes two thirds, Next the last third", async ({
@@ -374,11 +377,14 @@ test("signed in: this week by class, checked off with Undo", async ({
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(meter).toHaveText(before);
 
-  // No plan anywhere: the empty state where Today would be, and no
-  // sign-in callout.
+  // No plan anywhere: Today is one row that starts your schedule, on the
+  // column's edge, and there's no sign-in row.
+  const today = section(page, "Today");
+  await expect(today).toContainText(/Build your .+ schedule/);
   await expect(
-    column(page, "now").locator('[data-slot="empty-state"]'),
-  ).toBeVisible();
+    today.getByRole("link", { name: "Build your schedule" }),
+  ).toHaveAttribute("href", /^\/schedule/);
+  await expect(page.locator('[data-slot="empty-state"]')).toHaveCount(0);
   await expect(callout(page, "sign-in")).toHaveCount(0);
 });
 

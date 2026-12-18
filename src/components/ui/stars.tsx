@@ -1,20 +1,20 @@
 import { cn } from "cn";
 import { Star } from "lucide-react";
 
-// Stars, every product's: small marks in the interface's muted ink, never
-// gold (docs/RULES.md §5: hue is for a course, a primary action or a state,
-// and a rating is none of them). Empty ones are the strong hairline. A
-// rating fills as much of each star as it has: 4.6 is four stars and three
-// fifths.
+// Stars, every product's: a rating is a signal, so its stars are the warm
+// amber (`star`, with the darker `star-line` holding the shape on paper at
+// 3.4:1; one amber in dark mode), kept small (12 to 14px) so it stays calm.
+// Empty ones are the strong hairline. A rating fills as much of each star
+// as it has: 4.6 is four stars and three fifths.
 
 /** A rating as it's read out: 4, 4.5, 4.6 (never 4.0). */
 export function starsWords(rating: number): string {
   return `${Number(rating.toFixed(1))} out of 5 stars`;
 }
 
-/** One star, beside a number ("★ 4.2"); decoration, since the number says it. */
+/** One amber star, beside a number ("★ 4.2"); decoration, since the number says it. */
 export function StarMark({
-  size = 11,
+  size = 12,
   className,
 }: {
   size?: number;
@@ -24,7 +24,7 @@ export function StarMark({
     <Star
       size={size}
       aria-hidden="true"
-      className={cn("shrink-0 fill-muted text-muted", className)}
+      className={cn("shrink-0 fill-star text-star-line", className)}
     />
   );
 }
@@ -36,7 +36,7 @@ export function Stars({
   className,
 }: {
   rating: number;
-  /** 12 in a row; 14 over a review's words; 22 beside the big number. */
+  /** 12 in a row; 14 over a review's words and beside the big number. */
   size?: number;
   className?: string;
 }) {
@@ -68,7 +68,7 @@ export function StarPart({ size, fill }: { size: number; fill: number }) {
           className="absolute inset-y-0 left-0 overflow-hidden"
           style={{ width: `${part * 100}%` }}
         >
-          <Star size={size} className="fill-muted text-muted" />
+          <Star size={size} className="fill-star text-star-line" />
         </span>
       ) : null}
     </span>
