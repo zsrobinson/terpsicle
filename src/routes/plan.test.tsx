@@ -468,6 +468,12 @@ describe("a saved plan", () => {
         .getAllByRole("button", { name: /^Add / })
         .at(0),
     ).toBe(top);
+    // The row is words, whole: no tooltip over the row above (RULES §7).
+    expect(
+      screen
+        .getByRole("button", { name: /^CMSC420/ })
+        .closest("[data-tooltip]"),
+    ).toBeNull();
     await user.hover(top);
     expect(
       await screen.findByRole("tooltip", {

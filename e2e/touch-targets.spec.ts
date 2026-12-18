@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { signInContext } from "./test-user";
 
 // On a phone, every control in the family bar takes a tap anywhere across
 // the bar's height and is never narrower than 24px (WCAG 2.5.8), while its
@@ -34,7 +35,9 @@ async function barTargets(page: Page) {
 }
 
 for (const path of ["/schedule?demo=1", "/reviews", "/todo"]) {
-  test(`the bar's controls are thumb-sized on ${path}`, async ({ page }) => {
+  test(`the bar's controls are thumb-sized on ${path}`, {
+    tag: "@phone",
+  }, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('[data-slot="app-bar"]')).toBeVisible({
       timeout: 20_000,
@@ -62,17 +65,13 @@ for (const path of ["/schedule?demo=1", "/reviews", "/todo"]) {
   });
 }
 
-test("signed in, the account is thumb-sized too", async ({ page }) => {
-  await page.goto("/privacy");
-  const status = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/test-sign-in", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: "tstudent", return: "/reviews" }),
-    });
-    return response.status;
-  });
-  expect(status).toBe(200);
+test("signed in, the account is thumb-sized too", { tag: "@phone" }, async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await signInContext(context, request, baseURL ?? "");
   await page.goto("/reviews");
   // The bell is in the account menu on a phone: the avatar is the bar's
   // signed-in control.

@@ -124,7 +124,9 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           // (./top-bar).
           className={cn(
             BAR_PICKER,
-            "gap-2 overflow-hidden whitespace-nowrap text-left",
+            // Clipped across, never down: its 44px touch target reaches past
+            // its 28px (styles.css, "Touch targets in the family bar").
+            "gap-2 overflow-x-clip whitespace-nowrap text-left",
             // Below 400px, 4px apart inside it, so a phone's name fits
             // beside its term and the problem count.
             "max-[400px]:gap-1 max-[400px]:px-1",

@@ -1,10 +1,21 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { calendarKey } from "~/core/schema";
 import { decodeShare, SHARE_PARAM } from "~/core/share";
 import { renderPlanTab } from "~/features/courses/testing";
-import { fixtureTermId } from "~/fixtures";
+import {
+  anUnpublishedCalendar,
+  anUntimedMeeting,
+  aPlanCourse,
+  aSectionSnapshot,
+  fixtureTermId,
+} from "~/fixtures";
 import { track } from "~/lib/analytics";
+import { calendarQuery } from "~/state/query/catalog";
+import { connectPublished, usePublishedSource } from "~/state/query/published";
+import { useWorkspace } from "~/state/workspace-store";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 // The test DOM has no canvas: a stand-in PNG for the week.
@@ -390,6 +401,115 @@ describe("Share, over the calendar", () => {
       expect(calendar).toHaveAttribute("aria-disabled", "true");
       await user.click(copy);
       expect(write).not.toHaveBeenCalled();
+      // Why, in words on the page: a finger finds no tooltip.
+      expect(within(popover).getByText("Add a course first.")).toBeVisible();
+      expect(copy).toHaveAccessibleDescription("Add a course first.");
+      expect(calendar).toHaveAccessibleDescription("Add a course first.");
+      // docs/RULES.md §7: every control in here has words.
+      expect(popover.querySelector("[data-tooltip]")).toBeNull();
+    });
+
+    /** The term's dates as `read` gives them, from now on. */
+    function datesFrom(client: QueryClient, read: () => Promise<unknown>) {
+      const { source } = usePublishedSource.getState();
+      if (!source) throw new Error("the shell connects a source");
+      // The shell read them already, for Now and Next.
+      client.removeQueries({
+        queryKey: calendarQuery(source, fixtureTermId).queryKey,
+      });
+      connectPublished({
+        kind: source.kind,
+        readBinary: (key, options) => source.readBinary(key, options),
+        readJson: (key, options) =>
+          key === calendarKey(fixtureTermId)
+            ? read()
+            : source.readJson(key, options),
+      });
+    }
+
+    async function openShare(dates: () => Promise<unknown>) {
+      const view = await renderPlanTab([], "courses");
+      datesFrom(view.queryClient, dates);
+      await view.user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", { name: /^Share / });
+      return {
+        ...view,
+        popover,
+        picture: within(popover).getByRole("button", { name: "Copy picture" }),
+        calendar: within(popover).getByRole("button", {
+          name: "Add to calendar",
+        }),
+      };
+    }
+
+    it("says the dates are loading, then that they aren't out, aloud", async () => {
+      let answer: (file: unknown) => void = () => {};
+      const { popover, picture, calendar } = await openShare(
+        () => new Promise((resolve) => (answer = resolve)),
+      );
+      expect(calendar).toHaveAttribute("aria-disabled", "true");
+      expect(calendar).toHaveAccessibleDescription("Loading the term's dates…");
+      const line = within(popover).getByText("Loading the term's dates…");
+      const live = line.closest("[aria-live=polite]");
+      expect(live).not.toBeNull();
+      answer(anUnpublishedCalendar({ termId: fixtureTermId }));
+      await waitFor(() =>
+        expect(calendar).toHaveAccessibleDescription(
+          "Spring 2027's dates aren't published yet. Check back once the provost posts the academic calendar.",
+        ),
+      );
+      // The same region, there before the words: that's what's read out.
+      expect(live?.isConnected).toBe(true);
+      expect(live).toHaveTextContent(/^Spring 2027's dates aren't published/);
+      // The calendar's reason is no part of the picture's.
+      expect(picture).not.toHaveAttribute("aria-disabled", "true");
+      expect(picture).toHaveAccessibleDescription("");
+    });
+
+    it("says when the dates couldn't load", async () => {
+      const { calendar } = await openShare(async () => ({ broken: true }));
+      await waitFor(() =>
+        expect(calendar).toHaveAccessibleDescription(
+          "Couldn't load the term's dates. Check your connection and open Share again.",
+        ),
+      );
+      expect(calendar).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("gives each button its own reason", async () => {
+      const { user, queryClient } = await renderPlanTab([], "courses");
+      // Its one class is online with no set times, and the dates aren't out.
+      useWorkspace.setState((s) => ({
+        plans: s.plans.map((p) => ({
+          ...p,
+          courses: [
+            aPlanCourse({
+              courseCode: "IDEA311",
+              snapshot: aSectionSnapshot({ meetings: [anUntimedMeeting()] }),
+            }),
+          ],
+        })),
+      }));
+      datesFrom(queryClient, async () =>
+        anUnpublishedCalendar({ termId: fixtureTermId }),
+      );
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", { name: /^Share / });
+      const picture = within(popover).getByRole("button", {
+        name: "Copy picture",
+      });
+      const calendar = within(popover).getByRole("button", {
+        name: "Add to calendar",
+      });
+      await waitFor(() =>
+        expect(calendar).toHaveAccessibleDescription(
+          /^Spring 2027's dates aren't published yet\./,
+        ),
+      );
+      expect(picture).toHaveAttribute("aria-disabled", "true");
+      expect(picture).toHaveAccessibleDescription(
+        "A picture needs a class with set times.",
+      );
     });
   });
 });

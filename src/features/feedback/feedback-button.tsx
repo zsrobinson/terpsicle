@@ -13,7 +13,7 @@ import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
-import { quietTooltips, WithTooltip } from "~/ui/tooltip";
+import { WithTooltip } from "~/ui/tooltip";
 
 // "Send feedback" (docs/FEEDBACK.md): the one eager piece of feedback, a
 // plain button. The sheet (its popover or drawer), the screenshot code and
@@ -91,7 +91,7 @@ export function FeedbackButton({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Send feedback" side={side}>
+        <WithTooltip label="Send feedback" side={side} wordless>
           <button
             ref={button}
             type="button"
@@ -101,11 +101,7 @@ export function FeedbackButton({
             data-testid="feedback-button"
             onPointerEnter={prefetch}
             onFocus={prefetch}
-            onClick={() => {
-              // The sheet's first field takes focus: no tooltip over its label.
-              if (!open) quietTooltips(800);
-              onOpenChange(!open);
-            }}
+            onClick={() => onOpenChange(!open)}
             className={cn(
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
               // Its word from 1280px, as every word in the bar.

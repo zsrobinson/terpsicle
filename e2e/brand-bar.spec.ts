@@ -42,6 +42,24 @@ test("the account menu says the app's in early access", async ({ page }) => {
   await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
 });
 
+test("the menu is as wide as its rows, and the note wraps under them", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone's menu is a sheet, as wide as the screen");
+  await page.goto("/reviews");
+  await hydrated(page);
+  await accountArea(page).getByRole("button", { name: "More" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByText(NOTE)).toBeVisible();
+  const width = () => menu.evaluate((el) => (el as HTMLElement).offsetWidth);
+  const withNote = await width();
+  await menu.getByText(NOTE).evaluate((el) => {
+    el.style.display = "none";
+  });
+  // On one line the note made the menu 430px wide for 300px of rows.
+  expect(await width()).toBe(withNote);
+});
+
 test("Feedback and Support are the bar's from md, the account menu's on a phone", async ({
   page,
   isMobile,

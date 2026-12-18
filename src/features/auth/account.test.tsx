@@ -327,6 +327,8 @@ describe("the top bar's account button", () => {
       within(menu).getByRole("menuitem", { name: "Settings" }),
     ).toHaveAttribute("href", "/settings");
     expect(within(menu).queryByRole("menuitem", { name: "Admin" })).toBeNull();
+    // Every row has words (docs/RULES.md §7).
+    expect(menu.querySelector("[data-tooltip]")).toBeNull();
     expect(
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");

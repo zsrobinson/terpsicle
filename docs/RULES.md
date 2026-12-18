@@ -56,7 +56,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - A text field's words are at least 16px on a phone (`src/styles.css` sets them all): under that, iOS zooms the page in.
 - Weights: 400 body, 500 for names, labels and controls, 600 for titles and for a message's sender, who heads the message as a title does. Never bold for emphasis inside a sentence.
 - Titles are sentence case. Numbers that change or line up use tabular figures.
-- A **section label** (the kit's `SectionHeader`) is `text-xs`, medium, muted, sentence case; one style everywhere. It is the only thing that looks like it.
+- A **section label** (the kit's `SectionHeader`) is `text-xs`, medium, muted, sentence case; one style everywhere. It is the only thing that looks like it. Where its title, count and action don't fit one line, the count gives way first, then the title; the action never does.
 - A text's size and line height never change between collapsed and expanded. Text truncates only where wrapping would move a neighbour, and then its full words are in a tooltip.
 
 ## 5. Color

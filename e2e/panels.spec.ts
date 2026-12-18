@@ -467,3 +467,61 @@ test("Courses' header always says the credits: the count goes first, then the en
     page.getByRole("tooltip", { name: "Spring with the hard math sequence" }),
   ).toBeVisible();
 });
+
+test("a section header gives up its count first, then its title, never its action", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the sidebar's narrowest, sized by its handle");
+  // CMSC131 has all three: a title, "N of M fit", and "Only fits".
+  await page.goto("/schedule/course/CMSC131?demo=1");
+  const sections = page.getByTestId("sections");
+  const action = sections.getByRole("button", { name: "Only fits" });
+  await expect(action).toBeVisible({ timeout: 20_000 });
+  const handle = page.getByRole("separator", { name: "Sidebar width" });
+  await handle.focus();
+  await page.keyboard.press("Home");
+  const header = sections.locator("[data-section-header]").first();
+  await expect
+    .poll(async () => Math.round((await header.boundingBox())?.width ?? 0))
+    .toBeLessThanOrEqual(320);
+  const title = header.getByRole("heading", { name: "Sections" });
+  const count = header.getByText(/^\d+ of \d+ fit$/);
+  const cut = (what: typeof title) =>
+    what.evaluate((el) => el.scrollWidth - el.clientWidth);
+  /** How far the action ends inside the header, and its own words cut. */
+  const actionFits = async () => {
+    const [a, h] = [await action.boundingBox(), await header.boundingBox()];
+    if (!a || !h) throw new Error("nothing to measure");
+    expect(a.x + a.width).toBeLessThanOrEqual(h.x + h.width);
+    expect(await cut(action)).toBeLessThanOrEqual(0);
+  };
+  // The sidebar's narrowest: everything whole.
+  expect(await cut(title)).toBeLessThanOrEqual(0);
+  expect(await cut(count)).toBeLessThanOrEqual(0);
+  await actionFits();
+  // Narrower than any panel is, as a longer count would be.
+  const narrow = async (by: number) => {
+    await header.evaluate((el, by) => {
+      el.style.width = "";
+      el.style.width = `${el.getBoundingClientRect().width - by}px`;
+    }, by);
+  };
+  const spare = await header.evaluate((el) => {
+    const [, words] = el.firstElementChild?.children ?? [];
+    const room = el.firstElementChild?.getBoundingClientRect().right ?? 0;
+    return room - (words?.getBoundingClientRect().right ?? 0);
+  });
+  await narrow(Math.ceil(spare) + 24);
+  expect(await cut(count)).toBeGreaterThan(0);
+  expect(await cut(title)).toBeLessThanOrEqual(0);
+  await actionFits();
+  // Cut, its words are in a tooltip.
+  const words = (await count.textContent()) ?? "";
+  await count.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(words);
+  await page.mouse.move(700, 600);
+  const counted = (await count.boundingBox())?.width ?? 0;
+  await narrow(Math.ceil(spare) + 24 + Math.ceil(counted) + 24);
+  expect(await cut(title)).toBeGreaterThan(0);
+  await actionFits();
+});

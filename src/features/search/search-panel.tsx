@@ -35,7 +35,6 @@ import { dotStyle } from "~/features/calendar/tint";
 import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
-import { TONE_TEXT } from "~/lib/emphasis";
 import { rowsInView, rowTops } from "~/lib/row-window";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
@@ -709,6 +708,7 @@ function ResultRow({
   const genEds = [
     ...new Set(course.genEds.flatMap((g) => g.map((o) => o.code))),
   ];
+  const summary = summaryWords(course, fit);
   // Nothing here adds it: you add a section, never a course, from its rows
   // (docs/decisions.md, "Add sections, bookmark courses").
   // No tooltip: hovering a result shows its sections on the calendar, which
@@ -723,8 +723,9 @@ function ResultRow({
       meta={
         inPlan === "placed"
           ? [<OnSchedule key="placed" color={color} />]
-          : summaryPhrases(course, fit)
+          : summary.phrases
       }
+      warning={inPlan === "placed" ? undefined : summary.warning}
       id={`search-result-${index}`}
       role="option"
       aria-selected={active}
@@ -800,33 +801,31 @@ function NotOfferedRow({
   onHover: () => void;
 }) {
   return (
-    <WithTooltip label={`When ${match.code} is offered, and where to find it`}>
-      <CourseResultRow
-        code={match.code}
-        title={match.title ?? match.code}
-        credits={match.credits ?? undefined}
-        note={match.status}
-        meta={match.when}
-        aria-label={`${match.code} ${match.title ?? ""}. ${match.words}`}
-        id={`search-result-${index}`}
-        role="option"
-        aria-selected={active}
-        tabIndex={-1}
-        data-not-offered={match.code}
-        onClick={onOpen}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") onOpen();
-        }}
-        onPointerMove={(e) => {
-          if (!active && pointerMoved(e.nativeEvent)) onHover();
-        }}
-        state={active ? "previewed" : undefined}
-        data-row-key={notOfferedKey(match.code)}
-        data-row-index={index}
-        className="absolute inset-x-0 cursor-pointer text-muted"
-        style={{ top, minHeight: ROW_HEIGHT }}
-      />
-    </WithTooltip>
+    <CourseResultRow
+      code={match.code}
+      title={match.title ?? match.code}
+      credits={match.credits ?? undefined}
+      note={match.status}
+      meta={match.when}
+      aria-label={`${match.code} ${match.title ?? ""}. ${match.words}`}
+      id={`search-result-${index}`}
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
+      data-not-offered={match.code}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onOpen();
+      }}
+      onPointerMove={(e) => {
+        if (!active && pointerMoved(e.nativeEvent)) onHover();
+      }}
+      state={active ? "previewed" : undefined}
+      data-row-key={notOfferedKey(match.code)}
+      data-row-index={index}
+      className="absolute inset-x-0 cursor-pointer text-muted"
+      style={{ top, minHeight: ROW_HEIGHT }}
+    />
   );
 }
 
@@ -835,32 +834,27 @@ function NotOfferedRow({
  * one section is the class, so when it meets and whether it fits; more,
  * how many fit.
  */
-function summaryPhrases(
+function summaryWords(
   course: Course,
   fit: FitContext | null,
-): readonly ReactNode[] {
+): { phrases: readonly string[]; warning?: string } {
   const summary = resultSummary(course, fit);
   switch (summary.kind) {
     case "none":
-      return ["No sections this term"];
+      return { phrases: ["No sections this term"] };
     case "some":
-      return sectionCountWords(summary.sections, summary.fit).split(" · ");
+      return {
+        phrases: sectionCountWords(summary.sections, summary.fit).split(" · "),
+      };
     case "one": {
-      const fits = summary.fit ? resultFitWords(summary.fit) : null;
-      // After a "·", as "none fit" is: no capital.
-      const words = fits && fits.charAt(0).toLowerCase() + fits.slice(1);
       const when = summary.when.split(" · ");
-      if (!words || !summary.fit) return when;
-      return [
-        ...when,
-        summary.fit.kind === "fits" ? (
-          words
-        ) : (
-          <span key="fit" className={TONE_TEXT.warn}>
-            {words}
-          </span>
-        ),
-      ];
+      const words = summary.fit ? resultFitWords(summary.fit) : null;
+      if (!words || !summary.fit) return { phrases: when };
+      // After a "·", as "none fit" is: no capital. What's in the way has a
+      // line of its own, and does.
+      return summary.fit.kind === "fits"
+        ? { phrases: [...when, words.toLowerCase()] }
+        : { phrases: when, warning: words };
     }
   }
 }

@@ -245,7 +245,6 @@ function MenuRows({
     <>
       <ActionMenuLinkItem
         href="/settings"
-        tooltip="Your account, notifications and your data"
         icon={<Settings aria-hidden="true" className="text-muted" />}
       >
         Settings
@@ -377,7 +376,7 @@ function AccountItems({
       <ActionMenuSeparator />
       <ActionMenuItem
         keepOpen
-        tooltip="Your schedules and plans stay on this device"
+        note="Your schedules and plans stay on this device."
         icon={<LogOut aria-hidden="true" className="text-muted" />}
         onSelect={() => run(false)}
       >
@@ -385,7 +384,7 @@ function AccountItems({
       </ActionMenuItem>
       <ActionMenuItem
         keepOpen
-        tooltip={REMOVE_TOOLTIP}
+        note={REMOVE_TOOLTIP}
         // Taken off this device, not deleted: they stay on the account.
         icon={<Minus aria-hidden="true" className="text-muted" />}
         onSelect={() => run(true)}
@@ -393,7 +392,7 @@ function AccountItems({
         Sign out and remove plans from this device
       </ActionMenuItem>
       {failed ? (
-        <ActionMenuText className="max-w-[240px]">
+        <ActionMenuText>
           <p role="status">{failed}</p>
         </ActionMenuText>
       ) : null}

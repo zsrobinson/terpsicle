@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { CalendarDays, ImageIcon, Share2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { weekPictureFileName, weekPictureLayout } from "~/core/share";
 import { MiniWeek } from "~/features/generate/mini-week";
 import { downloadIcs } from "~/features/register/actions";
@@ -13,7 +13,6 @@ import {
 } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
 import { prefersPictureShareSheet } from "./native-share";
 import { copyPicture, downloadPicture, sharePicture } from "./picture";
 import { paintWeekPicture } from "./week-picture-canvas";
@@ -81,7 +80,7 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
     (calendar.calendar === null || calendar.calendar.status !== "published");
   const calendarWhyNot =
     sections.length === 0
-      ? "Add a course first"
+      ? "Add a course first."
       : notPublished
         ? `${termName}'s dates aren't published yet. Check back once the provost posts the academic calendar.`
         : calendar.state === "error"
@@ -89,6 +88,17 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
           : !calendarReady
             ? "Loading the term's dates…"
             : null;
+  const pictureWhyNot =
+    sections.length === 0
+      ? "Add a course first."
+      : !hasClasses
+        ? "A picture needs a class with set times."
+        : null;
+  // Said under the buttons, where a finger can read it too: a line each,
+  // or one when it's the same for both.
+  const pictureWhyId = useId();
+  const calendarWhyId = useId();
+  const sameWhy = calendarWhyNot !== null && calendarWhyNot === pictureWhyNot;
 
   const onPicture = () => {
     if (!hasClasses) return;
@@ -118,54 +128,52 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
-        <WithTooltip
-          label={
-            !hasClasses
-              ? "Add a class with set times first"
-              : viaSheet
-                ? "Send a picture of this week from your share sheet"
-                : "Copy a picture of this week, to paste anywhere"
-          }
+        <Button
+          variant="outline"
+          className="flex-1 aria-disabled:opacity-50"
+          aria-disabled={pictureWhyNot !== null}
+          aria-describedby={pictureWhyNot ? pictureWhyId : undefined}
+          onClick={onPicture}
         >
-          <Button
-            variant="outline"
-            className="flex-1 aria-disabled:opacity-50"
-            aria-disabled={!hasClasses}
-            onClick={onPicture}
-          >
-            {viaSheet ? (
-              <Share2 aria-hidden="true" />
-            ) : (
-              <ImageIcon aria-hidden="true" />
-            )}
-            {viaSheet ? "Share picture" : "Copy picture"}
-          </Button>
-        </WithTooltip>
-        <WithTooltip
-          label={
-            calendarWhyNot ??
-            "Download a file for Google Calendar, Apple Calendar or Outlook"
+          {viaSheet ? (
+            <Share2 aria-hidden="true" />
+          ) : (
+            <ImageIcon aria-hidden="true" />
+          )}
+          {viaSheet ? "Share picture" : "Copy picture"}
+        </Button>
+        <Button
+          variant="outline"
+          className="flex-1 aria-disabled:opacity-50"
+          // aria-disabled, not disabled: focus still finds why, below.
+          aria-disabled={calendarWhyNot !== null}
+          aria-describedby={
+            sameWhy ? pictureWhyId : calendarWhyNot ? calendarWhyId : undefined
           }
+          onClick={() => {
+            if (calendarWhyNot !== null) return;
+            downloadIcs({
+              termId,
+              termName,
+              sections,
+              calendar: calendar.calendar,
+            });
+          }}
         >
-          <Button
-            variant="outline"
-            className="flex-1 aria-disabled:opacity-50"
-            // aria-disabled, not disabled: the tooltip still says why.
-            aria-disabled={calendarWhyNot !== null}
-            onClick={() => {
-              if (calendarWhyNot !== null) return;
-              downloadIcs({
-                termId,
-                termName,
-                sections,
-                calendar: calendar.calendar,
-              });
-            }}
-          >
-            <CalendarDays aria-hidden="true" />
-            Add to calendar
-          </Button>
-        </WithTooltip>
+          <CalendarDays aria-hidden="true" />
+          Add to calendar
+        </Button>
+      </div>
+      {/* Always in the page, so a screen reader hears a reason that arrives
+          while the popover's open (the dates aren't out, or didn't load). */}
+      <div
+        aria-live="polite"
+        className="space-y-1 text-muted text-xs empty:hidden"
+      >
+        {pictureWhyNot ? <p id={pictureWhyId}>{pictureWhyNot}</p> : null}
+        {calendarWhyNot && !sameWhy ? (
+          <p id={calendarWhyId}>{calendarWhyNot}</p>
+        ) : null}
       </div>
     </div>
   );
