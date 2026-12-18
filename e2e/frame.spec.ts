@@ -69,6 +69,8 @@ test("the head runs the app edge to edge, in the app's colors", {
 test("every product's start page begins at one place, whatever the window's height", {
   tag: "@critical",
 }, async ({ page }) => {
+  // Three cold loads.
+  test.slow();
   const starts: Record<string, number[]> = {};
   const size = page.viewportSize() ?? { width: 1440, height: 900 };
   for (const [path, title] of [
