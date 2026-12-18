@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
 import { OPEN_VIEW, raiseDrawer, scheduleTools } from "./sidebar";
+import { signInContext } from "./test-user";
 
 // Only a phone's push (going deeper) and pop (coming back) animate, through
 // the router's view transitions (docs/decisions.md, "Navigation is instant;
@@ -221,20 +222,8 @@ test("a course in Reviews pushes its page on a phone, and Back pops it; a deskto
   else await noTransition(page, start);
 });
 
-/** Someone new, with no classes: the finder opens CMSC131's room. */
-async function findChat(page: Page, isMobile: boolean): Promise<Locator> {
-  await page.goto("/privacy");
-  const userId = `e2evt${Math.random().toString(36).slice(2, 10)}`;
-  const next = await page.evaluate(async (id) => {
-    const response = await fetch("/api/auth/test-sign-in", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: id, return: "/chat" }),
-    });
-    const body: { return?: string } = await response.json();
-    return body.return ?? "";
-  }, userId);
-  await page.goto(next);
+/** Chat's finder, with CMSC131 as the top course: Enter opens its room. */
+async function findCourse(page: Page, isMobile: boolean): Promise<Locator> {
   // A desktop's finder is already there, above its rooms.
   if (isMobile)
     await page.getByRole("button", { name: "Find a course" }).click();
@@ -250,7 +239,20 @@ test("a Chat room opens with a push and closes with a pop on a phone, instantly 
   page,
   isMobile,
 }) => {
-  const box = await findChat(page, isMobile);
+  // Someone new, with no classes: the finder opens any course's room.
+  await page.goto("/privacy");
+  const userId = `e2evt${Math.random().toString(36).slice(2, 10)}`;
+  const next = await page.evaluate(async (id) => {
+    const response = await fetch("/api/auth/test-sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: id, return: "/chat" }),
+    });
+    const body: { return?: string } = await response.json();
+    return body.return ?? "";
+  }, userId);
+  await page.goto(next);
+  const box = await findCourse(page, isMobile);
   const start = (await types(page)).length;
   await box.press("Enter");
   // Not joined yet, so it's the room's messages that show, over "Join".
@@ -296,14 +298,20 @@ const slidesItself = (pane: Locator) =>
 
 test("without typed transitions, Chat's panes slide themselves on a phone, but not as the page opens", {
   tag: "@phone",
-}, async ({ page, isMobile }) => {
+}, async ({ page, context, request, baseURL, isMobile }) => {
   test.skip(!isMobile, "a desktop's panes are side by side");
-  // docs/RULES.md §10: nothing animates on first paint.
-  const box = await findChat(page, isMobile);
+  await signInContext(context, request, baseURL ?? "");
+  await page.goto("/chat");
+  const box = await findCourse(page, isMobile);
   const list = page.getByRole("navigation", { name: "Rooms" });
-  const room = page
-    .locator("section")
-    .filter({ has: page.getByRole("log", { name: "Messages" }) });
+  // By its way back, there before its messages are: those come over a socket,
+  // which WebKit opens signed out (signInContext), and the pane slides first.
+  const roomIn = (at: Page) =>
+    at
+      .locator("section")
+      .filter({ has: at.getByRole("link", { name: /Your classes/ }) });
+  const room = roomIn(page);
+  // docs/RULES.md §10: nothing animates on first paint.
   expect(await slidesItself(list)).toBe(false);
   await box.press("Enter");
   await expect(room).toBeVisible();
@@ -316,9 +324,14 @@ test("without typed transitions, Chat's panes slide themselves on a phone, but n
   await expect(list).toBeVisible();
   expect(await slidesItself(list)).toBe(true);
 
-  await page.goto(link);
-  await expect(room).toBeVisible();
-  expect(await slidesItself(room)).toBe(false);
+  // The room's own link, opened as a page of its own.
+  const linked = await context.newPage();
+  linked.on("pageerror", (error) => errors.push(error.message));
+  await linked.goto(link);
+  await expect(roomIn(linked)).toBeVisible();
+  expect(await slidesItself(roomIn(linked))).toBe(false);
+  // A poll still on its way as the test ends isn't its failure.
+  await context.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test.describe("under Reduce Motion", () => {
