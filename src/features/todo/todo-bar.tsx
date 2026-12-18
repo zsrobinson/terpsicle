@@ -50,7 +50,10 @@ export function useNow(): { now: number; today: IsoDate } {
  */
 export const WEEK_NAV_REM = 20;
 
-/** Back, Today and Ahead: links, so each week is a URL. */
+/**
+ * Back, Today and Ahead: links, so each week is a URL. The route keeps the
+ * course the week is narrowed to (src/routes/todo.index.tsx).
+ */
 export function WeekNav({
   anchor: asked,
   className,

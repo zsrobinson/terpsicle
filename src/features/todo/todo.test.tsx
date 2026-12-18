@@ -7,7 +7,9 @@ import {
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
+  Link,
   RouterProvider,
   stringifySearchWith,
   useRouterState,
@@ -34,6 +36,7 @@ import type {
   TodoListResult,
   TodoSaveTaskInput,
 } from "~/core/schema";
+import { TodoSearchSchema } from "~/core/schema/todo-url";
 import {
   ownTaskDue,
   ownTaskItem,
@@ -55,12 +58,15 @@ import {
 } from "~/state/sidebar-width-pref";
 import { burstConfetti, flashDone } from "~/ui/confetti";
 import { Toaster } from "~/ui/sonner";
+import { TabBarItem } from "~/ui/tab-bar-item";
 import { TooltipProvider } from "~/ui/tooltip";
+import { Route as TodoRoute } from "../../routes/todo.index";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
 import { TodoPage } from "./todo-page";
 import { setTodoClient, type TodoClient } from "./todo-queries";
+import { setTodoDrawerSnap } from "./workbench-store";
 
 // 2026-09-28 is a Monday, and it's noon in New York; the fixture item is
 // due Tuesday the 29th at 11:59pm.
@@ -168,11 +174,23 @@ function fakeClient(list: Partial<TodoListResult> = {}) {
 /** The page's query client: a fresh one for each test. */
 let queries: QueryClient;
 
-/** The page in a one-route router (its frame links to the other products). */
-function wrap(node: ReactNode) {
+/**
+ * The page in a small router (its frame links to the other products), with
+ * /todo's own rules for what a link to it keeps.
+ */
+function wrap(node: ReactNode, at = "/todo") {
+  const root = createRootRoute({ component: () => node });
+  const { validateSearch, search } = TodoRoute.options;
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => node }),
-    history: createMemoryHistory({ initialEntries: ["/todo"] }),
+    routeTree: root.addChildren([
+      createRoute({
+        getParentRoute: () => root,
+        path: "/todo",
+        validateSearch,
+        search,
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: [at] }),
     // As src/router.tsx writes search params (`term=202608`, not quoted).
     stringifySearch: stringifySearchWith(JSON.stringify),
   });
@@ -205,16 +223,15 @@ function renderTodo(anchor?: string) {
   return wrap(<TodoPage anchor={anchor} />);
 }
 
-/** The page at `/todo`, its week from `?date` as the route reads it. */
+/** The page at `/todo`, its week and course from the URL as the route reads them. */
 function TodoAtUrl() {
-  const date = useRouterState({
-    select: (s) => (s.location.search as { date?: string }).date,
-  });
-  return <TodoPage anchor={date} />;
+  const search = useRouterState({ select: (s) => s.location.search });
+  const { date, course } = TodoSearchSchema.parse(search);
+  return <TodoPage anchor={date} course={course} />;
 }
 
-function renderTodoRoute() {
-  return wrap(<TodoAtUrl />);
+function renderTodoRoute(at?: string) {
+  return wrap(<TodoAtUrl />, at);
 }
 
 /** The workbench's sidebar, at a desktop's width. */
@@ -232,6 +249,25 @@ async function openElms(
   const bar = await screen.findByRole("banner");
   await user.click(await within(bar).findByRole("button", { name: "Sync" }));
   return screen.findByRole("dialog", { name: "Sync" });
+}
+
+/**
+ * The tooltip a pointer on `el` opens. Tried again, since tooltips hold off
+ * for a moment after a popup closes; and found unseen, since one in the
+ * panel waits for a layout happy-dom doesn't do.
+ */
+function tooltipOn(
+  user: ReturnType<typeof userEvent.setup>,
+  el: HTMLElement,
+): Promise<HTMLElement> {
+  return waitFor(
+    async () => {
+      await user.unhover(el);
+      await user.hover(el);
+      return screen.findByRole("tooltip", { hidden: true }, { timeout: 100 });
+    },
+    { timeout: 3_000 },
+  );
 }
 
 /** The fill's width, as the bar draws it. */
@@ -1179,6 +1215,34 @@ describe("the week in a narrow window", () => {
       layout.mockRestore();
     }
   });
+
+  it("counts down to what's due today, with the exact time in a tooltip and for a screen reader", async () => {
+    fakeClient({
+      items: [
+        aTodoItem({
+          dueDate: "2026-09-28",
+          dueAt: "2026-09-28T21:00:00.000Z",
+        }),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    try {
+      renderTodo();
+      const card = await screen.findByRole("button", { name: "Project 2" });
+      expect(card).toHaveAccessibleDescription(/Due in 5 hours ?, at 5pm/);
+      const user = userEvent.setup();
+      const due = screen.getByText("Due in 5 hours");
+      expect(await tooltipOn(user, due)).toHaveTextContent("Due today at 5pm");
+      // The time is still part of the card: a click on it opens the details.
+      await user.click(due);
+      expect(
+        await screen.findByRole("link", { name: "Open in ELMS" }),
+      ).toBeVisible();
+    } finally {
+      layout.mockRestore();
+    }
+  });
 });
 
 describe("offline", () => {
@@ -1415,7 +1479,7 @@ describe("the week's progress in the sidebar", () => {
   it("narrows the week to a course and back, from its row", async () => {
     fakeClient({ items: week });
     signedIn();
-    renderTodo();
+    renderTodoRoute();
     const user = userEvent.setup();
     const course = await screen.findByRole("button", { name: "MATH240" });
     const all = screen.getByRole("button", { name: "All courses" });
@@ -1433,6 +1497,119 @@ describe("the week's progress in the sidebar", () => {
     ).toHaveAttribute("aria-valuetext", "0 of 4 done");
     await user.click(all);
     expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
+  });
+
+  it("keeps the course in the URL: Back undoes it, and another week keeps it", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    const router = renderTodoRoute();
+    const user = userEvent.setup();
+    const course = await screen.findByRole("button", { name: "MATH240" });
+    await user.click(course);
+    expect(router.state.location.search).toEqual({ course: "MATH240" });
+    expect(screen.getAllByTestId("todo-chip")).toHaveLength(1);
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(screen.getAllByTestId("todo-chip")).toHaveLength(4),
+    );
+    expect(course).toHaveAttribute("aria-pressed", "false");
+    act(() => router.history.forward());
+    await waitFor(() => expect(course).toHaveAttribute("aria-pressed", "true"));
+    // Moving the week, by its links or its keys, stays on the course.
+    await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        date: "2026-10-05",
+        course: "MATH240",
+      }),
+    );
+    await user.keyboard("t");
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ course: "MATH240" }),
+    );
+  });
+
+  it("keeps the course on any link that moves the week, but not on one to a day or from another page", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    const router = wrap(
+      <>
+        <TodoAtUrl />
+        <Link to="/todo" search={{ date: "2026-10-05" }}>
+          Some week
+        </Link>
+        <Link to="/todo" search={{ day: "2026-09-29" }}>
+          Some day
+        </Link>
+        <TabBarItem
+          to="/todo"
+          label="Tab"
+          tooltip="View todos"
+          icon={null}
+          current={false}
+        />
+      </>,
+      "/todo?course=MATH240",
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("link", { name: "Some week" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        date: "2026-10-05",
+        course: "MATH240",
+      }),
+    );
+    // What's due on a day is every course's, by a link or the bell's way.
+    await user.click(screen.getByRole("link", { name: "Some day" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ day: "2026-09-29" }),
+    );
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.search).toHaveProperty("course", "MATH240"),
+    );
+    await act(() => router.navigate({ href: "/todo?day=2026-09-29" }));
+    expect(router.state.location.search).toEqual({ day: "2026-09-29" });
+    // Narrowing the week a day's link opened.
+    await user.click(await screen.findByRole("button", { name: "MATH240" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        day: "2026-09-29",
+        course: "MATH240",
+      }),
+    );
+    // A product's tab opens Todo afresh, here and from a page with a
+    // `course` of its own (an instructor's reviews).
+    for (const at of [null, "/reviews/goldman-aaron?course=MATH240"]) {
+      if (at) await act(async () => router.history.push(at));
+      expect(screen.getByRole("link", { name: "Tab" })).toHaveAttribute(
+        "href",
+        "/todo",
+      );
+      for (const tab of document.querySelectorAll("[data-product-tab=todo]"))
+        expect(tab).toHaveAttribute("href", "/todo");
+    }
+    expect(
+      document.querySelectorAll("[data-product-tab=todo]").length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("opens on the course a link names, and ignores one it doesn't know", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    const router = renderTodoRoute("/todo?course=Terps%20Robotics%20Club");
+    expect(
+      await screen.findByRole("button", { name: "Terps Robotics Club" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByTestId("todo-chip")).toHaveLength(1);
+    act(() => router.history.push("/todo?course=BASKET101"));
+    await waitFor(() =>
+      expect(screen.getAllByTestId("todo-chip")).toHaveLength(4),
+    );
+    expect(screen.getByRole("button", { name: "All courses" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("hides a course with Undo, and shows it again from its row", async () => {
@@ -1474,7 +1651,10 @@ describe("the week's progress in the sidebar", () => {
     const row = await screen.findByRole("listitem", { name: "MATH240" });
     expect(within(row).getByText("Hidden")).toBeVisible();
     expect(screen.queryByText("WebAssign 5")).toBeNull();
-    await user.click(within(row).getByRole("button", { name: "MATH240" }));
+    // Named for what a press does; it's no toggle.
+    const show = within(row).getByRole("button", { name: "Show MATH240" });
+    expect(show).not.toHaveAttribute("aria-pressed");
+    await user.click(show);
     expect(client.hideCourse).toHaveBeenCalledWith({
       key: "MATH240",
       hidden: false,
@@ -1548,6 +1728,15 @@ describe("the sidebar's width", () => {
 });
 
 describe("the composer", () => {
+  it("shows its key, Q, in its tooltip, whatever's on the week", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    expect(await tooltipOn(user, field)).toHaveTextContent(/Q$/);
+  });
+
   it("reads the date, time and course as they're typed, and adds the task", async () => {
     const client = fakeClient({ items: [aTodoItem()] });
     signedIn();
@@ -1562,7 +1751,12 @@ describe("the composer", () => {
       /^PS3 .*Tue, Sep 29, 11:59pm .*CMSC216/,
     );
     expect(
-      within(form).getByRole("button", { name: "Not the due date" }),
+      within(form).getByRole("button", {
+        name: "Tue, Sep 29, 11:59pm: not the due date",
+      }),
+    ).toBeVisible();
+    expect(
+      within(form).getByRole("button", { name: "CMSC216: not the course" }),
     ).toBeVisible();
     await user.keyboard("{Enter}");
     expect(client.saveTask).toHaveBeenCalledWith({
@@ -1593,7 +1787,9 @@ describe("the composer", () => {
     const field = await screen.findByRole("textbox", { name: "New task" });
     await user.type(field, "Read the Sun Also Rises sun");
     expect(field).toHaveAccessibleDescription(/Sun, Oct 4/);
-    await user.click(screen.getByRole("button", { name: "Not the due date" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sun, Oct 4: not the due date" }),
+    );
     expect(field).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Add task" }));
     expect(client.saveTask).toHaveBeenCalledWith(
@@ -1735,6 +1931,33 @@ describe("your own tasks", () => {
     expect(
       within(section).getByText("Email Dr. Kim about the lab"),
     ).toBeVisible();
+  });
+
+  it("hides the course of a task with no date, though nothing of its is due this week", async () => {
+    const client = fakeClient({
+      items: [
+        aTodoItem({ uid: "math", courseLabel: null, courseCode: "MATH240" }),
+        anOwnTask({ courseCode: "CMSC216" }),
+      ],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const title = "Email Dr. Kim about the lab";
+    await user.click(
+      await screen.findByRole("button", { name: `${title} options` }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Hide CMSC216" }),
+    );
+    expect(client.hideCourse).toHaveBeenCalledWith({
+      key: "CMSC216",
+      hidden: true,
+    });
+    expect(screen.queryByText(title)).toBeNull();
+    expect(await screen.findByText("Hid CMSC216")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(title)).toBeVisible();
   });
 
   it("keeps a task with no date in its place when it's checked, with Undo", async () => {
@@ -2044,6 +2267,41 @@ describe("on a phone", () => {
     await user.keyboard("Buy a lab coat{Enter}");
     expect(await within(main).findByText("Buy a lab coat")).toBeInTheDocument();
     expect(drawer).toHaveAttribute("data-snap", "peek");
+    // A day is named by its heading; its + starts a task there.
+    expect(
+      within(main).getByRole("region", {
+        name: "Tomorrow, Tue, Sep 29: 2 due",
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      within(main).getByRole("button", { name: "Add a task on Tue, Sep 29" }),
+    );
+    const field = screen.getByRole("textbox", { name: "New task" });
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(drawer).not.toHaveAttribute("data-snap", "peek");
+    expect(field).toHaveAccessibleDescription(/Tue, Sep 29/);
+  });
+
+  it("sends the week's confetti once, with the drawer down and then up", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const box = await screen.findByRole("checkbox", {
+      name: "Done: Project 2",
+    });
+    await waitFor(() =>
+      expect(document.querySelector("[data-drawer-peek]")).not.toBeNull(),
+    );
+    await user.click(box);
+    await waitFor(() => expect(burstConfetti).toHaveBeenCalledTimes(1), {
+      timeout: 3_000,
+    });
+    await user.click(screen.getByRole("button", { name: "Undo: Project 2" }));
+    act(() => setTodoDrawerSnap("half"));
+    await user.click(box);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(burstConfetti).toHaveBeenCalledTimes(1);
   });
 
   it("opens an item's details in a sheet, with what its menus hold", async () => {

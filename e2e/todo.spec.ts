@@ -377,8 +377,20 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   await showPanel(page, isMobile);
   await expect(engl.getByText("Hidden")).toBeVisible();
   await expect(page.getByText("Reading response 3")).toHaveCount(0);
-  await engl.getByRole("button", { name: "ENGL101", exact: true }).click();
+  await engl.getByRole("button", { name: "Show ENGL101" }).click();
   await expect(page.getByText("Reading response 3").first()).toBeVisible();
+
+  // A press narrows the week to it, in the URL: a reload keeps it, and Back
+  // shows every course again.
+  const pick = engl.getByRole("button", { name: "ENGL101", exact: true });
+  await pick.click();
+  await expect(page).toHaveURL(/[?&]course=ENGL101\b/);
+  await page.reload();
+  await showPanel(page, isMobile);
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(page).not.toHaveURL(/course=/);
+  await expect(pick).toHaveAttribute("aria-pressed", "false");
   expect(await post(page, "todo/disconnect")).toBe(200);
 });
 
@@ -413,7 +425,7 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
       .click();
   await composer.fill("Office hours tomorrow 3pm");
   const form = page.getByRole("form", { name: "Add a task" });
-  const due = form.getByRole("button", { name: "Not the due date" });
+  const due = form.getByRole("button", { name: /: not the due date$/ });
   await expect(due).toHaveText(
     // "ET" for a browser in another time zone.
     new RegExp(`${Number(shift(today(), 1).slice(8))}, 3pm( ET)?$`),
@@ -427,21 +439,20 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   const day = page.locator(`#day-${tomorrow}`);
   await expect(day.getByText("Office hours")).toBeVisible();
 
-  // A click on a day's empty space starts a task there.
-  if (!isMobile) {
-    const other = shift(today(), 2);
-    await page.goto(`/todo?date=${other}`);
-    await page
-      .getByRole("button", {
-        name: new RegExp(`^Add a task on .+ ${Number(other.slice(8))}$`),
-      })
-      .click();
-    await expect(composer).toBeFocused();
-    await expect(form.getByRole("button", { name: "No due date" })).toHaveText(
-      new RegExp(` ${Number(other.slice(8))}$`),
-    );
-    await page.keyboard.press("Escape");
-  }
+  // A phone's + by a day's name, or a click on the day's empty space on a
+  // desktop, starts a task there.
+  const other = isMobile ? tomorrow : shift(today(), 2);
+  await page.goto(`/todo?date=${other}`);
+  await page
+    .getByRole("button", {
+      name: new RegExp(`^Add a task on .+ ${Number(other.slice(8))}$`),
+    })
+    .click();
+  await expect(composer).toBeFocused();
+  await expect(form.getByRole("button", { name: /: no due date$/ })).toHaveText(
+    new RegExp(` ${Number(other.slice(8))}$`),
+  );
+  await page.keyboard.press("Escape");
 
   // Change it from its details: a new title, and no date.
   await page.goto(`/todo?date=${tomorrow}`);
@@ -612,6 +623,66 @@ test.describe("the sidebar", () => {
   });
 });
 
+test("on the board, a card's course keeps clear of its dot, and the panel's title is on its ⋯'s line", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "The board is a desktop's");
+  await signInNewUser(page, "/todo");
+  expect(
+    await post(page, "todo/save-task", {
+      uid: "own-card-gap-aaaa1",
+      title: "Problem set",
+      courseCode: "CMSC216",
+      dueDate: today(),
+      dueTime: 23 * 60 + 59,
+    }),
+  ).toBe(200);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/todo");
+  await expect(
+    page.getByRole("checkbox", { name: "Done: Problem set" }),
+  ).toBeVisible({ timeout: 20_000 });
+  // A laptop, then the narrowest board: less room than "CMSC216 11:59pm" needs.
+  for (const width of [1440, 1290]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Seven columns, not the list, which shows only days with something due.
+    await expect(page.locator("main [id^=day-]")).toHaveCount(7);
+    const cards = await page.getByTestId("todo-chip").evaluateAll((chips) =>
+      chips.flatMap((chip) => {
+        const code = chip.querySelector("p .ident");
+        const dot = chip.querySelector("p > .size-2");
+        const time = chip.querySelector("p .tnum");
+        if (!code || !dot || !time) return [];
+        const card = chip.getBoundingClientRect();
+        return [
+          {
+            gap: Math.round(
+              code.getBoundingClientRect().left -
+                dot.getBoundingClientRect().right,
+            ),
+            whole:
+              time.getBoundingClientRect().right <= card.right &&
+              time.getBoundingClientRect().bottom <= card.bottom,
+          },
+        ];
+      }),
+    );
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card).toEqual({ gap: 10, whole: true });
+  }
+  const header = page
+    .getByRole("complementary", { name: "Sidebar" })
+    .locator("[data-panel-header]");
+  const middle = async (role: "heading" | "button") => {
+    const box = await header.getByRole(role).boundingBox();
+    return box ? box.y + box.height / 2 : Number.NaN;
+  };
+  expect(
+    Math.abs((await middle("heading")) - (await middle("button"))),
+  ).toBeLessThanOrEqual(1);
+});
+
 test("on a phone, every control on the week is thumb-sized", async ({
   page,
   isMobile,
@@ -653,6 +724,7 @@ test("on a phone, every control on the week is thumb-sized", async ({
             el.textContent?.trim().slice(0, 40) ??
             "",
           check: el.tagName === "LABEL" && el.querySelector("[role=checkbox]"),
+          add: /^Add a task on /.test(el.getAttribute("aria-label") ?? ""),
           // Words inside a sentence are exempt (WCAG 2.5.8, inline).
           inline: getComputedStyle(el).display === "inline",
           width: Math.max(box.width, around ? Number.parseFloat(hit.width) : 0),
@@ -668,8 +740,9 @@ test("on a phone, every control on the week is thumb-sized", async ({
     (t) =>
       !t.inline &&
       (Math.min(t.width, t.height) < 24 ||
-        (t.check && Math.min(t.width, t.height) < 44)),
+        ((t.check || t.add) && Math.min(t.width, t.height) < 44)),
   );
   expect(small).toEqual([]);
+  expect(targets.some((t) => t.add)).toBe(true);
   expect(await post(page, "todo/disconnect")).toBe(200);
 });

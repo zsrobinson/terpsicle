@@ -690,7 +690,7 @@ Todo's one view: Monday to Sunday, so a Sunday-night deadline ends its week, eac
 _Avoid_: calendar view, month, list, agenda, planner, schedule (that's the scheduler)
 
 **Sidebar** (Todo's):
-Todo's workbench sidebar, beside the week: Add a task, No date, and This week (a bar for the week and one per course). On a phone it's the drawer, whose strip is the week's bar.
+Todo's workbench sidebar, beside the week: Add a task, No date, and This week (a bar for the week and one per course). On a phone it's the drawer, which at rest says "Your tasks · 3 of 10 done" beside a + that adds a task.
 _Avoid_: side panel
 
 **Composer**:
