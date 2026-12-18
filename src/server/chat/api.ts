@@ -34,6 +34,7 @@ import {
 import { loadChatCourse, loadChatTerm } from "./catalog";
 import type { CourseChatNamespace } from "./course-chat";
 import {
+  followsCourse,
   hasOpenedChat,
   membershipFor,
   planSections,
@@ -110,11 +111,12 @@ export async function follow(
     )
     .run();
   if (saved.meta.changes > 0) return { status: "ok" };
-  const already = await env.DB.prepare(
-    "SELECT 1 FROM chat_follows WHERE user_id = ?1 AND term_id = ?2 AND course_code = ?3",
-  )
-    .bind(user.id, input.termId, input.courseCode)
-    .first();
+  const already = await followsCourse(
+    env.DB,
+    user.id,
+    input.termId,
+    input.courseCode,
+  );
   return already ? { status: "ok" } : { status: "too-many" };
 }
 
@@ -229,14 +231,15 @@ export async function joins(
   if (!canReadRoom(course.tree, input.roomId, sections))
     return { status: "not-a-member" };
   const whole = parseRoomId(input.roomId)?.kind === "course";
-  return {
-    status: "ok",
-    joins: await roomJoins(
+  const [following, joined] = await Promise.all([
+    followsCourse(env.DB, user.id, input.termId, input.courseCode),
+    roomJoins(
       env.DB,
       input.termId,
       input.courseCode,
       whole ? null : roomSectionCodes(course.tree, input.roomId),
       CHAT_JOINS_MAX,
     ),
-  };
+  ]);
+  return { status: "ok", following, joins: joined };
 }

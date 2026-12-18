@@ -303,6 +303,22 @@ export async function roomMembers(
   };
 }
 
+/** Whether someone joined the course themselves; their main plan having it doesn't count. */
+export async function followsCourse(
+  db: D1Database,
+  userId: string,
+  termId: TermId,
+  courseCode: CourseCode,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM chat_follows WHERE user_id = ?1 AND term_id = ?2 AND course_code = ?3",
+    )
+    .bind(userId, termId, courseCode)
+    .first();
+  return row !== null;
+}
+
 const JoinRowSchema = ProfileRowSchema.extend({ at: z.string() });
 
 /**

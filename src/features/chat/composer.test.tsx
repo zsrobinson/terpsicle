@@ -82,7 +82,9 @@ describe("Composer", () => {
 
   it("won't send nothing", async () => {
     const { onSend, user } = composer();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send).toHaveAttribute("aria-disabled", "true");
+    await user.click(send);
     await user.type(screen.getByRole("textbox"), "   {Enter}");
     expect(onSend).not.toHaveBeenCalled();
   });

@@ -10,6 +10,7 @@ import { createTestQueryClient } from "~/state/query/testing";
 import { type ChatApi, setChatClient } from "./chat-client";
 import { connectChatData, useChatHome } from "./chat-home";
 import { followCourse, muteRoom, unfollowCourse } from "./chat-mutations";
+import { roomJoinsQuery } from "./queries";
 import { chatUnreadQuery } from "./unread-query";
 
 // Joining, leaving and muting show at once and come back down when the
@@ -126,6 +127,22 @@ describe("followCourse and unfollowCourse", () => {
     expect(await leaving).toBe(false);
     expect(useChatHome.getState().follows[fixtureTermId]).toEqual(["CMSC330"]);
     expect(rows().map((r) => r.room)).toEqual([everyone, section]);
+  });
+
+  it("forgets the room's word that you joined, which would keep the course again", async () => {
+    const { queryKey } = roomJoinsQuery({
+      id: courseRoomId(fixtureTermId, "CMSC330"),
+      termId: fixtureTermId,
+      courseCode: "CMSC330",
+    });
+    client.setQueryData(queryKey, { joins: [], following: true });
+    useChatHome.setState({ follows: { [fixtureTermId]: ["CMSC330"] } });
+    chat.unfollow.mockResolvedValue({ status: "ok" });
+    expect(await unfollowCourse("CMSC330")).toBe(true);
+    expect(client.getQueryData(queryKey)).toEqual({
+      joins: [],
+      following: false,
+    });
   });
 });
 

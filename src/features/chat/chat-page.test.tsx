@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MODERATION_POLICY } from "~/core/moderation";
 import {
   type ChatLatestMessage,
   type ChatUnreadRoom,
@@ -142,7 +143,11 @@ function fakeClient(
       mute: vi.fn(async () => ({ status: "ok" as const })),
       members: vi.fn(),
       latest: vi.fn(async () => ({ latest })),
-      joins: vi.fn(async () => ({ status: "ok" as const, joins: [] })),
+      joins: vi.fn(async () => ({
+        status: "ok" as const,
+        following: false,
+        joins: [],
+      })),
     },
     reports: { create: vi.fn() },
   };
@@ -198,6 +203,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function onAPhone() {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
+}
 
 /** Sockets that never open: a room stays "connecting", in its loading shape. */
 function quietSockets() {
@@ -343,14 +360,14 @@ describe("ChatPage", () => {
     expect(await within(list).findByText("Alex: anyone get 3b?")).toBeVisible();
     expect(within(list).getByText("Message deleted by author")).toBeVisible();
     expect(client.chat.latest).toHaveBeenCalledTimes(1);
-    // Unread in Chat's blue: a dot for one, the count for more; muted, a bell.
+    // Unread in Chat's blue, with its count; muted, a bell.
     const row = (id: string) =>
       document.querySelector(`[data-room-row="${id}"]`) as HTMLElement;
     expect(
       row(courseRoomId(fixtureTermId, "CMSC351")).querySelector(
-        '[data-unread-mark="dot"]',
+        "[data-unread-mark]",
       ),
-    ).not.toBeNull();
+    ).toHaveTextContent("1");
     expect(
       within(row(section0101)).getByText("3 unread", { exact: false }),
     ).toBeInTheDocument();
@@ -359,10 +376,10 @@ describe("ChatPage", () => {
     );
     expect(within(muted).getByLabelText("Muted")).toBeInTheDocument();
     expect(muted.querySelector("[data-unread-mark]")).toBeNull();
-    // Which plan, and which term: Schedule is usually on the next one.
+    // With one schedule there's no other to take rooms from.
     expect(
-      screen.getByText(`Rooms from Schedule A, your ${aTerm().name} schedule`),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /^Rooms from/ }),
+    ).not.toBeInTheDocument();
     await user.click(
       within(list).getByRole("button", { name: "Section 0101" }),
     );
@@ -464,11 +481,13 @@ describe("ChatPage", () => {
     expect(
       await screen.findByText(`Schedule B is your main schedule for ${term}`),
     ).toBeInTheDocument();
+    const from = screen.getByRole("button", {
+      name: "Rooms from Schedule B, your main schedule",
+    });
+    // Schedule's name in Chat wears Schedule's mark (docs/DESIGN.md §7.9).
     expect(
-      screen.getByRole("button", {
-        name: "Rooms from Schedule B, your main schedule",
-      }),
-    ).toBeInTheDocument();
+      from.querySelector('[data-integration="schedule"]'),
+    ).toHaveTextContent("Schedule B");
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(client.sync.push).toHaveBeenCalledTimes(2));
     const undone = client.sync.push.mock.calls[1]?.[0] as {
@@ -517,15 +536,7 @@ describe("ChatPage", () => {
   });
 
   it("on a phone, says what Chat is first, and Find a course brings the finder", async () => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === MOBILE_QUERY,
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    onAPhone();
     signedIn();
     const client = fakeClient();
     client.sync.pull.mockResolvedValue({
@@ -549,6 +560,55 @@ describe("ChatPage", () => {
     expect(
       screen.getByRole("searchbox", { name: "Find a course's chat" }),
     ).toHaveFocus();
+  });
+
+  it("shows and hides the finder from the list's own button, and says which", async () => {
+    signedIn();
+    fakeClient();
+    const { user } = await page();
+    const find = await screen.findByRole("button", { name: "Find a course" });
+    expect(find).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await user.click(find);
+    expect(
+      await screen.findByRole("searchbox", { name: "Find a course's chat" }),
+    ).toHaveFocus();
+    expect(find).toHaveAttribute("aria-expanded", "true");
+    await user.click(find);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(find).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("on a phone, opens What's allowed as a sheet, from the composer or from Options", async () => {
+    onAPhone();
+    quietSockets();
+    signedIn();
+    fakeClient();
+    const { user } = await page({ course: "CMSC351", room: "0101" });
+    const allowed = await screen.findByRole("button", {
+      name: "What's allowed",
+    });
+    expect(allowed).toHaveAttribute("aria-expanded", "false");
+    await user.click(allowed);
+    const sheet = await screen.findByRole("dialog", { name: "What's allowed" });
+    expect(
+      within(sheet).getByText(MODERATION_POLICY.chat.intro),
+    ).toBeInTheDocument();
+    expect(allowed).toHaveAttribute("aria-expanded", "true");
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(allowed).toHaveAttribute("aria-expanded", "false"),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /^What's allowed/ }),
+    );
+    const again = await screen.findByRole("dialog", { name: "What's allowed" });
+    expect(
+      within(again).getByText(MODERATION_POLICY.chat.intro),
+    ).toBeInTheDocument();
   });
 
   it("opens a room beside the list, which stays the one sidebar and lists only your rooms", async () => {
@@ -577,20 +637,15 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
     const field = within(room).getByRole("textbox", { name: /^Message/ });
     expect(field).toBeEnabled();
-    expect(within(room).getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(within(room).getByRole("button", { name: "Send" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("on a phone, the room covers the list, which stays underneath for Back", async () => {
     quietSockets();
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === MOBILE_QUERY,
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    onAPhone();
     signedIn();
     fakeClient();
     await page({ course: "CMSC351", room: "0101" });
@@ -642,16 +697,15 @@ describe("ChatPage", () => {
         name: "Your rooms come from your schedule",
       }),
     ).toBeInTheDocument();
-    // The scheduler stays, second.
     expect(screen.getByRole("link", { name: "View schedule" })).toHaveAttribute(
       "href",
       "/schedule",
     );
 
-    // On a desktop the finder is already in the list: Find a course goes there.
-    await user.click(screen.getByRole("button", { name: "Find a course" }));
+    // On a desktop the finder is already in the list, so the pane doesn't
+    // offer it again.
+    expect(screen.queryByRole("button", { name: "Find a course" })).toBeNull();
     const box = screen.getByRole("searchbox", { name: "Find a course's chat" });
-    expect(box).toHaveFocus();
     await user.type(box, "algorithms");
     const results = await screen.findByRole("list", { name: "Courses" });
     expect(
@@ -740,7 +794,7 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
     expect(go).not.toHaveBeenCalled();
   });
-  it("joins a course you opened from its room's header, and leaves it from Options with undo", async () => {
+  it("joins a course you opened from the bar where you'd write, and leaves it from Options with undo", async () => {
     quietSockets();
     signedIn();
     const client = fakeClient();
@@ -756,15 +810,24 @@ describe("ChatPage", () => {
     expect(
       await within(list).findByRole("button", { name: "Everyone" }),
     ).toHaveAttribute("aria-current", "page");
-    await user.click(await screen.findByRole("button", { name: "Join" }));
+    const bar = await screen.findByRole("region", { name: "Join this room" });
+    expect(bar).toHaveTextContent("You're reading CMSC351 · Everyone");
+    expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull();
+    // The one Join there is.
+    await user.click(screen.getByRole("button", { name: "Join" }));
     expect(client.chat.follow).toHaveBeenCalledWith({
       termId: fixtureTermId,
       courseCode: "CMSC351",
     });
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Join" })).toBeNull(),
+    // The field takes its place, ready to type in.
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: /^Message/ })).toHaveFocus(),
     );
-    // The room's one button: Options, as a menu.
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    // The room's one button: Options, with its label, as a menu.
+    expect(screen.getByRole("button", { name: "Options" })).toHaveTextContent(
+      "Options",
+    );
     await user.click(screen.getByRole("button", { name: "Options" }));
     await user.click(
       await screen.findByRole("menuitem", { name: "Leave CMSC351 chat" }),
@@ -777,8 +840,96 @@ describe("ChatPage", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(client.chat.follow).toHaveBeenCalledTimes(2);
+    // You're back, but a toast's press isn't a wish to write: the field
+    // doesn't take focus (a phone's keyboard would come up).
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).not.toHaveFocus();
+  });
+
+  it("lets you write in a course you joined on another device", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    joinedRoom({ following: true });
+    await page({ course: "CMSC351", room: "everyone" });
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    expect(client.chat.follow).not.toHaveBeenCalled();
+    expect(useChatHome.getState().follows).toEqual({
+      [fixtureTermId]: ["CMSC351"],
+    });
+  });
+
+  it("keeps no join for a class your main schedule already has", async () => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    // Its course room lists you, as everyone whose main plan has it.
+    const joins = joinedRoom({ following: false });
+    await page({ course: "CMSC351", room: "everyone" });
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(joins).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.all(joins.mock.results.map((r) => r.value));
+    });
+    expect(useChatHome.getState().follows[fixtureTermId] ?? []).toEqual([]);
+  });
+
+  it("lets you write in a section's room your drafts give you, without joining the course", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    const plan = (
+      order: number,
+      id: string,
+      courses: ReturnType<typeof aPlanCourse>[],
+    ) => ({
+      kind: "plan" as const,
+      id,
+      rev: 1,
+      updatedAt: FIXTURE_NOW,
+      body: aPlan({ id, order, courses }),
+    });
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 1,
+      more: false,
+      docs: [
+        // The first is main.
+        plan(0, "plan_main", []),
+        plan(1, "plan_draft", [
+          aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" }),
+        ]),
+      ],
+    });
+    joinedRoom({ following: false });
+    await page({ course: "CMSC351", room: "0101" });
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Join this room" })).toBeNull();
   });
 });
+
+/** The open room's joins have you in them. */
+function joinedRoom({ following }: { following: boolean }) {
+  return vi.spyOn(chatApi, "joins").mockResolvedValue({
+    status: "ok",
+    following,
+    joins: [{ author: aChatAuthor({ directoryId: USER.id }), at: FIXTURE_NOW }],
+  });
+}
 
 describe("ChatPage, live", () => {
   const everyone = courseRoomId(fixtureTermId, "CMSC351");
