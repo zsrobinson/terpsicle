@@ -107,7 +107,7 @@ export function SignInPanel({
     <div className="space-y-4">
       {pitch ? <p className="emph-secondary text-sm">{SIGN_IN_PITCH}</p> : null}
       <GoogleSignIn returnTo={returnTo} from={from} />
-      <p className="text-muted text-xs">
+      <p className="text-muted text-sm">
         Use your {UMD_ACCOUNTS_WORDS} account. We keep your name and email,
         never your photo, mail or files.{" "}
         <ProseLink
@@ -174,7 +174,7 @@ export function TestSignIn({ returnTo }: { returnTo: string }) {
         ))}
       </div>
       {failed ? (
-        <p role="status" className="text-fg text-xs">
+        <p role="status" className="text-fg text-sm">
           That didn't work. Try again.
         </p>
       ) : null}
