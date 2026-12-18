@@ -28,7 +28,6 @@ export function PlanFirstVisit({
   const [first, setFirst] = useState(() => defaultFirstTerm(today));
   return (
     <EmptyState
-      align="center"
       headingLevel={1}
       mark={<Mark id="plan" size={40} />}
       title="Start your four-year plan"
