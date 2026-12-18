@@ -142,6 +142,7 @@ export function PageHeader({
   size = "page",
   eyebrow,
   lead,
+  inline = false,
   className,
 }: {
   title: ReactNode;
@@ -159,6 +160,11 @@ export function PageHeader({
    * that steps back within it (Generate's results: "‹ Edit").
    */
   lead?: ReactNode;
+  /**
+   * `panel` only: the status after the title on its line, not under it. The
+   * title is cut first: a long name is said elsewhere, its facts nowhere.
+   */
+  inline?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -206,11 +212,27 @@ export function PageHeader({
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
           {/* The title over its status line's room (20 + 16px), held with a
-              status or without: the title sits on one line in every panel,
-              so switching tools never moves it. */}
-          <div className="min-h-9 min-w-0 flex-1">
-            <h2 className="emph-title truncate text-base leading-5">{title}</h2>
-            {status ? <div className="emph-meta truncate">{status}</div> : null}
+              status under it, beside it or none: the title sits on one line
+              in every panel, so switching tools never moves it. */}
+          <div
+            className={cn(
+              "min-h-9 min-w-0 flex-1",
+              inline && "flex items-baseline gap-2",
+            )}
+          >
+            <h2 className="emph-title min-w-0 truncate text-base leading-5">
+              {title}
+            </h2>
+            {status ? (
+              <div
+                className={cn(
+                  "emph-meta truncate",
+                  inline ? "max-w-full shrink-0" : "min-w-0",
+                )}
+              >
+                {status}
+              </div>
+            ) : null}
           </div>
           {actions}
         </div>

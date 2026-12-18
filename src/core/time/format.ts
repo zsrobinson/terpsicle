@@ -57,6 +57,13 @@ export const DAY_LONG_NAMES = {
   Su: "Sunday",
 } as const satisfies Record<Day, string>;
 
+/** "Monday, Wednesday, Friday": the days of "MWF" as they're read aloud. */
+export function spokenDays(days: readonly Day[]): string {
+  return sortDays(days)
+    .map((d) => DAY_LONG_NAMES[d])
+    .join(", ");
+}
+
 /** Position in the week, Monday = 0. */
 export function dayIndex(day: Day): number {
   return DAYS.indexOf(day);

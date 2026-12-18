@@ -5,7 +5,7 @@ import {
   type Day,
   type TravelSettings,
 } from "~/core/schema";
-import { PILL_MAX_GAP, shouldShowPill } from "~/core/travel/pill";
+import { shouldShowPill } from "~/core/travel/pill";
 
 // How Problems' Walks list connections (docs/UX-REVIEW.md §4.6): the same
 // walk on several days is one row ("Mon, Wed, Fri"), the ones that need a
@@ -80,13 +80,9 @@ export function groupConnections(
 }
 
 /**
- * Breaks longer than this, with enough time, get no pill on the calendar
- * (docs/UX-REVIEW.md §4.3). The list keeps them, under their own heading,
- * so every connection is still somewhere.
+ * A connection the calendar marks with a pill: the calendar's own rule.
+ * Longer breaks with enough time get none; the list keeps them, after.
  */
-export const BACK_TO_BACK_MINUTES = PILL_MAX_GAP;
-
-/** A connection the calendar marks with a pill: the calendar's own rule. */
 export const isBackToBack: (c: Connection) => boolean = shouldShowPill;
 
 const PACE_WORDS = {

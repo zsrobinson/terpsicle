@@ -98,7 +98,7 @@ describe("schedule", () => {
         { kind: "text", text: " " },
         { kind: "section", sectionKey: "CMSC351-0101" },
         { kind: "text", text: " on " },
-        { kind: "day", day: "Th" },
+        { kind: "days", days: ["Th", "Tu"] },
         { kind: "text", text: " at " },
         { kind: "time", minutes: 570 },
         { kind: "text", text: ", " },
@@ -107,7 +107,7 @@ describe("schedule", () => {
         { kind: "block", blockId: "block-0001", label: "Work" },
       ]),
     ).toBe(
-      "From CMSC351 CMSC351 0101 on Thursday at 9:30am, 1 hr 15 min, Work",
+      "From CMSC351 CMSC351 0101 on Tuesday, Thursday at 9:30am, 1 hr 15 min, Work",
     );
   });
 });

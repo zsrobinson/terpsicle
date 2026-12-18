@@ -50,7 +50,6 @@ describe("connection details", () => {
     expect(
       screen.getByText("Computer Science Instructional Center"),
     ).toBeInTheDocument();
-    expect(screen.getByText("1,999 ft")).toBeInTheDocument();
     expect(
       screen.getByText("1,999 ft at 3.0 mph = 7.6 min, rounded up to 8 min"),
     ).toBeInTheDocument();
@@ -59,14 +58,12 @@ describe("connection details", () => {
     });
   });
 
-  // Review round 14: the Estimate's math was 12px beside the other rows'
-  // 14px values (Leave, Arrive by, Distance).
-  it("says the Estimate at the size of the rows beside it", async () => {
+  it("says the walk at the size of the rows beside it", async () => {
     await openConnection(TIGHT);
     const math = await screen.findByText(
       "1,999 ft at 3.0 mph = 7.6 min, rounded up to 8 min",
     );
-    const distance = screen.getByText("1,999 ft");
+    const place = screen.getByText("Computer Science Instructional Center");
     const sizes = (el: HTMLElement) => {
       const out: string[] = [];
       for (let e: HTMLElement | null = el; e && e.tagName !== "DL"; ) {
@@ -77,7 +74,7 @@ describe("connection details", () => {
       }
       return out;
     };
-    expect(sizes(math)).toEqual(sizes(distance));
+    expect(sizes(math)).toEqual(sizes(place));
   });
 
   it("hides the map, quietly, when there's no route geometry", async () => {
@@ -123,7 +120,7 @@ describe("connection details", () => {
     expect(
       await screen.findByText("Map unavailable for this route"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/accessible route$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Accessible route$/)).toBeInTheDocument();
   });
 
   it("previews a fixing section on hover, and switches to it", async () => {

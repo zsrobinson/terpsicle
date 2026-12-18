@@ -2,29 +2,57 @@ import { describe, expect, it } from "vitest";
 import { anUntimedMeeting, aSection, aTimedMeeting } from "~/fixtures";
 import {
   instructorsLabel,
-  meetingDaysLabel,
-  sectionLine,
+  sectionTimes,
+  sectionTimesWords,
 } from "./section-words";
 
+const words = (section: Parameters<typeof aSection>[0]) =>
+  sectionTimesWords(sectionTimes(aSection(section)));
+
 describe("section words", () => {
-  it("joins distinct day sets in meeting order", () => {
-    const section = aSection({
-      meetings: [
-        aTimedMeeting({ days: ["Tu", "Th"] }),
-        aTimedMeeting({ days: ["W"], kind: "discussion" }),
-        aTimedMeeting({ days: ["Th", "Tu"], start: 900, end: 950 }),
-      ],
+  it("says every meeting whole, and what it is where it isn't a lecture", () => {
+    expect(
+      words({
+        meetings: [
+          aTimedMeeting({ days: ["M", "W", "F"], start: 660, end: 710 }),
+          aTimedMeeting({
+            days: ["F"],
+            start: 720,
+            end: 770,
+            kind: "discussion",
+          }),
+        ],
+      }),
+    ).toBe("MWF 11–11:50am + Discussion F 12–12:50pm");
+    expect(
+      words({
+        meetings: [
+          aTimedMeeting({ days: ["Tu"], start: 690, end: 770 }),
+          aTimedMeeting({ days: ["Th"], start: 840, end: 890 }),
+        ],
+      }),
+    ).toBe("Tu 11:30am–12:50pm + Th 2–2:50pm");
+  });
+
+  it("says a narrow row's other meetings by their start, each its own", () => {
+    const lab = aTimedMeeting({
+      days: ["F"],
+      start: 720,
+      end: 770,
+      kind: "lab",
     });
-    expect(meetingDaysLabel(section)).toBe("TuTh + W");
+    const { more } = sectionTimes(
+      aSection({ meetings: [aTimedMeeting({}), lab, lab] }),
+    );
+    expect(more.map((m) => m.start)).toEqual(["F 12pm", "F 12pm"]);
+    expect(new Set(more.map((m) => m.id)).size).toBe(2);
   });
 
   it("says Online for async sections and No set times for TBA", () => {
     expect(
-      meetingDaysLabel(
-        aSection({ delivery: "online-async", meetings: [anUntimedMeeting()] }),
-      ),
+      words({ delivery: "online-async", meetings: [anUntimedMeeting()] }),
     ).toBe("Online");
-    expect(meetingDaysLabel(aSection({ meetings: [] }))).toBe("No set times");
+    expect(words({ meetings: [] })).toBe("No set times");
   });
 
   it("names instructors, or says TBA", () => {
@@ -32,12 +60,7 @@ describe("section words", () => {
       "Instructor TBA",
     );
     expect(
-      sectionLine(
-        aSection({
-          instructors: ["Ada Brandt", "Bo Chen"],
-          meetings: [aTimedMeeting({ days: ["M", "W", "F"] })],
-        }),
-      ),
-    ).toBe("Ada Brandt, Bo Chen\u00a0· MWF");
+      instructorsLabel(aSection({ instructors: ["Ada Brandt", "Bo Chen"] })),
+    ).toBe("Ada Brandt, Bo Chen");
   });
 });

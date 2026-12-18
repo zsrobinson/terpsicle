@@ -34,6 +34,7 @@ import { planConnections } from "../travel/connections";
 import {
   course,
   daysAndTime,
+  days as daysPart,
   duration,
   joinParts,
   section,
@@ -146,8 +147,8 @@ function connectionProblems(
         [
           text(
             kind === "not-enough-time"
-              ? "Not enough time to get from "
-              : "Tight connection from ",
+              ? "Not enough time: "
+              : "Tight connection: ",
           ),
           course(a),
           text(" to "),
@@ -155,13 +156,10 @@ function connectionProblems(
         ],
         [
           duration(first.walkMinutes),
-          text(" to get there, "),
+          text(" walk, "),
           duration(first.gapMinutes),
-          text(" between classes · "),
-          ...joinParts(
-            days.map((d) => [{ kind: "day", day: d }]),
-            ", ",
-          ),
+          text(" between · "),
+          daysPart(days),
         ],
         `${a}>${b}`,
         a === b ? [b] : [b, a],
@@ -243,7 +241,7 @@ function overlapProblems(
   }
   const out: Detected[] = [];
   for (const { a, b, ranges } of pairs.values()) {
-    // "M, W 10am–10:15am · F 1pm–1:30pm": one entry per distinct time.
+    // "MW 10am–10:15am · F 1pm–1:30pm": one entry per distinct time.
     const byTime = new Map<
       string,
       { start: number; end: number; days: Day[] }

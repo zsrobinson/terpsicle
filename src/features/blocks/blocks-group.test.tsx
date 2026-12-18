@@ -52,7 +52,7 @@ describe("Courses' Blocks group", () => {
     const blocksGroup = await group();
     const list = within(blocksGroup).getByRole("list", { name: "Blocks" });
     expect(within(list).getByText("Work")).toBeInTheDocument();
-    expect(within(list).getByText("Fri · 1pm–4pm")).toBeInTheDocument();
+    expect(within(list).getByText("F 1–4pm")).toBeInTheDocument();
     expect(blocksGroup).toHaveTextContent("3 hours a week");
     const row = await screen.findByTestId("course-row-CMSC351");
     expect(
@@ -87,14 +87,13 @@ describe("Courses' Blocks group", () => {
     const { user } = await renderPlanTab([panels], "courses");
     const form = await openForm(user);
     // Days are toggles that fill when on, like Generate's.
-    expect(within(form).getByRole("button", { name: "Mon" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      within(form).getByRole("button", { name: "Monday" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await user.click(within(form).getByRole("radio", { name: "Gym" }));
-    await user.click(within(form).getByRole("button", { name: "Fri" }));
-    await pickTime(user, form, "Starts", "5pm");
-    await pickTime(user, form, "Ends", "6:30pm");
+    await user.click(within(form).getByRole("button", { name: "Friday" }));
+    await pickTime(user, form, "From", "5pm");
+    await pickTime(user, form, "To", "6:30pm");
     await user.click(within(form).getByRole("button", { name: "Add block" }));
     const gym = blocks().find((b) => b.label === "Gym");
     expect(gym).toMatchObject({
@@ -111,8 +110,8 @@ describe("Courses' Blocks group", () => {
   it("won't add a block that ends before it starts", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     const form = await openForm(user);
-    await user.type(within(form).getByLabelText("Label"), "Practice");
-    await pickTime(user, form, "Ends", "11am");
+    await user.type(within(form).getByLabelText("Name"), "Practice");
+    await pickTime(user, form, "To", "11am");
     expect(
       within(form).getByRole("button", { name: "Add block" }),
     ).toBeDisabled();
@@ -122,11 +121,11 @@ describe("Courses' Blocks group", () => {
   it("edits and removes blocks, undoably", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     await user.click(await screen.findByRole("button", { name: "Edit Work" }));
-    const edit = await screen.findByRole("form", { name: "Save block" });
-    const label = within(edit).getByLabelText("Label");
+    const edit = await screen.findByRole("form", { name: "Save" });
+    const label = within(edit).getByLabelText("Name");
     await user.clear(label);
     await user.type(label, "Shift");
-    await user.click(within(edit).getByRole("button", { name: "Save block" }));
+    await user.click(within(edit).getByRole("button", { name: "Save" }));
     expect(blocks().map((b) => b.label)).toEqual(["Shift"]);
     await waitFor(() => expect(currentView().drill).toBeNull());
 
@@ -143,7 +142,7 @@ describe("Courses' Blocks group", () => {
     const work = blocks()[0];
     if (!work) throw new Error("no block");
     act(() => openBlock(work.id));
-    const edit = await screen.findByRole("form", { name: "Save block" });
+    const edit = await screen.findByRole("form", { name: "Save" });
     await user.click(within(edit).getByRole("button", { name: "Remove" }));
     expect(blocks()).toEqual([]);
     await waitFor(() => expect(currentView().drill).toBeNull());
@@ -162,23 +161,19 @@ describe("Courses' Blocks group", () => {
   it("words what's missing", () => {
     const base = { label: "Lunch", days: ["M" as const], start: 720, end: 780 };
     expect(blockProblem(base)).toBeNull();
-    expect(blockProblem({ ...base, label: " " })).toBe("Add a label.");
+    expect(blockProblem({ ...base, label: " " })).toBe("Add a name.");
     expect(blockProblem({ ...base, days: [] })).toBe("Pick at least one day.");
     expect(blockProblem({ ...base, end: 720 })).toBe("End after it starts.");
   });
 });
 
 describe("with no blocks", () => {
-  it("says what they're for, and offers one", async () => {
-    await renderPlanTab([panels], "courses", { demo: false });
+  it("offers one, and the form says what they're for", async () => {
+    const { user } = await renderPlanTab([panels], "courses", { demo: false });
     const empty = await group();
-    expect(empty).toHaveTextContent(
-      "Time you want to keep free, like work or practice.",
-    );
-    expect(
-      within(empty).getByRole("button", { name: "Add a block" }),
-    ).toBeVisible();
     expect(within(empty).queryByRole("list")).toBeNull();
+    await openForm(user);
+    expect(screen.getByText(/^Blocks count as busy time/)).toBeVisible();
   });
 });
 

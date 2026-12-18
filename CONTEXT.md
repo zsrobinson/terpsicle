@@ -357,13 +357,13 @@ Whether a section works with the plan: no overlap, enough time to get there, and
 A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections").
 
 **Block**:
-Busy time you add, with a label (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel. The Courses tab lists them last, under **Blocks**, where you add one.
+Busy time you add, with a name (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel. The Courses tab lists them last, under **Blocks**, where you add one.
 
 **Connection**:
 Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar.
 
 **Walks**:
-The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. Its first row says the settings they're worked out with and opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.
+The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. A line under its title says the settings they're worked out with, and its button opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.
 _Avoid_: Travel (as a tab), connections list
 
 **Accessible routes**:
@@ -371,10 +371,10 @@ The travel setting for routes without stairs.
 _Avoid_: step-free
 
 **Problem**:
-Something about a plan worth knowing: an error (not enough time, a cancelled or changed section), a warning (overlap, tight connection, full, few seats, restricted) or info (no set time, TBA). Listed in the Problems tab, never in a banner. Schedule's and Plan's Problems share one list (`ProblemList`): bands "Won't work as planned" (errors), "Worth a look" (warnings) and "Good to know" (info), each row led by its severity's mark, with its fix first among its buttons. Info items are **notes**: counts say "2 problems · 1 note", and notes never count as problems.
+Something about a plan worth knowing: an error (not enough time, a cancelled or changed section), a warning (overlap, tight connection, full, few seats, restricted) or info (no set time, TBA). Listed in the Problems tab, never in a banner. Schedule's and Plan's Problems share one list (`ProblemList`): bands "Won't work as planned" (errors), "Worth a look" (warnings) and "Good to know" (info), each labeled when there's more than one, and each row led by its kind's icon in its severity's color (its severity's mark in Plan), with its fix first among its buttons. Info items are **notes**: counts say "2 problems · 1 note", and notes never count as problems.
 
 **Fix**:
-The one-click remedy a problem offers: "Switch to 0205" when a section solves it without new problems, or "Watch for a seat" for a full section. The owner calls this **auto-resolution**.
+The one-click remedy a problem offers: "Switch to 0205" ("Switch ENGL393 to 0205" where either of two courses could move) when a section solves it without new problems, or "Watch for a seat" for a full section. The owner calls this **auto-resolution**.
 
 **Generate**:
 Making new plans from the courses you need, filters and a preference. It creates plans; it never edits one. Its panel has four parts: **Courses to fit**, **Filters**, **Prefer** and the footer's **Generate plans**.
