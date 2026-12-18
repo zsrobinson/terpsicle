@@ -766,7 +766,7 @@ Revisit if: rooms feel empty or noisy. (changed 2026-09-28: no pictures)
 
 ### Only your rooms, in one list that stays put
 2026-09-28 · owner · one feature
-"i don't think we need to display other sections or instructors in there as locked; if you wanted to see them you would've just added that other section to your schedule." And opening a room "felt like you opened up a whole new sidebar". So the chat list is Chat's one sidebar and only lists your rooms (plus the course whose room is open, last, until you join or leave). There's no course page of every room: a course on its own opens its course room, Join sits in that room's header, and a room opens beside the list (a desktop) or slides in over it (a phone), in its final shape from the first frame.
+"i don't think we need to display other sections or instructors in there as locked; if you wanted to see them you would've just added that other section to your schedule." And opening a room "felt like you opened up a whole new sidebar". So the chat list is Chat's one sidebar and only lists your rooms (plus the course whose room is open, last, until you join or leave). There's no course page of every room: a course on its own opens its course room, Join sits in that room's header (since 2026-12, in a bar where the composer goes), and a room opens beside the list (a desktop) or slides in over it (a phone), in its final shape from the first frame.
 Revisit if: people ask to browse a course's other sections' rooms.
 
 ### Chat is for this term only
