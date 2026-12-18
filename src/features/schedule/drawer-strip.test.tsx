@@ -13,8 +13,8 @@ vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 // The phone's tool strip (docs/PRODUCT-MODEL.md §2.3): the drawer's header
 // is the rail turned sideways, every tool a button and the one you're on a
 // named pill. Choosing a tool is a tab, not a push: the drawer stays where
-// it is, or rises from peek to show it. Travel and Blocks are in its More
-// menu, with Undo and Redo. A drill-in's Back row takes the strip's place.
+// it is, or rises from peek to show it. Undo and Redo are in the menu at its
+// end. A drill-in's Back row takes the strip's place.
 
 let media: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -66,10 +66,10 @@ describe("a phone's schedule strip", () => {
       [
         "Courses",
         "Search",
-        "Problems",
         "Generate",
+        "Problems",
         "Register",
-        "More tools",
+        "Undo and Redo",
       ]
     `);
     expect(
@@ -101,29 +101,6 @@ describe("a phone's schedule strip", () => {
     expect(snap()).toBe("half");
   });
 
-  it("keeps Travel and Blocks in its More menu", async () => {
-    const { user } = await renderShell();
-    // The first visit rests at peek: raise it to see the strip.
-    act(() => useUi.getState().setDrawerSnap("half"));
-    await user.click(
-      within(await tools()).getByRole("button", { name: "More tools" }),
-    );
-    const menu = await screen.findByRole("menu");
-    expect(
-      within(menu)
-        .getAllByRole("menuitemradio")
-        .map((i) => i.textContent),
-    ).toEqual(["Travel", "Blocks"]);
-    await user.click(
-      within(menu).getByRole("menuitemradio", { name: "Travel" }),
-    );
-    expect(currentView().tab).toBe("travel");
-    // The folded tool you're on shows on the More button, pressed in look.
-    expect(
-      within(await tools()).getByRole("button", { name: "Travel. More tools" }),
-    ).toBeVisible();
-  });
-
   it("gives a drill-in one header row, and brings a course down to half", async () => {
     await renderShell();
     act(() => useUi.getState().setDrawerSnap("full"));
@@ -141,13 +118,13 @@ describe("a phone's schedule strip", () => {
     expect(snap()).toBe("half");
   });
 
-  it("keeps Undo and Redo in the More menu, naming the change", async () => {
+  it("keeps Undo and Redo in the menu at its end, naming the change", async () => {
     const { user } = await renderShell();
     // The first visit rests at peek: raise it to see the strip.
     act(() => useUi.getState().setDrawerSnap("half"));
     const menu = async () => {
       await user.click(
-        within(await tools()).getByRole("button", { name: /More tools$/ }),
+        within(await tools()).getByRole("button", { name: "Undo and Redo" }),
       );
       return screen.findByRole("menu");
     };

@@ -79,7 +79,9 @@ describe("bundle check", () => {
         [],
         [
           "src/routes/schedule.generate.tsx",
-          "src/routes/schedule.travel.tsx",
+          "src/routes/schedule.problems.tsx",
+          "src/features/blocks/blocks-group.tsx",
+          "src/features/blocks/block-form.tsx",
           "src/features/search/search-panel.tsx",
           "src/core/search/filters.ts",
           "src/lib/drawer-heights.ts",
@@ -101,6 +103,7 @@ describe("bundle check", () => {
         (p) => p.split(" (")[0],
       ),
     ).toEqual([
+      "assets/s.js: src/features/blocks/block-form.tsx",
       "assets/s.js: src/features/generate/generate-panel.tsx",
       "assets/s.js: src/features/register/register-panel.tsx",
       "assets/s.js: src/core/ics/ics.ts",

@@ -6,15 +6,7 @@ import { scheduleTools } from "./sidebar";
 // The M3 shell on `pnpm dev:mock`: first visit, plan tabs with undo, the
 // collapsible sidebar, the shared-link pill and the phone drawer.
 
-const TAB_LABELS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TAB_LABELS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 let errors: string[] = [];
 
@@ -245,14 +237,18 @@ test.describe("desktop", () => {
     await expect(sidebar).toBeHidden();
     expect((await calendar.boundingBox())?.width ?? 0).toBeGreaterThan(before);
 
-    await rail.getByRole("button", { name: "Travel" }).click();
+    await rail.getByRole("button", { name: "Generate" }).click();
     await expect(sidebar).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Travel" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Generate", exact: true }),
+    ).toBeVisible();
 
     // Remembered on the next visit.
-    await page.keyboard.press("5");
+    await page.keyboard.press("4");
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Blocks" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Problems", exact: true }),
+    ).toBeVisible();
   });
 
   test("on a short screen every rail tab can be reached", async ({ page }) => {
@@ -516,7 +512,7 @@ test.describe("phone", () => {
     ).toHaveCount(0);
 
     // The strip is the rail turned sideways: every tool, the one you're in
-    // pressed, and More with the two the strip folds away.
+    // pressed, and the menu with Undo and Redo.
     await page.locator("[data-drawer-peek]").tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     const tools = scheduleTools(page);
@@ -524,20 +520,17 @@ test.describe("phone", () => {
     for (const [i, name] of [
       "Courses",
       "Search",
-      "Problems",
       "Generate",
+      "Problems",
       "Register",
-      "More tools",
+      "Undo and Redo",
     ].entries())
       await expect(tools.getByRole("button").nth(i)).toHaveAccessibleName(name);
     await expect(
       tools.getByRole("button", { name: "Courses", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await tools.getByRole("button", { name: "More tools" }).tap();
-    await expect(page.getByRole("menuitemradio")).toHaveText([
-      "Travel",
-      "Blocks",
-    ]);
+    await tools.getByRole("button", { name: "Undo and Redo" }).tap();
+    await expect(page.getByRole("menuitem")).toHaveText([/^Undo/, /^Redo/]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
     const overflow = await page.evaluate(

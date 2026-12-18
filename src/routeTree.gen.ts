@@ -48,6 +48,7 @@ import { Route as ScheduleProblemsRouteImport } from './routes/schedule.problems
 import { Route as ScheduleRegisterRouteImport } from './routes/schedule.register'
 import { Route as ScheduleSearchRouteImport } from './routes/schedule.search'
 import { Route as ScheduleTravelRouteImport } from './routes/schedule.travel'
+import { Route as ScheduleWalkSettingsRouteImport } from './routes/schedule.walk-settings'
 import { Route as SettingsAccountRouteImport } from './routes/settings_.account'
 import { Route as SettingsConnectedAppsRouteImport } from './routes/settings_.connected-apps'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings_.notifications'
@@ -61,6 +62,7 @@ import { Route as ChatCourseRoomRouteImport } from './routes/chat.$course.$room'
 import { Route as PlanCourseCodeRouteImport } from './routes/plan.course.$code'
 import { Route as ReviewsCoursesCodeRouteImport } from './routes/reviews.courses.$code'
 import { Route as ReviewsInstructorsIdRouteImport } from './routes/reviews.instructors.$id'
+import { Route as ScheduleBlockBlockIdRouteImport } from './routes/schedule.block.$blockId'
 import { Route as ScheduleConnectionConnectionIdRouteImport } from './routes/schedule.connection.$connectionId'
 import { Route as ScheduleCourseCodeRouteImport } from './routes/schedule.course.$code'
 import { Route as ScheduleResultResultIdRouteImport } from './routes/schedule.result.$resultId'
@@ -260,6 +262,11 @@ const ScheduleTravelRoute = ScheduleTravelRouteImport.update({
   path: '/travel',
   getParentRoute: () => ScheduleRoute,
 } as any)
+const ScheduleWalkSettingsRoute = ScheduleWalkSettingsRouteImport.update({
+  id: '/walk-settings',
+  path: '/walk-settings',
+  getParentRoute: () => ScheduleRoute,
+} as any)
 const SettingsAccountRoute = SettingsAccountRouteImport.update({
   id: '/settings_/account',
   path: '/settings/account',
@@ -325,6 +332,11 @@ const ReviewsInstructorsIdRoute = ReviewsInstructorsIdRouteImport.update({
   path: '/reviews/instructors/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScheduleBlockBlockIdRoute = ScheduleBlockBlockIdRouteImport.update({
+  id: '/block/$blockId',
+  path: '/block/$blockId',
+  getParentRoute: () => ScheduleRoute,
+} as any)
 const ScheduleConnectionConnectionIdRoute =
   ScheduleConnectionConnectionIdRouteImport.update({
     id: '/connection/$connectionId',
@@ -377,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/schedule/register': typeof ScheduleRegisterRoute
   '/schedule/search': typeof ScheduleSearchRoute
   '/schedule/travel': typeof ScheduleTravelRoute
+  '/schedule/walk-settings': typeof ScheduleWalkSettingsRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connected-apps': typeof SettingsConnectedAppsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
@@ -394,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
+  '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof ScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
@@ -431,6 +445,7 @@ export interface FileRoutesByTo {
   '/schedule/register': typeof ScheduleRegisterRoute
   '/schedule/search': typeof ScheduleSearchRoute
   '/schedule/travel': typeof ScheduleTravelRoute
+  '/schedule/walk-settings': typeof ScheduleWalkSettingsRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connected-apps': typeof SettingsConnectedAppsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
@@ -448,6 +463,7 @@ export interface FileRoutesByTo {
   '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
+  '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof ScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
@@ -489,6 +505,7 @@ export interface FileRoutesById {
   '/schedule/register': typeof ScheduleRegisterRoute
   '/schedule/search': typeof ScheduleSearchRoute
   '/schedule/travel': typeof ScheduleTravelRoute
+  '/schedule/walk-settings': typeof ScheduleWalkSettingsRoute
   '/settings_/account': typeof SettingsAccountRoute
   '/settings_/connected-apps': typeof SettingsConnectedAppsRoute
   '/settings_/notifications': typeof SettingsNotificationsRoute
@@ -506,6 +523,7 @@ export interface FileRoutesById {
   '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
+  '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof ScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
@@ -548,6 +566,7 @@ export interface FileRouteTypes {
     | '/schedule/register'
     | '/schedule/search'
     | '/schedule/travel'
+    | '/schedule/walk-settings'
     | '/settings/account'
     | '/settings/connected-apps'
     | '/settings/notifications'
@@ -565,6 +584,7 @@ export interface FileRouteTypes {
     | '/plan/course/$code'
     | '/reviews/courses/$code'
     | '/reviews/instructors/$id'
+    | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
@@ -602,6 +622,7 @@ export interface FileRouteTypes {
     | '/schedule/register'
     | '/schedule/search'
     | '/schedule/travel'
+    | '/schedule/walk-settings'
     | '/settings/account'
     | '/settings/connected-apps'
     | '/settings/notifications'
@@ -619,6 +640,7 @@ export interface FileRouteTypes {
     | '/plan/course/$code'
     | '/reviews/courses/$code'
     | '/reviews/instructors/$id'
+    | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
@@ -659,6 +681,7 @@ export interface FileRouteTypes {
     | '/schedule/register'
     | '/schedule/search'
     | '/schedule/travel'
+    | '/schedule/walk-settings'
     | '/settings_/account'
     | '/settings_/connected-apps'
     | '/settings_/notifications'
@@ -676,6 +699,7 @@ export interface FileRouteTypes {
     | '/plan/course/$code'
     | '/reviews/courses/$code'
     | '/reviews/instructors/$id'
+    | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
@@ -994,6 +1018,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScheduleTravelRouteImport
       parentRoute: typeof ScheduleRoute
     }
+    '/schedule/walk-settings': {
+      id: '/schedule/walk-settings'
+      path: '/walk-settings'
+      fullPath: '/schedule/walk-settings'
+      preLoaderRoute: typeof ScheduleWalkSettingsRouteImport
+      parentRoute: typeof ScheduleRoute
+    }
     '/settings_/account': {
       id: '/settings_/account'
       path: '/settings/account'
@@ -1085,6 +1116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewsInstructorsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schedule/block/$blockId': {
+      id: '/schedule/block/$blockId'
+      path: '/block/$blockId'
+      fullPath: '/schedule/block/$blockId'
+      preLoaderRoute: typeof ScheduleBlockBlockIdRouteImport
+      parentRoute: typeof ScheduleRoute
+    }
     '/schedule/connection/$connectionId': {
       id: '/schedule/connection/$connectionId'
       path: '/connection/$connectionId'
@@ -1152,7 +1190,9 @@ interface ScheduleRouteChildren {
   ScheduleRegisterRoute: typeof ScheduleRegisterRoute
   ScheduleSearchRoute: typeof ScheduleSearchRoute
   ScheduleTravelRoute: typeof ScheduleTravelRoute
+  ScheduleWalkSettingsRoute: typeof ScheduleWalkSettingsRoute
   ScheduleIndexRoute: typeof ScheduleIndexRoute
+  ScheduleBlockBlockIdRoute: typeof ScheduleBlockBlockIdRoute
   ScheduleConnectionConnectionIdRoute: typeof ScheduleConnectionConnectionIdRoute
   ScheduleCourseCodeRoute: typeof ScheduleCourseCodeRoute
   ScheduleResultResultIdRoute: typeof ScheduleResultResultIdRoute
@@ -1167,7 +1207,9 @@ const ScheduleRouteChildren: ScheduleRouteChildren = {
   ScheduleRegisterRoute: ScheduleRegisterRoute,
   ScheduleSearchRoute: ScheduleSearchRoute,
   ScheduleTravelRoute: ScheduleTravelRoute,
+  ScheduleWalkSettingsRoute: ScheduleWalkSettingsRoute,
   ScheduleIndexRoute: ScheduleIndexRoute,
+  ScheduleBlockBlockIdRoute: ScheduleBlockBlockIdRoute,
   ScheduleConnectionConnectionIdRoute: ScheduleConnectionConnectionIdRoute,
   ScheduleCourseCodeRoute: ScheduleCourseCodeRoute,
   ScheduleResultResultIdRoute: ScheduleResultResultIdRoute,

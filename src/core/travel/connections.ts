@@ -171,7 +171,7 @@ export function planConnections(
   return out;
 }
 
-/** Connections grouped by day for the Travel tab, in week order. */
+/** Connections grouped by day for a list, in week order. */
 export function connectionsByDay(
   connections: readonly Connection[],
 ): { day: Day; connections: Connection[] }[] {

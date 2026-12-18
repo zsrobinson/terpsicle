@@ -33,8 +33,8 @@ import {
 } from "~/core/time/format";
 import { dateSpansIntersect, timesOverlap } from "~/core/time/week";
 import { VERDICT_WORDS } from "~/core/travel";
+import { openBlock } from "~/features/blocks/actions";
 import { undo } from "~/features/schedule/actions";
-import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
@@ -346,7 +346,7 @@ const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
  * each walk between its own two classes where it can. A walk sits between
  * its own two cards; one whose earlier class isn't the card above (two
  * classes at once leave two ways) names it, and only when it's tight or
- * there isn't enough time: Travel lists the rest. Matched by section and
+ * there isn't enough time: Problems' Walks list the rest. Matched by section and
  * time, never by time alone (review round 14: "~1 min walk" from CMSC330
  * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
  */
@@ -606,10 +606,10 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
   return (
     <div className="flex gap-2">
       <TimeColumn start={entry.start} />
-      <WithTooltip label="Edit in Blocks">
+      <WithTooltip label="Edit this block">
         <button
           type="button"
-          onClick={() => chooseTool("blocks")}
+          onClick={() => openBlock(entry.blockId)}
           aria-label={`${entry.label}, ${spokenTimeRange(entry.start, entry.end)}, a block`}
           className={cn(
             "stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center border border-hairline-strong px-3 py-2 text-left",
@@ -636,7 +636,7 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
  * above with its code ("From ENGL101 · …", else "ENGL101 · …", else at
  * 320px "ENGL101 · Not enough time", its minutes a tap away). Tight and
  * not enough time are said in words, the verdict's icon and its tone
- * (Travel's and Problems'), never colour alone. An estimate, so "~" and
+ * (Problems'), never colour alone. An estimate, so "~" and
  * "About". Opens the connection's details, as the grid's pill does.
  */
 function WalkLine({

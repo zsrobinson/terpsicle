@@ -12,7 +12,7 @@ import { RADIUS } from "~/ui/radius";
 // popover here: the landing page's first load may not carry them
 // (scripts/check-bundle.ts).
 
-/** Each verdict's icon, as Travel and Problems draw it. */
+/** Each verdict's icon, as Problems draws it. */
 export const VERDICT_ICON = {
   ok: Route,
   tight: TriangleAlert,
@@ -21,7 +21,7 @@ export const VERDICT_ICON = {
   "no-route": Route,
 } as const;
 
-/** Each verdict's border and words, in Travel's and Problems' tones. */
+/** Each verdict's border and words, in Problems' tones. */
 export const PILL_TONE = {
   ok: "border-hairline text-muted",
   tight: "border-warn/50 text-warn",
@@ -37,7 +37,7 @@ export const WALK_BADGE_CLASS = cn(
 );
 
 /**
- * A walk badge's fill: Travel's and Problems' tone, solid, as the rail's
+ * A walk badge's fill: Problems' tone, solid, as the rail's
  * Problems count is, so it reads on a wide week (owner, review round 15:
  * the 16px ivory dot was easy to miss at 1920).
  */

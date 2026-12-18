@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { chordWords } from "~/core/keys/list";
 
-// The keyboard layer (SPEC §3.13): `/` search, `1`–`7` tabs, `Esc` back,
+// The keyboard layer (SPEC §3.13): `/` search, `1`–`5` tabs, `Esc` back,
 // `⌘Z`/`⇧⌘Z` undo/redo, and `↑`/`↓`/`↵` reserved for previewing sections on
 // the calendar. Shortcuts never fire while someone is typing.
 //

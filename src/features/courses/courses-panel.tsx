@@ -36,6 +36,7 @@ import type {
 import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { BlocksGroup } from "~/features/blocks/blocks-group";
 import { dotStyle } from "~/features/calendar/tint";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { FourYearLine } from "~/features/plan-handoff/four-year-line";
@@ -77,8 +78,8 @@ import { useSeatsLayout } from "./seats-layout";
 import { sectionLine } from "./section-words";
 
 // The Courses tab (SPEC §3.2): the plan's courses with their sections, seats
-// and problems, then what's bookmarked. An empty plan shows the two ways
-// to start instead.
+// and problems, then what's bookmarked, then the term's blocks. An empty
+// plan's two ways to start are on the canvas.
 
 export function CoursesPanel() {
   const current = useCurrentPlan();
@@ -111,7 +112,7 @@ export function CoursesPanel() {
   // The shape of what loads, where its rows will be (docs/RULES.md, L2).
   if (!current) return <CoursesSkeleton />;
 
-  const { plan, readOnly, colors } = current;
+  const { plan, readOnly, colors, blocks } = current;
   const placed = plan.courses.filter((c) => c.sectionCode !== null);
   const bookmarked = plan.courses.filter((c) => c.sectionCode === null);
   const count = `${placed.length} ${placed.length === 1 ? "course" : "courses"}`;
@@ -199,6 +200,7 @@ export function CoursesPanel() {
         {readOnly || plan.courses.length === 0 ? null : (
           <FourYearLine plan={plan} />
         )}
+        <BlocksGroup blocks={blocks} readOnly={readOnly} />
       </PanelBody>
     </div>
   );

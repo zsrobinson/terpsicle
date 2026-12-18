@@ -48,7 +48,8 @@ describe("Problems tab", () => {
     act(() =>
       useWorkspace.getState().activatePlan(fixtureTermId, demoPlanB.id),
     );
-    const groups = await screen.findAllByRole("region");
+    await screen.findByRole("region", { name: "Won't work as planned" });
+    const groups = screen.getAllByRole("region");
     const labels = groups
       .map((g) => g.getAttribute("aria-label"))
       .filter((l) => l !== null && l !== "Week calendar");
@@ -59,6 +60,24 @@ describe("Problems tab", () => {
         name: /Keep new times/,
       }),
     ).toBeInTheDocument();
+    // The walks come after everything that needs a look.
+    expect(labels.indexOf("Walks")).toBeGreaterThan(0);
+    expect(labels.slice(labels.indexOf("Walks") + 1)).not.toContain(
+      "Good to know",
+    );
+  });
+
+  it("lists walks whether or not anything needs a look, outside the count", async () => {
+    await renderPlanTab([panels], "problems");
+    const walks = await screen.findByRole("region", { name: "Walks" });
+    // Plenty of time is a walk, not a problem.
+    expect(
+      await within(walks).findByRole("button", {
+        name: /^CMSC330 to ECON200, Tue and Thu: Plenty of time/,
+      }),
+    ).toBeVisible();
+    const worthALook = screen.getByRole("region", { name: "Worth a look" });
+    expect(worthALook).not.toHaveTextContent("ECON200");
   });
 
   it("opens the related course", async () => {
@@ -188,5 +207,10 @@ describe("Problems tab", () => {
   it("says so when there's nothing to fix", async () => {
     await renderPlanTab([panels], "problems", { demo: false });
     expect(await screen.findByText(/Nothing to check yet/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Add classes to see how long it takes to get between them.",
+      ),
+    ).toBeInTheDocument();
   });
 });

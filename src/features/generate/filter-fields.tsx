@@ -494,7 +494,7 @@ export function FilterFields({
             <SwitchSetting
               label="Time to walk between classes"
               checked={mustHaves.enoughTravelTime}
-              tip="Only schedules with time to get between classes, at your pace in Travel"
+              tip="Only schedules with time to get between classes, at the pace in your walk settings"
               count={count("enough-travel-time")}
               card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
               onChange={(on) =>
@@ -509,11 +509,11 @@ export function FilterFields({
               }
               checked={mustHaves.respectBlocks && blocks}
               disabled={!blocks}
-              note={blocks ? undefined : "Add a block in Blocks first"}
+              note={blocks ? undefined : "Add a block in Courses first"}
               tip={
                 blocks
                   ? "Only schedules that keep classes out of the time you blocked off"
-                  : "You have no blocks this term. Add them in Blocks."
+                  : "You have no blocks this term. Add them in Courses."
               }
               count={count("respect-blocks")}
               card={cardFor(

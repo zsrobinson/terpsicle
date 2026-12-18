@@ -7,7 +7,7 @@ import {
 } from "~/core/schema";
 import { PILL_MAX_GAP, shouldShowPill } from "~/core/travel/pill";
 
-// How the Travel tab lists connections (docs/UX-REVIEW.md §4.6): the same
+// How Problems' Walks list connections (docs/UX-REVIEW.md §4.6): the same
 // walk on several days is one row ("Mon, Wed, Fri"), the ones that need a
 // look come first, and the settings read as one line.
 

@@ -35,10 +35,8 @@ A class scheduler for University of Maryland students. It's fast and clear, and 
 ├──────┬──────────────────────────┬─────────────────────────────────────────────┤
 │Courses│  sidebar panel           │  calendar (Mon–Fri, +Sat only when needed)  │
 │Search │  (one tab at a time;     │                                             │
-│Problems│  drills in to details   │                                             │
-│Travel │  with one Back)          │                                             │
-│Blocks │                          │                                             │
-│Generate│                         │                                             │
+│Generate│  drills in to details   │                                             │
+│Problems│  with one Back)         │                                             │
 │Register│                         │                                             │
 └──────┴──────────────────────────┴─────────────────────────────────────────────┘
 ```
@@ -49,7 +47,7 @@ A class scheduler for University of Maryland students. It's fast and clear, and 
   - The term switcher tags the term in session **Now** and the next fall or spring **Next** (`docs/V2.md` §5.5), and its menu names each term's main plan.
   - The active plan tab has a ▾ menu: Rename, Duplicate, Make main plan (on a draft), Delete. Double-click to rename. With two or more plans, the **main plan**'s tab starts with a small red square (`docs/V2.md` §5.5); where only the open tab fits, the other plans are in its ▾ menu too.
   - `+` opens: **Empty plan**, **Copy of <current>**, **Generate plans…**.
-- **Rail:** icons with text labels: Courses, Search, Problems, Travel, Blocks, Generate, Register. Clicking the active tab again **collapses the sidebar** (click any tab to reopen). There is no separate collapse button.
+- **Rail:** icons with text labels: Courses, Search, Generate, Problems, Register (docs/decisions.md, "Schedule has five tools"). Clicking the active tab again **collapses the sidebar** (click any tab to reopen). There is no separate collapse button.
 - **Sidebar:** one panel at a time. Opening details (a course, a connection, a generated plan) **drills in** over the current tab, under **one Back** ("‹ Search  CMSC351", v2): a chevron and the short name of the view you came from, never a trail of crumbs, even going from course to course. Back, `Esc` and the browser's Back are the same thing, and return to exactly where you were.
 - **URL (v2):** the scheduler's URL says where you are (term, plan, tab, open course, Search's text and filters), so reload, Back/Forward and a copied link land on the same view. Going somewhere adds a history entry; typing doesn't. The table is in `src/features/schedule/README.md`, "URL state".
 - **Calendar:** always visible on desktop, and it **stretches to fill the screen**. Hour height is computed from the available height, so the plan's hours fit without scrolling; it only scrolls when the window is too short for a readable minimum (~36px per hour). Nothing sits below the grid (no tips or footers).
@@ -107,7 +105,7 @@ Nobody should have to touch the app when a new semester appears.
 - **Travel pills** between every back-to-back pair of classes in different buildings: "6 min" with a route icon.
   - Neutral when fine, amber when tight (needs ≥ 75% of the gap), red when there isn't enough time.
   - Hover for the numbers; click to open connection details.
-- **Drag to block time:** with no course open, drag on an empty part of the grid; a small popup asks for a label, with presets (Lunch, Work, Gym, Club). This is discoverable through a hover tooltip on empty grid space and the Blocks tab, never through text under the calendar.
+- **Drag to block time:** with no course open, drag on an empty part of the grid; a small popup asks for a label, with presets (Lunch, Work, Gym, Club). This is discoverable through a hover tooltip on empty grid space and the Courses tab's Blocks, never through text under the calendar.
 
 ### 3.4 Course details (drill-in)
 - **Header:** code, credits, gen-eds, title; **Bookmark** (bookmark icon) for a course not in the plan, "Bookmarked" once it is, and Remove from plan / Bookmark instead for a placed one.
@@ -171,10 +169,10 @@ Nobody should have to touch the app when a new semester appears.
 - A full section's fix is **"Watch for a seat"** (bell icon), not a switch: full sections stay a choice. Once on, the watch takes care of it: the problem becomes a note, "Watching for a seat in CMSC351 0101", whose button says "Watching" with a filled bell (and stops it, with Undo), as the section's row and the Courses tab do. The watch needs sign-in, and signing in is part of the fix when signed out (§3.12).
 
 ### 3.7 Travel
-- The **Travel** tab:
-  - **Settings:** pace (Slower 2.5 mph / Typical 3.0 / Faster 3.5), **Accessible routes** (never "step-free"), and extra time per trip (none, +2, +5).
-  - **Explanation:** one line ("Estimates use campus paths at your pace.") with a **How?** link that shows the math for one real connection.
-  - **Connections:** listed by day.
+- **Walks**, the Problems tab's second group, under the problems:
+  - **Settings:** one line ("Typical pace · no extra time · standard routes"), which opens **Walk settings** (drill-in): pace (Slower 2.5 mph / Typical 3.0 / Faster 3.5), **Accessible routes** (never "step-free"), and extra time per trip (none, +2, +5).
+  - **Explanation**, in Walk settings: one line ("Estimates use campus paths at your pace.") with a **How?** link that shows the math for one real connection.
+  - **Connections:** every one, the same walk on several days as one row: back to back first, then longer breaks. They never add to the problem count.
 - **Connection details** (drill-in):
   - the verdict ("Not enough time: 18 min to get there, 10 min between classes. You'd be about 8 min late.");
   - leave and arrive times and places, distance, and the estimate math;
@@ -183,7 +181,7 @@ Nobody should have to touch the app when a new semester appears.
 - Blocks have **no places**, and never affect travel time.
 
 ### 3.8 Blocks
-- A list of blocks, plus an add form: label with presets, days, start and end time. Blocks can also be added by dragging on the calendar.
+- The Courses tab's last group: a list of blocks, then "Add a block". Adding or editing one is a drill-in with the form: label with presets, days, start and end time. Saving, adding or removing goes back to where you were. Blocks can also be added by dragging on the calendar.
 - Blocks count as busy time for "Fits my plan", Problems and the generator. That's their whole job.
 
 ### 3.9 Generate (first-class, no sparkles)
@@ -204,7 +202,7 @@ Generating **creates plans**; it doesn't edit one. Entry points: the Generate ta
   - No classes before a time (a menu of hours);
   - Days off ("Fridays", "Mon, Fri");
   - Only open seats.
-  - **More filters** opens the rest on a click (never a hover), and while it's closed says how many of them are changed ("· 1 changed"): No classes after a time; a credit range; Time to walk (enough time between classes, at your pace in Travel; on by default); Keep my blocks free (on; off and dimmed with no blocks).
+  - **More filters** opens the rest on a click (never a hover), and while it's closed says how many of them are changed ("· 1 changed"): No classes after a time; a credit range; Time to walk (enough time between classes, at your pace in Walk settings; on by default); Keep my blocks free (on; off and dimmed with no blocks).
 - **Prefer** is one select of six: Compact days, Fewer days (on campus), Later starts, Best-rated (instructors), Higher GPAs, Safest seats. Compact days to start. It's stored as the generator's preset. It replaced six chips that cycled off, on and "counts double" (docs/decisions.md, "Generate ranks by one preference"); an old link or saved draft that mixed several ranks by its heaviest.
 - **A control's card** (owner, 2026-10-05: "hovering should display more information, like that histogram thing"): hovering or focusing a filter or Prefer, or pressing and holding it on a phone, opens a card under its tooltip's words. Prefer's is a histogram of the plans on screen on what it ranks by ("Gaps between classes, a week", "Days on campus", "Average start of a class day", "Average instructor rating", "Average GPA in past sections", "Open seats in the tightest section"), the top plan's bar marked ("Your top plan: 10:30am avg start"), the end it ranks higher named, and plans it can't place counted ("12 plans with no ratings, not shown"). A filter that's on shows what it took out of the run ("Without it, 620 plans", then Kept and Took out on one bar); one that's off charts the plans on what it would look at: the first class of the week (No classes before), when the last one ends (No classes after), days on campus (Days off) and open seats (Only open seats). Time to walk, Keep my blocks free and Credits keep a plain tooltip.
 - **The filters and Prefer are the URL** (`/schedule/generate?prefer=later-starts&off=F&seats=1`), each absent at its default, so Back undoes a change and a copied link keeps them.
@@ -256,7 +254,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
   - Semantic colors: green ok, amber warning, red error.
   - Light and dark themes both first-class, following the system setting with a toggle.
 - **Density:** compact, on Rhea's 14px base (`text-sm`; docs/decisions.md, "Rhea's own type scale").
-- **Tooltips on everything interactive.** Shortcuts appear in tooltips: `/` search (and `⌘K`, the product's search, from anywhere in it), `1`–`7` tabs, `↑`/`↓` preview section, `↵` switch, `Esc` back/close, `⌘Z` undo.
+- **Tooltips on everything interactive.** Shortcuts appear in tooltips: `/` search (and `⌘K`, the product's search, from anywhere in it), `1`–`5` tabs, `↑`/`↓` preview section, `↵` switch, `Esc` back/close, `⌘Z` undo.
 - **Keys on request:** holding ⌘ (Ctrl off Apple) alone for half a second shows each on-screen control's key as a badge, gone the moment it's let go, another key is pressed or the window loses focus, and never while typing; `?` opens Keyboard shortcuts, every shortcut grouped by product (docs/decisions.md, "Hold ⌘ to see the keys").
 - **Remember** the open tab and drilled-in item between visits (per browser).
 - **Microcopy:** plain words, active voice, specific errors. The sparkles icon marks LLM output only; no student-facing page has any (owner, 2026-09-29).

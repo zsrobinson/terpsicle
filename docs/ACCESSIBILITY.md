@@ -24,7 +24,7 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 | `↑` `↓` | The previous or next thing in the day, in time order (classes, blocks, ghosts and pills). Stops at the ends. |
 | `←` `→` | The nearest thing in time on the previous or next day that has anything (empty days are skipped). |
 | `Home` `End` | The day's first or last thing. |
-| `Enter` / `Space` | Presses it: a class opens its course (again: closes it), a ghost switches to that section, a merged ghost opens its list of sections, a pill opens the connection, a block opens Blocks. |
+| `Enter` / `Space` | Presses it: a class opens its course (again: closes it), a ghost switches to that section, a merged ghost opens its list of sections, a pill opens the connection, a block opens its form. |
 | `Tab` | Leaves the calendar. `Shift+Tab` back in returns to the last thing focused. |
 
 - **Ghosts are options.** Focusing one previews it solid on the calendar and highlights its row in the sidebar, exactly like pointing at it. `Enter` switches, and focus moves to the class the ghost became (not to the page).
@@ -34,7 +34,7 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 - **Resolving the ↑/↓/↵ conflict:** course details' section preview (`↑`/`↓` step through the open course's sections, `↵` switches) still works anywhere *outside* the calendar, the sidebar included. *Inside* the calendar the arrows move focus and `Enter` presses what's focused. Both end the same way: focusing a ghost is previewing it.
 
 ### Alternatives to dragging (WCAG 2.5.7)
-- **Blocks:** dragging on empty calendar time is a shortcut. The Blocks tab (`5`) has the form, and the calendar's hover hint says so ("Drag to block off time, or add one in Blocks 5"), as does its screen-reader description.
+- **Blocks:** dragging on empty calendar time is a shortcut. Courses (`1`) has "Add a block", which opens the form, and the calendar's hover hint says so ("Drag to block off time, or add one in Courses 1"), as does its screen-reader description.
 - **Sidebar width:** the handle is a focusable separator: arrows move it 16px, `Home`/`End` jump to 320 and 480px.
 - **The phone drawer:** the grabber is a button ("Raise the panel" / "Lower the panel") that steps peek → half → full → peek. Tapping a tab raises it; focusing anything inside raises it.
 
@@ -87,7 +87,7 @@ Run them with `pnpm test:e2e` (all) or `pnpm test:e2e e2e/a11y-beyond-axe.spec.t
 - **At 200% text the tab bar's longer names truncate** ("Sche…"): five tabs share a phone's width. Each keeps its full name as its accessible name and tooltip, and the current tab is also bold. The drawers' tab strips scroll sideways at that size instead, keeping every name whole.
 - **The plan tab truncates hard at 320px wide** ("P…"). Its full name is its accessible name and tooltip, and the Courses panel's heading repeats it.
 - **The drawer's snap on a short screen** is peek or full; there's no useful half at 256px tall.
-- **Drag-to-block has no keyboard gesture on the grid itself;** the Blocks form is the way (2.5.7 allows it).
+- **Drag-to-block has no keyboard gesture on the grid itself;** a block's form is the way (2.5.7 allows it).
 - **The route map** is a MapLibre canvas; its text alternative is the connection's words and numbers above it.
 - **axe's `nested-interactive` on iPhones.** The haptic overlay is a switch inside a button, radio or switch, which axe flags. It's hidden from screen readers and the keyboard and exists only on iPhones, where the e2e scans don't run; the unit test holds the finding to the overlays (docs/decisions.md, "Haptic overlays sit inside their control").
 

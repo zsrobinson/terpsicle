@@ -45,13 +45,13 @@ export function BlockForm({
   initial = NEW_BLOCK,
   submitLabel,
   onSubmit,
-  onCancel,
+  onRemove,
 }: {
   initial?: BlockFields;
   submitLabel: string;
-  /** Returns whether it was saved; the form clears after a new block. */
-  onSubmit: (fields: BlockFields) => boolean;
-  onCancel?: () => void;
+  onSubmit: (fields: BlockFields) => void;
+  /** For a block that's already there. */
+  onRemove?: () => void;
 }) {
   const id = useId();
   const [label, setLabel] = useState(initial.label);
@@ -69,19 +69,12 @@ export function BlockForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (problem) return;
-    // A new block clears for the next one; an edited one closes.
-    if (onSubmit(fields) && initial === NEW_BLOCK) setLabel("");
+    onSubmit(fields);
   };
 
   return (
     <form
       onSubmit={submit}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && onCancel) {
-          e.stopPropagation();
-          onCancel();
-        }
-      }}
       className="flex flex-col gap-2"
       aria-label={submitLabel}
     >
@@ -157,10 +150,10 @@ export function BlockForm({
             </Button>
           </span>
         </WithTooltip>
-        {onCancel ? (
-          <WithTooltip label="Keep it as it was" shortcut="Esc">
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              Cancel
+        {onRemove ? (
+          <WithTooltip label="You can undo this">
+            <Button type="button" variant="ghost" onClick={onRemove}>
+              Remove
             </Button>
           </WithTooltip>
         ) : null}

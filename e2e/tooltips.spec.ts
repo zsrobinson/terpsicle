@@ -22,15 +22,7 @@ test.describe.configure({ timeout: 180_000 });
 
 // Each full load asks /api/me, which has a per-IP hourly limit the whole
 // suite shares: the scheduler's tabs are visited in place, not loaded.
-const TABS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
+const TABS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 const SIGNED_OUT = [
   "/?stay",
@@ -275,7 +267,7 @@ function coverage(trigger: Locator): Promise<string[]> {
     )
       out.push(`"${name}" leaves the sidebar`);
     // Centred on its trigger, along the side it's on, unless the sidebar's
-    // edge holds it in: Travel's "+5 min" sat 159px left of its segment.
+    // edge holds it in: Walk settings' "+5 min" sat 159px left of its segment.
     const above = t.bottom <= e.top + 0.5 || t.top >= e.bottom - 0.5;
     const off = above
       ? (t.left + t.right) / 2 - (e.left + e.right) / 2
@@ -491,13 +483,11 @@ const SIDEBAR_VIEWS: readonly {
   path: string;
   tab?: string;
   about?: boolean;
-  /** A button to press first: Travel's settings open in place. */
-  press?: RegExp;
 }[] = [
   { path: "/schedule/courses?demo=1" },
   { path: "/schedule/courses?demo=1", tab: "Generate" },
   // "+5 min": centred on its segment, clear of the field's label and "How?".
-  { path: "/schedule/courses?demo=1", tab: "Travel", press: /Change$/ },
+  { path: "/schedule/walk-settings?demo=1" },
   { path: "/schedule/course/CMSC351?demo=1" },
   // "Less about this course": its tooltip clear of what it opened.
   { path: "/schedule/course/CMSC351?demo=1", about: true },
@@ -520,11 +510,6 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       await openScheduleTool(page, false, view.tab);
       await settle(page);
     }
-    if (view.press)
-      await page
-        .getByRole("complementary", { name: "Sidebar" })
-        .getByRole("button", { name: view.press })
-        .click();
     if (view.about)
       await page
         .getByRole("button", { name: "More about this course" })
