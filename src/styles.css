@@ -51,6 +51,20 @@
   &:is([data-menu-open], :has([aria-haspopup][aria-expanded="true"]))
 );
 
+/*
+ * A part of a row (`group/row`) or of a plain `group` that shows while the
+ * keyboard or an open menu is in it. Never Tailwind's own `group-has-*` (nor
+ * `peer-has-*`): it compiles to `.part:is(.group:has(…) *)`, and a browser
+ * reads that `*` as "anything on the page". `<html>` has `:has()` rules of its
+ * own, so every element added or removed anywhere then restyled the whole
+ * document: 1,400 elements and 9ms each time, three times a keystroke in
+ * Search, four times that on a phone. These end in the part itself, so only
+ * the parts are looked at (src/components/design-tokens.test.ts holds it).
+ */
+@custom-variant group-focus-visible-in (:where(.group):has(:focus-visible) &);
+@custom-variant row-focus-visible (:where(.group\/row):has(:focus-visible) &);
+@custom-variant row-popup-open (:where(.group\/row):has([data-popup-open]) &);
+
 @theme inline {
   --font-sans:
     "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
@@ -858,8 +872,9 @@
   :disabled,
   [aria-disabled="true"],
   [data-disabled],
-  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]),
-  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) * {
+  /* Not `… *` too: the cursor inherits, and a rule on everything inside a
+     `:has()` restyles the whole page (above, `row-focus-visible`). */
+  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) {
     cursor: not-allowed;
   }
   /*
@@ -1688,6 +1703,14 @@
  * near the bottom, as on a page without the bar, above the panel's pinned
  * footer where it has one (src/lib/toasts-above-footer.ts measures it).
  */
+/* Read on the root alone (just below). Inherited, as an unregistered one is,
+   each change restyled every element on the page: a third of a phone's tap on
+   Generate or Problems, whose footers come and go. */
+@property --panel-footer-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 :root:has([data-workbench-drawer]) {
   --toast-lift: calc(3.5rem + 8px + var(--tab-bar-height) + var(--safe-bottom));
 }

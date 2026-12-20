@@ -50,14 +50,14 @@ export const ROW_COVER = "row-cover";
  * `group/row`, as `ListRow` is.
  */
 export const ROW_REVEAL =
-  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-focus-visible/row:opacity-100 pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:group-has-data-popup-open/row:opacity-100";
+  "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:row-focus-visible:opacity-100 pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:row-popup-open:opacity-100";
 
 /**
  * What a `ROW_REVEAL` stands in the place of (a count, a row's credits): the
  * two trade places, so a row at rest has no empty column and nothing moves.
  */
 export const ROW_YIELD =
-  "pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0";
+  "pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:row-popup-open:opacity-0";
 
 /** `ROW_GAP` in pixels, for a list that places its rows itself (a windowed one). */
 export const ROW_GAP_PX = 4;

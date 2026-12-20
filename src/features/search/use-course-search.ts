@@ -6,7 +6,6 @@ import {
   isFiltering,
   type SearchFilters,
 } from "~/core/search/filters";
-import type { CourseSearch } from "~/core/search/search";
 import { type SearchSort, sortCourses } from "~/core/search/sort";
 import { parseCourseQuery, queryFilters } from "~/core/search/tokens";
 import {
@@ -14,30 +13,13 @@ import {
   wildcardSearchInfo,
 } from "~/core/search/wildcards";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
-
 import { useFitContext, useTermCatalog } from "~/state/hooks";
-import { type SearchEngine, useSearchEngine } from "~/state/search-engine";
+import { type ReadySearch, useTermSearchIndex } from "~/state/search-engine";
 
 // Course search on the main thread (core measured ~3 ms a keystroke on a full
-// term). Everything goes through `useCourseResults`, so moving the index into
-// the web worker later changes this file only. The engine is the one every
-// course search box uses (~/core/search), loaded when Search first opens
-// (~/state/search-engine): filters alone don't need it.
-
-const searches = new WeakMap<CatalogIndex, CourseSearch>();
-
-/** The search index for a term's catalog, built once per catalog load. */
-export function courseSearchFor(
-  engine: SearchEngine,
-  index: CatalogIndex,
-): CourseSearch {
-  let search = searches.get(index);
-  if (!search) {
-    search = engine.createCourseSearch(index.courses.values());
-    searches.set(index, search);
-  }
-  return search;
-}
+// term). Everything goes through `useCourseResults`. The engine and the
+// term's index are the ones every course search box shares, built in steps
+// once the term is in (~/state/search-engine).
 
 const infos = new WeakMap<CatalogIndex, WildcardSearchInfo>();
 
@@ -60,7 +42,7 @@ export type CourseResults =
 
 /** Pure: matching courses, best first; filters alone list the catalog in code order. */
 export function findCourses(
-  engine: SearchEngine,
+  { engine, search }: ReadySearch,
   index: CatalogIndex,
   query: string,
   filters: SearchFilters,
@@ -69,7 +51,7 @@ export function findCourses(
   const parsed = parseCourseQuery(query, searchInfoFor(index));
   const keep = courseFilter(queryFilters(filters, parsed), ctx);
   return engine.queryCourses(
-    courseSearchFor(engine, index),
+    search,
     parsed,
     (code) => index.courses.get(code),
     keep,
@@ -93,7 +75,6 @@ export function useCourseResults(
 ): CourseResults {
   const catalog = useTermCatalog(termId);
   const fit = useFitContext();
-  const engine = useSearchEngine();
   const planetTerp = useLoadedPlanetTerp();
   const seats = catalog?.seats?.seats ?? null;
   const index = catalog?.index;
@@ -101,14 +82,15 @@ export function useCourseResults(
   // Only the whole term: the departments on screen load first, and results
   // from those alone would read as "no such course".
   const loading = !catalog?.settled;
+  const ready = useTermSearchIndex(loading ? null : index);
   const found = useMemo((): CourseResults => {
     if (!active) return { status: "idle" };
-    if (!index || loading || !engine) return { status: "loading" };
+    if (!index || loading || !ready) return { status: "loading" };
     return {
       status: "ready",
-      courses: findCourses(engine, index, query, filters, { seats, fit }),
+      courses: findCourses(ready, index, query, filters, { seats, fit }),
     };
-  }, [active, index, loading, engine, query, filters, seats, fit]);
+  }, [active, index, loading, ready, query, filters, seats, fit]);
   return useMemo(
     () =>
       found.status === "ready" && sort !== "relevance"

@@ -109,15 +109,6 @@ export function pendingPlanDepts(
   return pending;
 }
 
-/** The newest change for each section key (the file is newest first). */
-function latestChanges(
-  changes: readonly CatalogChange[],
-): Map<SectionKey, CatalogChange> {
-  const map = new Map<SectionKey, CatalogChange>();
-  for (const c of changes) if (!map.has(c.sectionKey)) map.set(c.sectionKey, c);
-  return map;
-}
-
 /**
  * Every placed section that was cancelled or changed since the plan took its
  * snapshot, in plan order. A section missing from the catalog is cancelled,
@@ -129,28 +120,38 @@ export function diffPlanAgainstCatalog(
   changes: readonly CatalogChange[] = [],
   pending: ReadonlySet<DeptCode> = new Set(),
 ): PlanSectionDiff[] {
-  const latest = latestChanges(changes);
+  // Looked up only for a section that differs, so a plan with nothing to say
+  // never reads the file: fixes run this once per section they could switch
+  // to, and the whole term's changes are thousands of rows.
+  const changedAt = (key: SectionKey): IsoDateTime | null =>
+    // The file is newest first.
+    changes.find((c) => c.sectionKey === key)?.at ?? null;
   const out: PlanSectionDiff[] = [];
   for (const pc of plan.courses) {
     if (pc.sectionCode === null || pc.snapshot === null) continue;
     const key = sectionKey(pc.courseCode, pc.sectionCode);
-    const change = latest.get(key);
     const base = {
       key,
       courseCode: pc.courseCode,
       sectionCode: pc.sectionCode,
       before: pc.snapshot,
-      at: change?.at ?? null,
     };
     const ref = index.sections.get(key);
     if (!ref) {
       if (!pending.has(courseDept(pc.courseCode)))
-        out.push({ kind: "cancelled", ...base });
+        out.push({ kind: "cancelled", ...base, at: changedAt(key) });
       continue;
     }
     const after = snapshotOf(ref.section);
     const parts = snapshotChanges(pc.snapshot, after);
-    if (parts.length > 0) out.push({ kind: "changed", ...base, parts, after });
+    if (parts.length > 0)
+      out.push({
+        kind: "changed",
+        ...base,
+        at: changedAt(key),
+        parts,
+        after,
+      });
   }
   return out;
 }

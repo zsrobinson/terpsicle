@@ -449,7 +449,7 @@ test("Courses' header always says the credits: the count goes first, then the en
 
   await actions.click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
-  const field = page.locator("[data-panel-header] input");
+  const field = page.getByRole("textbox", { name: "Schedule name" });
   await field.fill("Spring with the hard math sequence");
   await field.press("Enter");
   for (const width of isMobile ? [390, 320] : [1440, 1024, 1000]) {

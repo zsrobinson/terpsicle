@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Info, MoreHorizontal, Plus } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, memo, type ReactNode } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { columnCreditsLabel, creditsKnown } from "~/core/four-year/credits";
 import { slotShift, slotWhileDragging } from "~/core/four-year/drop-slot";
@@ -518,8 +518,11 @@ function YearGroup({ row, index }: { row: FourYearRow; index: number }) {
   );
 }
 
-/** Before UMD, then a group per school year. */
-export function Board() {
+/**
+ * Before UMD, then a group per school year. Memoized: eight semesters and a menu for each course, so it draws when the
+ * plan or the place does, not with every state the page around it keeps.
+ */
+export const Board = memo(function Board() {
   const { columns, doc } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
@@ -547,4 +550,4 @@ export function Board() {
       ))}
     </div>
   );
-}
+});

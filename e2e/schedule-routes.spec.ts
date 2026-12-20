@@ -259,7 +259,7 @@ test.describe("history", () => {
   });
 });
 
-test("a tab's route loads on hover, before the click", async ({
+test("a tab's route loads ahead of any hover, and a drill-in's on one", async ({
   page,
   isMobile,
 }) => {
@@ -274,11 +274,11 @@ test("a tab's route loads on hover, before the click", async ({
   const requested: string[] = [];
   page.on("request", (request) => requested.push(request.url()));
   await arrive(page, "/schedule?demo=1");
-  expect(requested.filter((url) => problemsChunk.test(url))).toEqual([]);
-
-  const loaded = page.waitForRequest(problemsChunk);
-  await railTab(page, "Problems").hover();
-  await loaded;
+  // The pointer hasn't been near the rail: every tool comes once the term is
+  // in (src/features/schedule/README.md, "Speed"), so a first tap has it too.
+  await expect
+    .poll(() => requested.some((url) => problemsChunk.test(url)))
+    .toBe(true);
   await railTab(page, "Problems").click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
   await expect(

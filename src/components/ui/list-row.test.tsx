@@ -144,7 +144,7 @@ describe("ListRow", () => {
     const when = (classes: string, opacity: string) =>
       classes
         .split(" ")
-        .filter((c) => c.endsWith(opacity) && c.includes("/row:"))
+        .filter((c) => c.endsWith(opacity) && /\/row:|:row-/.test(c))
         .map((c) => c.slice(0, -opacity.length));
     expect(when(ROW_YIELD, "opacity-0")).toEqual(
       when(ROW_REVEAL, "opacity-100"),
@@ -153,7 +153,7 @@ describe("ListRow", () => {
       expect.arrayContaining([
         "pointer-fine:group-hover/row:",
         // The keyboard's focus, not a click's, which would leave it shown.
-        "pointer-fine:group-has-focus-visible/row:",
+        "pointer-fine:row-focus-visible:",
       ]),
     );
   });

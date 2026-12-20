@@ -904,7 +904,8 @@ describe("a saved plan", () => {
       for (const item of items) {
         const place = places.find(([words]) => words.test(item))?.[1];
         if (!place) throw new Error(`"${item}" is only in the row's menu`);
-        expect(place(), item).toBeVisible();
+        // What's below the title draws just after it.
+        await waitFor(() => expect(place(), item).toBeVisible());
       }
       expect(items.length).toBeGreaterThanOrEqual(4);
     },
@@ -1200,7 +1201,14 @@ describe("a saved plan", () => {
     await seed({ ...WITH_MATH, id: "four_year_second", name: "Second plan" });
     const { math, bucket } = holdMath();
     renderPlan("/plan/problems", undefined, bucket);
-    await waitFor(() => expect(courseRow("CMSC351")).toBeVisible());
+    // In its semester: the problem listed beside it opens with its code too.
+    await waitFor(() =>
+      expect(
+        within(courseList("Spring 2027")).getByRole("button", {
+          name: /^CMSC351(?! options)/,
+        }),
+      ).toBeVisible(),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole("status", { name: "Checking your plan" }),
@@ -1882,7 +1890,9 @@ describe("the URL", () => {
       await screen.findByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
     // PlanetTerp's page for it, and no page of its own.
-    expect(screen.getByRole("link", { name: /^PlanetTerp/ })).toBeVisible();
+    expect(
+      await screen.findByRole("link", { name: /^PlanetTerp/ }),
+    ).toBeVisible();
     expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back to Problems" }));
     await waitFor(() =>

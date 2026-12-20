@@ -5,6 +5,7 @@ import {
   type ReactNode,
   Suspense,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -47,6 +48,7 @@ import { resetTranscriptImport } from "./import-state";
 import {
   CLOSE_DRILL,
   isDrilled,
+  type PlanModel,
   PlanModelProvider,
   type PlanNav,
   PlanNavProvider,
@@ -224,6 +226,20 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
   }, [place]);
 }
 
+/**
+ * The model the semesters draw. What a plan's courses are arrives a file at
+ * a time (a department's courses, its history, a term's calendar), a dozen
+ * models in half a second, and each drew every semester again. They follow
+ * in a render that the next file replaces and a tap interrupts. Whatever the
+ * person does to the plan is there at once.
+ */
+function useCanvasModel(model: PlanModel): PlanModel {
+  const settled = useDeferredValue(model);
+  return settled.doc === model.doc && settled.target === model.target
+    ? settled
+    : model;
+}
+
 /** The canvas's one column, its header's and its semesters'. */
 const CANVAS_COLUMN = cn("mx-auto w-full px-4", PAGE_WIDTH.app);
 
@@ -232,6 +248,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   const doc = useActiveFourYear()!;
   const today = useToday();
   const model = usePlanModel(doc, today, nav.search.semester);
+  const canvasModel = useCanvasModel(model);
   const mobile = useIsMobile();
   const sidebarOpen = usePlanWorkbench((s) => s.sidebarOpen);
   const sidebarWidth = usePlanWorkbench((s) => s.sidebarWidth);
@@ -331,7 +348,9 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
                 <PlanSummary className={cn(CANVAS_COLUMN, "h-full")} />
               </div>
               <div className={cn(CANVAS_COLUMN, "pt-4 pb-8")}>
-                <Board />
+                <PlanModelProvider value={canvasModel}>
+                  <Board />
+                </PlanModelProvider>
               </div>
             </>
           }

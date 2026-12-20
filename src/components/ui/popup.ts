@@ -88,7 +88,8 @@ type Padding =
  * popover started at y 27, over the bar's "/ Plan A"). The bar's bottom
  * edge is where their room starts, read as one opens. A popup that opens
  * from the bar opens under it anyway; on a page without the bar, the top
- * is the window's.
+ * is the window's. It measures the page, so only a positioner calls it, in
+ * a component that's there while its popup is (`MenuPositioner`).
  */
 export function underBar(padding: Padding = 8): Padding {
   const sides =

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useActiveTerm, useCurrentPlan } from "~/state/hooks";
 import { planLabel } from "./plan-label";
-import { drillName, useScheduleView } from "./schedule-view";
+import { drillName, useInView } from "./schedule-view";
 
 // The browser tab's title says where you are (WCAG 2.4.2): a screen reader
 // reads it when switching tabs or windows, and a tab bar full of
@@ -26,10 +26,11 @@ export function documentTitle({
 }
 
 export function useDocumentTitle(): void {
-  const top = useScheduleView().drill;
   const current = useCurrentPlan();
   const { term } = useActiveTerm();
-  const drill = top ? drillName(top) : null;
+  const drill = useInView((view) =>
+    view.drill ? drillName(view.drill) : null,
+  );
   const title = documentTitle({
     drill,
     plan: current ? planLabel(current) : null,

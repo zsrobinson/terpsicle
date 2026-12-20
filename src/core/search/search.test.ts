@@ -30,6 +30,7 @@ import {
   searchRowFilter,
 } from "./filters";
 import {
+  buildSearch,
   codeTokens,
   courseSearchDoc,
   createCourseSearch,
@@ -382,6 +383,13 @@ describe("one engine for every search box", () => {
     expect(run("DSNS")).toEqual(["BSCI160"]);
     expect(run("dshs history")).toEqual(["HIST200"]);
     expect(run("dsns history")).toEqual([]);
+  });
+
+  it("finds the same from an index built in steps", async () => {
+    const inSteps = await buildSearch(titled.map(courseSearchDoc));
+    const atOnce = createCourseSearch(titled);
+    for (const q of ["intro psych", "cmsc 351", "algoritms", "kruskal", "stat"])
+      expect(searchCourses(inSteps, q)).toEqual(searchCourses(atOnce, q));
   });
 
   it("searches the course index's rows the same way", () => {
