@@ -29,6 +29,6 @@ describe("RowSkeleton and PageSkeleton", () => {
     render(<RowSkeleton rows={2} density="compact" label="Loading courses" />);
     const rows = screen.getByRole("status", { name: "Loading courses" });
     expect(rows.children).toHaveLength(2);
-    expect(rows.querySelectorAll("[data-slot=skeleton]")).toHaveLength(4);
+    expect(rows.querySelectorAll("[data-slot=skeleton]")).toHaveLength(2);
   });
 });

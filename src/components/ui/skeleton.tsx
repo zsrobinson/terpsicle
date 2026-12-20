@@ -22,7 +22,7 @@ const WIDTHS = [0.62, 0.5, 0.7, 0.56, 0.66, 0.45];
 /**
  * Rows loading, in `ListRow`'s shape and pitch: a dot, a line and a shorter
  * second line, a value at the right, the row's gap under each. `compact` is
- * a compact list's one line. It's the one element a screen reader hears:
+ * a compact list's one line, its words alone. It's the one element a screen reader hears:
  * "Loading" or what's loading.
  */
 function RowSkeleton({
@@ -68,9 +68,11 @@ function RowSkeleton({
             {/* Each bar in its line's box, a 14px line then a 12px one, so
                 the row is as tall as the one that replaces it: 54px and
                 its gap, or a compact row's 32. */}
-            <span className="flex h-5 shrink-0 items-center">
-              <Skeleton className="size-2 rounded-full" />
-            </span>
+            {compact ? null : (
+              <span className="flex h-5 shrink-0 items-center">
+                <Skeleton className="size-2 rounded-full" />
+              </span>
+            )}
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="flex h-5 items-center">
                 <Skeleton className="h-3" style={{ width }} />
