@@ -837,14 +837,19 @@ function NotOfferedRow({
 function summaryWords(
   course: Course,
   fit: FitContext | null,
-): { phrases: readonly string[]; warning?: string } {
+): {
+  phrases: readonly (string | readonly string[])[];
+  warning?: string;
+} {
   const summary = resultSummary(course, fit);
   switch (summary.kind) {
     case "none":
       return { phrases: ["No sections this term"] };
     case "some":
       return {
-        phrases: sectionCountWords(summary.sections, summary.fit).split(" · "),
+        phrases: [
+          sectionCountWords(summary.sections, summary.fit).split(" · "),
+        ],
       };
     case "one": {
       const when = summary.when.split(" · ");
@@ -853,7 +858,14 @@ function summaryWords(
       // After a "·", as "none fit" is: no capital. What's in the way has a
       // line of its own, and does.
       return summary.fit.kind === "fits"
-        ? { phrases: [...when, words.toLowerCase()] }
+        ? {
+            // "fits" is said of when it meets, so it wraps with the last
+            // of it, never onto a line alone.
+            phrases: [
+              ...when.slice(0, -1),
+              [...when.slice(-1), words.toLowerCase()],
+            ],
+          }
         : { phrases: when, warning: words };
     }
   }

@@ -129,8 +129,8 @@ export function PanelBody({
         // scrollbars (rows wrapped, rules stopped short of the header's). A
         // panel that comes to scroll (Generate's "More filters") narrows once
         // instead (the owner, review round 5).
-        focusable &&
-          "outline-none focus-visible:outline-2 focus-visible:outline-fg focus-visible:-outline-offset-2",
+        // Inside its own edge, where nothing clips it.
+        focusable && "focus-visible:-outline-offset-2",
         className,
       )}
       // A row focused while scrolling stops clear of the sticky Sections bar

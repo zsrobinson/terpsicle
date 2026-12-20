@@ -34,7 +34,7 @@ Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, m
 The menu for moving between products on a phone, from the wordmark. From `md` the top bar shows every product's mark instead. The owner sometimes says "app switcher".
 
 **Top bar**:
-From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, where you are (the product in its color, or the page's trail), the product's context, and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
+From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, the product's context (off the products, the page's name once its title has scrolled away), and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
 _Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:
@@ -245,7 +245,7 @@ The JSON file Settings' "Your data" downloads: your plans, four-year plans with 
 _Avoid_: export (Schedule's Export tab is something else), backup, archive
 
 **Settings**:
-A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). The bar's crumb names the one you're on ("Settings › Seat alerts"), and a product links straight to its section. The ones that need an account show once you're signed in.
+A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). Each page's title names it, with "Settings ›" in the top bar as the way back to the list, and a product links straight to its section. The ones that need an account show once you're signed in.
 _Avoid_: preferences, options, settings tabs
 
 **Account key**:

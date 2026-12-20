@@ -11,6 +11,8 @@ import { WithTooltip } from "./tooltip";
 // control, with its tooltip. Native, as Todo's checks always were; the kit
 // adds the iPhone tick (`haptic`, docs/decisions.md "Haptics live in the
 // kit"), whose overlay covers the label and passes the tap on to it.
+// Its border is the ring's gray at rest, so on focus the ring's line goes just
+// outside it (`--ring-line`, styles.css), where it shows.
 
 /**
  * - `tooltip`: what checking it does ("Mark done"). Left out where its words
@@ -43,7 +45,7 @@ export function Checkbox({
         <input
           type="checkbox"
           disabled={disabled}
-          className="kit-check size-4 shrink-0 rounded-sm border border-control-line bg-transparent outline-hidden transition-shadow checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
+          className="kit-check size-4 shrink-0 rounded-sm border border-control-line bg-transparent outline-hidden transition-shadow checked:border-primary checked:bg-primary focus-ring [--ring-line:0px] disabled:cursor-not-allowed disabled:opacity-50"
           {...input}
         />
       </WithTooltip>

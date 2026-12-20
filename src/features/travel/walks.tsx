@@ -16,6 +16,7 @@ import { useScheduleView } from "~/features/schedule/schedule-view";
 import { usePlanConnections, useTravel } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ROW_COVER } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
@@ -157,7 +158,7 @@ function WalkRow({
         data-verdict={c.verdict}
         // The days in words, and the verdict's whole sentence.
         aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
-        className="block w-full text-left after:absolute after:inset-0"
+        className={cn("block w-full text-left", ROW_COVER)}
       >
         <span className="flex items-baseline gap-3 text-sm">
           <span className="min-w-0 flex-1 truncate">

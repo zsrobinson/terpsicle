@@ -25,11 +25,14 @@ export function CourseColorPicker({
   courseCode,
   color,
   readOnly = false,
+  tabStop = true,
   className,
 }: {
   courseCode: CourseCode;
   color: CourseColor;
   readOnly?: boolean;
+  /** false where what's beside it has Color too (a row's ⋯). */
+  tabStop?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -52,6 +55,7 @@ export function CourseColorPicker({
           render={
             <button
               type="button"
+              tabIndex={tabStop ? undefined : -1}
               aria-label={`${courseCode} color: ${COURSE_COLOR_LABELS[color]}`}
               className={cn(
                 DOT_BOX,

@@ -13,9 +13,10 @@ import { SEVERITY_ORDER, type Severity } from "~/core/schema/problems";
 import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { SectionHeader } from "./panel";
+import { opensDrill } from "./workbench/drill-focus";
 
 // One problem list for Schedule's Problems tab and Plan's Problems view
 // (docs/COHESION.md, "same job, same look, same place, same word"). Most
@@ -93,8 +94,7 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
 }
 
 /**
- * One problem. The whole row opens it (the title button's ::after covers
- * the row); the detail's links and the actions sit above that.
+ * One problem. The whole row opens it (the title's button covers it); the detail's links and the actions sit above that.
  */
 export function ProblemRow({
   severity,
@@ -134,7 +134,7 @@ export function ProblemRow({
             <button
               type="button"
               onClick={onOpen}
-              className="block text-left font-medium text-sm after:absolute after:inset-0"
+              className={cn("block text-left font-medium text-sm", ROW_COVER)}
             >
               {title}
             </button>
@@ -180,10 +180,13 @@ export function ProblemFixButton({
 /** Another way to act on a problem: "Add course info". */
 export function ProblemAction({
   tooltip,
+  opens,
   onClick,
   children,
 }: {
   tooltip: string;
+  /** The drill-in it opens, for focus to come back to it. */
+  opens?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -191,7 +194,12 @@ export function ProblemAction({
     // Beside the button, inside its own row: over it, it would cover the
     // problem's title; under, the next problem.
     <WithTooltip label={tooltip} side="right">
-      <Button variant="outline" size="sm" onClick={onClick}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onClick}
+        {...(opens ? opensDrill(opens) : null)}
+      >
         {children}
       </Button>
     </WithTooltip>

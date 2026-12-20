@@ -3,17 +3,17 @@ import {
   Ellipsis,
   LogIn,
   LogOut,
-  Minus,
+  MonitorX,
   Settings,
   ShieldCheck,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AboutItems } from "~/components/product-menu";
 import { ThemeMenuItems } from "~/components/theme-toggle";
-import { signInPitch } from "~/core/auth";
 import type { MeUser } from "~/core/schema";
 import { InstallAppMenuItem } from "~/features/pwa/install-entry";
 import { SaveLine } from "~/features/sync/save-dot";
+import { useMediaQuery } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import {
   ActionMenu,
@@ -25,7 +25,12 @@ import {
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
+import {
+  REMOVE_NOTE,
+  SIGN_OUT_NOTE,
+  signOutFailure,
+  useAccount,
+} from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
 
@@ -49,6 +54,9 @@ const SIGN_IN_CLASS = cn(
   // bar's other icon buttons (`BAR_ICON_BUTTON`).
   "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:border-transparent max-[430px]:bg-transparent max-[430px]:px-0 max-[430px]:text-muted",
 );
+
+/** Where `SIGN_IN_CLASS` and `SignInFace` draw the icon alone. */
+const SIGN_IN_ICON_ALONE = "(max-width: 430px)";
 
 export function AccountButton({
   phoneItems = null,
@@ -161,7 +169,8 @@ function AccountPlaceholder() {
  * it's drawn all the same, the page you're on (`here`): the bar's end is
  * the same everywhere, and what its first frame drew stays (the owner,
  * review round 14: an unseen placeholder painted "Sign in", then took it
- * away, leaving a hole in the bar).
+ * away, leaving a hole in the bar). There it goes nowhere, so it isn't a
+ * stop for Tab, and a press can't reload the page and lose the way back.
  */
 function SignInLink({
   here,
@@ -170,22 +179,23 @@ function SignInLink({
   here: boolean;
   className?: string;
 }) {
+  const iconAlone = useMediaQuery(SIGN_IN_ICON_ALONE);
   if (here)
     return (
-      // Its tooltip is the pitch it has on every page: never its own
-      // words again (CLAUDE.md), and its name where it's its icon alone.
-      <WithTooltip label={signInPitch(pagePathname())}>
-        <a
-          href="/signin"
-          aria-current="page"
-          className={cn(SIGN_IN_CLASS, className)}
-        >
-          <SignInFace />
-        </a>
-      </WithTooltip>
+      // biome-ignore lint/a11y/useValidAnchor: the page you're on, so nowhere to go
+      <a
+        role="link"
+        aria-disabled="true"
+        aria-current="page"
+        className={cn(SIGN_IN_CLASS, "pointer-events-none", className)}
+      >
+        <SignInFace />
+      </a>
     );
   return (
-    <WithTooltip label={signInPitch(pagePathname())}>
+    // Its words say it where they fit; its icon alone needs the tooltip (a
+    // narrow window, or a desktop zoomed in, has a pointer too).
+    <WithTooltip label="Sign in" disabled={!iconAlone}>
       <a
         href="/signin"
         onClick={(event) => {
@@ -326,15 +336,6 @@ function AccountMenu({
   );
 }
 
-/**
- * The page's pathname, for the pitch. The bar re-renders as the route
- * changes; on the server there's no page yet, and the pitch only shows once
- * its tooltip opens.
- */
-function pagePathname(): string {
-  return typeof window === "undefined" ? "/" : window.location.pathname;
-}
-
 /** Who's signed in and where their changes are, the shared rows, then Sign out. */
 function AccountItems({
   user,
@@ -376,7 +377,7 @@ function AccountItems({
       <ActionMenuSeparator />
       <ActionMenuItem
         keepOpen
-        note="Your schedules and plans stay on this device."
+        note={SIGN_OUT_NOTE}
         icon={<LogOut aria-hidden="true" className="text-muted" />}
         onSelect={() => run(false)}
       >
@@ -384,9 +385,9 @@ function AccountItems({
       </ActionMenuItem>
       <ActionMenuItem
         keepOpen
-        note={REMOVE_TOOLTIP}
+        note={`For a shared computer. ${REMOVE_NOTE}`}
         // Taken off this device, not deleted: they stay on the account.
-        icon={<Minus aria-hidden="true" className="text-muted" />}
+        icon={<MonitorX aria-hidden="true" className="text-muted" />}
         onSelect={() => run(true)}
       >
         Sign out and remove plans from this device

@@ -10,7 +10,7 @@ import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { RowList } from "~/ui/list-row";
+import { ROW_COVER, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -121,7 +121,7 @@ export function homeLinkClicked(to: ProductId): void {
 export const HOME_ROW = "min-h-15";
 
 /**
- * A row that answers as a whole (its link's `ROW_LINK` covers it): the
+ * A row that answers as a whole (its link's `ROW_COVER` covers it): the
  * rows a Home list's gliding fill goes to (docs/RULES.md §8).
  */
 export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
@@ -224,9 +224,6 @@ export function HomeNote({
   );
 }
 
-/** A row's one link, answering for the whole row (which is `relative`). */
-export const ROW_LINK = "after:absolute after:inset-0";
-
 /** A course's color, as a dot: the same course, the same color, in every part. */
 export function CourseDot({
   color,
@@ -287,7 +284,7 @@ export function HomeCourseLink({
         // drawn, so that line is held from the start and nothing under the
         // row moves when it fills.
         className={cn(
-          stretch && ROW_LINK,
+          stretch && ROW_COVER,
           "min-w-0 max-md:block md:flex md:items-center md:gap-2",
         )}
       >

@@ -6,6 +6,7 @@ import {
   repeatedFigures,
   undersizedFields,
   wrongCursors,
+  wrongFocus,
 } from "../e2e/screens/checks";
 import {
   SCREENS,
@@ -188,6 +189,48 @@ describe("wrongCursors", () => {
       'button "Join"',
     ]);
     expect(found[0]).toMatchObject({ check: "cursor" });
+  });
+});
+
+describe("wrongFocus", () => {
+  const ring = (on: "self" | "row", contrast = 3.4) => ({
+    on,
+    kind: "ring" as const,
+    detail: "outline 1px",
+    contrast,
+  });
+  const fill = { on: "row" as const, kind: "fill" as const, detail: "gray" };
+  const stop = { unseen: false, row: false };
+
+  it("names a stop with no ring or out of sight, and a row ringed round its words", () => {
+    const found = wrongFocus([
+      { ...stop, element: 'button "Share"', marks: [ring("self")] },
+      { ...stop, element: 'button "CMSC351"', row: true, marks: [ring("row")] },
+      // A fill alone is a hover's look: it doesn't say where the keyboard is.
+      { ...stop, element: 'div "Avg GPA"', marks: [fill] },
+      { ...stop, element: 'li "CMSC330"', row: true, marks: [ring("self")] },
+      { ...stop, element: "span", unseen: true, marks: [ring("self")] },
+    ]);
+    expect(found.map((f) => f.element)).toEqual([
+      'div "Avg GPA"',
+      'li "CMSC330"',
+      "span",
+    ]);
+    expect(found[0]).toMatchObject({ check: "focus" });
+  });
+
+  it("names a ring that's there but the color of what it's on", () => {
+    const found = wrongFocus([
+      { ...stop, element: 'a "Privacy"', marks: [ring("self", 1.02)] },
+      // The halo's faint; the line beside it is what's seen.
+      {
+        ...stop,
+        element: 'button "Share"',
+        marks: [ring("self", 1.4), ring("self")],
+      },
+    ]);
+    expect(found.map((f) => f.element)).toEqual(['a "Privacy"']);
+    expect(found[0]?.detail).toContain("1.0:1");
   });
 });
 

@@ -18,7 +18,7 @@ import { campusTimeWords } from "~/core/words/relative";
 import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import type { HomeLocal } from "./local";
@@ -29,7 +29,6 @@ import {
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
-  ROW_LINK,
 } from "./section";
 import { reservedRows, useRememberRows } from "./snapshot";
 import { usePlanCatalog } from "./use-home";
@@ -203,7 +202,7 @@ function PlanList({
               to={empty ? "/schedule" : "/schedule/problems"}
               search={{ term: plan.termId, planId: plan.id }}
               onClick={() => homeLinkClicked("schedule")}
-              className={ROW_LINK}
+              className={ROW_COVER}
             >
               <span className="font-medium">{plan.name}</span>
             </Link>
@@ -243,7 +242,7 @@ function OpenWatchRow({ w }: { w: OpenWatch }) {
           params={{ code: w.courseCode }}
           search={{ term: w.termId }}
           onClick={() => homeLinkClicked("schedule")}
-          className={ROW_LINK}
+          className={ROW_COVER}
         >
           <span className="ident font-semibold">{w.courseCode}</span>{" "}
           <span className="ident">{w.sectionCode}</span>

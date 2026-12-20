@@ -2,11 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { courseSlug, instructorSlug, type Suggestion } from "~/core/reviews";
 import { Button } from "~/ui/button";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
-import { ReviewsFrame, ROW_LINK } from "./frame";
+import { ReviewsFrame } from "./frame";
 
 // An instructor or course page nobody publishes (a mistyped link, or an old
 // one): a real 404 from the server, with what they may have meant.
@@ -69,7 +69,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       to="/reviews/$slug"
                       params={{ slug: courseSlug(s.code) }}
                       className={cn(
-                        ROW_LINK,
+                        ROW_COVER,
                         "font-medium text-sm hover:underline",
                       )}
                     >
@@ -80,7 +80,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       to="/reviews/$slug"
                       params={{ slug: instructorSlug(s.id) }}
                       className={cn(
-                        ROW_LINK,
+                        ROW_COVER,
                         "font-medium text-sm hover:underline",
                       )}
                     >

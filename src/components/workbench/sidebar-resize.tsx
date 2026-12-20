@@ -167,7 +167,7 @@ export function SidebarResizeHandle({
             "pointer-events-none absolute inset-y-0 left-[3px] w-[3px] transition-colors duration-(--dur-quick)",
             dragging
               ? "bg-fg/40"
-              : "bg-transparent group-hover:bg-hairline-strong group-focus-visible:bg-fg/40",
+              : "-outline-offset-1 bg-transparent outline-ring group-hover:bg-hairline-strong group-focus-visible:bg-ring group-focus-visible:outline-1",
           )}
         />
       </div>

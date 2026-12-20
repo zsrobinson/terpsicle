@@ -13,7 +13,7 @@ import { useForgetSettingsOnSignOut } from "./settings-queries";
 
 /**
  * `/settings/notifications` (V2.md §6.2), one of Settings' sections. Signed
- * in only. A note page in the site's frame, with Back to Settings.
+ * in only.
  */
 export function NotificationsPage() {
   useForgetSettingsOnSignOut();

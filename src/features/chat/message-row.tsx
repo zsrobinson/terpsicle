@@ -185,7 +185,7 @@ export const MessageRow = memo(function MessageRow({
       // A jump moves focus here, so a keyboard carries on from the original.
       tabIndex={-1}
       className={cn(
-        "group relative px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "group relative px-2 focus-ring outline-none",
         RADIUS.row,
         // A run of one person's messages reads as one: the gap is between
         // people.

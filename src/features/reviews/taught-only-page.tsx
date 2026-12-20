@@ -131,7 +131,7 @@ export function TaughtOnlyPage({
               title={name}
               status={<TaughtCourses courses={courses} />}
             />
-            <div ref={boxRef} className="scroll-mt-20">
+            <div ref={boxRef} className="scroll-mt-6">
               {composer ?? (
                 <ReviewBox
                   state={boxState}

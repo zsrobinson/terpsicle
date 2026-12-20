@@ -298,6 +298,16 @@ const RULES = {
     tsxOnly: true,
     comments: false,
   },
+  /**
+   * focus-visible:ring-3, has-[input:focus-visible]:border-ring: a focus ring
+   * by hand. There's one, `focus-ring` (styles.css): on its own the halo is
+   * 1.5:1, which nobody sees (docs/RULES.md §8).
+   */
+  ringByHand: {
+    pattern:
+      /(?<=[\s"'`:])(?:(?:focus|focus-visible|focus-within)|(?:has|group-has)-\[[^\]\s]*:focus[^\]\s]*\]):(?:ring|border)(?=[-\s"'`])/g,
+    comments: false,
+  },
   /** rounded-[7px]: an arbitrary corner is off the ladder. */
   radiusArbitrary: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded(?:-[a-z]+)?-\[[^\]]*\]/g,
@@ -936,6 +946,21 @@ describe("the rules", () => {
     ).toBe(0);
   });
 
+  it("catch a focus ring by hand, and pass a hairline that gives way to one", () => {
+    expect(
+      bad(
+        `"focus-visible:ring-3 focus-visible:border-ring has-[input:focus-visible]:ring-ring/30"`,
+        RULES.ringByHand,
+      ),
+    ).toBe(3);
+    expect(
+      bad(
+        `"focus-ring aria-checked:not-focus-visible:ring-1 focus-visible:-outline-offset-2"`,
+        RULES.ringByHand,
+      ),
+    ).toBe(0);
+  });
+
   it("catch a product's tint used as a fill", () => {
     expect(
       bad(
@@ -1155,6 +1180,10 @@ describe("the UI", () => {
 
   it("sizes text only with the type scale (text-2xs … text-lg)", () => {
     expect(scan(SOURCES, RULES.typeScale)).toEqual([]);
+  });
+
+  it("draws no focus ring but the one", () => {
+    expect(scan(SOURCES, RULES.ringByHand)).toEqual([]);
   });
 
   it("spaces things on the 4px rhythm", () => {

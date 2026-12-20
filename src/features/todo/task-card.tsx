@@ -10,6 +10,7 @@ import {
 import type { CourseCode, CourseColor, TodoItem } from "~/core/schema";
 import { DUE_NOW, dueTimeLabel, isOverdue, relativeDue } from "~/core/todo";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import {
   Popover,
   PopoverAnchor,
@@ -46,17 +47,13 @@ const CARD = cn(
 );
 
 /**
- * The ⋯: on hover, keyboard focus or while it's open. Touch has none: what a
- * tap opens has the same actions, and a long press opens the menu.
+ * The ⋯: while its card is in use. Touch has none: what a tap opens has the
+ * same actions, and a long press opens the menu.
  */
-const CARD_REVEAL =
-  "pointer-coarse:hidden opacity-0 group-hover/row:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100";
+const CARD_REVEAL = cn("pointer-coarse:hidden", ROW_REVEAL);
 
 /** The title's button, whose target is the whole card. */
-const OPENER = cn(
-  "block w-full text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-  RADIUS.rowAfter,
-);
+const OPENER = cn("block w-full text-left", ROW_COVER);
 
 /** How a card looks, for the real one and the sample's. */
 export function TaskFace({

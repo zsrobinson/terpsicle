@@ -82,6 +82,22 @@ describe("undoToast", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 
+  it("takes Tab to Undo, never to the toast round it", async () => {
+    renderToaster();
+    act(() =>
+      undoToast({ id: "stop", message: "Task deleted", onUndo: vi.fn() }),
+    );
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    await waitFor(() =>
+      expect(undo.closest("[data-sonner-toast]")).toHaveAttribute(
+        "tabindex",
+        "-1",
+      ),
+    );
+    await userEvent.tab();
+    expect(undo).toHaveFocus();
+  });
+
   it("waits while Undo has focus, so a keyboard user never loses it", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderToaster();
