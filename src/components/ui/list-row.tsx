@@ -3,7 +3,10 @@ import { Check, ChevronDown } from "lucide-react";
 import { type ComponentProps, createContext, type ReactNode, use } from "react";
 import { GLIDE_GROUP, GlideFill } from "./glide";
 import { RADIUS } from "./radius";
+import { ROW_GAP } from "./row-gap";
 import { WithTooltip } from "./tooltip";
+
+export { ROW_GAP, ROW_GAP_PX } from "./row-gap";
 
 // The one row (docs/RULES.md §8):
 //
@@ -29,13 +32,6 @@ export const SECTION_BAND =
   "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
- * The space under every row: 4px, so a selected row and a hovered neighbour
- * read as two. A bottom margin only, so the pitch is the same inside a
- * list, across lists and in a flex column.
- */
-export const ROW_GAP = "mb-1";
-
-/**
  * On a row's one control (its button or link): it covers the row, so a
  * press lands wherever the fill shows, and focus on it draws the ring on the
  * row, the fill's own box and corners (styles.css `row-cover`). What else
@@ -58,9 +54,6 @@ export const ROW_REVEAL =
  */
 export const ROW_YIELD =
   "pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0";
-
-/** `ROW_GAP` in pixels, for a list that places its rows itself (a windowed one). */
-export const ROW_GAP_PX = 4;
 
 /**
  * A list of `ListRow`s: the one hover that follows the pointer from row to

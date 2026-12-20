@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ROW_GAP } from "./list-row";
+import { ROW_GAP } from "./row-gap";
 import { PageSkeleton, RowSkeleton } from "./skeleton";
 
 describe("RowSkeleton and PageSkeleton", () => {
