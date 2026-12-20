@@ -121,8 +121,7 @@ test("a phone's drawer is one surface, and its scrim darkens", {
   await scheduleTools(page)
     .getByRole("button", { name: "Undo and Redo" })
     .tap();
-  // The sheet itself: the drawer under it is a dialog too, until it's inert.
-  await expect(page.locator('[data-slot="action-sheet"]')).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
   const scrim = await page
     .locator(".bg-scrim")
     .evaluate((el) => getComputedStyle(el).backgroundColor);

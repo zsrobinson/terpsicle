@@ -63,6 +63,7 @@ import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
+  SaidAloud,
 } from "~/ui/course-search";
 import { EmptyState } from "~/ui/empty-state";
 import {
@@ -482,11 +483,7 @@ function ResultCount({
     const timer = setTimeout(() => setSaid(text), 600);
     return () => clearTimeout(timer);
   }, [count, notOffered]);
-  return (
-    <p className="sr-only" aria-live="polite" aria-atomic="true">
-      {said}
-    </p>
-  );
+  return <SaidAloud>{said}</SaidAloud>;
 }
 
 /** `search_performed` once typing settles; the query's length only. */

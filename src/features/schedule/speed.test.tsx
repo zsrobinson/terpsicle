@@ -174,6 +174,22 @@ describe("Schedule draws what changed", () => {
     }
   });
 
+  it("a tool drawn ahead has no live region until it's first shown", async () => {
+    await renderSchedule();
+    const live = () =>
+      document.querySelectorAll("#sidebar-panel [aria-live]").length;
+    const box = screen.getByRole("combobox", {
+      name: "Search courses",
+      hidden: true,
+    });
+    expect(box).not.toBeVisible();
+    expect(live()).toBe(0);
+    showTab("search");
+    await settle();
+    expect(box).toBeVisible();
+    expect(live()).toBeGreaterThan(0);
+  });
+
   it("a course opens with its title and first sections; the rest and its ghosts follow", async () => {
     await renderSchedule();
     const rendered = await counted(() => {

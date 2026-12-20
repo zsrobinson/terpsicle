@@ -306,10 +306,25 @@ export function CourseSearchField({
       >
         {field}
       </WithTooltip>
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {said}
-      </p>
+      <SaidAloud>{said}</SaidAloud>
     </>
+  );
+}
+
+/**
+ * What a search says to a screen reader as it changes. It's on the page once
+ * the search has been shown, not before: a tool is drawn ahead, hidden, with
+ * none of its effects run, and a sheet that hides the page behind it leaves
+ * whatever holds a live region (a phone's whole drawer).
+ */
+export function SaidAloud({ children }: { children: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => setShown(true), []);
+  if (!shown) return null;
+  return (
+    <p className="sr-only" aria-live="polite" aria-atomic="true">
+      {children}
+    </p>
   );
 }
 

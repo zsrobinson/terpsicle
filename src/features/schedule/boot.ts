@@ -119,7 +119,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
           if (next.status !== prev.status || next.user?.id !== prev.user?.id)
             follow();
         });
-        if (demo) await loadDemoState();
+        if (demo) await loadDemoState(() => cancelled);
         if (cancelled) return;
       } catch (error) {
         // Closed by our own cleanup (a remount): not a storage problem.
