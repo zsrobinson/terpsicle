@@ -53,11 +53,20 @@ export const Route = createFileRoute("/schedule")({
 });
 
 function SchedulePage() {
-  const { plan, from, term } = Route.useSearch();
+  // Only the shared plan redraws the page: every other param is a tool's or
+  // the stores' (README.md, "Speed").
+  const plan = Route.useSearch({ select: (search) => search.plan });
   const router = useRouter();
   // Plan's "View schedule" (docs/V3.md §2.12), as the page was opened: the
   // term in the URL can change before the handoff runs.
-  const [handoff] = useState(() => (from === "plan" ? { termId: term } : null));
+  const [handoff] = useState(() => {
+    // The router's own copy is the URL's raw words (a term id is a number):
+    // only `useSearch` hands back what the schema made of them.
+    const { from, term } = ScheduleSearchSchema.parse(
+      router.state.location.search,
+    );
+    return from === "plan" ? { termId: term } : null;
+  });
   const dropFrom = useCallback(() => {
     void router.navigate({
       to: router.state.location.pathname,

@@ -12,7 +12,7 @@ import { formatDays, formatDuration } from "~/core/time";
 import { verdictMessage } from "~/core/travel";
 import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { openDrill, preloadDrill } from "~/features/schedule/schedule-nav";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import { useOpenConnection } from "~/features/schedule/schedule-view";
 import { usePlanConnections, useTravel } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
@@ -38,8 +38,7 @@ import { daysInWords, verdictShort } from "./words";
 export function Walks() {
   const connections = usePlanConnections();
   const { travel } = useTravel();
-  const top = useScheduleView().drill;
-  const openId = top?.kind === "connection" ? top.connectionId : null;
+  const openId = useOpenConnection();
   const groups = groupConnections(connections);
   const near = groups.filter((g) => isBackToBack(g.connection));
   const apart = groups.filter((g) => !isBackToBack(g.connection));

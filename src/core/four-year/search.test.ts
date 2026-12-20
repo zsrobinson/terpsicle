@@ -21,12 +21,17 @@ const ROWS: CourseSearchRow[] = [
   ["STAT400", "Applied Probability and Statistics I", 3, 3, ["FSAR"]],
 ];
 
+const over = (rows: readonly CourseSearchRow[]) => ({
+  engine,
+  search: engine.createRowSearch(rows),
+});
+
 const codes = (
   query: string,
   filter: FourYearSearchFilter = {},
   filters: SearchFilters = NO_FILTERS,
 ) =>
-  searchFourYearCourses(engine, ROWS, query, filters, filter).rows.map(
+  searchFourYearCourses(over(ROWS), ROWS, query, filters, filter).rows.map(
     (r) => r[0],
   );
 
@@ -105,7 +110,7 @@ describe("searchFourYearCourses", () => {
 
   it("stops at the limit and counts the rest", () => {
     const result = searchFourYearCourses(
-      engine,
+      over(ROWS),
       ROWS,
       "",
       { ...NO_FILTERS, genEds: ["FSAR"] },
@@ -120,7 +125,7 @@ describe("searchFourYearCourses", () => {
     const file = aCourseSearchFile();
     expect(
       searchFourYearCourses(
-        engine,
+        over(file.courses),
         file.courses,
         file.courses[0]?.[0] ?? "",
         NO_FILTERS,

@@ -216,8 +216,12 @@ declare module "@tanstack/react-router" {
   }
 }
 
-/** Where Plan is: the view on its rail (its route), and the search params. */
-export type PlanPlace = PlanSearch & { readonly tab: PlanTab };
+/**
+ * Where Plan is: the view on its rail (its route), and the search params.
+ * Less what's typed in Search (`q`), which only Search reads, itself: with
+ * it here every letter would be a new place, and render the semesters.
+ */
+export type PlanPlace = Omit<PlanSearch, "q"> & { readonly tab: PlanTab };
 
 /** The page's URL state, and how to change it. */
 export type PlanNav = {

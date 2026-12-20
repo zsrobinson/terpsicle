@@ -906,7 +906,7 @@ function Toolbar({
           : // On a phone it takes a line, so pressing something in the message
             // (the quote over a reply) can't open it: the press would miss
             // what it moved. A tap on the message does, or a keyboard.
-            "hidden group-has-focus-visible:flex md:group-focus-within:flex md:group-hover:flex",
+            "hidden group-focus-visible-in:flex md:group-focus-within:flex md:group-hover:flex",
       )}
     >
       {/* One for the message you're at, not one listening in every message. */}

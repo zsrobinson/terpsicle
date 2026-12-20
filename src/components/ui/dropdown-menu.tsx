@@ -39,6 +39,26 @@ function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
+/**
+ * A menu's positioner, placed as every kit popup is and clear of the family
+ * bar (`underBar`). A component of its own because a portal renders what's in
+ * it only while it's open: the bar was measured by every closed menu each
+ * time it drew, and a list with one per row laid the page out again for each.
+ */
+function MenuPositioner({
+  collisionPadding = 8,
+  ...props
+}: MenuPrimitive.Positioner.Props) {
+  return (
+    <MenuPrimitive.Positioner
+      {...POSITIONER}
+      className={POPUP_LAYER}
+      collisionPadding={underBar(collisionPadding)}
+      {...props}
+    />
+  );
+}
+
 type ContentProps = MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
@@ -61,15 +81,13 @@ function DropdownMenuContent({
   useDismissOnly(popup);
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
+      <MenuPositioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         // Keeps menus off the screen's edge on phones.
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
+        collisionPadding={collisionPadding}
       >
         <MenuPrimitive.Popup
           ref={popup}
@@ -83,7 +101,7 @@ function DropdownMenuContent({
           <GlideFill />
           {children}
         </MenuPrimitive.Popup>
-      </MenuPrimitive.Positioner>
+      </MenuPositioner>
     </MenuPrimitive.Portal>
   );
 }
@@ -290,12 +308,10 @@ function DropdownMenuSubContent({
   >) {
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
+      <MenuPositioner
         sideOffset={sideOffset}
         alignOffset={alignOffset}
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
+        collisionPadding={collisionPadding}
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-sub-content"
@@ -305,7 +321,7 @@ function DropdownMenuSubContent({
           <GlideFill />
           {children}
         </MenuPrimitive.Popup>
-      </MenuPrimitive.Positioner>
+      </MenuPositioner>
     </MenuPrimitive.Portal>
   );
 }
@@ -326,4 +342,5 @@ export {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
+  MenuPositioner,
 };

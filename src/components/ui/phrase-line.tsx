@@ -16,10 +16,16 @@ export const PHRASE_LINE_PX = 16;
 export function PhraseLine({
   phrases,
   lines,
+  room,
 }: {
   phrases: readonly (ReactNode | readonly ReactNode[])[];
   /** At most this many lines, the rest out of sight (a held bar's). */
   lines?: number;
+  /**
+   * Words on their way: their place at the end of the line, kept and unseen,
+   * so the line is as tall before they come as after.
+   */
+  room?: string;
 }) {
   return (
     <span
@@ -39,6 +45,13 @@ export function PhraseLine({
           ))}
         </span>
       ))}
+      {room ? (
+        <span
+          aria-hidden="true"
+          data-room={room}
+          className="invisible whitespace-nowrap pl-3 before:content-[attr(data-room)]"
+        />
+      ) : null}
     </span>
   );
 }

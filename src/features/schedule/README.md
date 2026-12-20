@@ -30,8 +30,8 @@ export const Route = createFileRoute("/schedule/problems")({
 });
 ```
 
-- **The router splits and preloads it.** A route's component is its own chunk (TanStack Start's automatic code splitting), so it stays out of the scheduler's first load (`docs/BUILD.md` §5), and hovering or focusing its rail tab (`preloadView` in `schedule-nav.ts`) loads it before the click. The sidebar shows the skeleton while it loads, and a chunk that fails says so in the panel. Don't export anything else from a route file, or splitting can't move the component out.
-- **The sidebar renders it, not an `<Outlet />`.** Tab panels once visited and drill-in levels under the top one stay mounted, hidden (see "Build a panel"), which an outlet would unmount. `sidebar.tsx` shows each route's component in its own layer.
+- **The router splits and preloads it.** A route's component is its own chunk (TanStack Start's automatic code splitting), so it stays out of the scheduler's first load (`docs/BUILD.md` §5). Every tool's loads once the term is in (`preloadViews`), and hovering or focusing a rail tab before then (`preloadView` in `schedule-nav.ts`) loads its own. The sidebar shows the skeleton while it loads, and a chunk that fails says so in the panel. Don't export anything else from a route file, or splitting can't move the component out.
+- **The sidebar renders it, not an `<Outlet />`.** Tab panels and drill-in levels under the top one stay mounted, hidden (see "Build a panel"), which an outlet would unmount. `sidebar.tsx` shows each route's component in its own layer.
 - **A drill-in reads its entry with `useDrillEntry(kind)`** (`drill-entry.tsx`), not from the route's params: a level kept mounted under the top one isn't the URL's any more. Add its kind to `DrillEntry` in `~/state/drill`, its path to `~/core/routing/schedule-location`, its URL to `viewAt`/`locationOf` (`schedule-view.ts`, `schedule-nav.ts`) and its short name to `drillName`.
 - **Search params** a tab reads are its route's `validateSearch`, a zod schema from `~/core/schema/schedule-url` (`SearchTabSearchSchema`, `GenerateTabSearchSchema`). Read them with `useTabSearch(tab)`, which is null while the tab is hidden, so a hidden panel keeps what it showed.
 - **Tabs:** `courses`, `search`, `generate`, `problems`, `register`. Old names in saved prefs and links read as the tab each became (`SavedRailTabSchema`), and their routes redirect with their params: `export` is `register` (since 2026-09-28), `blocks` is `courses` and `travel` is `problems` (docs/decisions.md, "Schedule has five tools"). A route without a component shows a neutral skeleton.
@@ -125,7 +125,7 @@ Each is behind a small hook, so where the work happens can change without touchi
 
 | Export | For |
 |---|---|
-| `useCourseResults(termId, query, filters)` (`~/features/search/use-course-search`) | `idle`, `loading` or `ready` with courses. Runs core search on the main thread over an index built once per catalog (`courseSearchFor`); moving it into the web worker changes this file only. MiniSearch loads when Search first opens (`loading` until then). `findCourses` is the pure part. |
+| `useCourseResults(termId, query, filters)` (`~/features/search/use-course-search`) | `idle`, `loading` or `ready` with courses. Runs core search on the main thread over the term's index, which `~/state/search-engine` builds once, a few milliseconds at a time, as soon as the term is in (`loading` until then); Generate's field shares it. `findCourses` is the pure part. |
 | `useTermSearch(termId)`, `useSearchStore` (`~/features/search/search-store`) | The query and filters, remembered per term for the session. |
 | `instructorFor(data, name)` (`~/features/course-details/planetterp`) | The PlanetTerp instructor for a Testudo name, from `useInstructors(dept)`'s file. |
 | `useReviewSummary(slug, course)` (`~/features/course-details/use-review-summary`) | The LLM summary: `loading`, `shown` or `hidden` (every "unavailable" and every failure hides it; "busy" is asked once more after 4 s). One request per instructor per visit. |
@@ -210,6 +210,26 @@ Every piece of scheduler UI state, and where it lives:
 | Register's Registered marks | no (the plan's `registered`, with undo) | | Part of the plan: synced and counted by Problems. |
 | The Share popover | no | | |
 | Focus | no | | Follows drill-ins (`useDrillFocus`). |
+
+## Speed
+
+A click answers in the same frame: a rail tab within 50ms, a course or Back within 100ms, on a laptop, with no task over 50ms; 150ms and 250ms on a phone (a laptop slowed four times). Measured on a preview of `beaeebc0`, in December 2026: a tab 16 to 37ms (slowed, 53 to 129), a course 46 (177 to 190), Back 48 (122 to 147), coming back to Schedule from Chat 67 to 72 (236 to 266). What keeps it there is what doesn't render. `speed.test.tsx` counts renders (it times nothing) and fails when one of these does:
+
+- **A tool switch renders the rail and the tool, never a class on the week, the bar or another tool's rows.** The week's frame draws once, without its classes, going to or from Search with something typed: its results have a hint there. `AppShell` reads no view: `FollowsTheView` does the URL's side of a move and draws nothing. The rail, the sidebar, each tool's panel and the week are memoized, so a new prop on one has to keep its identity.
+- **Ask the view for the one fact you draw.** `useInView(select)` for the view, `useEntryState(select)` for the history entry. `useScheduleView()` renders on every move, so only what draws the whole view takes it (the sidebar's stack). Never `useLocation()` or a bare `useRouterState()`.
+- **A letter in Search renders its results, never the week, the rail or the bar.** The box's text is its own; the results follow in a deferred render (`useDeferredValue`), and `CourseSearchField`'s `pending` makes Enter wait for them.
+- **A course draws its title, its facts and its first few sections, then the rest** (`useRowsDrawn`), with Grades in the last batch, then its ghosts. What comes later only goes under what's there, and nothing moves once it's drawn.
+
+And what's worked out once, not once per component:
+
+- `useCurrentPlan()`, the campus map and the plan's problems are one object each for everyone who asks, because the next cache down is keyed by it. A hook that builds a new object on every call empties those caches.
+- Coming back from another product keeps the catalog that's connected, and reading the saved plans again keeps every object that says the same (`hydrate`).
+- A tool not opened yet is drawn ahead, hidden, when the browser is idle (`<Activity mode="hidden">`, whose effects wait until it opens), so a first tap is as fast as a second. One that's been opened stays mounted and invisible (`Layer`): shutting it in an `Activity` again would lose its scroll. Where the browser saves data (`savesData()`), nothing is loaded or drawn ahead.
+- A closed menu or popover measures nothing. `underBar()` reads the page's layout, so it's only called in a positioner, which is there while its popup is.
+- Plan's semesters follow the courses' data in a deferred render (`useCanvasModel`), because it arrives a file at a time and each would draw all eight again.
+- In CSS, a group's state is read with the variants in `styles.css` (`row-focus-visible`), never Tailwind's `group-has-*`: those made every element added to the page restyle all of it (`design-tokens.test.ts` holds it).
+- A custom property set on `<html>` is inherited by every element, so changing one restyles the whole page. One that only the root reads is registered `inherits: false` (`--panel-footer-height`).
+- On a phone, opening a course and Back slide (docs/decisions.md, "Motion through view transitions"), and the browser captures the old page before it draws the new one. That's most of a slow phone's wait, and none of it is ours to render less of.
 
 ## Keyboard
 

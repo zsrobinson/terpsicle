@@ -155,6 +155,13 @@ export function fitHourHeight(
   return Math.max(minHourHeight, available / hours);
 }
 
+/**
+ * The scroll area's height when it was last measured: what a new week's
+ * hours fit first, so one opened again isn't drawn twice. Measured again
+ * before it paints.
+ */
+let lastViewport = 0;
+
 export function WeekFrame({
   days,
   startMinute,
@@ -179,11 +186,14 @@ export function WeekFrame({
   const hours = (end - start) / 60;
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState(0);
+  const [viewport, setViewport] = useState(lastViewport);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const measure = () => setViewport(el.clientHeight);
+    const measure = () => {
+      lastViewport = el.clientHeight;
+      setViewport(lastViewport);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);

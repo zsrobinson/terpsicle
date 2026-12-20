@@ -2,6 +2,7 @@ import { cn } from "cn";
 import {
   type ReactNode,
   type RefObject,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -120,7 +121,9 @@ export function useGrow(
 export function useSettled(ready = true): boolean {
   const [settled, setSettled] = useState(false);
   useEffect(() => {
-    if (ready) setSettled(true);
+    // Nothing on screen waits for it (it's for rows still to come), and it
+    // draws the whole list again: never in the way of the page's first paint.
+    if (ready) startTransition(() => setSettled(true));
   }, [ready]);
   return settled;
 }

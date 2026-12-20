@@ -149,15 +149,13 @@ function SelectContent({
   useDismissOnly(popup);
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
+      <SelectPositioner
         // The list opens under the trigger, not over it (macOS-style).
         alignItemWithTrigger={false}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
+        collisionPadding={collisionPadding}
       >
         <SelectPrimitive.Popup
           ref={popup}
@@ -175,8 +173,23 @@ function SelectContent({
           <GlideFill />
           <SelectPrimitive.List>{children}</SelectPrimitive.List>
         </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
+      </SelectPositioner>
     </SelectPrimitive.Portal>
+  );
+}
+
+/** As `MenuPositioner`: measures the bar only while the list is open. */
+function SelectPositioner({
+  collisionPadding,
+  ...props
+}: SelectPrimitive.Positioner.Props) {
+  return (
+    <SelectPrimitive.Positioner
+      {...POSITIONER}
+      className={POPUP_LAYER}
+      collisionPadding={underBar(collisionPadding)}
+      {...props}
+    />
   );
 }
 

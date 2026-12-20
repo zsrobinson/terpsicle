@@ -24,8 +24,19 @@ const marketingHeading = (page: Page) =>
 const scheduler = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
-/** Resolves once the scheduler has saved its first plan and set the flag. */
+/**
+ * Resolves once the scheduler has saved its first plan and set the flag. The
+ * flag's five seconds start with the plan on screen: a cold dev server on a
+ * busy CI runner takes that long to send the page's code, before any of it
+ * has run.
+ */
 async function returning(page: Page): Promise<void> {
+  await expect(
+    page
+      .getByText("Schedule A", { exact: true })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible({ timeout: 20_000 });
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("terpsicle:returning")),

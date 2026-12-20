@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import type { TermId } from "~/core/schema";
 import { useSeatWatchesSync } from "~/features/alerts/seat-watches";
 import { usePlanHandoff } from "~/features/plan-handoff/use-plan-handoff";
@@ -7,7 +7,13 @@ import { bootSidebarOpen } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCampus, useCatalogPolling } from "~/state/data-hooks";
-import { useActiveTerm, useCurrentPlan } from "~/state/hooks";
+import {
+  useActiveTerm,
+  useCurrentPlan,
+  useTermCatalog,
+  useTermSettled,
+} from "~/state/hooks";
+import { useTermSearchIndex } from "~/state/search-engine";
 import { saveSharedCopy, useShare } from "~/state/share-store";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
@@ -19,7 +25,7 @@ import { useDocumentTitle } from "./document-title";
 import { PlanTabs } from "./plan-tabs";
 import { PlansMenu } from "./plans-menu";
 import { Rail } from "./rail";
-import { useScheduleNavigation } from "./schedule-nav";
+import { preloadViews, useScheduleNavigation } from "./schedule-nav";
 import { useScheduleView } from "./schedule-view";
 import { SharedPill } from "./shared-pill";
 import { SidebarContent } from "./sidebar";
@@ -36,6 +42,7 @@ import {
   WorkbenchSidebar,
 } from "~/components/workbench/layout";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { savesData } from "~/lib/saves-data";
 import { TABS } from "./tabs";
 import { TermSwitcher } from "./term-switcher";
 import { TopBar } from "./top-bar";
@@ -63,13 +70,36 @@ export interface AppShellProps {
 }
 
 export function AppShell(props: AppShellProps) {
-  useScheduleNavigation(useScheduleView());
   useSeatWatchesSync();
   return (
     <SidebarStackProvider>
+      <FollowsTheView />
       <Shell {...props} />
     </SidebarStackProvider>
   );
+}
+
+/**
+ * What follows every move without drawing: the URL's side of navigation and
+ * the tab's title. In its own component, so a tool switch renders this and
+ * not the bar, the week and every panel (README.md, "Speed").
+ */
+function FollowsTheView() {
+  useScheduleNavigation(useScheduleView());
+  useDocumentTitle();
+  // Once the week's own data is in, the code of what a tap can open next: a
+  // finger gives no hover to start it on, and a view whose code isn't here
+  // shows its skeleton for a third of a second, however fast the rest is.
+  const settled = useTermSettled();
+  const ahead = settled && !savesData();
+  useEffect(() => {
+    if (ahead) preloadViews();
+  }, [ahead]);
+  // And Search's index, in steps, so the first letter finds it built.
+  const { termId } = useActiveTerm();
+  const index = useTermCatalog(termId)?.index;
+  useTermSearchIndex(ahead ? index : null);
+  return null;
 }
 
 function Shell({
@@ -81,7 +111,6 @@ function Shell({
   const mobile = useIsMobile();
 
   useShellShortcuts();
-  useDocumentTitle();
   const handingOff = usePlanHandoff(handoff, onHandoffDone);
   useDefaultPlan(Boolean(sharedParam) || handingOff);
   useTermData();
@@ -125,7 +154,7 @@ function Shell({
  * the head script has already drawn the saved width, and the store's
  * default would flash it back first.
  */
-function SchedulerSidebar() {
+const SchedulerSidebar = memo(function SchedulerSidebar() {
   // Until the saved prefs are read, closed if the last visit left it so
   // (the frame snapshot's head-script mark), so it never closes after the
   // first paint and pulls the calendar left.
@@ -142,7 +171,7 @@ function SchedulerSidebar() {
       <SidebarContent />
     </WorkbenchSidebar>
   );
-}
+});
 
 /** Search opened with its box focused: `/`, or ⌘K from anywhere in Schedule. */
 function searchFromKey() {

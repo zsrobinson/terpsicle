@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+  memo,
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -14,7 +15,6 @@ import {
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
 import { parseSectionKey } from "~/core/schema";
-import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
 import {
   DAY_LONG_NAMES,
@@ -33,10 +33,11 @@ import {
   preloadDrill,
 } from "~/features/schedule/schedule-nav";
 import {
-  useScheduleView,
-  useTabSearch,
+  useGenerateResults,
+  useInView,
+  useOpenConnection,
 } from "~/features/schedule/schedule-view";
-import { useTermSearch } from "~/features/search/search-store";
+import { useIsSearching } from "~/features/search/search-store";
 import { HOVERS, useIsMobile, useMediaQuery } from "~/hooks/use-media-query";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { readFrame, rememberFrame } from "~/lib/boot-hints";
@@ -130,22 +131,26 @@ export function Calendar() {
   // On the Search and Generate tabs, hovering a result shows it here: the
   // hint's row is there before the first hover, so no hover ever moves the
   // grid, and the day names stay in view.
-  const place = useScheduleView();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   // The hint waits for something to hover: Search's results, Generate's.
   // Before that it only takes the grid's top (the empty Search panel says
   // the same thing).
-  const generateResults = useTabSearch("generate")?.view === "results";
+  const generateResults = useGenerateResults();
   const { termId } = useActiveTerm();
-  const search = useTermSearch(termId);
-  const searching = search.query.trim() !== "" || isFiltering(search.filters);
-  const previewing =
+  const searching = useIsSearching(termId);
+  // Asked as the one thing the week draws of it, so a tool switch that
+  // changes nothing here never renders it (schedule/README.md, "Speed").
+  const previewing = useInView(({ tab, drill }) =>
     sidebarOpen &&
-    !place.drill &&
-    ((place.tab === "search" && searching) ||
-      (place.tab === "generate" && generateResults))
-      ? place.tab
-      : null;
+    !drill &&
+    ((tab === "search" && searching) || (tab === "generate" && generateResults))
+      ? tab
+      : null,
+  );
+  const noCourses = current?.plan.courses.length === 0;
+  const generateOpen = useInView(
+    ({ tab, drill }) => noCourses && !drill && tab === "generate",
+  );
   // Pointing at a result is what its hint is about: no result, or no
   // pointer that hovers, and it has nothing to say.
   const hoverable = useUi((s) => s.searchHoverable);
@@ -159,7 +164,7 @@ export function Calendar() {
   // previewed plan are drawn on the grid, so those show the week.
   const mobile = useIsMobile();
   const calendarView = useUi((s) => s.calendarView);
-  const drawerSnap = useUi((s) => s.drawerSnap);
+  const drawerRaised = useUi((s) => s.drawerSnap !== "peek");
   const weekFits = useWeekFits();
   const catalog = useTermCatalog(current?.termId ?? null);
   // What the plan on screen has marked Registered (not a previewed plan's).
@@ -259,11 +264,10 @@ export function Calendar() {
   // (one "Generate plans" on the screen, not two). A phone's drawer at peek
   // keeps the form out of sight, so there the week keeps its way in until
   // the drawer is raised to show it.
-  const formShown = mobile ? drawerSnap !== "peek" : sidebarOpen;
-  const onGenerate = formShown && !place.drill && place.tab === "generate";
+  const onGenerate = generateOpen && (mobile ? drawerRaised : sidebarOpen);
   const firstVisit =
     empty &&
-    current.plan.courses.length === 0 &&
+    noCourses &&
     !current.readOnly &&
     !view.previewing &&
     previewing === null &&
@@ -337,6 +341,7 @@ export function Calendar() {
           seats={view.seats}
           watched={watched}
           registered={registered}
+          openCode={view.openCourse}
           onPillDrawn={setPillDrawn}
         />
       )}
@@ -611,7 +616,18 @@ interface DragState {
   current: number;
 }
 
-function Grid({
+/**
+ * The grid's width when it was last measured: what a new one lays out for,
+ * so the week isn't drawn twice (for no width, then its own) each time
+ * Schedule opens. Measured again before it paints.
+ */
+let lastWidth = 0;
+
+/**
+ * The classes, ghosts and walks. Memoized: most of the week's cost is here,
+ * and a hint coming or going over the grid's foot changes none of it.
+ */
+const Grid = memo(function Grid({
   model,
   layout,
   readOnly,
@@ -619,6 +635,7 @@ function Grid({
   seats,
   watched,
   registered,
+  openCode,
   onPillDrawn,
 }: {
   model: CalendarModel;
@@ -633,11 +650,12 @@ function Grid({
   watched: ReadonlySet<string>;
   /** Sections the plan has marked Registered. */
   registered: ReadonlySet<string>;
+  /** The course open in the sidebar. */
+  openCode: string | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const stackTop = useScheduleView().drill;
-  const openCode = stackTop?.kind === "course" ? stackTop.courseCode : null;
+  const [width, setWidth] = useState(lastWidth);
+  const openWalk = useOpenConnection();
   const { travel } = useTravel();
   const [drag, setDrag] = useState<DragState | null>(null);
   const [pending, setPending] = useState<BlockDraft | null>(null);
@@ -718,7 +736,10 @@ function Grid({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
+    const measure = () => {
+      lastWidth = el.clientWidth;
+      setWidth(lastWidth);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -767,7 +788,7 @@ function Grid({
   // Looking through a course's sections (its details open, its ghosts on
   // the calendar): a click or tap on empty space ends that, as Esc does,
   // rather than starting a block. Blocks are drawn outside it.
-  const browsing = stackTop?.kind === "course";
+  const browsing = openCode !== null;
   const canDrag = !readOnly && !pending && !browsing;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -1155,10 +1176,7 @@ function Grid({
                   verdict={placed.verdict}
                   box={placed.box}
                   travel={travel}
-                  selected={
-                    stackTop?.kind === "connection" &&
-                    ids.includes(stackTop.connectionId)
-                  }
+                  selected={openWalk !== null && ids.includes(openWalk)}
                   onOpen={openConnection}
                   onIntent={preloadConnection}
                   nav={nav(`p:${column.day}:${placed.key}`)}
@@ -1168,9 +1186,7 @@ function Grid({
             continue;
           }
           const { pill } = placed;
-          const selected =
-            stackTop?.kind === "connection" &&
-            stackTop.connectionId === pill.connection.id;
+          const selected = openWalk === pill.connection.id;
           things.push({
             start: pill.at,
             lane: 0,
@@ -1257,7 +1273,7 @@ function Grid({
       ) : null}
     </div>
   );
-}
+});
 
 /** The calendar's keys, described to a screen reader as focus first arrives. */
 const KEYS_ID = "calendar-keys";

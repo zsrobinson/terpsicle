@@ -18,10 +18,10 @@ import { searchRowMayResolve } from "./wildcards";
 // token ("DSHS", "400s") read the same in both. The rows have no
 // instructors, so only those don't match here.
 
-/** The engine's module, which Plan loads when Search first opens. */
+/** The engine's query, which Plan loads with the index. */
 export type SearchEngine = Pick<
   typeof import("../search/search"),
-  "createRowSearch" | "queryCourses"
+  "queryCourses"
 >;
 
 export type FourYearSearchFilter = {
@@ -39,7 +39,6 @@ export type FourYearSearchResult = {
 export const FOUR_YEAR_SEARCH_LIMIT = 50;
 
 type RowIndex = {
-  readonly search: CourseSearch;
   readonly info: WildcardSearchInfo;
   readonly byCode: ReadonlyMap<CourseCode, CourseSearchRow>;
 };
@@ -47,14 +46,10 @@ type RowIndex = {
 const indexes = new WeakMap<readonly CourseSearchRow[], RowIndex>();
 
 /** Built once per search file. */
-function rowIndex(
-  engine: SearchEngine,
-  rows: readonly CourseSearchRow[],
-): RowIndex {
+function rowIndex(rows: readonly CourseSearchRow[]): RowIndex {
   let index = indexes.get(rows);
   if (!index) {
     index = {
-      search: engine.createRowSearch(rows),
       info: wildcardSearchInfoFromRows(rows),
       byCode: new Map(rows.map((r) => [r[0], r])),
     };
@@ -67,7 +62,7 @@ function rowIndex(
 export function fourYearSearchInfo(
   rows: readonly CourseSearchRow[],
 ): WildcardSearchInfo {
-  return wildcardSearchInfoFromRows(rows);
+  return rowIndex(rows).info;
 }
 
 /**
@@ -76,14 +71,14 @@ export function fourYearSearchInfo(
  * allow, in code order.
  */
 export function searchFourYearCourses(
-  engine: SearchEngine,
+  { engine, search }: { engine: SearchEngine; search: CourseSearch },
   rows: readonly CourseSearchRow[],
   query: string,
   filters: SearchFilters,
   filter: FourYearSearchFilter = {},
   limit: number = FOUR_YEAR_SEARCH_LIMIT,
 ): FourYearSearchResult {
-  const index = rowIndex(engine, rows);
+  const index = rowIndex(rows);
   const parsed = parseCourseQuery(query, index.info);
   const effective = queryFilters(filters, parsed);
   const scoped = !!filter.wildcard;
@@ -97,7 +92,7 @@ export function searchFourYearCourses(
   const passes = searchRowFilter(effective);
   const wildcard = filter.wildcard;
   const matches = engine.queryCourses(
-    index.search,
+    search,
     parsed,
     (code) => index.byCode.get(code),
     (row) => passes(row) && (!wildcard || searchRowMayResolve(wildcard, row)),
