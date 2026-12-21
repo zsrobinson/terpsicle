@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 // Relative, not `~/`: vite.config.ts loads this before any alias exists.
-import { readTokens } from "../src/lib/brand/css-tokens";
+import { readTokens } from "../src/lib/brand/css-tokens.ts";
 
 // The web app manifest (docs/V2.md §3.1), built from the Ink tokens so a
 // brand refresh changes one place: src/styles.css. The build writes

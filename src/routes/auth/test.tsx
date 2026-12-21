@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { tabTitle } from "~/core/seo/tab-title";
 import { TestSignInPage } from "~/features/auth/test-sign-in-page";
 
 // Test mode's sign-in (V2.md §4.6): previews, `pnpm dev:mock` and e2e only.
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/auth/test")({
   }),
   head: () => ({
     meta: [
-      { title: "Test sign-in · Terpsicle" },
+      { title: tabTitle("Test sign-in") },
       { name: "robots", content: "noindex" },
     ],
   }),

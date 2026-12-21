@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ConsentErrorSchema, ConsentHandleSchema } from "~/core/schema/agents";
+import { tabTitle } from "~/core/seo/tab-title";
 import { ConsentPage } from "~/features/agents/consent-page";
 
 // Where an app connecting to the MCP server's account tools asks to act for
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/oauth/consent")({
   }),
   head: () => ({
     meta: [
-      { title: "Connect an app · Terpsicle" },
+      { title: tabTitle("Connect an app") },
       { name: "robots", content: "noindex" },
     ],
   }),

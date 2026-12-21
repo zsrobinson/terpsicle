@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { PlanDrillSearchSchema } from "~/core/schema/plan-url";
 // Not the barrels: the route tree carries these to every page.
 import { CourseCodeSchema } from "~/core/schema/primitives";
+import { planTitle } from "~/core/seo/tab-title";
 import { PlanCourseDrill } from "~/features/four-year/course-drill";
 
 // A course in Plan (docs/PRODUCT-MODEL.md §2.6): course details in the
@@ -15,6 +16,9 @@ export const Route = createFileRoute("/plan/course/$code")({
     if (!CourseCodeSchema.safeParse(params.code.toUpperCase()).success)
       throw notFound();
   },
+  head: ({ params }) => ({
+    meta: [{ title: planTitle({ drill: params.code.toUpperCase() }) }],
+  }),
   component: PlanCourseRoute,
 });
 

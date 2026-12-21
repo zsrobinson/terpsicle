@@ -6,6 +6,7 @@ import {
   FeedbackProductSchema,
   FeedbackStatusSchema,
 } from "~/core/schema/feedback-enums";
+import { tabTitle } from "~/core/seo/tab-title";
 import { AdminFrame } from "~/features/admin/admin-frame";
 import { FeedbackPage } from "~/features/admin/feedback-page";
 
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/admin/feedback")({
   }),
   head: () => ({
     meta: [
-      { title: "Feedback · Admin · Terpsicle" },
+      { title: tabTitle("Feedback", "Admin") },
       { name: "robots", content: "noindex" },
     ],
   }),

@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { chatTabTitle } from "~/core/seo/tab-title";
 
 // The chat list (the layout, chat.tsx, draws it). An older link named its
 // room in search params (`/chat?term=…&course=…&room=…&thread=…`): it goes
@@ -15,5 +16,6 @@ export const Route = createFileRoute("/chat/")({
     );
     if (at?.course) throw redirect({ href: chatPath(at), replace: true });
   },
+  head: () => ({ meta: [{ title: chatTabTitle(null) }] }),
   component: () => null,
 });

@@ -34,8 +34,8 @@ export const Route = createFileRoute("/schedule")({
   // serves the shell (BUILD.md §4).
   ssr: false,
   // Still rendered on the server, as the first `ssr: false` route's head is:
-  // what crawlers and link previews read. The children have none of their
-  // own (it wouldn't reach the server), so this one decides for them: one
+  // what crawlers and link previews read. The children's only name the tab
+  // (they don't reach the server), so this one decides for them: one
   // canonical page, and noindex wherever the URL carries someone's plan.
   head: ({ match, matches }) => {
     const head = routeHead(

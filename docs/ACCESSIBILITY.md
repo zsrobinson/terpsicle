@@ -11,7 +11,7 @@ Terpsicle targets **WCAG 2.2 AA** on desktop and phone, in both themes. This pag
 - **Names that say which one.** In a list of 92 sections, each button says its section: "Add 0101", "Switch to 0205", "Get an email when a seat opens, ENGL101 0205". Each name starts with the words on screen, so voice control works (WCAG 2.5.3).
 - **States:** `aria-pressed` on the rail tabs, filter chips and day toggles; `aria-expanded` on groups and disclosures; `aria-current` on the open plan, the current section and the open drill-in's name beside Back; `aria-selected` on the highlighted search result.
 - **Decorative icons are hidden.** A product's mark on a control that opens that product's part (Reviews' on the scheduler's "Reviews" button) is decorative too: the control's words name it.
-- **The page title says where you are:** "Plan A · Spring 2027 · Terpsicle", or "CMSC351 · Terpsicle" while a drill-in is open (WCAG 2.4.2).
+- **The page title says where you are:** "Schedule A · Spring 2027 · Terpsicle", or "CMSC351 Algorithms · Schedule · Terpsicle" while a drill-in is open (WCAG 2.4.2; the pattern: RULES.md §11).
 - `lang="en"` on the page.
 
 ### The calendar
@@ -98,11 +98,11 @@ Run them with `pnpm test:e2e` (all) or `pnpm test:e2e e2e/a11y-beyond-axe.spec.t
 About 15 minutes per reader. Use `?demo=1` on a local `pnpm dev:mock`, or real data on terpsicle.com with a few courses added. Note anything that's silent, doubled, out of order or unclear.
 
 ### VoiceOver on macOS (Safari)
-1. `⌘F5` to start VoiceOver. Load the page. Expect the title "Plan A · Spring 2027 · Terpsicle".
+1. `⌘F5` to start VoiceOver. Load the page. Expect the title "Schedule A · Spring 2027 · Terpsicle".
 2. `VO+U` → Landmarks: banner, Sidebar tabs, Sidebar, main. Headings: "Terpsicle" (1), "Plan A" (2), "Bookmarked" (3).
 3. `Tab` once: "Skip to calendar, link". `Enter`, then `Tab`: the first class, its full name, then the arrow-key description.
 4. `↓` through Monday: each class, then "8 min walk, tight…" between them. `→` to Tuesday. `End`, `Home`.
-5. On a class, `Enter`: the course's details open ("CMSC351, region"); the title becomes "CMSC351 · Terpsicle".
+5. On a class, `Enter`: the course's details open ("CMSC351, region"); the title becomes "CMSC351 Algorithms · Schedule · Terpsicle".
 6. `Shift+Tab` back to the calendar: it lands on the course's class. `↓` onto a ghost: "Switch to 0201, another section…". `Enter`: expect the toast "Switched CMSC351 to 0201", and focus on the new class.
 7. `Esc`: back to where you were. `/` then type "engl 101": the result count is announced once.
 8. Open ENGL101. `VO+⌘H` through the headings; in a time group, check the buttons say "Add 0101", not just "Add". Open a bell, submit an address, and hear the outcome.
