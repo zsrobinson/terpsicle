@@ -73,6 +73,16 @@ function useNoStopOnToasts() {
   return section;
 }
 
+/**
+ * How far up a toast's foot is: `--toast-lift`, or `least` over the home
+ * indicator where a page sets none. Never so far that its top passes
+ * `--toast-ceiling` (a resting drawer's top): a message too long for that
+ * room comes down over what's below instead. Sonner gives the front toast's
+ * height.
+ */
+const restsAt = (least: string) =>
+  `calc(min(var(--toast-lift, calc(${least} + var(--safe-bottom))), var(--toast-ceiling, 100vh) - var(--front-toast-height, 0px)) + var(--toast-footer, 0px))`;
+
 // Pop-up messages (undo, errors). Themed from our tokens; `theme="system"`
 // only picks sonner's icon set, colors come from the CSS variables. Sonner's
 // own stylesheet sets a system font stack and roomy padding, so the app font
@@ -93,14 +103,8 @@ function Toaster(props: ToasterProps) {
       // over its canvas (styles.css sets --toast-lift). Pages with the footer
       // add its height, so a toast never covers its links on a short page
       // (--toast-footer).
-      offset={{
-        bottom:
-          "calc(var(--toast-lift, calc(24px + var(--safe-bottom))) + var(--toast-footer, 0px))",
-      }}
-      mobileOffset={{
-        bottom:
-          "calc(var(--toast-lift, calc(16px + var(--safe-bottom))) + var(--toast-footer, 0px))",
-      }}
+      offset={{ bottom: restsAt("24px") }}
+      mobileOffset={{ bottom: restsAt("16px") }}
       // Wide enough for a sentence and its button on one line (sonner's 356px
       // left "Schedule A" its last word on a second), and no wider than the
       // canvas it's over. A phone's is the screen's width (sonner's own).
@@ -109,7 +113,7 @@ function Toaster(props: ToasterProps) {
       }
       toastOptions={{
         classNames: {
-          toast: `font-sans! bg-popover! text-fg! border-hairline! shadow-pop! text-sm! gap-3! py-2! pr-2! pl-3! items-center! ${RADIUS.containerForced}`,
+          toast: `font-sans! bg-popover! text-fg! border-hairline! shadow-pop! text-sm! gap-3! py-1.5! md:py-2! pr-2! pl-3! items-center! ${RADIUS.containerForced}`,
           title: "font-normal! leading-snug! text-balance",
           description: "text-muted! text-xs!",
         },

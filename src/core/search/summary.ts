@@ -1,6 +1,7 @@
 import { countFittingSections, type FitContext, fitLabel } from "../fit/fit";
 import type { Course, Day, FitLabel, Section } from "../schema";
 import { formatDays, formatTimeRange } from "../time/format";
+import { TESTUDO_NO_TIMES } from "../time/week";
 import { shortOnTime } from "../travel/walk-words";
 
 // What a search result says about its sections, by how many there are
@@ -56,7 +57,7 @@ export function sectionWhen(section: Section): string {
     return [...byTime]
       .map(([range, days]) => `${formatDays([...new Set(days)])} ${range}`)
       .join(" · ");
-  if (section.meetings.length === 0) return "Contact the department for times";
+  if (section.meetings.length === 0) return TESTUDO_NO_TIMES;
   return section.delivery === "online-async" ||
     section.delivery === "online-sync"
     ? "Online, no set times"

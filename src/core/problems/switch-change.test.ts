@@ -6,9 +6,9 @@ import {
   aSeatTuple,
   aSection,
 } from "~/fixtures";
-import type { Message, Section } from "../schema";
+import type { Message, ProblemFix, Section } from "../schema";
 import { formatDays, formatTime } from "../time/format";
-import { fixesOfferedAbove, switchChange } from "./switch-change";
+import { fixesOfferedAbove, saysSeats, switchChange } from "./switch-change";
 
 /** The words as the UI prints them. */
 const words = (message: Message) =>
@@ -90,7 +90,7 @@ describe("switchChange", () => {
   });
 
   it("says when a class goes away", () => {
-    expect(to([lecture])).toBe("Same times without F 10am · Open 12");
+    expect(to([lecture])).toBe("Drops F 10am · Open 12");
   });
 
   it("says when there are no times to move to", () => {
@@ -103,6 +103,33 @@ describe("switchChange", () => {
   it("is Testudo's zero when full, and leaves unknown seats out", () => {
     expect(to([lecture, discussion], {}, 0)).toBe("Same times · Open 0");
     expect(to([lecture, discussion], {}, null)).toBe("Same times");
+  });
+});
+
+describe("saysSeats", () => {
+  const fix = (seats: string): ProblemFix => ({
+    kind: "switch",
+    sectionKey: "CMSC330-0302",
+    label: "Switch",
+    change: [
+      { kind: "text", text: "Same times" },
+      ...(seats ? [{ kind: "text" as const, text: seats }] : []),
+    ],
+  });
+  const open = aProblem({ id: "a", kind: "overlap", fix: fix(" · Open 12") });
+
+  it("counts a fix's open seats, where the fix is offered", () => {
+    expect(saysSeats([open])).toBe(true);
+    expect(saysSeats([open], { fixes: false })).toBe(false);
+    // Testudo's count isn't in: the line gives none.
+    expect(saysSeats([aProblem({ kind: "overlap", fix: fix("") })])).toBe(
+      false,
+    );
+  });
+
+  it("counts a problem about seats, with or without a fix", () => {
+    const few = aProblem({ kind: "few-seats", fix: null });
+    expect(saysSeats([few], { fixes: false })).toBe(true);
   });
 });
 

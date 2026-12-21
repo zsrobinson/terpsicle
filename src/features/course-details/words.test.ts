@@ -105,7 +105,7 @@ describe("meeting words", () => {
       "MWF 10–10:50am IRB 0324 · Th 1–2:50pm IRB 0324 lab",
     );
     expect(sectionMeetingWords(aSection({ meetings: [] }))).toBe(
-      "Contact the department for times",
+      "Contact department or instructor for details.",
     );
   });
 

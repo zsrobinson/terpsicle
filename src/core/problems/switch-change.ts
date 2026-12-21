@@ -76,8 +76,7 @@ function timesChange(before: SectionSnapshot, after: SectionSnapshot): Message {
   const moved = meetingsMoved(was, now);
   if (moved.length > 0) return joinParts(moved, ", ");
   const gone = meetingsMoved(now, was);
-  if (gone.length > 0)
-    return [text("Same times without "), ...joinParts(gone, ", ")];
+  if (gone.length > 0) return [text("Drops "), ...joinParts(gone, ", ")];
   const places = [
     ...new Set(
       now
@@ -92,6 +91,9 @@ function timesChange(before: SectionSnapshot, after: SectionSnapshot): Message {
   ];
 }
 
+/** Before a fix's open seats: "TuTh 3:30pm · Open 12". */
+const OPEN = " · Open ";
+
 /** What switching from `before` to `after` changes, with its open seats. */
 export function switchChange(
   before: SectionSnapshot,
@@ -102,7 +104,7 @@ export function switchChange(
   const counts = seatCounts(seats, key);
   return [
     ...timesChange(before, after),
-    ...(counts ? [text(` · Open ${counts.open}`)] : []),
+    ...(counts ? [text(`${OPEN}${counts.open}`)] : []),
   ];
 }
 
@@ -122,4 +124,29 @@ export function fixesOfferedAbove(
     else offered.add(fix.sectionKey);
   }
   return repeats;
+}
+
+/** Problems about a seat count. */
+const SEAT_KINDS: ReadonlySet<Problem["kind"]> = new Set([
+  "full",
+  "few-seats",
+  "watching",
+]);
+
+/**
+ * Whether a list of problems gives a seat count, which then says when
+ * Testudo counted it: a problem about seats, or a fix's "Open 12" where
+ * `fixes` are offered (not on a shared schedule).
+ */
+export function saysSeats(
+  problems: readonly Problem[],
+  { fixes = true }: { fixes?: boolean } = {},
+): boolean {
+  return problems.some(
+    ({ kind, fix }) =>
+      SEAT_KINDS.has(kind) ||
+      (fixes &&
+        fix?.kind === "switch" &&
+        fix.change.some((p) => p.kind === "text" && p.text.startsWith(OPEN))),
+  );
 }

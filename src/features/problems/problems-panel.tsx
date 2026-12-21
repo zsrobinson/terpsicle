@@ -12,6 +12,7 @@ import {
   countBySeverity,
   fixesOfferedAbove,
   problemCountFacts,
+  saysSeats,
 } from "~/core/problems";
 import type { Problem, ProblemFix, TermId } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
@@ -32,13 +33,6 @@ import { LinkedMessage } from "./linked-message";
 // Someone weighing two overlapping courses should be able to read this
 // without feeling scolded (DESIGN §5). Under them, Walks: the trips between
 // classes, the same check read the same way (docs/PRODUCT-MODEL.md §2.1).
-
-/** Problems that quote a seat count. */
-const SEAT_KINDS: ReadonlySet<Problem["kind"]> = new Set([
-  "full",
-  "few-seats",
-  "watching",
-]);
 
 export function ProblemsPanel() {
   const current = useCurrentPlan();
@@ -95,8 +89,9 @@ export function ProblemsPanel() {
                 />
               )}
             />
-            {/* "3 seats left" and "Full" say when Testudo counted them. */}
-            {current && problems.some((p) => SEAT_KINDS.has(p.kind)) ? (
+            {/* "3 seats left", "Full" and a fix's "Open 12" say when Testudo
+                counted them. */}
+            {current && saysSeats(problems, { fixes: !current.readOnly }) ? (
               <div className="flex px-4 pt-1">
                 <SeatsFreshness termId={current.termId} />
               </div>

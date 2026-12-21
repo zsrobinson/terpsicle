@@ -239,6 +239,7 @@ export function WorkbenchDrawer({
   header,
   children,
   corner,
+  note,
 }: {
   snap: DrawerSnap;
   /** The snap now, for events between renders. */
@@ -261,6 +262,13 @@ export function WorkbenchDrawer({
    * tool. Not at full, which covers that view.
    */
   corner?: ReactNode;
+  /**
+   * What the view behind the drawer is showing, or what a tap on it does
+   * ("Tap a section above to add it"), in the corner's row at half: under
+   * that view, never over it. Only in a drawer that has a corner's row
+   * (`corner`, null or not). At rest `peek.status` says it.
+   */
+  note?: string | null;
 }) {
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
@@ -512,9 +520,23 @@ export function WorkbenchDrawer({
                           )}
                         >
                           <Grabber ref={grabber} snap={snap} onSnap={step} />
-                          {snap === "half" && corner ? (
-                            <div className="absolute top-2 right-4">
-                              {corner}
+                          {snap === "half" && (corner || note) ? (
+                            // Under the grabber's bar, and it lets a press
+                            // on the grabber through.
+                            <div className="pointer-events-none absolute inset-x-4 top-2 flex h-10 items-center gap-3">
+                              {note ? (
+                                <p
+                                  data-drawer-note=""
+                                  className="min-w-0 flex-1 truncate text-muted text-xs"
+                                >
+                                  {note}
+                                </p>
+                              ) : null}
+                              {corner ? (
+                                <div className="pointer-events-auto ml-auto shrink-0">
+                                  {corner}
+                                </div>
+                              ) : null}
                             </div>
                           ) : null}
                         </div>
@@ -527,11 +549,12 @@ export function WorkbenchDrawer({
                         on a row that isn't a button isn't taken for a drag,
                         and text can be selected. At peek it has no height,
                         and what's in it stays in its box rather than spill
-                        under the tab bar. */}
+                        under the tab bar: clipped, not `hidden`, which a
+                        scrollIntoView inside would scroll, Back and all. */}
                     <Drawer.Content
                       ref={raiseOnFocus}
                       data-drawer-panel=""
-                      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                      className="flex min-h-0 flex-1 flex-col overflow-clip"
                     >
                       {children}
                     </Drawer.Content>

@@ -1342,7 +1342,6 @@ export const SCREENS: readonly ScreenState[] = [
     route: "/schedule/result/$resultId",
     state: "some classes differ",
     kind: "filled",
-    only: "desktop",
     path: "/schedule/generate?demo=1",
     ready: async (page, viewport) => {
       await generateOnly(page, viewport, ["CMSC351", "STAT400"]);

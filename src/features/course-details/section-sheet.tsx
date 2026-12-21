@@ -9,6 +9,7 @@ import {
   sectionKey,
   type TermId,
 } from "~/core/schema";
+import { TESTUDO_NO_TIMES } from "~/core/time";
 import {
   rememberPendingWatch,
   stopWatchingMutation,
@@ -102,7 +103,7 @@ export function SectionSheet({
       title={<SectionName courseCode={courseCode} sectionCode={code} />}
       description={
         meetings.length === 0
-          ? "Contact the department for times"
+          ? TESTUDO_NO_TIMES
           : meetings.map((m, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
               <span key={i} className="block">

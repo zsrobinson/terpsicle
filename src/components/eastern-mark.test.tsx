@@ -33,7 +33,10 @@ describe("times on another clock", () => {
 
   it("are the week's hours, said over them", () => {
     render(<WeekFrame days={["M"]} startMinute={480} endMinute={1020} />);
-    expect(screen.getByText("ET")).toBeInTheDocument();
+    // Once to a screen reader: the mark over the hours is for the eye.
+    expect(
+      screen.getByText("ET").closest("[aria-hidden='true']"),
+    ).not.toBeNull();
     expect(screen.getByText("Times are Eastern.")).toBeInTheDocument();
   });
 });

@@ -123,6 +123,13 @@ export function hasSetTimes(section: Section): boolean {
 }
 
 /**
+ * Testudo's own words for a section it lists with no meetings at all
+ * (`meetings: []`), said wherever its times would be. Verbatim, its period
+ * too: what Testudo says is never ours to reword.
+ */
+export const TESTUDO_NO_TIMES = "Contact department or instructor for details.";
+
+/**
  * Why a section has no set time: Testudo's row says only "Contact department
  * or instructor for details." (`contact-department`), it's online on its own
  * schedule, or its times aren't set yet.

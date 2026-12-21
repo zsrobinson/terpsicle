@@ -8,7 +8,7 @@ import type {
   Section,
 } from "~/core/schema";
 import { GEN_ED_LABELS } from "~/core/schema";
-import { formatDays, formatTime } from "~/core/time";
+import { formatDays, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { shortOnTime } from "~/core/travel/walk-words";
 import type { Tone } from "~/lib/emphasis";
 
@@ -119,9 +119,9 @@ export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
   }
 }
 
-/** Every meeting, " · " between. Empty rows say to ask the department. */
+/** Every meeting, " · " between, or Testudo's words for having none. */
 export function sectionMeetingWords(section: Section): string {
-  if (section.meetings.length === 0) return "Contact the department for times";
+  if (section.meetings.length === 0) return TESTUDO_NO_TIMES;
   return section.meetings.map((m) => meetingWords(m)).join(" · ");
 }
 

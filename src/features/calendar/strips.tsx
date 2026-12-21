@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { HintWords } from "~/components/workbench/canvas-hint";
 import type { CourseCode, CourseColor, Plan } from "~/core/schema";
-import type { NoTimesReason } from "~/core/time";
+import { type NoTimesReason, TESTUDO_NO_TIMES } from "~/core/time";
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import {
   COARSE_POINTER,
@@ -12,8 +12,12 @@ import {
 import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import type { GhostSummary, PreviewDiffer, UntimedSection } from "./layout";
-
+import {
+  type GhostSummary,
+  type PreviewDiffer,
+  previewWords,
+  type UntimedSection,
+} from "./layout";
 import { dotStyle, tintStyle } from "./tint";
 
 // One-line hints above the grid. Nothing ever goes below it (SPEC §2).
@@ -87,8 +91,7 @@ function NoTimesWords({
     case "contact-department":
       return (
         <>
-          {code} has no set times. Testudo says “Contact department or
-          instructor for details.”
+          {code} has no set times. Testudo says “{TESTUDO_NO_TIMES}”
         </>
       );
     case "online":
@@ -261,15 +264,7 @@ export function PreviewHint({
         words={
           <>
             <span className="font-medium">Previewing {label}.</span>{" "}
-            <span className="text-muted">
-              {differ === "some"
-                ? `Outlined classes are changes from ${planName}.`
-                : differ === "most"
-                  ? `Most classes differ from ${planName}.`
-                  : differ === "fewer"
-                    ? `The same as ${planName}, with fewer classes.`
-                    : `The same sections as ${planName}.`}
-            </span>
+            <span className="text-muted">{previewWords(differ, planName)}</span>
           </>
         }
         short={<span className="font-medium">Previewing {label}.</span>}
@@ -278,9 +273,13 @@ export function PreviewHint({
   );
 }
 
-/** Matches course details' "Contact the department for times". */
-const UNTIMED_WORDS: Record<UntimedSection["reason"], string> = {
-  "contact-department": "contact the department",
+/**
+ * After the section's code, what "No set time" leaves out. Nothing where
+ * Testudo says only who to ask: its sentence is on the section's row, which
+ * this opens.
+ */
+const UNTIMED_WORDS: Record<UntimedSection["reason"], string | null> = {
+  "contact-department": null,
   online: "online",
   "times-tba": "times TBA",
 };
@@ -328,10 +327,16 @@ export function UntimedStrip({
             )}
             style={tintStyle(s.color)}
           >
-            {s.courseCode} {s.sectionCode} ·{" "}
-            <span className="font-sans font-normal">
-              {UNTIMED_WORDS[s.reason]}
-            </span>
+            {s.courseCode} {s.sectionCode}
+            {UNTIMED_WORDS[s.reason] ? (
+              <>
+                {" "}
+                ·{" "}
+                <span className="font-sans font-normal">
+                  {UNTIMED_WORDS[s.reason]}
+                </span>
+              </>
+            ) : null}
           </button>
         </WithTooltip>
       ))}

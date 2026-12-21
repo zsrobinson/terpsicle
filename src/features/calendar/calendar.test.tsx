@@ -457,14 +457,39 @@ describe("calendar", () => {
     await renderDemo();
     act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
     const words = await screen.findByText(/Showing every section of/);
-    const card = words.closest("[data-canvas-hint]");
-    expect(card).not.toHaveClass("invisible");
+    expect(words).toBeVisible();
     act(() => void switchSection("CMSC351", "0201", "list"));
     await screen.findByText("Switched CMSC351 to 0201");
     // Its room and its words stay; only a toast speaks.
-    expect(card).toHaveClass("invisible");
+    expect(words).toBeInTheDocument();
+    expect(words).not.toBeVisible();
     act(() => void toast.dismiss());
-    await waitFor(() => expect(card).not.toHaveClass("invisible"));
+    await waitFor(() => expect(words).toBeVisible());
+  });
+
+  it("a color picked in the hint leaves the hand on its dot, still there under the toast", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const dot = await screen.findByRole("button", {
+      name: "CMSC351 color: Violet",
+    });
+    act(() => dot.focus());
+    await user.keyboard("{Enter}");
+    const orange = await screen.findByRole("button", { name: "Orange" });
+    act(() => orange.focus());
+    await user.keyboard("{Enter}");
+    await screen.findByText("Changed CMSC351's color");
+    await waitFor(() => expect(dot).toHaveFocus());
+    expect(dot).toBeVisible();
+    // Once the hand is elsewhere, the next toast has the place to itself.
+    act(() => dot.blur());
+    act(() => void toast.dismiss());
+    await waitFor(() =>
+      expect(screen.queryByText("Changed CMSC351's color")).toBeNull(),
+    );
+    act(() => void switchSection("CMSC351", "0201", "list"));
+    await screen.findByText("Switched CMSC351 to 0201");
+    expect(dot).not.toBeVisible();
   });
 
   it("the course's dot changes its color, everywhere, with undo", async () => {

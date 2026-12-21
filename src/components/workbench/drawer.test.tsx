@@ -13,11 +13,13 @@ function Harness({
   drawer = true,
   status = "4 courses, 14 credits",
   corner,
+  note,
 }: {
   start?: DrawerSnap;
   drawer?: boolean;
   status?: string | null;
   corner?: ReactNode;
+  note?: string;
 }) {
   const [snap, setSnap] = useState<DrawerSnap>(start);
   const [sheet, setSheet] = useState(false);
@@ -37,7 +39,8 @@ function Harness({
             onSnap={setSnap}
             title="Sidebar"
             peek={{ name: "Courses", status }}
-            corner={corner}
+            corner={corner ?? null}
+            note={note}
             header={
               <nav aria-label="Tools">
                 <button type="button">Search</button>
@@ -70,6 +73,18 @@ describe("WorkbenchDrawer", () => {
     expect(row).toHaveAccessibleName("Courses. Raise the panel");
     expect(row.querySelector("[data-slot=skeleton]")).not.toBeNull();
     expect(row).not.toHaveTextContent(/credit/);
+  });
+
+  it("says its note beside the grabber at half, and not over the canvas at full", async () => {
+    const { unmount } = render(
+      <Harness note="Tap a section above to add it" />,
+    );
+    await drawer();
+    expect(screen.getByText("Tap a section above to add it")).toBeVisible();
+    unmount();
+    render(<Harness start="full" note="Tap a section above to add it" />);
+    await drawer();
+    expect(screen.queryByText("Tap a section above to add it")).toBeNull();
   });
 
   it("is the sidebar, open beside the page and never modal", async () => {

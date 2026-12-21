@@ -1,6 +1,5 @@
 import { useDeferredValue, useMemo } from "react";
 import { placedSections } from "~/core/catalog";
-import { type Plan, type SectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
 import {
@@ -20,6 +19,7 @@ import {
   buildCalendarModel,
   type CalendarModel,
   type PreviewDiffer,
+  placedKeys,
   previewChanges,
 } from "./layout";
 import { removedFor, useRemovedInPlace } from "./removed-in-place";
@@ -137,11 +137,4 @@ export function useCalendarModel(): CalendarView {
     seats,
     openCourse,
   };
-}
-
-/** The sections a plan has on the week. */
-function placedKeys(plan: Pick<Plan, "courses">): SectionKey[] {
-  return plan.courses.flatMap((c) =>
-    c.sectionCode === null ? [] : [sectionKey(c.courseCode, c.sectionCode)],
-  );
 }

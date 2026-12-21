@@ -102,10 +102,11 @@ export function ToastAction({
         onClick={onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        // 44px on phones, where the toast is a thumb's reach from the edge.
+        // On a phone it's 36px to see and 44px to hit, as every small button
+        // is, so a toast is no taller than the resting drawer it sits on.
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "relative ml-auto h-11 md:h-7",
+          "relative ml-auto",
         )}
       >
         {icon}

@@ -1369,6 +1369,13 @@ export function textRoom(
   return room;
 }
 
+/** The sections a schedule has on it: its bookmarks aren't. */
+export function placedKeys(plan: Pick<Plan, "courses">): SectionKey[] {
+  return plan.courses.flatMap((c) =>
+    c.sectionCode === null ? [] : [sectionKey(c.courseCode, c.sectionCode)],
+  );
+}
+
 export type PreviewDiffer = "none" | "fewer" | "some" | "most";
 
 /**
@@ -1391,4 +1398,18 @@ export function previewChanges(
   if (changed.length * 2 > previewed.length)
     return { outlined: new Set(), differ: "most" };
   return { outlined: new Set(changed), differ: "some" };
+}
+
+/** How a previewed schedule compares with the open one, in words. */
+export function previewWords(differ: PreviewDiffer, planName: string): string {
+  switch (differ) {
+    case "some":
+      return `Outlined classes are changes from ${planName}.`;
+    case "most":
+      return `Most classes differ from ${planName}.`;
+    case "fewer":
+      return `The same as ${planName}, with fewer classes.`;
+    case "none":
+      return `The same sections as ${planName}.`;
+  }
 }

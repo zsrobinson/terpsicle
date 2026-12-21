@@ -290,13 +290,13 @@ export function Calendar() {
     );
 
   const ghostColor = model.ghost?.color ?? null;
-  const tip = oneHint ? <OneHint id={oneHint} overlaps={overlaps} /> : null;
-  // On a phone nothing floats over the days while the drawer is up or
-  // sections are being picked: the drawer says what a tap does
-  // (~/features/schedule/pick-note).
+  const once = oneHint ? <OneHint id={oneHint} overlaps={overlaps} /> : null;
+  // On a phone nothing but a one-time hint floats over the days: the drawer
+  // says what the week is showing and what a tap does
+  // (~/features/schedule/drawer-note).
   const hint = mobile ? (
     drawerRaised ? null : (
-      tip
+      once
     )
   ) : view.previewing ? (
     <PreviewHint
@@ -316,7 +316,7 @@ export function Calendar() {
   ) : previewing === "generate" ? (
     <GenerateHint />
   ) : (
-    tip
+    once
   );
 
   return (

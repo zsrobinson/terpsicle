@@ -10,7 +10,7 @@ import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
 import { planProblems } from "~/core/problems";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
-import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
+import { DAY_SHORT_NAMES, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
 import { countWords } from "~/core/words";
 import { Fact, Sub } from "~/features/course-details/facts";
@@ -382,9 +382,7 @@ export function ResultDetails() {
                       <MeetingLine key={i} meeting={m} kind={kinds} />
                     ))
                   ) : (
-                    <span className="text-muted">
-                      Contact the department for times
-                    </span>
+                    <span className="text-muted">{TESTUDO_NO_TIMES}</span>
                   )}
                 </div>
                 <div className="text-xs">

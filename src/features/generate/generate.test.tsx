@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
 import { plansInTerm } from "~/core/plans";
 import type { GenerateDraftItem, GenerateResult } from "~/core/schema";
-import { createEmptyPlan, undo } from "~/features/schedule/actions";
+import { createEmptyPlan, redo, undo } from "~/features/schedule/actions";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
@@ -619,6 +619,11 @@ describe("Generate", () => {
     expect(draft()).toBeUndefined();
     expect(screen.queryByRole("combobox", { name: /^CMSC351: / })).toBeNull();
     // The list someone built comes back with the schedule it was for.
+    act(() => void undo("shortcut"));
+    expect(draft()).toEqual(built);
+    // Redo is a new empty schedule again, and Undo the same list.
+    act(() => void redo());
+    expect(draft()).toBeUndefined();
     act(() => void undo("shortcut"));
     expect(draft()).toEqual(built);
   });

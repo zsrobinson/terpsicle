@@ -8,8 +8,8 @@ import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { useCatalog } from "~/state/catalog-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
+import { useDrawerNote } from "./drawer-note";
 import { ScheduleDrawerStrip } from "./drawer-strip";
-import { usePickNote } from "./pick-note";
 import { currentView } from "./schedule-nav";
 import { drillName } from "./schedule-view";
 import { SidebarContent } from "./sidebar";
@@ -83,13 +83,15 @@ export function MobileDrawer() {
   }, [bookmarksOnly, setSnap]);
 
   const switchable = useUi((s) => s.calendarSwitchable);
+  const note = useDrawerNote(view);
   return (
     <WorkbenchDrawer
       snap={snap}
       getSnap={getSnap}
       onSnap={setSnap}
       title="Sidebar"
-      peek={useSchedulePeek()}
+      peek={useSchedulePeek(note.resting)}
+      note={note.raised}
       // A drill-in's Back and name are its header: one row, not two.
       header={depth > 0 ? null : <ScheduleDrawerStrip />}
       // Day and Week, in one place for both views and every tool. Until
@@ -112,12 +114,12 @@ export function MobileDrawer() {
 
 /**
  * What the resting drawer says: the tool and its one line, or the object a
- * drill-in is about, with what tapping its sections on the week does.
+ * drill-in is about, with what the week is showing of it (`note`).
  * Courses counts the plan ("4 courses, 14 credits") once the catalog can add
  * its credits; other tools give their name alone, since their figures (the
  * problem count) have a home in the bar.
  */
-function useSchedulePeek(): DrawerPeek {
+function useSchedulePeek(note: string | null): DrawerPeek {
   const { view, stack } = useSidebarStack();
   const current = useCurrentPlan();
   const credits = useCreditsLabel();
@@ -125,7 +127,6 @@ function useSchedulePeek(): DrawerPeek {
   const termsFailed = useCatalog((s) => s.termsState === "error");
   const failed = termsFailed || catalog?.manifestState === "error";
   const top = stack.at(-1);
-  const note = usePickNote(top ?? null);
   if (top) return { name: drillName(top), ...(note ? { status: note } : null) };
   const name = tabById(view.tab).label;
   if (view.tab !== "courses") return { name };

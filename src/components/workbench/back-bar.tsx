@@ -14,7 +14,6 @@ export function DrillBackBar({
   back,
   name,
   mono = false,
-  note,
   onBack,
 }: {
   /** Where Back goes: "Search", or a course code (`mono`). */
@@ -23,11 +22,6 @@ export function DrillBackBar({
   name: string;
   /** The name is a code ("CMSC351"). */
   mono?: boolean;
-  /**
-   * What to do with what this view is showing on the canvas, at the row's
-   * end ("Tap a section above to add it"). The scrolled title has its room.
-   */
-  note?: string | null;
   onBack: () => void;
 }) {
   // From one plan's CMSC351 back to another's: "Back", not "CMSC351".
@@ -87,13 +81,6 @@ export function DrillBackBar({
             </span>
           </span>
         </WithTooltip>
-      ) : note ? (
-        <span
-          data-drill-note=""
-          className="ml-auto truncate text-muted text-xs"
-        >
-          {note}
-        </span>
       ) : null}
     </div>
   );

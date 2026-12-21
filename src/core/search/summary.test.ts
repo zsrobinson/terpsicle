@@ -149,7 +149,7 @@ describe("words", () => {
       ),
     ).toBe("Times TBA");
     expect(sectionWhen(aSection({ meetings: [] }))).toBe(
-      "Contact the department for times",
+      "Contact department or instructor for details.",
     );
   });
 

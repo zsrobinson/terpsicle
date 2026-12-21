@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import {
   type ReactNode,
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,6 +11,7 @@ import { flushSync } from "react-dom";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { toastsAboveStrip } from "~/lib/toasts-above-footer";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 
@@ -213,6 +215,14 @@ export function WeekFrame({
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
   // The bottom strip's room, taken only as the week changes anyway.
   const bottomBox = useRef<HTMLDivElement>(null);
+  const bottomStrip = useCallback((el: HTMLDivElement | null) => {
+    bottomBox.current = el;
+    const letGo = toastsAboveStrip(el);
+    return () => {
+      bottomBox.current = null;
+      letGo?.();
+    };
+  }, []);
   const [bottomRoom, setBottomRoom] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: taken again only when these change
   useLayoutEffect(() => {
@@ -312,7 +322,8 @@ export function WeekFrame({
             style={{ gridTemplateColumns: columns, height: DAY_HEADER_HEIGHT }}
           >
             {/* The hours' own zone, over them, for a reader on another clock:
-                the week's times are all under it. */}
+                the week's times are all under it. In a row a screen reader
+                skips: "Times are Eastern." above says it there, once. */}
             <div className="flex items-center justify-end pr-2 text-muted text-xs">
               {eastern ? "ET" : null}
             </div>
@@ -431,7 +442,7 @@ export function WeekFrame({
             calendar moving 43px at 8.8s offline (review round 16, CI). */}
         {bottom ? (
           <div
-            ref={bottomBox}
+            ref={bottomStrip}
             data-bottom-strip=""
             className="absolute inset-x-0 bottom-0 z-20 bg-bg"
           >

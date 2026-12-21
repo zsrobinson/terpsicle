@@ -11,6 +11,9 @@ import type { RefCallback } from "react";
 // (~/features/schedule/sidebar), so a hidden footer is as tall as ever and
 // its size never says it went.
 
+// The week's "No set time" strip is the same on a computer: a toast rests
+// above it (`--bottom-strip-height`), and it's as many lines as its courses.
+
 const heights = new Map<Element, number>();
 
 function write() {
@@ -41,5 +44,19 @@ export const toastsAboveFooter: RefCallback<HTMLElement> = (footer) => {
     layers.disconnect();
     heights.delete(footer);
     write();
+  };
+};
+
+/** For the strip along a week's foot: a computer's toasts rest above it. */
+export const toastsAboveStrip: RefCallback<HTMLElement> = (strip) => {
+  if (!strip || typeof ResizeObserver === "undefined") return;
+  const { style } = document.documentElement;
+  const size = new ResizeObserver(() =>
+    style.setProperty("--bottom-strip-height", `${strip.offsetHeight}px`),
+  );
+  size.observe(strip, { box: "border-box" });
+  return () => {
+    size.disconnect();
+    style.removeProperty("--bottom-strip-height");
   };
 };
