@@ -1400,16 +1400,27 @@ export function previewChanges(
   return { outlined: new Set(changed), differ: "some" };
 }
 
-/** How a previewed schedule compares with the open one, in words. */
-export function previewWords(differ: PreviewDiffer, planName: string): string {
+/**
+ * How a previewed schedule compares with the open one, in words. Without the
+ * open one's name, a form for a phone's resting row.
+ */
+export function previewWords(differ: PreviewDiffer, planName?: string): string {
   switch (differ) {
     case "some":
-      return `Outlined classes are changes from ${planName}.`;
+      return planName
+        ? `Outlined classes are changes from ${planName}.`
+        : "Outlined classes are changes";
     case "most":
-      return `Most classes differ from ${planName}.`;
+      return planName
+        ? `Most classes differ from ${planName}.`
+        : "Most classes differ";
     case "fewer":
-      return `The same as ${planName}, with fewer classes.`;
+      return planName
+        ? `The same as ${planName}, with fewer classes.`
+        : "The same, with fewer classes";
     case "none":
-      return `The same sections as ${planName}.`;
+      return planName
+        ? `The same sections as ${planName}.`
+        : "The same sections";
   }
 }

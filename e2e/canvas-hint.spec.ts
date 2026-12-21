@@ -568,5 +568,16 @@ test("a phone's drawer says what a previewed schedule changes", async ({
   expect(await note.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+  // At rest, whole beside the option's name.
+  await page.getByRole("button", { name: "Raise the panel" }).tap();
+  await page.getByRole("button", { name: "Lower the panel" }).tap();
+  const resting = row.getByText(
+    /^(Outlined classes are changes|Most classes differ)$/,
+  );
+  await expect(resting).toBeVisible();
+  for (const words of [resting, row.getByText("Option 1", { exact: true })])
+    expect(await words.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
   await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
 });

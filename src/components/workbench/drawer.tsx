@@ -702,7 +702,8 @@ function PeekRow({
             <span aria-hidden="true" className="text-faint">
               ·
             </span>
-            <span className="emph-secondary min-w-0 truncate">
+            {/* Cut before the name is, which says whose it is. */}
+            <span className="emph-secondary min-w-0 shrink-[999] truncate">
               {peek.status}
             </span>
           </>

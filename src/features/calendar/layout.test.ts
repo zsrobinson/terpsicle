@@ -818,6 +818,8 @@ describe("previewWords", () => {
     expect(previewWords("none", "Schedule A")).toBe(
       "The same sections as Schedule A.",
     );
+    expect(previewWords("some")).toBe("Outlined classes are changes");
+    expect(previewWords("fewer")).toBe("The same, with fewer classes");
   });
 });
 

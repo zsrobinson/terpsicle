@@ -81,7 +81,10 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
       placedKeys(current.plan),
       placedKeys(preview.plan),
     );
-    return both(previewWords(differ, current.plan.name));
+    return {
+      raised: previewWords(differ, current.plan.name),
+      resting: previewWords(differ),
+    };
   }
   if (drill) return NOTHING;
   // A list to preview from: at rest it's out of sight, so there's nothing
