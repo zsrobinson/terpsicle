@@ -116,6 +116,8 @@ const cellContrast = (strip: Locator) =>
 test("the offering strip's marks read in both themes, in Schedule and Plan", async ({
   page,
 }) => {
+  // A cold load per product (scripts/e2e-budgets.ts).
+  test.slow();
   for (const path of [
     "/schedule/course/CMSC452",
     "/plan/course/CMSC452?demo=1",
