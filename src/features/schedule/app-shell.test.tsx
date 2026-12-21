@@ -1,12 +1,15 @@
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { useCatalog } from "~/state/catalog-store";
+import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { switchSection } from "./actions";
 import { useDrillEntry } from "./drill-entry";
 import { useFocusRequest } from "./focus-request";
 import { currentView, goTo, openDrill } from "./schedule-nav";
+import { type ScheduleView, useInView } from "./schedule-view";
 import {
   currentPath,
   renderShell,
@@ -65,8 +68,25 @@ describe("AppShell", () => {
   it("shows a neutral skeleton for tabs without a panel yet", async () => {
     await renderShell();
     expect(screen.getByRole("heading", { name: "Courses" })).toBeVisible();
-    expect(screen.getByTestId("panel-skeleton")).toBeVisible();
+    // The open one's: a tool not opened yet is drawn ahead, unseen.
+    const shown = screen
+      .getAllByTestId("panel-skeleton")
+      .filter((skeleton) => skeleton.checkVisibility());
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toBeVisible();
     expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
+
+  it("a hover on the week asks nothing about the view", async () => {
+    const select = vi.fn((view: ScheduleView) => view.tab);
+    function Asks() {
+      return <p>On {useInView(select)}</p>;
+    }
+    await renderShell({ routes: { tabs: { courses: Asks } } });
+    expect(await screen.findByText("On courses")).toBeVisible();
+    select.mockClear();
+    act(() => useUi.getState().setHoverCourse("CMSC351"));
+    expect(select).not.toHaveBeenCalled();
   });
 
   it("switches tabs by click and by number key", async () => {
@@ -300,7 +320,9 @@ describe("Tabs whose route loads on first use", () => {
     );
     const { user } = await renderShell({
       routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+      termLoading: true,
     });
+    // The week's own data comes first.
     expect(importer).not.toHaveBeenCalled();
 
     await user.hover(railTab("Register"));
@@ -316,6 +338,45 @@ describe("Tabs whose route loads on first use", () => {
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Register" })).toBeNull();
     expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads every tool's route by itself once the term is in, and shows none of it", async () => {
+    const importer = vi.fn(async () => ({ Panel: () => <h2>Registering</h2> }));
+    const { user } = await renderShell({
+      routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+    });
+    await waitFor(() => expect(importer).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(screen.queryByRole("heading", { name: "Registering" })).toBeNull();
+    await user.click(railTab("Register"));
+    expect(screen.getByRole("heading", { name: "Registering" })).toBeVisible();
+    expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a tap where the browser saves data", async () => {
+    const connection = { configurable: true, value: { saveData: true } };
+    Object.defineProperty(navigator, "connection", connection);
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, "connection");
+    });
+    const index = vi.spyOn(
+      await import("~/state/search-engine"),
+      "useTermSearchIndex",
+    );
+    const importer = vi.fn(async () => ({ Panel: () => <h2>Registering</h2> }));
+    const { user } = await renderShell({
+      routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+    });
+    await waitFor(() =>
+      expect(useCatalog.getState().byTerm[TEST_TERM_ID]?.settled).toBe(true),
+    );
+    await settle();
+    expect(importer).not.toHaveBeenCalled();
+    expect(index.mock.calls.every(([asked]) => !asked)).toBe(true);
+    await user.click(railTab("Register"));
+    expect(
+      await screen.findByRole("heading", { name: "Registering" }),
+    ).toBeVisible();
   });
 
   for (const [how, importer] of [

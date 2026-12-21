@@ -110,7 +110,7 @@ function SelectTrigger({
       className={cn(
         // A field (docs/RULES.md §7): a hairline border on paper and the focus ring.
         "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-bg text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
-        "hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
+        "hover:border-hairline-strong hover:bg-hover-weak focus-ring aria-expanded:bg-hover-weak disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
         "data-[size=default]:h-8 data-[size=default]:px-2.5 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm",
         // On phones, 44px, and small is 36px with a 44px hit area, like the
@@ -149,15 +149,13 @@ function SelectContent({
   useDismissOnly(popup);
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
+      <SelectPositioner
         // The list opens under the trigger, not over it (macOS-style).
         alignItemWithTrigger={false}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
+        collisionPadding={collisionPadding}
       >
         <SelectPrimitive.Popup
           ref={popup}
@@ -175,8 +173,23 @@ function SelectContent({
           <GlideFill />
           <SelectPrimitive.List>{children}</SelectPrimitive.List>
         </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
+      </SelectPositioner>
     </SelectPrimitive.Portal>
+  );
+}
+
+/** As `MenuPositioner`: measures the bar only while the list is open. */
+function SelectPositioner({
+  collisionPadding,
+  ...props
+}: SelectPrimitive.Positioner.Props) {
+  return (
+    <SelectPrimitive.Positioner
+      {...POSITIONER}
+      className={POPUP_LAYER}
+      collisionPadding={underBar(collisionPadding)}
+      {...props}
+    />
   );
 }
 

@@ -73,9 +73,8 @@ import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_REVEAL, RowList } from "~/ui/list-row";
+import { ROW_COVER, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { OutsideLink } from "~/ui/outside-link";
-import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { FitProblem, isFitProblem } from "./fit-problem";
@@ -120,6 +119,8 @@ export interface SectionsProps {
   openReviews: ReadonlySet<string>;
   onToggleReviews: (name: string) => void;
   onJumpToGrades: () => void;
+  /** How many rows are drawn so far (`CourseDetails`' batches). */
+  drawn: number;
   /**
    * The "Sections" heading's level: 3 under the drill-in's h2, 2 on a
    * course's page, right under its h1 (headings go down one at a time).
@@ -175,8 +176,30 @@ export function Sections(props: SectionsProps) {
   return <SectionList {...props} />;
 }
 
+/** How many of the longest lines stand in for the rows still to come. */
+const LONGEST = 6;
+
+/**
+ * The course's longest meetings, for the first rows to be laid out with
+ * (`useMeetingsLayout`): the list's layout is every row's, so a long room
+ * in a row that isn't drawn yet counts from the start, and the rows on
+ * screen never change theirs as it arrives.
+ */
+function longestMeetings(course: Course): Meeting[] {
+  const length = (m: Meeting) => meetingWhen(m).length + meetingPlace(m).length;
+  return course.sections
+    .flatMap((s) => s.meetings)
+    .sort((a, b) => length(b) - length(a))
+    .slice(0, LONGEST);
+}
+
 function SectionList(props: SectionsProps) {
-  const { course, fit, placedCode } = props;
+  const { course, fit, placedCode, drawn } = props;
+  const more = drawn < course.sections.length;
+  const toCome = useMemo(
+    () => (more ? longestMeetings(course) : null),
+    [more, course],
+  );
   const [onlyFits, setOnlyFits] = useState(false);
   const collapsed = useUi((s) => s.collapsedGroups);
   const toggleGroup = useUi((s) => s.toggleGroup);
@@ -193,11 +216,24 @@ function SectionList(props: SectionsProps) {
   const headed = hasGroupHeaders(groups);
   const [meetings, kindsFit] = useMeetingsLayout();
   const [only] = groups;
+  // Rows left to draw, group by group down the list. A closed group's cost
+  // nothing, and its header comes once everything over it is there.
+  let left = drawn;
+  let lines = toCome;
+  const take = (group: InstructorGroup, closed = false) => {
+    const sections = group.sections.filter(visible).sort(bySectionCode);
+    const rows = closed && left > 0 ? sections : sections.slice(0, left);
+    const lead = !closed && rows.length > 0 ? lines : null;
+    if (lead) lines = null;
+    if (!closed) left -= rows.length;
+    return { count: sections.length, rows, toCome: lead };
+  };
 
   return (
     <KindsFit.Provider value={kindsFit}>
       <section
         aria-label="Sections"
+        aria-busy={more || undefined}
         data-testid="sections"
         className="@container/sections"
       >
@@ -249,20 +285,22 @@ function SectionList(props: SectionsProps) {
           ) : null}
           {!headed && only ? <GroupNote {...props} group={only} /> : null}
           {headed
-            ? groups.map((g) => (
-                <InstructorGroupRows
-                  key={g.name}
-                  {...props}
-                  group={g}
-                  sections={g.sections.filter(visible)}
-                  closed={collapsed.includes(collapsedGroupKey(course.code, g))}
-                  onToggle={() =>
-                    toggleGroup(collapsedGroupKey(course.code, g))
-                  }
-                />
-              ))
+            ? groups.map((g) => {
+                const key = collapsedGroupKey(course.code, g);
+                const closed = collapsed.includes(key);
+                return (
+                  <InstructorGroupRows
+                    key={g.name}
+                    {...props}
+                    group={g}
+                    {...take(g, closed)}
+                    closed={closed}
+                    onToggle={() => toggleGroup(key)}
+                  />
+                );
+              })
             : only
-              ? rows(props, only.sections.filter(visible))
+              ? sectionRows(props, take(only))
               : null}
           {onlyFits && !course.sections.some(visible) ? (
             <PanelNote
@@ -285,13 +323,28 @@ function SectionList(props: SectionsProps) {
   );
 }
 
+/** A group's rows drawn so far (`useRowsDrawn`). */
+type DrawnRows = {
+  readonly rows: readonly Section[];
+  /** On the list's first row: `longestMeetings` of the ones to come. */
+  readonly toCome: readonly Meeting[] | null;
+};
+
 /** A list, so a screen reader says how many sections there are and can skip past them. */
-function rows(props: SectionsProps, sections: readonly Section[]): ReactNode {
-  if (sections.length === 0) return null;
+function sectionRows(
+  props: SectionsProps,
+  { rows, toCome }: DrawnRows,
+): ReactNode {
+  if (rows.length === 0) return null;
   return (
     <RowList as="ul" divided glide={false}>
-      {[...sections].sort(bySectionCode).map((s) => (
-        <SectionRow key={s.code} {...props} section={s} />
+      {rows.map((s, i) => (
+        <SectionRow
+          key={s.code}
+          {...props}
+          section={s}
+          toCome={i === 0 ? toCome : null}
+        />
       ))}
     </RowList>
   );
@@ -299,19 +352,22 @@ function rows(props: SectionsProps, sections: readonly Section[]): ReactNode {
 
 function InstructorGroupRows({
   group,
-  sections,
+  count: n,
+  rows,
+  toCome,
   closed,
   onToggle,
   ...props
-}: SectionsProps & {
-  group: InstructorGroup;
-  /** What "Only fits" leaves. */
-  sections: readonly Section[];
-  closed: boolean;
-  onToggle: () => void;
-}) {
-  if (sections.length === 0) return null;
-  const n = sections.length;
+}: SectionsProps &
+  DrawnRows & {
+    group: InstructorGroup;
+    /** How many sections "Only fits" leaves. */
+    count: number;
+    closed: boolean;
+    onToggle: () => void;
+  }) {
+  // A group whose rows are all still to come comes with them.
+  if (rows.length === 0) return null;
   return (
     <div
       data-group={collapsedGroupKey(props.course.code, group)}
@@ -341,7 +397,7 @@ function InstructorGroupRows({
       />
       <InstructorFacts group={group} {...props} />
       <Collapse open={!closed} speed="slow">
-        {rows(props, sections)}
+        {sectionRows(props, { rows, toCome })}
       </Collapse>
     </div>
   );
@@ -487,17 +543,25 @@ const KIND_WIDTH = 68;
 /** Whether every row's lines have room for their meetings' kinds, whole. */
 const KindsFit = createContext(true);
 
+/** "Tu 2–2:50pm". */
+const meetingWhen = (meeting: Meeting) =>
+  meetingWords(meeting, { kind: false, place: false });
+
+/** "ESJ 2101", "Online", or nothing. */
+const meetingPlace = (meeting: Meeting) =>
+  meeting.online
+    ? meeting.timed
+      ? "Online"
+      : ""
+    : [meeting.building, meeting.room].filter(Boolean).join(" ");
+
 /**
  * One meeting: "Tu 2–2:50pm  ESJ 2101  Discussion", its room (and kind)
  * under its time when the list says so (`useMeetingsLayout`).
  */
 function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
-  const when = meetingWords(meeting, { kind: false, place: false });
-  const place = meeting.online
-    ? meeting.timed
-      ? "Online"
-      : ""
-    : [meeting.building, meeting.room].filter(Boolean).join(" ");
+  const when = meetingWhen(meeting);
+  const place = meetingPlace(meeting);
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2" data-line="">
       {/* Each part measured by its words, an inline span. */}
@@ -531,6 +595,7 @@ const SectionSheet = lazyComponent(
 const SectionRow = memo(function SectionRow({
   section,
   pinned = false,
+  toCome = null,
   course,
   termId,
   placedCode,
@@ -542,6 +607,8 @@ const SectionRow = memo(function SectionRow({
   section: Section;
   /** The copy under "Your section": it doesn't scroll itself into view. */
   pinned?: boolean;
+  /** Lines of rows not drawn yet, measured with this one's and never seen. */
+  toCome?: readonly Meeting[] | null;
 }) {
   const key = sectionKey(course.code, section.code);
   const previewed = useUi((s) => s.previewSection === key);
@@ -636,6 +703,14 @@ const SectionRow = memo(function SectionRow({
                 <MeetingLine key={i} meeting={m} kind={kinds} />
               ))
             )}
+            {toCome ? (
+              <div aria-hidden="true" className="invisible h-0 overflow-hidden">
+                {toCome.map((m, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: never reordered
+                  <MeetingLine key={i} meeting={m} kind={false} />
+                ))}
+              </div>
+            ) : null}
           </div>
           {readOnly ? null : (
             <RowAction
@@ -748,7 +823,7 @@ function TouchActions({
       data-row-open=""
       onPointerDown={() => void SectionSheet.preload()}
       onClick={onClick}
-      className={cn("absolute inset-0", RADIUS.row)}
+      className={cn("absolute inset-0", ROW_COVER)}
     />
   );
   if (!opened)
@@ -932,7 +1007,8 @@ function RowAction({
           "-my-0.5 text-muted [&_svg]:size-4",
           touch
             ? "relative z-10 hit"
-            : "static! before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+            : "static! hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+          !touch && ROW_COVER,
           !touch && !previewed && ROW_REVEAL,
         )}
         onClick={() => switchSection(course.code, code, "list")}

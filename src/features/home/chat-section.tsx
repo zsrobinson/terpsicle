@@ -14,7 +14,7 @@ import type {
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { campusTimeWords } from "~/core/words/relative";
 import { useOnline } from "~/hooks/use-online";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   CourseDot,
@@ -25,7 +25,6 @@ import {
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
-  ROW_LINK,
 } from "./section";
 import { reservedRows, useRememberRows } from "./snapshot";
 
@@ -107,7 +106,7 @@ export function ChatSection({
                   to="/chat/$course/$room"
                   params={{ course: c.courseCode, room: roomSlug(c.room) }}
                   onClick={() => homeLinkClicked("chat")}
-                  className={`${ROW_LINK} flex items-center gap-2`}
+                  className={`${ROW_COVER} flex items-center gap-2`}
                 >
                   <CourseDot color={colors[c.courseCode] ?? null} />
                   <span className="ident font-semibold text-fg">

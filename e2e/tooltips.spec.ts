@@ -293,7 +293,9 @@ function coverage(trigger: Locator): Promise<string[]> {
       ? t.left <= r.left + 8 || t.right >= r.right - 8
       : t.top <= r.top + 8 || t.bottom >= r.bottom - 8;
     if (Math.abs(off) > 2 && !held)
-      out.push(`"${name}" sits ${Math.round(off)}px off its trigger's ${under ? "start" : "centre"}`);
+      out.push(
+        `"${name}" sits ${Math.round(off)}px off its trigger's ${under ? "start" : "centre"}`,
+      );
     // Its gap to its trigger (review round 15, the owner): 6px where a side
     // keeps it, 2px where none does, never less, never touching or on it.
     // A 2px one is listed (`FALLBACK`) for the reviewer, not a failure.
@@ -541,10 +543,12 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
     const marked = (from: number) =>
       sidebar.evaluate((root, start) => {
         let next = start;
+        // Only what's shown: the other tools are drawn ahead, hidden.
         for (const el of root.querySelectorAll(
           "[data-tooltip]:not([role=separator], [data-tip-at])",
         ))
-          el.setAttribute("data-tip-at", String(next++));
+          if (el.checkVisibility({ visibilityProperty: true }))
+            el.setAttribute("data-tip-at", String(next++));
         return next;
       }, from);
     let n = await marked(0);

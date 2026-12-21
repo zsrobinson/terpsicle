@@ -107,6 +107,7 @@ function Row({ problem }: { problem: FourYearProblem }) {
             {describe ? (
               <ProblemAction
                 tooltip={`Say what ${describe} was: its title, credits, GenEds and what it counts as`}
+                opens={`course:${describe}`}
                 onClick={() =>
                   nav.go(
                     { course: describe, credit: undefined },
@@ -120,6 +121,7 @@ function Row({ problem }: { problem: FourYearProblem }) {
             {credit ? (
               <ProblemAction
                 tooltip={`Say which UMD course ${credit.title} counts as, if any`}
+                opens={`credit:${credit.id}`}
                 onClick={() =>
                   nav.go(
                     { credit: credit.id, course: undefined },
@@ -188,6 +190,9 @@ function BulkFixes({ problems }: { problems: readonly FourYearProblem[] }) {
   );
 }
 
+/** The list clear of the header's rule, as Schedule's Problems is. */
+const LIST = "pt-2 pb-6";
+
 export function ProblemsPanel() {
   const { problems, problemsState } = useModel();
   // What's known is still worth fixing; that it's all there is can't be said.
@@ -207,14 +212,14 @@ export function ProblemsPanel() {
       )
     );
   return (
-    <>
+    <div className={LIST}>
       {missing}
       <BulkFixes problems={problems} />
       <ProblemList
         problems={problems}
         row={(problem) => <Row key={problem.id} problem={problem} />}
       />
-    </>
+    </div>
   );
 }
 
@@ -231,7 +236,9 @@ export function ProblemsView() {
           are in, rows on the way, not "No problems" or a list that's about to
           change. */}
       {problemsState === "checking" ? (
-        <RowSkeleton label="Checking your plan" />
+        <div className={LIST}>
+          <RowSkeleton label="Checking your plan" />
+        </div>
       ) : (
         <ProblemsPanel />
       )}

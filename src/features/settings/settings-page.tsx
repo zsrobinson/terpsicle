@@ -6,7 +6,7 @@ import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -143,13 +143,13 @@ function SectionRow({
         <ChevronRight size={16} aria-hidden="true" className="text-muted" />
       }
     >
-      {/* The whole row answers: the link's ::after covers it. Its name is
+      {/* The whole row answers: the link covers it. Its name is
           the section's; the line under it, where it stands, describes it. */}
       <Link
         to={section.path}
         aria-describedby={lineId}
         data-settings-section={section.id}
-        className="font-medium text-fg after:absolute after:inset-0"
+        className={cn("font-medium text-fg", ROW_COVER)}
       >
         <span data-section-title="">{section.title}</span>
       </Link>

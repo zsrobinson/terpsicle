@@ -158,7 +158,7 @@ function AddOnDay({ date }: { date: IsoDate }) {
       <span
         aria-hidden="true"
         className={cn(
-          "flex h-9 w-full items-center gap-2 bg-hover-weak px-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-3 group-focus-visible:ring-ring/30",
+          "flex h-9 w-full items-center gap-2 bg-hover-weak px-2 opacity-0 transition-opacity group-hover:opacity-100 outline-ring group-focus-visible:opacity-100 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2",
           RADIUS.control,
         )}
       >

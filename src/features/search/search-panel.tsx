@@ -1,7 +1,10 @@
 import { cn } from "cn";
 import { Bookmark, ChevronDown } from "lucide-react";
 import {
+  memo,
   type ReactNode,
+  useCallback,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -11,7 +14,10 @@ import {
 import { PanelSearchHeader } from "~/components/panel";
 import { COURSE_PALETTE } from "~/core/color";
 import type { FitContext } from "~/core/fit";
-import type { NotOfferedMatch } from "~/core/history/offered";
+import {
+  NOT_OFFERED_LIMIT,
+  type NotOfferedMatch,
+} from "~/core/history/offered";
 import type { Course, CourseColor, DeptCode, TermId } from "~/core/schema";
 // Not the ~/core/search barrel: it carries the text index, which loads
 // on its own (~/state/search-engine).
@@ -37,6 +43,7 @@ import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
 import { rowsInView, rowTops } from "~/lib/row-window";
+import { savesData } from "~/lib/saves-data";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import {
@@ -57,6 +64,7 @@ import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
+  SaidAloud,
   SEARCH_EMPTY_PLACE,
 } from "~/ui/course-search";
 import { EmptyState } from "~/ui/empty-state";
@@ -98,10 +106,18 @@ const OVERSCAN = 6;
 export function SearchPanel() {
   const { termId } = useActiveTerm();
   useSearchFromUrl(termId);
-  const { query, filters, sort } = useTermSearch(termId);
+  const asked = useTermSearch(termId);
+  const { query, filters } = asked;
+  // The box and the chips answer at once; the list follows in a render the
+  // next key interrupts, so a letter never waits for its results. Another
+  // term's search is another list: nothing of the last one shows over it.
+  const latest = useMemo(() => ({ termId, asked }), [termId, asked]);
+  const behind = useDeferredValue(latest);
+  const shown = behind.termId === termId ? behind.asked : asked;
+  const { sort } = shown;
   const setQuery = typeQuery;
   const setFilters = pickFilters;
-  const results = useCourseResults(termId, query, filters, sort);
+  const results = useCourseResults(termId, shown.query, shown.filters, sort);
   const info = useSearchInfo(termId);
   const inputRef = useFocusRequest("search");
   const [active, setActive] = useState(-1);
@@ -130,13 +146,28 @@ export function SearchPanel() {
   };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
-  const notOffered = useNotOffered(termId, query, filters);
+  // Their file is asked for as the box takes focus, so it's usually here by
+  // the first results. When it isn't, the line over the list keeps the room
+  // their count could take, and says it when it comes: the list, once drawn,
+  // never moves down for it.
+  const [soon, setSoon] = useState(false);
+  const { courses: notOffered, pending: moreToCome } = useNotOffered(
+    termId,
+    shown.query,
+    shown.filters,
+    soon,
+  );
+  const [roomFor, setRoomFor] = useState<string | null>(null);
+  if (moreToCome && roomFor !== shown.query) setRoomFor(shown.query);
   const rowCount = courses.length + notOffered.length;
+  // "No courses" waits for them too, rather than be taken back.
+  const waiting =
+    results.status === "loading" || (rowCount === 0 && moreToCome);
 
-  useSearchAnalytics(query, filters, results);
+  useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
-  useEffect(() => setActive(-1), [query, filters, sort, termId]);
+  useEffect(() => setActive(-1), [query, filters, asked.sort, termId]);
   // What the week's hint needs to know: there's a result to point at.
   const hoverable = courses.length > 0;
   useEffect(() => {
@@ -153,13 +184,16 @@ export function SearchPanel() {
       setHoverCourse(null);
   }, [courses]);
 
-  const open = (index: number) => {
-    const course = courses[index] ?? notOffered[index - courses.length];
-    if (!course) return;
-    useUi.getState().setHoverCourse(null);
-    track("search_result_opened", { position: index });
-    openCourse(course.code);
-  };
+  const open = useCallback(
+    (index: number) => {
+      const course = courses[index] ?? notOffered[index - courses.length];
+      if (!course) return;
+      useUi.getState().setHoverCourse(null);
+      track("search_result_opened", { position: index });
+      openCourse(course.code);
+    },
+    [courses, notOffered],
+  );
 
   if (!termId)
     return (
@@ -212,6 +246,7 @@ export function SearchPanel() {
               : undefined
           }
           count={rowCount}
+          pending={shown !== asked || waiting}
           active={active}
           onActiveChange={(next) => {
             setActive(next);
@@ -229,6 +264,7 @@ export function SearchPanel() {
             label: "Jump to search from anywhere",
             field: searchKeyWords(),
           }}
+          onFocus={() => setSoon(!savesData())}
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
@@ -255,12 +291,12 @@ export function SearchPanel() {
             </>
           }
         />
-      ) : results.status === "loading" ? (
+      ) : waiting ? (
         <ResultsSkeleton />
       ) : rowCount === 0 ? (
         <NoResults
-          query={query}
-          filters={filters}
+          query={shown.query}
+          filters={shown.filters}
           onClearFilter={(next) => setFilters(termId, next)}
         />
       ) : (
@@ -278,12 +314,17 @@ export function SearchPanel() {
               <PhraseLine
                 phrases={[
                   ...resultWords(courses.length, notOffered.length),
-                  ...filterWords(filters, MORE),
+                  ...filterWords(shown.filters, MORE),
                 ]}
                 lines={heldBar?.lines}
+                room={
+                  roomFor === shown.query && notOffered.length === 0
+                    ? notOfferedWords(NOT_OFFERED_LIMIT)
+                    : undefined
+                }
               />
             </span>
-            {isFiltering(filters) ? (
+            {isFiltering(shown.filters) ? (
               <WithTooltip label="Turn every filter off">
                 <Button
                   variant="ghost"
@@ -331,9 +372,11 @@ const MORE: readonly FilterName[] = ["open-seats", "credits", "level"];
 export function resultWords(count: number, notOffered: number): string[] {
   return [
     `${count} ${count === 1 ? "course" : "courses"}`,
-    ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
+    ...(notOffered > 0 ? [notOfferedWords(notOffered)] : []),
   ];
 }
+
+const notOfferedWords = (count: number) => `${count} not offered this term`;
 
 const SORT_NAMES: Record<SearchSort, string> = {
   relevance: "Best match",
@@ -442,11 +485,7 @@ function ResultCount({
     const timer = setTimeout(() => setSaid(text), 600);
     return () => clearTimeout(timer);
   }, [count, notOffered]);
-  return (
-    <p className="sr-only" aria-live="polite" aria-atomic="true">
-      {said}
-    </p>
-  );
+  return <SaidAloud>{said}</SaidAloud>;
 }
 
 /** `search_performed` once typing settles; the query's length only. */
@@ -471,7 +510,8 @@ function useSearchAnalytics(
   }, [query, filters, count]);
 }
 
-function ResultList({
+/** Memoized: typing renders the box over it, and it waits for its own results. */
+const ResultList = memo(function ResultList({
   courses,
   notOffered,
   sort,
@@ -676,7 +716,7 @@ function ResultList({
       </RowList>
     </div>
   );
-}
+});
 
 /** A not-offered row's key, apart from the term's own rows' codes. */
 const notOfferedKey = (code: string) => `not-offered-${code}`;
@@ -839,14 +879,19 @@ function NotOfferedRow({
 function summaryWords(
   course: Course,
   fit: FitContext | null,
-): { phrases: readonly string[]; warning?: ReactNode } {
+): {
+  phrases: readonly (string | readonly string[])[];
+  warning?: ReactNode;
+} {
   const summary = resultSummary(course, fit);
   switch (summary.kind) {
     case "none":
       return { phrases: ["No sections this term"] };
     case "some":
       return {
-        phrases: sectionCountWords(summary.sections, summary.fit).split(" · "),
+        phrases: [
+          sectionCountWords(summary.sections, summary.fit).split(" · "),
+        ],
       };
     case "one": {
       const when = summary.when.split(" · ");
@@ -855,7 +900,14 @@ function summaryWords(
       // After a "·", as "none fit" is: no capital. What's in the way has a
       // line of its own, and does.
       return summary.fit.kind === "fits"
-        ? { phrases: [...when, words.toLowerCase()] }
+        ? {
+            // "fits" is said of when it meets, so it wraps with the last
+            // of it, never onto a line alone.
+            phrases: [
+              ...when.slice(0, -1),
+              [...when.slice(-1), words.toLowerCase()],
+            ],
+          }
         : { phrases: when, warning: <FitProblem label={summary.fit} /> };
     }
   }

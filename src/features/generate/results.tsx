@@ -32,9 +32,8 @@ import type {
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
-import { RADIUS } from "~/ui/radius";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -489,8 +488,8 @@ function ResultRow({
         }}
         onBlur={preview.hide}
         className={cn(
-          "tnum block w-full overflow-hidden text-left font-medium text-sm outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-          RADIUS.rowAfter,
+          "tnum block w-full overflow-hidden text-left font-medium text-sm",
+          ROW_COVER,
         )}
       >
         <PhraseLine phrases={facts.shape.split(" · ")} />

@@ -16,13 +16,12 @@ import {
 import { type InstructorId, instructorNameKey } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { browserReader, loadPlanetTerp } from "./data";
-import { ROW_LINK } from "./frame";
 import { useAccountView, useReviewsLevel, useSignedIn } from "./level";
 import { TookSource, useClassesTaken, useMineSettled } from "./review-box";
 import { useMine } from "./reviews-section";
@@ -200,7 +199,7 @@ export function YourReviewsColumn() {
                     to="/reviews/$slug"
                     params={{ slug: instructorSlug(r.instructorId) }}
                     search={{ course: r.course }}
-                    className={cn(ROW_LINK, "block truncate text-sm")}
+                    className={cn(ROW_COVER, "block truncate text-sm")}
                   >
                     <span className="font-medium">{r.instructorName}</span>{" "}
                     <span className="text-muted">in</span>{" "}
@@ -264,7 +263,7 @@ function ClassRow({ row, write }: { row: Row; write: boolean }) {
       <span className={cn("ident", !name && "font-medium")}>{row.course}</span>
     </>
   );
-  const className = cn(ROW_LINK, "block truncate text-sm");
+  const className = cn(ROW_COVER, "block truncate text-sm");
   return (
     <ListRow
       as="li"

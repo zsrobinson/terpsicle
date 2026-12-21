@@ -306,6 +306,25 @@ test.describe("forced colors", () => {
     expect((await style(row, ["outline-style"]))["outline-style"]).toBe(
       "solid",
     );
+    // The open schedule's tab, focused, is told from itself at rest: the
+    // line round it is outside, where the open one's own is inside.
+    const tab = page
+      .locator("li[data-plan-id]")
+      .filter({ has: page.locator("button[aria-current=true]") });
+    const drawn = () =>
+      style(tab, ["outline-style", "outline-width", "outline-offset"]);
+    expect(await drawn()).toEqual({
+      "outline-style": "solid",
+      "outline-width": "2px",
+      "outline-offset": "-2px",
+    });
+    await page.keyboard.press("Tab");
+    await tab.locator("button[aria-current=true]").focus();
+    expect(await drawn()).toEqual({
+      "outline-style": "solid",
+      "outline-width": "2px",
+      "outline-offset": "1px",
+    });
     // A focused ghost shows the focus ring.
     await calendar(page).locator("[data-nav-key][tabindex='0']").focus();
     await page.keyboard.press("ArrowDown");

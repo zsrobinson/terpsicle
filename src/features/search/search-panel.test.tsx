@@ -6,12 +6,17 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog";
+import type { Course } from "~/core/schema";
 import { ScheduleCourseDetails as CourseDetails } from "~/features/course-details/schedule-course";
 import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
+import { aCourse, mockDataSource } from "~/fixtures";
 import { track } from "~/lib/analytics";
 import { useCatalog } from "~/state/catalog-store";
+import { createBucketDataSource } from "~/state/data-source";
+import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { SearchPanel } from "./search-panel";
@@ -58,6 +63,43 @@ async function pickFilter(user: User, name: string) {
   await user.keyboard("{Escape}");
 }
 
+/** Holds back the file of courses the term doesn't have until `arrives`. */
+function holdOfferedFile() {
+  let arrives = () => {};
+  const held = new Promise<void>((resolve) => {
+    arrives = resolve;
+  });
+  connectPublished(
+    createBucketDataSource({
+      get: async (key) => {
+        if (key.startsWith("offered/")) await held;
+        return mockDataSource.get(key);
+      },
+    }),
+  );
+  return { arrives: async () => arrives() };
+}
+
+/** The term's catalog again, with `added` and without CMSC351: Testudo changed it. */
+function replaceCatalog(added: readonly Course[]) {
+  useCatalog.setState(({ byTerm }) => {
+    const term = byTerm[TEST_TERM_ID];
+    if (!term) throw new Error("No term yet");
+    const kept = [...term.index.courses.values()].filter(
+      (course) => course.code !== "CMSC351",
+    );
+    return {
+      byTerm: {
+        ...byTerm,
+        [TEST_TERM_ID]: {
+          ...term,
+          index: buildCatalogIndex(TEST_TERM_ID, [...kept, ...added]),
+        },
+      },
+    };
+  });
+}
+
 describe("Search tab", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -89,6 +131,21 @@ describe("Search tab", () => {
     expect(
       await screen.findByRole("option", { name: /^CMSC132/ }),
     ).toHaveTextContent(/\d+ sections · (\d+|none) fit(?!s)/);
+  });
+
+  // Alone on the last line, "fits" said nothing of what: it wraps with the
+  // fact before it (docs/RULES.md §5).
+  it("keeps whether it fits on the line of the fact it's about", async () => {
+    const { user } = await renderSearch();
+    await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
+    const rows = await screen.findAllByRole("option");
+    const last = rows.flatMap((row) => {
+      const phrase = [...row.querySelectorAll("[data-phrase]")].at(-1);
+      return phrase?.textContent?.match(/ fits?$/) ? [phrase.textContent] : [];
+    });
+    expect(last.some((words) => /pm · fits$/.test(words))).toBe(true);
+    expect(last.some((words) => /sections · \d+ fit$/.test(words))).toBe(true);
+    for (const words of last) expect(words).toMatch(/\w · (\d+ )?fits?$/);
   });
 
   it("shows a one-section course's meeting time and fit, not a count", async () => {
@@ -134,6 +191,56 @@ describe("Search tab", () => {
       ),
     );
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  });
+
+  it("keeps room for how many aren't offered while their file is on its way", async () => {
+    const { user, box } = await renderSearch();
+    const file = holdOfferedFile();
+    await user.type(box, "cmsc");
+    const line = screen.getByTestId("result-count");
+    expect(line).toHaveTextContent(new RegExp(`^${matchCount()} courses$`));
+    const room = () => line.querySelector("[data-room]");
+    expect(room()).toHaveAttribute("data-room", "5 not offered this term");
+    await act(file.arrives);
+    // The words take the place kept for them.
+    await waitFor(() =>
+      expect(line).toHaveTextContent(/ courses\s· \d not offered this term$/),
+    );
+    expect(room()).toBeNull();
+  });
+
+  it("doesn't say there are no courses before it knows", async () => {
+    const { user, box } = await renderSearch();
+    const file = holdOfferedFile();
+    await user.type(box, "cmsc473{Enter}");
+    expect(screen.queryByText(/^No courses/)).toBeNull();
+    expect(currentView().drill).toBeNull();
+    await act(file.arrives);
+    // And the Enter that waited for it takes it.
+    await waitFor(() =>
+      expect(currentView().drill).toMatchObject({ courseCode: "CMSC473" }),
+    );
+  });
+
+  it("keeps its results while a newer catalog's index is built", async () => {
+    const { user, box } = await renderSearch();
+    await user.type(box, "cmsc");
+    await screen.findByRole("option", { name: /^CMSC351/ });
+    const before = matchCount();
+    const drops: number[] = [];
+    const watch = new MutationObserver(() =>
+      drops.push(screen.queryAllByRole("option").length),
+    );
+    watch.observe(document.body, { subtree: true, childList: true });
+    act(() =>
+      replaceCatalog([aCourse({ code: "CMSC199", title: "Just Added" })]),
+    );
+    // Gone from the new one, so gone at once; what it adds comes in a moment.
+    expect(matchCount()).toBe(before - 1);
+    await waitFor(() => expect(matchCount()).toBe(before));
+    watch.disconnect();
+    expect(drops.length).toBeGreaterThan(0);
+    expect(Math.min(...drops)).toBeGreaterThan(0);
   });
 
   it("shows a course the term doesn't have, greyed, with when it runs", async () => {

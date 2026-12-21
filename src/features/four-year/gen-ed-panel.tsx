@@ -7,7 +7,7 @@ import {
   genEdState,
 } from "~/core/four-year/gen-ed";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
@@ -106,7 +106,7 @@ function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
               });
               focusSearch();
             }}
-            className="block w-full truncate text-left after:absolute after:inset-0"
+            className={cn("block w-full truncate text-left", ROW_COVER)}
           >
             {name}
             <span className="sr-only">, {genEdState(p)}. Find a course</span>

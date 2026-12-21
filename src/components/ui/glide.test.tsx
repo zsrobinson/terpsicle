@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GLIDE_GROUP, GlideFill, SLIDE_MS } from "./glide";
+import { ROW_COVER } from "./list-row";
 
 const STYLES =
   import.meta.glob<string>("/src/styles.css", {
@@ -320,6 +321,27 @@ describe("GlideFill", () => {
     expect(top(container)).toBe("32");
   });
 
+  it.each([
+    // Home's rows reach 8px past their list each side, and so does the fill.
+    ["visible", "376px"],
+    // In a scroller it would make a sideways scrollbar of its own.
+    ["auto", "368px"],
+  ])(
+    "is as wide as its row in a group whose overflow is %s",
+    (overflow, width) => {
+      const { container } = render(<Group />);
+      const group = screen.getByRole("navigation", { name: "Views" });
+      group.style.overflowX = overflow;
+      group.getBoundingClientRect = () => new DOMRect(0, 0, 360, 100);
+      Object.defineProperty(group, "clientWidth", { value: 360 });
+      Object.defineProperty(group, "scrollWidth", { value: 368 });
+      const one = screen.getByRole("button", { name: "One" });
+      one.getBoundingClientRect = () => new DOMRect(-8, 0, 376, 32);
+      fireEvent.pointerOver(one, { pointerType: "mouse" });
+      expect(fill(container)?.style.width).toBe(width);
+    },
+  );
+
   it("slides for as long as the token says", () => {
     const token = /--dur-glide:\s*(\d+)ms;/.exec(STYLES)?.[1];
     expect(Number(token)).toBe(SLIDE_MS);
@@ -481,7 +503,7 @@ describe("GlideFill", () => {
           {["A", "B"].map((name) => (
             <li key={name} data-glide-item="">
               <button type="button">{`${name} color`}</button>
-              <button type="button" data-glide-focus="">
+              <button type="button" className={ROW_COVER}>
                 {`Open ${name}`}
               </button>
               <button type="button">{`Actions for ${name}`}</button>
@@ -493,6 +515,53 @@ describe("GlideFill", () => {
       dot.focus();
       fireEvent.keyDown(dot, { key: "ArrowDown" });
       expect(screen.getByRole("button", { name: "Open B" })).toHaveFocus();
+    });
+
+    it("move past a menu's button in a row, and open the menu of one that's an item itself", () => {
+      const opened = vi.fn();
+      // As Base UI's menu button does: ArrowDown is its own, and opens it.
+      const menuButton = (name: string) => (
+        <button
+          type="button"
+          aria-haspopup="menu"
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown") return;
+            e.preventDefault();
+            opened(name);
+          }}
+        >
+          {name}
+        </button>
+      );
+      render(
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
+          <div data-glide-item="">{menuButton("CMSC351: required")}</div>
+          <div data-glide-item="">
+            {/* A select's, which is a combobox to a screen reader. */}
+            <button
+              type="button"
+              role="combobox"
+              aria-haspopup="listbox"
+              aria-expanded={false}
+            >
+              CMSC330: required
+            </button>
+          </div>
+          {menuButton("More")}
+        </div>,
+      );
+      const [first, more] = screen.getAllByRole("button");
+      const second = screen.getByRole("combobox");
+      first?.focus();
+      fireEvent.keyDown(first as Element, { key: "ArrowDown" });
+      expect(second).toHaveFocus();
+      fireEvent.keyDown(second, { key: "ArrowUp" });
+      expect(first).toHaveFocus();
+      expect(opened).not.toHaveBeenCalled();
+      more?.focus();
+      fireEvent.keyDown(more as Element, { key: "ArrowDown" });
+      expect(opened).toHaveBeenCalledWith("More");
     });
 
     it("leave fields, keys with a modifier, and keys a handler took alone", () => {

@@ -22,6 +22,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { MenuPositioner } from "./dropdown-menu";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
@@ -30,9 +31,6 @@ import {
   MENU_ITEM,
   MENU_POPUP,
   MENU_SEPARATOR,
-  POPUP_LAYER,
-  POSITIONER,
-  underBar,
 } from "./popup";
 import { byPointer, focusWithoutRing } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
@@ -191,17 +189,7 @@ function ActionMenu({
           />
         </WithTooltip>
         <Menu.Portal>
-          <Menu.Positioner
-            // A floating layer, reached from its trigger (e2e/axe.ts),
-            // placed as every kit popup is.
-            {...POSITIONER}
-            className={POPUP_LAYER}
-            side={side}
-            align={align}
-            sideOffset={6}
-            // Keeps it off the screen's edge.
-            collisionPadding={underBar(8)}
-          >
+          <MenuPositioner side={side} align={align} sideOffset={6}>
             <Menu.Popup
               ref={popup}
               // Named by its title, as the phone's sheet is, not by the
@@ -239,7 +227,7 @@ function ActionMenu({
               </span>
               {children}
             </Menu.Popup>
-          </Menu.Positioner>
+          </MenuPositioner>
         </Menu.Portal>
       </Menu.Root>
     );
@@ -535,14 +523,11 @@ function ActionContextMenu({
         />
         {phone ? null : (
           <ContextMenu.Portal>
-            <ContextMenu.Positioner
-              {...POSITIONER}
-              className={POPUP_LAYER}
+            <MenuPositioner
               // Its top-left corner just right of the pointer.
               side="right"
               align="start"
               sideOffset={2}
-              collisionPadding={underBar(8)}
             >
               <ContextMenu.Popup
                 ref={popup}
@@ -562,7 +547,7 @@ function ActionContextMenu({
                 </div>
                 {children}
               </ContextMenu.Popup>
-            </ContextMenu.Positioner>
+            </MenuPositioner>
           </ContextMenu.Portal>
         )}
       </ContextMenu.Root>
@@ -641,9 +626,10 @@ function SheetTrigger({
 const menuItemClass = MENU_ITEM;
 
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
-// one marked by its check alone, never a darker fill (docs/RULES.md).
+// one marked by its check alone, never a darker fill (docs/RULES.md). A
+// sheet's rows are Tab's, not a menu's arrows', so each has the row's ring.
 const sheetItemClass =
-  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
+  "focus-ring relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
 /** The label, with an optional muted line under it. */
 function ItemText({
@@ -1387,11 +1373,7 @@ function ActionMenuSub({
           <ChevronRight aria-hidden="true" className="ml-auto text-muted" />
         </Menu.SubmenuTrigger>
         <Menu.Portal>
-          <Menu.Positioner
-            {...POSITIONER}
-            className={POPUP_LAYER}
-            collisionPadding={underBar(8)}
-          >
+          <MenuPositioner>
             <Menu.Popup
               data-slot="action-submenu"
               className={cn(MENU_POPUP, className)}
@@ -1399,7 +1381,7 @@ function ActionMenuSub({
               <GlideFill />
               {children}
             </Menu.Popup>
-          </Menu.Positioner>
+          </MenuPositioner>
         </Menu.Portal>
       </Menu.SubmenuRoot>
     );

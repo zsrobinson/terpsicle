@@ -298,7 +298,7 @@ Reviews is "afterwards" on the spine. Two cases, because our own Reviews pages a
 Redirects per §2.6. The route file, `src/features/course-page`, the glossary's "Course page" and its three registry states and known failure are deleted.
 
 ### `/settings` and `/settings/*`
-- **Purpose**: your account and what's sent to you. A reading page (720) of section rows; each section a page with Back.
+- **Purpose**: your account and what's sent to you. A reading page (720) of section rows; each section a page, with "Settings ›" in the bar as its way back.
 - **Primary**: none on the list. A section has at most one (e.g. "Download your data"). Delete account is press-twice in place (14B).
 - **States**. *Signed out*: the list shows the device-only sections (Travel times, Theme lives in the menu) and one sign-in callout for the rest. *Loading*: `/settings/notifications` renders its real rows at once with values filling in (its row count is static), fixing the known `cls`. *Error*: per section; a part that fails shows, saying so and with Try again, even where the last visit left it out. *Offline*: switches that need the server say "Needs a connection".
 

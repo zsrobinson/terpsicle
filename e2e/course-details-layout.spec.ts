@@ -170,6 +170,9 @@ async function sectionLayout(page: Page) {
   await expect(page.locator("[data-section]").first()).toBeVisible({
     timeout: 15_000,
   });
+  // Its first few rows draw with the course's title; the rest of a list this
+  // long comes with Grades, under it.
+  await expect(page.getByTestId("grades")).toBeVisible();
   // A frame for the list to measure itself after a resize.
   await page.waitForTimeout(300);
   return page.evaluate(() =>
@@ -274,8 +277,7 @@ for (const width of [320, 360, 480]) {
             if (e.closest(".sr-only, [aria-hidden=true], svg")) return false;
             // The title gives way with an ellipsis, said whole in a tooltip:
             // the times, the instructor, the seats and the problem never.
-            if (e.closest("[data-course-title]"))
-              return false;
+            if (e.closest("[data-course-title]")) return false;
             if (getComputedStyle(e).display === "inline") return false;
             // Words: an icon button's negative margin isn't a line cut short.
             if (e.innerText.trim() === "") return false;

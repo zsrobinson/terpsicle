@@ -12,9 +12,8 @@ import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Card } from "~/ui/card";
 import { Textarea } from "~/ui/input";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
-import { ROW_LINK } from "./frame";
 import { useSignedIn } from "./level";
 import { useReviews } from "./reviews-store";
 import { SignInPrompt } from "./sign-in-prompt";
@@ -141,7 +140,7 @@ export function ReportForm({
                   <label
                     htmlFor={`${reasonId}-${r}`}
                     className={cn(
-                      ROW_LINK,
+                      ROW_COVER,
                       "block cursor-pointer truncate",
                       reason === r ? "font-medium text-fg" : "text-muted",
                     )}

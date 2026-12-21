@@ -1,4 +1,12 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeShare } from "~/core/share";
 import {
@@ -15,6 +23,7 @@ import { openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell, type ShellRoutes } from "~/features/schedule/test-utils";
 import { SearchPanel } from "~/features/search/search-panel";
 import {
+  aCourse,
   aMeUser,
   aPlanetTerpReview,
   aSeatWatch,
@@ -33,6 +42,7 @@ import {
 import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
+import { CourseDetails as DetailsPanel } from "./course-details";
 import { ScheduleCourseDetails as CourseDetails } from "./schedule-course";
 
 const panels: ShellRoutes = { drills: { course: CourseDetails } };
@@ -1222,6 +1232,76 @@ describe("Course details", () => {
         tab: "grades",
       });
     });
+
+    it("are drawn, with every row over them, by the click that asks for them", () => {
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      const frames: number[] = [];
+      render(
+        <DetailsPanel
+          course={aCourse({ code: "CMSC351" })}
+          offering={null}
+          planetTerp={{
+            data: null,
+            state: "ready",
+            source: null,
+            retry: () => {},
+          }}
+          seats={null}
+          rows={92}
+          onOpenCourse={() => {}}
+        >
+          {({ jumpToGrades, drawn }) => {
+            frames.push(drawn);
+            return (
+              <button type="button" onClick={jumpToGrades}>
+                Grades
+              </button>
+            );
+          }}
+        </DetailsPanel>,
+      );
+      // The first frame, with Grades still to come.
+      expect(frames[0]).toBe(5);
+      fireEvent.click(screen.getByRole("button", { name: "Grades" }));
+      expect(frames.at(-1)).toBe(92);
+      expect(scrolled).toHaveBeenCalledOnce();
+      expect(scrolled.mock.contexts[0]).toBe(screen.getByTestId("grades"));
+    });
+  });
+
+  it("a long course's Grades come with its last rows, never pushed down by them", () => {
+    const frames: { drawn: number; grades: boolean }[] = [];
+    function Rows({ drawn }: { drawn: number }) {
+      useLayoutEffect(() => {
+        const grades = document.querySelector("[data-testid=grades]") !== null;
+        frames.push({ drawn, grades });
+      });
+      return null;
+    }
+    render(
+      <DetailsPanel
+        course={aCourse({ code: "ENGL101" })}
+        offering={null}
+        planetTerp={{
+          data: null,
+          state: "ready",
+          source: null,
+          retry: () => {},
+        }}
+        seats={null}
+        rows={50}
+        onOpenCourse={() => {}}
+      >
+        {({ drawn }) => <Rows drawn={drawn} />}
+      </DetailsPanel>,
+    );
+    expect(frames).toEqual([
+      { drawn: 5, grades: false },
+      { drawn: 21, grades: false },
+      { drawn: 37, grades: false },
+      { drawn: 50, grades: true },
+    ]);
   });
 
   it("says when a course isn't offered this term", async () => {

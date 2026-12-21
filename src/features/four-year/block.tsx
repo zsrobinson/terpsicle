@@ -45,7 +45,7 @@ import {
   ActionMenuSub,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { ROW_GAP } from "~/ui/list-row";
+import { ROW_COVER, ROW_GAP, ROW_REVEAL, ROW_YIELD } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -64,7 +64,6 @@ import {
   useReviewsOn,
 } from "./entry-choices";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
-import { SWAP_IN, SWAP_OUT } from "./reveal";
 import { focusSearch } from "./search-panel";
 
 // A block: one course, placeholder or transfer credit in a semester (V3
@@ -547,7 +546,7 @@ export function EntryBlock({
       <span
         className={cn(
           "tnum min-w-6 shrink-0 text-right text-muted",
-          !readOnly && SWAP_OUT,
+          !readOnly && ROW_YIELD,
         )}
       >
         <RowCredits entry={entry} />
@@ -627,8 +626,7 @@ export function EntryBlock({
                 ROW,
                 RADIUS.row,
                 // The whole row opens it: the ⋯ sits above.
-                "after:absolute after:inset-0",
-                RADIUS.rowAfter,
+                ROW_COVER,
               )}
             >
               {line}
@@ -638,7 +636,7 @@ export function EntryBlock({
             data-row-menu=""
             className={cn(
               "absolute right-1 z-10 pointer-coarse:hidden",
-              SWAP_IN,
+              ROW_REVEAL,
             )}
           >
             <BlockMenu entry={entry} />

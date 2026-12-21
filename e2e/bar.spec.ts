@@ -592,10 +592,17 @@ for (const width of [1440, 320])
       const focused = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
         if (!el?.closest('[data-slot="app-bar"]')) return null;
-        const style = getComputedStyle(el);
+        // A schedule's tab draws it on its own box, round its button.
+        const on = el.matches(".row-cover")
+          ? el.closest("[data-glide-item]")
+          : el;
+        const style = getComputedStyle(on ?? el);
+        const halo = style.boxShadow
+          .split(/, (?=rgba?\(|oklab\(|color\()/)
+          .filter((shadow) => !shadow.startsWith("rgba(0, 0, 0, 0)"));
         return {
           name: (el.ariaLabel ?? el.textContent ?? "").trim().slice(0, 24),
-          ring: `outline ${style.outlineStyle}; shadow ${style.boxShadow}`,
+          ring: `outline ${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor}; shadow ${halo.join(", ")}`,
         };
       });
       if (!focused) {
@@ -610,7 +617,8 @@ for (const width of [1440, 320])
     }
     expect(reached).toBeGreaterThan(width === 320 ? 2 : 10);
     expect([...rings], JSON.stringify([...rings])).toHaveLength(1);
-    expect([...rings.keys()][0]).toContain("outline none");
+    // The line clears 3:1 and the halo is soft round it (docs/RULES.md §8).
+    expect([...rings.keys()][0]).toMatch(/^outline 1px solid .* 3px$/);
   });
 
 /**

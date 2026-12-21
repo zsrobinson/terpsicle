@@ -15,7 +15,7 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import { useInView } from "~/features/schedule/schedule-view";
 import { tabById } from "~/features/schedule/tabs";
 import { useIsMobile, usePressWord } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
@@ -36,6 +36,11 @@ export function finishHints(ids: readonly HintId[]): void {
   void saveSyncedPrefs((prefs) => withHintsDismissed(prefs, ids));
 }
 
+const NONE_DISMISSED: ReadonlySet<string> = new Set();
+
+const hintIds = (key: string): HintId[] =>
+  key ? (key.split(" ") as HintId[]) : [];
+
 /**
  * The hint to show over the week, or null. Taking a hint's advice (opening
  * Problems, a walk, Register) finishes it here, wherever the person did it.
@@ -45,20 +50,21 @@ export function finishHints(ids: readonly HintId[]): void {
 export function useOneHint(facts: HintFacts | null): HintId | null {
   const prefs = useSyncedPrefs();
   const settled = useAccountPrefsSettled();
-  const place = useScheduleView();
-  const done = hintsDone({
-    tab: place.tab,
-    drill: place.drill?.kind ?? null,
-    // A shared plan's Registered marks are the sharer's, not yours.
-    plan: facts && !facts.readOnly ? facts.plan : null,
-  });
-  const doneKey = done.join(" ");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `done` is read through its key
+  const dismissed = prefs ? dismissedHints(prefs) : NONE_DISMISSED;
+  // A shared plan's Registered marks are the sharer's, not yours.
+  const plan = facts && !facts.readOnly ? facts.plan : null;
+  // Only what's newly done, as one string, so a tool switch that finishes
+  // nothing never renders the calendar.
+  const doneKey = useInView(({ tab, drill }) =>
+    hintsDone({ tab, drill: drill?.kind ?? null, plan })
+      .filter((id) => !dismissed.has(id))
+      .join(" "),
+  );
   useEffect(() => {
-    if (done.length > 0) finishHints(done);
+    if (doneKey) finishHints(hintIds(doneKey));
   }, [doneKey]);
   if (!facts || prefs === null || !settled) return null;
-  return chooseHint(facts, new Set([...dismissedHints(prefs), ...done]));
+  return chooseHint(facts, new Set([...dismissed, ...hintIds(doneKey)]));
 }
 
 /** A hint's words, and fewer for a 768px calendar, and fewer still for a 320px phone. */

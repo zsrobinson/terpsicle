@@ -271,16 +271,26 @@ const DRILL_PATHS: Record<DrillEntry["kind"], string> = {
   "generated-plan": RESULT_PATH,
 };
 
+/** Starts loading a route's chunk, unless it's here (the router keeps it). */
+function loadChunk(id: string): void {
+  const route = (router?.routesById as Record<string, AnyRoute> | undefined)?.[
+    id
+  ];
+  if (route) router?.loadRouteChunk(route)?.catch(() => {});
+}
+
 /**
  * Starts loading a kind of drill-in's route chunk, on intent, before there's
  * a particular one to open (hovering a travel pill).
  */
 export function preloadDrill(kind: DrillEntry["kind"]): void {
-  if (!router) return;
-  const route = (router.routesById as unknown as Record<string, AnyRoute>)[
-    DRILL_PATHS[kind]
-  ];
-  if (route) router.loadRouteChunk(route)?.catch(() => {});
+  loadChunk(DRILL_PATHS[kind]);
+}
+
+/** Starts loading every tool's chunk, and a course's details'. */
+export function preloadViews(): void {
+  for (const path of Object.values(TAB_PATHS)) loadChunk(path);
+  preloadDrill("course");
 }
 
 /** The drill-in views the sidebar has mounted, innermost last (sidebar-stack.tsx). */

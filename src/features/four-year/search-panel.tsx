@@ -1,9 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, ChevronDown, X } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
+import { opensDrill } from "~/components/workbench/drill-focus";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
   fourYearSearchInfo,
@@ -35,7 +46,7 @@ import {
 import { filterParams, filtersFromParams } from "~/core/search/url";
 import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
-import { useSearchEngine } from "~/state/search-engine";
+import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import {
   ActionMenu,
   ActionMenuRadioGroup,
@@ -54,7 +65,7 @@ import { EmptyState } from "~/ui/empty-state";
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow, ROW_REVEAL } from "~/ui/list-row";
+import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -123,7 +134,8 @@ const ENTER = "↵";
 
 const rowId = (index: number) => `plan-search-result-${index}`;
 
-function ResultRow({
+/** Memoized: a row draws again when it changes, not with every letter. */
+const ResultRow = memo(function ResultRow({
   index,
   row,
   action,
@@ -139,7 +151,7 @@ function ResultRow({
   row: CourseSearchRow;
   action: string;
   actionLabel: string;
-  onAct: () => void;
+  onAct: (code: string) => void;
   /** The semester it's already in, when that's the one you're adding to: no second copy. */
   addedTo?: FourYearTerm | null;
   /** The arrow keys' or the pointer's row, which Enter takes. */
@@ -147,7 +159,7 @@ function ResultRow({
   /** Enter in the box would act on it. */
   enter: boolean;
   /** The pointer moved onto it. */
-  onPoint: () => void;
+  onPoint: (index: number) => void;
   /** The rows' departments' offering history, once it's in. */
   history: Offerings | null;
 }) {
@@ -179,7 +191,7 @@ function ResultRow({
         )
       }
       onPointerMove={(e) => {
-        if (!active && pointerMoved(e.nativeEvent)) onPoint();
+        if (!active && pointerMoved(e.nativeEvent)) onPoint(index);
       }}
       state={active ? "previewed" : undefined}
       action={
@@ -204,7 +216,7 @@ function ResultRow({
               aria-label={actionLabel}
               // Above the row's About button, which covers the whole row.
               className={cn("relative z-10", active ? undefined : ROW_REVEAL)}
-              onClick={onAct}
+              onClick={() => onAct(code)}
             >
               {action}
             </Button>
@@ -215,17 +227,18 @@ function ResultRow({
       {(lines) => (
         <button
           type="button"
+          {...opensDrill(`course:${code}`)}
           onClick={() =>
             nav.go({ course: code, credit: undefined }, { drill: true })
           }
-          className="block w-full min-w-0 text-left after:absolute after:inset-0"
+          className={cn("block w-full min-w-0 text-left", ROW_COVER)}
         >
           {lines}
         </button>
       )}
     </CourseResultRow>
   );
-}
+});
 
 /** What a row's offering reads: the history, and the newest term Testudo lists. */
 type Offerings = {
@@ -309,7 +322,7 @@ export function SearchView() {
   const nav = usePlanNav();
   // The URL keeps the query (`?q=`, replaced as you type) so Back from a
   // course lands on the same results; this mirrors it so typing never waits.
-  const urlQuery = nav.search.q ?? "";
+  const urlQuery = useSearch({ from: "/plan", select: (s) => s.q }) ?? "";
   const [query, setQuery] = useState(urlQuery);
   const written = useRef(urlQuery);
   useEffect(() => {
@@ -332,6 +345,10 @@ export function SearchView() {
     const { gened, credits, level } = filterParams(next);
     nav.go({ gened, credits, level });
   };
+  // The box and the chips answer at once; what they find follows in a render
+  // the next key interrupts, so a letter never waits for its results.
+  const asking = useMemo(() => ({ query, filters }), [query, filters]);
+  const shown = useDeferredValue(asking);
   const input = useRef<HTMLInputElement>(null);
   const {
     rows,
@@ -340,7 +357,7 @@ export function SearchView() {
     retry: retrySearch,
   } = useCourseSearch();
   const client = useQueryClient();
-  const engine = useSearchEngine();
+  const index = useSearchIndex(rows, rowDocs);
   const info = useMemo(() => (rows ? fourYearSearchInfo(rows) : null), [rows]);
 
   const resolving = useResolving();
@@ -357,20 +374,20 @@ export function SearchView() {
 
   const result = useMemo(
     () =>
-      rows && engine
-        ? searchFourYearCourses(engine, rows, query, filters, {
+      rows && index
+        ? searchFourYearCourses(index, rows, shown.query, shown.filters, {
             wildcard: resolving?.wildcard ?? null,
           })
         : null,
-    [rows, engine, query, filters, resolving],
+    [rows, index, shown, resolving],
   );
   const offerings = useResultOfferings(result?.rows);
-  const offer = resolving ? null : placeholderOffer(query, filters);
+  const offer = resolving ? null : placeholderOffer(shown.query, shown.filters);
   // A code Testudo's list doesn't have (an honors seminar that isn't
   // offered now, a course since dropped): it can still go in the plan, and
   // its course info answers what Testudo can't (V3 §2.8).
   const unlisted =
-    resolving || offer || !rows ? null : unlistedCode(query, rows);
+    resolving || offer || !rows ? null : unlistedCode(shown.query, rows);
   const targetName = fourYearTermLabel(target);
   const inTarget = useMemo(
     () =>
@@ -388,10 +405,10 @@ export function SearchView() {
   // The pointer is already on its row: pointing never scrolls the list, nor
   // reads the row out.
   const [pointed, setPointed] = useState(false);
-  const point = (index: number) => {
+  const point = useCallback((index: number) => {
     setActive(index);
     setPointed(true);
-  };
+  }, []);
   const first = offer || unlisted ? 1 : 0;
   const count = first + (result?.rows.length ?? 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
@@ -408,16 +425,22 @@ export function SearchView() {
     type("");
     if (!query.trim()) setFilters(NO_FILTERS);
   };
-  const pick = (code: string) => {
-    if (!resolving) return;
-    void pickForPlaceholder(resolving.id, code, client);
-    nav.go({ wildcard: undefined, q: undefined });
-  };
-  const add = (code: string) => {
-    if (inTarget.has(code))
-      return showPlanNote(`${code}'s already in ${targetName}`);
-    showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
-  };
+  const pick = useCallback(
+    (code: string) => {
+      if (!resolving) return;
+      void pickForPlaceholder(resolving.id, code, client);
+      nav.go({ wildcard: undefined, q: undefined });
+    },
+    [resolving, client, nav],
+  );
+  const add = useCallback(
+    (code: string) => {
+      if (inTarget.has(code))
+        return showPlanNote(`${code}'s already in ${targetName}`);
+      showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
+    },
+    [inTarget, targetName, doc, target],
+  );
   /** Enter: what the row's button does. */
   const actOn = (index: number) => {
     if (offer && index === 0) return addOffer(offer);
@@ -454,6 +477,7 @@ export function SearchView() {
               : undefined
           }
           count={count}
+          pending={shown !== asking}
           active={active}
           onActiveChange={(next) => {
             setActive(next);
@@ -609,7 +633,11 @@ export function SearchView() {
             <EmptyState
               headingLevel={3}
               className={SEARCH_EMPTY_PLACE}
-              {...nothingFound(query.trim(), resolving, isFiltering(filters))}
+              {...nothingFound(
+                shown.query.trim(),
+                resolving,
+                isFiltering(shown.filters),
+              )}
             />
           </div>
         )
@@ -619,7 +647,7 @@ export function SearchView() {
             <span className="tnum mr-auto">
               {result.total} {result.total === 1 ? "course" : "courses"}
             </span>
-            {isFiltering(filters) && !resolving ? (
+            {isFiltering(shown.filters) && !resolving ? (
               <WithTooltip label="Turn every filter off">
                 <button
                   type="button"
@@ -648,10 +676,10 @@ export function SearchView() {
                     row={row}
                     action="Pick"
                     actionLabel={`Use ${row[0]} for ${entryName(resolving)}`}
-                    onAct={() => pick(row[0])}
+                    onAct={pick}
                     active={active === index}
                     enter={enterAt === index}
-                    onPoint={() => point(index)}
+                    onPoint={point}
                     history={offerings}
                   />
                 ) : (
@@ -661,11 +689,11 @@ export function SearchView() {
                     row={row}
                     action="Add"
                     actionLabel={`Add ${row[0]} to ${targetName}`}
-                    onAct={() => add(row[0])}
+                    onAct={add}
                     addedTo={inTarget.has(row[0]) ? target : null}
                     active={active === index}
                     enter={enterAt === index}
-                    onPoint={() => point(index)}
+                    onPoint={point}
                     history={offerings}
                   />
                 );

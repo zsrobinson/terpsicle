@@ -1,9 +1,12 @@
-import { useMemo } from "react";
+import { useDeferredValue, useMemo } from "react";
 import { placedSections } from "~/core/catalog";
 import { type Plan, type SectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import {
+  useOpenConnection,
+  useOpenCourse,
+} from "~/features/schedule/schedule-view";
 import {
   type CurrentPlan,
   useCurrentPlan,
@@ -33,6 +36,8 @@ export interface CalendarView {
     differ: "none" | "some" | "most";
   } | null;
   seats: SeatsMap | null;
+  /** The course open in the sidebar, as the week draws it. */
+  openCourse: string | null;
 }
 
 /** The calendar model for what's on screen, rebuilt only when an input changes. */
@@ -41,13 +46,14 @@ export function useCalendarModel(): CalendarView {
   const catalog = useTermCatalog(current?.termId ?? null);
   const connections = usePlanConnections();
   const fit = useFitContext();
-  const top = useScheduleView().drill;
-  const openCourse = top?.kind === "course" ? top.courseCode : null;
-  const ghostCode = useUi((s) => s.hoverCourse) ?? openCourse;
+  // Ghosts follow in the next frame, and give way to whatever comes next: a
+  // course's details, a result's hover and a key typed over the results all
+  // paint first, and passing over ten results draws only the last one's.
+  const openCourse = useDeferredValue(useOpenCourse());
+  const ghostCode = useDeferredValue(useUi((s) => s.hoverCourse)) ?? openCourse;
   const preview = useUi((s) => s.previewSection);
   const planPreview = useUi((s) => s.previewPlan);
-  const selectedConnection =
-    top?.kind === "connection" ? top.connectionId : null;
+  const selectedConnection = useOpenConnection();
   const removedState = useRemovedInPlace((s) => s.removed);
   const removed =
     current && !current.readOnly
@@ -128,6 +134,7 @@ export function useCalendarModel(): CalendarView {
       !planPreview && ghostCode !== null && ghostCode === openCourse,
     previewing,
     seats,
+    openCourse,
   };
 }
 

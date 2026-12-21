@@ -27,8 +27,7 @@ import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow, RowList } from "~/ui/list-row";
-import { RADIUS } from "~/ui/radius";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { copySectionCodes, downloadIcs } from "./actions";
 import { RegistrationChecklist } from "./registration-checklist";
@@ -215,8 +214,8 @@ function CalendarRow({
             // aria-disabled, not disabled: the hint still explains why.
             aria-disabled={disabled}
             className={cn(
-              "text-left font-medium text-sm outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-              RADIUS.rowAfter,
+              "text-left font-medium text-sm",
+              ROW_COVER,
               disabled && "text-muted",
             )}
           >

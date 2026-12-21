@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -12,7 +13,7 @@ import { followStack, type StackMove } from "./drill-stack";
 import { setMountedDrills } from "./schedule-nav";
 import {
   type ScheduleView,
-  useLatestLocation,
+  useEntryState,
   useScheduleView,
   useViewInUrl,
 } from "./schedule-view";
@@ -42,7 +43,7 @@ function historyIndex(state: unknown): number {
 export function SidebarStackProvider({ children }: { children: ReactNode }) {
   const view = useScheduleView();
   const inUrl = useViewInUrl();
-  const index = historyIndex(useLatestLocation().state);
+  const index = useEntryState(historyIndex);
   const [followed, setFollowed] = useState<Followed>(() => ({
     view,
     index,
@@ -52,7 +53,7 @@ export function SidebarStackProvider({ children }: { children: ReactNode }) {
   // Following the URL while rendering, so a drill-in and the views under it
   // change in the same frame.
   let current = followed;
-  if (followed.view !== view) {
+  if (followed.view !== view || followed.index !== index) {
     const move: StackMove =
       view.tab !== followed.view.tab
         ? "reset"
@@ -83,8 +84,12 @@ export function SidebarStackProvider({ children }: { children: ReactNode }) {
     if (before ? before.inUrl : drilled) useUi.getState().setSidebarOpen(true);
   }, [place, inUrl, drilled]);
 
+  // A move that shows the same view and levels (another plan's tab) renders
+  // nobody: the index is for following, not for drawing.
+  const { stack } = current;
+  const value = useMemo(() => ({ view, stack }), [view, stack]);
   return (
-    <SidebarStackContext.Provider value={current}>
+    <SidebarStackContext.Provider value={value}>
       {children}
     </SidebarStackContext.Provider>
   );

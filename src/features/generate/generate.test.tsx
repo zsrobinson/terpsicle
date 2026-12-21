@@ -7,11 +7,13 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog";
 import { plansInTerm } from "~/core/plans";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
 import {
+  aCourse,
   aFourYear,
   aFourYearEntry,
   aFourYearWildcardEntry,
@@ -118,6 +120,29 @@ describe("Generate", () => {
   afterEach(() => {
     setGenerator(null);
     vi.restoreAllMocks();
+  });
+
+  it("keeps its suggestions while a newer catalog's index is built", async () => {
+    const { user } = await renderGenerate();
+    emptyForm();
+    await user.click(courseField());
+    await user.keyboard("CMSC35");
+    await screen.findByRole("option", { name: /^CMSC351/ });
+    act(() =>
+      useCatalog.setState(({ byTerm }) => {
+        const term = byTerm[fixtureTermId];
+        if (!term) throw new Error("No term yet");
+        const index = buildCatalogIndex(fixtureTermId, [
+          ...term.index.courses.values(),
+          aCourse({ code: "CMSC359", title: "Just Added" }),
+        ]);
+        return { byTerm: { ...byTerm, [fixtureTermId]: { ...term, index } } };
+      }),
+    );
+    expect(screen.getByRole("option", { name: /^CMSC351/ })).toBeVisible();
+    expect(
+      await screen.findByRole("option", { name: /^CMSC359/ }),
+    ).toBeVisible();
   });
 
   it("adds courses from suggestions and switches them between required and optional", async () => {

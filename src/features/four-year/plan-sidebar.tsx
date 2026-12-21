@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { DrillBackBar } from "~/components/workbench/back-bar";
+import { useDrillFocus } from "~/components/workbench/drill-focus";
 import { displayTitle } from "~/core/four-year/display-title";
 import { CreditPanel } from "./credit-panel";
 import { RemoveFooter } from "./entry-controls";
@@ -24,13 +25,18 @@ export const PLAN_SIDEBAR_FRAME_ID = "plan-sidebar";
 export function PlanSidebarContent({ view }: { view: ReactNode }) {
   const nav = usePlanNav();
   const { doc } = useModel();
-  const { credit } = nav.search;
+  const { credit, course } = nav.search;
+  const sidebar = useRef<HTMLDivElement>(null);
+  useDrillFocus(sidebar, [
+    ...(credit ? [`credit:${credit}`] : course ? [`course:${course}`] : []),
+  ]);
   const creditEntry = credit
     ? doc.entries.find((e) => e.kind === "credit" && e.id === credit)
     : undefined;
   const back = { label: planView(nav.search.tab).label, mono: false };
   return (
     <div
+      ref={sidebar}
       id={PLAN_SIDEBAR_ID}
       // The skip link lands here.
       tabIndex={-1}
@@ -45,7 +51,10 @@ export function PlanSidebarContent({ view }: { view: ReactNode }) {
               ? displayTitle(creditEntry.title)
               : "Credit"
           }
-          className="flex min-h-0 flex-1 flex-col"
+          data-layer=""
+          data-active=""
+          tabIndex={-1}
+          className="flex min-h-0 flex-1 flex-col outline-none"
         >
           <DrillBackBar
             back={back}

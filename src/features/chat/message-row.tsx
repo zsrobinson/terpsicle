@@ -185,7 +185,7 @@ export const MessageRow = memo(function MessageRow({
       // A jump moves focus here, so a keyboard carries on from the original.
       tabIndex={-1}
       className={cn(
-        "group relative px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "group relative px-2 focus-ring outline-none",
         RADIUS.row,
         // A run of one person's messages reads as one: the gap is between
         // people.
@@ -906,7 +906,7 @@ function Toolbar({
           : // On a phone it takes a line, so pressing something in the message
             // (the quote over a reply) can't open it: the press would miss
             // what it moved. A tap on the message does, or a keyboard.
-            "hidden group-has-focus-visible:flex md:group-focus-within:flex md:group-hover:flex",
+            "hidden group-focus-visible-in:flex md:group-focus-within:flex md:group-hover:flex",
       )}
     >
       {/* One for the message you're at, not one listening in every message. */}

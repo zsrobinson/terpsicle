@@ -173,7 +173,7 @@ export function DayAgenda({
       data-agenda=""
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2 pb-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2 pb-1">
         <SegmentedControl
           label="Day"
           value={day}
@@ -221,7 +221,8 @@ export function DayAgenda({
       </div>
       <div
         data-agenda-scroll=""
-        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
+        // 4px over the first class, the room its focus ring takes.
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pt-1 pb-4"
       >
         {rows.length === 0 ? (
           <p className="emph-secondary py-6 text-center text-sm">

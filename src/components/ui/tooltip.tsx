@@ -828,8 +828,7 @@ function wholeWords(label: React.ReactNode): React.ReactNode {
 /**
  * The part of `trigger` a tooltip sits beside: `anchor`; else what a click
  * on it takes, which for a row's one control is the row (its `::after`
- * covers the row: a chat room's name, ~/features/chat/room-row's
- * `ROW_LINK`); else all of it. Beside the name alone, a room's tooltip lay
+ * covers the row: ~/ui/list-row `ROW_COVER`); else all of it. Beside the name alone, a room's tooltip lay
  * over the right 14px of its own row (review round 15).
  */
 function anchorOf(trigger: HTMLElement, anchor: string | undefined): Element {
