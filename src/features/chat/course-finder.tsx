@@ -134,7 +134,7 @@ export function CourseFinder({
             retryTooltip="Load the course list again"
           />
         ) : !rows ? (
-          <RowSkeleton rows={2} label="Loading courses" />
+          <RowSkeleton rows={2} label="Loading courses" density="compact" />
         ) : results.length === 0 ? (
           <PanelNote className="py-0">
             <span role="status">No course matches “{typed}”.</span>

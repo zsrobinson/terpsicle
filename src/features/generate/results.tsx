@@ -34,6 +34,7 @@ import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
+import { ROW_GAP } from "~/ui/row-gap";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -367,8 +368,11 @@ export function ResultsSkeleton() {
   return (
     <div role="status" aria-label="Generating schedules" className="mt-2">
       {[0.6, 0.7, 0.56, 0.64, 0.6].map((w, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: never reorders
-        <div key={i} className="mx-2 mb-1 flex items-center gap-3 px-2 py-2">
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: never reorders
+          key={i}
+          className={cn("mx-2 flex items-center gap-3 px-2 py-2", ROW_GAP)}
+        >
           <Skeleton className={THUMB} />
           <div className="flex-1">
             <div className="flex h-5 items-center">

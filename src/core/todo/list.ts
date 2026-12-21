@@ -188,15 +188,16 @@ export function relativeDue(
 }
 
 /**
- * Past its due time, or, due any time that day, past the day. The caller
- * leaves out what's done.
+ * Past its due time, or, due any time that day, past the day. Not in the
+ * first minute past, which `relativeDue` calls "Due now". The caller leaves
+ * out what's done.
  */
 export function isOverdue(
   item: Pick<TodoItem, "dueAt" | "dueDate">,
   nowMs: number,
   today: IsoDate,
 ): boolean {
-  if (item.dueAt !== null) return Date.parse(item.dueAt) < nowMs;
+  if (item.dueAt !== null) return nowMs - Date.parse(item.dueAt) >= MINUTE_MS;
   return item.dueDate !== null && item.dueDate < today;
 }
 

@@ -626,7 +626,12 @@ export function SearchView() {
           retryTooltip="Load the course list again"
         />
       ) : !result ? (
-        <RowSkeleton rows={4} label="Loading the course list" />
+        // Under the room "N courses" takes over the list.
+        <RowSkeleton
+          rows={4}
+          label="Loading the course list"
+          className="pt-8"
+        />
       ) : result.total === 0 ? (
         offer || unlisted ? null : (
           <div role="status" className="flex min-h-0 flex-1 flex-col">

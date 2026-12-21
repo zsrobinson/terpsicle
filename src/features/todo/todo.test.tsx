@@ -885,7 +885,7 @@ describe("the week", () => {
     expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
   });
 
-  it("marks today, and shows a late item's time as late", async () => {
+  it("marks today, and says an overdue item is overdue", async () => {
     vi.setSystemTime(new Date("2026-10-02T18:00:00.000Z"));
     fakeClient({ items, done: ["event-assignment-2"] });
     signedIn();
@@ -897,13 +897,37 @@ describe("the week", () => {
     expect(
       within(friday).getByRole("heading", { name: /^Fri2Today, Oct 2|Today/ }),
     ).toBeInTheDocument();
-    const late = screen
-      .getAllByText(", overdue")
+    // Said in words on the card, not only by its color (RULES §5).
+    const overdue = screen
+      .getAllByText("Overdue")
       .map(
         (el) => el.closest("li")?.querySelector("[data-private]")?.textContent,
       );
-    expect(late).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
+    expect(overdue).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
   });
+
+  it.each([
+    ["not in its first minute past", "2026-10-02T17:00:30.000Z", false],
+    ["from its second", "2026-10-02T17:01:30.000Z", true],
+  ])(
+    "calls an item overdue on its card and in its details alike, %s",
+    async (_when, now, overdue) => {
+      vi.setSystemTime(new Date(now));
+      fakeClient({ items });
+      signedIn();
+      const user = userEvent.setup();
+      renderTodo();
+      const title = await screen.findByRole("button", { name: "Midterm 1" });
+      const card = title.closest("li");
+      if (!card) throw new Error("no card");
+      await user.click(title);
+      const details = await screen.findByRole("dialog");
+      for (const place of [card, details])
+        expect(within(place).queryAllByText("Overdue")).toHaveLength(
+          overdue ? 1 : 0,
+        );
+    },
+  );
 
   it("says once that nothing's due, with the way to add a task", async () => {
     fakeClient({ items });

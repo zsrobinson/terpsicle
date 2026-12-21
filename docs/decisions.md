@@ -644,6 +644,11 @@ Revisit if: the hint moves off the foot of the week.
 "just do everything", taking Round 5's 21B: after the first visit's card, Schedule shows at most one hint, the first time something worth knowing comes up, in the canvas hint's place, with "Got it". Four, most pressing first: an overlap (Problems says which), a walk pill (it opens the route), a class on the week (a click gives its tools), and a plan of three or more courses with nothing registered (Register). Never a tour, never beside the first visit's card, and never over what the canvas is already saying (a course's sections, a previewed plan, Search or Generate). A hint is gone for good after "Got it" or once you do what it says, kept with the synced prefs (`hints`), so it's gone on every device once you're signed in. The choice is `chooseHint` in `src/core/hints`.
 Revisit if: people miss a hint because another took its place for weeks, or a fifth hint is wanted (more than that starts to read as a tour).
 
+### A phone's Day | Week switch is in the drawer
+2026-12-18 · agent · one feature
+On a phone, Schedule's Day | Week switch is in the drawer's corner: at the end of its resting row, and beside the grabber at half (not at full, which covers the calendar). It was at the top of each view, where the week's header row held nothing but the toggle, a row of a small screen spent on one control, and it sat somewhere else in the day's view, so pressing it twice took two aims. Now it's one place for both views and every tool. It's offered only when there's a week to switch to: a plan with no timed class (none yet, or only online sections with no set time) doesn't offer Week from Day, since its grid would be empty hours; a course's sections and a previewed plan show on the week's own grid. "No set time" moved from above the day's list to its end, as it already sits at the grid's foot. This is an agent's reading of the feel review, and the owner's to reverse.
+Revisit if: people don't find Week, or the drawer's resting row needs its end for something else.
+
 ## Reviews
 
 ### Reviews link out to PlanetTerp

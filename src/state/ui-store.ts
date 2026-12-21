@@ -54,6 +54,12 @@ export interface UiState {
    */
   calendarView: "day" | "week";
   agendaDay: Day | null;
+  /**
+   * Whether a phone's Day and Week switch is offered: set by the calendar,
+   * shown by the drawer (./mobile-drawer); null until the calendar knows.
+   * Not persisted.
+   */
+  calendarSwitchable: boolean | null;
   /** Mobile bottom drawer position (not persisted). */
   drawerSnap: DrawerSnap;
   /**
@@ -93,6 +99,7 @@ export interface UiState {
   requestFocus: (tab: RailTab, replace?: boolean) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
   setCalendarView: (view: "day" | "week") => void;
+  setCalendarSwitchable: (switchable: boolean | null) => void;
   setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setSearchHoverable: (hoverable: boolean) => void;
@@ -121,6 +128,7 @@ export const INITIAL_UI_STATE = {
   drawerSnap: "peek",
   calendarView: "day",
   agendaDay: null,
+  calendarSwitchable: null,
   restored: false,
   hoverCourse: null,
   searchHoverable: false,
@@ -156,6 +164,7 @@ export const useUi = create<UiState>()((set, get) => ({
     set({ focusRequest: { tab, seq: ++focusSeq, replace } }),
   setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
   setCalendarView: (calendarView) => set({ calendarView }),
+  setCalendarSwitchable: (calendarSwitchable) => set({ calendarSwitchable }),
   setAgendaDay: (agendaDay) => set({ agendaDay }),
   setHoverCourse: (hoverCourse) => {
     if (get().hoverCourse !== hoverCourse) set({ hoverCourse });

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { MessageSquareText } from "lucide-react";
+import { useEffect } from "react";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { AccountButton } from "~/features/auth/account-button";
 import { useAccount } from "~/features/auth/account-store";
@@ -7,6 +8,7 @@ import { CoffeeButton, CoffeeMenuItem } from "~/features/coffee/coffee-button";
 import {
   FeedbackButton,
   openFeedbackSheet,
+  warmFeedbackSheet,
 } from "~/features/feedback/feedback-button";
 import {
   NotificationsBell,
@@ -116,6 +118,8 @@ function isSignInPath(pathname: string): boolean {
  * feedback, Support and, signed in, Notifications.
  */
 function PhoneItems({ bell }: { bell: boolean }) {
+  // Rendered as the menu opens: the sheet is ready by the time it's picked.
+  useEffect(() => warmFeedbackSheet(), []);
   return (
     <>
       <ActionMenuItem
