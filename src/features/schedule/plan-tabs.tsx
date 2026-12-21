@@ -342,6 +342,7 @@ function PlanTab({
       >
         <button
           type="button"
+          data-private=""
           aria-current={active ? "true" : undefined}
           // Named for the plan alone; being main is its description.
           aria-describedby={main ? mainNote : undefined}
@@ -411,6 +412,7 @@ function ScheduleMenu({
       trigger={
         <button
           type="button"
+          data-private=""
           aria-label={`${plan.name} options`}
           data-glide-item=""
           data-schedule-menu=""
@@ -596,6 +598,7 @@ function OverflowMenu({
       trigger={
         <button
           type="button"
+          data-private=""
           aria-label={`${plans.length} more ${plans.length === 1 ? "schedule" : "schedules"}${open ? `, ${open.name} open` : ""}`}
           aria-current={open ? "true" : undefined}
           data-glide-item=""

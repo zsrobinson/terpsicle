@@ -19,6 +19,7 @@ import { Pwa } from "~/features/pwa/pwa";
 import { pwaLinks, pwaMeta, themeColorMeta } from "~/features/pwa/pwa-head";
 import { routeStates } from "~/features/site/lazy-route-states";
 import { ActivityLogBoot } from "~/lib/activity-log-boot";
+import { initAnalytics } from "~/lib/analytics";
 import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { markBooted } from "~/lib/booted";
 import { InlineScript } from "~/lib/inline-script";
@@ -43,16 +44,21 @@ const Toaster = lazyComponent<object>(
   { Loading: null },
 );
 
-function Toasts() {
+function IdleContent() {
   const [mounted, setMounted] = useState(false);
   // Once the browser is idle, so its code isn't parsed while the page is
   // still getting ready to answer a tap.
   useEffect(() => {
+    // Products can start analytics sooner. Reading pages and / wait for idle.
+    const ready = () => {
+      setMounted(true);
+      void initAnalytics();
+    };
     if (typeof requestIdleCallback !== "function") {
-      const timer = setTimeout(() => setMounted(true), 1);
+      const timer = setTimeout(ready, 1);
       return () => clearTimeout(timer);
     }
-    const idle = requestIdleCallback(() => setMounted(true), { timeout: 2000 });
+    const idle = requestIdleCallback(ready, { timeout: 2000 });
     return () => cancelIdleCallback(idle);
   }, []);
   if (!mounted) return null;
@@ -214,7 +220,7 @@ function RootLayout() {
         <Outlet />
         <Pwa />
       </SheetIndent>
-      <Toasts />
+      <IdleContent />
       {/* Hold ⌘ to see the keys, `?` for all of them. */}
       {marketing ? null : <KeysLayer />}
     </TooltipProvider>

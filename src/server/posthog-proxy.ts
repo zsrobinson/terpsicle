@@ -1,5 +1,5 @@
-// A first-party path for PostHog so ad blockers don't drop anonymous
-// analytics (docs/ANALYTICS.md). The client uses `api_host: "/ingest"`.
+// 2026-12-21: keep /ingest for one release cycle for older installed apps
+// and open tabs. New builds send directly to rabbit.zsrobinson.com.
 
 export const POSTHOG_PROXY_PREFIX = "/ingest";
 

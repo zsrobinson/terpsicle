@@ -106,7 +106,7 @@ export function ProductMenu({
 }
 
 /**
- * About Terpsicle, AI agents, Privacy, Terms and the Early access note: the
+ * About Terpsicle, AI agents, Privacy, Terms of use and the Early access note: the
  * foot of the product menu and of the account menu.
  */
 export function AboutItems({ icons = false }: { icons?: boolean }) {

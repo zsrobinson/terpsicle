@@ -80,7 +80,7 @@ One frame. Nothing renders outside it except the marketing page at `/` on a firs
 | Kind | What it is | Who uses it |
 |---|---|---|
 | **Workbench** | A canvas of yours, a panel beside it. Width: full. | Schedule, Four-year, Todo, Chat |
-| **Reading page** | One column of rows and sections. Width: note 560, reading 720 or app 1120, from the kit. | Home, Reviews, Settings and its sections, Sign in, Import transcript, the missing page, Privacy, Terms, Agents |
+| **Reading page** | One column of rows and sections. Width: note 560, reading 720 or app 1120, from the kit. | Home, Reviews, Settings and its sections, Sign in, Import transcript, the missing page, Privacy, Terms of use, Agents |
 
 There is no third kind. In particular there is no "catalog page": a course or instructor always opens in a workbench's panel (§2.6).
 
@@ -146,7 +146,7 @@ On a phone's hardware keyboard the same; the drawer opens to half. The shortcut 
 4. Theme: a three-segment control (System, Light, Dark) in the row, not a submenu.
 5. Install Terpsicle (only where the browser offers it).
 6. On phones only: Send feedback, Buy Terpsicle a coffee.
-7. About: Privacy, Terms, AI agents (the shared legal items).
+7. About: Privacy, Terms of use, AI agents (the shared legal items).
 8. Sign out.
 
 No avatar picture, no plan or badge, and the Early access words sit in its About group (2026-12-18). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.

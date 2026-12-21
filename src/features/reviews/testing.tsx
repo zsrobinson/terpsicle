@@ -1,4 +1,5 @@
 // Rendering helpers for Reviews' UI tests. Not used by the app.
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -17,7 +18,10 @@ import {
   setAccountClient,
   useAccount,
 } from "~/features/auth/account-store";
+import { resetPageSource } from "~/lib/published-source";
 import { createMemoryDataSource } from "~/state/data-source";
+import { connectPublished } from "~/state/query/published";
+import { createTestQueryClient } from "~/state/query/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { setReviewsDataSource } from "./data";
@@ -121,16 +125,24 @@ export function fakeReviewsClient(
 
 /** Published files the pages read, by DATA.md key (build them with the fixtures). */
 export function publishFiles(files: Readonly<Record<string, unknown>>): void {
-  setReviewsDataSource(createMemoryDataSource(files));
+  const source = createMemoryDataSource(files);
+  setReviewsDataSource(source);
+  // The published queries (~/state/query) read the same files.
+  connectPublished(source);
 }
 
 /** Starts each test from nothing loaded. */
 export function resetReviewsUi(): void {
   resetReviews();
   setReviewsDataSource(null);
+  connectPublished(null);
+  resetPageSource();
 }
 
-/** Renders `ui` at `path` in a router (Links need one), with tooltips and toasts. */
+/**
+ * Renders `ui` at `path` in a router (Links need one), with a fresh query
+ * cache, tooltips and toasts.
+ */
 export async function renderPage(
   ui: ReactNode,
   path = "/reviews",
@@ -153,5 +165,9 @@ export async function renderPage(
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   await router.load();
-  return render(<RouterProvider router={router} />);
+  return render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
 }

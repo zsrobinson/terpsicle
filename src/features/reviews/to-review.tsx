@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { ArrowRight, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
-import { termLabel } from "~/core/catalog/terms";
+import { ClassFacts, ClassName } from "~/components/class-row";
 import {
   classesToReview,
   courseSlug,
@@ -16,6 +16,7 @@ import {
 import { type InstructorId, instructorNameKey } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
+import { useClassTitles } from "~/features/home/class-titles";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -123,6 +124,7 @@ export function YourReviewsColumn() {
       )
     : null;
   const rows = useYourClasses(reviewed);
+  const titleOf = useClassTitles(rows);
   const planListed = useAccount((s) => s.flags.plan);
   const yours = view === "signed-in" ? reviewsByRecency(mine) : [];
   // Until it knows what to say, the section's shape: never the signed-out
@@ -141,6 +143,7 @@ export function YourReviewsColumn() {
               <ClassRow
                 key={reviewedKey(r.course, r.instructor ?? "")}
                 row={r}
+                title={titleOf(r.course)}
                 write={writing && signedIn === true}
               />
             ))}
@@ -248,49 +251,34 @@ function ColumnPlaceholder() {
 
 /**
  * One class of yours: to review (signed in), or to read about. Without its
- * instructor, it's the course's page, which asks who taught you.
+ * instructor, it's the course's page, which asks who taught you. The row's
+ * tooltip is its title, whole, where the narrow column cuts it short.
  */
-function ClassRow({ row, write }: { row: Row; write: boolean }) {
+function ClassRow({
+  row,
+  title,
+  write,
+}: {
+  row: Row;
+  title: string | null;
+  write: boolean;
+}) {
   const name = row.instructor;
-  const words = (
-    <>
-      {name ? (
-        <>
-          <span className="font-medium">{name}</span>{" "}
-          <span className="text-muted">in</span>{" "}
-        </>
-      ) : null}
-      <span className={cn("ident", !name && "font-medium")}>{row.course}</span>
-    </>
-  );
-  const className = cn(ROW_COVER, "block truncate text-sm");
+  const words = <ClassName {...row} title={title} />;
+  const className = cn(ROW_COVER, "block text-sm");
   return (
-    <ListRow
-      as="li"
-      className={BAND}
-      secondary={
-        name
-          ? termLabel(row.termId)
-          : `${termLabel(row.termId)} · Who taught you?`
-      }
-      trail={
-        write ? (
-          <span className="flex items-center gap-1 font-medium text-fg text-xs">
-            <PenLine size={13} aria-hidden="true" />
-            Review
-          </span>
-        ) : undefined
-      }
-    >
-      <WithTooltip
-        label={
-          name === null
-            ? write
-              ? `Review ${row.course}: pick who taught you`
-              : `Reviews and grades for ${row.course}`
-            : write
-              ? `Review ${name} in ${row.course}`
-              : `${name}'s reviews in ${row.course}`
+    <WithTooltip label={title ?? ""} wordless disabled={!title}>
+      <ListRow
+        as="li"
+        className={BAND}
+        secondary={<ClassFacts {...row} title={title} ask />}
+        trail={
+          write ? (
+            <span className="flex items-center gap-1 font-medium text-fg text-xs">
+              <PenLine size={13} aria-hidden="true" />
+              Review
+            </span>
+          ) : undefined
         }
       >
         {name && row.id ? (
@@ -316,7 +304,7 @@ function ClassRow({ row, write }: { row: Row; write: boolean }) {
             {words}
           </Link>
         )}
-      </WithTooltip>
-    </ListRow>
+      </ListRow>
+    </WithTooltip>
   );
 }

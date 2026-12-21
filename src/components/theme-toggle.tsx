@@ -32,7 +32,7 @@ export function ThemeMenuItems() {
         const parsed = ThemeSchema.safeParse(value);
         if (!parsed.success || parsed.data === theme) return;
         setThemePreference(parsed.data);
-        track("theme_changed", { theme: parsed.data });
+        track("theme_changed", { preference: parsed.data });
       }}
     />
   );

@@ -45,7 +45,12 @@ describe("contentSecurityPolicy", () => {
         ["font-src", ["'self'"]],
         [
           "connect-src",
-          ["'self'", "https://terpsicle.com", "wss://terpsicle.com"],
+          [
+            "'self'",
+            "https://terpsicle.com",
+            "wss://terpsicle.com",
+            "https://rabbit.zsrobinson.com",
+          ],
         ],
         ["worker-src", ["'self'", "blob:"]],
         ["manifest-src", ["'self'"]],

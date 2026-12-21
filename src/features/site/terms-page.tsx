@@ -23,7 +23,7 @@ export function TermsPage() {
     <SitePage layout="text">
       <PageHeader
         size="reading"
-        title="Terms"
+        title="Terms of use"
         status={`Last updated ${LEGAL_UPDATED}`}
       />
       <article className="flex flex-col gap-8">
