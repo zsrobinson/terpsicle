@@ -21,6 +21,7 @@ import { RADIUS } from "~/ui/radius";
 import { StarMark } from "~/ui/stars";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
+import { AppLink } from "../app-link";
 import { useReviewsOutside } from "../products";
 import {
   CREDITS,
@@ -581,9 +582,9 @@ function PlanPiece() {
         {/* A sample: the link opens Schedule, and only your own plan has
             courses to hand over (Plan's "View schedule", V3 §2.12). */}
         <WithTooltip label="Opens Schedule. From your own plan, it brings the semester's courses along.">
-          <a href={SCHEDULE_PATH} className="mk-link font-semibold text-xs">
+          <AppLink to={SCHEDULE_PATH} className="mk-link font-semibold text-xs">
             View schedule
-          </a>
+          </AppLink>
         </WithTooltip>
       </div>
     </div>

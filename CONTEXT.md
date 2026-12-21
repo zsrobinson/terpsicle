@@ -111,7 +111,7 @@ What `?` opens: every shortcut in Terpsicle, grouped by where it works, everywhe
 _Avoid_: cheat sheet, help, hotkeys
 
 **Push, pop and tab**:
-How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) is instant: the new page is simply there. Under Reduce Motion a push and a pop are **none** too: nothing moves. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
+How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) is instant: the new page is simply there. Under Reduce Motion a push and a pop are **none** too: nothing moves. An **enter**, from the marketing page into a product, grows the page's sample into the app at any width. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
 _Avoid_: animation (for these), slide-over
 
 **Page kind**:
@@ -179,7 +179,7 @@ A department's own paragraph under a course on Testudo ("Prerequisite: permissio
 A stand-in for any course matching a pattern (`CMSC4XX`, `CMSC42X`, `ARTTXXX`) or a GenEd ("Any DSHS course"). One matcher serves Generate, Plan and every course search box, where a pattern typed lists its courses.
 
 **Course search**:
-The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews and Chat's course finders aren't it yet.
+The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews' and Chat's course finders rank courses the same way, in boxes of their own.
 _Avoid_: course finder, course picker (for these three)
 
 **Search this product**:
@@ -684,7 +684,7 @@ A course's average grade across every grade PlanetTerp has for it, all instructo
 _Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
 **Plan summary**:
-The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (complete, in progress, planned, then what's left to 120). Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
+The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (complete, in progress, planned, then what's left to 120). A phone's drops "of 11", never "planned". Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
 _Avoid_: dashboard, stats bar
 
 ## Todo

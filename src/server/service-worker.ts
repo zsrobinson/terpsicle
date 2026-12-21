@@ -1,5 +1,6 @@
 import { deviceLabel } from "~/core/pwa";
 import {
+  ACCOUNT_MARK_ATTR,
   NOTIFICATION_BADGE,
   NOTIFICATION_ICON,
   NOTIFICATIONS_READ_PATH,
@@ -19,6 +20,9 @@ import {
 //   of that page used, else the most recently kept page (every path serves
 //   the same app). So a new deploy is always picked up on the next online
 //   load, and there's no "stuck on an old version" state to escape.
+//   The kept copy never says it was asked for signed in: opened offline
+//   after signing out, it would hold an empty account's place. This
+//   browser's own record says which it is (~/lib/boot-hints).
 // - The app shell's hashed build files are precached when a new version
 //   installs (the list comes from the client build: scripts/pwa-precache.ts).
 //   Other build files (/assets/*) never change either, so they're
@@ -175,6 +179,8 @@ export interface ServiceWorkerConfig {
   /** Root-relative URLs of the app shell's build files. */
   precache: readonly string[];
   startUrl: string;
+  /** On `<html>` where a page was asked for with a session. */
+  sessionMark: string;
   icon: string;
   badge: string;
   skipWaitingMessage: string;
@@ -305,6 +311,16 @@ export function installServiceWorker(
     );
   });
 
+  /** A page as anyone would be given it: without the mark of a session. */
+  const unmarked = async (response: Response): Promise<Response> => {
+    const headers = new Headers(response.headers);
+    // The text is read decoded, and may be shorter.
+    headers.delete("Content-Encoding");
+    headers.delete("Content-Length");
+    const html = await response.text();
+    return new Response(html.replace(config.sessionMark, ""), { headers });
+  };
+
   const page = async (request: Request, key: string): Promise<Response> => {
     const cache = await cacheStorage.open(PAGES);
     try {
@@ -317,7 +333,7 @@ export function installServiceWorker(
         response.headers.get("Cache-Control") ?? "",
       );
       if (response.ok && keep && type.startsWith("text/html"))
-        await cache.put(key, response.clone());
+        await cache.put(key, await unmarked(response.clone()));
       return response;
     } catch (error) {
       // Offline: the last copy of this page, else the scheduler's (the
@@ -553,6 +569,7 @@ export function serviceWorkerScript(precache: readonly string[]): string {
     build: precacheBuildId(precache),
     precache,
     startUrl: PWA_START_URL,
+    sessionMark: ` ${ACCOUNT_MARK_ATTR}="in"`,
     icon: NOTIFICATION_ICON,
     badge: NOTIFICATION_BADGE,
     skipWaitingMessage: SW_SKIP_WAITING_MESSAGE,

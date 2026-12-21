@@ -1566,6 +1566,26 @@ export const SCREENS: readonly ScreenState[] = [
           .toBe(56);
     },
   },
+  // The plan read, the term list held back: each semester's card stands
+  // where it'll be, its rows loading, beside a sidebar that's already in.
+  {
+    route: "/plan",
+    state: "semesters loading",
+    kind: "loading",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: async (page) => {
+      await samplePlan(page);
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    hold: "**/data/catalog/terms.json*",
+    ready: async (page) => {
+      await expect(
+        page.getByRole("status", { name: "Loading your semesters" }),
+      ).toBeVisible(LOAD);
+    },
+  },
   // The course list's departments held back, then failing, with nothing
   // saved to fall back on: the semesters' titles wait, then say so.
   {

@@ -16,6 +16,13 @@ export const SitePathSchema = z
   .regex(/^\/(?!\/)/, "Must be a path on this site, starting with one /");
 
 /**
+ * On a page's `<html>`, "in" or "out": what the first paint holds in the
+ * account's place (~/lib/boot-hints). The Worker sends "in" for a page asked
+ * for with a session, and the service worker takes it off the copy it keeps.
+ */
+export const ACCOUNT_MARK_ATTR = "data-boot-account";
+
+/**
  * What a push is about (V2 §6.1; `admin-urgent` is the owner's moderation
  * alert, `todo-due` is V3 §4's, and `test` is "Send me a test" in Settings).
  */

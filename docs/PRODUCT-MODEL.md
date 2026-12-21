@@ -106,7 +106,7 @@ One 48px bar, as merged in #364 and #373. Left to right:
 
 **Tab order follows the spine, not color:** Schedule, Four-year, Todo, Chat, Reviews. The pair you plan with, the pair you live with, then looking back. Schedule stays first because it's the front door and works signed out. (Question 3.)
 
-**No shift, by construction.** The bar paints from a **frame snapshot**: a small synchronous record (term label, plan names, panel width and open state, signed-in or not, save state) written to `localStorage` on every change and read in the head script that already sets the theme. First paint equals settled. Anything the snapshot doesn't know has a fixed-width slot with tabular figures. This is the fix for every `frame-shift` known failure.
+**No shift, by construction.** The bar paints from a **frame snapshot**: a small synchronous record (term label, plan names, panel width and open state, signed-in or not, save state) written to `localStorage` on every change and read in the head script that already sets the theme. First paint equals settled. Whether you're signed in is the server's word first: a page asked for with a session is marked so in its HTML (`src/routes/__root.tsx`), so a browser with no record yet holds the account's place and never offers "Sign in". Anything the snapshot doesn't know has a fixed-width slot with tabular figures. This is the fix for every `frame-shift` known failure.
 
 ### 2.3 Phones (below `md`)
 
@@ -243,7 +243,7 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 - **The Now term**'s edge is a step darker. A done term's name stays ink, as every heading does (docs/DESIGN.md §7.8): its grades say it's done. A problem is a small glyph beside the grade, never a tint on the row.
 - **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ or the semester in its drill-in (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
 - **Desktop widths**: two cards per row from 1024px, the panel open or not; at 1440 with it open each card is about 480px, which holds code, title and credits on one line.
-- **Phone**: one column, cards stacked. The summary line stays at the top of the canvas over its meter; the bar shows only the plan's name. The drawer rests at peek ("Progress") and never repeats a figure.
+- **Phone**: one column, cards stacked. The summary line stays at the top of the canvas over its meter, as "11 GenEds planned" ("planned" at every width: without it the line reads as done); the bar shows only the plan's name. The drawer rests at peek ("Progress") and never repeats a figure.
 
 **`/plan` (Progress, tool 1)**: credits by kind (complete, in progress, planned), then Fundamental Studies, Distributive Studies and Other GenEds, every category a row with its state, in words and in the meter's colors. The way to UAchieve, for a major's requirements, stays at the foot.
 
@@ -260,7 +260,7 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 **`/plan/shared`** (`plan_.shared`): the grid read-only in the frame, the context slot reading "Shared four-year plan", one primary "Copy to my plan".
 
 - **Empty (first visit)**: `EmptyState` on the canvas, nothing behind it: "Start your four-year plan", one sentence, the semester you started in, primary **Start your plan** (empty semesters, with Search open), outline **Import your transcript**. The kit's two-equal-filled variant (`equal`) is removed.
-- **Loading**: the panel's width and open state come from the snapshot, so the board doesn't move 359px after hydration. **Error**: `InlineError` on the canvas; the device's plan still draws. **Signed out**: fully works, saved in this browser, and the save dot's popover says so and offers sign-in. **Offline**: editable; offering patterns are persisted data. **Full**: five years, 20 or more cards, scrolls; long titles truncate with tooltips; codes never truncate.
+- **Loading**: the panel's width and open state come from the snapshot, so the board doesn't move 359px after hydration. The semesters' cards are drawn from the first frame at the real cards' sizes, their rows as skeletons, until the plan and the term list are in. **Error**: `InlineError` on the canvas; the device's plan still draws. **Signed out**: fully works, saved in this browser, and the save dot's popover says so and offers sign-in. **Offline**: editable; offering patterns are persisted data. **Full**: five years, 20 or more cards, scrolls; long titles truncate with tooltips; codes never truncate.
 - **Changes and why**: the rail drops to three and mirrors Schedule's; one home per number; two-way links to Schedule on every listed term; Samples and Import stop being permanent tabs. This is the hard look the owner asked for: Plan made little sense because it was a copy of the scheduler's shell without the scheduler's reason. Now it's Schedule's zoom-out and reads that way.
 
 ### `/todo`, `/todo/connect`

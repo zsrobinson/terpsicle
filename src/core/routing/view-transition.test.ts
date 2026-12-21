@@ -174,6 +174,38 @@ describe("viewTransitionType", () => {
     expect(type(at("/home", 0), at("/todo", 1))).toBeNull();
   });
 
+  it("enters a product from the marketing page, at any width", () => {
+    for (const path of [
+      "/schedule",
+      "/schedule/courses",
+      "/reviews",
+      "/chat",
+      "/plan",
+      "/todo",
+    ]) {
+      expect(type(at("/", 0), at(path, 1)), path).toBe("enter");
+      expect(type(at("/", 0), at(path, 1), { phone: false }), path).toBe(
+        "enter",
+      );
+    }
+  });
+
+  it("enters nothing else, never on the way back, and never under Reduce Motion", () => {
+    for (const path of ["/privacy", "/signin", "/settings", "/admin"])
+      expect(type(at("/", 0), at(path, 1)), path).toBeNull();
+    // Back to the marketing page, a link to it, and a replace.
+    expect(type(at("/schedule", 1), at("/", 0))).toBeNull();
+    expect(type(at("/schedule", 1), at("/", 2))).toBeNull();
+    expect(type(at("/", 0), at("/schedule", 0))).toBeNull();
+    expect(
+      type(at("/", 0), at("/schedule", 1), { reduceMotion: true }),
+    ).toBeNull();
+    // Safari's own edge swipe has moved the page already.
+    expect(
+      type(at("/", 0), at("/schedule", 1), { uaAnimated: true }),
+    ).toBeNull();
+  });
+
   it("moves nothing on a desktop, where every navigation is instant", () => {
     const desktop = { phone: false };
     expect(

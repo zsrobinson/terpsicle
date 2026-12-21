@@ -158,6 +158,61 @@ describe("with transition types", () => {
     for (const t of started) t.finish();
   });
 
+  /** The marketing page's sample, `top` px down a 768px window. */
+  function sampleAt(top: number) {
+    document.body.innerHTML = `<main><div data-vt-sample></div></main>`;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: top,
+      top,
+      bottom: top + 500,
+      left: 0,
+      right: 600,
+      width: 600,
+      height: 500,
+      toJSON: () => ({}),
+    });
+    return document.querySelector<HTMLElement>("[data-vt-sample]");
+  }
+
+  it("grows the marketing page's sample into the app, on a desktop too", async () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: false,
+    } as MediaQueryList);
+    const router = {
+      resolved: new Set<() => void>(),
+      subscribe(_event: string, fn: () => void) {
+        this.resolved.add(fn);
+        return () => this.resolved.delete(fn);
+      },
+    };
+    settleViewTransitions(router as unknown as AnyRouter);
+    const sample = sampleAt(100);
+    expect(navigate(at("/", 10), at("/schedule", 11))).toEqual(["enter"]);
+    expect(sample?.style.viewTransitionName).toBe("app");
+    expect(document.body.style.viewTransitionName).toBe("");
+    // The app rendered: the name is its page's now, and only its.
+    for (const fn of router.resolved) fn();
+    expect(sample?.style.viewTransitionName).toBe("");
+    expect(document.body.style.viewTransitionName).toBe("app");
+    await Promise.resolve();
+    started.at(-1)?.finish();
+    await vi.waitFor(() =>
+      expect(document.body.style.viewTransitionName).toBe(""),
+    );
+  });
+
+  it("opens the app at once with no sample on screen to grow", () => {
+    const sample = sampleAt(-400);
+    expect(navigate(at("/", 12), at("/schedule", 13))).toBe(false);
+    expect(sample?.style.viewTransitionName).toBe("");
+    sampleAt(700);
+    expect(navigate(at("/", 12), at("/schedule", 13))).toBe(false);
+    document.body.innerHTML = "";
+    expect(navigate(at("/", 12), at("/schedule", 13))).toBe(false);
+    expect(document.documentElement.dataset.vtType).toBeUndefined();
+  });
+
   it("forgets a render step when the router's next navigation has none", () => {
     document.body.innerHTML = `<a data-vt-course="CMSC351" href="#">CMSC351</a>`;
     const row = document.querySelector<HTMLElement>("[data-vt-course]");

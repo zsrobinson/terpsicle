@@ -3,10 +3,10 @@ import type {
   AcademicCalendar,
   Course,
   CourseCode,
-  CourseSearchRow,
   Term,
   TermId,
 } from "~/core/schema";
+import { type FindRows, rowFinder } from "~/core/search/find-rows";
 import { pageSource } from "~/lib/published-source";
 import {
   calendarQuery,
@@ -68,11 +68,9 @@ export async function readCourses(
   return out;
 }
 
-/** Every course's code and title, any term: the course index's search file. */
-export async function readCourseSearch(
-  client: QueryClient,
-): Promise<readonly CourseSearchRow[]> {
-  return ensureCourseSearch(client, await pageSource());
+/** A search over every course's code and title, any term: the course index's search file. */
+export async function readCourseFinder(client: QueryClient): Promise<FindRows> {
+  return rowFinder(await ensureCourseSearch(client, await pageSource()));
 }
 
 /**
