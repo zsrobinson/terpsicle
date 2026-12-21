@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InstructorSlugSchema, TermIdSchema } from "./primitives";
 import { ReviewSortSchema } from "./reviews";
 import { searchParam } from "./schedule-url";
 
@@ -27,3 +28,26 @@ export const ReviewsPageSearchSchema = z.object({
   sort: searchParam(ReviewSortSchema),
 });
 export type ReviewsPageSearch = z.infer<typeof ReviewsPageSearchSchema>;
+
+/** The demo's rating filter: 4 and up, 3 to 3.5, under 3. */
+export const ReviewsDemoRatingSchema = z.enum(["high", "middle", "low"]);
+export type ReviewsDemoRating = z.infer<typeof ReviewsDemoRatingSchema>;
+
+/**
+ * `/reviews/demo`, one course's page:
+ * - `instructor`, `term`: whose grades and reviews show, and from when.
+ * - `rating`, `sort`: the reviews alone.
+ * - `open`: the instructor whose view is open beside the course.
+ * - `write`: the review form is open, "1" or on an instructor's slug.
+ * - `yours`: your own reviews in the list's place.
+ */
+export const ReviewsDemoSearchSchema = z.object({
+  instructor: searchParam(InstructorSlugSchema),
+  term: searchParam(TermIdSchema),
+  rating: searchParam(ReviewsDemoRatingSchema),
+  sort: searchParam(ReviewSortSchema),
+  open: searchParam(InstructorSlugSchema),
+  write: searchParam(z.string().max(120)),
+  yours: searchParam(z.literal("1")),
+});
+export type ReviewsDemoSearch = z.infer<typeof ReviewsDemoSearchSchema>;

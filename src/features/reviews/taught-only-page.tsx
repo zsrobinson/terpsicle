@@ -18,8 +18,8 @@ import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
 import { FilterRow } from "./filter-list";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
-import { RatingSummary } from "./instructor-page";
 import { useSignedIn } from "./level";
+import { RatingSummary } from "./rating";
 import {
   ReviewBox,
   type ReviewBoxState,
