@@ -4,14 +4,15 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReviewsDemoCourseSchema } from "~/core/reviews";
 import type { ReviewsDemoSearch } from "~/core/schema";
-import recorded from "~/fixtures/reviews-demo/course.json";
-import { SAMPLE_REVIEWS, SAMPLE_YOURS } from "~/fixtures/reviews-demo/samples";
+import { ReviewForm } from "../composer";
 import {
   fakeReviewsClient,
   renderPage,
   resetReviewsUi,
   setAccount,
 } from "../testing";
+import recorded from "./data/course.json";
+import { SAMPLE_REVIEWS, SAMPLE_YOURS } from "./data/samples";
 import { ReviewsDemoPage } from "./demo-page";
 
 let client: ReturnType<typeof fakeReviewsClient>;
@@ -76,9 +77,15 @@ describe("the review form", () => {
     const form = screen.getByRole("form", { name: "Write a review" });
     const post = within(form).getByRole("button", { name: "Post review" });
     await user.click(post);
-    expect(within(form).getByRole("status")).toHaveTextContent(
-      "Pick a rating first.",
-    );
+    const status = within(form).getByRole("status");
+    expect(status).toHaveTextContent("Pick a rating first.");
+    expect(post).toHaveAccessibleDescription("Pick a rating first.");
+    // Pressed again, it's said again: new words in the same region.
+    const first = status.firstChild;
+    await user.click(post);
+    expect(within(form).getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Pick a rating first.");
+    expect(status.firstChild).not.toBe(first);
 
     act(() => within(form).getByRole("slider", { name: "Rating" }).focus());
     await user.keyboard("{End}{ArrowLeft}");
@@ -98,6 +105,60 @@ describe("the review form", () => {
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.getByLabelText("Your review")).toHaveValue(BODY);
   });
+});
+
+describe("Esc in the review form", () => {
+  it("isn't the form's once something in it has handled it", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    await renderPage(
+      <ReviewForm
+        onSend={async () => null}
+        onClose={onClose}
+        policy={false}
+        who={
+          <button type="button" onKeyDown={(e) => e.preventDefault()}>
+            Handles its keys
+          </button>
+        }
+      />,
+    );
+    screen.getByRole("button", { name: "Handles its keys" }).focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByLabelText("Your review"));
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("shuts an open list and keeps what you wrote, then closes the form", async () => {
+    const user = userEvent.setup();
+    await demo({ write: "wyss-gallifent" });
+    const words = screen.getByLabelText("Your review");
+    await user.type(words, BODY);
+    await user.click(screen.getByLabelText("Your grade"));
+    await screen.findByRole("option", { name: "A-" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+    expect(screen.getByLabelText("Your review")).toHaveValue(BODY);
+    await user.click(screen.getByLabelText("Your review"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+});
+
+it("gives the table the whole course beside a filter's grades", async () => {
+  await demo({ instructor: "kruskal" });
+  const table = screen.getByRole("table", {
+    name: /^Grades in CMSC351, Clyde Kruskal/,
+  });
+  const headers = within(table).getAllByRole("columnheader");
+  expect(headers.map((h) => h.textContent)).toEqual([
+    "Grade",
+    "Students",
+    "Share",
+    "Whole course",
+  ]);
 });
 
 describe("reviews", () => {

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { GRADE_KEYS, type GradeCounts, type GradeKey } from "../schema";
 import {
+  averageClear,
   averagePlace,
   chartTop,
   gradeGroups,
   gradeTable,
-  shareNumber,
+  percentWords,
+  wholePercents,
 } from "./distribution";
 
 const counts = (some: Partial<Record<GradeKey, number>>): GradeCounts =>
@@ -83,14 +85,58 @@ describe("chartTop", () => {
   });
 });
 
-describe("the words", () => {
-  it("rounds a share, and never rounds someone away", () => {
-    expect(shareNumber(0.134)).toBe("13");
-    expect(shareNumber(0.004)).toBe("<1");
-    expect(shareNumber(0)).toBe("0");
+describe("averageClear", () => {
+  const columns = [
+    { left: 0, width: 0.2, height: 0.5 },
+    { left: 0.2, width: 0.2, height: 0.8 },
+    { left: 0.5, width: 0.2, height: 0.3 },
+  ];
+
+  it("is the top of the column the average falls on", () => {
+    expect(averageClear(columns, 0.1)).toBe(0.5);
+    expect(averageClear(columns, 0.6)).toBe(0.3);
   });
 
-  it("makes a row for every grade", () => {
+  it("is the taller of two it falls between, whose numbers it would cross", () => {
+    expect(averageClear(columns, 0.198)).toBe(0.8);
+  });
+
+  it("is nothing in the gap between letters", () => {
+    expect(averageClear(columns, 0.45)).toBeNull();
+  });
+});
+
+describe("the printed percentages", () => {
+  it("give back what rounding down lost, to whoever lost most", () => {
+    // 4.4, 20.4 and 9.4 are 34.2 together.
+    expect(wholePercents([44, 204, 94], 1000, 34)).toEqual([5, 20, 9]);
+    expect(wholePercents([1, 1, 1], 3, 100)).toEqual([34, 33, 33]);
+    expect(wholePercents([0, 0], 0, 100)).toEqual([0, 0]);
+  });
+
+  it("add up: a letter's columns to its total, and the totals to 100", () => {
+    const uneven = [
+      MIXED,
+      counts({ "A+": 44, A: 204, "A-": 94, B: 333, "C-": 1, F: 7, W: 317 }),
+      counts({ "A+": 1, "B+": 1, "D-": 1, F: 1, W: 1, Other: 1, C: 1 }),
+      counts({ A: 1 }),
+    ];
+    for (const c of uneven) {
+      const groups = gradeGroups(c);
+      const sum = (all: readonly { percent: number }[]) =>
+        all.reduce((n, x) => n + x.percent, 0);
+      expect(sum(groups)).toBe(100);
+      for (const g of groups) expect(sum(g.columns), g.letter).toBe(g.percent);
+    }
+  });
+
+  it("never round someone away", () => {
+    expect(percentWords({ count: 3, percent: 13 })).toBe("13");
+    expect(percentWords({ count: 1, percent: 0 })).toBe("<1");
+    expect(percentWords({ count: 0, percent: 0 })).toBe("0");
+  });
+
+  it("are a table's rows too, one for every grade", () => {
     const rows = gradeTable(MIXED);
     expect(rows).toHaveLength(GRADE_KEYS.length);
     expect(rows.find((r) => r.key === "B")).toEqual({

@@ -17,7 +17,6 @@ import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { initAnalytics } from "~/lib/analytics";
 import { crossLinkClicked } from "~/lib/cross-link";
-import { SAMPLE_REVIEWS, SAMPLE_YOURS } from "~/state/reviews-demo";
 import { EmptyState } from "~/ui/empty-state";
 import { BackLink, PAGE_EYEBROW, PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
@@ -30,6 +29,7 @@ import { GradeChart, GradeWords } from "../grade-chart";
 import { OwnReviewCard, ReviewCard, ReviewRows } from "../review-card";
 import { ReviewFilter, ReviewsTitle, SortControl } from "../reviews-section";
 import { COURSE, REPORT_NOWHERE, SAMPLE } from "./course";
+import { SAMPLE_REVIEWS, SAMPLE_YOURS } from "./data/samples";
 import { CourseSide, InstructorSide, WriteSide } from "./side";
 
 // /reviews/demo (docs/decisions.md, "A demo of Reviews at /reviews/demo"):
@@ -341,7 +341,8 @@ function Grades({
           {COURSE.gradesThrough
             ? ` through ${termLabel(COURSE.gradesThrough)}`
             : ""}
-          . Percentages are of everyone, and the average leaves out W and Other.
+          . Percentages are of everyone, and the average leaves out W{"\u00a0"}
+          and{"\u00a0"}Other.
         </span>
       </GradeWords>
     </PageSection>

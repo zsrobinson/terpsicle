@@ -14,6 +14,7 @@ import { Card } from "~/ui/card";
 import { Textarea } from "~/ui/input";
 import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
+import { FormStatus } from "./form-status";
 import { useSignedIn } from "./level";
 import { useReviews } from "./reviews-store";
 import { SignInPrompt } from "./sign-in-prompt";
@@ -107,12 +108,18 @@ export function ReportFields({
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const [words, setWords] = useState<string | null>(null);
+  const [said, setSaid] = useState(0);
+  const say = (next: string) => {
+    setWords(next);
+    setSaid((n) => n + 1);
+  };
   const noteId = useId();
   const reasonId = useId();
+  const statusId = useId();
 
   const send = async () => {
     if (!reason) {
-      setWords("Pick what's wrong with it first.");
+      say("Pick what's wrong with it first.");
       return;
     }
     setSending(true);
@@ -122,7 +129,7 @@ export function ReportFields({
     });
     setSending(false);
     if (failed === null) onDone();
-    else setWords(failed);
+    else say(failed);
   };
 
   return (
@@ -196,21 +203,25 @@ export function ReportFields({
             className="resize-none"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <Button type="submit" aria-disabled={sending}>
-            {sending ? "Sending…" : "Send report"}
-          </Button>
-          <WithTooltip label="Close without reporting" shortcut="Esc">
-            <Button type="button" variant="ghost" onClick={onDone}>
-              Cancel
-            </Button>
-          </WithTooltip>
-        </div>
-        {words ? (
-          <p className="text-fg text-sm" role="status">
+        <div>
+          <FormStatus id={statusId} said={said}>
             {words}
-          </p>
-        ) : null}
+          </FormStatus>
+          <div className="flex items-center gap-2">
+            <Button
+              type="submit"
+              aria-disabled={sending}
+              aria-describedby={statusId}
+            >
+              {sending ? "Sending…" : "Send report"}
+            </Button>
+            <WithTooltip label="Close without reporting" shortcut="Esc">
+              <Button type="button" variant="ghost" onClick={onDone}>
+                Cancel
+              </Button>
+            </WithTooltip>
+          </div>
+        </div>
       </form>
     </Card>
   );

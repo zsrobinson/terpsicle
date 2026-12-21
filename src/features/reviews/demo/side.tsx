@@ -8,7 +8,6 @@ import { addGradeCounts, formatGpa, gradeSummary } from "~/core/grades";
 import { combineRatings, type ReviewsDemoInstructor } from "~/core/reviews";
 import type { MyReview, PublicReview } from "~/core/schema";
 import { crossLinkClicked } from "~/lib/cross-link";
-import { SAMPLE_REVIEWS } from "~/state/reviews-demo";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { BackButton } from "~/ui/page-header";
@@ -26,6 +25,7 @@ import { GradeChart, GradeWords } from "../grade-chart";
 import { CombinedRatingBadge, RatingSummary } from "../rating";
 import { ReviewCard, ReviewRows } from "../review-card";
 import { COURSE, REPORT_NOWHERE, SAMPLE } from "./course";
+import { SAMPLE_REVIEWS } from "./data/samples";
 
 // The demo's narrow column, or its sheet on a phone: the course's rating and
 // who's taught it, then, in its place, one instructor or the review form.

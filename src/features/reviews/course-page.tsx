@@ -233,7 +233,11 @@ export function CoursePage({
     <>
       <PageSection size="reading" title="Grades">
         {grades ? (
-          <GradesBlock record={grades} gradesThrough={data.gradesThrough} />
+          <GradesBlock
+            record={grades}
+            gradesThrough={data.gradesThrough}
+            caption={`Grades in ${code}`}
+          />
         ) : (
           <PanelNote className={PAGE_NOTE}>
             PlanetTerp has no grades for {code} yet.

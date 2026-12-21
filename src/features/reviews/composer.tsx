@@ -44,6 +44,7 @@ import {
 } from "~/ui/select";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
+import { FormStatus } from "./form-status";
 import { useReviews } from "./reviews-store";
 
 // The review form (V2 §7.4): stars, when you took it, your grade (optional)
@@ -200,6 +201,12 @@ export function ReviewForm({
   const [body, setBody] = useState(start?.body ?? "");
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<ReviewFormFailure | null>(null);
+  const [said, setSaid] = useState(0);
+  /** Says what to fix, again if it's the same as last time. */
+  const say = (next: ReviewFormFailure | null) => {
+    setFailure(next);
+    setSaid((n) => n + 1);
+  };
   // The term under way and the ones before it, never one that hasn't
   // started (the catalog leads with the term people register for next).
   const [recentTerms] = useState(() =>
@@ -210,6 +217,7 @@ export function ReviewForm({
     help: useId(),
     term: useId(),
     grade: useId(),
+    status: useId(),
   };
   const { min, max } = LENGTH_LIMITS.review;
 
@@ -222,19 +230,19 @@ export function ReviewForm({
           ? "Write your review first."
           : null);
     if (missing !== null || rating === null) {
-      setFailure({ kind: "words", words: missing ?? "" });
+      say({ kind: "words", words: missing ?? "" });
       return;
     }
     const problems = stageZeroProblems(body);
     if (problems.length > 0) {
-      setFailure({ kind: "problems", problems });
+      say({ kind: "problems", problems });
       return;
     }
     setSending(true);
     setFailure(null);
     const failed = await onSend({ rating, termId, grade, body });
     setSending(false);
-    setFailure(failed);
+    say(failed);
   };
 
   const hasTerm = termId !== null && recentTerms.includes(termId);
@@ -259,7 +267,9 @@ export function ReviewForm({
         if (!sending) void send();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !sending) onClose();
+        // One already handled (a popup of its own) isn't for the form, which
+        // would close and take the words with it.
+        if (e.key === "Escape" && !sending && !e.defaultPrevented) onClose();
       }}
     >
       {who}
@@ -341,23 +351,30 @@ export function ReviewForm({
         </p>
       </div>
 
-      {failure ? <FailureNote failure={failure} body={body} /> : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" aria-disabled={sending}>
-          {sending ? "Checking…" : editing ? "Save changes" : "Post review"}
-        </Button>
-        <WithTooltip label="Close the form" shortcut="Esc">
+      <div>
+        <FormStatus id={ids.status} said={said}>
+          {failure ? <FailureNote failure={failure} body={body} /> : null}
+        </FormStatus>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-            disabled={sending}
+            type="submit"
+            aria-disabled={sending}
+            aria-describedby={ids.status}
           >
-            Cancel
+            {sending ? "Checking…" : editing ? "Save changes" : "Post review"}
           </Button>
-        </WithTooltip>
-        {note ? <span className="text-muted text-xs">{note}</span> : null}
+          <WithTooltip label="Close the form" shortcut="Esc">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onClose}
+              disabled={sending}
+            >
+              Cancel
+            </Button>
+          </WithTooltip>
+          {note ? <span className="text-muted text-xs">{note}</span> : null}
+        </div>
       </div>
     </form>
   );
@@ -417,14 +434,9 @@ function FailureNote({
   failure: ReviewFormFailure;
   body: string;
 }) {
-  if (failure.kind === "words")
-    return (
-      <p role="status" className="text-fg text-sm">
-        {failure.words}
-      </p>
-    );
+  if (failure.kind === "words") return failure.words;
   return (
-    <ul role="status" className="flex flex-col gap-1 text-fg text-sm">
+    <ul className="flex flex-col gap-1">
       {failure.problems.map((p) => (
         <li key={`${p.code}-${p.span?.[0] ?? ""}`}>
           {reviewProblemWords(p.code)}

@@ -399,7 +399,11 @@ function InstructorGrades({
         }
       >
         {record ? (
-          <GradesBlock record={record} gradesThrough={gradesThrough} />
+          <GradesBlock
+            record={record}
+            gradesThrough={gradesThrough}
+            caption={`${name}'s grades in ${course}`}
+          />
         ) : (
           <PanelNote className={PAGE_NOTE}>
             PlanetTerp has no grades for {name} in {course}.
@@ -433,6 +437,7 @@ function InstructorGrades({
           record={all}
           gradesThrough={gradesThrough}
           courses={data.courses.length}
+          caption={`${name}'s grades`}
         />
       ) : null}
     </PageSection>

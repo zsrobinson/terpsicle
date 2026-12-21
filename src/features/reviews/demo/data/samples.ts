@@ -2,8 +2,8 @@ import type { MyReview, PublicReview } from "~/core/schema";
 
 // The demo's reviews: sample text written for /reviews/demo, not by
 // students, and marked "Sample" wherever it shows. The instructors are real,
-// so a sample is about the course and the writer's own work, never a claim
-// about how someone teaches, and none is unkind.
+// so a sample is only the student's own habits and the material: never how
+// someone teaches, grades, paces or sets the work, and none is unkind.
 
 /** A sample knows who it's about: this page mixes instructors. */
 type SampleReview = PublicReview & { instructorId: string };
@@ -34,7 +34,7 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202608",
     grade: null,
     month: "2026-12",
-    body: "Do the practice problems before you look at the solutions, even when you're sure you know where one's going. Recurrences felt like a magic trick until week four, and then they felt like bookkeeping.\n\nStart each homework the day it goes up. The last question always wants a night's sleep.",
+    body: "Do the practice problems before you look at the solutions, even when you're sure you know where one's going. Recurrences felt like a magic trick until week four, and then they felt like bookkeeping.\n\nI started each homework the day I got it, because my best ideas came after a night's sleep.",
   }),
   sample(2, "kruskal", {
     rating: 4,
@@ -62,7 +62,7 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202508",
     grade: "B",
     month: "2026-01",
-    body: "Fair but fast. I took it with two other 300-levels and wouldn't do that again. The homework is the best practice for the exams, so do all of it, even the parts you could skip.",
+    body: "I took this with two other 300-levels and wouldn't do that again. My good weeks were the ones where I'd blocked out two evenings for it, so next time I'd do that from the start.",
   }),
   sample(6, "jiang_ting", {
     rating: 4.5,
@@ -77,14 +77,14 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202501",
     grade: "B+",
     month: "2025-05",
-    body: "The jump from CMSC250 is real but doable. Big O is the easy part; saying exactly why your algorithm is right is the class.",
+    body: "The jump from CMSC250 is real but doable. Big O came quickly to me; saying exactly why an algorithm is right is what I had to practice.",
   }),
   sample(8, "franceschi_herve", {
     rating: 4.5,
     termId: "202408",
     grade: "A-",
     month: "2025-01",
-    body: "Graphs at the end tie everything together. If the middle of the semester feels like a pile of unrelated tricks, hang on: it isn't.",
+    body: "Graphs were where it came together for me. Until then I'd been studying a pile of unrelated tricks, and then they weren't.",
   }),
   sample(9, "kruskal", {
     rating: 4,
@@ -98,21 +98,21 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202401",
     grade: "A",
     month: "2024-06",
-    body: "Work small examples. n = 1, 2, 3, then guess, then prove it. I did that on every exam question and it never let me down.",
+    body: "Work small examples. n = 1, 2, 3, then guess, then prove it. I did that every time I got stuck, and it never let me down.",
   }),
   sample(11, "franceschi_herve", {
     rating: 3.5,
     termId: "202308",
     grade: "B-",
     month: "2024-01",
-    body: "Harder than I planned for, and that's on me: I let the second homework slide. Give it the hours of a four-credit class and you'll be fine.",
+    body: "Harder than I planned for, and that's on me: I let the second homework slide. Next time I'd give it the hours I give a four-credit class.",
   }),
   sample(12, "teli", {
     rating: 4,
     termId: "202108",
     grade: "B+",
     month: "2022-01",
-    body: "Bring index cards. One algorithm a card, with its running time and the one sentence that explains it. Mine got me through the final.",
+    body: "Make index cards. One algorithm a card, with its running time and the one sentence that explains it. I still have mine.",
   }),
   // About their other courses: only an instructor's own view shows these.
   sample(13, "wyss-gallifent", {
@@ -121,7 +121,7 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202401",
     grade: "A-",
     month: "2024-05",
-    body: "The class where proofs stop being scary. Every bit of it comes back in CMSC351, so keep your notes.",
+    body: "Proofs stopped being scary for me somewhere in here. I went back to my notes all through CMSC351, so keep yours.",
   }),
   sample(14, "kruskal", {
     course: "CMSC451",
@@ -129,7 +129,7 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202401",
     grade: "B+",
     month: "2024-05",
-    body: "If CMSC351 was fun, this is more of the good part: fewer topics, further down each one.",
+    body: "I took this because I missed thinking about CMSC351's problems. Rereading my old notes the week before gave me a head start.",
   }),
   sample(15, "teli", {
     course: "CMSC320",
@@ -137,7 +137,7 @@ export const SAMPLE_REVIEWS: readonly SampleReview[] = [
     termId: "202008",
     grade: "A",
     month: "2021-01",
-    body: "Pick a final project you're curious about and the last month flies by. I still use mine as a portfolio piece.",
+    body: "I worked with data I was already curious about, and the hours flew by. I still show people what I made.",
   }),
 ];
 
@@ -152,7 +152,7 @@ export const SAMPLE_YOURS: readonly MyReview[] = [
     termId: "202608",
     rating: 4.5,
     grade: null,
-    body: "Go to discussion with the homework already started. The questions you bring are the whole point.",
+    body: "I went to discussion with the homework already started, and having questions of my own made the difference.",
     status: "held",
     reason: null,
     pendingEdit: null,
@@ -169,7 +169,7 @@ export const SAMPLE_YOURS: readonly MyReview[] = [
     termId: "202501",
     rating: 4,
     grade: "A-",
-    body: "Truth tables are the easy week. Enjoy it, then start the induction homework early.",
+    body: "Truth tables came easily to me and induction didn't, so I'd start practicing that one early.",
     status: "published",
     reason: null,
     pendingEdit: null,

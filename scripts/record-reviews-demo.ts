@@ -1,5 +1,5 @@
 // Records the numbers behind Reviews' demo page (/reviews/demo) into
-// src/fixtures/reviews-demo/course.json: one course's ratings, grades by
+// src/features/reviews/demo/data/course.json: one course's ratings, grades by
 // term and instructor, and who taught it. The ratings, everyone's course
 // totals and the history are our own published files; PlanetTerp's grades
 // API is asked once, here, since the published files don't keep grades by
@@ -34,7 +34,7 @@ const CREDITS = 3;
 const DEPT = CODE.slice(0, 4);
 const DATA = "https://terpsicle.com/data";
 const PLANETTERP_API = "https://planetterp.com/api/v1";
-const OUT = path.join(ROOT, "src/fixtures/reviews-demo/course.json");
+const OUT = path.join(ROOT, "src/features/reviews/demo/data/course.json");
 
 async function read<T>(url: string, schema: z.ZodType<T>): Promise<T> {
   const response = await fetch(url);

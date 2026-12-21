@@ -1,8 +1,24 @@
 import { expect, test } from "@playwright/test";
+import type { MeResult } from "../src/core/schema";
 import { pageHydrated } from "./account";
 
 // /reviews/demo, as someone finds it: from the thin page's one line, which
 // is what production shows while our Reviews pages are off.
+
+const SIGNED_OUT: MeResult = {
+  status: "signed-out",
+  flags: {
+    signIn: true,
+    chat: "on",
+    reviews: "off",
+    seatAlerts: true,
+    push: false,
+    todo: true,
+    plan: true,
+    reviewsPages: false,
+    authTestMode: false,
+  },
+};
 
 const BODY =
   "The practice exams are the best way to study, and the homework is where it clicks.";
@@ -18,13 +34,9 @@ test("the demo: filter the grades, open an instructor, post a review nowhere, an
     if (/planetterp/.test(url.host) || /\/api\/reviews/.test(url.pathname))
       sent.push(request.url());
   });
-  await page.route("**/api/me", async (route) => {
-    // A busy dev server can drop one: ask again once.
-    const response = await route.fetch().catch(() => route.fetch());
-    const json = await response.json();
-    json.flags.reviewsPages = false;
-    await route.fulfill({ response, json });
-  });
+  // Signed out as production has it, answered here and never by the server:
+  // what the demo shows doesn't depend on the account.
+  await page.route("**/api/me", (route) => route.fulfill({ json: SIGNED_OUT }));
 
   await page.goto("/reviews");
   await page.getByRole("link", { name: "See a demo" }).click();

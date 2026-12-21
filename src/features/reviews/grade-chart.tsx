@@ -1,13 +1,14 @@
 import { cn } from "cn";
 import type { CSSProperties, ReactNode } from "react";
 import {
+  averageClear,
   averagePlace,
   chartTop,
   formatGpa,
   gradeGroups,
   gradeSummary,
   gradeTable,
-  shareNumber,
+  percentWords,
 } from "~/core/grades";
 import type { GradeCounts } from "~/core/schema";
 import { RADIUS } from "~/ui/radius";
@@ -51,14 +52,25 @@ export function GradeChart({
     width: percent(c.width),
   });
   const place = gpa === null ? 0 : averagePlace(groups, gpa);
+  /** Each column's top, or its tick's where that's higher, 0–1 of the plot. */
+  const heights = columns.map(
+    (c, i) => Math.max(c.share, ticks?.[i]?.share ?? 0) / top,
+  );
+  const clear = averageClear(
+    columns.map((c, i) => ({ ...c, height: heights[i] ?? 0 })),
+    place,
+  );
+  const table = gradeTable(counts);
+  const everyoneTable = everyone ? gradeTable(everyone) : null;
 
   return (
     <figure data-testid="grade-bars" className="relative m-0">
       {/* Only a picture: the full-height boxes that carry the numbers reach
           over whatever is above the chart, so none of it takes a click. */}
       <div aria-hidden="true" className="tnum pointer-events-none select-none">
-        <div className="relative h-52 overflow-x-clip">
-          {/* The average: its words over the chart, its line down through it.
+        <div className="relative h-54 overflow-x-clip">
+          {/* The average: its words over the chart, its line down from
+              them to the column it falls on, stopping clear of its number.
               The full-width box carries both to the place, and the words are
               pulled back by the same share of their own width, so they never
               run off either end. */}
@@ -76,12 +88,31 @@ export function GradeChart({
                 <span className="font-semibold text-fg">{formatGpa(gpa)}</span>{" "}
                 average GPA
               </span>
-              <span className="absolute top-6 bottom-0 left-0 w-px bg-muted" />
+              <div className="absolute top-6 bottom-0 left-0 w-px overflow-hidden">
+                {/* As tall as the plot, so a share of it is a column's
+                    height, and 24px more is the number over it. */}
+                <div
+                  className={cn(
+                    "absolute inset-x-0 top-8 bottom-0 -translate-y-(--up)",
+                    MOVES,
+                  )}
+                  style={
+                    {
+                      "--up":
+                        clear === null
+                          ? "0%"
+                          : `calc(${percent(clear)} + var(--spacing) * 6)`,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="absolute inset-x-0 -top-full bottom-0 bg-muted" />
+                </div>
+              </div>
             </div>
           )}
-          {/* The plot: 48px under the box's top, for the words and the
+          {/* The plot: 56px under the box's top, for the words and the
               tallest column's number. */}
-          <div className="absolute inset-x-0 top-12 bottom-0 border-hairline-strong border-b">
+          <div className="absolute inset-x-0 top-14 bottom-0 border-hairline-strong border-b">
             <div className="absolute inset-0 overflow-hidden">
               {columns.map((c) => (
                 <div
@@ -92,7 +123,7 @@ export function GradeChart({
                   <div
                     data-grade={c.key}
                     className={cn(
-                      "h-full translate-y-(--rest) starting:translate-y-full",
+                      "h-full translate-y-(--rest)",
                       MOVES,
                       RADIUS.markTop,
                       c.apart
@@ -110,7 +141,6 @@ export function GradeChart({
             </div>
             {columns.map((c, i) => {
               const tick = ticks?.[i]?.share ?? null;
-              const height = Math.max(c.share, tick ?? 0) / top;
               return (
                 <div key={c.key} className="absolute inset-y-0" style={at(c)}>
                   {tick === null ? null : (
@@ -129,7 +159,9 @@ export function GradeChart({
                       "absolute inset-0 flex -translate-y-(--up) items-end justify-center",
                       MOVES,
                     )}
-                    style={{ "--up": percent(height) } as CSSProperties}
+                    style={
+                      { "--up": percent(heights[i] ?? 0) } as CSSProperties
+                    }
                   >
                     <span
                       className={cn(
@@ -139,7 +171,7 @@ export function GradeChart({
                         c.count === 0 ? "text-muted" : "text-fg",
                       )}
                     >
-                      {shareNumber(c.share)}
+                      {percentWords(c)}
                     </span>
                   </div>
                 </div>
@@ -170,7 +202,7 @@ export function GradeChart({
                 className="absolute bottom-0 border-hairline-strong border-t bg-bg pt-0.5 text-center font-medium text-fg text-xs"
                 style={at(g)}
               >
-                {shareNumber(g.share)}%
+                {percentWords(g)}%
               </span>
             ))}
         </div>
@@ -188,14 +220,16 @@ export function GradeChart({
               <th scope="col">Grade</th>
               <th scope="col">Students</th>
               <th scope="col">Share</th>
+              {everyoneTable ? <th scope="col">Whole course</th> : null}
             </tr>
           </thead>
           <tbody>
-            {gradeTable(counts).map((row) => (
+            {table.map((row, i) => (
               <tr key={row.key}>
                 <th scope="row">{row.key}</th>
                 <td>{row.count.toLocaleString("en-US")}</td>
                 <td>{row.percent}</td>
+                {everyoneTable ? <td>{everyoneTable[i]?.percent}</td> : null}
               </tr>
             ))}
           </tbody>
