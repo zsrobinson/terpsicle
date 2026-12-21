@@ -23,7 +23,10 @@ export function WalkWords({
   const rest = words.slice(warning.length);
   return (
     <span className="tnum">
-      <span className={TONE_TEXT[verdict === "tight" ? "warn" : "error"]}>
+      <span
+        data-walk-warning=""
+        className={TONE_TEXT[verdict === "tight" ? "warn" : "error"]}
+      >
         {warning}
       </span>
       {brief ? <span className="sr-only">{rest}</span> : rest}
