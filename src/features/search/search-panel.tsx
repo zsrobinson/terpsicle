@@ -946,6 +946,19 @@ function without(filters: SearchFilters, name: FilterName): SearchFilters {
   }
 }
 
+/** What to try next: the filter that may be hiding it, then other words for it. */
+function noResultsLine(typed: boolean, on: readonly FilterName[]): string {
+  const [first] = on;
+  if (!first)
+    return "Not this term, anyway. Try a course code, a word from the title, or an instructor's last name.";
+  if (!typed)
+    return on.length === 1
+      ? `${FILTER_WORDS[first]} may be why.`
+      : "That's a picky set of filters. Try fewer of them.";
+  const filter = on.length === 1 ? FILTER_WORDS[first] : "Your filters";
+  return `${filter} may be hiding it. If not, try a course code or a word from the title.`;
+}
+
 /** Says what to change: "No courses match "xyz"", and the filter to turn off when one may be why. */
 function NoResults({
   query,
@@ -965,13 +978,7 @@ function NoResults({
         headingLevel={3}
         className={SEARCH_EMPTY_PLACE}
         title={q ? `No courses match "${q}"` : "No courses match"}
-        line={
-          only
-            ? `${FILTER_WORDS[only]} may be why.`
-            : on.length > 1
-              ? "Your filters may be why."
-              : "Check the spelling, or try a course code or an instructor's last name."
-        }
+        line={noResultsLine(q !== "", on)}
         secondary={
           on.length > 0
             ? {

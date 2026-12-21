@@ -22,6 +22,7 @@ import { ActivityLogBoot } from "~/lib/activity-log-boot";
 import { initAnalytics } from "~/lib/analytics";
 import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { markBooted } from "~/lib/booted";
+import { sayHello } from "~/lib/hello";
 import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
 import { installPressState } from "~/lib/press-state";
@@ -201,6 +202,8 @@ function RootLayout() {
   useEffect(markBooted, []);
   // A finger's press shows at once.
   useEffect(installPressState, []);
+  // For whoever opens the console.
+  useEffect(sayHello, []);
   // `/` has none of the app's shortcuts to show.
   const marketing = useRouterState({
     select: (state) => isMarketingPage(state.matches),

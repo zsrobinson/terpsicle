@@ -74,7 +74,7 @@ export function ProblemsPanel() {
             line="Problems show up here as you add courses."
           />
         ) : problems.length === 0 ? (
-          <ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>
+          <ProblemsClear>Nothing to fix. This one's a keeper.</ProblemsClear>
         ) : (
           <>
             <ProblemList

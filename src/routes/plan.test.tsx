@@ -26,6 +26,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { GEN_ED_REQUIREMENTS } from "~/core/four-year/gen-ed";
 import { LOCAL_DB_NAME } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
@@ -1283,6 +1284,32 @@ describe("the semesters, grouped by year", () => {
     const projected = screen.getByTestId("projected-gpa");
     expect(projected).toHaveTextContent("3.67");
     expect(projected).toHaveAttribute("data-private", "");
+  });
+
+  it('says "All 11" once every GenEd is planned', async () => {
+    // No category needs more than two courses, and a course's own details
+    // hold up to eight GenEds: two courses for each half of them.
+    const codes = GEN_ED_REQUIREMENTS.flatMap((r) => r.codes);
+    const halves = [codes.slice(0, 7), codes.slice(7)];
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: ["HIST296", "HIST297", "HIST298", "HIST299"].map((code, i) =>
+          aFourYearEntry({
+            id: `entry_29${i}`,
+            term: "202701",
+            code,
+            details: {
+              title: "A bit of everything",
+              genEds: halves[i % 2] ?? [],
+            },
+          }),
+        ),
+      }),
+    );
+    renderPlan();
+    const count = await screen.findByTestId("plan-gened");
+    await waitFor(() => expect(count).toHaveTextContent(/^All 11$/));
   });
 
   it("says nothing of a GPA in a plan with no grades", async () => {
