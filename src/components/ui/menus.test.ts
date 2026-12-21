@@ -25,6 +25,19 @@ function code(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
+/** The function each call of `name` in `text` is written in. */
+function callers(text: string, name: string): string[] {
+  const source = code(text);
+  return [...source.matchAll(new RegExp(`\\b${name}\\(`, "g"))]
+    .filter(({ index }) => !source.slice(0, index).endsWith("function "))
+    .map(
+      ({ index }) =>
+        [
+          ...source.slice(0, index).matchAll(/^(?:export )?function (\w+)/gm),
+        ].at(-1)?.[1] ?? "the module",
+    );
+}
+
 /** An import of a menu that's the same popup at every width. */
 const RAW_MENU =
   /from\s+["'](?:[^"']*\/)?(?:dropdown-menu|context-menu)["']|from\s+["']@base-ui\/react(?:\/(?:menu|context-menu|menubar))?["']/;
@@ -65,6 +78,17 @@ describe("menus", () => {
       .filter(([, text]) => RAW_MENU.test(code(text)))
       .map(([path]) => path);
     expect(raw).toEqual([]);
+  });
+
+  // src/features/schedule/README.md, "Speed": measuring the bar lays the page
+  // out, and a list has a menu per row. A portal renders its positioner only
+  // while the popup is open, so that's the one place it's asked.
+  it("measure nothing while they're closed", () => {
+    const measuring = Object.entries(SOURCES).flatMap(([path, text]) =>
+      callers(text, "underBar").map((caller) => `${path}: ${caller}`),
+    );
+    expect(measuring.length).toBeGreaterThan(0);
+    expect(measuring.filter((m) => !m.endsWith("Positioner"))).toEqual([]);
   });
 
   // docs/COHESION.md, "Click first, right-click as a shortcut": a right-click

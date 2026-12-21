@@ -139,24 +139,26 @@ export function Screen({
                 <Wordmark />
               </span>
             </span>
+            {/* The bar's one rule (~/components/app-bar), before the term. */}
+            <span
+              aria-hidden="true"
+              className="mk-bar-wide ml-1 h-5 w-px shrink-0 bg-hairline"
+            />
             {/* The term switcher's trigger, as a picture: no hover. */}
             <span
               className={cn(
-                "mk-bar-wide mk-bar-term pointer-events-none ml-1 shrink-0 whitespace-nowrap",
+                "mk-bar-wide mk-bar-term pointer-events-none shrink-0 whitespace-nowrap",
                 TERM_TRIGGER,
               )}
             >
               Spring 2027
               <ChevronDown data-icon="inline-end" aria-hidden="true" />
             </span>
-            <span aria-hidden="true" className="mk-bar-wide text-faint">
-              /
-            </span>
             {/* The plan tabs (plan-tabs.tsx): 28px pills, the open one
                 raised, the other plain, then the bar's one ⋯ (the open
                 schedule's options) and + (a new one), as the app has them
                 since review round 13. */}
-            <span className="flex min-w-0 items-center gap-0.5">
+            <span className="flex min-w-0 items-center gap-1">
               <span
                 data-plan-tab="open"
                 className={cn(
@@ -185,7 +187,7 @@ export function Screen({
                   "pointer-events-none shrink-0 text-muted",
                 )}
               >
-                <Ellipsis size={14} aria-hidden="true" />
+                <Ellipsis size={16} aria-hidden="true" />
               </span>
               <span
                 className={cn(
@@ -193,7 +195,7 @@ export function Screen({
                   "pointer-events-none shrink-0 text-muted",
                 )}
               >
-                <Plus size={15} aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
               </span>
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
@@ -264,7 +266,7 @@ function Rail({
   return (
     <div
       aria-hidden="true"
-      className="mk-rail pointer-events-none flex shrink-0 flex-col items-center border-hairline border-r bg-panel py-2"
+      className="mk-rail pointer-events-none flex shrink-0 flex-col items-center gap-1 border-hairline border-r bg-panel py-2"
     >
       {TABS.map((tab) => {
         const selected = tab.id === "problems" && problemsOpen;

@@ -49,6 +49,8 @@ export function meetingsWrap(
   extra = 0,
 ): boolean {
   for (const box of boxes) {
+    // Before its styles are read: a closed group can hold ninety rows.
+    if (box.clientWidth === 0) continue;
     // Its content's width: what the lines actually have.
     const style = getComputedStyle(box);
     const width =
@@ -58,7 +60,7 @@ export function meetingsWrap(
     const lines = measureLines(box).map((line) =>
       extra > 0 ? { ...line, widths: [...line.widths, extra] } : line,
     );
-    if (width > 0 && wrapsTogether(lines, width)) return true;
+    if (wrapsTogether(lines, width)) return true;
   }
   return false;
 }

@@ -255,6 +255,8 @@ describe("the sample scheduler", () => {
     expect(SCREEN_SOURCE).not.toMatch(/bg-raised shadow-sm|rounded-2xl/);
     const bar = document.querySelector(".mk-bar");
     expect(bar?.textContent).not.toMatch(/credits/);
+    // Nothing between the term and the tabs, as in the app.
+    expect(bar?.textContent).not.toContain("/");
     const count = screen.getByRole("button", {
       name: "Schedule A has 3 problems",
     });
