@@ -14,7 +14,7 @@ import {
 } from "react";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
-import { parseSectionKey } from "~/core/schema";
+import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import {
   DAY_LONG_NAMES,
@@ -36,6 +36,7 @@ import {
   useGenerateResults,
   useInView,
   useOpenConnection,
+  useOpenCourse,
 } from "~/features/schedule/schedule-view";
 import { useIsSearching } from "~/features/search/search-store";
 import { HOVERS, useIsMobile, useMediaQuery } from "~/hooks/use-media-query";
@@ -128,6 +129,7 @@ const EMPTY_WEEK = "Empty week: nothing on the calendar yet";
 export function Calendar() {
   const view = useCalendarModel();
   const { model, current } = view;
+  const shown = useOpenedWith(current);
   // On the Search and Generate tabs, hovering a result shows it here: the
   // hint's row is there before the first hover, so no hover ever moves the
   // grid, and the day names stay in view.
@@ -355,6 +357,7 @@ export function Calendar() {
           registered={registered}
           openCode={view.openCourse}
           onPillDrawn={setPillDrawn}
+          shown={shown}
         />
       )}
     </WeekFrame>
@@ -469,6 +472,40 @@ function scrollIntoBand(
   scroller.scrollBy({ top: delta, behavior: still ? "auto" : "smooth" });
 }
 
+/** A course whose sections show, and its section in the plan (its key). */
+interface ShownCourse {
+  course: string | null;
+  placed: string | null;
+}
+
+/**
+ * The open course and its section in the plan as it opened, for
+ * `useScrollToGhosts` to tell an added section from one already there. Kept
+ * above the grid, from the details' own open course: the ghosts follow a
+ * beat later, and a phone's week mounts only with them, so a section added
+ * in between was already there at the grid's first look.
+ */
+function useOpenedWith(
+  current: CalendarView["current"],
+): RefObject<ShownCourse> {
+  const course = useOpenCourse();
+  const planId = current?.plan.id ?? null;
+  const section = current?.plan.courses.find(
+    (c) => c.courseCode === course,
+  )?.sectionCode;
+  const shown = useRef<ShownCourse>({ course: null, placed: null });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `section` as the course opened, not each change after
+  useEffect(() => {
+    // Before the plan is read, nothing says what's in it.
+    if (!planId) return;
+    shown.current = {
+      course,
+      placed: course && section ? sectionKey(course, section) : null,
+    };
+  }, [course, planId]);
+  return shown;
+}
+
 /**
  * When a course's sections start showing (opened, or hovered in search),
  * brings them into view; and when the open course's section in the plan is
@@ -479,6 +516,7 @@ function useScrollToGhosts(
   grid: RefObject<HTMLDivElement | null>,
   model: CalendarModel,
   layout: CalendarLayout,
+  shown: RefObject<ShownCourse>,
 ) {
   const mobile = useIsMobile();
   const snap = useUi((s) => s.drawerSnap);
@@ -515,18 +553,24 @@ function useScrollToGhosts(
     ghostCourse && model.ghost?.placedCode
       ? `${ghostCourse}-${model.ghost.placedCode}`
       : null;
-  const shown = useRef<{ course: string | null; placed: string | null }>({
-    course: null,
-    placed: null,
-  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cover` reads mobile and snap, listed
   useEffect(() => {
     const before = shown.current;
-    shown.current = { course: ghostCourse, placed: placedKey };
+    const now = { course: ghostCourse, placed: placedKey };
     // Only a change while the course stays open: opening it is the ghosts'.
-    if (!placedKey || before.course !== ghostCourse || hidden) return;
-    if (before.placed === placedKey) return;
-    const frame = requestAnimationFrame(() =>
+    if (
+      !placedKey ||
+      hidden ||
+      before.course !== ghostCourse ||
+      before.placed === placedKey
+    ) {
+      shown.current = now;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      // Only once it's done: the drawer moving in this frame cancels it, and
+      // the next run still has it to do.
+      shown.current = now;
       scrollIntoBand(
         grid.current,
         (c) =>
@@ -536,10 +580,10 @@ function useScrollToGhosts(
         latest.current,
         cover(),
         true,
-      ),
-    );
+      );
+    });
     return () => cancelAnimationFrame(frame);
-  }, [ghostCourse, placedKey, grid, mobile, snap, hidden]);
+  }, [ghostCourse, placedKey, grid, shown, mobile, snap, hidden]);
 }
 
 /** Clicking a course anywhere opens its details; clicking it again closes them. */
@@ -649,6 +693,7 @@ const Grid = memo(function Grid({
   registered,
   openCode,
   onPillDrawn,
+  shown,
 }: {
   model: CalendarModel;
   layout: CalendarLayout;
@@ -664,6 +709,8 @@ const Grid = memo(function Grid({
   registered: ReadonlySet<string>;
   /** The course open in the sidebar. */
   openCode: string | null;
+  /** What `useScrollToGhosts` last brought into view, kept by `useOpenedWith`. */
+  shown: RefObject<ShownCourse>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(lastWidth);
@@ -759,7 +806,7 @@ const Grid = memo(function Grid({
     return () => observer.disconnect();
   }, []);
   useEffect(() => () => clearTimeout(hintTimer.current), []);
-  useScrollToGhosts(ref, model, layout);
+  useScrollToGhosts(ref, model, layout, shown);
   const n = model.columns.length;
   const colWidth = n > 0 ? width / n : 0;
   // Narrow days (a phone, a wide sidebar on a small laptop) fit fewer

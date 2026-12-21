@@ -5,8 +5,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
 import { closeDrill, goTo, openDrill } from "~/features/schedule/schedule-nav";
@@ -20,6 +21,7 @@ import {
   demoPlans,
   fixtureTermId,
 } from "~/fixtures";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
@@ -31,6 +33,13 @@ vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 /** The shell with the fixtures' demo plan open and its term loaded. */
 async function renderDemo() {
   const view = await renderShell();
+  await loadDemo(view);
+  const calendar = screen.getByRole("region", { name: "Week calendar" });
+  await within(calendar).findAllByRole("button", { name: /^CMSC351 0301/ });
+  return { ...view, calendar };
+}
+
+async function loadDemo(view: Awaited<ReturnType<typeof renderShell>>) {
   await act(async () => {
     useWorkspace.setState({
       plans: [...demoPlans],
@@ -43,9 +52,6 @@ async function renderDemo() {
     await useCatalog.getState().ensureTerm(fixtureTermId);
     await loadCampus(view.queryClient);
   });
-  const calendar = screen.getByRole("region", { name: "Week calendar" });
-  await within(calendar).findAllByRole("button", { name: /^CMSC351 0301/ });
-  return { ...view, calendar };
 }
 
 const placedSection = (courseCode: string) =>
@@ -351,6 +357,66 @@ describe("calendar", () => {
     await user.keyboard("{Enter}");
     expect(placedSection("CMSC351")).toBe("0201");
     expect(calendar.querySelector("[data-ghost]")).not.toBeNull();
+  });
+
+  describe("a phone's week, which mounts with a course's sections", () => {
+    const scrolls = vi.fn();
+    beforeEach(() => {
+      useUi.setState({ calendarView: "day" });
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (query) =>
+          ({
+            matches: query === MOBILE_QUERY,
+            media: query,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+          }) as unknown as MediaQueryList,
+      );
+      // A week 200px tall: every class is under its fold.
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(function (this: HTMLElement) {
+        const week = this.hasAttribute("data-calendar-scroll");
+        return new DOMRect(0, week ? 0 : 400, 300, week ? 200 : 0);
+      });
+      scrolls.mockClear();
+      Element.prototype.scrollBy = scrolls;
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, "scrollBy");
+    });
+
+    /** Opens CMSC351, switched to `section` before the week is drawn. */
+    async function openIt(section?: string) {
+      await loadDemo(await renderShell());
+      expect(document.querySelector("[data-ghost]")).toBeNull();
+      await act(async () => {
+        // The details paint first; the week waits for the next render.
+        flushSync(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+        expect(document.querySelector("[data-ghost]")).toBeNull();
+        if (section) switchSection("CMSC351", section, "list");
+      });
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).not.toBeNull(),
+      );
+      await act(
+        () => new Promise<void>((r) => requestAnimationFrame(() => r())),
+      );
+    }
+
+    it("brings a section switched before it was up into view", async () => {
+      await openIt("0201");
+      expect(placedSection("CMSC351")).toBe("0201");
+      // The sections' own scroll, then the switched one's.
+      expect(scrolls).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves a section that was already in the plan where it is", async () => {
+      await openIt();
+      expect(scrolls).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("on the Search tab, says what hovering does once there's a result to hover", async () => {

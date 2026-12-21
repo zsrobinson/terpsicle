@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openClassBlock } from "./schedule-calendar";
+import { ghostsDrawn, openClassBlock } from "./schedule-calendar";
 import { OPEN_VIEW } from "./sidebar";
 
 // The calendar on `pnpm dev:mock?demo=1` (the fixtures' demo plans): ghosts
@@ -152,6 +152,7 @@ test("while a course's sections show, a click on empty time closes them instead 
   // Back reopens it: closing a view is a place in history.
   await page.goBack();
   await expect(page.locator(OPEN_VIEW)).toContainText("CMSC351");
+  await ghostsDrawn(page);
 
   // A plain click does the same.
   const at = await emptyPoint(page, "M");
@@ -252,7 +253,7 @@ test.describe("travel pills", () => {
     await expect(pill).toHaveText("8 min");
     await pill.hover();
     await expect(page.getByRole("tooltip")).toContainText(
-      "Tight: 8 min to get there, 10 min between classes.",
+      "Tight: about 8 min walk, 10 min between",
     );
     await pill.click();
     await expect(page.locator(OPEN_VIEW)).toContainText("Connection");
