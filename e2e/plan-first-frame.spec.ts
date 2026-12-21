@@ -153,9 +153,15 @@ test("a plan with credit from before UMD stays put too, each semester at its own
   expect(boxes).not.toContain("blank");
 });
 
-/** Forgets the published files this browser saved, so the next page asks again. */
+/**
+ * Forgets the published files this browser saved, so the next page asks again.
+ * From an address with none of the app on it: a page of the app would still be
+ * loading its code when the next one is asked for, and in WebKit the router
+ * takes an import that leaving cut short for a missing file and reloads,
+ * which cancels the way to the next page.
+ */
 async function forgetPublishedData(page: Page): Promise<void> {
-  await page.goto("/privacy");
+  await page.goto("/robots.txt");
   await page.evaluate(
     (name) =>
       new Promise<void>((resolve) => {
@@ -196,9 +202,18 @@ test("a semester's loading rows hold the column its grades fill", {
   await expect(
     page.getByRole("status", { name: "Loading your semesters" }),
   ).toBeVisible(LOAD);
-  const middle = async (card: Locator, of: string) => {
-    const box = await card.locator(of).first().boundingBox();
-    return box ? Math.round(box.x + box.width / 2) : null;
+  // The first box there is: none is had from an element asked for just as
+  // the page's own frame takes the place of the server's.
+  const middle = async (card: Locator, of: string): Promise<number | null> => {
+    let at: number | null = null;
+    await expect
+      .poll(async () => {
+        const box = await card.locator(of).first().boundingBox();
+        at = box && Math.round(box.x + box.width / 2);
+        return at;
+      }, of)
+      .not.toBeNull();
+    return at;
   };
   const loading = page.locator('[data-skeleton-card="202608"]');
   const kept = await middle(loading, "[data-skeleton-grade]");
@@ -209,7 +224,6 @@ test("a semester's loading rows hold the column its grades fill", {
   ).toBeHidden();
   answer();
   await expect(fall.locator("[data-grade-cell]").first()).toBeVisible(LOAD);
-  expect(kept).not.toBeNull();
   expect(await middle(fall, "[data-grade-cell]")).toBe(kept);
 });
 

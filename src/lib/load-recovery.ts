@@ -8,9 +8,12 @@
 // Only a file that's gone calls for any of that. A chunk loaded on first use
 // that didn't arrive because the network dropped is the app's to retry
 // (~/lib/lazy-component, the marketing page's tooltips), so this checks
-// first: it asks for the file again and acts only on a 404. The one failure
-// that's always fatal is the app's own entry, a <script> in the page: then
-// no app code runs at all, which is why this is an inline script in the head.
+// first: it asks for the file again and acts only on a 404. That goes for the
+// app's own entry too, a <script> in the page: without it no app code runs at
+// all, which is why this is an inline script in the head, but Safari also
+// says it failed when someone follows a link before it's here, and a reload
+// then would take them back to the page they were leaving. An entry that's
+// still there and hasn't started the page after a wait is fatal all the same.
 //
 // The note never goes into a page that's still starting: a node added to
 // <body> before React has taken it over can leave the page drawn but dead.
@@ -132,13 +135,13 @@ function recoverFromMissingAssets(
   });
 
   // A file that didn't arrive: gone (a deploy), or only the network?
-  const probe = (url: string) => {
+  const probe = (url: string, fatal: boolean) => {
     watchBoot();
     fetch(url, { method: "HEAD", cache: "no-store" }).then(
       (response) => {
-        if (response.status === 404 || response.status === 410) recover(false);
+        if (response.status === 404 || response.status === 410) recover(fatal);
       },
-      // Offline or flaky: the app asks for it again itself.
+      // Offline, flaky or leaving: the app asks for it again itself.
       () => {},
     );
   };
@@ -148,20 +151,20 @@ function recoverFromMissingAssets(
 
   // A <script> or stylesheet from the build failed to load (errors on
   // elements don't bubble, so listen in the capture phase). A <script> is
-  // the entry, so fatal; a stylesheet may only be late, so it's checked.
+  // the entry, so fatal if it's gone.
   // A modulepreload link is left to the import that needs it.
   window.addEventListener(
     "error",
     (event) => {
       const target = event.target;
       if (target instanceof HTMLScriptElement) {
-        if (target.src.includes("/assets/")) recover(true);
+        if (target.src.includes("/assets/")) probe(target.src, true);
       } else if (
         target instanceof HTMLLinkElement &&
         target.rel === "stylesheet" &&
         target.href.includes("/assets/")
       )
-        probe(target.href);
+        probe(target.href, false);
     },
     true,
   );
@@ -173,7 +176,7 @@ function recoverFromMissingAssets(
     const payload = (event as Event & { payload?: { message?: unknown } })
       .payload;
     const url = assetIn(String(payload?.message ?? ""));
-    if (url) probe(url);
+    if (url) probe(url, false);
     else watchBoot();
   });
   // A dynamic import() that failed outside Vite's loader.
@@ -186,7 +189,7 @@ function recoverFromMissingAssets(
       )
     ) {
       const url = assetIn(message);
-      if (url) probe(url);
+      if (url) probe(url, false);
       else watchBoot();
     }
   });
