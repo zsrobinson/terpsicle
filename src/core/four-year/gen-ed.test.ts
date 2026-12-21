@@ -503,12 +503,12 @@ describe("genEdTally", () => {
       { finished: false, short: 2 },
     ]);
     expect(tally).toEqual({ done: 1, planned: 2, of: 3 });
-    expect(genEdTallyLine(tally)).toBe("1 done · 2 planned");
+    expect(genEdTallyLine(tally)).toBe("1 complete · 2 planned");
   });
 
   it("says 0 done for a plan with nothing finished", () => {
     expect(genEdTallyLine(genEdTally([{ finished: false, short: 0 }]))).toBe(
-      "0 done · 1 planned",
+      "0 complete · 1 planned",
     );
   });
 });

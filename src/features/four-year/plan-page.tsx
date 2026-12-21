@@ -23,27 +23,41 @@ import {
   railHint,
   WorkbenchRail,
 } from "~/components/workbench/rail";
+import {
+  PLAN_COLUMN,
+  PlanPending,
+} from "~/components/workbench/semesters-skeleton";
 import { SkipLinks } from "~/components/workbench/skip-links";
+import { semesterCounts } from "~/core/four-year/loading-shape";
+import { statusResolver } from "~/core/four-year/status";
 import { defaultFirstTerm } from "~/core/four-year/terms";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
 import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
 import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
-import { claimAccountSync } from "~/features/prefs/synced-prefs";
+import {
+  claimAccountSync,
+  useAccountPrefsSettled,
+} from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { rememberFourYear } from "~/lib/boot-hints";
+import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
-import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
+import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { StartPageSkeleton } from "~/ui/start-page";
 import { createDocForImport, openDemoPlan } from "./actions";
 import { Board } from "./board";
-import { fourYearDb, startFourYear, useReloadWhenIndexStale } from "./data";
+import {
+  fourYearDb,
+  startFourYear,
+  useFourYearFacts,
+  useReloadWhenIndexStale,
+} from "./data";
 import { resetTranscriptImport } from "./import-state";
 import {
   CLOSE_DRILL,
@@ -241,9 +255,6 @@ function useCanvasModel(model: PlanModel): PlanModel {
     : model;
 }
 
-/** The canvas's one column, its header's and its semesters'. */
-const CANVAS_COLUMN = cn("mx-auto w-full px-4", PAGE_WIDTH.app);
-
 function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   // biome-ignore lint/style/noNonNullAssertion: rendered only with an open doc
   const doc = useActiveFourYear()!;
@@ -347,9 +358,9 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
                   "z-20 bg-bg md:sticky md:top-0",
                 )}
               >
-                <PlanSummary className={cn(CANVAS_COLUMN, "h-full")} />
+                <PlanSummary className={cn(PLAN_COLUMN, "h-full")} />
               </div>
-              <div className={cn(CANVAS_COLUMN, "pt-4 pb-8")}>
+              <div className={cn(PLAN_COLUMN, "pt-4 pb-8")}>
                 <PlanModelProvider value={canvasModel}>
                   <Board />
                 </PlanModelProvider>
@@ -437,34 +448,50 @@ function useArrivalWithoutPlan(
 }
 
 /**
- * Before the plans are read: an empty sheet, or a phone's skeleton, the start
- * page's unless this browser had a plan (~/lib/boot-hints), so what comes
- * next starts where it did.
+ * Before the plans are read: the route's loading frame still (`PlanPending`),
+ * so what comes next starts where it did. Import, a page of its own, holds a
+ * page's skeleton on a phone.
  */
 function PlansLoading({ importing }: { importing: boolean }) {
   return (
     <>
-      <PendingSheet rail={importing ? false : "planned"} />
-      <p role="status" className="sr-only max-md:hidden">
+      <p role="status" className="sr-only">
         Loading your four-year plans
       </p>
-      <div
-        className={cn(
-          "flex flex-1 flex-col md:hidden",
-          !importing && "hidden max-md:[:root[data-boot-four-year]_&]:flex",
-        )}
-      >
-        <ProductPage width="app">
-          <PageSkeleton label="Loading your four-year plans" />
-        </ProductPage>
-      </div>
-      {importing ? null : (
-        <div className="flex flex-1 flex-col md:hidden [:root[data-boot-four-year]_&]:hidden">
-          <StartPageSkeleton label="Loading your four-year plans" />
-        </div>
+      {importing ? (
+        <>
+          <PendingSheet />
+          <div aria-hidden="true" className="flex flex-1 flex-col md:hidden">
+            <ProductPage width="app">
+              <PageSkeleton />
+            </ProductPage>
+          </div>
+        </>
+      ) : (
+        <PlanPending
+          start={
+            <div className="flex flex-1 flex-col md:hidden">
+              <StartPageSkeleton label="Loading your four-year plans" />
+            </div>
+          }
+        />
       )}
     </>
   );
+}
+
+/**
+ * Signed in, with no plan on this device and the account not heard from: a
+ * new device's plan is still on its way, so Plan is loading, not a place to
+ * start one. Once sync's first step is done (or has taken too long), what's
+ * here is what there is.
+ */
+function useAccountPlanComing(hasPlan: boolean): boolean {
+  const status = useAccount((s) => s.status);
+  const settled = useAccountPrefsSettled();
+  const signedIn =
+    status === "signed-in" || (status === "loading" && bootSignedIn());
+  return !hasPlan && signedIn && !settled;
 }
 
 export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
@@ -484,25 +511,33 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
       cancelled = true;
     };
   }, []);
+  const calendars = useFourYearFacts((s) => s.calendars);
   const hasPlan = doc !== null;
+  const coming = useAccountPlanComing(hasPlan);
+  const read = loaded && phase === "ready";
+  const known = read && !coming;
   useEffect(() => {
-    if (loaded && phase === "ready") rememberFourYear(hasPlan);
-  }, [loaded, phase, hasPlan]);
-  usePlanSync(loaded && phase === "ready");
-  useArrivalWithoutPlan(loaded && phase === "ready", hasPlan, nav, today);
+    if (known)
+      rememberFourYear(
+        doc && semesterCounts(doc, statusResolver(today, calendars)),
+      );
+  }, [known, doc, today, calendars]);
+  usePlanSync(read);
+  useArrivalWithoutPlan(known, hasPlan, nav, today);
+  const loading = phase === "loading" || coming;
   // The toasts stay put as the page changes under them (Delete, then Undo).
   return (
     <>
       <PlanToasts />
-      {doc && phase !== "loading" ? (
+      {doc && !loading ? (
         <Workspace nav={nav} view={view} />
       ) : (
         // The first visit is the page every product starts from
         // (`StartPage`). The moment before the plans are read is the
         // route's loading frame still, past the rail where there's a plan.
         <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-          <SiteHeader heading={phase === "loading"} />
-          {phase === "loading" ? (
+          <SiteHeader heading={loading} />
+          {loading ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
             <Suspense

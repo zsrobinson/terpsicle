@@ -134,6 +134,7 @@ function setUp(over: Partial<ServiceWorkerConfig> = {}) {
     build: "b1",
     precache: [],
     startUrl: "/schedule",
+    sessionMark: ' data-boot-account="in"',
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-72.png",
     skipWaitingMessage: "skip-waiting",
@@ -350,6 +351,22 @@ describe("service worker: pages and files", () => {
     expect(await (await sw.request("/chat", { navigate: true }))?.text()).toBe(
       "the landing page",
     );
+  });
+
+  it("keeps a signed-in page without its mark, for a load offline after signing out", async () => {
+    const sw = setUp();
+    const marked = `<!DOCTYPE html><html lang="en" data-product="plan" data-boot-account="in"><head>`;
+    sw.fetchWith(async () => html(marked));
+    // Online, the page is as the server sent it.
+    expect(await (await sw.request("/plan", { navigate: true }))?.text()).toBe(
+      marked,
+    );
+    sw.fetchWith(offline);
+    const kept = await sw.request("/plan", { navigate: true });
+    expect(await kept?.text()).toBe(
+      `<!DOCTYPE html><html lang="en" data-product="plan"><head>`,
+    );
+    expect(kept?.headers.get("Content-Type")).toContain("text/html");
   });
 
   it("precaches the app shell on install, so the first offline launch works", async () => {

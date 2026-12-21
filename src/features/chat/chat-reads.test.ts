@@ -24,11 +24,11 @@ import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
 import {
   readCalendar,
-  readCourseSearch,
+  readCourseFinder,
   readCourses,
   readTerms,
 } from "./chat-reads";
-import { chatCourseRowsQuery } from "./queries";
+import { chatCourseFinderQuery } from "./queries";
 
 // What Chat reads from published files, through the files' own queries in
 // the page's client, against the mock bucket: it shares Schedule's copies
@@ -177,12 +177,14 @@ describe("Chat's published reads", () => {
     const server = aServer();
     connectPublished(server.source);
     const client = createTestQueryClient();
-    const rows = await client.fetchQuery(chatCourseRowsQuery());
-    expect(rows.some(([code]) => code === "CMSC351")).toBe(true);
+    const find = await client.fetchQuery(chatCourseFinderQuery());
+    expect(find("algorithms")[0]?.[0]).toBe("CMSC351");
     expect(server.take()).toContain(COURSE_INDEX_MANIFEST_KEY);
     await settled(client);
     // Plan's and Home's reads of the index share the same files.
-    expect(await readCourseSearch(client)).toEqual(rows);
+    expect((await readCourseFinder(client))("cmsc351")).toEqual(
+      find("cmsc351"),
+    );
     await settled(client);
     expect(server.take()).toEqual([]);
   });

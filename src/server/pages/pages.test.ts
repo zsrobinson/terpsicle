@@ -8,7 +8,7 @@ import {
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import type { PageRequestContext } from "~/core/routing";
-import { CSP_NONCE_HEADER } from "~/core/schema";
+import { CSP_NONCE_HEADER, SIGNED_IN_HEADER } from "~/core/schema";
 import { createWorker } from "../worker";
 import { inlineScriptHashes, isSharedPagePath } from "./shared-pages";
 
@@ -116,6 +116,20 @@ describe("shared pages", () => {
     expect(response.headers.get("Content-Security-Policy")).toContain(
       "'nonce-",
     );
+  });
+
+  it("tell the app whether there's a session, whatever a client claims", async () => {
+    const told = async (path: string, headers: Record<string, string>) => {
+      app.fetch.mockClear();
+      await get(`https://terpsicle.com${path}`, { headers });
+      return app.fetch.mock.calls[0]?.[0].headers.get(SIGNED_IN_HEADER);
+    };
+    const session = { Cookie: "__Host-session=abc" };
+    const claim = { [SIGNED_IN_HEADER]: "1" };
+    for (const path of ["/schedule", "/reviews"]) {
+      expect(await told(path, session), path).toBe("1");
+      expect(await told(path, claim), path).toBeNull();
+    }
   });
 
   it("don't include /reviews/mine or the scheduler", async () => {

@@ -7,10 +7,22 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  BEFORE_COLUMNS,
+  GROUP_HEADING,
+  SEMESTER_GROUPS,
+  SemestersSkeleton,
+  TERM_CARD,
+  TERM_HEADER,
+  TERM_ROW,
+  YEAR_GRID,
+  YEAR_HEADING,
+} from "~/components/workbench/semesters-skeleton";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { columnCreditsLabel, creditsKnown } from "~/core/four-year/credits";
 import { slotShift, slotWhileDragging } from "~/core/four-year/drop-slot";
 import { formatPlanGpa } from "~/core/four-year/gpa";
+import { gradesShown } from "~/core/four-year/loading-shape";
 import {
   academicYearLabel,
   academicYearOf,
@@ -35,6 +47,7 @@ import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ROW_ENTER, ROW_YIELD } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
+import { ROW_GAP } from "~/ui/row-gap";
 import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
@@ -187,10 +200,7 @@ function TermList({
       {entries.length > 0 || !readOnly ? (
         <ul
           aria-label={`${fourYearTermLabel(term)} courses`}
-          className={cn(
-            "relative",
-            columns && "grid grid-cols-1 gap-x-6 @lg:grid-cols-2",
-          )}
+          className={cn("relative", columns && BEFORE_COLUMNS)}
         >
           {entries.map((entry, index) => (
             <EntryBlock
@@ -218,7 +228,7 @@ function TermList({
           {slot ? <DropLine drop={slot} /> : null}
         </ul>
       ) : (
-        <p className="emph-secondary flex h-8 items-center px-2 text-sm">
+        <p className={cn("emph-secondary", TERM_ROW, ROW_GAP)}>
           No courses yet
         </p>
       )}
@@ -427,7 +437,7 @@ export function TermColumn({
   // A right click on the header opens the semester's menu (one on a course
   // opens the course's).
   const header = (
-    <header className="group/row relative flex h-10 min-w-0 items-center gap-2 px-2 max-md:h-11">
+    <header className={cn("group/row relative", TERM_HEADER)}>
       <Heading
         id={id}
         className="emph-heading min-w-0 truncate text-base @max-[17rem]/card:text-sm"
@@ -472,8 +482,8 @@ export function TermColumn({
       data-now={now ? "" : undefined}
       {...(readOnly ? {} : handlers)}
       className={cn(
-        "@container/card min-w-0 p-1 transition-colors",
-        DENSE_CARD_SURFACE,
+        "transition-colors",
+        TERM_CARD,
         now && "ring-hairline-strong",
         over?.kind === "slot" && "bg-hover-weak",
         className,
@@ -496,16 +506,18 @@ function GroupHeading({
   id,
   name,
   detail,
+  className = GROUP_HEADING,
   children,
 }: {
   id?: string;
   name: string;
   detail: string;
+  className?: string;
   /** At its right end. */
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-2 flex min-h-7 items-center gap-2">
+    <div className={className}>
       <h2 id={id} className="emph-label shrink-0 text-sm">
         {name}
       </h2>
@@ -587,24 +599,29 @@ const PLACES: Readonly<Record<string, string>> = {
   "05": "@lg:col-start-2 @lg:row-start-2",
 };
 
+/** A plan that starts in a spring has years with one semester, in order. */
+function gridPlace(row: FourYearRow, term: TermId): string | undefined {
+  return row.terms.filter(isSemester).length === 2
+    ? PLACES[term.slice(4)]
+    : undefined;
+}
+
 function YearGroup({ row, index }: { row: FourYearRow; index: number }) {
   const readOnly = usePlanReadOnly();
   const name = `Year ${index + 1}`;
   const years = academicYearLabel(row.year);
-  // A plan that starts in a spring has years with one semester.
-  const whole = row.terms.filter(isSemester).length === 2;
   return (
     <section aria-label={`${name}, ${years}`} data-year={row.year}>
-      <GroupHeading name={name} detail={years}>
+      <GroupHeading
+        name={name}
+        detail={years}
+        className={readOnly ? undefined : YEAR_HEADING}
+      >
         {readOnly ? null : <YearOpenings year={row.year} label={name} />}
       </GroupHeading>
-      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+      <div className={YEAR_GRID}>
         {row.terms.map((term) => (
-          <TermColumn
-            key={term}
-            term={term}
-            className={whole ? PLACES[term.slice(4)] : undefined}
-          />
+          <TermColumn key={term} term={term} className={gridPlace(row, term)} />
         ))}
       </div>
     </section>
@@ -616,7 +633,7 @@ function YearGroup({ row, index }: { row: FourYearRow; index: number }) {
  * plan or the place does, not with every state the page around it keeps.
  */
 export const Board = memo(function Board() {
-  const { columns, doc } = useModel();
+  const { columns, doc, statusOf } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   const hasBefore = doc.entries.some((e) => e.term === "before");
@@ -628,17 +645,45 @@ export const Board = memo(function Board() {
     adding !== undefined && betweenTerms(columns).includes(adding as TermId)
       ? adding
       : undefined;
+  const years = yearsOf(columns, open);
+  // A shared plan with no credit before UMD doesn't say so.
+  const showBefore = !readOnly || hasBefore;
   // A semester's link to Schedule turns on the term list: the semesters
-  // wait for it, a moment, rather than draw a guess and take it back.
+  // wait for it, a moment, as their own cards loading, rather than draw a
+  // guess and take it back.
   const termsSettled = useTermListSettled();
-  if (!termsSettled)
-    return <div aria-busy="true" className="@container min-h-dvh" />;
+  if (!termsSettled) {
+    // A shared semester with no courses says so, in one row.
+    const rows = (term: FourYearTerm) =>
+      Math.max(entriesInTerm(doc, term).length, readOnly ? 1 : 0);
+    return (
+      <div
+        role="status"
+        aria-label={
+          readOnly ? "Loading the semesters" : "Loading your semesters"
+        }
+      >
+        <SemestersSkeleton
+          before={showBefore ? rows("before") : null}
+          add={!readOnly}
+          years={years.map((row) => ({
+            key: row.year,
+            terms: row.terms.map((term) => ({
+              key: term,
+              courses: rows(term),
+              grades: readOnly ? 0 : gradesShown(doc, term, statusOf),
+              className: gridPlace(row, term),
+            })),
+          }))}
+        />
+      </div>
+    );
+  }
   return (
-    <div className="@container space-y-6">
+    <div className={SEMESTER_GROUPS}>
       <ProblemDescriptions />
-      {/* A shared plan with no credit before UMD doesn't say so. */}
-      {readOnly && !hasBefore ? null : <BeforeGroup />}
-      {yearsOf(columns, open).map((row, i) => (
+      {showBefore ? <BeforeGroup /> : null}
+      {years.map((row, i) => (
         <YearGroup key={row.year} row={row} index={i} />
       ))}
     </div>

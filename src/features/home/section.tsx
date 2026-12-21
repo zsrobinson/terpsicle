@@ -11,7 +11,6 @@ import type { ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { ROW_COVER, RowList } from "~/ui/list-row";
-import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -20,8 +19,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the reading
 // pages' section (`PageSection` at `reading`, the heading Reviews' sections
 // have), never a box or a rule, with the product's one "View …" link at the
-// right as the quiet thing (`SECTION_LINK`), or, for a product that lives on
-// another site for now, a way out there. Space alone sets the parts apart
+// right as the quiet thing (`SECTION_LINK`). Space alone sets the parts apart
 // (RULES §8).
 //
 // Its rows are at the reading size, as on every page of words (`RowSize`): 16px
@@ -39,7 +37,6 @@ export function HomeSection({
   tooltip,
   tag,
   meta,
-  outside,
   link = true,
   children,
 }: {
@@ -55,8 +52,6 @@ export function HomeSection({
   params?: LinkProps["params"];
   /** The link's tooltip, when its words alone don't say where it goes. */
   tooltip: string;
-  /** Another site in place of the product's page: its address and words. */
-  outside?: { href: string; label: string };
   /**
    * False where the part's own row already opens the product (the next
    * term's plan): "View schedule" twice on one page says it twice.
@@ -65,14 +60,7 @@ export function HomeSection({
   children: ReactNode;
 }) {
   const id = useId();
-  const action = !link ? undefined : outside ? (
-    <WithTooltip label={tooltip}>
-      <a href={outside.href} {...OUTSIDE_TAB} className={SECTION_LINK}>
-        {outside.label}
-        <OutsideArrow />
-      </a>
-    </WithTooltip>
-  ) : (
+  const action = !link ? undefined : (
     <WithTooltip label={tooltip}>
       <Link
         to={to}

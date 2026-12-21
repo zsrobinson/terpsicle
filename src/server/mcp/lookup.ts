@@ -4,7 +4,6 @@
 // agent can correct itself; it is never a protocol error.
 import { termLabel } from "~/core/catalog/terms";
 import { defaultTerm, readTermInput } from "~/core/mcp/terms";
-import { matchCourses } from "~/core/reviews/find";
 import {
   type CourseCode,
   CourseCodeSchema,
@@ -84,7 +83,8 @@ export async function unknownCourse(
 ): Promise<ToolInputError> {
   const search = await data.courseSearchRows();
   const near = search
-    ? matchCourses(search.rows, code.slice(0, 7))
+    ? search.rows
+        .filter(([c]) => c.startsWith(code.slice(0, 7)))
         .slice(0, 5)
         .map(([c, title]) => `${c} (${title})`)
     : [];

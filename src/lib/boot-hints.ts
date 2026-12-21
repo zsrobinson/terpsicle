@@ -4,7 +4,8 @@
 // where Plan is on, the account's "Sign in" or initials where each will go,
 // the initials themselves, the scheduler's term and whether its sidebar was
 // closed. The page's first render is anonymous (the server draws the same
-// HTML for everyone), so these are CSS's to read, not React's:
+// HTML for everyone, but marks one asked for with a session signed in,
+// src/routes/__root.tsx), so these are CSS's to read, not React's:
 // `:root[data-boot-plan]`, `:root[data-boot-account="out"]`,
 // `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
 // `:root[data-boot-term]` with
@@ -20,7 +21,7 @@
 // This file is evaluated in Node at build time (scripts/inline-scripts.ts):
 // no browser globals at its top level.
 
-import { SIGNED_IN_PARAM } from "~/core/schema";
+import { ACCOUNT_MARK_ATTR, SIGNED_IN_PARAM } from "~/core/schema";
 
 /** The flags /api/me last gave this browser (~/features/auth/account-store). */
 export const FLAGS_KEY = "terpsicle:flags";
@@ -50,6 +51,8 @@ export type FrameSnapshot = {
   term?: { name: string; short: string; tag?: "now" | "next" };
   /** This browser has a four-year plan: Plan opens as its workbench. */
   fourYear?: true;
+  /** How many courses its lists hold, so its loading cards are their height. */
+  semesters?: SemesterCounts;
   /** The scheduler's sidebar, where it was last closed. */
   sidebar?: "closed";
   /**
@@ -69,6 +72,19 @@ export type FrameSnapshot = {
    */
   hours?: { start: number; end: number; untimed?: true };
 };
+
+/** How many rows each of a four-year plan's lists holds. */
+export interface SemesterCounts {
+  /** Before UMD. */
+  readonly before: number;
+  /** Fall and spring of each year, in order; none where they aren't pairs. */
+  readonly courses: readonly number[];
+  /**
+   * What each of those shows of its grades (~/core/four-year/loading-shape):
+   * 1 its rows' grade column, 2 its GPA beside its credits too.
+   */
+  readonly grades: readonly number[];
+}
 
 /** The slots whose widths the snapshot keeps (`FrameSnapshot.widths`). */
 export const SLOT_WIDTHS = ["term-s", "term-l", "plans", "plan-name"] as const;
@@ -93,7 +109,7 @@ export const SNAPSHOT_TEXT = /^[\p{L}\p{N} \u2019']{1,24}$/u;
 /** The marks' names on <html>, and the custom properties the CSS reads. */
 export const BOOT_ATTRS = {
   plan: "data-boot-plan",
-  account: "data-boot-account",
+  account: ACCOUNT_MARK_ATTR,
   signIn: "data-boot-signin",
   seatAlerts: "data-boot-seat-alerts",
   initials: "--boot-initials",
@@ -113,6 +129,13 @@ export const BOOT_ATTRS = {
   planNameVar: "--boot-w-plan-name",
   /** A shared link's visit: its term is read-only, with no chevron. */
   shared: "data-boot-shared",
+  /** Before UMD's rows, one to a line and two to a line. */
+  beforeVar: "--boot-before",
+  beforePairsVar: "--boot-before-pairs",
+  /** Then a semester's place: `--boot-semester-0`. */
+  semesterVar: "--boot-semester-",
+  /** What it shows of its grades: `--boot-grades-0`. */
+  gradesVar: "--boot-grades-",
 } as const;
 
 /**
@@ -128,6 +151,28 @@ export function bootSignedIn(): boolean {
   );
 }
 
+// Stringified into the document head with the script below, so it must be
+// self-contained.
+/** A four-year plan's counts as the custom properties its loading cards read. */
+function markSemesters(
+  root: HTMLElement,
+  semesters: SemesterCounts | undefined,
+  attrs: typeof BOOT_ATTRS,
+) {
+  const mark = (name: string, count: unknown) => {
+    if (typeof count === "number" && count >= 0 && count < 100)
+      root.style.setProperty(name, String(Math.ceil(count)));
+    else root.style.removeProperty(name);
+  };
+  const before = semesters?.before;
+  mark(attrs.beforeVar, before);
+  mark(attrs.beforePairsVar, before === undefined ? before : before / 2);
+  for (let i = 0; i < 8; i++) {
+    mark(attrs.semesterVar + i, semesters?.courses?.[i]);
+    mark(attrs.gradesVar + i, semesters?.grades?.[i]);
+  }
+}
+
 // Stringified into the document head, so it must be self-contained.
 function applyBootHints(
   flagsKey: string,
@@ -137,13 +182,24 @@ function applyBootHints(
   attrs: typeof BOOT_ATTRS,
   text: string,
   wordsFrom: number,
+  semesters: typeof markSemesters,
 ) {
   const root = document.documentElement;
   try {
-    // Back from signing in (V2.md §4.2): signed in now, whatever this
-    // browser last saw, so the account's place never offers "Sign in"
-    // while /api/me answers.
-    if (new URL(window.location.href).searchParams.has(signedInParam))
+    // Signed in now, whatever this browser last saw, so the account's place
+    // never offers "Sign in" while /api/me answers: the page's request had
+    // a session (the server marked it, src/routes/__root.tsx), or this is
+    // the way back from signing in (V2.md §4.2).
+    const session = root.getAttribute(attrs.account) === "in";
+    // A browser with a session and nothing kept yet, not even that it's
+    // signed out, is someone's other device: Plan loads as the plan it most
+    // likely has, till the account says (~/features/four-year/plan-page).
+    if (session && window.localStorage.getItem(signedInKey) === null)
+      root.setAttribute(attrs.fourYear, "");
+    if (
+      session ||
+      new URL(window.location.href).searchParams.has(signedInParam)
+    )
       window.localStorage.setItem(signedInKey, "1");
     // A first visit, with nothing kept yet, draws what most first visits
     // get: Plan on (as PLAN_ENABLED is in production) and signed out, so
@@ -188,6 +244,7 @@ function applyBootHints(
         root.setAttribute(attrs.termTag, term.tag);
     }
     if (frame.fourYear === true) root.setAttribute(attrs.fourYear, "");
+    semesters(root, frame.semesters, attrs);
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
     // The slots' widths as they last settled.
     const widths = frame.widths ?? {};
@@ -215,7 +272,7 @@ function applyBootHints(
   }
 }
 
-export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)},${TERM_WORDS_FROM});`;
+export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)},${TERM_WORDS_FROM},${markSemesters.toString()});`;
 
 /**
  * The account's answer, on <html> for the frame's CSS: Plan on or off,
@@ -281,6 +338,18 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
     }
     if (Object.keys(kept).length > 0) out.widths = kept;
   }
+  const semesters = record.semesters as Record<string, unknown> | undefined;
+  const count = (n: unknown): n is number =>
+    number(n) && Number.isInteger(n) && n >= 0 && n < 100;
+  if (semesters && typeof semesters === "object" && count(semesters.before)) {
+    const counts = (list: unknown) =>
+      Array.isArray(list) && list.every(count) ? list.slice(0, 8) : [];
+    out.semesters = {
+      before: semesters.before,
+      courses: counts(semesters.courses),
+      grades: counts(semesters.grades),
+    };
+  }
   const hours = record.hours as Record<string, unknown> | undefined;
   const onTheHour = (n: unknown): n is number =>
     number(n) && n >= 0 && n <= 24 * 60 && n % 60 === 0;
@@ -318,14 +387,24 @@ export function rememberFrame(patch: Partial<FrameSnapshot>): void {
 }
 
 /**
- * Whether this browser has a four-year plan, for Plan's loading frame: past
- * the rail where it does (~/components/workbench/pending-sheet). Marked on
- * this page too, for the next time Plan opens in it.
+ * Whether this browser has a four-year plan (its counts, or null for none),
+ * for Plan's loading frame: past the rail, its cards as tall as the plan's
+ * (~/components/workbench/semesters-skeleton). Marked on this page too, for
+ * the next time Plan opens in it.
  */
-export function rememberFourYear(has: boolean): void {
-  document.documentElement.toggleAttribute(BOOT_ATTRS.fourYear, has);
-  if ((readFrame().fourYear ?? false) !== has)
-    rememberFrame({ fourYear: has ? true : undefined });
+export function rememberFourYear(plan: SemesterCounts | null): void {
+  const root = document.documentElement;
+  root.toggleAttribute(BOOT_ATTRS.fourYear, plan !== null);
+  markSemesters(root, plan ?? undefined, BOOT_ATTRS);
+  const kept = readFrame();
+  if (
+    (kept.fourYear ?? false) !== (plan !== null) ||
+    JSON.stringify(kept.semesters) !== JSON.stringify(plan ?? undefined)
+  )
+    rememberFrame({
+      fourYear: plan ? true : undefined,
+      semesters: plan ?? undefined,
+    });
 }
 
 /**

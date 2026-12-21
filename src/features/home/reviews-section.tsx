@@ -16,7 +16,6 @@ import {
   type InstructorSlug,
   type IsoDate,
   instructorNameKey,
-  PLANETTERP_HOME,
   planetTerpCourseUrl,
   planetTerpUrl,
 } from "~/core/schema";
@@ -58,8 +57,9 @@ import { reservedRows, useRememberRows } from "./snapshot";
 // to PlanetTerp"), it's the nudge that sends reviews there: each row opens
 // that professor's PlanetTerp page (their course's, when PlanetTerp doesn't
 // know them), and since we can't tell what you reviewed there, each row has
-// its own Dismiss, with Undo. Otherwise the reviews you've written here drop
-// out, and a row opens our review form.
+// its own Dismiss, with Undo. The section's own link still opens `/reviews`,
+// as the bar's does ("Reviews is a thin page in the frame"). Otherwise the
+// reviews you've written here drop out, and a row opens our review form.
 
 /** Rows shown: the newest terms' first. */
 const SHOWN = 3;
@@ -138,12 +138,7 @@ export function ReviewsSection({
       title="To review"
       to="/reviews"
       tooltip={
-        outside
-          ? "Reviews on PlanetTerp. Opens in a new tab."
-          : "Read and write reviews"
-      }
-      outside={
-        outside ? { href: PLANETTERP_HOME, label: "PlanetTerp" } : undefined
+        outside ? "Search instructors and courses" : "Read and write reviews"
       }
     >
       {rows?.length === 0 ? (

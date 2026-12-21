@@ -31,6 +31,35 @@ afterEach(() => {
   window.innerWidth = 1024;
 });
 
+describe("a page asked for with a session (src/routes/__root.tsx)", () => {
+  it("is signed in from the first frame, whatever this browser kept", () => {
+    for (const kept of [null, "0", "1"]) {
+      if (kept === null) localStorage.removeItem(SIGNED_IN_KEY);
+      else localStorage.setItem(SIGNED_IN_KEY, kept);
+      root().setAttribute(BOOT_ATTRS.account, "in");
+      runHeadScript();
+      expect(root().getAttribute(BOOT_ATTRS.account)).toBe("in");
+      expect(localStorage.getItem(SIGNED_IN_KEY)).toBe("1");
+    }
+  });
+
+  it("loads Plan as a plan only where nothing's known of this browser", () => {
+    root().setAttribute(BOOT_ATTRS.account, "in");
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(true);
+    // Seen here before, and it had no plan then.
+    root().removeAttribute(BOOT_ATTRS.fourYear);
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(false);
+  });
+
+  it("without one, is what this browser last saw", () => {
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.account)).toBe("out");
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(false);
+  });
+});
+
 describe("rememberFrame", () => {
   it("keeps each part as it changes, and forgets one set to undefined", () => {
     rememberFrame({ initials: "TS" });
@@ -118,14 +147,40 @@ describe("the head script", () => {
   });
 
   it("marks a browser with a four-year plan, and only while it has one", () => {
-    rememberFourYear(true);
+    rememberFourYear({ before: 0, courses: [], grades: [] });
     expect(readFrame().fourYear).toBe(true);
     root().removeAttribute(BOOT_ATTRS.fourYear);
     runHeadScript();
     expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(true);
-    rememberFourYear(false);
+    rememberFourYear(null);
     expect(readFrame()).toEqual({});
     expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(false);
+  });
+
+  it("gives Plan's loading cards the plan's own counts", () => {
+    const shown = (name: string) => root().style.getPropertyValue(name);
+    rememberFourYear({ before: 5, courses: [4, 5, 0], grades: [2, 1, 0] });
+    // On this page, for the next time Plan opens in it, and at the next load.
+    for (const paint of [() => {}, runHeadScript]) {
+      paint();
+      expect(shown(BOOT_ATTRS.beforeVar)).toBe("5");
+      expect(shown(BOOT_ATTRS.beforePairsVar)).toBe("3");
+      expect(shown(`${BOOT_ATTRS.semesterVar}1`)).toBe("5");
+      expect(shown(`${BOOT_ATTRS.semesterVar}2`)).toBe("0");
+      expect(shown(`${BOOT_ATTRS.semesterVar}3`)).toBe("");
+      expect(shown(`${BOOT_ATTRS.gradesVar}0`)).toBe("2");
+      expect(shown(`${BOOT_ATTRS.gradesVar}2`)).toBe("0");
+      root().removeAttribute("style");
+    }
+    rememberFourYear(null);
+    expect(shown(BOOT_ATTRS.beforeVar)).toBe("");
+    // Counts that aren't, from storage anything here can write.
+    expect(
+      frameSnapshotOf({ semesters: { before: "9", courses: [4] } }),
+    ).toEqual({});
+    expect(
+      frameSnapshotOf({ semesters: { before: 2, courses: [4, -1] } }),
+    ).toEqual({ semesters: { before: 2, courses: [], grades: [] } });
   });
 
   it("paints the term picked, with its tag, or none (review round 9)", () => {
