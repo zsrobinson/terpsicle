@@ -348,10 +348,15 @@ export function traceChecks(frames: Frame[]): Check[] {
 export function barDrift(frames: Frame[]): number {
   const top = FRAME_COLUMNS.indexOf("watchedTop") + 1;
   const height = FRAME_COLUMNS.indexOf("innerHeight") + 1;
+  const pan = FRAME_COLUMNS.indexOf("vvOffsetTop") + 1;
   const fromBottom = frames.flatMap((f) => {
     const t = f[top];
     const h = f[height];
-    return typeof t === "number" && typeof h === "number" ? [h - t] : [];
+    // While Safari's page rubber-bands past its end, a fixed element's rect
+    // goes up by what the visual viewport's offset goes down: on the screen
+    // it holds still (the recordings of 2026-12-21, iOS 26.2).
+    const over = Number(f[pan] ?? 0);
+    return typeof t === "number" && typeof h === "number" ? [h - t - over] : [];
   });
   return fromBottom.length === 0
     ? 0

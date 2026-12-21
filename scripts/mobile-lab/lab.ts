@@ -18,7 +18,7 @@ import {
   type Viewport,
 } from "./device";
 import { pageProcessMemory } from "./host-memory";
-import { saveImage } from "./media";
+import { cornerColor, saveImage } from "./media";
 import { call, FIND, INSTALL, PROBE, WATCH } from "./page-scripts";
 
 /** An element on the page: a CSS selector, optionally narrowed by label. */
@@ -61,6 +61,8 @@ export interface StepOptions {
   pageScrolls?: boolean;
   /** Extra checks for this step. */
   expect?: (probe: Probe) => Check[];
+  /** The phone's status bar should be drawn on the page's own paper. */
+  statusBar?: boolean;
   /** Skip the screenshot (bursts that only need the probe). */
   noScreenshot?: boolean;
 }
@@ -256,9 +258,13 @@ export class Lab {
     this.actions = [];
     this.steps.push(step);
     try {
-      if (this.screenshots && !options.noScreenshot)
+      const png =
+        this.screenshots && !options.noScreenshot
+          ? await this.device.screenshot()
+          : null;
+      if (png)
         step.screenshot = saveImage(
-          await this.device.screenshot(),
+          png,
           path.join(
             this.dir,
             `${String(index).padStart(2, "0")}-${slug(name)}`,
@@ -281,12 +287,37 @@ export class Lab {
         ...stepChecks(probe, ctx),
         ...traceChecks(probe.frames),
         ...(options.expect?.(probe) ?? []),
+        ...(png && options.statusBar && this.device.engine === "ios"
+          ? await this.statusBar(png)
+          : []),
       ];
       if (!probe.installed) await this.install();
     } catch (error) {
       step.error = error instanceof Error ? error.message : String(error);
     }
     return step;
+  }
+
+  /**
+   * Safari 26 takes its status bar's color from the page: from a fixed or
+   * sticky element at the screen's edge, else the body's. `theme-color` no
+   * longer counts, so nothing in the page's own numbers shows a wrong one.
+   */
+  private async statusBar(png: Buffer): Promise<Check[]> {
+    const paper = await this.device.evaluate<string>(
+      "getComputedStyle(document.body).backgroundColor",
+    );
+    const want = (paper.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const got = cornerColor(png);
+    if (!got || want.length < 3) return [];
+    return [
+      expectation(
+        "status-bar-on-paper",
+        got.every((v, i) => Math.abs(v - (want[i] ?? 0)) <= 12),
+        `the status bar is rgb(${got.join(", ")}), the page ${paper}`,
+        "warn",
+      ),
+    ];
   }
 
   /** Several steps right after an action, to catch motion mid-way. */

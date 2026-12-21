@@ -169,6 +169,8 @@ class SimulatorSafari implements Device {
   private recorder: ChildProcess | null = null;
   private video: string | null = null;
   private udid = "";
+  private begun = false;
+  private tipClosed = false;
 
   constructor(private readonly driver: WebDriver) {}
 
@@ -208,6 +210,8 @@ class SimulatorSafari implements Device {
     if (video) await this.startRecording(`${video}.mp4`);
     await forget(this, url);
     await this.navigate(url);
+    if (!this.begun) await this.closeTip(20_000);
+    this.begun = true;
   }
 
   private async startRecording(file: string): Promise<void> {
@@ -310,8 +314,48 @@ class SimulatorSafari implements Device {
     });
   }
 
+  /**
+   * Safari 26's own tip about its toolbar, a card over the page's foot that
+   * stays until it's closed. It comes a while after the first page.
+   */
+  private async closeTip(wait = 0): Promise<void> {
+    if (this.tipClosed) return;
+    await this.use("native");
+    const tip = await this.awaitElement(
+      "-ios predicate string",
+      'type == "XCUIElementTypeStaticText" AND label BEGINSWITH "View Bookmarks"',
+      wait,
+    );
+    if (!tip) return;
+    const { x, y, width } = await this.driver.send<{
+      x: number;
+      y: number;
+      width: number;
+    }>("GET", `/element/${tip}/rect`);
+    const close = await this.element(
+      "-ios predicate string",
+      'type == "XCUIElementTypeButton" AND label ==[c] "close"',
+    );
+    if (close) await this.click(close);
+    // Its × has no name to find it by: it's at the end of the title's line.
+    else {
+      const screen = await this.screenSize();
+      await this.press({
+        x: Math.min(x + width + 40, screen.width - 38),
+        y: y + 8,
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    this.tipClosed = !(await this.element(
+      "-ios predicate string",
+      'type == "XCUIElementTypeStaticText" AND label BEGINSWITH "View Bookmarks"',
+    ));
+    console.error(`Safari's tip ${this.tipClosed ? "closed" : "is still up"}`);
+  }
+
   /** As on Android (devices/android.ts): one tap tells us the page's origin. */
   private async calibrate(): Promise<ScreenMapping> {
+    await this.closeTip();
     const { width, height } = await this.screenSize();
     const at = { x: Math.round(width / 2), y: Math.round(height * 0.45) };
     await this.evaluate(ARM_CALIBRATION);
@@ -437,7 +481,10 @@ class SimulatorSafari implements Device {
     for (const char of text) {
       // A tap on the software keyboard's key, switching between its letters
       // and numbers planes (the "123"/"ABC" key) when the key isn't showing.
-      let key = await this.awaitElement("accessibility id", char, 1000);
+      // A sentence's first letter has the keys in capitals.
+      let key =
+        (await this.awaitElement("accessibility id", char, 1000)) ??
+        (await this.element("accessibility id", char.toUpperCase()));
       for (let i = 0; !key && i < 2; i++) {
         const plane = await this.element(
           "-ios predicate string",

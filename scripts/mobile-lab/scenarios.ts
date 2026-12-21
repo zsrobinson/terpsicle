@@ -230,6 +230,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.wait(2500);
       await lab.step("settled", {
         settled: true,
+        statusBar: true,
         // Every arrival rests at peek (docs/PRODUCT-MODEL.md §2.3).
         expect: snapIs(["peek"]),
       });

@@ -245,6 +245,10 @@ describe("the watched element", () => {
     expect(barDrift([row(1, 659, 609), row(2, 659, 629)])).toBe(20);
     // Stepped aside isn't a jump: no frame has it.
     expect(barDrift([row(1, 659, null), row(2, 659, 609)])).toBe(0);
+    // Safari's rubber-band: the rect goes up as the viewport's offset grows,
+    // and the bar holds still on the screen.
+    const pulled = row(2, 714, 516).map((v, i) => (i === 5 ? 148 : v)) as Frame;
+    expect(barDrift([row(1, 714, 664), pulled])).toBe(0);
     expect(barDrift([])).toBe(0);
   });
 

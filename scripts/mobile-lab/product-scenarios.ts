@@ -508,6 +508,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         const button = (await boxes(lab, signIn))[0];
         await lab.step("first screen", {
           pageScrolls: true,
+          statusBar: true,
           expect: (p) => [
             ...tabBarAt(label)(p),
             ...atTop(p),
@@ -645,7 +646,8 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         await lab.swipe(
           { x: 190, y: h * 0.85 },
           { dy: -h * 0.4 },
-          350,
+          // Slow enough not to fling Safari past a whole product.
+          800,
           "scroll",
         );
         await lab.wait(SETTLE);
