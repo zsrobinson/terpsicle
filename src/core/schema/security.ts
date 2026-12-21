@@ -9,6 +9,14 @@ import { z } from "zod";
  */
 export const CSP_NONCE_HEADER = "x-terpsicle-csp-nonce";
 
+/**
+ * Tells the app's server render that a page was asked for with a session, so
+ * its first paint can hold the account's place (~/lib/session-mark). Only
+ * that: not whose, nor whether it still holds. The Worker always sets or
+ * removes it itself, whatever a client sent.
+ */
+export const SIGNED_IN_HEADER = "x-terpsicle-signed-in";
+
 /** Where browsers send CSP violation reports. */
 export const CSP_REPORT_PATH = "/api/csp-report";
 

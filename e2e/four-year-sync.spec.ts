@@ -124,6 +124,55 @@ async function addCourse(page: Page, code: string) {
   await expect(spring(page).getByText(code)).toBeVisible();
 }
 
+test("a new device shows the plan loading, never a place to start one", async ({
+  browser,
+  baseURL,
+}) => {
+  const user = newUser();
+  const laptop = await device(browser, baseURL);
+  await signedInWithPlan(laptop, user);
+
+  const desktop = await device(browser, baseURL);
+  await desktop.goto("/privacy");
+  await signIn(desktop, user);
+  // Signed in, with nothing kept in this browser: every frame from here on.
+  await desktop.addInitScript(() => {
+    localStorage.clear();
+    const w = window as unknown as { seen: string[] };
+    w.seen = [];
+    const shown = (selector: string) =>
+      [...document.querySelectorAll(selector)].some((el) =>
+        el.checkVisibility(),
+      );
+    const tick = () => {
+      const now = shown("[data-term]")
+        ? "semesters"
+        : shown("[data-skeleton-card]")
+          ? "loading"
+          : shown('[data-slot="empty-state-mark"]')
+            ? "start"
+            : null;
+      if (now && w.seen.at(-1) !== now) w.seen.push(now);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  // Its own copy of the plan goes too, as no other device has one.
+  await desktop.evaluate(async () => {
+    for (const { name } of await indexedDB.databases())
+      if (name) indexedDB.deleteDatabase(name);
+  });
+  await desktop.goto("/plan");
+  await expect(spring(desktop).getByText("CMSC351")).toBeVisible({
+    timeout: 20_000,
+  });
+  expect(
+    await desktop.evaluate(
+      () => (window as unknown as { seen: string[] }).seen,
+    ),
+  ).toEqual(["loading", "semesters"]);
+});
+
 test("a four-year plan goes up at sign-in, and two devices see each other's edits", async ({
   browser,
   baseURL,

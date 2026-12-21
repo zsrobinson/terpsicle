@@ -179,7 +179,7 @@ A department's own paragraph under a course on Testudo ("Prerequisite: permissio
 A stand-in for any course matching a pattern (`CMSC4XX`, `CMSC42X`, `ARTTXXX`) or a GenEd ("Any DSHS course"). One matcher serves Generate, Plan and every course search box, where a pattern typed lists its courses.
 
 **Course search**:
-The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews and Chat's course finders aren't it yet.
+The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews' and Chat's course finders rank courses the same way, in boxes of their own.
 _Avoid_: course finder, course picker (for these three)
 
 **Search this product**:
@@ -684,7 +684,7 @@ A course's average grade across every grade PlanetTerp has for it, all instructo
 _Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
 **Plan summary**:
-The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (complete, in progress, planned, then what's left to 120). Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
+The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (complete, in progress, planned, then what's left to 120). A phone's drops "of 11", never "planned". Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
 _Avoid_: dashboard, stats bar
 
 ## Todo

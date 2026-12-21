@@ -407,12 +407,12 @@ export function genEdTally(
   };
 }
 
-/** The tally in words: "0 done · 11 planned". */
+/** The tally in words: "0 complete · 11 planned". */
 export function genEdTallyLine({
   done,
   planned,
 }: Pick<GenEdTally, "done" | "planned">): string {
-  return `${done} done · ${planned} planned`;
+  return `${done} complete · ${planned} planned`;
 }
 
 /**

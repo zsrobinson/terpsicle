@@ -126,7 +126,7 @@ GOOGLE_REDIRECT_ORIGINS=http://localhost:3000
 
 ## Using identity in other routes
 
-Chat, reviews, sync and admin build on this. **Only the route table's `auth` field and `src/server/auth` read the session cookie** (CLAUDE.md).
+Chat, reviews, sync and admin build on this. **Only the route table's `auth` field and `src/server/auth` read the session cookie** (CLAUDE.md). A page's render, its caching and `/`'s redirect need only to know that there is one: they ask `src/server/auth/presence.ts` (`carriesSession`), which looks at the cookie's presence and never its value. The Worker passes the answer to the page's render in a header of its own (`SIGNED_IN_HEADER`), replacing or dropping whatever a client sent.
 
 **JSON routes** (`POST /api/<name>`, in the area's `src/server/<area>/api-routes.ts`): declare `auth`, and the router does the rest.
 

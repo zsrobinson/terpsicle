@@ -10,6 +10,7 @@ import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import { PendingSheet } from "~/components/workbench/pending-sheet";
+import { PlanPending } from "~/components/workbench/semesters-skeleton";
 import { ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { tabTitle } from "~/core/seo/tab-title";
@@ -52,8 +53,8 @@ declare module "@tanstack/react-router" {
      *   visit (Reviews).
      * - `schedule`: the scheduler's own bar, its term and schedules on
      *   their way, so a straight load doesn't change the bar's shape.
-     * - `plan`: the bar, and the sheet past Plan's rail where this browser
-     *   has a four-year plan.
+     * - `plan`: the bar over Plan's sheet and its semesters, loading, where
+     *   this browser has a four-year plan; an empty page where it doesn't.
      * - `none`: nothing, for a page with a frame of its own (none today:
      *   admin had one until it moved under the family bar).
      */
@@ -210,7 +211,7 @@ export function RoutePending() {
   if (pending === "plan")
     return (
       <Frame placeholder>
-        <PendingSheet rail="planned" />
+        <PlanPending />
       </Frame>
     );
   if (pending === "schedule")

@@ -20,11 +20,13 @@ import { pwaLinks, pwaMeta, themeColorMeta } from "~/features/pwa/pwa-head";
 import { routeStates } from "~/features/site/lazy-route-states";
 import { ActivityLogBoot } from "~/lib/activity-log-boot";
 import { initAnalytics } from "~/lib/analytics";
+import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { markBooted } from "~/lib/booted";
 import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
 import { installPressState } from "~/lib/press-state";
 import type { RouterContext } from "~/lib/query-client";
+import { sessionMark } from "~/lib/session-mark";
 import { SheetIndent } from "~/ui/sheet-indent";
 import { TooltipProvider } from "~/ui/tooltip-provider";
 import appCss from "../styles.css?url";
@@ -158,6 +160,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-product={product ?? undefined}
+      {...{ [BOOT_ATTRS.account]: sessionMark() }}
       suppressHydrationWarning
     >
       <head>

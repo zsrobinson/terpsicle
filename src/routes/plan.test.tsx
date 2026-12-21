@@ -2194,7 +2194,9 @@ describe("the sidebar", () => {
     );
     // Every GenEd as a row; their tally is the summary line's alone.
     await within(sidebar).findByRole("region", { name: "GenEds" });
-    expect(within(sidebar).queryByText(/\d+ done · \d+ planned/)).toBeNull();
+    expect(
+      within(sidebar).queryByText(/\d+ complete · \d+ planned/),
+    ).toBeNull();
     expect(
       within(sidebar).getByText(
         /^Terpsicle doesn't check your major's requirements\./,
