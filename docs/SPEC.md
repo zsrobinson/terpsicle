@@ -93,7 +93,7 @@ Nobody should have to touch the app when a new semester appears.
 - **Colors:** soft tints (light fill, darker text) from a fixed palette that works in both themes. Colors can be changed per course (§3.2).
 - **Hours:** fit to the plan (at least 8am–5pm), growing as needed.
 - **Saturday** column only when a plan has a Saturday meeting.
-- **Online classes with no set time** get a strip above the grid ("No set time: ENGL393 0312 · online").
+- **Online classes with no set time** get a strip under the grid ("No set time: ENGL393 0312 · online"), and on a phone's day, the same line at the end of the day's list.
 - **Overlapping classes** sit side by side in columns, with **no red outline**. The overlap is listed in Problems but not shouted about on the calendar.
 - **Showing every section.** Opening a course (from anywhere):
   - Every other section of that course appears as a **dashed ghost**, labeled with section code and instructor, plus "Full" or "Overlaps" where true. Other classes dim.

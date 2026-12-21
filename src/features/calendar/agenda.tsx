@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { CalendarDays, List, MapPin, Undo2 } from "lucide-react";
+import { MapPin, Undo2 } from "lucide-react";
 import {
   type ReactNode,
   useEffect,
@@ -53,49 +53,6 @@ const OverlapIcon = PROBLEM_ICON.overlap;
 // for those (calendar.tsx). Times, rooms and buildings are Testudo's, as the
 // grid draws them; walks are Terpsicle's estimate and say so.
 
-/** The phone calendar's view switch: Day (the default) or Week. */
-export function CalendarViewSwitch({ className }: { className?: string }) {
-  const view = useUi((s) => s.calendarView);
-  const setView = useUi((s) => s.setCalendarView);
-  return (
-    <SegmentedControl
-      label="Calendar view"
-      value={view}
-      onValueChange={setView}
-      // On a small phone, icons: the five days need the room beside them
-      // (the days scrolled sideways at 375 and 390).
-      options={[
-        {
-          value: "day",
-          label: <Narrow words="Day" icon={<List aria-hidden="true" />} />,
-          ariaLabel: "Day",
-          hint: "One day's classes, in order",
-        },
-        {
-          value: "week",
-          label: (
-            <Narrow words="Week" icon={<CalendarDays aria-hidden="true" />} />
-          ),
-          ariaLabel: "Week",
-          hint: "The whole week on a grid",
-        },
-      ]}
-      // Its icons need no more than Rhea's own tab padding.
-      className={cn("max-[419.98px]:[&_button]:px-2", className)}
-    />
-  );
-}
-
-/** Words, or an icon in their place below 420px. */
-function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
-  return (
-    <>
-      <span className="max-[419.98px]:hidden">{words}</span>
-      <span className="flex min-[420px]:hidden">{icon}</span>
-    </>
-  );
-}
-
 /** Today's weekday, or Monday on a weekend: where the agenda opens. */
 export function defaultAgendaDay(days: readonly Day[], today: Day): Day {
   if (days.includes(today)) return today;
@@ -122,14 +79,14 @@ const readWeekday = (now: number): Day => weekdayAt(new Date(now));
 
 interface AgendaProps {
   model: CalendarModel;
-  /** Whether the week's grid has room (large text leaves it none). */
-  weekFits: boolean;
   /** How much a half-open drawer covers, so the last class can scroll clear. */
   bottomInset: number;
   /** Course titles, from the term's catalog. */
   titleOf: (code: CourseCode) => string | null;
   registered: ReadonlySet<string>;
   watched: ReadonlySet<string> | null;
+  /** After the day's classes: the No set time strip. */
+  foot?: ReactNode;
 }
 
 export function DayAgenda({
@@ -137,8 +94,8 @@ export function DayAgenda({
   titleOf,
   registered,
   watched,
-  weekFits,
   bottomInset,
+  foot,
 }: AgendaProps) {
   const chosen = useUi((s) => s.agendaDay);
   const setDay = useUi((s) => s.setAgendaDay);
@@ -166,7 +123,7 @@ export function DayAgenda({
     walkMode === "lines" ? pills : [],
   );
   const clashes = agendaOverlaps(column?.entryItems ?? []);
-  if (walkMode === "waiting") return <DayAgendaSkeleton weekFits={weekFits} />;
+  if (walkMode === "waiting") return <DayAgendaSkeleton />;
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
@@ -182,15 +139,10 @@ export function DayAgenda({
           label="Day"
           value={day}
           onValueChange={setDay}
-          className={cn(
-            // Never a sideways scroll: on a small phone the days fit, with
-            // room to spare, down to 320 (e2e/phone-day.spec.ts).
-            "min-w-0 flex-1",
-            // Five equal columns as wide as "Today" don't fit beside Day and
-            // Week on a small phone: there, each day is as wide as its word
-            // and the room left is shared out (review round 4, at 375px).
-            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:min-w-fit max-[419.98px]:[&_button]:px-1",
-          )}
+          // The row's whole width, five equal days: Day and Week are in the
+          // drawer. Never a sideways scroll, down to 320
+          // (e2e/phone-day.spec.ts).
+          className="min-w-0 flex-1"
           options={model.days.map((d) => {
             const n = count(d);
             return {
@@ -220,8 +172,6 @@ export function DayAgenda({
             };
           })}
         />
-        {/* At large text the week has no room: Day is the only view. */}
-        {weekFits ? <CalendarViewSwitch /> : null}
       </div>
       <div
         data-agenda-scroll=""
@@ -264,6 +214,7 @@ export function DayAgenda({
             ))}
           </ol>
         )}
+        {foot}
         <p className="emph-meta pt-4 text-center">
           Times and rooms as Testudo lists them. Walk times are Terpsicle
           estimates.

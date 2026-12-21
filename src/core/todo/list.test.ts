@@ -38,6 +38,8 @@ describe("isOverdue", () => {
       isOverdue(aTodoItem({ dueAt, dueDate }), NOW, TODAY);
     expect(at("2026-09-29T15:59:00.000Z", TODAY)).toBe(true);
     expect(at("2026-09-29T16:01:00.000Z", TODAY)).toBe(false);
+    // Its first minute past is "Due now", not overdue yet.
+    expect(at("2026-09-29T15:59:01.000Z", TODAY)).toBe(false);
     // Due any time today: not late until tomorrow.
     expect(at(null, TODAY)).toBe(false);
     expect(at(null, "2026-09-28")).toBe(true);

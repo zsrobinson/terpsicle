@@ -990,10 +990,14 @@ function NoResults({
  */
 const EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";
 
-/** Rows in the results' own shape while the term loads. */
+/** The results' own shape while the term loads: the count's line, then rows. */
 function ResultsSkeleton() {
   return (
-    <div className="flex flex-col pt-8" data-testid="search-loading">
+    <div className="flex flex-col" data-testid="search-loading">
+      {/* As tall as the line it holds the place of, with its Sort button. */}
+      <div className="flex h-11 items-center px-4 md:h-9">
+        <Skeleton className="h-2.5 w-20" />
+      </div>
       {[0.62, 0.74, 0.55, 0.68].map((w) => (
         <div
           key={w}

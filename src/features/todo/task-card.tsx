@@ -126,40 +126,40 @@ export function TaskFace({
         // A finger's press fades out. Under a pointer the paper goes at
         // once: fading, it hid the list's fill arriving beneath it.
         "pointer-coarse:transition-colors",
-        done ? "bg-hover-weak ring-transparent" : "bg-bg ring-hairline",
+        // Done is the struck, muted title on the same paper: a fill is the
+        // pointer's and the menu's, and gray here read as a hover.
+        "bg-bg ring-hairline",
         className,
       )}
     >
       {checkbox}
       <div className="min-w-0">{open ? open(words) : words}</div>
       {meta ? (
-        // One line where it fits. As the column narrows, the space before
-        // the dot gives way a little, then the time goes under the course,
-        // then "ET" under the time. The gap after the dot never changes.
+        // The card's own two columns: the dot centred under the box, and
+        // the code and the time on the title's edge, at every width. One
+        // line where it fits; as the column narrows the time goes under
+        // the course, then "ET" under the time.
         <p
           id={factsId}
-          className="@max-[1100px]/week:-mx-1 @max-[980px]/week:-mx-0.5 col-span-2 mt-0.5 flex min-w-0 text-muted text-xs"
+          className="col-span-2 mt-0.5 grid min-w-0 grid-cols-subgrid text-muted text-xs"
         >
           {named ? (
-            <>
-              {/* The dot is under the box's middle. */}
-              <span
-                aria-hidden="true"
-                className="w-1 shrink-[99] @max-[1100px]/week:w-2 @max-[980px]/week:w-1.5 @max-[980px]/week:shrink-0"
-              />
-              <CourseDot color={color} className="mt-1" />
-              <span aria-hidden="true" className="w-2.5 shrink-0" />
-            </>
-          ) : (
-            <span
-              aria-hidden="true"
-              className="w-5.5 shrink-0 @max-[1100px]/week:w-6.5 @max-[980px]/week:w-6"
-            />
-          )}
-          <span className="flex min-w-0 flex-wrap gap-x-1">
+            <CourseDot color={color} className="mt-1 justify-self-center" />
+          ) : null}
+          <span className="col-start-2 flex min-w-0 flex-wrap gap-x-1">
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
-              <span className={cn("tnum", overdue && "text-warn")}>
+              // Overdue is said, not only colored (a countdown says "ago"
+              // itself): its own word, as the code and the time are, no dot
+              // to leave behind. With the time it's one piece, which takes
+              // a line of its own before it breaks in two.
+              <span
+                className={cn(
+                  "tnum flex min-w-0 flex-wrap gap-x-1",
+                  overdue && "text-warn",
+                )}
+              >
+                {overdue && exact === null ? <span>Overdue</span> : null}
                 {exact === null ? (
                   <span className="whitespace-nowrap">{time}</span>
                 ) : (
@@ -176,7 +176,6 @@ export function TaskFace({
                   </WithTooltip>
                 )}
                 {zone ? " ET" : null}
-                {overdue ? <span className="sr-only">, overdue</span> : null}
               </span>
             )}
           </span>
