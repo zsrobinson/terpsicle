@@ -46,6 +46,7 @@ import {
   publishedSource,
   readParsed,
 } from "~/state/data-source";
+import { type FindRows, rowFinder } from "~/state/search-engine";
 import { reviewsClient } from "./reviews-store";
 
 // Published data for the /reviews pages: PlanetTerp's department files and
@@ -294,14 +295,29 @@ export function loadCourseSearch(
   return reader.memo("course-search", async () => {
     const manifest = await courseIndexManifest(reader);
     if (!manifest) return [];
+    const { hash } = manifest.search;
+    if (keptRows?.hash === hash) return keptRows.rows;
     const file = await readParsed(
       reader.source,
-      courseSearchKey(manifest.search.hash),
+      courseSearchKey(hash),
       CourseSearchFileSchema,
       "courses",
     );
+    keptRows = { hash, rows: file.courses };
     return file.courses;
   });
+}
+
+/**
+ * The search file's rows while its hash is the published one. A server
+ * isolate's renders share them, and so the search's index over them
+ * (`rowFinder`), which takes a tenth of a second to build.
+ */
+let keptRows: { hash: string; rows: readonly CourseSearchRow[] } | null = null;
+
+/** The search over those rows, ranked as Schedule's search ranks. */
+export async function loadCourseFinder(reader: Reader): Promise<FindRows> {
+  return rowFinder(await loadCourseSearch(reader));
 }
 
 /**
@@ -444,5 +460,6 @@ export function useLoaded<T>(
 /** Tests start from nothing cached, reading `source` (the fixtures' files). */
 export function setReviewsDataSource(source: DataSource | null): void {
   cache.clear();
+  keptRows = null;
   opened = source ? Promise.resolve(source) : null;
 }

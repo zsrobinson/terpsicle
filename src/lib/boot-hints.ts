@@ -4,7 +4,8 @@
 // where Plan is on, the account's "Sign in" or initials where each will go,
 // the initials themselves, the scheduler's term and whether its sidebar was
 // closed. The page's first render is anonymous (the server draws the same
-// HTML for everyone), so these are CSS's to read, not React's:
+// HTML for everyone, but marks one asked for with a session signed in,
+// src/routes/__root.tsx), so these are CSS's to read, not React's:
 // `:root[data-boot-plan]`, `:root[data-boot-account="out"]`,
 // `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
 // `:root[data-boot-term]` with
@@ -140,10 +141,20 @@ function applyBootHints(
 ) {
   const root = document.documentElement;
   try {
-    // Back from signing in (V2.md §4.2): signed in now, whatever this
-    // browser last saw, so the account's place never offers "Sign in"
-    // while /api/me answers.
-    if (new URL(window.location.href).searchParams.has(signedInParam))
+    // Signed in now, whatever this browser last saw, so the account's place
+    // never offers "Sign in" while /api/me answers: the page's request had
+    // a session (the server marked it, src/routes/__root.tsx), or this is
+    // the way back from signing in (V2.md §4.2).
+    const session = root.getAttribute(attrs.account) === "in";
+    // A browser with a session and nothing kept yet, not even that it's
+    // signed out, is someone's other device: Plan loads as the plan it most
+    // likely has, till the account says (~/features/four-year/plan-page).
+    if (session && window.localStorage.getItem(signedInKey) === null)
+      root.setAttribute(attrs.fourYear, "");
+    if (
+      session ||
+      new URL(window.location.href).searchParams.has(signedInParam)
+    )
       window.localStorage.setItem(signedInKey, "1");
     // A first visit, with nothing kept yet, draws what most first visits
     // get: Plan on (as PLAN_ENABLED is in production) and signed out, so

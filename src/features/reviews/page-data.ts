@@ -9,7 +9,6 @@ import {
   instructorIdCandidates,
   instructorPageData,
   instructorSlug,
-  matchCourses,
   matchInstructors,
   mergeReviews,
   type ShownReview,
@@ -36,8 +35,10 @@ import {
   type TermId,
 } from "~/core/schema";
 import { suggestCourses, suggestInstructors } from "~/core/seo";
+import type { FindRows } from "~/state/search-engine";
 import {
   loadCourseEntry,
+  loadCourseFinder,
   loadCourseSearch,
   loadCurrentCourse,
   loadHistoryDept,
@@ -313,9 +314,15 @@ export interface ReviewsHomeData {
 export interface SearchResults {
   instructors: InstructorMatch[];
   courses: CourseSearchRow[];
+  /** The department whose code was typed on its own: `courses` is all of it. */
+  dept: DeptCode | null;
 }
 
-export const NO_RESULTS: SearchResults = { instructors: [], courses: [] };
+export const NO_RESULTS: SearchResults = {
+  instructors: [],
+  courses: [],
+  dept: null,
+};
 
 /** Reviews the home page lists under "Recent reviews". */
 export const LATEST_SHOWN = 6;
@@ -327,29 +334,30 @@ export interface LatestReview {
   instructorName: string | null;
 }
 
-/** A department code on its own: browse all of it. */
-export function isDeptQuery(q: string): boolean {
-  return /^[A-Za-z]{4}$/.test(q.trim());
-}
-
+/** What `q` finds: courses through `findCourses`, instructors in `index`. */
 export function searchResults(
-  rows: readonly CourseSearchRow[],
+  findCourses: FindRows,
   index: PlanetTerpIndex | null,
   q: string,
 ): SearchResults {
-  const found = matchCourses(rows, q);
+  const found = findCourses(q);
+  // Four letters that start some course's code are a department: browse all
+  // of it. Any other four are words ("rose"), or somebody's name ("jose").
+  const typed = q.trim().toUpperCase();
+  const inDept = /^[A-Z]{4}$/.test(typed)
+    ? found.filter(([code]) => code.startsWith(typed))
+    : [];
+  if (inDept.length > 0)
+    return { instructors: [], courses: inDept, dept: typed };
   return {
-    // A department's code browses its courses: nobody's name is four letters of code.
-    instructors:
-      isDeptQuery(q) && found.length > 0
-        ? []
-        : matchInstructors(
-            index?.instructors ?? {},
-            q,
-            // An index from before it carried every count still has these.
-            new Map(index?.mostReviewed.map(([slug, , n]) => [slug, n])),
-          ).slice(0, SEARCH_RESULTS),
-    courses: isDeptQuery(q) ? found : found.slice(0, SEARCH_RESULTS),
+    instructors: matchInstructors(
+      index?.instructors ?? {},
+      q,
+      // An index from before it carried every count still has these.
+      new Map(index?.mostReviewed.map(([slug, , n]) => [slug, n])),
+    ).slice(0, SEARCH_RESULTS),
+    courses: found.slice(0, SEARCH_RESULTS),
+    dept: null,
   };
 }
 
@@ -358,11 +366,11 @@ export async function loadReviewsHome(
   serverContext?: PageRequestContext,
 ): Promise<ReviewsHomeData> {
   const reader = await readerFor(serverContext);
-  const [index, latest, planetTerp, rows] = await Promise.all([
+  const [index, latest, planetTerp, findCourses] = await Promise.all([
     loadPlanetTerpIndex(reader).catch(() => null),
     loadLatest(reader, serverContext),
     loadPlanetTerp(reader, "").catch(() => null),
-    q?.trim() ? loadCourseSearch(reader).catch(() => []) : [],
+    q?.trim() ? loadCourseFinder(reader).catch(() => NO_COURSES) : NO_COURSES,
   ]);
   // An index from before it counted them: the server counts the files.
   const totals =
@@ -384,9 +392,12 @@ export async function loadReviewsHome(
       })),
     totals,
     gradesThrough: planetTerp?.gradesThrough ?? null,
-    results: q?.trim() ? searchResults(rows, index, q) : NO_RESULTS,
+    results: q?.trim() ? searchResults(findCourses, index, q) : NO_RESULTS,
   };
 }
+
+/** The course list didn't load: the page still has its instructors. */
+const NO_COURSES: FindRows = () => [];
 
 const NO_LATEST: LatestReviews = {
   terpsicle: null,

@@ -95,7 +95,7 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   ).toBeVisible();
 });
 
-test("a phone reaches PlanetTerp's reviews from Home", {
+test("a phone reaches Reviews from Home, and its rows lead to PlanetTerp", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "Home's Reviews part is a phone's");
@@ -104,11 +104,26 @@ test("a phone reaches PlanetTerp's reviews from Home", {
   const bar = page.getByRole("navigation", { name: "Tab bar" });
   await expect(bar.getByRole("link")).toHaveCount(5);
   await expect(bar.locator(`a[href="${PLANETTERP}"]`)).toHaveCount(0);
+  // The section's own link is the way to our page, as the bar's is from
+  // `md`: same tab, no arrow.
   const reviews = page
-    .getByRole("main")
-    .getByRole("link", { name: /^PlanetTerp/ });
-  await expect(reviews).toHaveAttribute("href", PLANETTERP);
-  await linksOut(reviews);
+    .getByRole("region", { name: "To review" })
+    .getByRole("link", { name: "View reviews", exact: true });
+  await expect(reviews).toHaveAttribute("href", "/reviews");
+  await expect(reviews).not.toHaveAttribute("target");
+  await expect(reviews.locator("[data-outside-arrow]")).toHaveCount(0);
+  await reviews.tap();
+  await expect(page).toHaveURL(/\/reviews$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Reviews" }),
+  ).toBeVisible();
+  // Each result there is the way out, with the arrow.
+  const row = page
+    .getByRole("list", { name: "Most reviewed" })
+    .getByRole("listitem")
+    .first();
+  await expect(row.locator("[data-outside-arrow]")).toBeVisible();
+  await expect(row.getByRole("link")).toHaveAttribute("target", "_blank");
 });
 
 test("the marketing page's Reviews step says it's PlanetTerp's", async ({
@@ -211,9 +226,10 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
     has: page.getByRole("heading", { name: "To review" }),
   });
   await expect(section).toBeVisible();
+  // The section's own link stays in the app; each row is a way out.
   await expect(
-    section.getByRole("link", { name: /^PlanetTerp/ }),
-  ).toHaveAttribute("href", "https://planetterp.com");
+    section.getByRole("link", { name: "View reviews" }),
+  ).toHaveAttribute("href", "/reviews");
   const rows = section.getByRole("listitem");
   const first = rows.first().getByRole("link");
   await expect(first).toHaveAttribute(

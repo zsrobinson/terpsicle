@@ -14,12 +14,7 @@ import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
-import {
-  isDeptQuery,
-  type LatestReview,
-  type ReviewsHomeData,
-  type SearchResults,
-} from "./page-data";
+import type { LatestReview, ReviewsHomeData, SearchResults } from "./page-data";
 import { GradesBlock } from "./planetterp-blocks";
 import { PlanetTerpReviewCard } from "./planetterp-review";
 import { CombinedRatingBadge } from "./rating";
@@ -151,9 +146,9 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
     <PageSection
       size="reading"
       title={
-        isDeptQuery(q) && results.instructors.length === 0 ? (
+        results.dept ? (
           <>
-            <span className="ident">{q.toUpperCase()}</span> courses
+            <span className="ident">{results.dept}</span> courses
           </>
         ) : (
           <>Results for “{q}”</>

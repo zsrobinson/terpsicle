@@ -91,7 +91,7 @@ function Meter({
 }
 
 const DOT = (
-  <span aria-hidden="true" className="px-1.5">
+  <span aria-hidden="true" className="px-1.5 max-md:px-1">
     ·
   </span>
 );
@@ -145,7 +145,9 @@ export function PlanSummary({ className }: { className?: string }) {
         >
           <span data-testid="plan-credits">
             <Counted n={known ? String(totals.total) : null} width="w-6" />
-            {` of ${CREDITS_GOAL}`}
+            {/* The narrowest phones leave "of 120" to the meter, so a GPA
+                still fits on the line. */}
+            <span className="max-[359px]:sr-only">{` of ${CREDITS_GOAL}`}</span>
           </span>
           {" credits"}
         </Figure>
@@ -165,10 +167,11 @@ export function PlanSummary({ className }: { className?: string }) {
           >
             <span data-testid="plan-gened">
               <Counted n={known ? String(tally.planned) : null} width="w-4" />
-              {` of ${tally.of}`}
+              {/* A phone has no room for "of 11" beside a GPA. "planned"
+                  stays at every width: without it the line reads as done. */}
+              <span className="max-md:sr-only">{` of ${tally.of}`}</span>
             </span>
-            {" GenEds"}
-            <span className="max-md:sr-only">{" planned"}</span>
+            {" GenEds planned"}
           </Figure>
           {readOnly || !known || gpa.gpa === null ? null : (
             <>

@@ -7,18 +7,22 @@ import {
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { type ReactNode, useEffect, useState } from "react";
 // Not the barrel: its settings page pulls the scheduler's stores into every
 // page (scripts/check-bundle.ts keeps them out of `/`).
 import { LazyFrame } from "~/components/lazy-frame";
 import { SKIP_LINKS_SLOT_ID } from "~/components/workbench/skip-links-slot";
 import { productAt } from "~/core/routing/product";
+import { hasSessionCookie } from "~/core/routing/routing";
 import { AccountBoot } from "~/features/auth/account-boot";
 import { KeysLayer } from "~/features/keys/keys-layer";
 import { Pwa } from "~/features/pwa/pwa";
 import { pwaLinks, pwaMeta, themeColorMeta } from "~/features/pwa/pwa-head";
 import { routeStates } from "~/features/site/lazy-route-states";
 import { ActivityLogBoot } from "~/lib/activity-log-boot";
+import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { markBooted } from "~/lib/booted";
 import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
@@ -139,6 +143,20 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: routeStates().NotFoundPage,
 });
 
+/**
+ * "in" where the page's own request carries a session, so its first paint
+ * holds the account's place rather than offer "Sign in", whatever this
+ * browser has saved (~/lib/boot-hints takes it from there). Presence only:
+ * who it is, and whether it still holds, is /api/me's answer. In the
+ * browser it's nothing, so React never touches the mark. A page kept at the
+ * edge is rendered for no one signed in (src/server/pages/shared-pages.ts).
+ */
+const sessionMark = createIsomorphicFn()
+  .server(() =>
+    hasSessionCookie(getRequestHeader("cookie") ?? null) ? "in" : undefined,
+  )
+  .client((): string | undefined => undefined);
+
 // The HTML shell is server-rendered (theme before first paint, fonts, CSS);
 // the scheduler renders only in the browser (`ssr: false`), while `/` and the
 // other static pages render on the server too.
@@ -152,6 +170,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-product={product ?? undefined}
+      {...{ [BOOT_ATTRS.account]: sessionMark() }}
       suppressHydrationWarning
     >
       <head>

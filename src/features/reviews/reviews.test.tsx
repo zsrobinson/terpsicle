@@ -4,6 +4,9 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REVIEW_HELD_WORDS } from "~/core/reviews";
 import {
+  COURSE_INDEX_MANIFEST_KEY,
+  type CourseSearchRow,
+  courseSearchKey,
   HISTORY_MANIFEST_KEY,
   historyDeptKey,
   type MyReview,
@@ -13,6 +16,8 @@ import {
 } from "~/core/schema";
 import { NO_LOCAL } from "~/features/home/local";
 import {
+  aCourseIndexManifest,
+  aCourseSearchFile,
   aFourYear,
   aFourYearEntry,
   aManifest,
@@ -43,6 +48,7 @@ import {
   loadInstructorPage,
   loadReviewsHome,
   loadReviewsPage,
+  SEARCH_RESULTS,
 } from "./page-data";
 import { useReviews } from "./reviews-store";
 import { TaughtOnlyPage } from "./taught-only-page";
@@ -1063,6 +1069,49 @@ describe("/reviews search", () => {
     expect(
       within(instructors).getByRole("link", { name: "Jo Canada" }),
     ).toHaveAttribute("href", "/reviews/canada-jo");
+  });
+
+  it("puts the course called just what you typed first, as Schedule's search does", async () => {
+    setAccount({ reviews: "on" });
+    fakeReviewsClient();
+    const row = (code: string, title: string): CourseSearchRow => [
+      code,
+      title,
+      3,
+      3,
+      [],
+    ];
+    publishFiles({
+      [COURSE_INDEX_MANIFEST_KEY]: aCourseIndexManifest(),
+      [courseSearchKey(FIXTURE_HASH)]: aCourseSearchFile({
+        courses: [
+          row("BIOI607", "Data Structures and Algorithms for Bioinformatics"),
+          // More of them than the list holds, all before it by code.
+          ...Array.from({ length: SEARCH_RESULTS }, (_, i) =>
+            row(`CMSC10${i}`, `Algorithms in Practice ${i}`),
+          ),
+          row("CMSC351", "Algorithms"),
+          row("STAT400", "Jose Statistics"),
+        ],
+      }),
+      "planetterp/manifest.json": aPlanetTerpManifest({
+        index: { hash: FIXTURE_HASH },
+      }),
+      [planetTerpIndexKey(FIXTURE_HASH)]: aPlanetTerpIndex({
+        instructors: { calderon: ["Jose Calderon", ["MATH"]] },
+      }),
+    });
+    const { results } = await loadReviewsHome("algorithms");
+    expect(results.courses[0]?.[0]).toBe("CMSC351");
+    expect(results.courses).toHaveLength(SEARCH_RESULTS);
+    // A department browses its courses, and only its own; four letters that
+    // aren't one are a name's.
+    const cmsc = (await loadReviewsHome("cmsc")).results;
+    expect(cmsc.dept).toBe("CMSC");
+    expect(cmsc.courses).toHaveLength(SEARCH_RESULTS + 1);
+    const jose = (await loadReviewsHome("jose")).results;
+    expect(jose.dept).toBeNull();
+    expect(jose.instructors).toEqual([["calderon", "Jose Calderon"]]);
   });
 
   it("⌘K (Ctrl K off a Mac) focuses the search box, which shows the key", async () => {

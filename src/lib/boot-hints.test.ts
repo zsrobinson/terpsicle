@@ -31,6 +31,35 @@ afterEach(() => {
   window.innerWidth = 1024;
 });
 
+describe("a page asked for with a session (src/routes/__root.tsx)", () => {
+  it("is signed in from the first frame, whatever this browser kept", () => {
+    for (const kept of [null, "0", "1"]) {
+      if (kept === null) localStorage.removeItem(SIGNED_IN_KEY);
+      else localStorage.setItem(SIGNED_IN_KEY, kept);
+      root().setAttribute(BOOT_ATTRS.account, "in");
+      runHeadScript();
+      expect(root().getAttribute(BOOT_ATTRS.account)).toBe("in");
+      expect(localStorage.getItem(SIGNED_IN_KEY)).toBe("1");
+    }
+  });
+
+  it("loads Plan as a plan only where nothing's known of this browser", () => {
+    root().setAttribute(BOOT_ATTRS.account, "in");
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(true);
+    // Seen here before, and it had no plan then.
+    root().removeAttribute(BOOT_ATTRS.fourYear);
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(false);
+  });
+
+  it("without one, is what this browser last saw", () => {
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.account)).toBe("out");
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(false);
+  });
+});
+
 describe("rememberFrame", () => {
   it("keeps each part as it changes, and forgets one set to undefined", () => {
     rememberFrame({ initials: "TS" });

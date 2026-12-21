@@ -3,7 +3,6 @@ import type {
   AcademicCalendar,
   Course,
   CourseCode,
-  CourseSearchRow,
   Term,
   TermId,
 } from "~/core/schema";
@@ -15,6 +14,7 @@ import {
   termsQuery,
 } from "~/state/query/catalog";
 import { ensureCourseSearch } from "~/state/query/course-index";
+import { type FindRows, rowFinder } from "~/state/search-engine";
 
 // What Chat reads from published data (DATA.md §2): the terms, a term's
 // manifest and the departments of the courses the list shows, the course
@@ -68,11 +68,9 @@ export async function readCourses(
   return out;
 }
 
-/** Every course's code and title, any term: the course index's search file. */
-export async function readCourseSearch(
-  client: QueryClient,
-): Promise<readonly CourseSearchRow[]> {
-  return ensureCourseSearch(client, await pageSource());
+/** A search over every course's code and title, any term: the course index's search file. */
+export async function readCourseFinder(client: QueryClient): Promise<FindRows> {
+  return rowFinder(await ensureCourseSearch(client, await pageSource()));
 }
 
 /**

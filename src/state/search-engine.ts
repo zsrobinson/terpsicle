@@ -118,3 +118,23 @@ export const rowDocs = (
   engine: SearchEngine,
   rows: readonly CourseSearchRow[],
 ) => rows.map(engine.searchRowDoc);
+
+/** The course index's rows for what someone typed, best first. */
+export type FindRows = (query: string) => CourseSearchRow[];
+
+/**
+ * A search over the course index's rows, ranked as Schedule's and Plan's
+ * searches rank (`searchCourses`): a course whose whole title is what you
+ * typed comes before the ones that only mention it.
+ */
+export async function rowFinder(
+  rows: readonly CourseSearchRow[],
+): Promise<FindRows> {
+  const { engine, search } = await loadSearchIndex(rows, rowDocs);
+  const byCode = new Map(rows.map((row) => [row[0], row]));
+  return (query) =>
+    engine
+      .searchCourses(search, query)
+      .map((code) => byCode.get(code))
+      .filter((row) => row !== undefined);
+}
