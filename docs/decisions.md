@@ -552,7 +552,7 @@ Revisit if: people want several results at once again (the owner's "Generate fro
 ### Returning people skip marketing
 2026-09-26 · owner · one feature
 First visits to `/` see the marketing page; anyone with saved plans or a session goes to `/schedule`, and the installed app starts there.
-Revisit if: the marketing page gets something returning people need.
+Revisit if: the marketing page gets something returning people need. (amended 2026-12-21 by an agent, as its reading of the line above, not a change to it: the empty "Schedule A" the app makes when Schedule first opens isn't a saved plan, so only something of someone's own counts, `docs/V2.md` §2. And Back or Forward to `/` always shows the page: opening Schedule once had marked everyone returning, so a first visitor who looked at the app could never get back to what they were reading.)
 
 ### The marketing page: a week that gathers the products
 2026-09-28 · owner · one feature
