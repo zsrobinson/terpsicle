@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openClassBlock } from "./schedule-calendar";
+import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
 
 // The tab says where you are (docs/RULES.md §11): the page, what it's in,
 // then Terpsicle. A route's own words come from its `head()`; the names only
@@ -69,6 +69,8 @@ test("Schedule names the schedule, the tool and the open course", {
   const problems = "Problems · Schedule A · Terpsicle";
   const course = "CMSC351 Algorithms · Schedule · Terpsicle";
   await page.goto("/schedule/courses?demo=1");
+  // The schedule's name joins once the plan is read, a while on a cold server.
+  await demoPlanOnScreen(page);
   await expect(page).toHaveTitle(week);
   const titles = await keepTitles(page);
 
