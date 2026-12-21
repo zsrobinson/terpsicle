@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import {
   type ReactNode,
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,7 +10,8 @@ import {
 import { flushSync } from "react-dom";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
-import { useToastsAboveHint } from "~/lib/toasts-above-hint";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { toastsAboveStrip } from "~/lib/toasts-above-footer";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 
@@ -185,6 +187,7 @@ export function WeekFrame({
   const end = Math.max(start + 60, Math.ceil(endMinute / 60) * 60);
   const hours = (end - start) / 60;
 
+  const eastern = useEasternLabel();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(lastViewport);
   useLayoutEffect(() => {
@@ -212,13 +215,20 @@ export function WeekFrame({
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
   // The bottom strip's room, taken only as the week changes anyway.
   const bottomBox = useRef<HTMLDivElement>(null);
+  const bottomStrip = useCallback((el: HTMLDivElement | null) => {
+    bottomBox.current = el;
+    const letGo = toastsAboveStrip(el);
+    return () => {
+      bottomBox.current = null;
+      letGo?.();
+    };
+  }, []);
   const [bottomRoom, setBottomRoom] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: taken again only when these change
   useLayoutEffect(() => {
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
   const bottomTaken = Math.max(bottomRoom, bottomHold);
-  useToastsAboveHint(overlayBox, bottomTaken + bottomInset);
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - bottomTaken);
   const hourHeight = fitHourHeight(
     available,
@@ -284,6 +294,7 @@ export function WeekFrame({
       className={cn("flex h-full min-h-0 flex-col", className)}
     >
       {top}
+      {eastern ? <p className="sr-only">Times are Eastern.</p> : null}
       <div
         // The hours' gutter is left of the days (styles.css, toasts).
         data-week-hours=""
@@ -310,7 +321,12 @@ export function WeekFrame({
             className="sticky top-0 z-10 grid border-hairline border-b bg-bg"
             style={{ gridTemplateColumns: columns, height: DAY_HEADER_HEIGHT }}
           >
-            <div />
+            {/* The hours' own zone, over them, for a reader on another clock:
+                the week's times are all under it. In a row a screen reader
+                skips: "Times are Eastern." above says it there, once. */}
+            <div className="flex items-center justify-end pr-2 text-muted text-xs">
+              {eastern ? "ET" : null}
+            </div>
             {days.map((day) => (
               <div
                 key={day}
@@ -426,7 +442,7 @@ export function WeekFrame({
             calendar moving 43px at 8.8s offline (review round 16, CI). */}
         {bottom ? (
           <div
-            ref={bottomBox}
+            ref={bottomStrip}
             data-bottom-strip=""
             className="absolute inset-x-0 bottom-0 z-20 bg-bg"
           >

@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PanelFooter } from "~/components/panel";
+import { toastsAboveStrip } from "./toasts-above-footer";
 
 // Toasts over a phone's full drawer rest above the panel's pinned footer, and
 // only the one you can see: the panels you've been to stay laid out under
@@ -72,5 +73,17 @@ describe("toastsAboveFooter", () => {
   it("leaves a footer outside a phone's drawer alone", () => {
     render(<PanelFooter>Generate schedules</PanelFooter>);
     expect(lift()).toBe("");
+  });
+});
+
+describe("toastsAboveStrip", () => {
+  const strip = () =>
+    document.documentElement.style.getPropertyValue("--bottom-strip-height");
+
+  it("lifts toasts by the strip's own height while it's there", () => {
+    const { unmount } = render(<div ref={toastsAboveStrip}>No set time:</div>);
+    expect(strip()).toBe(`${FOOTER}px`);
+    unmount();
+    expect(strip()).toBe("");
   });
 });

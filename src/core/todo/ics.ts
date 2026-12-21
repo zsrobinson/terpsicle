@@ -1,7 +1,12 @@
 import type { FeedItem, FeedSource, IcsParse, IsoDate } from "../schema";
+import {
+  NEW_YORK,
+  newYorkDateOf,
+  resolveZone,
+  zonedToUtc,
+} from "../time/zones";
 import { feedItemKind, matchFeedCourse, splitFeedTitle } from "./feed";
 import { isElmsUrl } from "./link";
-import { NEW_YORK, newYorkDateOf, resolveZone, zonedToUtc } from "./zones";
 
 // A small RFC 5545 reader for ELMS (Canvas) calendar feeds and the .ics files
 // people drop in (docs/V3.md §3.6, §3.7). No library: we need VEVENT's UID,

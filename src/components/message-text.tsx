@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import type { Message } from "~/core/schema";
 import {
   formatDays,
@@ -14,15 +15,32 @@ import {
  * ("18  min"); days as "MWF", read aloud in full; everything else as text
  * (core/README.md).
  */
-export function MessageText({ message }: { message: Message }) {
+export function MessageText({
+  message,
+  zone = true,
+}: {
+  message: Message;
+  /** False for a part of a message that says "ET" itself. */
+  zone?: boolean;
+}) {
+  // "9:30am–10:45am ET", said after the last of them.
+  const last = zone ? lastTime(message) : -1;
   return (
     <>
       {message.map((part, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional and never reorder
-        <Fragment key={i}>{renderPart(part)}</Fragment>
+        <Fragment key={i}>
+          {renderPart(part)}
+          {i === last ? <EasternMark /> : null}
+        </Fragment>
       ))}
     </>
   );
+}
+
+/** Where a message's last time is, or -1. */
+export function lastTime(message: Message): number {
+  return message.findLastIndex((part) => part.kind === "time");
 }
 
 /** The same words as plain text (tooltips, aria labels). */

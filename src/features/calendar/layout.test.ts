@@ -46,6 +46,7 @@ import {
   planHours,
   previewChanges,
   previewOrder,
+  previewWords,
   stepPreview,
   textRoom,
 } from "./layout";
@@ -170,7 +171,6 @@ describe("buildCalendarModel", () => {
         delivery: "online-async",
         reason: "online",
       },
-      // Course details says "Contact the department for times"; so does the strip.
       { courseCode: "COMM288", reason: "contact-department" },
     ]);
     expect(
@@ -801,6 +801,25 @@ describe("ghost labels", () => {
     // Past three, first–last keeps it short.
     expect(span("0111", "0112", "0121", "0131")).toBe("0111–0131");
     expect(span("0201")).toBe("0201");
+  });
+});
+
+describe("previewWords", () => {
+  it("says how a previewed schedule compares", () => {
+    expect(previewWords("some", "Schedule A")).toBe(
+      "Outlined classes are changes from Schedule A.",
+    );
+    expect(previewWords("most", "Schedule A")).toBe(
+      "Most classes differ from Schedule A.",
+    );
+    expect(previewWords("fewer", "Schedule A")).toBe(
+      "The same as Schedule A, with fewer classes.",
+    );
+    expect(previewWords("none", "Schedule A")).toBe(
+      "The same sections as Schedule A.",
+    );
+    expect(previewWords("some")).toBe("Outlined classes are changes");
+    expect(previewWords("fewer")).toBe("The same, with fewer classes");
   });
 });
 

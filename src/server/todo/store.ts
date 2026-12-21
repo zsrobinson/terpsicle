@@ -21,7 +21,8 @@ import {
   type TodoItem,
   TodoTaskUidSchema,
 } from "~/core/schema";
-import { newYorkDateOf, ownTaskItem } from "~/core/todo";
+import { newYorkDateOf } from "~/core/time/zones";
+import { ownTaskItem } from "~/core/todo";
 import { isSealed, UNSEALED } from "../security/seal";
 import {
   type AccountKey,

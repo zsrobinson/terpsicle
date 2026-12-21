@@ -1,6 +1,8 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import { HintWords } from "~/components/workbench/canvas-hint";
 import type { CourseCode, CourseColor, Plan } from "~/core/schema";
+import { type NoTimesReason, TESTUDO_NO_TIMES } from "~/core/time";
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import {
   COARSE_POINTER,
@@ -10,8 +12,12 @@ import {
 import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import type { GhostSummary, PreviewDiffer, UntimedSection } from "./layout";
-
+import {
+  type GhostSummary,
+  type PreviewDiffer,
+  previewWords,
+  type UntimedSection,
+} from "./layout";
 import { dotStyle, tintStyle } from "./tint";
 
 // One-line hints above the grid. Nothing ever goes below it (SPEC §2).
@@ -71,6 +77,31 @@ export function GenerateHint() {
 }
 
 /**
+ * A course whose sections can't be drawn: why, and nothing to press on the
+ * week. Its row in the list says it too, with the button that adds it.
+ */
+function NoTimesWords({
+  code,
+  reason,
+}: {
+  code: ReactNode;
+  reason: NoTimesReason;
+}) {
+  switch (reason) {
+    case "contact-department":
+      return (
+        <>
+          {code} has no set times. Testudo says “{TESTUDO_NO_TIMES}”
+        </>
+      );
+    case "online":
+      return <>{code} is online, with no set times.</>;
+    case "times-tba":
+      return <>{code} has no set times yet.</>;
+  }
+}
+
+/**
  * While a course's sections show as ghosts: what's happening and the keys,
  * in the prototype's words. The dot is the course's color picker.
  */
@@ -91,7 +122,11 @@ export function GhostHint({
   const others = ghost.sectionCount - (ghost.placedCode ? 1 : 0);
   // With one section there's nothing to step through, placed or not.
   const choosing =
-    interactive && !readOnly && others > 0 && ghost.sectionCount > 1;
+    interactive &&
+    !readOnly &&
+    others > 0 &&
+    ghost.sectionCount > 1 &&
+    !ghost.noTimes;
   // A phone's reader taps.
   const press = usePressWord();
   const code = <span className="ident font-semibold">{ghost.courseCode}</span>;
@@ -111,6 +146,8 @@ export function GhostHint({
           <>
             {ghost.sectionCount === 0 ? (
               <>{code} has no sections listed this term.</>
+            ) : ghost.noTimes ? (
+              <NoTimesWords code={code} reason={ghost.noTimes} />
             ) : others === 0 ? (
               <>{code} has no other sections.</>
             ) : ghost.sectionCount === 1 ? (
@@ -150,6 +187,8 @@ export function GhostHint({
         short={
           ghost.sectionCount === 0 ? (
             <>{code}: no sections this term</>
+          ) : ghost.noTimes ? (
+            <>{code} has no set times.</>
           ) : others === 0 ? (
             <>{code} has no other sections.</>
           ) : ghost.sectionCount === 1 ? (
@@ -179,6 +218,8 @@ export function GhostHint({
         shortest={
           ghost.sectionCount === 0 ? (
             <>{code}: no sections</>
+          ) : ghost.noTimes ? (
+            <>{code}: no set times</>
           ) : others === 0 ? (
             <>{code}: no other sections</>
           ) : (
@@ -223,15 +264,7 @@ export function PreviewHint({
         words={
           <>
             <span className="font-medium">Previewing {label}.</span>{" "}
-            <span className="text-muted">
-              {differ === "some"
-                ? `Outlined classes are changes from ${planName}.`
-                : differ === "most"
-                  ? `Most classes differ from ${planName}.`
-                  : differ === "fewer"
-                    ? `The same as ${planName}, with fewer classes.`
-                    : `The same sections as ${planName}.`}
-            </span>
+            <span className="text-muted">{previewWords(differ, planName)}</span>
           </>
         }
         short={<span className="font-medium">Previewing {label}.</span>}
@@ -240,9 +273,13 @@ export function PreviewHint({
   );
 }
 
-/** Matches course details' "Contact the department for times". */
-const UNTIMED_WORDS: Record<UntimedSection["reason"], string> = {
-  "contact-department": "contact the department",
+/**
+ * After the section's code, what "No set time" leaves out. Nothing where
+ * Testudo says only who to ask: its sentence is on the section's row, which
+ * this opens.
+ */
+const UNTIMED_WORDS: Record<UntimedSection["reason"], string | null> = {
+  "contact-department": null,
   online: "online",
   "times-tba": "times TBA",
 };
@@ -290,10 +327,16 @@ export function UntimedStrip({
             )}
             style={tintStyle(s.color)}
           >
-            {s.courseCode} {s.sectionCode} ·{" "}
-            <span className="font-sans font-normal">
-              {UNTIMED_WORDS[s.reason]}
-            </span>
+            {s.courseCode} {s.sectionCode}
+            {UNTIMED_WORDS[s.reason] ? (
+              <>
+                {" "}
+                ·{" "}
+                <span className="font-sans font-normal">
+                  {UNTIMED_WORDS[s.reason]}
+                </span>
+              </>
+            ) : null}
           </button>
         </WithTooltip>
       ))}

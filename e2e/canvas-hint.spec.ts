@@ -110,7 +110,9 @@ for (const width of [1280, 768, 390])
     await expect(hint).toHaveCount(0);
     expect(await gridTop(page), `${width}px, no hint`).toBe(top);
 
-    // A course's sections over the week: the longest hint, one line too.
+    // A course's sections over the week: the longest hint, one line too. A
+    // phone's drawer says it instead (below).
+    if (isMobile) return;
     await openClassBlock(
       page,
       page
@@ -121,10 +123,7 @@ for (const width of [1280, 768, 390])
     await expect(hint).toContainText(/CMSC351/);
     await page.waitForTimeout(300);
     await expectOneLine(hint, `${width}px, CMSC351's sections`);
-    // A phone's week drops its Day/Week switch while a course is open, so
-    // only a computer's grid is where it was.
-    if (!isMobile)
-      expect(await gridTop(page), `${width}px, CMSC351's sections`).toBe(top);
+    expect(await gridTop(page), `${width}px, CMSC351's sections`).toBe(top);
   });
 
 // Eight courses, three of them side by side at 10am on MWF: several
@@ -194,17 +193,81 @@ for (const width of [1280, 768])
     expect(said).toBeGreaterThan(1);
   });
 
-// The hint over a course's sections is whole at a 320px phone (review
-// round 13: "Every section of CMSC351 · click one …").
-test("a course's hint is whole at 320px", async ({ page, isMobile }) => {
+// On a phone nothing floats over the days while a section is being picked:
+// the drawer that opened the course says what a tap does, on its row at
+// rest and beside the grabber once it's up, whole at 320px.
+for (const width of [390, 320])
+  test(`a phone's drawer says how to pick a section, never the week, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a phone");
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/schedule/course/MATH240?demo=1");
+    const row = page.locator("[data-drawer-peek]");
+    await expect(row).toContainText("MATH240", { timeout: 20_000 });
+    const resting = row.getByText("Tap a section to add it");
+    await expect(resting).toBeVisible({ timeout: 20_000 });
+    const whole = (words: Locator) =>
+      words.evaluate((el) => el.scrollWidth <= el.clientWidth);
+    expect(await whole(resting)).toBe(true);
+    await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
+    await row.tap();
+    const raised = page.getByText("Tap a section above to add it");
+    await expect(raised).toBeVisible();
+    expect(await whole(raised)).toBe(true);
+    await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
+  });
+
+// A course Testudo has no times for draws nothing on the week, so nothing
+// says to press there, and its Add is on screen as it opens.
+const NO_TIMES = "Contact department or instructor for details.";
+
+test("a course with no times opens on its Add, and says why the week is empty", async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 400 });
+  await page.goto("/schedule/search?demo=1&q=agnr388");
+  if (isMobile) await page.locator("[data-drawer-peek]").tap();
+  const result = page.getByRole("option", { name: /AGNR388/ });
+  await (isMobile
+    ? result.tap({ timeout: 20_000 })
+    : result.click({ timeout: 20_000 }));
+  const add = page.getByRole("button", { name: /^Add 0101/ });
+  await expect(add).toBeInViewport({ timeout: 20_000 });
+  await expect(page.getByText(/(Tap|Click) (it|a section|one)/)).toHaveCount(0);
+  // Testudo's own words where its times would be, whoever says it.
+  await expect(
+    page.getByTestId("sections").getByText(NO_TIMES).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator(isMobile ? "[data-drawer-note]" : "[data-canvas-hint]"),
+  ).toContainText(isMobile ? "No set times" : `Testudo says “${NO_TIMES}”`);
+});
+
+// Opened at rest, where the panel has no height, bringing Add into view
+// scrolled the drawer itself and took Back off its top.
+test("a phone's course with no times keeps its Back as the drawer comes up", async ({
+  page,
+  isMobile,
+}) => {
   test.skip(!isMobile, "a phone");
-  await page.setViewportSize({ width: 320, height: 700 });
-  // Its sections over the week, as a phone shows them with the course open.
-  await page.goto("/schedule/course/CMSC351?demo=1");
-  const hint = page.locator("[data-canvas-hint]");
-  await expect(hint).toContainText(/CMSC351/, { timeout: 20_000 });
-  await page.waitForTimeout(300);
-  await expectOneLine(hint, "320px, CMSC351's sections");
+  await page.goto("/schedule/course/AGNR388?demo=1");
+  const row = page.locator("[data-drawer-peek]");
+  await expect(row).toContainText("No set times", { timeout: 20_000 });
+  await row.tap();
+  await expect(
+    page.getByRole("button", { name: /^Add 0101/ }),
+  ).toBeInViewport();
+  await expect(
+    page.locator("[data-panel-header=drill]").getByRole("button"),
+  ).toBeInViewport({ ratio: 1 });
+  expect(
+    await page
+      .locator("[data-drawer-panel]")
+      .evaluate((panel) => panel.scrollTop),
+  ).toBe(0);
 });
 
 // Drawn with its words in one frame, never faded in (owner, review round
@@ -301,11 +364,11 @@ for (const width of [1280, 1024, 768])
     expect(fit.card, JSON.stringify(fit)).toBeLessThanOrEqual(fit.content + 1);
   });
 
-test("a toast sits just above the hint, never on it, and stays put as the hint leaves", async ({
-  page,
-  isMobile,
-}) => {
-  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
+// One thing speaks at a time: the hint gives way to what you just did, and
+// comes back in the same place once that has left.
+test("the hint waits while a toast is up", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone's hint and toast are never in one place");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/schedule/course/MATH240?demo=1");
   const add = page
     .getByRole("button", { name: /^(Add|Switch to) \d{4}/ })
@@ -315,28 +378,206 @@ test("a toast sits just above the hint, never on it, and stays put as the hint l
   const hint = page.locator("[data-canvas-hint]");
   await expect(hint).toBeVisible();
   const before = await hint.boundingBox();
-  await (isMobile ? add.tap() : add.click());
+  await add.click();
   const toast = liveToasts(page);
   await expect(toast).toContainText("MATH240");
-  // Sonner slides it up from under its place.
+  await expect(hint).toBeHidden();
+  // Undo puts the course back off the week; its own toast goes in time.
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(hint).toBeVisible({ timeout: 20_000 });
+  await expect(toast).toHaveCount(0);
+  expect((await hint.boundingBox())?.y).toBe(before?.y);
+});
+
+// A color picked in the hint raises the toast that would have hidden it: the
+// hint stays under the hand, its dot focused, and the toast is above it.
+test("a color picked in the hint leaves its dot focused and in sight", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's drawer has the dot");
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto("/schedule/course/CMSC351?demo=1");
+  const hint = page.locator("[data-canvas-hint]");
+  await hint
+    .getByRole("button", { name: "CMSC351 color: Violet" })
+    .click({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Green", exact: true }).click();
+  const toast = liveToasts(page);
+  await expect(toast).toContainText("Changed CMSC351's color");
+  const dot = hint.getByRole("button", { name: "CMSC351 color: Green" });
+  await expect(dot).toBeFocused();
+  await expect(dot).toBeVisible();
+  // Clear of each other, once the toast has slid up.
   await expect
     .poll(async () => {
       const [t, h] = [await toast.boundingBox(), await hint.boundingBox()];
       return t && h ? Math.round(h.y - (t.y + t.height)) : null;
     })
     .toBe(8);
-  // It moved nothing: the hint is where it was.
-  expect((await hint.boundingBox())?.y).toBe(before?.y);
+});
 
-  if (isMobile) return;
-  // The course's hint goes with its details; the toast doesn't move with it.
-  const resting = (await toast.boundingBox())?.y;
-  await page.getByRole("button", { name: "Back to Courses" }).click();
-  await expect(page.getByText(/every section of MATH240/i)).toHaveCount(0);
-  for (let i = 0; i < 5; i++) {
-    expect(
-      Math.abs(((await toast.boundingBox())?.y ?? 0) - (resting ?? 0)),
-    ).toBeLessThanOrEqual(1);
-    await page.waitForTimeout(100);
-  }
+// As many lines as its courses take, and a toast clear of them all.
+test("a toast is above every line of No set time", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's toast is on its drawer");
+  await page.setViewportSize({ width: 800, height: 860 });
+  const untimed = encodeShare({
+    v: 1,
+    termId: "202701",
+    sections: [
+      "CMSC351-0101",
+      "ENGL393-0312",
+      "MUSC130-0201",
+      "AGNR388-0101",
+      "IDEA311-0101",
+    ],
+  });
+  await page.goto(`/schedule?plan=${untimed}`);
+  const strip = page.locator("[data-bottom-strip]");
+  await expect(strip).toContainText("AGNR388", { timeout: 20_000 });
+  expect((await strip.boundingBox())?.height).toBeGreaterThan(48);
+  await page.getByRole("button", { name: "Save a copy" }).click();
+  const toast = liveToasts(page);
+  await expect(toast).toContainText("Saved a copy");
+  // Once it has slid up to its place.
+  await expect
+    .poll(async () => {
+      const [t, b] = [await toast.boundingBox(), await strip.boundingBox()];
+      return t && b ? Math.round(b.y - (t.y + t.height)) : null;
+    })
+    .toBe(8);
+});
+
+/** How far a toast's top is under the drawer's, and its foot over the tabs. */
+const toastInDrawer = async (page: Page) => {
+  const [toast, drawer, bar] = await Promise.all(
+    [
+      liveToasts(page),
+      page.locator("[data-workbench-drawer]"),
+      page.locator("[data-tab-bar]"),
+    ].map((el) => el.boundingBox()),
+  );
+  if (!toast || !drawer || !bar) return null;
+  return {
+    under: Math.round(toast.y - drawer.y),
+    over: Math.round(bar.y - (toast.y + toast.height)),
+    lines: Math.round(
+      await liveToasts(page)
+        .locator("[data-title]")
+        .evaluate(
+          (el) =>
+            el.getBoundingClientRect().height /
+            Number.parseFloat(getComputedStyle(el).lineHeight),
+        ),
+    ),
+  };
+};
+
+// A phone's toast is over the drawer, which is what a hand is on, and never
+// over the days a class was just put on: at 320px too, where it wraps.
+for (const at of ["peek", "half"])
+  for (const width of [390, 320])
+    test(`a phone's toast is on the drawer, with it at ${at}, at ${width}px`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "a phone");
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/schedule/course/MATH240?demo=1");
+      const row = page.locator("[data-drawer-peek]");
+      await expect(row).toContainText("Tap a section", { timeout: 20_000 });
+      if (at === "half") await row.tap();
+      await page
+        .getByRole("region", { name: "Week calendar" })
+        .getByRole("button", { name: /^Switch to 0101/ })
+        .first()
+        .tap();
+      await expect(liveToasts(page)).toContainText("MATH240");
+      // Once it has slid up to its place.
+      await expect
+        .poll(async () => (await toastInDrawer(page))?.over)
+        .toBe(at === "peek" ? 3 : 8);
+      const placed = await toastInDrawer(page);
+      expect(placed?.under).toBeGreaterThanOrEqual(0);
+      if (width === 320) expect(placed?.lines).toBe(2);
+      await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
+    });
+
+// The longest: a schedule's own name, on three lines or more. The row holds
+// two, so the rest comes down over the tab bar, never up over the week.
+test("a toast too long for a resting drawer comes down, not up", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/schedule/courses?demo=1");
+  const row = page.locator("[data-drawer-peek]");
+  await expect(row).toContainText("16 credits", { timeout: 20_000 });
+  await row.tap();
+  await page
+    .getByRole("button", { name: "Actions for Schedule A", exact: true })
+    .filter({ visible: true })
+    .last()
+    .tap();
+  await page.getByRole("menuitem", { name: "Rename" }).tap();
+  const field = page.getByRole("textbox", { name: "Schedule name" });
+  await field.fill("Spring with the hard math sequence, take two");
+  await field.press("Enter");
+  await page
+    .getByRole("button", { name: /^Actions for Spring/ })
+    .filter({ visible: true })
+    .last()
+    .tap();
+  await page.getByRole("menuitem", { name: "Duplicate" }).tap();
+  await expect(liveToasts(page)).toContainText(["Copied Spring"]);
+  // Typing the name raised the drawer all the way: down to its row.
+  await page.getByRole("button", { name: "Lower the panel" }).tap();
+  await expect(row).toBeVisible();
+  await expect.poll(async () => (await toastInDrawer(page))?.under).toBe(0);
+  expect((await toastInDrawer(page))?.lines).toBeGreaterThan(2);
+});
+
+// What the week shows of a schedule Generate made is said by the drawer
+// too: what an outline means isn't anywhere else.
+test("a phone's drawer says what a previewed schedule changes", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone");
+  await page.goto("/schedule/generate?demo=1");
+  const row = page.locator("[data-drawer-peek]");
+  await row.tap({ timeout: 20_000 });
+  await page
+    .getByRole("button", { name: "Generate schedules" })
+    .tap({ timeout: 20_000 });
+  const note = page.locator("[data-drawer-note]");
+  await expect(note).toHaveText("Tap a schedule to see it above", {
+    timeout: 20_000,
+  });
+  await page
+    .getByRole("list", { name: "Generated schedules" })
+    .getByRole("button", { name: /^Option 1: / })
+    .tap();
+  const words =
+    /^(Outlined classes are changes|Most classes differ) from Schedule A\.$/;
+  await expect(note).toHaveText(words);
+  expect(await note.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  // At rest, whole beside the option's name.
+  await page.getByRole("button", { name: "Raise the panel" }).tap();
+  await page.getByRole("button", { name: "Lower the panel" }).tap();
+  const resting = row.getByText(
+    /^(Outlined classes are changes|Most classes differ)$/,
+  );
+  await expect(resting).toBeVisible();
+  for (const words of [resting, row.getByText("Option 1", { exact: true })])
+    expect(await words.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
 });

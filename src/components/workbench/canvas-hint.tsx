@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+  type FocusEvent,
   type ReactNode,
   useEffect,
   useLayoutEffect,
@@ -7,6 +8,7 @@ import {
   useState,
 } from "react";
 import { RADIUS } from "~/ui/radius";
+import { useToastUp } from "~/ui/toast";
 
 // What the canvas is saying right now (Schedule's "Showing every section of
 // CMSC351…"), as a small card floating over the foot of the canvas: never
@@ -22,7 +24,36 @@ import { RADIUS } from "~/ui/radius";
 // corner, not a pill (docs/RULES.md). It's one line at every
 // width: a hint says its words whole where they fit and a shorter form
 // where they don't (`HintWords`); two lines at 768px and on a phone read
-// as a banner (review rounds 11 and 12).
+// as a banner (review rounds 11 and 12). While a toast is up the hint isn't:
+// one thing speaks at a time, and a toast says what you just did. A hint in
+// use is the exception (`useInHand`): its own color dot raises a toast.
+
+/**
+ * Whether the hint is being used: focus is on its button or in what that
+ * opened (React's focus events come up through a popover's portal). Hidden
+ * under the hand, the popover that closes would give its focus back to
+ * nothing. Once a toast is up it stays as it was until that has gone, so
+ * the hint doesn't blink out as you tab from it to Undo.
+ */
+function useInHand(toastUp: boolean) {
+  const [held, setHeld] = useState(false);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!toastUp) setHeld(focused.current);
+  }, [toastUp]);
+  return {
+    held,
+    onFocus: () => {
+      focused.current = true;
+      setHeld(true);
+    },
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      if (event.currentTarget.contains(event.relatedTarget)) return;
+      focused.current = false;
+      if (!toastUp) setHeld(false);
+    },
+  };
+}
 
 export function CanvasHint({
   children,
@@ -32,13 +63,22 @@ export function CanvasHint({
   children: ReactNode;
   className?: string;
 }) {
+  const toastUp = useToastUp();
+  const { held, onFocus, onBlur } = useInHand(toastUp);
+  const waits = toastUp && !held;
   return (
     <div
       data-canvas-room=""
       className="@container/canvas flex w-[min(100%,44rem)] min-w-0 justify-center"
     >
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: it only watches its own button's focus come and go */}
       <div
         data-canvas-hint=""
+        // styles.css puts the toast above a hint that stays.
+        data-held={toastUp && held ? "" : undefined}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        style={{ visibility: waits ? "hidden" : undefined }}
         className={cn(
           // One line is 34px whatever it holds, words alone or words and a
           // small button: the room the calendar holds for it from its first
@@ -46,6 +86,9 @@ export function CanvasHint({
           // grid 4px down as it came).
           "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-hairline bg-popover px-3 py-1 text-xs shadow-pop max-md:px-2.5",
           RADIUS.container,
+          // Gone at once as a toast comes, and back once the toast has left.
+          "transition-[visibility] duration-0",
+          !waits && "delay-(--dur-quick)",
           className,
         )}
       >

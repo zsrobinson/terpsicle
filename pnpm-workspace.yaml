@@ -9,3 +9,5 @@ allowBuilds:
   lightningcss: true
   sharp: true
   workerd: true
+patchedDependencies:
+  posthog-js@1.434.13: patches/posthog-js@1.434.13.patch

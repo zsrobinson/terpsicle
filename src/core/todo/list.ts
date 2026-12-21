@@ -1,10 +1,5 @@
 import { seasonTermOf } from "../catalog/terms";
-import {
-  addDays,
-  easternOffsetMinutes,
-  formatIsoDate,
-  weekdayOf,
-} from "../ics/dates";
+import { addDays, formatIsoDate, weekdayOf } from "../ics/dates";
 import type {
   CourseCode,
   Day,
@@ -15,6 +10,7 @@ import type {
   TodoItem,
 } from "../schema";
 import { formatShortDate, formatTime } from "../time";
+import { easternOffsetMinutes } from "../time/eastern";
 import { relativeWords, spanWords } from "../words";
 import { isGoneError } from "./cadence";
 import { matchFeedCourse, pickFeedCourse } from "./feed";

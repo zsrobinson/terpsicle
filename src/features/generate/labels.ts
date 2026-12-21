@@ -14,27 +14,30 @@ export function freeDaysLabel(free: readonly Day[], stats: PlanStats): string {
   return `${free.map((d) => DAY_SHORT_NAMES[d]).join(", ")} off`;
 }
 
+/** "ET" after a time, for a reader on another clock (`useEasternLabel`). */
+const zone = (eastern: boolean) => (eastern ? "\u00a0ET" : "");
+
 /** "9am–3:15pm", the week's earliest start to its latest end. */
-export function spanLabel(stats: PlanStats): string {
+export function spanLabel(stats: PlanStats, eastern = false): string {
   if (stats.firstClass === null || stats.lastClass === null)
     return "No set times";
-  return `${formatTime(stats.firstClass)}–${formatTime(stats.lastClass)}`;
+  return `${formatTime(stats.firstClass)}–${formatTime(stats.lastClass)}${zone(eastern)}`;
 }
 
 /**
  * When a class meets, after its code: "Tu 12:30pm", "Th 5pm online"; with its
  * section's number first where the time alone doesn't tell it apart.
  */
-export function classWhen(t: ClassTime): string {
-  return t.numbered ? `${t.sectionCode} ${meetsWhen(t)}` : meetsWhen(t);
+export function classWhen(t: ClassTime, eastern = false): string {
+  const when = meetsWhen(t, eastern);
+  return t.numbered ? `${t.sectionCode} ${when}` : when;
 }
 
-function meetsWhen(t: ClassTime): string {
+function meetsWhen(t: ClassTime, eastern: boolean): string {
   if (t.start === null) return "online";
   // A hybrid's online day is in the result's details.
-  return t.days
-    ? `${t.days} ${formatTime(t.start)}`
-    : `${t.onlineDays} ${formatTime(t.start)} online`;
+  const at = `${formatTime(t.start)}${zone(eastern)}`;
+  return t.days ? `${t.days} ${at}` : `${t.onlineDays} ${at} online`;
 }
 
 /**

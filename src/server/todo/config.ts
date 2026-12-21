@@ -3,7 +3,8 @@
 // TODO_FEED_KEY. Test mode (previews, `pnpm dev:mock`, e2e) uses a fixed key
 // and answers feed links from the fixture feed instead of the network.
 import type { UserDataKeyVars } from "~/core/schema";
-import { newYorkDateOf, TEST_FEED_TOKENS, testFeedIcs } from "~/core/todo";
+import { newYorkDateOf } from "~/core/time/zones";
+import { TEST_FEED_TOKENS, testFeedIcs } from "~/core/todo";
 import type { AccountKeyBucket } from "../security/user-keys";
 import {
   type FeedKeys,

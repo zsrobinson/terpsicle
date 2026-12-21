@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { PanelBody, PanelFooter } from "~/components/panel";
 import { BlockLabelSchema, DAYS, type Day } from "~/core/schema";
 import { DAY_LONG_NAMES, formatTime, sortDays } from "~/core/time";
@@ -203,6 +204,7 @@ function TimeSelect({
           {options.map((m) => (
             <SelectItem key={m} value={String(m)} className="tnum">
               {formatTime(m)}
+              <EasternMark />
             </SelectItem>
           ))}
         </SelectContent>

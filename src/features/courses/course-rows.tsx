@@ -12,6 +12,7 @@ import type {
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { WatchingMark } from "~/features/alerts/watching-mark";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { FittingLine, type LineForm } from "~/ui/fitting-line";
 import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
@@ -60,6 +61,7 @@ export function PlacedRow({
   readOnly: boolean;
   arrive: boolean;
 }) {
+  const outside = useEasternLabel();
   const { courseCode, sectionCode } = entry;
   // Placed rows always have both; the panel's filter guarantees it.
   if (sectionCode === null || entry.snapshot === null) return null;
@@ -70,6 +72,9 @@ export function PlacedRow({
   const section = index?.sections.get(key)?.section ?? entry.snapshot;
   const who = instructorsLabel(section);
   const times = sectionTimes(section);
+  // "MWF 11–11:50am + F 12pm ET", said once, after the last of them.
+  const zone =
+    outside && section.meetings.some((m) => m.timed) ? "\u00a0ET" : "";
   // A full section's seat line already says so: only the rest is a problem
   // here.
   const said = problems.flatMap((p) => {
@@ -78,7 +83,9 @@ export function PlacedRow({
   });
 
   const line = (name: string | null): LineForm => ({
-    words: [sectionCode, name, sectionTimesWords(times)].join(" · "),
+    words: [sectionCode, name, `${sectionTimesWords(times)}${zone}`].join(
+      " · ",
+    ),
     show: (
       <>
         <span className="ident">{sectionCode}</span>
@@ -95,6 +102,7 @@ export function PlacedRow({
               <span className="@sm:hidden">{meeting.start}</span>
             </span>
           ))}
+          {zone}
         </span>
       </>
     ),
@@ -144,7 +152,7 @@ export function PlacedRow({
           </WithTooltip>
         </span>
         <WithTooltip
-          label={`${sectionCode} · ${who} · ${sectionTimesWords(times)}`}
+          label={`${sectionCode} · ${who} · ${sectionTimesWords(times)}${zone}`}
           wordless
         >
           {/* One line: the instructor's name gives way before the times,

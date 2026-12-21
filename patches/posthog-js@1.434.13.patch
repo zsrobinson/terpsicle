@@ -1,0 +1,13 @@
+diff --git a/lib/src/request.js b/lib/src/request.js
+index 2d92942663f3efe7ccb7728b5f311c631686aed9..17bf6376ed1faf1af9ac1430c6d9b82905148255 100644
+--- a/lib/src/request.js
++++ b/lib/src/request.js
+@@ -430,7 +430,7 @@ var _fetch = function (options) {
+         // Reserve immediately before dispatch (after async encoding). Fetch resolves at headers:
+         // retain bytes through body consumption, including while timeout/abort is still pending.
+         // A patched abort that does not terminate fetch must not replenish the budget.
+-        globals_1.fetch(url, fetchOptions)
++        (0, globals_1.fetch)(url, fetchOptions)
+             .then(function (response) {
+             return response.text().then(function (responseText) {
+                 var _a;

@@ -1,11 +1,11 @@
 // One stored feed, fetched and written (docs/V3.md §3.5): shared by the cron
 // and `todo/refresh`. One D1 batch per feed; an unchanged feed writes one row.
 import { TODO_MAX_FEED_ITEMS } from "~/core/schema";
+import { newYorkDateOf } from "~/core/time/zones";
 import {
   afterFailure,
   backoffMs,
   keepInWindow,
-  newYorkDateOf,
   nextFetch,
   parseIcs,
 } from "~/core/todo";

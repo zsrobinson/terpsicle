@@ -37,10 +37,12 @@ import {
   resultSummary,
   sectionCountWords,
 } from "~/core/search/summary";
+import { hasSetTimes } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
 import { FitProblem } from "~/features/course-details/fit-problem";
 import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { rowsInView, rowTops } from "~/lib/row-window";
 import { savesData } from "~/lib/saves-data";
@@ -750,7 +752,7 @@ function ResultRow({
   const genEds = [
     ...new Set(course.genEds.flatMap((g) => g.map((o) => o.code))),
   ];
-  const summary = summaryWords(course, fit);
+  const summary = summaryWords(course, fit, useEasternLabel());
   // Nothing here adds it: you add a section, never a course, from its rows
   // (docs/decisions.md, "Add sections, bookmark courses").
   // No tooltip: hovering a result shows its sections on the calendar, which
@@ -879,6 +881,8 @@ function NotOfferedRow({
 function summaryWords(
   course: Course,
   fit: FitContext | null,
+  /** Its times say "ET" (`useEasternLabel`). */
+  eastern: boolean,
 ): {
   phrases: readonly (string | readonly string[])[];
   warning?: ReactNode;
@@ -894,7 +898,8 @@ function summaryWords(
         ],
       };
     case "one": {
-      const when = summary.when.split(" · ");
+      const timed = eastern && course.sections.some(hasSetTimes);
+      const when = `${summary.when}${timed ? "\u00a0ET" : ""}`.split(" · ");
       const words = summary.fit ? resultFitWords(summary.fit) : null;
       if (!words || !summary.fit) return { phrases: when };
       // After a "·", as "none fit" is: no capital. What's in the way has a
