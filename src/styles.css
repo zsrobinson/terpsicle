@@ -1709,17 +1709,15 @@
 }
 
 /*
- * A workbench's phone drawer (Schedule, Plan) rests as one row, the tool's
- * name and status (PEEK_REM, 3.5rem: 56px at the default text size,
- * growing with it, in src/lib/drawer-heights.ts), on the tab bar and above
- * the home indicator (`--safe-bottom`). Toasts sit 8px above that, not over
- * the tabs (~/ui/sonner reads it). At half they sit 8px above the drawer,
- * not over its panel: 132px up was the middle of the panel there, over the
- * next row's button (Problems' fixes) for the whole Undo window. Half is
- * half the screen (snapHeights), or all of it under 480px. At full the
- * drawer is the panel alone and the tab bar has stepped aside: toasts rest
- * near the bottom, as on a page without the bar, above the panel's pinned
- * footer where it has one (src/lib/toasts-above-footer.ts measures it).
+ * A toast on a workbench's phone page (Schedule, Plan) is over the drawer,
+ * never over the canvas above it: 8px over the tab bar, as on any page with
+ * one (above), so over the drawer's foot at half and its one row at rest.
+ * The canvas is what the drawer is open to pick from, and a toast over its
+ * days hid the class it had just put there. Raised, the drawer can have a
+ * panel with a pinned footer, and the toast sits above that
+ * (src/lib/toasts-above-footer.ts measures it). At full the tab bar has
+ * stepped aside too, and toasts rest near the bottom, as on a page without
+ * one.
  */
 /* Read on the root alone (just below). Inherited, as an unregistered one is,
    each change restyled every element on the page: a third of a phone's tap on
@@ -1729,13 +1727,13 @@
   inherits: false;
   initial-value: 0px;
 }
-:root:has([data-workbench-drawer]) {
-  --toast-lift: calc(3.5rem + 8px + var(--tab-bar-height) + var(--safe-bottom));
-}
-@media (min-height: 480px) {
-  :root:has([data-workbench-drawer][data-snap="half"]) {
-    --toast-lift: calc(50dvh + 8px);
-  }
+:root:has([data-workbench-drawer][data-snap="half"]) {
+  --toast-lift: calc(
+    var(--panel-footer-height, 0px) +
+    var(--tab-bar-height) +
+    var(--safe-bottom) +
+    8px
+  );
 }
 :root:has([data-workbench-drawer][data-snap="full"]) {
   --toast-lift: calc(
@@ -1743,14 +1741,11 @@
     var(--safe-bottom) +
     16px
   );
-  /* The canvas and its hint are under the drawer. Over the inline value
-     toasts-above-hint.ts sets, hence !important. */
-  --toast-over-hint: 0px !important;
 }
 
 /*
- * How high toasts rest can change while one is up (a hint comes, a drawer
- * goes down): it slides there, on the drawer's own curve. Never sideways:
+ * How high toasts rest can change while one is up (a drawer goes up or
+ * down): it slides there, on the drawer's own curve. Never sideways:
  * when the canvas's center moves (the sidebar shuts, another product opens),
  * the toast is at the new one at once.
  */
@@ -1760,10 +1755,11 @@
 
 /*
  * Beside a sidebar, toasts are centered on the canvas, not the window, so
- * one has the same place on a page all the time, over the hint where there
- * is one. The sheet (layout.tsx's SHEET) starts after the rail (w-14), or
- * 8px in where there's none, and ends 8px from the window's edge, with a
- * hairline all round; the sidebar is `w-sidebar` while it's open, and while
+ * one has the same place on a page all the time, the hint's where there
+ * is one (it waits while a toast is up, canvas-hint.tsx). The sheet
+ * (layout.tsx's SHEET) starts after the rail (w-14), or 8px in where
+ * there's none, and ends 8px from the window's edge, with a hairline all
+ * round; the sidebar is `w-sidebar` while it's open, and while
  * its edge is dragged, the width it had (sidebar-resize.tsx). Over the
  * week, the canvas is the days: the hint leaves the hours' gutter out
  * (GUTTER_WIDTH, week-frame.tsx). Phones and reading pages have no sidebar
@@ -1787,6 +1783,20 @@
   }
   :root:has([data-week-hours]) {
     --canvas-gutter: 48px;
+  }
+  /* Clear of the week's "No set time" line, one line of it. */
+  :root:has([data-bottom-strip]:not(:empty)) {
+    --toast-lift: calc(2.5rem + 8px + var(--safe-bottom));
+  }
+  /* What a toast's width is kept to (~/ui/sonner): the canvas, 8px in. */
+  :root:has([data-sheet="rail"], [data-sheet-side]) {
+    --toast-room: calc(
+      100vw -
+      1.5rem -
+      var(--sheet-start) -
+      var(--canvas-side) -
+      var(--canvas-gutter)
+    );
   }
   :root:has([data-sheet="rail"], [data-sheet-side])
     [data-sonner-toaster][data-x-position="center"] {

@@ -1157,6 +1157,21 @@ export const SCREENS: readonly ScreenState[] = [
       await groupInSight(page, "Walks");
     },
   },
+  // A switch that solves a problem, with what it changes under it.
+  {
+    route: "/schedule/problems",
+    state: "a fix",
+    kind: "filled",
+    path: "/schedule/problems?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      const fix = page.getByRole("button", { name: /^Switch .*to \d{4}/ });
+      await expect(fix.first()).toBeVisible(LOAD);
+      await fix.first().evaluate((el) => {
+        el.scrollIntoView({ block: "center" });
+      });
+    },
+  },
   {
     route: "/schedule/walk-settings",
     state: "demo plan",
@@ -1410,6 +1425,30 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+    },
+  },
+  // Not on the schedule: a phone's drawer says what tapping the week does.
+  {
+    route: "/schedule/course/$code",
+    state: "to add",
+    kind: "filled",
+    path: "/schedule/course/MATH240?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+    },
+  },
+  // Testudo has no times for it, so there's nothing on the week to pick.
+  {
+    route: "/schedule/course/$code",
+    state: "no set times",
+    kind: "filled",
+    path: "/schedule/course/AGNR388?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByRole("button", { name: /^Add 0101/ })).toBeVisible(
+        LOAD,
+      );
     },
   },
   // Past its title, which the header then says, cut at this width.

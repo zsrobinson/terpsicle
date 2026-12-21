@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useId, useMemo, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { moreFiltersChanged } from "~/core/generate/draft";
 import {
   preferenceMark,
@@ -152,6 +153,7 @@ function TimeSetting({
           >
             <span className={cn(!on && "text-muted")}>
               {on ? formatTime(value) : "Any time"}
+              {on ? <EasternMark /> : null}
             </span>
           </SelectTrigger>
         </WithTooltip>
@@ -159,7 +161,10 @@ function TimeSetting({
           <SelectItem value={ANY}>Any time</SelectItem>
           {options.map((m) => (
             <SelectItem key={m} value={String(m)}>
-              <span className="tnum">{formatTime(m)}</span>
+              <span className="tnum">
+                {formatTime(m)}
+                <EasternMark />
+              </span>
             </SelectItem>
           ))}
         </SelectContent>

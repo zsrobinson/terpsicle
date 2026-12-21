@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { RADIUS } from "~/ui/radius";
 import { NOTE_MS } from "~/ui/toast";
@@ -88,24 +88,29 @@ function Toaster(props: ToasterProps) {
       // Twice sonner's default, so a message can be read to the end (WCAG
       // 2.2.1); hovering holds it. Undo toasts set their own (`~/ui/toast`).
       duration={NOTE_MS}
-      // Above a workbench drawer on a phone, at rest or half open, not over
-      // its tabs or panel: styles.css sets --toast-lift while one is there.
-      // Elsewhere, clear of the home indicator and Safari's toolbar. Pages
-      // with the footer add its height, so a toast never covers its links
-      // on a short page (styles.css sets --toast-footer). Above a canvas's
-      // hint while one is up (src/lib/toasts-above-hint.ts).
+      // At the page's foot, clear of the home indicator and Safari's toolbar;
+      // on a phone, over a workbench's drawer or the tab bar's edge, never
+      // over its canvas (styles.css sets --toast-lift). Pages with the footer
+      // add its height, so a toast never covers its links on a short page
+      // (--toast-footer).
       offset={{
         bottom:
-          "calc(max(var(--toast-lift, calc(24px + var(--safe-bottom))), var(--toast-over-hint, 0px)) + var(--toast-footer, 0px))",
+          "calc(var(--toast-lift, calc(24px + var(--safe-bottom))) + var(--toast-footer, 0px))",
       }}
       mobileOffset={{
         bottom:
-          "calc(max(var(--toast-lift, calc(16px + var(--safe-bottom))), var(--toast-over-hint, 0px)) + var(--toast-footer, 0px))",
+          "calc(var(--toast-lift, calc(16px + var(--safe-bottom))) + var(--toast-footer, 0px))",
       }}
+      // Wide enough for a sentence and its button on one line (sonner's 356px
+      // left "Schedule A" its last word on a second), and no wider than the
+      // canvas it's over. A phone's is the screen's width (sonner's own).
+      style={
+        { "--width": "min(26rem, var(--toast-room, 100vw))" } as CSSProperties
+      }
       toastOptions={{
         classNames: {
           toast: `font-sans! bg-popover! text-fg! border-hairline! shadow-pop! text-sm! gap-3! py-2! pr-2! pl-3! items-center! ${RADIUS.containerForced}`,
-          title: "font-normal! leading-snug!",
+          title: "font-normal! leading-snug! text-balance",
           description: "text-muted! text-xs!",
         },
       }}

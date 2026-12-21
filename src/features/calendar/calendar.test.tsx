@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
@@ -437,6 +438,33 @@ describe("calendar", () => {
     );
     // No ↑/↓ keys that would do nothing.
     expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("a course with no times says what Testudo says, and offers nothing to press on the week", async () => {
+    await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "AGNR388" }));
+    const hint = await screen.findByText(/no set times/);
+    expect(hint).toHaveTextContent(
+      "AGNR388 has no set times. Testudo says “Contact department or instructor for details.”",
+    );
+    expect(hint).not.toHaveTextContent(/click|only section/i);
+    act(() => openDrill({ kind: "course", courseCode: "IDEA311" }));
+    expect(await screen.findByText(/IDEA311 is|is online/)).toBeVisible();
+    expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("the hint waits while a toast is up", async () => {
+    await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const words = await screen.findByText(/Showing every section of/);
+    const card = words.closest("[data-canvas-hint]");
+    expect(card).not.toHaveClass("invisible");
+    act(() => void switchSection("CMSC351", "0201", "list"));
+    await screen.findByText("Switched CMSC351 to 0201");
+    // Its room and its words stay; only a toast speaks.
+    expect(card).toHaveClass("invisible");
+    act(() => void toast.dismiss());
+    await waitFor(() => expect(card).not.toHaveClass("invisible"));
   });
 
   it("the course's dot changes its color, everywhere, with undo", async () => {

@@ -41,13 +41,15 @@ import {
   blockWeekItems,
   calendarDays,
   calendarHourRange,
+  courseNoTimes,
   formatDays,
   formatTime,
   formatTimeRange,
   type HourRange,
-  hasSetTimes,
   type Lane,
   type MeetingItem,
+  type NoTimesReason,
+  noTimesReason,
   packLanes,
   sectionWeekItems,
   type WeekItem,
@@ -142,7 +144,7 @@ export interface UntimedSection {
    * Why it has no time: Testudo lists no meetings (ask the department, as
    * course details says), it's online, or its times aren't set yet.
    */
-  reason: "contact-department" | "online" | "times-tba";
+  reason: NoTimesReason;
   color: CourseColor;
 }
 
@@ -169,6 +171,8 @@ export interface GhostSummary {
   placedCode: SectionCode | null;
   /** Every section the course has, placed or not. */
   sectionCount: number;
+  /** Why none of them can be drawn, or null while one can. */
+  noTimes: NoTimesReason | null;
 }
 
 export interface CalendarModel {
@@ -345,6 +349,7 @@ function ghostEntries(input: CalendarInput): {
       overflow: overflow.length,
       placedCode,
       sectionCount: course.sections.length,
+      noTimes: courseNoTimes(course),
     },
   };
 }
@@ -746,7 +751,8 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
   for (const ref of placedSections(input.plan, input.index)) {
     const { course, section, key } = ref;
     const color = colorOf(course.code, input.colors);
-    if (!hasSetTimes(section)) {
+    const reason = noTimesReason(section);
+    if (reason) {
       // A removed course's outline is only for a slot on the grid.
       if (course.code === input.removed) continue;
       untimed.push({
@@ -754,13 +760,7 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
         courseCode: course.code,
         sectionCode: section.code,
         delivery: section.delivery,
-        reason:
-          section.meetings.length === 0
-            ? "contact-department"
-            : section.delivery === "online-async" ||
-                section.delivery === "online-sync"
-              ? "online"
-              : "times-tba",
+        reason,
         color,
       });
       continue;

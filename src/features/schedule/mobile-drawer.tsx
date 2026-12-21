@@ -9,6 +9,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { ScheduleDrawerStrip } from "./drawer-strip";
+import { usePickNote } from "./pick-note";
 import { currentView } from "./schedule-nav";
 import { drillName } from "./schedule-view";
 import { SidebarContent } from "./sidebar";
@@ -111,9 +112,10 @@ export function MobileDrawer() {
 
 /**
  * What the resting drawer says: the tool and its one line, or the object a
- * drill-in is about. Courses counts the plan ("4 courses, 14 credits") once
- * the catalog can add its credits; other tools give their name alone, since
- * their figures (the problem count) have a home in the bar.
+ * drill-in is about, with what tapping its sections on the week does.
+ * Courses counts the plan ("4 courses, 14 credits") once the catalog can add
+ * its credits; other tools give their name alone, since their figures (the
+ * problem count) have a home in the bar.
  */
 function useSchedulePeek(): DrawerPeek {
   const { view, stack } = useSidebarStack();
@@ -123,7 +125,8 @@ function useSchedulePeek(): DrawerPeek {
   const termsFailed = useCatalog((s) => s.termsState === "error");
   const failed = termsFailed || catalog?.manifestState === "error";
   const top = stack.at(-1);
-  if (top) return { name: drillName(top) };
+  const note = usePickNote(top ?? null);
+  if (top) return { name: drillName(top), ...(note ? { status: note } : null) };
   const name = tabById(view.tab).label;
   if (view.tab !== "courses") return { name };
   // Until the plan and its courses' departments are in, the credits would

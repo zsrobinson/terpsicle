@@ -8,7 +8,11 @@ import {
   ProblemRow,
   ProblemsClear,
 } from "~/components/problem-list";
-import { countBySeverity, problemCountFacts } from "~/core/problems";
+import {
+  countBySeverity,
+  fixesOfferedAbove,
+  problemCountFacts,
+} from "~/core/problems";
 import type { Problem, ProblemFix, TermId } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatsFreshness } from "~/features/course-details/seats-freshness";
@@ -46,6 +50,8 @@ export function ProblemsPanel() {
   const checking =
     checkingPlan ||
     (hasPlaced === true && (campus === "idle" || campus === "loading"));
+  // One switch often fixes several: it's one button, on the first of them.
+  const offeredAbove = fixesOfferedAbove(problems);
   // Nothing to check the plan against until the term's courses load.
   const failed = useCatalogFailure() !== null;
 
@@ -85,6 +91,7 @@ export function ProblemsPanel() {
                   problem={p}
                   termId={current?.termId ?? null}
                   readOnly={current?.readOnly ?? true}
+                  fixedAbove={offeredAbove.has(p.id)}
                 />
               )}
             />
@@ -106,10 +113,13 @@ function Row({
   problem,
   termId,
   readOnly,
+  fixedAbove,
 }: {
   problem: Problem;
   termId: TermId | null;
   readOnly: boolean;
+  /** A problem above has this one's switch: say so, don't repeat it. */
+  fixedAbove: boolean;
 }) {
   const { fix } = problem;
   return (
@@ -124,8 +134,19 @@ function Row({
           <LinkedMessage message={problem.detail} />
         ) : null
       }
+      extra={
+        fix?.kind === "switch" && fixedAbove && !readOnly ? (
+          <p className="emph-secondary text-xs">
+            Switching to{" "}
+            <LinkedMessage
+              message={[{ kind: "section", sectionKey: fix.sectionKey }]}
+            />{" "}
+            fixes this too.
+          </p>
+        ) : null
+      }
       actions={
-        fix && !readOnly ? (
+        fix && !fixedAbove && !readOnly ? (
           <FixButton problem={problem} fix={fix} termId={termId} />
         ) : null
       }
@@ -154,6 +175,9 @@ function FixButton({
   return (
     <ProblemFixButton
       label={fix.label}
+      change={
+        fix.kind === "switch" ? <MessageText message={fix.change} /> : undefined
+      }
       onApply={() => applyFix(problem, fix)}
     />
   );

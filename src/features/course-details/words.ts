@@ -67,12 +67,18 @@ export interface MeetingWordsOptions {
   kind?: boolean;
   /** Say the building and room (off in one-line rows). */
   place?: boolean;
+  /** Say "ET" after the time (`useEasternLabel`). */
+  eastern?: boolean;
 }
 
 /** "MWF 10–10:50am IRB 0324", "Tu 2–2:50pm ESJ 2101 discussion", "Online, no set times". */
 export function meetingWords(
   meeting: Meeting,
-  { kind: sayKind = true, place: sayPlace = true }: MeetingWordsOptions = {},
+  {
+    kind: sayKind = true,
+    place: sayPlace = true,
+    eastern = false,
+  }: MeetingWordsOptions = {},
 ): string {
   const place = !sayPlace
     ? ""
@@ -87,6 +93,7 @@ export function meetingWords(
   return [
     formatDays(meeting.days),
     compactTimeRange(meeting.start, meeting.end),
+    eastern ? "ET" : "",
     place,
     kind,
   ]

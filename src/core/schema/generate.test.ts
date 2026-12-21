@@ -209,6 +209,7 @@ describe("problems and fit labels", () => {
       kind: "switch",
       sectionKey: "CMSC351-0201",
       label: "Switch to 0201",
+      change: [{ kind: "text", text: "Same times · Open 12" }],
     },
   };
 

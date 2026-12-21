@@ -98,7 +98,8 @@ Nobody should have to touch the app when a new semester appears.
 - **Showing every section.** Opening a course (from anywhere):
   - Every other section of that course appears as a **dashed ghost**, labeled with section code and instructor, plus "Full" or "Overlaps" where true. Other classes dim.
   - Click a ghost to switch. Hover a ghost or a section row, or use `↑`/`↓`, to preview it solid. `↵` switches.
-  - A one-line hint in a small card floating over the foot of the grid (the canvas hint, there only while a hint is: a course open, a plan previewed, the Search or Generate tab) explains this while it's active. It's never a bar under the family bar, and a toast sits above it, never on it.
+  - A one-line hint in a small card floating over the foot of the grid (the canvas hint, there only while a hint is: a course open, a plan previewed, the Search or Generate tab) explains this while it's active. It's never a bar under the family bar, and it waits while a toast is up. On a phone the drawer says it instead ("Tap a section above to add it"), so nothing covers the sections.
+  - **A course with no set times** has nothing to click, so the hint says so instead, in Testudo's words where it has some ("AGNR388 has no set times. Testudo says “Contact department or instructor for details.”"), and the panel opens with its first section and Add in view.
   - A click or tap on empty time closes the course (as `Esc` does) instead of starting a block; Back reopens it. Blocks are drawn only while no course is open.
   - **Courses with many sections:** sections with identical meeting times collapse into one ghost ("0101–0106 6 sections"), and that ghost's popover lists them. A narrow ghost says its first code and how many more ("0101 +5"). If more than ~12 distinct ghosts remain, the calendar shows the first 12 by section order, and the sidebar list shows the rest.
 - **Search hover:** hovering a search result shows all of that course's sections as ghosts. This is how people compare across upper-level courses with one section each.
@@ -167,7 +168,7 @@ Nobody should have to touch the app when a new semester appears.
 - **Info:** online with no set times; instructor TBA.
 - A section marked **Registered** (§3.10) is never full, few seats left or restricted: you have your seat.
 - Each kind has its own icon, the same in Problems, on its course's row, on the week and in a phone's day. The color is the severity's.
-- Each problem opens the related course or connection. It also offers a one-click fix ("Switch to 0205", or "Switch ENGL393 to 0205" where either of two courses could move) when a section fixes it without creating new problems.
+- Each problem opens the related course or connection. It also offers a one-click fix ("Switch to 0205", or "Switch ENGL393 to 0205" where either of two courses could move) when a section fixes it without creating new problems. Under the button, a line says what the switch changes: the meetings that move and the new section's seats ("TuTh 3:30pm, F 10am · Open 12"). A switch that solves several problems is one button, on the first; the others say it fixes them too.
 - A full section's fix is **"Watch for a seat"** (bell icon), not a switch: full sections stay a choice. Once on, the watch takes care of it: the problem becomes a note, "Watching for a seat in CMSC351 0101", whose button says "Watching" with a filled bell (and stops it, with Undo), as the section's row and the Courses tab do. The watch needs sign-in, and signing in is part of the fix when signed out (§3.12).
 
 ### 3.7 Travel

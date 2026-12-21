@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import {
   GroupHeader,
   ListRow,
@@ -568,6 +569,7 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
       <span className="tnum shrink-0">
         <span data-part="" data-time="">
           {when}
+          {meeting.timed ? <EasternMark /> : null}
         </span>
       </span>
       {place || kind ? (

@@ -88,6 +88,8 @@ export const ProblemFixSchema = z.discriminatedUnion("kind", [
     kind: z.literal("switch"),
     sectionKey: SectionKeySchema,
     label: z.string().min(1),
+    /** What it changes: "TuTh 3:30pm, F 10am · Open 12". */
+    change: MessageSchema.min(1),
   }),
   /** For "changed": take the new meeting times into the plan's snapshot ("Keep new times"). */
   z.object({

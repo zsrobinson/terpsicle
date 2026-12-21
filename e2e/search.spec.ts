@@ -692,10 +692,10 @@ test.describe("phone", () => {
       drawer.getByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
     await expect(drawer.getByTestId("sections")).toBeVisible();
-    // A phone says tap (QA S12), in the hint's short form: its one line
-    // has no room for the whole words.
+    // A phone says tap (QA S12), in the drawer: nothing floats over the days
+    // it's about.
     await expect(
-      page.getByText("Every section of CMSC351 · tap one to switch"),
+      drawer.getByText("Tap a section above to switch"),
     ).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

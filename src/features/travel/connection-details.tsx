@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { connectionFixes } from "~/core/problems";
@@ -219,6 +220,7 @@ function Place({
           {end.room ? ` ${end.room}` : ""}
         </span>{" "}
         {verb} {formatTime(end.time)}
+        <EasternMark />
       </span>
     </>
   );

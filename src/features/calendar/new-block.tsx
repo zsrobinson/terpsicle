@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { type CSSProperties, useRef, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { DAYS, type Day } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTimeRange } from "~/core/time";
 import { addBlock } from "~/features/schedule/actions";
@@ -141,7 +142,10 @@ export function NewBlockPopover({
             save(label);
           }}
         >
-          <div className="tnum text-muted text-xs">{draftLabel(draft)}</div>
+          <div className="tnum text-muted text-xs">
+            {draftLabel(draft)}
+            <EasternMark />
+          </div>
           {/* No tooltip: the field is focused on open, and a focus tooltip
               would cover the time above it. The placeholder says it. */}
           <Input

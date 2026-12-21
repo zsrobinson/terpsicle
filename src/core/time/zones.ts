@@ -1,5 +1,5 @@
-import { easternOffsetMinutes } from "../ics/dates";
 import type { IsoDate } from "../schema";
+import { easternOffsetMinutes } from "./eastern";
 
 // Wall-clock times in a feed's time zones as instants, and instants as New
 // York dates. New York, the zone nearly every ELMS item is in, uses the same

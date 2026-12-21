@@ -6,7 +6,7 @@ import {
   type LucideIcon,
   TriangleAlert,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 // The schema's own module, not the barrel: Plan reads this without the
 // scheduler's problem detection.
 import { SEVERITY_ORDER, type Severity } from "~/core/schema/problems";
@@ -164,19 +164,37 @@ export function ProblemRow({
 /**
  * A problem's one-click fix: "Switch to 0205", or "Switch ENGL393 to 0205"
  * where it could be either course. Its words are all of it, so it has no
- * tooltip; the toast has Undo.
+ * tooltip; the toast has Undo. `change` is what it does, in a line under it
+ * ("TuTh 3:30pm · Open 12"), for a switch whose times aren't on screen.
  */
 export function ProblemFixButton({
   label,
+  change,
   onApply,
 }: {
   label: string;
+  change?: ReactNode;
   onApply: () => void;
 }) {
-  return (
-    <Button variant="outline" size="sm" onClick={onApply}>
+  const changeId = useId();
+  const button = (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onApply}
+      {...(change ? { "aria-describedby": changeId } : null)}
+    >
       {label}
     </Button>
+  );
+  if (!change) return button;
+  return (
+    <div className="flex flex-col gap-1 @sm:max-w-48 @sm:items-end">
+      {button}
+      <p id={changeId} className="emph-secondary text-xs @sm:text-right">
+        {change}
+      </p>
+    </div>
   );
 }
 

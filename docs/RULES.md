@@ -91,9 +91,9 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **A search shortcut** selects what's in the field, so typing replaces it, and so does a tool's own key when the tool is Search.
 - **On a phone**, a row's actions open in the kit's menu sheet (`ActionMenu`, `ActionSheet`), whatever the row is: its name as the title, its facts under it, then the same rows its menu has on a desktop.
 - **Search's header is its field**, in the panel header's 48px band, in Schedule and in Plan: the rule under it stays put from tool to tool. The title is there for a screen reader.
-- **A toast** is centered on the canvas where there's a sidebar, over the hint's own center, whether or not a hint is up; on a reading page and a phone, on the window. It only slides up and down: when the canvas's center moves (the sidebar opens or shuts, another product), it's at the new one at once, and while a sidebar's edge is dragged it stays put until the edge is let go.
+- **A toast** is centered on the canvas where there's a sidebar, in the hint's own place; on a reading page and a phone, on the window. One thing floats at a time: the hint waits while a toast is up. On a phone it's just over the tab bar, on the drawer, never over the week. It only slides up and down: when the canvas's center moves (the sidebar opens or shuts, another product), it's at the new one at once, and while a sidebar's edge is dragged it stays put until the edge is let go.
 - **A section** is written as its codes, "CMSC351 0101", in the mono face in a row and a title. A toast says it in its own sentence, in the toast's face.
-- **A time** says "ET" when the reader's clock isn't New York's, on every screen size.
+- **A time** says "ET" when the reader's clock isn't New York's, on every screen size: once a line, after its last time (`EasternMark`), and once for a whole week, in the corner of its hours. For everyone else nothing says it.
 
 ## 8. Lists and rows
 

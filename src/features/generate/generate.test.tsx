@@ -9,7 +9,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
 import { plansInTerm } from "~/core/plans";
-import type { GenerateDraftItem } from "~/core/schema";
+import type { GenerateDraftItem, GenerateResult } from "~/core/schema";
+import { createEmptyPlan, undo } from "~/features/schedule/actions";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
@@ -37,7 +38,7 @@ import {
 } from "~/worker/generator";
 import { GeneratePanel } from "./generate-panel";
 import { ResultDetails } from "./result-details";
-import { resetGenerateRun, setGenerator, useGenerateRun } from "./run-store";
+import { setGenerator, useGenerateRun } from "./run-store";
 
 const panels: ShellRoutes = {
   tabs: { generate: GeneratePanel },
@@ -129,10 +130,14 @@ function namedOnce(row: HTMLElement, codes: RegExp): string[] {
   return named;
 }
 
+/** Moves the mouse over a row, to somewhere it wasn't (`x`). */
+const point = (user: User, target: HTMLElement, x: number) =>
+  user.pointer({ target, coords: { x, y: 0 } });
+
 describe("Generate", () => {
   beforeEach(() => {
     localStorage.clear();
-    resetGenerateRun();
+    useGenerateRun.getState().reset();
     setGenerator(createInProcessGenerator());
     vi.mocked(track).mockClear();
   });
@@ -580,15 +585,67 @@ describe("Generate", () => {
     });
     const [first, second] = within(list).getAllByTestId("generated-plan");
     if (!first || !second) throw new Error("expected two results");
-    await user.hover(second);
+    // The list landing under a mouse at rest is not pointing at a row.
+    fireEvent.pointerEnter(first, { pointerType: "mouse" });
+    expect(useUi.getState().previewPlan).toBeNull();
+    await point(user, second, 1);
     expect(useUi.getState().previewPlan?.label).toBe("Option 2");
     expect(screen.getByText("Previewing Option 2.")).toBeVisible();
-    await user.hover(first);
+    await point(user, first, 2);
     expect(useUi.getState().previewPlan?.label).toBe("Option 1");
     await user.unhover(first);
     expect(useUi.getState().previewPlan).toBeNull();
     // Nothing is saved or opened by looking.
     expect(currentView().drill).toBeNull();
+  });
+
+  it("starts over with a new empty schedule, and Undo puts it all back", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByRole("list", { name: "Generated schedules" });
+    const built = draft();
+    act(() => createEmptyPlan(fixtureTermId));
+    // Those results were made for the other schedule.
+    expect(
+      await screen.findByRole("button", { name: "Generate schedules" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Generated schedules" })).toBe(
+      null,
+    );
+    expect(currentPath()).not.toContain("view=results");
+    expect(draft()).toBeUndefined();
+    expect(screen.queryByRole("combobox", { name: /^CMSC351: / })).toBeNull();
+    // The list someone built comes back with the schedule it was for.
+    act(() => void undo("shortcut"));
+    expect(draft()).toEqual(built);
+  });
+
+  it("a run still going stops with a new empty schedule", async () => {
+    const { user } = await renderGenerate();
+    const cancel = vi.fn();
+    let land: (r: GenerateResult) => void = () => {};
+    setGenerator({
+      run: () => ({
+        result: new Promise((resolve) => {
+          land = resolve;
+        }),
+        cancel,
+      }),
+    });
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await waitFor(() =>
+      expect(useGenerateRun.getState().status.kind).toBe("running"),
+    );
+    act(() => createEmptyPlan(fixtureTermId));
+    expect(cancel).toHaveBeenCalled();
+    await act(async () => land({} as GenerateResult));
+    expect(useGenerateRun.getState().status.kind).toBe("idle");
   });
 
   it("suggests what to loosen when nothing fits, and applying one generates again", async () => {
@@ -799,8 +856,11 @@ describe("Generate", () => {
     await user.keyboard("{ArrowUp}");
     expect(first).toHaveFocus();
     expect(useUi.getState().previewPlan?.label).toBe("Option 1");
-    // Leaving the list takes the preview with it.
+    // Tab moves through them too.
     await user.tab();
+    expect(useUi.getState().previewPlan?.label).toBe("Option 2");
+    // Leaving the list takes the preview with it.
+    act(() => screen.getByRole("combobox", { name: /^Prefer/ }).focus());
     expect(useUi.getState().previewPlan).toBeNull();
     expect(currentView().drill).toBeNull();
   });

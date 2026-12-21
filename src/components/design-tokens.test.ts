@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COURSE_PALETTE } from "~/core/color";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
-import {
-  PEEK_HEIGHT,
-  PEEK_REM,
-  snapHeights,
-  TAB_BAR_HEIGHT,
-} from "~/lib/drawer-heights";
+import { TAB_BAR_HEIGHT } from "~/lib/drawer-heights";
 import { READING_ROW_TEXT } from "~/ui/list-row";
 import { DUR_MS } from "~/ui/motion";
 import { PAGE_TITLE } from "~/ui/page-header";
@@ -1755,15 +1750,6 @@ describe("the palette", () => {
   // The drawer's resting strip and the tab bar are sized in rem, so they
   // grow with the person's text size (200% text left the strip under a
   // taller bar): CSS says rem, and at the default 16px it's the JS heights.
-  it("lifts toasts just above a workbench drawer's resting strip, the tab bar and the home indicator, in rem", () => {
-    const lift =
-      /--toast-lift:\s*calc\(\s*([\d.]+)rem\s+\+\s+8px\s+\+\s+var\(--tab-bar-height\)\s+\+\s+var\(--safe-bottom\)\s*\);/.exec(
-        STYLES,
-      )?.[1];
-    expect(Number(lift)).toBe(PEEK_REM);
-    expect(Number(lift) * 16).toBe(PEEK_HEIGHT);
-  });
-
   it("sizes the tab bar in CSS, in rem, as the drawer's heights do", () => {
     const bar = /--tab-bar-height:\s*([\d.]+)rem;/.exec(STYLES)?.[1];
     expect(Number(bar) * 16).toBe(TAB_BAR_HEIGHT);
@@ -1788,28 +1774,16 @@ describe("the palette", () => {
     );
   });
 
-  it("lets go of the canvas's hint over a full drawer, which covers it", () => {
-    expect(STYLES).toMatch(
-      /\[data-snap="full"\]\) \{[^}]*--toast-over-hint: 0px !important;/,
+  it("rests toasts over a raised drawer's foot, above its footer and the tab bar", () => {
+    const half =
+      /:root:has\(\[data-workbench-drawer\]\[data-snap="half"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
+        STYLES,
+      );
+    expect(half?.[1]?.replace(/\s+/g, " ")).toBe(
+      "calc( var(--panel-footer-height, 0px) + var(--tab-bar-height) + var(--safe-bottom) + 8px )",
     );
   });
 
-  it("lifts toasts just above a half-open drawer, where half is half the screen", () => {
-    const half =
-      /@media \(min-height: (\d+)px\) \{\s*:root:has\(\[data-workbench-drawer\]\[data-snap="half"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
-        STYLES,
-      );
-    expect(half?.[2]).toBe("calc(50dvh + 8px)");
-    // snapHeights: half the screen from that height, all of it below.
-    const from = Number(half?.[1]);
-    expect(snapHeights(from).half).toBe(from / 2);
-    expect(snapHeights(844).half).toBe(422);
-    expect(snapHeights(from - 1).half).toBe(snapHeights(from - 1).full);
-  });
-
-  // A checkbox's or a radio's outline is the control itself, so it's held
-  // to 3:1 (WCAG 1.4.11) wherever one sits, hovered rows too. A card's or a
-  // menu's ring (`keyline`) only draws an edge.
   it("outlines controls at 3:1 on every surface, and the umbrella's tile off the page", () => {
     expect(
       lowContrast(

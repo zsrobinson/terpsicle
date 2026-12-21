@@ -46,6 +46,8 @@ export interface GenerateRunState {
    */
   view: GenerateView;
   setView: (view: GenerateView) => void;
+  /** Forgets the last run; one still going is stopped (run-store.ts). */
+  reset: () => void;
 }
 
 export const INITIAL_RUN_STATE = {
@@ -60,4 +62,5 @@ export const useGenerateRun = create<GenerateRunState>()((set, get) => ({
   setView: (view) => {
     if (get().view !== view) set({ view });
   },
+  reset: () => set(INITIAL_RUN_STATE),
 }));

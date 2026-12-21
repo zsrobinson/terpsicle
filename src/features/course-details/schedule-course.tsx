@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -24,6 +25,7 @@ import type {
   CourseDetailsTab,
   TermId,
 } from "~/core/schema";
+import { courseNoTimes } from "~/core/time";
 import { useAccount } from "~/features/auth/account-store";
 import { dotStyle } from "~/features/calendar/tint";
 import {
@@ -181,6 +183,20 @@ function Details({
     if (first) setOpenReviews(new Set([first]));
   }, [jumpTo, ptLoading, course, planetTerp.data]);
 
+  // With no set times there's nothing on the week to tap: the section's row,
+  // with its Add, is the way in, so it opens in view however long the
+  // description over it. Once, before it paints.
+  const list = useRef<HTMLDivElement>(null);
+  const addFromList =
+    jumpTo === null && !readOnly && !inPlan && courseNoTimes(course) !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as it opens, never again under someone reading
+  useLayoutEffect(() => {
+    if (addFromList)
+      list.current
+        ?.querySelector("[data-section]")
+        ?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+
   return (
     <CourseDetails
       course={course}
@@ -212,22 +228,24 @@ function Details({
         <>
           {/* After a watch starts here: notifications on this device? (V2 §6.7) */}
           <PushAskCard moment="seat-watch" className="mx-4 mt-3" />
-          <Sections
-            course={course}
-            termId={termId}
-            placedCode={entry?.sectionCode ?? null}
-            inPlan={inPlan}
-            planName={current?.plan.name ?? "your schedule"}
-            readOnly={readOnly}
-            fit={fit}
-            seats={seats}
-            planetTerp={planetTerp.data}
-            ptLoading={ptLoading}
-            openReviews={openReviews}
-            onToggleReviews={toggleReviews}
-            onJumpToGrades={jumpToGrades}
-            drawn={drawn}
-          />
+          <div ref={list}>
+            <Sections
+              course={course}
+              termId={termId}
+              placedCode={entry?.sectionCode ?? null}
+              inPlan={inPlan}
+              planName={current?.plan.name ?? "your schedule"}
+              readOnly={readOnly}
+              fit={fit}
+              seats={seats}
+              planetTerp={planetTerp.data}
+              ptLoading={ptLoading}
+              openReviews={openReviews}
+              onToggleReviews={toggleReviews}
+              onJumpToGrades={jumpToGrades}
+              drawn={drawn}
+            />
+          </div>
         </>
       )}
     </CourseDetails>

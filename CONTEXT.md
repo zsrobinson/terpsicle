@@ -322,8 +322,12 @@ A placed section you've marked as registered for in Testudo, in the Register tab
 _Avoid_: checked, done, enrolled
 
 **Canvas hint**:
-The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the foot of the grid while there's something to say. Never a bar of its own: Share is in the family bar. Code says `CanvasHint`.
+The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the foot of the grid while there's something to say. Never a bar of its own: Share is in the family bar. It isn't there while a toast is up, and on a phone the **pick note** says it instead. Code says `CanvasHint`.
 _Avoid_: toolbar, hint strip, canvas bar
+
+**Pick note**:
+On a phone, the drawer's own words for what tapping a section on the week does: "Tap a section above to add it" beside Back, "Tap a section to add it" on the resting row, and "to switch" once the course is on the schedule. Code says `pickNote`.
+_Avoid_: tap hint, drawer hint
 
 **Hint**:
 A one-time line in the canvas hint's place, the first time something worth knowing comes up in Schedule ("Two things on your week overlap. Problems says which."), with "Got it". One at a time, never beside the **first visit**'s card; gone for good after "Got it" or once you do what it says, on every device once you're signed in. Not the canvas hint of the moment, which says what the canvas is doing. Code says `HintId`, `chooseHint`, `OneHint`.

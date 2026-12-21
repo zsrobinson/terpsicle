@@ -1,6 +1,8 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import { HintWords } from "~/components/workbench/canvas-hint";
 import type { CourseCode, CourseColor, Plan } from "~/core/schema";
+import type { NoTimesReason } from "~/core/time";
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import {
   COARSE_POINTER,
@@ -71,6 +73,32 @@ export function GenerateHint() {
 }
 
 /**
+ * A course whose sections can't be drawn: why, and nothing to press on the
+ * week. Its row in the list says it too, with the button that adds it.
+ */
+function NoTimesWords({
+  code,
+  reason,
+}: {
+  code: ReactNode;
+  reason: NoTimesReason;
+}) {
+  switch (reason) {
+    case "contact-department":
+      return (
+        <>
+          {code} has no set times. Testudo says “Contact department or
+          instructor for details.”
+        </>
+      );
+    case "online":
+      return <>{code} is online, with no set times.</>;
+    case "times-tba":
+      return <>{code} has no set times yet.</>;
+  }
+}
+
+/**
  * While a course's sections show as ghosts: what's happening and the keys,
  * in the prototype's words. The dot is the course's color picker.
  */
@@ -91,7 +119,11 @@ export function GhostHint({
   const others = ghost.sectionCount - (ghost.placedCode ? 1 : 0);
   // With one section there's nothing to step through, placed or not.
   const choosing =
-    interactive && !readOnly && others > 0 && ghost.sectionCount > 1;
+    interactive &&
+    !readOnly &&
+    others > 0 &&
+    ghost.sectionCount > 1 &&
+    !ghost.noTimes;
   // A phone's reader taps.
   const press = usePressWord();
   const code = <span className="ident font-semibold">{ghost.courseCode}</span>;
@@ -111,6 +143,8 @@ export function GhostHint({
           <>
             {ghost.sectionCount === 0 ? (
               <>{code} has no sections listed this term.</>
+            ) : ghost.noTimes ? (
+              <NoTimesWords code={code} reason={ghost.noTimes} />
             ) : others === 0 ? (
               <>{code} has no other sections.</>
             ) : ghost.sectionCount === 1 ? (
@@ -150,6 +184,8 @@ export function GhostHint({
         short={
           ghost.sectionCount === 0 ? (
             <>{code}: no sections this term</>
+          ) : ghost.noTimes ? (
+            <>{code} has no set times.</>
           ) : others === 0 ? (
             <>{code} has no other sections.</>
           ) : ghost.sectionCount === 1 ? (
@@ -179,6 +215,8 @@ export function GhostHint({
         shortest={
           ghost.sectionCount === 0 ? (
             <>{code}: no sections</>
+          ) : ghost.noTimes ? (
+            <>{code}: no set times</>
           ) : others === 0 ? (
             <>{code}: no other sections</>
           ) : (

@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { RADIUS } from "~/ui/radius";
+import { useToastUp } from "~/ui/toast";
 
 // What the canvas is saying right now (Schedule's "Showing every section of
 // CMSC351…"), as a small card floating over the foot of the canvas: never
@@ -22,7 +23,8 @@ import { RADIUS } from "~/ui/radius";
 // corner, not a pill (docs/RULES.md). It's one line at every
 // width: a hint says its words whole where they fit and a shorter form
 // where they don't (`HintWords`); two lines at 768px and on a phone read
-// as a banner (review rounds 11 and 12).
+// as a banner (review rounds 11 and 12). While a toast is up the hint isn't:
+// one thing speaks at a time, and a toast says what you just did.
 
 export function CanvasHint({
   children,
@@ -32,6 +34,7 @@ export function CanvasHint({
   children: ReactNode;
   className?: string;
 }) {
+  const toastUp = useToastUp();
   return (
     <div
       data-canvas-room=""
@@ -46,6 +49,9 @@ export function CanvasHint({
           // grid 4px down as it came).
           "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-hairline bg-popover px-3 py-1 text-xs shadow-pop max-md:px-2.5",
           RADIUS.container,
+          // Gone at once as a toast comes, and back once the toast has left.
+          "transition-[visibility] duration-0",
+          toastUp ? "invisible" : "delay-(--dur-quick)",
           className,
         )}
       >

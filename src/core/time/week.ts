@@ -122,6 +122,36 @@ export function hasSetTimes(section: Section): boolean {
   return section.meetings.some((m) => m.timed);
 }
 
+/**
+ * Why a section has no set time: Testudo's row says only "Contact department
+ * or instructor for details." (`contact-department`), it's online on its own
+ * schedule, or its times aren't set yet.
+ */
+export type NoTimesReason = "contact-department" | "online" | "times-tba";
+
+/** Null while the section has a set time. */
+export function noTimesReason(section: Section): NoTimesReason | null {
+  if (hasSetTimes(section)) return null;
+  if (section.meetings.length === 0) return "contact-department";
+  return section.delivery === "online-async" ||
+    section.delivery === "online-sync"
+    ? "online"
+    : "times-tba";
+}
+
+/**
+ * Why no section of a course can be drawn on a week, or null while one can
+ * (or it has none). Where its sections differ, the plainest that's true of all.
+ */
+export function courseNoTimes(course: {
+  sections: readonly Section[];
+}): NoTimesReason | null {
+  const reasons = new Set(course.sections.map(noTimesReason));
+  const [first] = reasons;
+  if (first === undefined || reasons.has(null)) return null;
+  return reasons.size === 1 ? first : "times-tba";
+}
+
 /** Half-open time overlap: a class ending at 10:00 doesn't overlap one starting at 10:00. */
 export function timesOverlap(
   a: { start: number; end: number },

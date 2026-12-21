@@ -1,6 +1,11 @@
 import { cn } from "cn";
 import { Fragment } from "react";
-import { MessageText, messageToText } from "~/components/message-text";
+import { EasternMark } from "~/components/eastern-mark";
+import {
+  lastTime,
+  MessageText,
+  messageToText,
+} from "~/components/message-text";
 import type { Message, MessagePart } from "~/core/schema";
 import { RADIUS } from "~/ui/radius";
 import { openSubject } from "./actions";
@@ -16,12 +21,14 @@ export function LinkedMessage({
   message: Message;
   className?: string;
 }) {
+  const last = lastTime(message);
   return (
     <span className={className}>
       {message.map((part, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional and never reorder
         <Fragment key={i}>
           <Part part={part} />
+          {i === last ? <EasternMark /> : null}
         </Fragment>
       ))}
     </span>
@@ -57,7 +64,7 @@ function Part({ part }: { part: MessagePart }) {
         </PartLink>
       );
     default:
-      return <MessageText message={[part]} />;
+      return <MessageText message={[part]} zone={false} />;
   }
 }
 

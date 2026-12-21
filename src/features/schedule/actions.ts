@@ -6,6 +6,7 @@ import {
   type Block,
   type CourseCode,
   type CourseColor,
+  type GenerateDraft,
   type LocalId,
   type PlanCourse,
   type RailTab,
@@ -18,6 +19,8 @@ import {
 import { track } from "~/lib/analytics";
 import { setThemePreference } from "~/lib/theme";
 import { type CatalogEvent, useCatalog } from "~/state/catalog-store";
+import { useGenerateDrafts } from "~/state/generate-drafts";
+import { useGenerateRun } from "~/state/generate-run-store";
 import { readActiveTermId } from "~/state/hooks";
 import { newLocalId, nowIso } from "~/state/ids";
 import { activePlanId } from "~/state/plan-ops";
@@ -30,14 +33,47 @@ import { currentView, goTo } from "./schedule-nav";
 // and records the analytics event that goes with it, so every entry point
 // (menus, shortcuts, the first-visit guide) counts the same way.
 
+/** The Generate form the last new empty schedule cleared, for Undo. */
+let clearedDraft: {
+  planId: LocalId;
+  termId: TermId;
+  draft: GenerateDraft;
+} | null = null;
+
+/**
+ * A new empty plan. Generate starts over with it: its course list and
+ * results were for the plan that was open, and beside a blank week they
+ * read as this one's. Undo brings the list back.
+ */
 export function createEmptyPlan(termId: TermId): void {
+  const planId = newLocalId();
   useWorkspace
     .getState()
     .dispatch(
-      { type: "plan/create", id: newLocalId(), termId, now: nowIso() },
+      { type: "plan/create", id: planId, termId, now: nowIso() },
       "Created an empty schedule",
     );
+  const { drafts, dropDraft } = useGenerateDrafts.getState();
+  const draft = drafts[termId];
+  clearedDraft = draft ? { planId, termId, draft } : null;
+  dropDraft(termId);
+  if (useGenerateRun.getState().termId === termId)
+    useGenerateRun.getState().reset();
+  // The URL has the form's filters and the results on screen.
+  if (currentView().tab === "generate")
+    goTo({ tab: "generate", drill: null }, { replace: true });
   track("plan_created", { source: "empty" });
+}
+
+/** Puts back the form a new empty schedule cleared, once that's undone. */
+function restoreClearedDraft(): void {
+  if (!clearedDraft) return;
+  const { planId, termId, draft } = clearedDraft;
+  if (useWorkspace.getState().plans.some((p) => p.id === planId)) return;
+  clearedDraft = null;
+  const { drafts, setDraft } = useGenerateDrafts.getState();
+  // A list started since then is the newer one.
+  if (!drafts[termId]) setDraft(termId, draft);
 }
 
 /**
@@ -230,7 +266,10 @@ export function setTheme(theme: Theme): void {
 
 export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {
   const done = useWorkspace.getState().undo();
-  if (done) track("undo_used", { via });
+  if (done) {
+    restoreClearedDraft();
+    track("undo_used", { via });
+  }
   return done;
 }
 

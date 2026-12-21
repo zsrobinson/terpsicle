@@ -22,6 +22,7 @@ import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";
 import { SectionName } from "~/features/courses/section-name";
 import { switchSection } from "~/features/schedule/actions";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { lazyComponent } from "~/lib/lazy-component";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import {
@@ -90,6 +91,7 @@ export function SectionSheet({
   full,
 }: SectionSheetProps) {
   const { code, meetings } = section;
+  const eastern = useEasternLabel();
   const placed = code === placedCode;
   return (
     <ActionMenu
@@ -104,7 +106,7 @@ export function SectionSheet({
           : meetings.map((m, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
               <span key={i} className="block">
-                {meetingWords(m)}
+                {meetingWords(m, { eastern })}
               </span>
             ))
       }

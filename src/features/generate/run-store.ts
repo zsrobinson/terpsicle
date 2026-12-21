@@ -23,7 +23,6 @@ import { deptOf, useCatalog } from "~/state/catalog-store";
 import {
   type GenerateRunState,
   type GenerateView,
-  INITIAL_RUN_STATE,
   useGenerateRun,
 } from "~/state/generate-run-store";
 import {
@@ -308,11 +307,13 @@ export function stopGenerate(): void {
     goTo({ tab: "generate", drill: null }, { replace: true });
 }
 
-/** Forgets the last run (switching terms, tests). */
-export function resetGenerateRun(): void {
+// The run forgotten (`reset`: a new empty schedule, tests): one still going
+// stops with it. The shell can reset without loading this file, since there's
+// nothing to stop until it has.
+useGenerateRun.subscribe(({ termId, status }) => {
+  if (termId !== null || status.kind !== "idle") return;
   current?.cancel();
   cancelLiveRun();
   current = null;
   asked = null;
-  useGenerateRun.setState(INITIAL_RUN_STATE);
-}
+});

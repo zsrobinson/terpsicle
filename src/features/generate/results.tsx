@@ -30,10 +30,12 @@ import type {
   Plan,
 } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PhraseLine, WrappingPhrase } from "~/ui/phrase-line";
+import { pointerMoved } from "~/ui/pointer";
 import { ROW_GAP } from "~/ui/row-gap";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
@@ -96,6 +98,7 @@ export function Results({
   const [shown, setShown] = useState(PAGE);
   const [filter, setFilter] = useState<string | null>(null);
   const { results } = result;
+  const eastern = useEasternLabel();
   // The ranking these came from, not Prefer's latest: the marks explain
   // this order until the new one lands.
   const ranked = preferenceOf(request.rankBy);
@@ -117,14 +120,14 @@ export function Results({
                 : null,
             shape: [
               freeDaysLabel(freeWeekdays(r, index), r.stats),
-              spanLabel(r.stats),
+              spanLabel(r.stats, eastern),
             ].join(" · "),
             mark: preferenceMark(ranked, r.breakdown, r.stats).words,
           },
           choiceKey: chosen.length ? chosen.join(" + ") : NONE,
         };
       }),
-    [results, result.wildcards, request, index, ranked],
+    [results, result.wildcards, request, index, ranked, eastern],
   );
   // "Includes" filters: one per combination of pick-N and optional courses
   // the results take, when there's more than one.
@@ -175,8 +178,8 @@ export function Results({
   );
   const [best] = visible;
   const more = visible.length - shown;
-  // Arrowing moves between rows and previews each one; a plain focus (Esc
-  // back from the details) doesn't, so the preview leaves with them.
+  // Arrowing (or Tab) moves between rows and previews each one; a plain focus
+  // (Esc back from the details) doesn't, so the preview leaves with them.
   const arrowing = useRef(false);
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -452,8 +455,12 @@ function ResultRow({
   const label = optionLabel(rank);
   const preview = usePreview(plan, result, request, label);
   const told = says.map((kind) => ({ kind, mark: facts.mark, courses }));
+  // "CMSC351 Tu 12:30pm, STAT400 F 9am ET": once on its line.
+  const eastern = useEasternLabel();
+  const lastTimed = classes.findLast((t) => t.start !== null);
+  const whenOf = (t: ClassTime) => classWhen(t, eastern && t === lastTimed);
   const under = [
-    ...classes.map((t) => `${t.courseCode} ${classWhen(t)}`),
+    ...classes.map((t) => `${t.courseCode} ${whenOf(t)}`),
     ...told.map(factWords),
   ];
 
@@ -462,10 +469,11 @@ function ResultRow({
       as="li"
       data-testid="generated-plan"
       className="cursor-pointer"
-      // A mouse previews. A finger's tap opens the result, which previews
-      // it anyway.
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") preview.show();
+      // A mouse moved over it previews it: not one at rest where the list
+      // landed or scrolled, and not a finger, whose tap opens the result,
+      // which previews it anyway.
+      onPointerMove={(e) => {
+        if (pointerMoved(e.nativeEvent)) preview.show();
       }}
       onPointerLeave={preview.hide}
       lead={
@@ -480,7 +488,7 @@ function ResultRow({
               phrases={[
                 ...classes.map((t) => (
                   <span key={t.courseCode} data-result-class="">
-                    <span className="ident">{t.courseCode}</span> {classWhen(t)}
+                    <span className="ident">{t.courseCode}</span> {whenOf(t)}
                   </span>
                 )),
                 ...told.map((fact) =>
@@ -513,6 +521,10 @@ function ResultRow({
         onFocus={() => {
           if (arrowing.current) preview.show();
         }}
+        onKeyUp={(e) => {
+          // Tabbed to: the key comes up on the row it reached.
+          if (e.key === "Tab") preview.show();
+        }}
         onBlur={preview.hide}
         className={cn(
           "tnum block w-full overflow-hidden text-left font-medium text-sm",
@@ -526,8 +538,8 @@ function ResultRow({
 }
 
 /**
- * A result on the calendar while the mouse is over it or the arrow
- * keys are on it, as Search previews a course's sections: the same preview
+ * A result on the calendar while the mouse is over it or the keyboard is
+ * on it, as Search previews a course's sections: the same preview
  * its details show, gone when the pointer or focus leaves. It only clears
  * its own, so the details opened by a click keep theirs. Not on a plain
  * focus: Esc from the details hands focus back to the row, and the preview
@@ -547,6 +559,7 @@ function usePreview(
   };
   const show = () => {
     if (!plan) return;
+    if (shown.current && useUi.getState().previewPlan === shown.current) return;
     const next: PlanPreview = {
       plan: { ...plan, courses: coursesOf(result, request), name: label },
       label,

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Fragment } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { WalkWords } from "~/components/walk-words";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -324,6 +325,7 @@ function ClassRow({
           <span className="tnum">
             <span aria-hidden="true">{formatTimeRange(c.start, c.end)}</span>
             <span className="sr-only">{spokenTimeRange(c.start, c.end)}</span>
+            <EasternMark />
           </span>
           {place ? (
             <>

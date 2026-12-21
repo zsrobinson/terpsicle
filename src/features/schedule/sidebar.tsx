@@ -36,6 +36,7 @@ import type { DrillEntry, DrillKind } from "~/state/drill";
 import { useTermSettled } from "~/state/hooks";
 import { goBack } from "./actions";
 import { DrillEntryProvider } from "./drill-entry";
+import { usePickNote } from "./pick-note";
 import { drillMono, drillName, useEntryState } from "./schedule-view";
 import { isSearchField, leaveSearchField } from "./search-return";
 import { useSidebarStack } from "./sidebar-stack";
@@ -336,11 +337,14 @@ function BackBar({
   );
   const to =
     active && backLabel ? { label: backLabel, mono: backMono ?? false } : under;
+  // What a phone's week above is waiting for: said here, not over it.
+  const note = usePickNote(active ? entry : null);
   return (
     <DrillBackBar
       back={to}
       name={drillName(entry)}
       mono={drillMono(entry)}
+      note={note}
       onBack={() => goBack()}
     />
   );

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { useEffect, useMemo, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelFooter, SectionHeader } from "~/components/panel";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
@@ -107,7 +108,10 @@ function MeetingLine({
       {/* The room under its time where both don't fit, never cut
           ("ARM …"). */}
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        <span className="tnum whitespace-nowrap">{when}</span>
+        <span className="tnum whitespace-nowrap">
+          {when}
+          {meeting.timed ? <EasternMark /> : null}
+        </span>
         {place ? (
           <span className="whitespace-nowrap text-muted" data-place="">
             {place}
@@ -279,6 +283,7 @@ export function ResultDetails() {
                   {" "}
                   <Sub>
                     {formatTime(s.firstClass)} to {formatTime(s.lastClass)}
+                    <EasternMark />
                   </Sub>
                 </>
               ) : null}

@@ -5,12 +5,7 @@ import { EMPTY_DRAFT } from "~/state/generate-drafts";
 import { createTestQueryClient } from "~/state/query/testing";
 import { loadStores } from "~/state/testing";
 import { createInProcessGenerator, type Generator } from "~/worker/generator";
-import {
-  resetGenerateRun,
-  runGenerate,
-  setGenerator,
-  useGenerateRun,
-} from "./run-store";
+import { runGenerate, setGenerator, useGenerateRun } from "./run-store";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -26,7 +21,7 @@ describe("a Generate run", () => {
   beforeEach(async () => {
     await loadStores();
     await useCatalog.getState().ensureTerm(fixtureTermId);
-    resetGenerateRun();
+    useGenerateRun.getState().reset();
   });
 
   // Regression: in the browser, progress arrives over its own Comlink port,

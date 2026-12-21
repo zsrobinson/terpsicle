@@ -34,6 +34,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // A student in College Park: elsewhere every time says "ET"
+    // (docs/RULES.md §7), which the specs that mean it set for themselves.
+    timezoneId: "America/New_York",
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   projects: [
