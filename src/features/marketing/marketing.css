@@ -241,6 +241,24 @@
   --mk-story-bg: var(--product-todo-soft);
 }
 
+/* A step's own color waits for the page's: in ink until it's the step the page
+   is on (story.tsx says which, for both), then up with the fill, over the same
+   time and curve, and back down as the page moves on. So a step still coming
+   up never sits in its color on another product's. */
+.mk-ink {
+  transition: color var(--mk-dur-tint) var(--mk-ease);
+}
+.mk-ink-mark {
+  filter: grayscale(0);
+  transition: filter var(--mk-dur-tint) var(--mk-ease);
+}
+.mk-step:not([data-current]) .mk-ink {
+  color: var(--fg);
+}
+.mk-step:not([data-current]) .mk-ink-mark {
+  filter: grayscale(1);
+}
+
 /* Phones and tablets: one column. The hero's words, then the screen, which
    sticks to the top while the steps scroll under it. Block flow on purpose:
    a sticky box sticks through its whole parent. */
@@ -788,6 +806,8 @@
 @media (prefers-reduced-motion: reduce) {
   .mk-story,
   .mk-screen,
+  .mk-ink,
+  .mk-ink-mark,
   .mk-piece,
   .mk-block {
     transition: none;
