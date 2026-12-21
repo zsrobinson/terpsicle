@@ -54,6 +54,18 @@ export async function showWeek(page: Page, isMobile: boolean): Promise<void> {
 }
 
 /**
+ * The open course's sections are on the week: its details open first, and
+ * the calendar draws them a moment after (schedule/README.md, "Speed").
+ * Until then the week is the one before it: the arrows step through no
+ * sections, and a click on empty time closes nothing.
+ */
+export async function ghostsDrawn(page: Page): Promise<void> {
+  await expect(
+    scheduleCalendar(page).locator("[data-ghost]").first(),
+  ).toBeVisible();
+}
+
+/**
  * Opens a class's course from its block on the calendar: on a computer a
  * click pops the block's tool strip (8B), and Sections opens the course; on
  * a phone a tap opens it straight away.
@@ -76,4 +88,17 @@ export async function openClassBlock(
     await expect(sections).toBeFocused();
     await page.keyboard.press("Enter");
   } else await sections.click();
+}
+
+/**
+ * The scheduler's address once it has settled: the open tool, and the plan
+ * it shows. Bare `/schedule` only passes through (the saved tool replaces it
+ * as soon as the code runs, then the plan's id joins it), so a check for it
+ * depends on looking in time. The plan waits for the term list, which a cold
+ * dev server on a busy runner takes a while to send.
+ */
+export async function settledOnSchedule(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/schedule\/courses\?(.+&)?planId=[^&]+$/, {
+    timeout: 20_000,
+  });
 }

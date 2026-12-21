@@ -1,7 +1,11 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { clearGenerateCourses } from "./generate-form";
-import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
+import {
+  demoPlanOnScreen,
+  ghostsDrawn,
+  openClassBlock,
+} from "./schedule-calendar";
 
 // Accessibility past what axe can see (docs/ACCESSIBILITY.md): the calendar
 // from the keyboard, focus never hidden under sticky headers, forced colors,
@@ -126,6 +130,7 @@ test.describe("desktop", () => {
     await expect(
       page.getByRole("region", { name: "CMSC351", exact: true }),
     ).toBeFocused();
+    await ghostsDrawn(page);
 
     // Back on the calendar, the tab stop is the open course's class.
     await calendar(page).locator("[data-nav-key][tabindex='0']").focus();
@@ -157,6 +162,7 @@ test.describe("desktop", () => {
   }) => {
     await open(page);
     await openCourse(page, "cmsc 351", "CMSC351");
+    await ghostsDrawn(page);
     await page.getByRole("button", { name: "Grades ↓" }).focus();
     await page.keyboard.press("ArrowDown");
     await expect(
@@ -170,6 +176,8 @@ test.describe("desktop", () => {
     test.slow();
     await open(page);
     await openCourse(page, "engl 101", "ENGL101");
+    // The whole list: its rows come in batches, and Grades with the last.
+    await expect(activeLayer(page).getByTestId("grades")).toBeAttached();
     const body = activeLayer(page).locator("[data-panel-body]");
     await activeLayer(page).getByRole("button", { name: "Bookmark" }).focus();
     let checked = 0;

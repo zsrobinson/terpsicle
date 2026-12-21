@@ -159,8 +159,11 @@ export function SearchPanel() {
     shown.filters,
     soon,
   );
-  const [roomFor, setRoomFor] = useState<string | null>(null);
-  if (moreToCome && roomFor !== shown.query) setRoomFor(shown.query);
+  // A pick is a new list: with none of theirs in it, it keeps no line for them.
+  const [roomFor, setRoomFor] = useState<typeof shown | null>(null);
+  const sameList =
+    roomFor?.query === shown.query && roomFor.filters === shown.filters;
+  if (moreToCome && !sameList) setRoomFor(shown);
   const rowCount = courses.length + notOffered.length;
   // "No courses" waits for them too, rather than be taken back.
   const waiting =
@@ -320,7 +323,7 @@ export function SearchPanel() {
                 ]}
                 lines={heldBar?.lines}
                 room={
-                  roomFor === shown.query && notOffered.length === 0
+                  sameList && notOffered.length === 0
                     ? notOfferedWords(NOT_OFFERED_LIMIT)
                     : undefined
                 }

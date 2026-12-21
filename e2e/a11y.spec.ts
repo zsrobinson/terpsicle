@@ -1,7 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { clearGenerateCourses } from "./generate-form";
-import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
+import {
+  demoPlanOnScreen,
+  ghostsDrawn,
+  openClassBlock,
+} from "./schedule-calendar";
 import { OPEN_VIEW, openScheduleTool } from "./sidebar";
 
 // WCAG 2.2 AA with axe on `pnpm dev:mock?demo=1`: every tab and drill-in, in
@@ -104,6 +108,11 @@ for (const scheme of ["light", "dark"] as const) {
             page.getByRole("form", { name: "Add block" }),
           ).toBeVisible();
           await scan(page, `block form (${scheme})`);
+          // Back to the tools: on a phone an open view has the strip's place.
+          await page.getByRole("button", { name: "Back to Courses" }).click();
+          await expect(
+            page.getByRole("form", { name: "Add block" }),
+          ).toHaveCount(0);
         }
       }
     });
@@ -208,6 +217,7 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("button", { name: /^CMSC351 0301, Monday/ })
           .first(),
       );
+      await ghostsDrawn(page);
       await calendar(page).locator("[data-nav-key][tabindex='0']").focus();
       await page.keyboard.press("ArrowDown");
       await expect(page.locator(":focus")).toHaveAttribute("data-ghost", /.+/);

@@ -218,6 +218,20 @@ describe("Search tab", () => {
     expect(room()).toBeNull();
   });
 
+  it("keeps no room for them once a filter has left none", async () => {
+    const { user, box } = await renderSearch();
+    const file = holdOfferedFile();
+    await searchFor(user, box, "cmsc");
+    await act(file.arrives);
+    const line = () => screen.getByTestId("result-count");
+    await waitFor(() => expect(line()).toHaveTextContent(/not offered/));
+    await pickFilter(user, "Open seats");
+    await waitFor(() =>
+      expect(line()).toHaveTextContent(/^\d+ courses\s*· Open seats$/),
+    );
+    expect(line().querySelector("[data-room]")).toBeNull();
+  });
+
   it("doesn't say there are no courses before it knows", async () => {
     const { user, box } = await renderSearch();
     const file = holdOfferedFile();
