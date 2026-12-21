@@ -131,7 +131,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   },
   {
     id: "todo-undo",
-    label: "Undo checking a task off",
+    label: "Undo",
     area: "todo",
     keys: UNDO,
   },

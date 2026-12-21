@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo } from "react";
 import { placedSections } from "~/core/catalog";
+import { type Plan, type SectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
 import {
@@ -15,7 +16,12 @@ import {
   useTravel,
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
-import { buildCalendarModel, type CalendarModel } from "./layout";
+import {
+  buildCalendarModel,
+  type CalendarModel,
+  type PreviewDiffer,
+  previewChanges,
+} from "./layout";
 import { removedFor, useRemovedInPlace } from "./removed-in-place";
 
 export interface CalendarView {
@@ -24,7 +30,12 @@ export interface CalendarView {
   /** Ghosts come from the course open in the sidebar (clickable), not a hover. */
   ghostsFromOpenCourse: boolean;
   /** A generated plan shown instead of the open one (read-only). */
-  previewing: { label: string; changed: ReadonlySet<string> } | null;
+  previewing: {
+    label: string;
+    /** The sections outlined as changes (`previewChanges`). */
+    changed: ReadonlySet<string>;
+    differ: PreviewDiffer;
+  } | null;
   seats: SeatsMap | null;
   /** The course open in the sidebar, as the week draws it. */
   openCourse: string | null;
@@ -110,15 +121,11 @@ export function useCalendarModel(): CalendarView {
   );
   const previewing = useMemo(() => {
     if (!planPreview || !current) return null;
-    const mine = new Set(
-      current.plan.courses.map((c) => `${c.courseCode}-${c.sectionCode}`),
+    const { outlined, differ } = previewChanges(
+      placedKeys(current.plan),
+      placedKeys(planPreview.plan),
     );
-    const changed = new Set(
-      planPreview.plan.courses
-        .map((c) => `${c.courseCode}-${c.sectionCode}`)
-        .filter((key) => !mine.has(key)),
-    );
-    return { label: planPreview.label, changed };
+    return { label: planPreview.label, changed: outlined, differ };
   }, [planPreview, current]);
 
   return {
@@ -130,4 +137,11 @@ export function useCalendarModel(): CalendarView {
     seats,
     openCourse,
   };
+}
+
+/** The sections a plan has on the week. */
+function placedKeys(plan: Pick<Plan, "courses">): SectionKey[] {
+  return plan.courses.flatMap((c) =>
+    c.sectionCode === null ? [] : [sectionKey(c.courseCode, c.sectionCode)],
+  );
 }

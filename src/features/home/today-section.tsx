@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Fragment } from "react";
+import { WalkWords } from "~/components/walk-words";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type ClassDay,
@@ -25,6 +26,7 @@ import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { meetingKindWords } from "~/features/course-details/words";
 import { Badge } from "~/ui/badge";
+import { FittingLine } from "~/ui/fitting-line";
 import { ListRow } from "~/ui/list-row";
 import type { HomeLocal } from "./local";
 import {
@@ -241,7 +243,15 @@ function ClassList({
                 className="text-muted"
                 lead={<WalkIcon verdict={c.walk.verdict} />}
               >
-                <span className="block truncate">{walkWords(c.walk)}</span>
+                <FittingLine
+                  forms={walkWords(c.walk).map((words) => ({
+                    words,
+                    show: (
+                      // biome-ignore lint/style/noNonNullAssertion: a class with a walk, checked above
+                      <WalkWords verdict={c.walk!.verdict} words={words} />
+                    ),
+                  }))}
+                />
               </ListRow>
             ) : null}
             <ClassRow

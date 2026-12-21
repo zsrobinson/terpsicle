@@ -530,6 +530,7 @@ function WithTooltip({
   disabled = false,
   anchor,
   wordless = false,
+  under = false,
   children,
 }: {
   label: React.ReactNode;
@@ -563,6 +564,12 @@ function WithTooltip({
    * instructor's "Reviews" says what it is wherever its word shows.
    */
   wordless?: boolean;
+  /**
+   * A bar's own cut title: its whole words go right under the bar from the
+   * title's start, never over the button beside it. What has scrolled under
+   * a bar changes by the pixel, so the tooltip doesn't move to clear it.
+   */
+  under?: boolean;
   placement?: Pick<
     TooltipPrimitive.Positioner.Props,
     "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
@@ -615,6 +622,10 @@ function WithTooltip({
       const t = anchorOf(trigger, anchor).getBoundingClientRect();
       const p = popup.getBoundingClientRect();
       const r = region.getBoundingClientRect();
+      if (under) {
+        setPlace({ side: "bottom", align: "start", offset: OFFSETS[0] });
+        return;
+      }
       setPlace(
         (p.width > 0 &&
           chooseTooltipPlace(
@@ -633,7 +644,7 @@ function WithTooltip({
     };
     frame = requestAnimationFrame(choose);
     return () => cancelAnimationFrame(frame);
-  }, [placing, region, preferred, placement?.align, anchor]);
+  }, [placing, region, preferred, placement?.align, anchor, under]);
   const hold = useLongPress(card ? () => setOpen(true) : null);
   // A hover turned away by the quiet moment. Base UI asks once, as the
   // pointer comes in, so a pointer that reached a control just after a menu
@@ -720,6 +731,7 @@ function WithTooltip({
         // What it sits beside, when that's a part of the trigger (a switch
         // row's switch): where e2e/tooltips.spec.ts measures its gap.
         data-tooltip-anchor={anchor || undefined}
+        data-tooltip-under={under ? "" : undefined}
         // A press of its own, not Base UI's: the Screens gate's cursor
         // check tells words you can press from words with only a tooltip.
         // It reads the child's own `onClick` prop and nothing deeper: one a
@@ -842,6 +854,9 @@ function hitArea(el: HTMLElement): Element {
 /** Whether a control shows words of its own, whole: none cut short. */
 function showsWords(el: HTMLElement): boolean {
   if (el.innerText.trim() === "") return false;
+  // A line saying a shorter form of itself (~/ui/fitting-line).
+  if (el.querySelector('[data-fitting-form]:not([data-fitting-form="0"])'))
+    return false;
   // Cut across (an ellipsis) or down (a two-line clamp, review round 16).
   return ![el, ...el.querySelectorAll<HTMLElement>("*")].some(
     (e) =>

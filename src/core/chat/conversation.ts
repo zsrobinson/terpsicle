@@ -416,6 +416,24 @@ export function listed(state: Conversation, room: RoomId): ChatItem[] {
   });
 }
 
+/**
+ * Whether a message you're answering still shows in its room. Null when
+ * what's loaded can't say: nothing yet, or only newer messages.
+ */
+export function stillThere(
+  state: Conversation,
+  room: RoomId,
+  target: Pick<ChatMessage, "id" | "createdAt">,
+): boolean | null {
+  if (listed(state, room).some((m) => m.id === target.id)) return true;
+  const { ids, more, loaded } = listState(state, room);
+  if (!loaded) return null;
+  const oldest = ids[0] ? state.byId[ids[0]] : undefined;
+  const reached =
+    oldest && !oldest.local && oldest.createdAt < target.createdAt;
+  return more && !reached ? null : false;
+}
+
 export function listState(state: Conversation, room: RoomId): ChatList {
   return state.lists[room] ?? EMPTY_LIST;
 }

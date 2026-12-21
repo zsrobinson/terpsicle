@@ -19,6 +19,7 @@ import {
 import { DrillBackBar } from "~/components/workbench/back-bar";
 import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
 import { useDrillFocus } from "~/components/workbench/drill-focus";
+import { DrillTitleScope } from "~/components/workbench/drill-title";
 import {
   BLOCK_PATH,
   CONNECTION_PATH,
@@ -36,6 +37,7 @@ import { useTermSettled } from "~/state/hooks";
 import { goBack } from "./actions";
 import { DrillEntryProvider } from "./drill-entry";
 import { drillMono, drillName, useEntryState } from "./schedule-view";
+import { isSearchField, leaveSearchField } from "./search-return";
 import { useSidebarStack } from "./sidebar-stack";
 import { TABS, tabById } from "./tabs";
 
@@ -138,8 +140,10 @@ export function SidebarContent() {
     )
       return false;
     if (target instanceof HTMLElement && target.matches("input,textarea")) {
-      // Esc in a field leaves the field first.
-      target.blur();
+      // Esc in a field leaves the field first; Search's goes back to where
+      // its key was pressed (./search-return).
+      if (isSearchField(target)) leaveSearchField(target);
+      else target.blur();
       return true;
     }
     return goBack();
@@ -285,7 +289,7 @@ function DrillLayer({
   const under = stack[depth - 1];
   const name = drillName(entry);
   return (
-    <>
+    <DrillTitleScope>
       <BackBar
         entry={entry}
         under={
@@ -308,7 +312,7 @@ function DrillLayer({
           <PanelSkeleton title={name} />
         )}
       </div>
-    </>
+    </DrillTitleScope>
   );
 }
 

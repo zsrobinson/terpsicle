@@ -8,16 +8,9 @@ import {
   type TravelSettings,
 } from "../schema";
 import { feetPerMinute } from "./walk";
+import { VERDICT_WORDS } from "./walk-words";
 
 // Words and numbers for connection details and the "How?" link (SPEC §3.7).
-
-export const VERDICT_WORDS = {
-  ok: "Plenty of time",
-  tight: "Tight",
-  insufficient: "Not enough time",
-  unknown: "No route data yet",
-  "no-route": "No route on UMD's map",
-} as const satisfies Record<ConnectionVerdict, string>;
 
 /**
  * "Not enough time: 18 min to get there, 10 min between classes. You'd be

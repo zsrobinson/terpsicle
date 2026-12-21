@@ -16,7 +16,7 @@ import {
   mentionMatches,
 } from "~/core/chat";
 import { answersHint, MODERATION_POLICY } from "~/core/moderation";
-import { CHAT_TEXT_MAX } from "~/core/schema";
+import { CHAT_TEXT_MAX, type ChatMessageId } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
@@ -29,6 +29,7 @@ import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { showNote } from "./undo";
+import { useUnsent } from "./unsent";
 
 // The composer (V2.md §8.6): plain text, Enter to send and Shift+Enter for a
 // new line, and "What's allowed" one tap away. Nothing here says a message
@@ -64,6 +65,7 @@ function markAnswersHintSeen(): void {
 }
 
 export function Composer({
+  room,
   placeholder,
   label,
   disabledReason,
@@ -74,17 +76,18 @@ export function Composer({
   onAllowedOpenChange,
   toastsAbove = null,
   typing = "",
-  replyingTo = null,
-  onCancelReply,
   focusFirst = false,
   onFocused,
 }: {
+  /** The room it writes in: what you haven't sent there is kept (./unsent). */
+  room: string;
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
   label: string;
   /** Why you can't write here (read-only), or null. */
   disabledReason: string | null;
-  onSend: (text: string) => void;
+  /** `replyTo`: the message it answers, or null. */
+  onSend: (text: string, replyTo: ChatMessageId | null) => void;
   onTyping: () => void;
   /** The room's members, for @-mentions; without it, no autocomplete. */
   loadMembers?: () => Promise<readonly Mentionable[]>;
@@ -98,16 +101,13 @@ export function Composer({
   toastsAbove?: HTMLElement | null;
   /** "Noor is typing…", at the end of the line under the field. */
   typing?: string;
-  /** The message your next send answers, by its author's name and id. */
-  replyingTo?: { id: string; name: string } | null;
-  /** × or Esc on "Replying to": the next send answers nothing. */
-  onCancelReply?: () => void;
   /** Starts in the field: you've just joined, to write. */
   focusFirst?: boolean;
   /** The field has taken that focus, so a later one doesn't take it again. */
   onFocused?: () => void;
 }) {
-  const [draft, setDraft] = useState("");
+  const unsent = useUnsent(room);
+  const { text: draft, write: setDraft, replyingTo, cancelReply } = unsent;
   const [caret, setCaret] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
@@ -131,9 +131,13 @@ export function Composer({
   // Before the read-only return: hooks run in the same order every time.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   useToastsAbove(box, toastsAbove);
-  // Reply goes straight to the field, as Discord's does.
+  // Reply goes straight to the field, as Discord's does. One you left here
+  // and came back to doesn't: opening a room is to read it.
   const replyId = replyingTo?.id ?? null;
+  const focusedFor = useRef(replyId);
   useEffect(() => {
+    if (focusedFor.current === replyId) return;
+    focusedFor.current = replyId;
     if (replyId) field.current?.focus();
   }, [replyId]);
 
@@ -160,8 +164,8 @@ export function Composer({
       markAnswersHintSeen();
       setHintSeen(true);
     }
-    onSend(text);
-    setDraft("");
+    onSend(text, replyingTo?.id ?? null);
+    unsent.clear();
     field.current?.focus();
   };
   const pick = (who: Mentionable) => {
@@ -197,10 +201,10 @@ export function Composer({
         return;
       }
     }
-    if (e.key === "Escape" && replyingTo && onCancelReply) {
+    if (e.key === "Escape" && replyingTo) {
       e.preventDefault();
       e.stopPropagation();
-      onCancelReply();
+      cancelReply();
       return;
     }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -271,21 +275,19 @@ export function Composer({
                 {replyingTo.name}
               </span>
             </p>
-            {onCancelReply ? (
-              <WithTooltip label="Cancel reply" shortcut="Esc">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Cancel reply"
-                  onClick={() => {
-                    onCancelReply();
-                    field.current?.focus();
-                  }}
-                >
-                  <X />
-                </Button>
-              </WithTooltip>
-            ) : null}
+            <WithTooltip label="Cancel reply" shortcut="Esc">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Cancel reply"
+                onClick={() => {
+                  cancelReply();
+                  field.current?.focus();
+                }}
+              >
+                <X />
+              </Button>
+            </WithTooltip>
           </div>
         ) : null}
         <div className="flex items-end gap-1">

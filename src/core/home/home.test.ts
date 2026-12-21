@@ -223,19 +223,23 @@ describe("words", () => {
       ...over,
     });
     // An estimate, and it says so.
-    expect(walkWords(walk({}))).toBe("About 6 min walk from IRB");
-    expect(walkWords(walk({ verdict: "tight" }))).toBe(
+    expect(walkWords(walk({}))).toEqual(["About 6 min walk from IRB"]);
+    // Where from first: the class above isn't always where it starts. Then
+    // what a narrower line says.
+    expect(walkWords(walk({ verdict: "tight" }))).toEqual([
+      "Tight: about 6 min walk from IRB, 15 min between",
       "Tight: about 6 min walk from IRB",
-    );
+      "Tight: about 6 min walk",
+    ]);
     expect(
       walkWords(walk({ minutes: 18, gapMinutes: 10, verdict: "insufficient" })),
-    ).toBe("Not enough time: about 18 min walk from IRB, 10 min between");
-    expect(walkWords(walk({ minutes: null, verdict: "unknown" }))).toBe(
+    ).toContain("Not enough time: about 18 min walk from IRB");
+    expect(walkWords(walk({ minutes: null, verdict: "unknown" }))).toEqual([
       "From IRB",
-    );
-    expect(walkWords(walk({ verdict: "no-route" }))).toBe(
+    ]);
+    expect(walkWords(walk({ verdict: "no-route" }))).toEqual([
       "No route on UMD's map from IRB",
-    );
+    ]);
   });
 
   it("says what a plan holds", () => {

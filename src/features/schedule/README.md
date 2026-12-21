@@ -147,7 +147,7 @@ Features talk to the calendar through three `useUi` fields. None is persisted.
 |---|---|---|
 | `hoverCourse` (`setHoverCourse(code \| null)`) | Search, on a result's pointer enter/leave | Shows that course's sections as ghosts, not clickable ("Open it to pick one."). |
 | `previewSection` (`setPreviewSection(key \| null)`) | Course details, on a section row's pointer enter/leave; the calendar itself for ghost hover and `↑`/`↓` | Draws that section of the open course solid. `↵` switches to it. Cleared when the open course changes. |
-| `previewPlan` (`setPreviewPlan({ plan, label } \| null)`) | Generate, while a result is previewed | Draws that plan instead of the open one, read-only, outlining sections that differ, under "Previewing <label>." |
+| `previewPlan` (`setPreviewPlan({ plan, label } \| null)`) | Generate, while a result is previewed | Draws that plan instead of the open one, read-only, outlining the sections that differ (none when most do), under "Previewing <label>." |
 
 Ghosts for the course open in the sidebar come from the URL itself (`useOpenCourse()`): opening course details anywhere shows them, and `Esc` hides them. `useGhostCourse()` is the course whose ghosts are drawn (a hover wins).
 
@@ -240,7 +240,7 @@ And what's worked out once, not once per component:
 | `/` | Search, and focus its field | shell |
 | `⌘K` / `Ctrl+K` | The same, even from a field: each product's search key (`useSearchKey`, docs/PRODUCT-MODEL.md §2.4) | shell |
 | `1`–`5` | Rail tabs | shell |
-| `Esc` | Back (the same as the browser's, see "URL state"); in a field, leave the field | sidebar |
+| `Esc` | Back (the same as the browser's, see "URL state"); in a field, leave the field. In Search's field, empty: back to what had focus, in the view it was in, when `/`, `⌘K` or `2` opened Search; with nowhere to go back to, Search's rail tab (`search-return.ts`) | sidebar |
 | `⌘Z` / `Ctrl+Z`, `⇧⌘Z` / `Ctrl+Y` | Undo, redo | shell |
 | `↑` `↓` `↵` | Preview the open course's sections on the calendar, and switch to the preview (focus anywhere but the calendar) | calendar |
 | `←` `→` `↑` `↓` `Home` `End` | With focus on the calendar: move between its classes, blocks, ghosts and pills (a roving tabindex, `keyboard.ts`); focusing a ghost previews it | calendar |

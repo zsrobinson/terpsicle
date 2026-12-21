@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useDrillTitle } from "~/components/workbench/drill-title";
 import type { Course } from "~/core/schema";
 import { Description, LabelledText } from "./description";
 import { permissionWords } from "./words";
@@ -81,10 +82,11 @@ export function DetailsHeader({
   onAbout: (open: boolean) => void;
 }) {
   const notes = requirements(course);
+  const titleRef = useDrillTitle(course.code, course.title);
   return (
     <header className="px-4 pt-4 pb-2">
       {/* The row you opened it from grows into this (~/lib/view-transition). */}
-      <div data-vt-course={course.code}>
+      <div ref={titleRef} data-vt-course={course.code}>
         <div className="flex items-center gap-2 text-sm">
           {mark}
           <span className="ident font-medium">{course.code}</span>

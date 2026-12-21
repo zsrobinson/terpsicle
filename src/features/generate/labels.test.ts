@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlanStats, WildcardReport } from "~/core/schema";
 import {
-  differenceLabel,
+  classWhen,
   freeDaysLabel,
   nothingFitsTitle,
   overlapSentence,
@@ -28,20 +28,24 @@ describe("result labels", () => {
     expect(spanLabel(stats())).toBe("9:30am–3:15pm");
   });
 
-  it("spells out hybrid sections", () => {
-    const d = { courseCode: "ENGL101", sectionCode: "9009", start: 750 };
-    expect(differenceLabel({ ...d, days: "TuTh", onlineDays: "" })).toBe(
-      "ENGL101 9009 TuTh 12:30pm",
+  it("says when a class meets, in person where it does", () => {
+    const t = { courseCode: "ENGL101", sectionCode: "9009", start: 750 };
+    expect(classWhen({ ...t, days: "TuTh", onlineDays: "" })).toBe(
+      "TuTh 12:30pm",
     );
-    expect(differenceLabel({ ...d, days: "Tu", onlineDays: "Th" })).toBe(
-      "ENGL101 9009 Tu 12:30pm, Th online",
+    // A hybrid's online day is in the result's details.
+    expect(classWhen({ ...t, days: "Tu", onlineDays: "Th" })).toBe(
+      "Tu 12:30pm",
     );
-    expect(differenceLabel({ ...d, days: "", onlineDays: "TuTh" })).toBe(
-      "ENGL101 9009 TuTh 12:30pm online",
+    expect(classWhen({ ...t, days: "", onlineDays: "TuTh" })).toBe(
+      "TuTh 12:30pm online",
+    );
+    expect(classWhen({ ...t, days: "", onlineDays: "", start: null })).toBe(
+      "online",
     );
     expect(
-      differenceLabel({ ...d, days: "", onlineDays: "", start: null }),
-    ).toBe("ENGL101 9009 online");
+      classWhen({ ...t, days: "TuTh", onlineDays: "", numbered: true }),
+    ).toBe("9009 TuTh 12:30pm");
   });
 });
 

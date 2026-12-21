@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Fragment } from "react";
 import type { SectionKey } from "~/core/schema";
 import {
@@ -8,11 +9,11 @@ import {
 } from "~/core/seats";
 import { TONE_TEXT } from "~/lib/emphasis";
 
-/** The open count's color; the rest of the seats' words stay muted. */
+/** The open count's color, a warning as it is in Problems; the rest of the seats' words stay muted. */
 const OPEN_TONE: Record<SeatStatus["level"], string | undefined> = {
   open: undefined,
   low: TONE_TEXT.warn,
-  full: TONE_TEXT.error,
+  full: TONE_TEXT.warn,
   unknown: undefined,
 };
 
@@ -20,16 +21,22 @@ const OPEN_TONE: Record<SeatStatus["level"], string | undefined> = {
 export function SeatWords({
   seats,
   sectionKey,
+  className,
 }: {
   seats: SeatsMap | null;
   sectionKey: SectionKey;
+  className?: string;
 }) {
   const status = seatStatus(seatCounts(seats, sectionKey));
   return (
-    <span className="tnum text-muted text-xs" data-seat-level={status.level}>
+    <span
+      className={cn("tnum text-muted text-xs", className)}
+      data-seat-level={status.level}
+    >
       {status.words.split(" · ").map((part, i) => (
         <Fragment key={part}>
-          {i > 0 ? " · " : null}
+          {/* Held to the count before it, so no wrapped line starts with one. */}
+          {i > 0 ? "\u00a0· " : null}
           <span
             className={
               part.startsWith("Open ") ? OPEN_TONE[status.level] : undefined

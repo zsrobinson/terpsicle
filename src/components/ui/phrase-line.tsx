@@ -57,6 +57,20 @@ export function PhraseLine({
 }
 
 /**
+ * A phrase that can outgrow its line ("with CMSC420 + PHIL140 + …"): on a
+ * line of its own it wraps at its own spaces, so whatever in it can't break
+ * is marked `whitespace-nowrap`.
+ */
+export function WrappingPhrase({ children }: { children: ReactNode }) {
+  return (
+    // The line's width less the separator's slot, which is out of sight.
+    <span className="inline-block max-w-[calc(100%-0.75rem)] whitespace-normal align-top">
+      {children}
+    </span>
+  );
+}
+
+/**
  * The dot centred in its slot, as much room on each side: a no-break space
  * before it and the slot's rest after it read as a double space after "·"
  * ("Schedule ·  / schedule"). The spaces are for a screen reader; the
