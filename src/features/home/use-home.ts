@@ -16,7 +16,7 @@ import type {
   Plan,
   TodoItem,
 } from "~/core/schema";
-import { userClock } from "~/core/time";
+import { campusMinutesOn, userClock } from "~/core/time";
 import { courseKey, isHiddenItem, itemCourse } from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
@@ -54,17 +54,23 @@ import {
 export interface HomeClock {
   now: number;
   /**
-   * The person's own date and minutes after midnight: the day the
-   * scheduler's agenda calls today too (`userClock`, review r10).
+   * The person's own date: the day the scheduler's agenda calls today too
+   * (`userClock`, review r10).
    */
   today: IsoDate;
+  /**
+   * Where campus's clock is, in minutes after `today`'s midnight: what
+   * today's class times, which are campus's, are compared with. The
+   * person's own minutes had a phone in Los Angeles an hour from a class
+   * that had ended (`campusMinutesOn`).
+   */
   minutes: Minutes;
 }
 
 /** Home's clock at `now`; `timeZone` for tests, else this device's. */
 export function clockAt(now: number, timeZone?: string): HomeClock {
-  const { date, minutes } = userClock(now, timeZone);
-  return { now, today: date, minutes };
+  const today = userClock(now, timeZone).date;
+  return { now, today, minutes: campusMinutesOn(today, now) };
 }
 
 /** The person's clock, a minute at a time: classes drop off as they end. */
