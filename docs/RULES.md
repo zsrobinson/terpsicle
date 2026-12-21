@@ -67,6 +67,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Text**: `fg`, `muted`, `faint` are the three levels. All clear WCAG AA on every surface they sit on, in both themes.
 - **The product's hue** (`primary`) fills that product's one primary action and marks today or now. It never marks selection.
 - **State**: warning, error and success each have a text color and a soft fill. A state always has words or an icon with it, never color alone. State color is for the problem itself, not for neutral facts near it.
+- **Status marks**: how far along something is (complete, in progress, planned) may wear the `--status-*` colors, on a mark only (a dot or a meter's segment), always beside its words, and never red. (2026-12-21, agent: a reading of the owner's ask that day to bring the degree audit's colors to Plan.)
 - **A course is one color**: the one Schedule gives it, which Todo and Home follow. A course on no schedule takes a default. On a browser that has never heard from the account, Todo's dot waits for the answer rather than show a default first.
 - **Course tints**: a soft fill, a ring one step deeper, dark ink of the same hue. No accent bar down an edge, anywhere in the app (owner: left edges "remind me of early early ai slop").
 - One hairline color for every divider and edge.

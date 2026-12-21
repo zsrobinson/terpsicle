@@ -1,6 +1,11 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { CREDITS_GOAL, CREDITS_GOAL_TOOLTIP } from "~/core/four-year/credits";
+import {
+  CREDITS_GOAL,
+  CREDITS_GOAL_TOOLTIP,
+  creditSegments,
+  creditsByKind,
+} from "~/core/four-year/credits";
 import { genEdTally, genEdTallyLine } from "~/core/four-year/gen-ed";
 import { formatPlanGpa } from "~/core/four-year/gpa";
 import { Digits } from "~/ui/digits";
@@ -9,6 +14,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { CoursesMissing } from "./courses-missing";
 import { useModel, usePlanReadOnly } from "./model";
+import { CreditLegend, CreditMeter } from "./status-mark";
 
 // The plan's totals in one line, the one home of its credits toward 120,
 // its GenEds and its GPA: they appear nowhere else on the page (the gate's
@@ -58,38 +64,6 @@ function Counted({ n, width }: { n: string | null; width: string }) {
   );
 }
 
-/** Earned in ink, the rest of what's planned a step lighter, on the track. */
-function Meter({
-  earned,
-  total,
-  className,
-}: {
-  earned: number;
-  total: number;
-  className?: string;
-}) {
-  const scale = Math.max(CREDITS_GOAL, total);
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "forced-track flex h-1 overflow-hidden bg-hover",
-        RADIUS.mark,
-        className,
-      )}
-    >
-      <span
-        className="forced-fill bg-fg transition-[width] duration-(--dur-slow) ease-out"
-        style={{ width: `${(earned / scale) * 100}%` }}
-      />
-      <span
-        className="bg-fg/40 transition-[width] duration-(--dur-slow) ease-out"
-        style={{ width: `${((total - earned) / scale) * 100}%` }}
-      />
-    </span>
-  );
-}
-
 const DOT = (
   <span aria-hidden="true" className="px-1.5">
     ·
@@ -115,7 +89,7 @@ export function PlanSummary({ className }: { className?: string }) {
         />
       </section>
     );
-  return (
+  const line = (
     <section
       aria-label="Plan summary"
       className={cn(
@@ -132,8 +106,7 @@ export function PlanSummary({ className }: { className?: string }) {
             <>
               {known ? (
                 <>
-                  {totals.earned} earned, {totals.total - totals.earned} to go
-                  in this plan.
+                  {creditsByKind(totals)}.
                   <br />
                 </>
               ) : null}
@@ -183,11 +156,18 @@ export function PlanSummary({ className }: { className?: string }) {
           )}
         </span>
       </div>
-      <Meter
-        earned={known ? totals.earned : 0}
-        total={known ? totals.total : 0}
+      <CreditMeter
+        segments={known ? creditSegments(totals) : []}
         className="md:order-1 md:mr-1.5 md:ml-3 md:w-28"
       />
     </section>
+  );
+  // A shared plan has no Progress, whose credits by kind are the meter's key.
+  if (!readOnly) return line;
+  return (
+    <>
+      {line}
+      <CreditLegend className="-mt-2 mb-4" />
+    </>
   );
 }

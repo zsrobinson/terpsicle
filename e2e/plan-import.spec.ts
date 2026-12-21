@@ -112,10 +112,10 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   const gened = page.getByRole("region", { name: "Credits and GenEds" });
   await expect(
     gened.getByRole("listitem").filter({ hasText: "Natural Sciences" }),
-  ).toContainText("Done");
+  ).toContainText("Complete");
   await expect(
     gened.getByRole("listitem").filter({ hasText: "Humanities" }),
-  ).toContainText("Done");
+  ).toContainText("Complete");
 
   // A phone scrolls to the latest semester that came in, not Now's empty one.
   if (isMobile)
