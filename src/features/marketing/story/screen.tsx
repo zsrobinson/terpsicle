@@ -87,43 +87,60 @@ export function Screen({
   });
   return (
     <div className="mk-screen" data-stage={stage}>
-      {/* The steps beside the screen, a click away: each one moves the
-          page to its words, it doesn't leave it. */}
-      <nav
-        aria-label="Steps"
-        className={cn("mk-stepper flex gap-1", GLIDE_GROUP)}
-      >
-        {/* One hover fill glides between the steps (4B). */}
-        <GlideFill />
-        {PRODUCT_ORDER.map((product, i) => {
-          const step = (i + 1) as Exclude<Stage, 0>;
-          const current = currentStep(stage) === step;
-          return (
-            <LazyTooltip
-              key={product}
-              label={`Step ${step} of 5: ${NAME[STEP_PRODUCT[step]]}`}
-            >
-              <Button
-                type="button"
-                // The kit's small ghost button.
-                variant="ghost"
-                size="sm"
-                aria-pressed={current}
-                onClick={() => onGo(step)}
-                onPointerEnter={onIntent}
-                onFocus={onIntent}
-                className={cn(
-                  "mk-step-button min-w-0",
-                  current ? STEP_CURRENT : "font-normal text-muted",
-                )}
+      <div className="mk-stepper flex items-center gap-2">
+        {/* The steps beside the screen, a click away: each one moves the
+            page to its words, it doesn't leave it. */}
+        <nav
+          aria-label="Steps"
+          className={cn("flex min-w-0 flex-1 gap-1", GLIDE_GROUP)}
+        >
+          {/* One hover fill glides between the steps (4B). */}
+          <GlideFill />
+          {PRODUCT_ORDER.map((product, i) => {
+            const step = (i + 1) as Exclude<Stage, 0>;
+            const current = currentStep(stage) === step;
+            return (
+              <LazyTooltip
+                key={product}
+                label={`Step ${step} of 5: ${NAME[STEP_PRODUCT[step]]}`}
               >
-                <Mark id={product} size={14} className="size-3.5" />
-                <span className="truncate">{NAME[product]}</span>
-              </Button>
-            </LazyTooltip>
-          );
-        })}
-      </nav>
+                <Button
+                  type="button"
+                  // The kit's small ghost button.
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={current}
+                  onClick={() => onGo(step)}
+                  onPointerEnter={onIntent}
+                  onFocus={onIntent}
+                  className={cn(
+                    "mk-step-button min-w-0",
+                    current ? STEP_CURRENT : "font-normal text-muted",
+                  )}
+                >
+                  <Mark id={product} size={14} className="size-3.5" />
+                  <span className="truncate">{NAME[product]}</span>
+                </Button>
+              </LazyTooltip>
+            );
+          })}
+        </nav>
+        {/* Up here, not under the screen: a toast's Undo comes to the
+            window's foot, and covered it on a short laptop. */}
+        {changed ? (
+          <LazyTooltip label="Put Schedule A back the way it started">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onReset}
+              className="mk-start-over shrink-0 text-muted"
+            >
+              <RotateCcw aria-hidden="true" />
+              Start over
+            </Button>
+          </LazyTooltip>
+        ) : null}
+      </div>
       <div className="mk-stage relative">
         <div
           // What a link into the app grows from (~/lib/view-transition).
@@ -236,17 +253,7 @@ export function Screen({
         </div>
         {pieces}
       </div>
-      <div className="mk-caption flex items-start gap-3 text-muted text-xs">
-        <p className="flex-1">{SCREEN_CAPTION}</p>
-        {changed ? (
-          <LazyTooltip label="Put Schedule A back the way it started">
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              <RotateCcw aria-hidden="true" />
-              Start over
-            </Button>
-          </LazyTooltip>
-        ) : null}
-      </div>
+      <p className="mk-caption text-muted text-xs">{SCREEN_CAPTION}</p>
     </div>
   );
 }
