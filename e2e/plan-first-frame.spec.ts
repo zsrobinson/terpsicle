@@ -131,50 +131,45 @@ test("the phone's summary says its GenEds are planned, on one line", {
   }
 });
 
-test("someone signed in is never offered Sign in, in a browser new to them", {
-  tag: "@phone",
-}, async ({ page }) => {
-  test.slow();
-  await signInNewUser(page, "/privacy");
-  // The session's cookie and nothing else, on every page.
-  await page.addInitScript(() => localStorage.clear());
-  // Held per page: a page's own answer, never the last one's.
-  let held = Promise.resolve();
-  let answer = (): void => {};
-  await page.route("**/api/me", async (route) => {
-    await held;
-    await route.continue();
-  });
-  const bar = page.locator('[data-slot="app-bar"]:visible').first();
-  for (const path of [
-    "/plan",
-    "/schedule",
-    "/todo",
-    "/chat",
-    "/reviews",
-    "/home",
-    "/settings",
-  ]) {
-    await test.step(path, async () => {
-      held = new Promise((resolve) => {
-        answer = resolve;
-      });
-      const asked = page.waitForRequest("**/api/me");
-      await page.goto(path);
-      await asked;
-      const place = bar.getByTestId("account-placeholder").first();
-      await expect(place).toBeVisible(LOAD);
-      await expect(
-        bar.getByText("Sign in", { exact: true }).filter({ visible: true }),
-      ).toHaveCount(0);
-      const before = await place.boundingBox();
-      answer();
-      const account = bar.getByRole("button", { name: /^Account: / });
-      await expect(account).toBeVisible(LOAD);
-      const box = await account.boundingBox();
-      // The avatar's place, held to the pixel.
-      expect(Math.round(box?.x ?? 0)).toBe(Math.round(before?.x ?? -1));
-      expect(box?.width).toBe(before?.width);
+for (const path of [
+  "/plan",
+  "/schedule",
+  "/todo",
+  "/chat",
+  "/reviews",
+  "/home",
+  "/settings",
+])
+  test(`${path} never offers Sign in to someone signed in, in a browser new to them`, {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await signInNewUser(page, "/privacy");
+    // The session's cookie and nothing else.
+    await page.addInitScript(() => localStorage.clear());
+    // Held until the first frame's bar has been looked at.
+    let answer = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
     });
-  }
-});
+    await page.route("**/api/me", async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked = page.waitForRequest("**/api/me");
+    await page.goto(path);
+    await asked;
+    const bar = page.locator('[data-slot="app-bar"]:visible').first();
+    const place = bar.getByTestId("account-placeholder").first();
+    await expect(place).toBeVisible(LOAD);
+    await expect(
+      bar.getByText("Sign in", { exact: true }).filter({ visible: true }),
+    ).toHaveCount(0);
+    const before = await place.boundingBox();
+    answer();
+    const account = bar.getByRole("button", { name: /^Account: / });
+    await expect(account).toBeVisible(LOAD);
+    const box = await account.boundingBox();
+    // The avatar's place, held to the pixel.
+    expect(Math.round(box?.x ?? 0)).toBe(Math.round(before?.x ?? -1));
+    expect(box?.width).toBe(before?.width);
+  });
