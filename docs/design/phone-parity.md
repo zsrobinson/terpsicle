@@ -32,7 +32,7 @@ As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through 
 - [ ] **Tab bar steps aside** (keyboard up, a room, a pushed page) — phone: kept, and now on every pushed page — `styles.css` (`data-hides-tab-bar`)
 - [x] **Pages without the tab bar** (`/`, sign-in, admin, privacy, terms, 404) keep a way to every product — phone: the product menu sheet, as today: Home, the five products, About, Privacy, Terms (seen on `/privacy`, `/terms`, `/signin`) — `core/routing/tab-bar.ts` (390 ✓ 360 ✓)
 - [x] **Header title at rest** (wordmark on Home; term and plan; room; product name) — both; at 200% text the scheduler's term and plan wrap to two lines inside the bar — `app-bar.tsx:166`, `schedule/plans-menu.tsx` (390 ✓ 360 ✓)
-- [x] **Early access note** — desktop: chip ≥1536px, and now the account menu's foot at every width — phone: account sheet foot — `components/early-access.tsx` (390 ✓ 360 ✓)
+- [x] **Beta note** (then "Early access") — desktop: chip ≥1536px, and now the account menu's foot at every width — phone: account sheet foot — `components/beta.tsx` (390 ✓ 360 ✓)
 - [x] **About Terpsicle, Privacy, Terms** — desktop: product menu foot, the account menu's foot (About there too since `v3/hybrid-account`, so it's reachable above 1100px), page footers — phone: account sheet foot — `account-cluster.tsx:121`, `legal-menu-items.tsx` (390 ✓ 360 ✓)
 - [x] **Account menu** (avatar or Sign in; unread dot) — desktop: bar end — phone: the end of every phone bar, opening the account sheet; the dot checked by `e2e/notifications-bell.spec.ts` at both widths — `features/auth/account-button.tsx:40-160` (390 ✓ 360 ✓)
 - [x] **Sign in** — both: account sheet; product first screens — `account-button.tsx:192` (390 ✓ 360 ✓)

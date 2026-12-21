@@ -149,7 +149,7 @@ On a phone's hardware keyboard the same; the drawer opens to half. The shortcut 
 7. About: Privacy, Terms of use, AI agents (the shared legal items).
 8. Sign out.
 
-No avatar picture, no plan or badge, and the Early access words sit in its About group (2026-12-18). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
+No avatar picture, no plan or badge, and the Beta words sit in its About group (2026-12-18; "Early access" until 2026-12-21). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
 
 **Settings** stays 15B: a reading page listing sections, each its own page (`/settings/account`, `/notifications`, `/seat-alerts`, `/travel-times`, `/connected-apps`, `/your-data`). Product-specific settings live there, never in a product's panel, with one exception: a setting you'd change while looking at the canvas (Generate's filters) is a tool, not a setting.
 

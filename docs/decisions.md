@@ -281,14 +281,14 @@ Revisit if: the owner refines the brand.
 Six 9×9 pixel marks, "exactly" as the owner drew them: a black umbrella tile for Terpsicle, and each product's glyph in white at 100% and 50% on its Flexoki 600 tile (Plan's green and Todo's yellow moved to 600 too). The 1-unit offset is optional: the bar and menus keep it, and the app icons and favicon are the umbrella's tile alone, no offset. In dark, the umbrella's black tile takes a base-600 keyline (the page is black too). Glyphs are graphics, held to 3:1 (Todo's white on yellow-600 is 3.5:1).
 Revisit if: the owner redraws a mark; change its rows in `src/lib/brand/marks.ts` and run `pnpm tsx scripts/build-icons.ts`.
 
-### Early access, and a coffee link
+### Beta, and a coffee link
 2026-09-28 · owner · app-wide
-The account menu's About group says "Early access: Terpsicle's still in active development, so things may change." (changed 2026-12-18, agent: it was a chip beside the wordmark, one more thing in a bar that should be calm.) A coffee button beside Feedback opens a short note and links to https://buymeacoffee.com/zsrobinson ("figured it couldn't help"). It never opens by itself and never asks twice. (changed 2026-09-30, owner: "let's also rework the text of the support thing to be a little less focused on 'the developer' and more about just supporting terpsicle, remove 'me'." It's "Support Terpsicle", its note reads "Does Terpsicle help you out? A coffee helps keep it running and growing." and its link "Buy Terpsicle a coffee".)
-Revisit if: Terpsicle leaves early access, or the owner drops the coffee link.
+The account menu's About group says "Beta: Terpsicle's still in active development, so things may change." (changed 2026-12-21, owner: "want to call it \"beta\" instead of \"early access\"? this feels like we've graduated out of alpha". The marketing page's chip says "Beta" too.) (changed 2026-12-18, agent: it was a chip beside the wordmark, one more thing in a bar that should be calm.) A coffee button beside Feedback opens a short note and links to https://buymeacoffee.com/zsrobinson ("figured it couldn't help"). It never opens by itself and never asks twice. (changed 2026-09-30, owner: "let's also rework the text of the support thing to be a little less focused on 'the developer' and more about just supporting terpsicle, remove 'me'." It's "Support Terpsicle", its note reads "Does Terpsicle help you out? A coffee helps keep it running and growing." and its link "Buy Terpsicle a coffee".)
+Revisit if: Terpsicle leaves beta, or the owner drops the coffee link.
 
 ### Free, with no billing
 2026-10-04 · owner · app-wide
-Terpsicle is free: no paid plans, no billing and nothing held back for paying. The coffee link ("Early access, and a coffee link") is the only money it asks for.
+Terpsicle is free: no paid plans, no billing and nothing held back for paying. The coffee link ("Beta, and a coffee link") is the only money it asks for.
 Revisit if: hosting costs outgrow what tips cover.
 
 ### One sync slot in the bar, and a glyph per kind of sync

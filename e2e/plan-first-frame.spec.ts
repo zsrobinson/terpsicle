@@ -252,7 +252,7 @@ test("the phone's summary says its GenEds are planned, on one line", {
   await page.goto("/plan?demo=1");
   const summary = page.getByRole("region", { name: "Plan summary" });
   await expect(summary.locator('[data-figure="GenEds"]')).toHaveText(
-    "11 of 11 GenEds planned",
+    "All 11 GenEds planned",
     LOAD,
   );
   for (const width of [320, 360, 390]) {
