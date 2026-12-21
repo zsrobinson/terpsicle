@@ -15,9 +15,9 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 ## App-wide
 
 ### Count visits without cookies through PostHog's managed proxy
-2026-12-21 · owner · app-wide
+2026-12-21 · owner (cookieless tracking and proxy host), agent (scope and safeguards) · app-wide
 "would like us to switch to cookieless tracking, but just setup an ingest proxy with rabbit.zsrobinson.com"
-An agent's reading of the trade-off is that PostHog sees IP addresses in transit and the anonymous ID changes daily, so we lose returning-visitor numbers.
+The agent’s reading is to count every page, rage and dead clicks, exceptions and web vitals, with release, viewport group, theme, sign-in and installation status. No GeoIP. PostHog sees IP addresses in transit. The daily ID rules out returning-visitor counts.
 Revisit if: the proxy stops supporting cookieless counting or PostHog starts retaining the IP address.
 
 ### The design system is one page

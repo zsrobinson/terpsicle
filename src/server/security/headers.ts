@@ -1,4 +1,5 @@
 import { INLINE_SCRIPT_HASHES } from "virtual:terpsicle/inline-script-hashes";
+import { POSTHOG_ORIGIN } from "~/core/analytics/origin";
 import { CSP_REPORT_GROUP, CSP_REPORT_PATH } from "~/core/schema";
 import { SEARCH_INDEXING } from "~/core/seo/origin";
 import { APEX_HOST } from "../apex";
@@ -84,7 +85,7 @@ export function contentSecurityPolicy(options: CspOptions): string {
       "'self'",
       `https://${APEX_HOST}`,
       `wss://${APEX_HOST}`,
-      "https://rabbit.zsrobinson.com",
+      POSTHOG_ORIGIN,
     ],
     ["worker-src", "'self'", "blob:"],
     ["manifest-src", "'self'"],

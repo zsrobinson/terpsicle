@@ -8,6 +8,12 @@ export interface AnalyticsContext {
   installed: boolean;
 }
 
+export interface AnalyticsPrivacy {
+  $geoip_disable: true;
+}
+
+export const ANALYTICS_PRIVACY: AnalyticsPrivacy = { $geoip_disable: true };
+
 interface Page {
   $current_url: string;
   $pathname: string;
@@ -18,9 +24,21 @@ interface PageTiming extends Page {
 }
 
 interface Click extends Page {
+  $prev_pageview_pathname?: string;
   $event_type?: string;
   $elements_chain?: string;
-  $el_text?: string;
+  $elements?: {
+    tag_name?: string;
+    nth_child?: number;
+    nth_of_type?: number;
+    classes?: string[];
+    attr__href?: string;
+    attr__role?: string;
+    attr__type?: string;
+    "attr__data-slot"?: string;
+    "attr__data-variant"?: string;
+    "attr__data-testid"?: string;
+  }[];
 }
 export interface AutomaticEvents {
   $pageview: PageTiming;

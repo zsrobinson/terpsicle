@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { expectPrivateClicks } from "~/lib/analytics-test-utils";
 import { MoreBlock } from "./entries";
-import type { ClassEntry } from "./layout";
+import type { BlockEntry, ClassEntry } from "./layout";
 
 const aClass = (code: string): ClassEntry => ({
   kind: "class",
@@ -21,7 +22,10 @@ const aClass = (code: string): ClassEntry => ({
   color: "violet",
 });
 
-function showFold(onOpenCourse: (code: string) => void) {
+function showFold(
+  onOpenCourse: (code: string) => void,
+  second: BlockEntry | ClassEntry = aClass("STAT400"),
+) {
   render(
     <MoreBlock
       entry={{
@@ -33,7 +37,7 @@ function showFold(onOpenCourse: (code: string) => void) {
         lane: 0,
         lanes: 1,
         alone: true,
-        items: [aClass("CMSC351"), aClass("STAT400")],
+        items: [aClass("CMSC351"), second],
       }}
       style={{}}
       onOpenCourse={onOpenCourse}
@@ -42,6 +46,19 @@ function showFold(onOpenCourse: (code: string) => void) {
 }
 
 describe("MoreBlock", () => {
+  it("keeps a folded block label off click events", () => {
+    showFold(vi.fn(), {
+      kind: "block",
+      key: "block:F",
+      blockId: "block" as BlockEntry["blockId"],
+      label: "Gym",
+      day: "F",
+      start: 600,
+      end: 650,
+    });
+    expectPrivateClicks(screen.getByRole("button", { name: /Gym/ }), "Gym");
+  });
+
   it("lists its classes under one hover, and opens the one picked", async () => {
     const user = userEvent.setup();
     const onOpenCourse = vi.fn();

@@ -1,11 +1,14 @@
 // PostHog's settings, loaded with posthog-js (initAnalytics in ./analytics),
 // so none of this is in any page's eager bundle.
+
 import type { PostHogConfig } from "posthog-js/lib/src/types";
 import {
+  ANALYTICS_PRIVACY,
   type AnalyticsContext,
   noAutocaptureUrlPatterns,
   scrubEvent,
 } from "~/core/analytics";
+import { POSTHOG_ORIGIN } from "~/core/analytics/origin";
 import { isStandalone } from "~/features/pwa/install-state";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { bootSignedIn } from "./boot-hints";
@@ -45,6 +48,17 @@ export function clearLegacyAnalytics(): void {
   }
 }
 
+// mask_all_element_attributes would also remove classes, links and
+// control markers. The allow-list in scrubEvent covers both SDK formats.
+const ignoredAttributes = [
+  "aria-label",
+  "title",
+  "placeholder",
+  "value",
+  "data-words",
+  "data-holds",
+];
+
 const ignored = [
   PRIVATE_SELECTOR,
   "[data-feedback-ui]",
@@ -57,7 +71,7 @@ export function posthogOptions(
   privateText: () => readonly string[],
 ): Partial<PostHogConfig> {
   return {
-    api_host: "https://rabbit.zsrobinson.com",
+    api_host: POSTHOG_ORIGIN,
     ui_host: "https://us.posthog.com",
     // We never call identify(), so every visitor stays anonymous.
     person_profiles: "identified_only",
@@ -68,7 +82,14 @@ export function posthogOptions(
     // Campaign codes and search terms bypass URL scrubbing as separate fields.
     save_campaign_params: false,
     save_referrer: false,
-    property_denylist: ["ph_keyword"],
+    property_denylist: [
+      "ph_keyword",
+      "$screen_height",
+      "$screen_width",
+      "$viewport_height",
+      "$viewport_width",
+    ],
+    mask_all_text: true,
     advanced_disable_flags: true,
     disable_external_dependency_loading: true,
     loaded: (client) => {
@@ -86,11 +107,13 @@ export function posthogOptions(
     capture_dead_clicks: {
       css_selector_ignorelist: [...ignored, ".ph-no-deadclick"],
       capture_dead_swipes: false,
+      element_attribute_ignorelist: ignoredAttributes,
     },
     autocapture: {
       url_ignorelist: noAutocaptureUrlPatterns(),
       css_selector_ignorelist: ignored,
       capture_copied_text: false,
+      element_attribute_ignorelist: ignoredAttributes,
     },
     // We don't run surveys; don't download their code.
     disable_surveys: true,
@@ -98,7 +121,11 @@ export function posthogOptions(
     // call; `scrubEvent` drops any recording data too). Nothing may call
     // startSessionRecording().
     disable_session_recording: true,
-    before_send: (event) => event && scrubEvent(event, { privateText }),
+    before_send: (event) => {
+      const safe = event && scrubEvent(event, { privateText });
+      if (safe) Object.assign(safe.properties, ANALYTICS_PRIVACY);
+      return safe;
+    },
   };
 }
 

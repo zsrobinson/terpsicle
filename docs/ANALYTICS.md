@@ -1,6 +1,6 @@
 # Analytics
 
-Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app people actually use, so we can make those excellent and cut the rest (`DESIGN.md` §5). Every visitor stays anonymous.
+Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app people actually use, so we can make those excellent and cut the rest (`DESIGN.md` §5). Analytics use a daily visitor ID and never link visits to an account.
 
 ## What's tracked
 
@@ -9,7 +9,8 @@ Every browser event gets the same in-memory snapshot when PostHog starts (`Analy
 | Property | Value |
 |---|---|
 | `app_version` | Build's short commit SHA (`__APP_VERSION__`, or `dev` without Git). |
-| `viewport` | `phone` below 768px, `tablet` from 768px to 1023px, `desktop` from 1024px. |
+| `$geoip_disable` | Always `true` on browser and Worker events (`AnalyticsPrivacy`). |
+| `viewport` | `phone` below 768px, `tablet` from 768px to 1023px, `desktop` from 1024px. Exact screen and window dimensions are excluded. |
 | `theme` | Resolved `light` or `dark` at startup. |
 | `signed_in` | Boolean from the account flag on the page. Before the account check finishes this can come from the page request or the browser's last answer. |
 | `installed` | Boolean. Open as an installed app, including standalone on iOS. |
@@ -22,7 +23,7 @@ PostHog supplies these events (`AutomaticEvents` in the same file). The route is
 | `$pageleave` | `$prev_pageview_pathname`, `$prev_pageview_duration` in seconds | Time on the last page when the browser reports an exit. In-app moves put these on the next `$pageview`. |
 | `$web_vitals` | `$web_vitals_LCP_value`, `$web_vitals_INP_value` (ms), `$web_vitals_CLS_value` (unitless), `$current_url` | Loading, response to input and layout shifts. Metrics can arrive separately. No element attribution. |
 | `$exception` | `$exception_level` (error), `$exception_list` with `type`, optional `value` and `stacktrace.frames` (`platform` web:javascript, bundle `filename`, `lineno`, `colno`) | Uncaught errors and unhandled rejections per release. No console capture. |
-| `$autocapture` | `$event_type`, `$elements_chain`, `$el_text` | Clicks and submissions on interactive elements. |
+| `$autocapture` | `$event_type`, `$elements_chain`, optional `$elements` and `$prev_pageview_pathname` | Clicks and submissions on interactive elements. |
 | `$rageclick` / `$dead_click` | Same element fields | Where people click repeatedly or get no apparent response. |
 
 Autocapture, rage clicks and dead clicks skip private elements, feedback controls and the routes in `NO_AUTOCAPTURE_ROUTES` (`src/core/analytics/routes.ts`), including Home at `/home`, Chat, Plan, Todo, Settings, Admin, your reviews and sign-in. Named events still count there. Input values, copied text, campaign parameters and search keywords stay out.
@@ -161,11 +162,12 @@ Autocapture, rage clicks and dead clicks skip private elements, feedback control
 
 ## Privacy
 
-- **Anonymous only.** We never call `identify()`, so no person profiles exist (`person_profiles: "identified_only"`). v2 adds accounts, and this doesn't change: signing in never identifies anyone to PostHog, and events never carry a user id, name, email, directory ID or user-written text (`docs/V2.md` §11).
-- **No browser storage for analytics.** [Cookieless tracking](https://posthog.com/tutorials/cookieless-tracking) is always on. The SDK writes no cookies, localStorage or sessionStorage. On load we clear old `ph_*` entries from both stores.
-- **A visitor ID for one day.** PostHog's managed proxy receives the request, including the IP address and raw browser string. PostHog hashes those with the hostname, project ID and a salt that changes daily, then strips the IP and raw string before storing the event. No GeoIP, even for country. Two similar browsers behind one IP can count as one visitor. A change of network can count someone twice. No cross-day tracking, returning-visitor counts or retention figures.
+- **No account link.** We never call `identify()`, so no person profiles exist (`person_profiles: "identified_only"`). v2 adds accounts, and this doesn't change: signing in never identifies anyone to PostHog, and events never carry a user id, name, email, directory ID or user-written text (`docs/V2.md` §11).
+- **No browser storage for analytics.** [Cookieless tracking](https://posthog.com/tutorials/cookieless-tracking) is always on. The SDK writes no cookies, localStorage or sessionStorage and never opens IndexedDB. On load we clear old `ph_*` entries from localStorage and sessionStorage.
+- **A visitor ID for one day.** PostHog's managed proxy receives the request, including the IP address and raw browser string. PostHog hashes those with the hostname, project ID and a salt that changes daily, then strips the IP and raw string before storing the event. Every browser and Worker event sets `$geoip_disable: true`, so even country lookup is off. Two similar browsers behind one IP can count as one visitor. A change of network can count someone twice. No cross-day tracking, returning-visitor counts or retention figures.
 - **Exceptions** pass through `scrubEvent` too. Keep only standard error types, a short list of fixed browser messages (at most 200 characters, dropped if they contain private page text), and line and column numbers in our own JS assets. No free-form messages, raw stacks, function names, source snippets or breadcrumbs.
-- **Mark private text `data-private`**: names, emails, initials, and anything a person wrote or named themselves (a block's label). Autocapture skips clicks on or inside it, and removes its text from any click event that quotes it. PostHog's own input masking already keeps typed values out.
+- **Mark private text `data-private`**: names, emails, initials, and anything a person wrote or named themselves (a block's label). Click observers skip these controls. The exception filter also checks the text on them.
+- **Click details are allow-listed** in `src/core/analytics/clicks.ts`. The SDK masks text. Before sending, rebuild both element formats with tag, sibling positions (`nth_child`, `nth_of_type`), selected classes, scrubbed local links (`attr__href`) and fixed values of `attr__role`, `attr__type`, `attr__data-slot`, `attr__data-variant` and `attr__data-testid`. No labels, text, values, dynamic test IDs or external links. A button’s slot and style alone cannot tell two actions apart.
 - **URLs are scrubbed** before any event leaves the browser (`scrubEvent` in `src/core/analytics/scrub.ts`, PostHog's `before_send`). Every URL and path property (`$current_url`, `$pathname`, `$referrer`, the session-entry and initial ones, `$prev_pageview_pathname`, link hrefs in autocapture) keeps its path and only the search params `tab`, `view`, `term`, `semester`, `step`, `from` and `error`, with short plain values; hashes are dropped. A share link's `?plan=…` (a whole plan, block labels included, DATA.md §8) becomes `?plan=shared`. Chat paths, calendar feed tokens and drill-ins become their route pattern (`/chat/:course/:room`, `/cal/:token`, `/plan/course/:code`, `/schedule/course/:code`, `/schedule/block/:blockId`, `/schedule/connection/:connectionId`, `/schedule/result/:resultId`), so neither Chat's events nor the scheduler's name a course or section.
 - **No page titles.** Every title property is dropped, on every event: a tab's title can carry the name you gave a schedule or a four-year plan, and PostHog reads it before the next page has written its own, so even a Reviews page view could name one. The path already says which page it was.
 - **No long text in our events.** `before_send` drops any of our own events with a property over 200 characters: a backstop in case typed or pasted text ever gets into one.
@@ -175,7 +177,7 @@ Autocapture, rage clicks and dead clicks skip private elements, feedback control
 ## How it's wired
 
 - **Client.** `initAnalytics()` in `src/lib/analytics.ts` imports `posthog-client.ts` once. Products can start it immediately. The root layout starts it on idle everywhere else, so very early exits may be missed. `track()` queues early events, including sign-in outcomes. The SDK and privacy rules stay out of the eager bundle.
-- **SDK.** `posthog-options.ts` sets `cookieless_mode: "always"`, memory-only properties, `capture_pageview: "history_change"` and `ui_host: "https://us.posthog.com"`. The client bundles its observers locally and disables the SDK's localStorage support probe. On SDK upgrades run the real storage test in `src/lib/analytics.test.ts`. Enable cookieless tracking in PostHog's project settings before rollout or PostHog drops these events.
+- **SDK.** `posthog-options.ts` sets `cookieless_mode: "always"`, memory-only properties, `capture_pageview: "history_change"` and `ui_host: "https://us.posthog.com"`. We pin the SDK to 1.434.13 because the client uses its internal entry points and storage adapter. The client bundles its observers locally and disables the SDK's localStorage support probe. On SDK upgrades run the real storage test in `src/lib/analytics.test.ts`. Enable cookieless tracking in PostHog's project settings before rollout or PostHog drops these events.
 - **Transport.** The browser sends directly to `https://rabbit.zsrobinson.com`, PostHog's managed proxy. CSP allows connections there, with scripts still served locally. The service worker skips cross-origin requests and all POSTs. Worker counts still go directly to the US API.
 - **Old builds.** Keep `/ingest/*` in `src/server/posthog-proxy.ts` for installed apps and open tabs for one release cycle after the 2026-12-21 switch. It forwards once, stripping visitor IP headers and cookies. Remove the route and proxy together after that cycle.
 - **Token:** the public project token is in `env/.env` (`VITE_POSTHOG_TOKEN`) for the client and in `wrangler.jsonc` `vars.POSTHOG_TOKEN` for the Worker.

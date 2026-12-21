@@ -1,3 +1,4 @@
+import { IDBFactory } from "fake-indexeddb";
 import type { CaptureResult } from "posthog-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_AUTOCAPTURE_ROUTES } from "~/core/analytics";
@@ -94,6 +95,7 @@ describe("posthogOptions", () => {
       capture_pageleave: true,
       capture_exceptions: true,
       capture_performance: { web_vitals: true, web_vitals_attribution: false },
+      mask_all_text: true,
       disable_surveys: true,
     });
   });
@@ -136,7 +138,10 @@ describe("posthogOptions", () => {
             { attr__href: "/schedule?plan=private", $el_text: "Therapy" },
           ],
         })?.properties,
-      ).toEqual({ $elements: [{ attr__href: "/schedule?plan=shared" }] });
+      ).toEqual({
+        $geoip_disable: true,
+        $elements: [{ attr__href: "/schedule?plan=shared" }],
+      });
     }
   });
 
@@ -145,11 +150,14 @@ describe("posthogOptions", () => {
       send("$pageview", {
         $current_url: "https://terpsicle.com/schedule?plan=eJyrVk",
       })?.properties,
-    ).toEqual({ $current_url: "https://terpsicle.com/schedule?plan=shared" });
+    ).toEqual({
+      $geoip_disable: true,
+      $current_url: "https://terpsicle.com/schedule?plan=shared",
+    });
     expect(
       send("$autocapture", { $el_text: "Therapy", $event_type: "click" })
         ?.properties,
-    ).toEqual({ $event_type: "click" });
+    ).toEqual({ $geoip_disable: true, $event_type: "click" });
   });
 });
 
@@ -189,6 +197,7 @@ describe("analytics context", () => {
 describe("cookieless capture", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     localStorage.clear();
     sessionStorage.clear();
@@ -196,6 +205,24 @@ describe("cookieless capture", () => {
 
   it("clears old keys and writes no cookies or web storage, even at startup", async () => {
     vi.useFakeTimers();
+    const db = new IDBFactory();
+    vi.stubGlobal("indexedDB", db);
+    const open = vi.spyOn(db, "open");
+    const remove = vi.spyOn(db, "deleteDatabase");
+    // Remote requests are disabled. Preloading a response still runs the
+    // SDK's real config callback on startup.
+    const config = vi.fn(() => ({
+      hasFeatureFlags: false,
+      autocapture_opt_out: false,
+      elementsChainAsString: true,
+    }));
+    vi.stubGlobal("_POSTHOG_REMOTE_CONFIG", {
+      [production.posthogToken]: {
+        get config() {
+          return config();
+        },
+      },
+    });
     localStorage.setItem("ph_old_posthog", "old");
     localStorage.setItem("ph_debug", "true");
     localStorage.setItem("terpsicle:theme", "dark");
@@ -206,13 +233,17 @@ describe("cookieless capture", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
     );
-    vi.spyOn(window, "fetch").mockResolvedValue(new Response("{}"));
+    vi.spyOn(window, "fetch").mockImplementation(
+      async () => new Response("{}"),
+    );
+    vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
     vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(() => {});
     const tab = vi.spyOn(sessionStorage, "setItem");
     const { startPostHog } = await import("./posthog-client");
     const sdk = startPostHog(production.posthogToken);
     const capture = vi.spyOn(sdk, "capture");
-    vi.advanceTimersByTime(10);
+    await vi.runAllTimersAsync();
+    expect(config).toHaveBeenCalled();
     const event = sdk.capture("sidebar_collapsed");
     const error = sdk.captureException(new TypeError("Therapy"));
     expect(error?.properties.$exception_list).toEqual([{ type: "TypeError" }]);
@@ -238,6 +269,24 @@ describe("cookieless capture", () => {
       installed: false,
       theme: "light",
     });
+    for (const result of [capture.mock.results[0]?.value, event, error]) {
+      expect(result?.properties.$geoip_disable).toBe(true);
+      for (const key of [
+        "$screen_height",
+        "$screen_width",
+        "$viewport_height",
+        "$viewport_width",
+      ])
+        expect(result?.properties).not.toHaveProperty(key);
+    }
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.runAllTimersAsync();
+    expect(document.cookie).toBe("");
+    expect(open).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(await db.databases()).toEqual([]);
     expect(cookie).not.toHaveBeenCalled();
     expect(local).not.toHaveBeenCalled();
     expect(tab).not.toHaveBeenCalled();

@@ -34,7 +34,7 @@ const SUMMARY: readonly { icon: typeof EyeOff; text: string }[] = [
   },
   {
     icon: EyeOff,
-    text: "We don't sell or share your data, and analytics are anonymous.",
+    text: "We don't sell or share your data or link analytics to your account.",
   },
 ];
 
@@ -219,10 +219,10 @@ export function PrivacyPage() {
         <LegalSection title="Analytics and feedback">
           <p>
             PostHog counts visits without cookies or saving anything in your
-            browser. To count you once a day, it makes an anonymous ID from your
-            IP address and the details your browser sends about its type and
-            version. It removes the address and the original browser details
-            before saving the count. The ID changes every day.
+            browser. To count you once a day, it uses your IP address and your
+            browser's type and version to make an ID that changes every day. It
+            removes the address and the original browser details before saving
+            the count.
           </p>
           <p>
             We see which parts of Terpsicle people use, how fast pages load and
@@ -257,7 +257,7 @@ export function PrivacyPage() {
               {
                 name: "PostHog",
                 children:
-                  "counts visits anonymously. It briefly uses your IP address and browser details to make the daily ID.",
+                  "counts visits. It briefly uses your IP address and browser details to make an ID that changes every day.",
               },
               {
                 name: "Push services",

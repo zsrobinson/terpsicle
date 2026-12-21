@@ -258,7 +258,7 @@ describe("scrubEvent", () => {
       ),
     );
     expect(out?.properties.$elements_chain).toBe(
-      `a.link:href="/schedule?plan=shared"attr__href="/chat/:course/:room"nth-child="1"text="Open"`,
+      `a.link:href="/schedule?plan=shared"attr__href="/chat/:course/:room"nth-child="1"`,
     );
   });
 
@@ -286,23 +286,73 @@ describe("scrubEvent", () => {
       });
     });
 
-    it("matches whole words, across spacing, ignoring case", () => {
+    it("drops all element text even without a private match", () => {
       expect(click({ $el_text: "Signed in as jane doe" })?.properties).toEqual(
         {},
       );
       expect(
         click({ $el_text: "Therapy-adjacent" })?.properties.$el_text,
       ).toBeUndefined();
-      expect(click({ $el_text: "Therapyish" })?.properties.$el_text).toBe(
-        "Therapyish",
-      );
-      // One-character text ("x") is too short to mean anything.
-      expect(click({ $el_text: "x marks" })?.properties.$el_text).toBe(
-        "x marks",
-      );
+      expect(
+        click({ $el_text: "Therapyish" })?.properties.$el_text,
+      ).toBeUndefined();
+      expect(
+        click({ $el_text: "x marks" })?.properties.$el_text,
+      ).toBeUndefined();
     });
 
-    it("unescapes quotes in the chain before matching", () => {
+    it("keeps only public control markers, even with no private text on screen", () => {
+      const out = click({
+        $external_click_url: "mailto:jd@umd.edu",
+        $elements_chain:
+          'button.group/button.secret:attr__data-slot="button"attr__data-testid="course-row-CMSC351"attr__aria-label="Jane; Doe"attr__type="button"nth-of-type="3";a:href="mailto:jd@umd.edu"',
+        $elements: [
+          {
+            tag_name: "button",
+            classes: ["group/button", "secret"],
+            nth_of_type: 3,
+            nth_child: 4,
+            "attr__data-slot": "button",
+            "attr__data-testid": "feedback-button",
+            "attr__data-variant": "ghost",
+            attr__role: "menuitem",
+            attr__type: "button",
+            attr__placeholder: "name",
+            attr__value: "unknown",
+            attr__title: "unknown",
+            attr__href: "mailto:jd@umd.edu",
+            "attr__data-ph-capture-attribute-note": "unknown",
+            attr__id: "private",
+          },
+        ],
+        note: "unknown",
+      });
+      expect(out?.properties).toEqual({
+        $elements_chain:
+          'button.group/button:attr__data-slot="button"attr__type="button"nth-of-type="3";a:',
+        $elements: [
+          {
+            tag_name: "button",
+            classes: ["group/button"],
+            nth_of_type: 3,
+            nth_child: 4,
+            "attr__data-slot": "button",
+            "attr__data-testid": "feedback-button",
+            "attr__data-variant": "ghost",
+            attr__role: "menuitem",
+            attr__type: "button",
+          },
+        ],
+      });
+    });
+
+    it("drops malformed chains instead of passing through stray text", () => {
+      expect(
+        click({ $elements_chain: 'button:text="Jane Doe' })?.properties,
+      ).toEqual({});
+    });
+
+    it("handles escaped quotes inside discarded text", () => {
       const out = scrubEvent(
         anEvent(
           { $elements_chain: `button:text="Edit \\"Gym\\""` },
