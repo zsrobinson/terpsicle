@@ -135,7 +135,10 @@ export function BlockTools({
         alignOffset={() => toWhole(anchor.current, "left")}
         aria-label={`${courseCode} tools`}
         finalFocus={anchor}
-        className="p-1"
+        // As wide as its tools, growing as their names open: the kit's
+        // popover is a fixed 288px, which left the four icons in a long
+        // empty box and squeezed the names once they were all open.
+        className="w-auto p-1"
       >
         {palette ? (
           <div className="flex items-center gap-1">
@@ -248,7 +251,7 @@ function Strip({
                 if (e.currentTarget.matches(":focus-visible")) point(index);
               }}
               className={cn(
-                "flex h-7 items-center px-1.5 font-medium text-xs transition-colors",
+                "flex h-7 shrink-0 items-center px-1.5 font-medium text-xs transition-colors",
                 RADIUS.control,
                 "text-muted hover:text-fg",
               )}
