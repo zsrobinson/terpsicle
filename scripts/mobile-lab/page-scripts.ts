@@ -200,7 +200,7 @@ export const PROBE = `(() => {
     visualViewport: vv ? { width: r1(vv.width), height: r1(vv.height), offsetTop: r1(vv.offsetTop), offsetLeft: r1(vv.offsetLeft), pageTop: r1(vv.pageTop), scale: +vv.scale.toFixed(3) } : null,
     scrollX: r1(scrollX), scrollY: r1(scrollY),
     document: { scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight, clientWidth: document.documentElement.clientWidth, clientHeight: document.documentElement.clientHeight },
-    drawer: drawer ? { snap: drawer.getAttribute("data-snap"), rect: rect(drawer), rowHit: (() => {
+    drawer: drawer ? { snap: drawer.getAttribute("data-snap"), rect: rect(drawer), message: (() => { const m = drawer.querySelector("[data-drawer-message]"); return m ? { text: m.textContent.trim().slice(0, 80), height: r1(m.getBoundingClientRect().height) } : null; })(), rowHit: (() => {
       // The resting row, whole width to tap: what a finger on its middle gets.
       if (drawer.getAttribute("data-snap") !== "peek") return null;
       const row = drawer.querySelector("[data-drawer-peek]");

@@ -63,6 +63,8 @@ export interface Probe {
     rect: Rect | null;
     /** At peek, what a tap on the resting row's middle reaches ("self"). */
     rowHit?: string | null;
+    /** At peek, a message in the row's place (a toast's words and Undo). */
+    message?: { text: string; height: number } | null;
     transform: string;
     contentHeight: number | null;
     /** The status bar's inset (`--safe-top`), which full stops under. */
@@ -145,8 +147,12 @@ export function expectedDrawerTop(p: Probe): number | null {
   const h = p.innerHeight;
   const full = h - 48 - (p.drawer?.safeTop ?? 0);
   const heights: Record<string, number> = {
-    // One row, the tool's name and its status (PEEK_HEIGHT).
-    peek: 56 + (p.drawer?.tabBar ?? 0) + (p.drawer?.safeBottom ?? 0),
+    // One row, the tool's name and its status (PEEK_HEIGHT), or a message in
+    // its place, which makes it as tall as its words.
+    peek:
+      Math.max(56, p.drawer?.message?.height ?? 0) +
+      (p.drawer?.tabBar ?? 0) +
+      (p.drawer?.safeBottom ?? 0),
     half: h < 480 ? full : Math.round(h * 0.5),
     full,
   };

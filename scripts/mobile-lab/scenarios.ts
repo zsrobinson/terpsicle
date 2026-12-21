@@ -39,6 +39,26 @@ const DRILL_BACK: Target = {
   visible: true,
 };
 
+/** A course with sections of its own times, for `message-at-rest`. */
+const MESSAGE_COURSE = "/schedule/course/MATH240";
+/** A section on the week that a tap adds (a merged one opens a menu). */
+const GHOST: Target = {
+  selector: "button[data-ghost]:not([aria-haspopup])",
+  visible: true,
+};
+/** The resting drawer's row, whatever it says. */
+const ROW: Target = { selector: `${DRAWER} [data-drawer-peek]` };
+/** The row while it's a message, and the message's Undo. */
+const MESSAGE: Target = { selector: `${DRAWER} [data-drawer-message]` };
+const UNDO: Target = { selector: `${MESSAGE.selector} button`, text: "Undo" };
+
+/** The section on the week, by the class block's own words. */
+async function placed(lab: Lab): Promise<string | null> {
+  return lab.device.evaluate<string | null>(
+    `document.querySelector("button[data-course]")?.getAttribute("data-at")?.split("@")[0] ?? null`,
+  );
+}
+
 /** How far from the screen's top and bottom a target must be to tap it. */
 const EDGE = 48;
 
@@ -146,6 +166,17 @@ async function currentTool(lab: Lab): Promise<string[]> {
   return lab.device.evaluate<string[]>(
     `[...document.querySelectorAll('${STRIP} button[aria-pressed="true"]')].map((b) => b.textContent.trim())`,
   );
+}
+
+/** docs/decisions.md, "The phone workbench: arrive at peek". */
+function arrivesAtPeek(p: Probe): Check[] {
+  return [
+    expectation(
+      "arrives-at-peek",
+      p.drawer?.snap === "peek",
+      `the drawer is at ${p.drawer?.snap}, on "${p.panel?.heading}"`,
+    ),
+  ];
 }
 
 /** The empty schedule's card, over the week. */
@@ -492,14 +523,172 @@ export const SCENARIOS: Scenario[] = [
       await lab.navigate(lab.url);
       await lab.arrive("[data-calendar-scroll]", "the schedule");
       await lab.wait(3000);
-      // docs/decisions.md, "The phone workbench: arrive at peek".
       await lab.step("back on /schedule", {
+        settled: true,
+        expect: arrivesAtPeek,
+      });
+    },
+  },
+  {
+    id: "message-at-rest",
+    title:
+      "A message on the resting drawer: a tap or a swipe on it still raises the drawer, and its Undo undoes",
+    path: MESSAGE_COURSE,
+    async run(lab) {
+      await open(lab);
+      await lab.waitFor(
+        `document.querySelector('${GHOST.selector}')`,
+        30_000,
+        "a section on the week",
+      );
+      await lab.step("a course's sections, the drawer at rest", {
+        settled: true,
+        expect: arrivesAtPeek,
+      });
+      await snapTo(lab, "peek");
+      const says = async (what: string) => {
+        await lab.wait(SETTLE);
+        await lab.step(`${what}: the row is the message`, {
+          settled: true,
+          expect: (p) => [
+            ...snapIs(["peek"])(p),
+            expectation(
+              "message-is-the-row",
+              !!p.drawer?.message,
+              p.drawer?.message
+                ? `"${p.drawer.message.text}", ${p.drawer.message.height}px tall`
+                : "no message in the resting row",
+            ),
+          ],
+        });
+      };
+      const nextMessage = async () => {
+        await lab.tap(GHOST);
+        await lab.wait(SETTLE);
+      };
+      // Whether the message was still up as the finger came: Undo is there
+      // ten seconds, and a slow phone can take that long to be looked at.
+      const raised = (up: boolean) => (p: Probe) => [
+        expectation(
+          "message-was-up",
+          up,
+          up ? "it was" : "it had gone before the touch",
+          "warn",
+        ),
+        expectation(
+          "message-raises-the-drawer",
+          p.drawer?.snap === "half",
+          `the drawer is at ${p.drawer?.snap}`,
+        ),
+      ];
+
+      await lab.tap(GHOST);
+      await says("added a section");
+      // The look above can outlast it on a slow phone: then a new one.
+      if (!(await lab.exists(MESSAGE))) await nextMessage();
+      let up = await lab.exists(MESSAGE);
+      await lab.tap(ROW);
+      await lab.wait(SETTLE);
+      await lab.step("tapped the message", {
+        settled: true,
+        expect: raised(up),
+      });
+
+      // (Playwright can't send WebKit a touch drag; see `grabber-drag`.)
+      if (lab.device.engine !== "webkit") {
+        await snapTo(lab, "peek");
+        await nextMessage();
+        up = await lab.exists(MESSAGE);
+        // Up by half the screen, less the row it starts on.
+        const h = await lab.device.evaluate<number>("innerHeight");
+        await lab.swipe(ROW, { dy: -Math.round(h * 0.35) }, 500);
+        await lab.wait(SETTLE);
+        await lab.step("swiped up on the message", {
+          settled: true,
+          expect: raised(up),
+        });
+      }
+
+      await snapTo(lab, "peek");
+      await nextMessage();
+      const before = await placed(lab);
+      up = await lab.exists(UNDO);
+      if (up) await lab.tap(UNDO);
+      await lab.wait(SETTLE);
+      const after = await placed(lab);
+      await lab.step("tapped Undo in the message", {
         settled: true,
         expect: (p) => [
           expectation(
-            "arrives-at-peek",
+            "undo-was-up",
+            up,
+            up ? "it was" : "it had gone before the touch",
+            "warn",
+          ),
+          expectation(
+            "undo-undoes",
+            !up || before !== after,
+            `the class on the week: ${before} → ${after}`,
+          ),
+          ...snapIs(["peek"])(p),
+        ],
+      });
+    },
+  },
+  {
+    id: "back-restores-the-drawer",
+    title:
+      "Back puts the drawer back where opening something moved it from, unless a person moved it since",
+    async run(lab) {
+      const at = (snap: Snap) => (p: Probe) => [
+        expectation(
+          "back-restores-the-drawer",
+          p.drawer?.snap === snap,
+          `the drawer is at ${p.drawer?.snap}; it was at ${snap} before`,
+        ),
+      ];
+      await open(lab);
+      await search(lab, "cmsc131");
+      await lab.hideKeyboard();
+      await lab.wait(SETTLE);
+      await snapTo(lab, "full");
+      await lab.step("results at full", {
+        settled: true,
+        expect: snapIs(["full"]),
+      });
+      const result: Target = { selector: '[data-course-result="CMSC131"]' };
+      await lab.tap(result);
+      await lab.wait(1500);
+      await lab.step("opened a course: down to half", {
+        settled: true,
+        expect: snapIs(["half"]),
+      });
+      await lab.back();
+      await lab.wait(1500);
+      await lab.step("the phone's Back", { settled: true, expect: at("full") });
+
+      await lab.tap(result);
+      await lab.wait(1500);
+      await lab.tap(DRILL_BACK);
+      await lab.wait(1500);
+      await lab.step("the drawer's own Back", {
+        settled: true,
+        expect: at("full"),
+      });
+
+      // A person's own move is where it stays.
+      await lab.tap(result);
+      await lab.wait(1500);
+      await snapTo(lab, "peek");
+      await lab.back();
+      await lab.wait(1500);
+      await lab.step("Back after lowering it by hand", {
+        settled: true,
+        expect: (p) => [
+          expectation(
+            "stays-where-a-person-put-it",
             p.drawer?.snap === "peek",
-            `the drawer is at ${p.drawer?.snap}, on "${p.panel?.heading}"`,
+            `the drawer is at ${p.drawer?.snap}`,
           ),
         ],
       });
@@ -818,12 +1007,23 @@ export const SCENARIOS: Scenario[] = [
         const { innerHeight } = await lab.device.evaluate<{
           innerHeight: number;
         }>("({ innerHeight })");
-        await lab.swipe(
-          { x: 1, y: innerHeight * 0.3 },
-          { dx: 280, dy: 0 },
-          350,
-          "edge",
-        );
+        // Safari hands some of these to the page instead (the lab's touch,
+        // not the app: a page that felt a finger wasn't swiped back). Then
+        // again, so the step says what a Back does.
+        const felt =
+          "(window.__lab?.events ?? []).some((e) => e.type === 'touchend' && e.x > 100 && e.t > window.__labEdge)";
+        for (let tries = 0; tries < 4; tries++) {
+          await lab.device.evaluate(
+            "(window.__labEdge = performance.now(), true)",
+          );
+          await lab.swipe(
+            { x: 1, y: innerHeight * 0.3 },
+            { dx: 280, dy: 0 },
+            350,
+            "edge",
+          );
+          if (!(await lab.device.evaluate<boolean>(felt))) break;
+        }
       } else {
         // No edge gesture to send here: the browser's Back, which it doesn't
         // animate, so our pop is the one move.

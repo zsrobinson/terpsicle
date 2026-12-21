@@ -758,6 +758,11 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
           ),
         ],
       });
+      // A second tap, as a person would, for the rest of the scenario.
+      if (!picked) {
+        await lab.tap(step);
+        await lab.wait(2500);
+      }
       if (!(await lab.exists(field)))
         throw new Error("the sample room's field isn't on screen");
       await lab.tap(field);

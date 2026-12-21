@@ -101,7 +101,8 @@ export class Lab {
   }
 
   /** Waits for the app shell and the drawer, then starts recording. */
-  async ready(timeout = 30_000): Promise<void> {
+  // (A minute: Safari has sat 30 s on a page that hadn't begun to arrive.)
+  async ready(timeout = 60_000): Promise<void> {
     const ok = await this.waitFor(
       "!!document.querySelector('[data-workbench-drawer]') && !!document.querySelector('[data-calendar-scroll]')",
       timeout,

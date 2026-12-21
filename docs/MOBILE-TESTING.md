@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `webkit` | Playwright WebKit with an iPhone 15's viewport, touch and user agent | Emulated taps; drags are mouse drags and scrolls are script scrolls (Playwright can't send WebKit a touch drag), so `grabber-drag` is skipped; no on-screen keyboard or toolbar | Ubuntu runner | ~13 min |
 | `android` | Chrome on an Android 17 emulator (Pixel 7 profile, Google APIs image, which ships Chrome 145) | Real: `adb shell input` taps, swipes and typing through the IME, so Android's pull-to-refresh, keyboard and dynamic toolbar are the real ones | Ubuntu runner with KVM | ~15 min |
-| `ios` | Safari on an iPhone 17 with iOS 26.2 in the iOS Simulator | Real: XCUITest touches and taps on the software keyboard (the Simulator's hardware keyboard is disconnected), so Safari's panning, zoom on focus, rubber-banding and toolbars are the real ones | macOS runner, Appium's XCUITest driver (prebuilt WebDriverAgent) | IOSTIME |
+| `ios` | Safari on an iPhone 17 with iOS 26.2 in the iOS Simulator | Real: XCUITest touches and taps on the software keyboard (the Simulator's hardware keyboard is disconnected), so Safari's panning, zoom on focus, rubber-banding and toolbars are the real ones | macOS runner, Appium's XCUITest driver (prebuilt WebDriverAgent) | ~45 min |
 | `chromium` | Playwright Chromium with the same phone viewport and CDP touch | Emulated | Local only (agent sandboxes have Chromium and no WebKit) | ~7 min |
 
 Times are a whole CI job with every scenario, setup included.
@@ -20,7 +20,7 @@ Page scripts (the probe) go over each browser's debugging protocol; every touch 
 **In CI** (`.github/workflows/mobile-lab.yml`):
 
 - **Any URL, any engines:** Actions → *Mobile lab* → *Run workflow*. Inputs: `url` (default production), `engines` (default `webkit`; add `android,ios` when needed), `scenarios` (ids, comma-separated; empty for all), `repeat` (each scenario this many times, for an intermittent failure; repeats are `<id>-2`, `<id>-3`, …), `video` (off by default; enable when motion is useful evidence), `android_image` (the emulator's system image, whose Chrome is the one tested; default `37.0`), `ios_version` (default `26.2`, on an iPhone 17; an 18.x runs on an iPhone 16).
-- **Not while `main` is deploying.** The new version's "Update ready" toast lies over the foot of every page for 20 seconds, where the drawer's resting row and most swipes are.
+- **Not while `main` is deploying.** The new version's "Update ready" message takes the drawer's resting row, and lies over the foot of the pages with no drawer, for 20 seconds.
 - **Signed-in scenarios** (`chat-room`, `todo-drawer`) need the test accounts that only test copies have: give a PR preview's URL. On production they're skipped, and say so. `chat-room` is worth more in a room with a screenful of messages: send a few on the preview first, as a test user. No scenario sends a message, a review or feedback anywhere.
 - **Explicit investigations:** choose the PR preview URL when investigating a change. There are no automatic nightly or PR-label device runs. The required CI gate includes small phone Chromium/WebKit smoke checks; **Browser diagnostics** supplies desktop/phone page grids and the full regression suite (docs/TESTING.md).
 
@@ -47,7 +47,7 @@ A run folder holds:
 - `README.md`: the report.
 - `summary.json`: everything. Per scenario, per step: the actions since the last step (with the points touched), the checks, and the **probe**:
   - `innerWidth`/`innerHeight`, `visualViewport` (`height`, `offsetTop`, `scale`), `scrollX`/`scrollY`, the document's scroll size;
-  - the drawer's `data-snap`, its rect and the height of its inside, and at peek what a tap on its row would reach (`rowHit`);
+  - the drawer's `data-snap`, its rect and the height of its inside, and at peek what a tap on its row would reach (`rowHit`) and the message in the row's place, if there is one (`message`);
   - the tab bar: its rect, whether it's hidden, and the tabs marked as current; the page's `h1`; text fields drawn under 16px;
   - `activeElement`, its rect and what's on top of it (`hit: "self"` when nothing covers it);
   - the open panel's heading and scroll positions, the search results' and the calendar's;
@@ -85,8 +85,8 @@ Every step checks (`scripts/mobile-lab/checks.ts`):
 | `never-zoomed` | fail | In any frame, it wasn't 1. |
 | `fields-16px` | fail | A text field on the page, tapped or not, has text under 16px, which Safari zooms into. |
 | `no-horizontal-overflow` | warn | The document is wider than the screen. |
-| `drawer-rests-at-snap` | warn | At rest, the drawer's top isn't where its snap puts it. The heights are restated in `expectedDrawerTop` (peek 56px on the tab bar, half 50%, full to 48px from the top): change them with `src/lib/drawer-heights.ts`. |
-| `resting-row-clear` | warn | At peek, a tap on the middle of the drawer's row would reach something else (a toast). |
+| `drawer-rests-at-snap` | warn | At rest, the drawer's top isn't where its snap puts it. The heights are restated in `expectedDrawerTop` (peek 56px on the tab bar, or as tall as a message in it; half 50%, full to 48px from the top): change them with `src/lib/drawer-heights.ts`. |
+| `resting-row-clear` | warn | At peek, a tap on the middle of the drawer's row would reach something else. |
 | `drawer-moves-one-way` | warn | Within one step the drawer reversed direction more than once (a flash or jump). |
 | `focused-field-never-above-view` | fail | In any frame the focused field was above the visible band. |
 
@@ -108,6 +108,8 @@ In order. Each starts with a fresh load.
 | `grabber-drag` | Drag the grabber peek → half → full → peek; the frame trace shows whether the drawer followed the finger. |
 | `pull-lists` | Pull down on the search results at their top at full, half and peek, then on Courses at half. On Android this is where pull-to-refresh would fire. The tab bar must be back below full, with the keyboard put away. |
 | `come-back` | Open a course, leave, and open `/schedule` again: the drawer must rest at peek, as on every arrival. |
+| `message-at-rest` | From a link to a course (the drawer must arrive at peek), tap a section on the week: the resting row becomes the message. A tap on it, then a swipe from it, raise the drawer; its Undo undoes and leaves the drawer at rest. |
+| `back-restores-the-drawer` | Open a result from full (the drawer comes down to half), then Back, the phone's and the drawer's own: it's at full again. Lowered by hand in between, it stays there. |
 | `scroll-list-back` | Scroll the search results down, then drag them back up: the list scrolls and the drawer stays at full. |
 | `calendar-pull` | Scroll the calendar, then pull down twice at its top. |
 | `rotate` | Landscape (where half is full) and back. |
@@ -115,7 +117,7 @@ In order. Each starts with a fresh load.
 | `long-course` | Search "engl101", open ENGL101 (90+ sections), raise the drawer and scroll to the bottom; the list's end must be on screen. |
 | `open-results` | Six times: back in the search box, scroll the results, put the keyboard away, tap a result. Each must open on the first tap. |
 | `add-sections` | Open CMSC131, tap Add on a section, then Switch three times. Each tap must take effect the first time. |
-| `swipe-back` | Open CMSC131, then go Back: on `ios` Safari's own swipe in from the screen's left edge, elsewhere `history.back()`. The swipe is W3C touch actions that move from the instant they land: sent as XCUITest's drag (a press, then the move), Safari took it as Back in 1 of 4 runs and handed it to the page in the rest. The page must move once: Safari's animation (`hasUAVisualTransition`) or our pop view transition, never both (`moved-once-not-twice`, fail; `moved-once`, warn). |
+| `swipe-back` | Open CMSC131, then go Back: on `ios` Safari's own swipe in from the screen's left edge, elsewhere `history.back()`. The swipe is W3C touch actions that move from the instant they land: sent as XCUITest's drag (a press, then the move), Safari took it as Back in 1 of 4 runs. It still hands one to the page now and then, so a swipe the page felt is made again, up to four times. The page must move once: Safari's animation (`hasUAVisualTransition`) or our pop view transition, never both (`moved-once-not-twice`, fail; `moved-once`, warn). |
 
 **The other products and what they share** (`scripts/mobile-lab/product-scenarios.ts`):
 
@@ -128,7 +130,7 @@ In order. Each starts with a fresh load.
 | `chat-signed-out`, `todo-signed-out` | The way in is on the first screen; the page reads to its end over the tab bar. |
 | `plan-drawer` | Start a plan signed out, then Plan's drawer at each snap and its search with the keyboard up. |
 | `marketing` | Down the marketing page through every product's stage, with a sideways push first: nothing scrolls sideways, and the stuck sample screen holds still, toolbar or no toolbar. Then "View schedule". |
-| `marketing-chat` | The sample room's field with the keyboard up. |
+| `marketing-chat` | A tap on Chat in the steps, which must take the first time (`step-taken-on-the-first-tap`), then the sample room's field with the keyboard up. |
 | `chat-room` | On a test copy: open a class's room, write with the keyboard up (the header stays, the composer sits on the keyboard, the last message shows), put it away, go Back. The draft is never sent. |
 | `todo-drawer` | On a test copy: Todo's drawer at rest, + for a new task with the keyboard up, then each snap. The task is never saved. |
 
