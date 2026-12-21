@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { pageHead } from "~/core/seo";
+import { pageHead, tabTitle } from "~/core/seo";
 import { MyReviewsPage } from "~/features/reviews/mine-page";
 import { routeHead } from "~/lib/route-head";
 
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/reviews/mine")({
   head: () =>
     routeHead(
       pageHead({
-        title: "Your reviews · Terpsicle",
+        title: tabTitle("Your reviews", "Reviews"),
         description: "Your reviews on Terpsicle, and where each stands.",
         path: "/reviews/mine",
         noindex: true,

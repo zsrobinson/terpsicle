@@ -235,10 +235,10 @@ test.describe("desktop", () => {
       .click();
     await expect(page).toHaveTitle("Schedule B · Spring 2027 · Terpsicle");
     await openCourse(page, "cmsc 351", "CMSC351");
-    await expect(page).toHaveTitle("CMSC351 · Terpsicle");
+    await expect(page).toHaveTitle("CMSC351 Algorithms · Schedule · Terpsicle");
+    // Back in Search, where it was opened.
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(page).toHaveTitle("Schedule B · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Search · Schedule B · Terpsicle");
   });
 
   test("an undo toast waits while its button has focus", async ({ page }) => {

@@ -24,8 +24,9 @@ import {
   type RoomId,
   RoomIdSchema,
 } from "~/core/schema";
-import { chatTabTitle } from "~/core/seo/chat-title";
+import { chatTabTitle } from "~/core/seo/tab-title";
 import { useAccount } from "~/features/auth/account-store";
+import { useLiveTitle } from "~/hooks/use-live-title";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { bootSignedIn } from "~/lib/boot-hints";
@@ -253,11 +254,9 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   }, [room]);
 
   const list = useChatList();
-  // The tab's title names the open room's course and counts unread messages.
   const unread = chatListUnread(list);
-  useEffect(() => {
-    document.title = chatTabTitle(course, unread);
-  }, [course, unread]);
+  // The room's course, and how many messages wait.
+  useLiveTitle(chatTabTitle(course, unread));
 
   const noClasses = homeStatus === "ready" && list.length === 0;
 

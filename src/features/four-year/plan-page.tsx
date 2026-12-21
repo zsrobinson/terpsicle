@@ -72,6 +72,7 @@ import { PlanBar } from "./plan-bar";
 import { PLAN_SIDEBAR_FRAME_ID, PlanSidebarContent } from "./plan-sidebar";
 import { useActiveFourYear, useFourYear } from "./store";
 import { PlanSummary } from "./summary";
+import { PlanTabTitle } from "./tab-title";
 import { PlanToasts } from "./toasts";
 import { clickRailView, openView } from "./view-nav";
 import { PLAN_VIEWS, ProblemsBadge } from "./views";
@@ -293,6 +294,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
     <PlanNavProvider value={nav}>
       <PlanModelProvider value={model}>
         <Shortcuts nav={nav} />
+        <PlanTabTitle />
         <Workbench
           mobile={mobile}
           before={

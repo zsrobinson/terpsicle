@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { tabTitle } from "~/core/seo/tab-title";
 import { HomePage } from "~/features/home/home-page";
 import { initAnalytics } from "~/lib/analytics";
 
@@ -10,10 +11,7 @@ import { initAnalytics } from "~/lib/analytics";
 export const Route = createFileRoute("/home")({
   ssr: false,
   head: () => ({
-    meta: [
-      { title: "Home · Terpsicle" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: tabTitle("Home") }, { name: "robots", content: "noindex" }],
   }),
   component: HomeRoute,
 });

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { tabTitle } from "~/core/seo/tab-title";
 import { NotificationsPage } from "~/features/notifications/notifications-page";
 import { settingsSection } from "~/features/settings/sections";
 import { initAnalytics } from "~/lib/analytics";
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/settings_/notifications")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: `${settingsSection("notifications").title} · Terpsicle` },
+      { title: tabTitle(settingsSection("notifications").title, "Settings") },
       { name: "robots", content: "noindex" },
     ],
   }),

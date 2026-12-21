@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 // Not the barrel: the route tree carries this schema to every page.
 import { PlanSharedSearchSchema } from "~/core/schema/plan-url";
+import { tabTitle } from "~/core/seo/tab-title";
 import { SharedFourYearPage } from "~/features/four-year/shared-page";
 
 // A four-year plan someone shared (docs/V3.md §2.14, DATA.md §8.2): the
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/plan_/shared")({
   validateSearch: PlanSharedSearchSchema,
   head: () => ({
     meta: [
-      { title: "Shared four-year plan · Terpsicle" },
+      { title: tabTitle("Shared four-year plan") },
       {
         name: "description",
         content:

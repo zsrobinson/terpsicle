@@ -21,7 +21,6 @@ import { noteToast } from "~/ui/toast";
 import { openTab, redo, undo } from "./actions";
 import { CalendarRegion } from "./calendar-region";
 import { CatalogError, useCatalogFailure } from "./catalog-error";
-import { useDocumentTitle } from "./document-title";
 import { PlanTabs } from "./plan-tabs";
 import { PlansMenu } from "./plans-menu";
 import { Rail } from "./rail";
@@ -44,6 +43,7 @@ import {
 } from "~/components/workbench/layout";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { savesData } from "~/lib/saves-data";
+import { ScheduleTabTitle } from "./tab-title";
 import { TABS } from "./tabs";
 import { TermSwitcher } from "./term-switcher";
 import { TopBar } from "./top-bar";
@@ -75,19 +75,19 @@ export function AppShell(props: AppShellProps) {
   return (
     <SidebarStackProvider>
       <FollowsTheView />
+      <ScheduleTabTitle />
       <Shell {...props} />
     </SidebarStackProvider>
   );
 }
 
 /**
- * What follows every move without drawing: the URL's side of navigation and
- * the tab's title. In its own component, so a tool switch renders this and
- * not the bar, the week and every panel (README.md, "Speed").
+ * What follows every move without drawing: the URL's side of navigation. In
+ * its own component, as the tab's title is, so a tool switch renders these
+ * and not the bar, the week and every panel (README.md, "Speed").
  */
 function FollowsTheView() {
   useScheduleNavigation(useScheduleView());
-  useDocumentTitle();
   // Once the week's own data is in, the code of what a tap can open next: a
   // finger gives no hover to start it on, and a view whose code isn't here
   // shows its skeleton for a third of a second, however fast the rest is.

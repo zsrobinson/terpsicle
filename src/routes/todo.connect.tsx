@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { tabTitle } from "~/core/seo/tab-title";
 import { ConnectPage } from "~/features/todo";
 import { initAnalytics } from "~/lib/analytics";
 
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/todo/connect")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "ELMS link · Todo · Terpsicle" },
+      { title: tabTitle("ELMS link", "Todo") },
       { name: "robots", content: "noindex" },
     ],
   }),

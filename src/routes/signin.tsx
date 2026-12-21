@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { SignInErrorSchema } from "~/core/schema";
+import { tabTitle } from "~/core/seo/tab-title";
 import { SignInPage } from "~/features/auth/signin-page";
 
 // Where sign-in errors land (V2.md §1.1), and test mode's sign-in.
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/signin")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in · Terpsicle" },
+      { title: tabTitle("Sign in") },
       { name: "robots", content: "noindex" },
     ],
   }),

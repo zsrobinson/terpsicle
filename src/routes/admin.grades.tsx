@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { tabTitle } from "~/core/seo/tab-title";
 import { AdminFrame } from "~/features/admin/admin-frame";
 import { GradesPage } from "~/features/admin/grades-page";
 
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/admin/grades")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Grade data · Admin · Terpsicle" },
+      { title: tabTitle("Grade data", "Admin") },
       { name: "robots", content: "noindex" },
     ],
   }),

@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { unstable_readConfig } from "wrangler";
 import { inlineScripts } from "./scripts/inline-scripts.ts";
+import { pwaManifest } from "./scripts/pwa-manifest.ts";
+import { pwaPrecache } from "./scripts/pwa-precache.ts";
 
 // Vitest 4.1, not 5: @cloudflare/vitest-plugin supports ^4.1 only.
 // Tests live next to the code they test (`foo.ts` → `foo.test.ts`); the folder
@@ -79,7 +81,12 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [react()],
+        // The modules the root route imports, as vite.config.ts makes them.
+        plugins: [
+          react(),
+          pwaManifest(import.meta.dirname),
+          pwaPrecache(import.meta.dirname),
+        ],
         test: {
           name: "ui",
           environment: "happy-dom",
