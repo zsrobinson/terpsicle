@@ -147,6 +147,8 @@ export type GenEdProgress = {
   readonly entryIds: readonly LocalId[];
   /** Met by courses you've finished alone, its "at least" rule included. */
   readonly finished: boolean;
+  /** Met by those and the ones in progress, its "at least" rule included. */
+  readonly underWay: boolean;
   /** How many more courses it needs, counting planned ones; 0 when met. */
   readonly short: number;
   /** Of those, how many must be its `atLeast` code; 0 with no such rule. */
@@ -241,6 +243,7 @@ export function allocateGenEds(
   const statuses = new Map<LocalId, FourYearTermStatus>();
   const codeCounts = new Map<GenEdCode, number>();
   const doneCodeCounts = new Map<GenEdCode, number>();
+  const startedCodeCounts = new Map<GenEdCode, number>();
   const picks = new Map<LocalId, (GenEdPick | undefined)[]>();
   const all = contributors(doc, lookup, statusOf);
 
@@ -264,6 +267,8 @@ export function allocateGenEds(
       codeCounts.set(code, (codeCounts.get(code) ?? 0) + 1);
       if (c.status === "done")
         doneCodeCounts.set(code, (doneCodeCounts.get(code) ?? 0) + 1);
+      if (c.status !== "planned")
+        startedCodeCounts.set(code, (startedCodeCounts.get(code) ?? 0) + 1);
       statuses.set(c.entry.id, c.status);
     }
     if (c.entry.kind !== "course") return;
@@ -339,10 +344,9 @@ export function allocateGenEds(
             (codeCounts.get(requirement.atLeast.code) ?? 0),
         )
       : 0;
-    const doneAtLeast =
+    const atLeastIn = (counts: ReadonlyMap<GenEdCode, number>) =>
       requirement.atLeast === null ||
-      (doneCodeCounts.get(requirement.atLeast.code) ?? 0) >=
-        requirement.atLeast.count;
+      (counts.get(requirement.atLeast.code) ?? 0) >= requirement.atLeast.count;
     const overall = Math.max(0, requirement.needed - entryIds.length);
     const short = Math.max(overall, sub);
     const searchCodes =
@@ -354,7 +358,10 @@ export function allocateGenEds(
     return {
       requirement,
       done: by.done,
-      finished: by.done >= requirement.needed && doneAtLeast,
+      finished: by.done >= requirement.needed && atLeastIn(doneCodeCounts),
+      underWay:
+        by.done + by["in-progress"] >= requirement.needed &&
+        atLeastIn(startedCodeCounts),
       inProgress: by["in-progress"],
       planned: by.planned,
       entryIds,
@@ -400,28 +407,43 @@ export function genEdTally(
   };
 }
 
-/** The tally in words: "0 done · 11 planned". */
+/** The tally in words: "0 complete · 11 planned". */
 export function genEdTallyLine({
   done,
   planned,
 }: Pick<GenEdTally, "done" | "planned">): string {
-  return `${done} done · ${planned} planned`;
+  return `${done} complete · ${planned} planned`;
 }
 
 /**
- * A category's state in a few words: "Done", "1 planned", "1 done, 1
- * planned", "Needed", and "1 planned, 1 needed" for one of two. Courses in
- * progress count as planned; what's planned past a met category isn't said.
- * While its "at least" rule is what's short, the rule is named: "2 done, 1
+ * What a category is as a whole, for its mark: complete once finished courses
+ * meet it, in progress once the courses under way will, planned when it takes
+ * the whole plan, and null while even that is short.
+ */
+export function genEdStatus(
+  p: Pick<GenEdProgress, "finished" | "underWay" | "short">,
+): FourYearTermStatus | null {
+  if (p.finished) return "done";
+  if (p.underWay) return "in-progress";
+  return p.short === 0 ? "planned" : null;
+}
+
+/**
+ * A category's state in a few words: "Complete", "1 planned", "1 complete, 1
+ * in progress", "Needed", and "1 planned, 1 needed" for one of two: the
+ * audit's words, as the credits' are. What's planned past a met category
+ * isn't said. While its "at least" rule is what's short, the rule is named: "2 complete, 1
  * DSNL needed", "2 needed, at least 1 DSNL".
  */
 export function genEdState(p: GenEdProgress): string {
-  if (p.finished) return "Done";
-  const planned = p.inProgress + p.planned;
-  if (p.done + planned === 0 && p.requirement.needed === 1) return "Needed";
+  if (p.finished) return "Complete";
+  if (p.done + p.inProgress + p.planned === 0 && p.requirement.needed === 1)
+    return "Needed";
   return [
-    p.done > 0 ? `${p.done} done` : null,
-    planned > 0 ? `${planned} planned` : null,
+    p.done > 0 ? `${p.done} complete` : null,
+    p.inProgress > 0 ? `${p.inProgress} in progress` : null,
+    // Not the extras, once what's done and under way is all it needs.
+    p.planned > 0 && !p.underWay ? `${p.planned} planned` : null,
     p.short > 0 ? neededWords(p) : null,
   ]
     .filter((part) => part !== null)

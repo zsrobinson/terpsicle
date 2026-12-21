@@ -147,7 +147,7 @@ describe("the head script", () => {
   });
 
   it("marks a browser with a four-year plan, and only while it has one", () => {
-    rememberFourYear({ before: 0, courses: [] });
+    rememberFourYear({ before: 0, courses: [], grades: [] });
     expect(readFrame().fourYear).toBe(true);
     root().removeAttribute(BOOT_ATTRS.fourYear);
     runHeadScript();
@@ -159,7 +159,7 @@ describe("the head script", () => {
 
   it("gives Plan's loading cards the plan's own counts", () => {
     const shown = (name: string) => root().style.getPropertyValue(name);
-    rememberFourYear({ before: 5, courses: [4, 5, 0] });
+    rememberFourYear({ before: 5, courses: [4, 5, 0], grades: [2, 1, 0] });
     // On this page, for the next time Plan opens in it, and at the next load.
     for (const paint of [() => {}, runHeadScript]) {
       paint();
@@ -168,6 +168,8 @@ describe("the head script", () => {
       expect(shown(`${BOOT_ATTRS.semesterVar}1`)).toBe("5");
       expect(shown(`${BOOT_ATTRS.semesterVar}2`)).toBe("0");
       expect(shown(`${BOOT_ATTRS.semesterVar}3`)).toBe("");
+      expect(shown(`${BOOT_ATTRS.gradesVar}0`)).toBe("2");
+      expect(shown(`${BOOT_ATTRS.gradesVar}2`)).toBe("0");
       root().removeAttribute("style");
     }
     rememberFourYear(null);
@@ -178,7 +180,7 @@ describe("the head script", () => {
     ).toEqual({});
     expect(
       frameSnapshotOf({ semesters: { before: 2, courses: [4, -1] } }),
-    ).toEqual({ semesters: { before: 2, courses: [] } });
+    ).toEqual({ semesters: { before: 2, courses: [], grades: [] } });
   });
 
   it("paints the term picked, with its tag, or none (review round 9)", () => {

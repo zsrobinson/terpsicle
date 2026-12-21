@@ -79,6 +79,11 @@ export interface SemesterCounts {
   readonly before: number;
   /** Fall and spring of each year, in order; none where they aren't pairs. */
   readonly courses: readonly number[];
+  /**
+   * What each of those shows of its grades (~/core/four-year/loading-shape):
+   * 1 its rows' grade column, 2 its GPA beside its credits too.
+   */
+  readonly grades: readonly number[];
 }
 
 /** The slots whose widths the snapshot keeps (`FrameSnapshot.widths`). */
@@ -129,6 +134,8 @@ export const BOOT_ATTRS = {
   beforePairsVar: "--boot-before-pairs",
   /** Then a semester's place: `--boot-semester-0`. */
   semesterVar: "--boot-semester-",
+  /** What it shows of its grades: `--boot-grades-0`. */
+  gradesVar: "--boot-grades-",
 } as const;
 
 /**
@@ -160,8 +167,10 @@ function markSemesters(
   const before = semesters?.before;
   mark(attrs.beforeVar, before);
   mark(attrs.beforePairsVar, before === undefined ? before : before / 2);
-  for (let i = 0; i < 8; i++)
+  for (let i = 0; i < 8; i++) {
     mark(attrs.semesterVar + i, semesters?.courses?.[i]);
+    mark(attrs.gradesVar + i, semesters?.grades?.[i]);
+  }
 }
 
 // Stringified into the document head, so it must be self-contained.
@@ -333,13 +342,12 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
   const count = (n: unknown): n is number =>
     number(n) && Number.isInteger(n) && n >= 0 && n < 100;
   if (semesters && typeof semesters === "object" && count(semesters.before)) {
-    const { courses } = semesters;
+    const counts = (list: unknown) =>
+      Array.isArray(list) && list.every(count) ? list.slice(0, 8) : [];
     out.semesters = {
       before: semesters.before,
-      courses:
-        Array.isArray(courses) && courses.every(count)
-          ? courses.slice(0, 8)
-          : [],
+      courses: counts(semesters.courses),
+      grades: counts(semesters.grades),
     };
   }
   const hours = record.hours as Record<string, unknown> | undefined;

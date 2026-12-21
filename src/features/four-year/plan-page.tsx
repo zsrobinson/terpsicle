@@ -28,7 +28,9 @@ import {
   PlanPending,
 } from "~/components/workbench/semesters-skeleton";
 import { SkipLinks } from "~/components/workbench/skip-links";
-import { defaultFirstTerm, semesterCounts } from "~/core/four-year/terms";
+import { semesterCounts } from "~/core/four-year/loading-shape";
+import { statusResolver } from "~/core/four-year/status";
+import { defaultFirstTerm } from "~/core/four-year/terms";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
 import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
@@ -50,7 +52,12 @@ import { PageSkeleton } from "~/ui/skeleton";
 import { StartPageSkeleton } from "~/ui/start-page";
 import { createDocForImport, openDemoPlan } from "./actions";
 import { Board } from "./board";
-import { fourYearDb, startFourYear, useReloadWhenIndexStale } from "./data";
+import {
+  fourYearDb,
+  startFourYear,
+  useFourYearFacts,
+  useReloadWhenIndexStale,
+} from "./data";
 import { resetTranscriptImport } from "./import-state";
 import {
   CLOSE_DRILL,
@@ -502,13 +509,17 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
       cancelled = true;
     };
   }, []);
+  const calendars = useFourYearFacts((s) => s.calendars);
   const hasPlan = doc !== null;
   const coming = useAccountPlanComing(hasPlan);
   const read = loaded && phase === "ready";
   const known = read && !coming;
   useEffect(() => {
-    if (known) rememberFourYear(doc && semesterCounts(doc));
-  }, [known, doc]);
+    if (known)
+      rememberFourYear(
+        doc && semesterCounts(doc, statusResolver(today, calendars)),
+      );
+  }, [known, doc, today, calendars]);
   usePlanSync(read);
   useArrivalWithoutPlan(known, hasPlan, nav, today);
   const loading = phase === "loading" || coming;

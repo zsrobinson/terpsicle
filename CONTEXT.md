@@ -624,15 +624,23 @@ Plan's canvas: the plan summary, Before UMD, then a group per school year ("Year
 _Avoid_: board (in copy), columns (they're cards)
 
 **Semester card**:
-One semester on the four-year grid: a header (its name, Now or Next, its credits), a row per course (code, title, the grade once it's done, credits) and "Add a course". A row's or a card's ⋯ takes the place of its credits while you point at it; on touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. A semester's own GPA and its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
+One semester on the four-year grid: a header (its name, Now or Next, its credits and its own GPA: "15 credits · 3.82 GPA"), a row per course (code, title, grade, credits) and "Add a course". A row's grade is a button that opens the grade picker: a dash where there's none yet, once the semester is under way or done. While you point at a card's header its credits slide over for its ⋯; a row's ⋯ takes its credits' place. On touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. Its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
 _Avoid_: column (in copy), tile
+
+**Grade picker**:
+Where a course's grade in Plan is set: a grid with a letter to a row and its + and - to either side, the marks with no grade points (P, S, I, NG, AUD) under them with a line saying what each means, and "No grade" once one is set. It opens from the course's row, the row's ⋯ and the course's panel: a popover, or a sheet on a phone. Code says `GradePicker`.
+_Avoid_: grade menu, grade list
 
 **Plan view**:
 One of Plan's places, each a route. Three are tools on its rail, as Schedule's first three: **Progress** (`/plan`, `1`), Search (`2`) and Problems (`3`). **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
 
 **Progress**:
-Plan's first tool (`/plan`): the credits by kind (earned, in progress, planned) and every GenEd category as a row with its state in words ("Done", "1 planned", "Needed"), the projected GPA once a semester to come has a grade, and the way to UAchieve, for a major's requirements, at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
+Plan's first tool (`/plan`): the credits by kind and every GenEd category as a row with its state in words ("Complete", "1 planned", "Needed") and a dot in that state's color, the projected GPA once a semester to come has a grade, and the way to UAchieve, for a major's requirements, at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
 _Avoid_: GenEd tab, dashboard
+
+**Complete, In progress, Planned**:
+How far along a credit or a GenEd is, in the words and the hues of UMD's degree audit: green, blue and purple (`--status-*`), on the credit meter and on Progress's dots. What the plan doesn't have yet is an empty track or an open ring, never red. Term status is where they come from, and code keeps its words (`done`).
+_Avoid_: earned, done (in Plan's copy), unfulfilled
 
 **Scoped search**:
 Plan's Search opened from a semester card's "Add a course": Add puts courses in that semester, which a chip under the search box says ("Adding to Fall 2027") and its ✕ removes. Without a scope, Add goes to the semester its menu names. The scope is `?semester=` in the URL.
@@ -665,7 +673,7 @@ A four-year plan's grade point average, worked out as UMD does from the grades i
 _Avoid_: GPA estimate
 
 **Projected GPA**:
-The GPA with what-if grades typed into planned terms counted too, in Progress.
+The GPA with what-if grades set in planned terms counted too, in Progress. A what-if grade shows muted on its course's row, and gives its semester a GPA.
 _Avoid_: target GPA, expected GPA
 
 **Avg GPA**:
@@ -673,7 +681,7 @@ A course's average grade across every grade PlanetTerp has for it, all instructo
 _Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
 **Plan summary**:
-The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (what's earned, then what's planned). A phone's drops "of 11", never "planned". Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
+The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (complete, in progress, planned, then what's left to 120). A phone's drops "of 11", never "planned". Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
 _Avoid_: dashboard, stats bar
 
 ## Todo

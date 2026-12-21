@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { QUERY_CACHE_DB_NAME } from "../src/core/schema/query-cache";
 import { encodeFourYearShare } from "../src/core/share/four-year-share";
 import { aFourYear, aFourYearEntry } from "../src/fixtures/builders";
 import { signInContext } from "./test-user";
@@ -150,6 +151,63 @@ test("a plan with credit from before UMD stays put too, each semester at its own
   );
   expect(boxes, boxes.join("\n")).toHaveLength(1);
   expect(boxes).not.toContain("blank");
+});
+
+/** Forgets the published files this browser saved, so the next page asks again. */
+async function forgetPublishedData(page: Page): Promise<void> {
+  await page.goto("/privacy");
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = () => resolve();
+        request.onerror = () => resolve();
+        // Done once the page that had it open is gone: the next one.
+        request.onblocked = () => resolve();
+      }),
+    QUERY_CACHE_DB_NAME,
+  );
+}
+
+test("a semester's loading rows hold the column its grades fill", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
+  // Asked for over the network, so its answer can be held.
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  await page.goto("/plan?demo=1");
+  const fall = page.locator('[data-term="202608"]');
+  await expect(fall.locator("[data-grade-cell]").first()).toBeVisible(LOAD);
+  await forgetPublishedData(page);
+  let answer = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/data/catalog/terms.json*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/plan");
+  await expect(
+    page.getByRole("status", { name: "Loading your semesters" }),
+  ).toBeVisible(LOAD);
+  const middle = async (card: Locator, of: string) => {
+    const box = await card.locator(of).first().boundingBox();
+    return box ? Math.round(box.x + box.width / 2) : null;
+  };
+  const loading = page.locator('[data-skeleton-card="202608"]');
+  const kept = await middle(loading, "[data-skeleton-grade]");
+  // A semester still to come has none: its rows have no such column.
+  const later = page.locator('[data-skeleton-card="202701"]');
+  await expect(
+    later.locator("[data-skeleton-grade]").first().locator(".."),
+  ).toBeHidden();
+  answer();
+  await expect(fall.locator("[data-grade-cell]").first()).toBeVisible(LOAD);
+  expect(kept).not.toBeNull();
+  expect(await middle(fall, "[data-grade-cell]")).toBe(kept);
 });
 
 test("a shared plan's empty semesters keep their height as they load", {

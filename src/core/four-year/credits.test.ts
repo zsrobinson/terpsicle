@@ -16,6 +16,8 @@ import {
   columnCreditsLabel,
   columnSummary,
   countedEntries,
+  creditSegments,
+  creditsByKind,
   creditsHeadline,
   creditsKnown,
   creditTotals,
@@ -250,5 +252,36 @@ describe("columns", () => {
     expect(columnCreditsLabel(columnSummary(picked, "202701", lookup))).toBe(
       "6 credits",
     );
+  });
+});
+
+describe("creditSegments", () => {
+  it("says the same in words", () => {
+    expect(
+      creditsByKind({ earned: 30, inProgress: 0, planned: 60, total: 90 }),
+    ).toBe("30 complete, 60 planned");
+  });
+
+  it("shares the 120 between what's complete, in progress and planned", () => {
+    expect(
+      creditSegments({ earned: 30, inProgress: 15, planned: 60, total: 105 }),
+    ).toEqual([
+      { status: "done", credits: 30, share: 0.25 },
+      { status: "in-progress", credits: 15, share: 0.125 },
+      { status: "planned", credits: 60, share: 0.5 },
+    ]);
+  });
+
+  it("leaves out a state with no credits, and never runs past the end", () => {
+    const segments = creditSegments({
+      earned: 0,
+      inProgress: 0,
+      planned: 130,
+      total: 130,
+    });
+    expect(segments).toEqual([{ status: "planned", credits: 130, share: 1 }]);
+    expect(
+      creditSegments({ earned: 0, inProgress: 0, planned: 0, total: 0 }),
+    ).toEqual([]);
   });
 });

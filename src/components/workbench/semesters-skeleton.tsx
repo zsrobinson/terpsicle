@@ -39,6 +39,8 @@ export interface SkeletonYear {
   terms: readonly {
     key: string;
     courses: number | SeenRows;
+    /** What it shows of its grades (~/core/four-year/loading-shape). */
+    grades?: number | string;
     className?: string;
   }[];
 }
@@ -59,6 +61,7 @@ const LAST_SEEN: readonly SkeletonYear[] = [0, 1, 2, 3].map((year) => ({
   terms: ["fall", "spring"].map((key, i) => ({
     key,
     courses: { "--rows": `var(${BOOT_ATTRS.semesterVar}${year * 2 + i}, 4)` },
+    grades: `var(${BOOT_ATTRS.gradesVar}${year * 2 + i}, 0)`,
   })),
 }));
 const LAST_SEEN_BEFORE: SeenRows = {
@@ -115,7 +118,16 @@ function Rows({
             <span className="min-w-0 flex-1">
               <Skeleton className={cn("h-3", WIDTHS[i % WIDTHS.length])} />
             </span>
-            <Skeleton className="h-3 w-2 shrink-0" />
+            {/* The grade's column, where the semester has one, then the
+                credits': a row's own widths. */}
+            <span className="flex shrink-0 items-center">
+              <span className="flex w-[calc(min(var(--grades,0),1)*2.25rem)] justify-center overflow-hidden max-md:w-[calc(min(var(--grades,0),1)*2.5rem)]">
+                <Skeleton data-skeleton-grade="" className="h-3 w-3" />
+              </span>
+              <span className="flex w-7 justify-end">
+                <Skeleton className="h-3 w-2" />
+              </span>
+            </span>
           </div>
         ))}
       </div>
@@ -170,10 +182,18 @@ export function SemestersSkeleton({
                 key={term.key}
                 data-skeleton-card={term.key}
                 className={cn(TERM_CARD, term.className)}
+                style={{ "--grades": term.grades } as CSSProperties}
               >
                 <div className={TERM_HEADER}>
                   <Skeleton className="h-4 w-20" />
-                  <Skeleton className="ml-auto h-3 w-16" />
+                  {/* "14 credits", and "· 3.50 GPA" once it has one. */}
+                  <Skeleton
+                    className={cn(
+                      "ml-auto h-3 w-[calc(4.5rem+max(var(--grades,0)-1,0)*4.5rem)]",
+                      // Its ⋯ is always there under a finger.
+                      add && "pointer-coarse:mr-8",
+                    )}
+                  />
                 </div>
                 <Rows courses={term.courses} add={add} />
               </div>

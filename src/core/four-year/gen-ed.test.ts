@@ -17,6 +17,7 @@ import {
   type GenEdProgress,
   genEdRequirementOf,
   genEdState,
+  genEdStatus,
   genEdTally,
   genEdTallyLine,
 } from "./gen-ed";
@@ -386,6 +387,7 @@ describe("genEdState", () => {
       ...none,
       ...counts,
       finished: (counts.done ?? 0) >= needed && short === 0,
+      underWay: false,
       short,
       shortAtLeast: 0,
       ...atLeast,
@@ -394,13 +396,13 @@ describe("genEdState", () => {
   it("says what's still needed", () => {
     expect(state(1, {}, 1)).toBe("Needed");
     expect(state(2, {}, 2)).toBe("2 needed");
-    expect(state(2, { inProgress: 1 }, 1)).toBe("1 planned, 1 needed");
+    expect(state(2, { inProgress: 1 }, 1)).toBe("1 in progress, 1 needed");
   });
 
   it("says when it's covered, and by what", () => {
-    expect(state(2, { done: 1, planned: 1 }, 0)).toBe("1 done, 1 planned");
+    expect(state(2, { done: 1, planned: 1 }, 0)).toBe("1 complete, 1 planned");
     expect(state(2, { planned: 2 }, 0)).toBe("2 planned");
-    expect(state(2, { done: 2, planned: 1 }, 0)).toBe("Done");
+    expect(state(2, { done: 2, planned: 1 }, 0)).toBe("Complete");
   });
 
   it("names an at-least rule only while it's still short", () => {
@@ -416,7 +418,7 @@ describe("genEdState", () => {
     expect(state(2, { planned: 2 }, 0, lab(0))).toBe("2 planned");
   });
 
-  it("isn't Done on finished courses that miss the lab, even with one planned", () => {
+  it("isn't Complete on finished courses that miss the lab, even with one planned", () => {
     const noLab = [
       course("g100", "GEOL100", "202508"),
       course("g120", "GEOL120", "202601"),
@@ -431,11 +433,11 @@ describe("genEdState", () => {
       return { state: genEdState(p), tally: genEdTally([p]) };
     };
     expect(dsn(noLab)).toEqual({
-      state: "2 done, 1 DSNL needed",
+      state: "2 complete, 1 DSNL needed",
       tally: { done: 0, planned: 0, of: 1 },
     });
     expect(dsn([...noLab, course("g110", "GEOL110", "202708")])).toEqual({
-      state: "2 done, 1 planned",
+      state: "2 complete, 1 planned",
       tally: { done: 0, planned: 1, of: 1 },
     });
     expect(
@@ -443,7 +445,53 @@ describe("genEdState", () => {
         course("g110", "GEOL110", "202508"),
         course("g120", "GEOL120", "202601"),
       ]),
-    ).toEqual({ state: "Done", tally: { done: 1, planned: 1, of: 1 } });
+    ).toEqual({ state: "Complete", tally: { done: 1, planned: 1, of: 1 } });
+  });
+});
+
+describe("genEdStatus", () => {
+  it("leaves out courses planned past a category that's under way", () => {
+    const { progress } = allocateGenEds(
+      aFourYear({
+        entries: [
+          course("g110", "GEOL110", "202508"),
+          course("g120", "GEOL120", "202608"),
+          course("g100", "GEOL100", "202708"),
+        ],
+      }),
+      lookup,
+      statusOf,
+    );
+    expect(genEdState(row(progress, "DSN"))).toBe("1 complete, 1 in progress");
+  });
+
+  const statusOfDsn = (entries: FourYearEntry[]) =>
+    genEdStatus(
+      row(
+        allocateGenEds(aFourYear({ entries }), lookup, statusOf).progress,
+        "DSN",
+      ),
+    );
+  const lab = (term: string) => course("g110", "GEOL110", term);
+  const other = (term: string) => course("g120", "GEOL120", term);
+
+  it("is as far along as the last course the category waits on", () => {
+    expect(statusOfDsn([lab("202508"), other("202601")])).toBe("done");
+    expect(statusOfDsn([lab("202508"), other("202608")])).toBe("in-progress");
+    expect(statusOfDsn([lab("202608"), other("202701")])).toBe("planned");
+    expect(statusOfDsn([lab("202608")])).toBeNull();
+  });
+
+  it("reads what's under way before what's planned past it", () => {
+    const more = course("g100", "GEOL100", "202708");
+    expect(statusOfDsn([lab("202508"), other("202608"), more])).toBe(
+      "in-progress",
+    );
+    // Two under way, neither the lab it needs: it still waits on the plan.
+    const noLab = course("g100", "GEOL100", "202608");
+    expect(statusOfDsn([noLab, other("202608"), lab("202708")])).toBe(
+      "planned",
+    );
   });
 });
 
@@ -455,12 +503,12 @@ describe("genEdTally", () => {
       { finished: false, short: 2 },
     ]);
     expect(tally).toEqual({ done: 1, planned: 2, of: 3 });
-    expect(genEdTallyLine(tally)).toBe("1 done · 2 planned");
+    expect(genEdTallyLine(tally)).toBe("1 complete · 2 planned");
   });
 
   it("says 0 done for a plan with nothing finished", () => {
     expect(genEdTallyLine(genEdTally([{ finished: false, short: 0 }]))).toBe(
-      "0 done · 1 planned",
+      "0 complete · 1 planned",
     );
   });
 });
