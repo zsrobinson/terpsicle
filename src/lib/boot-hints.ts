@@ -10,7 +10,8 @@
 // `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
 // `:root[data-boot-term]` with
 // `var(--boot-term)` and `:root[data-boot-term-tag]`,
-// `:root[data-boot-sidebar="closed"]`, `:root[data-boot-four-year]` and
+// `:root[data-boot-sidebar="closed"]`, `:root[data-boot-phone-view="day"]`,
+// `:root[data-boot-four-year]` and
 // `var(--boot-initials)`; and the scheduler's term and tabs at the widths
 // they last held (`:root[data-boot-term-w]` with `var(--boot-w-term)`,
 // `var(--boot-w-plans)`). The bar's own form is CSS's alone, by the
@@ -71,6 +72,8 @@ export type FrameSnapshot = {
    * holds the No set time strip's room too (review round 18).
    */
   hours?: { start: number; end: number; untimed?: true };
+  /** A phone's calendar last opened on a day, not the week (~/features/calendar/phone-view). */
+  phoneView?: "day";
 };
 
 /** How many rows each of a four-year plan's lists holds. */
@@ -118,6 +121,7 @@ export const BOOT_ATTRS = {
   termShort: "--boot-term-short",
   termTag: "data-boot-term-tag",
   sidebar: "data-boot-sidebar",
+  phoneView: "data-boot-phone-view",
   fourYear: "data-boot-four-year",
   /** The term picker's first width. */
   termWidth: "data-boot-term-w",
@@ -246,6 +250,7 @@ function applyBootHints(
     if (frame.fourYear === true) root.setAttribute(attrs.fourYear, "");
     semesters(root, frame.semesters, attrs);
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
+    if (frame.phoneView === "day") root.setAttribute(attrs.phoneView, "day");
     // The slots' widths as they last settled.
     const widths = frame.widths ?? {};
     const px = (key: string) => {
@@ -326,6 +331,7 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
         : { name: term.name, short: term.short };
   if (record.fourYear === true) out.fourYear = true;
   if (record.sidebar === "closed") out.sidebar = "closed";
+  if (record.phoneView === "day") out.phoneView = "day";
   const number = (n: unknown): n is number =>
     typeof n === "number" && Number.isFinite(n);
   const widths = record.widths as Record<string, unknown> | undefined;

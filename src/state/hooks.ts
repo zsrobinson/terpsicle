@@ -10,6 +10,7 @@ import {
 import { courseDept } from "~/core/catalog/plan-diff";
 import {
   chatTerm,
+  classesUnderWay,
   type TermTags,
   termTagCandidates,
   termTags,
@@ -42,7 +43,11 @@ import type {
 import { sharedViewPlan } from "~/core/share";
 import { type CampusMap, planConnections } from "~/core/travel";
 import { type TermCatalog, useCatalog } from "./catalog-store";
-import { useAcademicCalendars, useCampus } from "./data-hooks";
+import {
+  useAcademicCalendar,
+  useAcademicCalendars,
+  useCampus,
+} from "./data-hooks";
 import { lastResult } from "./last-result";
 import { activePlanId, plansInTerm } from "./plan-ops";
 import { useWatchedSections } from "./query/seat-watches";
@@ -132,6 +137,19 @@ function useTagCalendars() {
 export function useTermTags(): TermTags {
   const { today, calendars } = useTagCalendars();
   return useMemo(() => termTags(today, calendars), [today, calendars]);
+}
+
+/**
+ * Whether classes are on in a term today; null while its calendar is still
+ * loading, for a term that could be. Only those are asked about.
+ */
+export function useClassesUnderWay(termId: TermId | null): boolean | null {
+  const today = newYorkToday();
+  const possible = termId !== null && termTagCandidates(today).includes(termId);
+  const { calendar, state } = useAcademicCalendar(possible ? termId : null);
+  if (!possible) return termId === null ? null : false;
+  if (state === "loading" || state === "idle") return null;
+  return classesUnderWay(termId, today, calendar);
 }
 
 /** Chat's term today (`chatTerm`): the only term whose chats you can join. */

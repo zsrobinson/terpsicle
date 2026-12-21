@@ -318,7 +318,8 @@ export function WeekFrame({
               would only repeat it. */}
           <div
             aria-hidden="true"
-            className="sticky top-0 z-10 grid border-hairline border-b bg-bg"
+            // Over everything on the grid, which scrolls under it.
+            className="sticky top-0 z-30 grid border-hairline border-b bg-bg"
             style={{ gridTemplateColumns: columns, height: DAY_HEADER_HEIGHT }}
           >
             {/* The hours' own zone, over them, for a reader on another clock:
@@ -410,11 +411,13 @@ export function WeekFrame({
         </div>
         {center ? (
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center p-4"
+            // Its height decides what fits (`short`), and what still doesn't
+            // runs past the bottom, never up over the day names.
+            className="canvas-box pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center-safe justify-center p-4"
             style={{
               top: DAY_HEADER_HEIGHT,
               paddingLeft: GUTTER_WIDTH,
-              paddingBottom: bottomInset,
+              paddingBottom: bottomInset + 16,
             }}
           >
             {center}

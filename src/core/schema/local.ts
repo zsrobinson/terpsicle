@@ -204,6 +204,12 @@ export const UiPrefsSchema = z.object({
     .min(SIDEBAR_WIDTH.min)
     .max(SIDEBAR_WIDTH.max)
     .catch(SIDEBAR_WIDTH.default),
+  /**
+   * A phone's Day or Week, once someone has picked one; null until then
+   * (the term's own default, `usePhoneView`), and in prefs saved before it
+   * was kept.
+   */
+  calendarView: z.enum(["day", "week"]).nullable().catch(null),
 });
 export type UiPrefs = z.infer<typeof UiPrefsSchema>;
 
@@ -216,6 +222,7 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
   activePlanByTerm: {},
   collapsedGroups: [],
   sidebarWidth: SIDEBAR_WIDTH.default,
+  calendarView: null,
 };
 
 /**

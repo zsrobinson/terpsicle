@@ -3,12 +3,13 @@ import { CalendarDays, List } from "lucide-react";
 import type { ReactNode } from "react";
 import { useUi } from "~/state/ui-store";
 import { SegmentedControl } from "~/ui/segmented-control";
+import { usePhoneView } from "./phone-view";
 
 // At the end of the phone drawer's first row (~/features/schedule/
 // mobile-drawer), the same place in the day's list and the week's grid: its
 // own small module, so the drawer doesn't load the calendar's.
 
-/** The phone calendar's view switch: Day (the default) or Week. */
+/** The phone calendar's view switch: Day or Week. */
 export function CalendarViewSwitch({
   controls,
   onChosen,
@@ -20,7 +21,7 @@ export function CalendarViewSwitch({
   onChosen?: () => void;
   className?: string;
 }) {
-  const view = useUi((s) => s.calendarView);
+  const view = usePhoneView();
   const setView = useUi((s) => s.setCalendarView);
   return (
     <SegmentedControl
