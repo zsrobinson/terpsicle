@@ -325,7 +325,7 @@ const SITE_PAGES: Readonly<Record<string, string>> = {
   "/signin": "Sign in",
   "/auth/test": "Test sign-in",
   "/privacy": "Privacy",
-  "/terms": "Terms",
+  "/terms": "Terms of use",
   "/agents": "AI agents",
   "/oauth/consent": "Connect an app",
 };

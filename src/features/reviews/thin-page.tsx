@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
-import { termLabel } from "~/core/catalog/terms";
+import { ClassFacts, ClassName } from "~/components/class-row";
 import {
   PLANETTERP_HOME,
   planetTerpCourseUrl,
   planetTerpUrl,
 } from "~/core/schema/keys";
+import { useClassTitles } from "~/features/home/class-titles";
 import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
@@ -46,7 +47,7 @@ function OutRow({
 }: {
   href: string;
   label: string;
-  secondary: string;
+  secondary: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -80,6 +81,7 @@ function OutRow({
 
 function YourClasses() {
   const rows = useYourClasses(NONE);
+  const titleOf = useClassTitles(rows);
   // Nothing to say until it's known, and nothing at all with none: the
   // section is for the classes you took, not a prompt.
   if (rows === null || rows.length === 0) return null;
@@ -88,6 +90,7 @@ function YourClasses() {
       <RowList as="ul" aria-label="Your classes" edge="column" divided>
         {rows.map((r) => {
           const who = r.instructor;
+          const title = titleOf(r.course);
           const href =
             r.id !== null ? planetTerpUrl(r.id) : planetTerpCourseUrl(r.course);
           const label = who
@@ -98,16 +101,9 @@ function YourClasses() {
               key={`${r.course}|${who ?? ""}|${r.termId}`}
               href={href}
               label={label}
-              secondary={termLabel(r.termId)}
+              secondary={<ClassFacts {...r} title={title} />}
             >
-              {who ? (
-                <>
-                  {who} <span className="text-muted">in</span>{" "}
-                  <span className="ident">{r.course}</span>
-                </>
-              ) : (
-                <span className="ident">{r.course}</span>
-              )}
+              <ClassName {...r} title={title} />
             </OutRow>
           );
         })}

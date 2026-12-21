@@ -277,7 +277,7 @@ describe("the top bar's account button", () => {
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");
     expect(
-      within(menu).getByRole("menuitem", { name: "Terms" }),
+      within(menu).getByRole("menuitem", { name: "Terms of use" }),
     ).toHaveAttribute("href", "/terms");
     // Settings works signed out (your data, in this browser), and About is
     // here at every desktop width, not only below 1100px.
@@ -321,7 +321,7 @@ describe("the top bar's account button", () => {
       ["About Terpsicle", "/?stay"],
       ["Use with AI agents", "/agents"],
       ["Privacy", "/privacy"],
-      ["Terms", "/terms"],
+      ["Terms of use", "/terms"],
     ] as const)
       expect(within(menu).getByRole("menuitem", { name })).toHaveAttribute(
         "href",
@@ -351,7 +351,7 @@ describe("the top bar's account button", () => {
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");
     expect(
-      within(menu).getByRole("menuitem", { name: "Terms" }),
+      within(menu).getByRole("menuitem", { name: "Terms of use" }),
     ).toHaveAttribute("href", "/terms");
     await user.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
     expect(client.auth.signOut).toHaveBeenCalledWith({ removeLocal: false });
