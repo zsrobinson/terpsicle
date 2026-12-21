@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
+        with:
+          fonts: "true"
       - run: pnpm test:e2e --workers=2 --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
@@ -56,6 +58,7 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           only-shell: "true"
+          fonts: "true"
       - name: Render the family at phone and desktop widths, in both themes
         env:
           URL: ${{ inputs.url }}

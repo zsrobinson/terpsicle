@@ -22,6 +22,11 @@ export default defineConfig({
   // The same head-script modules the app and Worker build with (vite.config.ts).
   plugins: [inlineScripts(import.meta.dirname)],
   test: {
+    // A ceiling for a busy runner, not a budget: a 2.5 s test once hit the
+    // 5 s default. Budgets live in "perf". No retries: a flaky test is fixed.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
+    retry: 0,
     projects: [
       {
         extends: true,
@@ -59,7 +64,7 @@ export default defineConfig({
           environment: "node",
           include: ["src/ingest/**/*.test.ts"],
           // Timing budgets run once, in "perf", with its timeout and the CPU
-          // to themselves; here they'd run again under the 5 s default.
+          // to themselves; here they'd run again beside other files.
           exclude: ["**/*.perf.test.ts"],
         },
       },

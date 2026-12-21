@@ -80,7 +80,12 @@ function holdReads() {
     ...args: unknown[]
   ) {
     const result = Reflect.apply(real, this, args) as Promise<unknown>;
-    if (args[0] !== "r" || (args[1] as unknown[]).length !== 4) return result;
+    const tables = (args[1] as { name: string }[]).map((t) => t.name).sort();
+    if (
+      args[0] !== "r" ||
+      tables.join() !== "blocks,courseColors,plans,settings"
+    )
+      return result;
     return (async () => {
       const rows = await result;
       await new Promise<void>((resolve) => reads.push(resolve));
