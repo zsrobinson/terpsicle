@@ -121,11 +121,11 @@ How a page sits under the family bar: note (560px: sign-in, a form), text (720px
 A product laid out like the scheduler: the rail of views, the sidebar and the canvas, with the same drawer on phones. Schedule and Plan are workbenches. Code has it in `src/components/workbench`.
 
 **Workbench drawer**:
-The sidebar on a phone: a bottom drawer that's always there, with three **detents**. **Peek** is one 56px row on the tab bar, the tool's name and its one line ("Courses · 4 courses, 14 credits"), the whole row a button that raises it. **Half** shows the tool strip and the panel with the canvas above; **full** is the panel alone, the tab bar stepped aside. Arriving at any address rests it at peek; choosing a tool raises it from peek and otherwise leaves it where it is. Code says `WorkbenchDrawer`, `DrawerSnap` and `PeekRow`.
+The sidebar on a phone: a bottom drawer that's always there, with three **detents**. **Peek** is one 56px row on the tab bar, the tool's name and its one line ("Courses · 4 courses, 14 credits"), the whole row a button that raises it; for as long as a message is up, the row is the message and its Undo. **Half** shows the tool strip and the panel with the canvas above; **full** is the panel alone, the tab bar stepped aside. Arriving at any address rests it at peek; choosing a tool raises it from peek and otherwise leaves it where it is; Back returns it to where what it closes moved it from. Code says `WorkbenchDrawer`, `DrawerSnap` and `PeekRow`.
 _Avoid_: sheet (a sheet comes and goes), pushed page (a tool isn't one)
 
 **Tool strip**:
-The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. After Schedule's five, a menu holds Undo and Redo. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
+The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. Schedule's ends in Day | Week. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
 _Avoid_: tools menu, drawer tabs
 
 **Term**:
@@ -326,7 +326,7 @@ The calendar's hint of the moment ("Showing every section of CMSC351. Click one 
 _Avoid_: toolbar, hint strip, canvas bar
 
 **Drawer note**:
-On a phone, the drawer's own line about the week behind it, beside the grabber when it's up and on its resting row: what a tap does ("Tap a section above to add it"), why there's nothing to tap ("No set times"), or what a previewed schedule changes ("Outlined classes are changes from Schedule A."). Code says `useDrawerNote`, `data-drawer-note`.
+On a phone, the drawer's own line about the week behind it, at the end of the Back row when it's up (the first line of Generate's results) and on its resting row: what a tap does ("Tap a section above to add it"), why there's nothing to tap ("No set times"), or what a previewed schedule changes ("Outlined classes are changes"). Code says `useDrawerNote`, `data-drawer-note`.
 _Avoid_: pick note, tap hint, drawer hint
 
 **Hint**:

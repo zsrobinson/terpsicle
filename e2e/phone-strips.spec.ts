@@ -77,13 +77,22 @@ for (const scheme of ["light", "dark"] as const)
           });
         if (overlap > 0)
           found.push(`${tool}: its count covers ${overlap}px of its name`);
-        // Every tool and the menu after them inside the strip.
-        const strip = await scheduleTools(page).boundingBox();
-        const menu = await scheduleTools(page)
-          .getByRole("button", { name: "Undo and Redo" })
+        // Every tool inside the strip, clear of Day and Week after them.
+        const last = await scheduleTools(page)
+          .getByRole("button")
+          .last()
           .boundingBox();
-        if (strip && menu && menu.x + menu.width > strip.x + strip.width + 0.5)
-          found.push(`${tool}: the menu ends at ${menu.x + menu.width}`);
+        // The smallest phones have the day alone, and no switch.
+        const view = page.getByRole("radiogroup", { name: "Calendar view" });
+        const end =
+          width === 320 ? width : ((await view.boundingBox())?.x ?? 0);
+        if (last && last.x + last.width > end + 0.5)
+          found.push(`${tool}: the tools end at ${last.x + last.width}`);
+        // The tool on screen says its name wherever there's room.
+        const named = await scheduleTools(page)
+          .locator("[aria-pressed=true] [data-tab-label]")
+          .evaluate((el) => el.getBoundingClientRect().width > 0);
+        if (width >= 360 && !named) found.push(`${tool}: no name`);
       }
       expect(found).toEqual([]);
     });
@@ -117,9 +126,10 @@ test("a phone's drawer is one surface, and its scrim darkens", {
   });
   expect(panes).toEqual([]);
 
-  // The strip's menu is a sheet over the page: its scrim is black, never white.
-  await scheduleTools(page)
-    .getByRole("button", { name: "Undo and Redo" })
+  // A menu is a sheet over the page: its scrim is black, never white.
+  await page
+    .getByRole("button", { name: "Actions for Schedule A", exact: true })
+    .filter({ visible: true })
     .tap();
   await expect(page.getByRole("dialog")).toBeVisible();
   const scrim = await page

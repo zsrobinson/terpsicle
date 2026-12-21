@@ -47,6 +47,7 @@ export function SlidingPill({
       )}
     >
       <span
+        data-tab-icon=""
         className={cn(
           "flex shrink-0 transition-[filter,opacity] duration-(--dur-base)",
           !current && rest,

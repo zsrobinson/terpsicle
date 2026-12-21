@@ -1,25 +1,30 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
-import { describe, expect, it } from "vitest";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DrawerSnap } from "~/core/schema";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { SheetIndent } from "~/ui/sheet-indent";
+import { Toaster } from "~/ui/sonner";
+import { noteToast, undoToast } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
-import { WorkbenchDrawer } from "./drawer";
+import { type SnapBy, WorkbenchDrawer } from "./drawer";
 
 function Harness({
   start = "half",
   drawer = true,
   status = "4 courses, 14 credits",
   corner,
-  note,
+  action,
+  onMove,
 }: {
   start?: DrawerSnap;
   drawer?: boolean;
   status?: string | null;
   corner?: ReactNode;
-  note?: string;
+  action?: ReactNode;
+  onMove?: (snap: DrawerSnap, by: SnapBy) => void;
 }) {
   const [snap, setSnap] = useState<DrawerSnap>(start);
   const [sheet, setSheet] = useState(false);
@@ -36,11 +41,12 @@ function Harness({
           <WorkbenchDrawer
             snap={snap}
             getSnap={() => snap}
-            onSnap={setSnap}
+            onSnap={(next, by) => {
+              onMove?.(next, by);
+              setSnap(next);
+            }}
             title="Sidebar"
-            peek={{ name: "Courses", status }}
-            corner={corner ?? null}
-            note={note}
+            peek={{ name: "Courses", status, corner, action }}
             header={
               <nav aria-label="Tools">
                 <button type="button">Search</button>
@@ -53,6 +59,7 @@ function Harness({
             </label>
           </WorkbenchDrawer>
         ) : null}
+        <Toaster />
         <Sheet open={sheet} onOpenChange={setSheet}>
           <SheetTitle>Account</SheetTitle>
         </Sheet>
@@ -73,18 +80,6 @@ describe("WorkbenchDrawer", () => {
     expect(row).toHaveAccessibleName("Courses. Raise the panel");
     expect(row.querySelector("[data-slot=skeleton]")).not.toBeNull();
     expect(row).not.toHaveTextContent(/credit/);
-  });
-
-  it("says its note beside the grabber at half, and not over the canvas at full", async () => {
-    const { unmount } = render(
-      <Harness note="Tap a section above to add it" />,
-    );
-    await drawer();
-    expect(screen.getByText("Tap a section above to add it")).toBeVisible();
-    unmount();
-    render(<Harness start="full" note="Tap a section above to add it" />);
-    await drawer();
-    expect(screen.queryByText("Tap a section above to add it")).toBeNull();
   });
 
   it("is the sidebar, open beside the page and never modal", async () => {
@@ -200,17 +195,13 @@ describe("WorkbenchDrawer", () => {
 
   it("keeps a keyboard on its handle as it steps peek → half → full", async () => {
     const user = userEvent.setup();
-    render(
-      <Harness start="peek" corner={<button type="button">Week</button>} />,
-    );
+    render(<Harness start="peek" />);
     const el = await drawer();
     screen.getByRole("button", { name: PEEK }).focus();
     await user.keyboard("{Enter}");
     expect(el).toHaveAttribute("data-snap", "half");
     const grabber = screen.getByRole("button", { name: "Raise the panel" });
     expect(grabber).toHaveFocus();
-    // The corner shows beside it at half, and not at full.
-    expect(screen.getByRole("button", { name: "Week" })).toBeVisible();
     await user.keyboard("{Enter}");
     expect(el).toHaveAttribute("data-snap", "full");
     // The same button, not a new one: it stayed where it was in the tree.
@@ -218,7 +209,6 @@ describe("WorkbenchDrawer", () => {
       grabber,
     );
     expect(grabber).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Week" })).toBeNull();
     await user.keyboard("{Enter}");
     expect(el).toHaveAttribute("data-snap", "peek");
     expect(screen.getByRole("button", { name: PEEK })).toHaveFocus();
@@ -230,5 +220,95 @@ describe("WorkbenchDrawer", () => {
     const el = await drawer();
     await user.click(screen.getByRole("textbox", { name: "Search courses" }));
     expect(el).toHaveAttribute("data-snap", "half");
+  });
+
+  it("tells a person's move from focus's", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    render(<Harness start="peek" onMove={onMove} />);
+    await drawer();
+    await user.click(screen.getByRole("textbox", { name: "Search courses" }));
+    expect(onMove).toHaveBeenLastCalledWith("half", "focus");
+    await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    expect(onMove).toHaveBeenLastCalledWith("full", "person");
+  });
+});
+
+// A message never locks the drawer (docs/decisions.md, "One thing floats over
+// the week"): at rest it's the row, which still raises.
+describe("WorkbenchDrawer's message", () => {
+  afterEach(() => {
+    toast.dismiss();
+  });
+  const added = (onUndo = () => {}) =>
+    act(() =>
+      undoToast({ id: "t", message: "Added MATH240 0101 to Fall", onUndo }),
+    );
+  const row = () => screen.findByRole("button", { name: PEEK });
+
+  it("is the resting row's words, and a tap on them raises the drawer", async () => {
+    const user = userEvent.setup();
+    render(<Harness start="peek" />);
+    const el = await drawer();
+    added();
+    expect(await row()).toHaveAccessibleName(
+      "Added MATH240 0101 to Fall. Raise the panel",
+    );
+    expect(await row()).not.toHaveTextContent("4 courses");
+    await user.click(await row());
+    expect(el).toHaveAttribute("data-snap", "half");
+  });
+
+  it("has its Undo beside it, which undoes and leaves the drawer at rest", async () => {
+    const user = userEvent.setup();
+    const onUndo = vi.fn();
+    render(
+      <Harness start="peek" corner={<button type="button">Week</button>} />,
+    );
+    const el = await drawer();
+    expect(within(el).getByRole("button", { name: "Week" })).toBeVisible();
+    added(onUndo);
+    await user.click(await within(el).findByRole("button", { name: "Undo" }));
+    expect(onUndo).toHaveBeenCalledOnce();
+    expect(el).toHaveAttribute("data-snap", "peek");
+    // The row's own again, its corner too.
+    await waitFor(async () =>
+      expect(await row()).toHaveAccessibleName(/^Courses, /),
+    );
+    expect(within(el).getByRole("button", { name: "Week" })).toBeVisible();
+  });
+
+  it("takes the corner's place, never the row's own action's", async () => {
+    render(
+      <Harness
+        start="peek"
+        corner={<button type="button">Week</button>}
+        action={<button type="button">Add a task</button>}
+      />,
+    );
+    const el = await drawer();
+    added();
+    await within(el).findByRole("button", { name: "Undo" });
+    expect(within(el).queryByRole("button", { name: "Week" })).toBeNull();
+    expect(
+      within(el).getByRole("button", { name: "Add a task" }),
+    ).toBeVisible();
+  });
+
+  it("says a quiet note too, with nothing to press but the row", async () => {
+    render(<Harness start="peek" />);
+    const el = await drawer();
+    act(() => noteToast("Link copied"));
+    expect(await row()).toHaveAccessibleName("Link copied. Raise the panel");
+    expect(within(el).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("leaves a raised drawer's header alone: the toast is over its foot", async () => {
+    render(<Harness />);
+    const el = await drawer();
+    added();
+    await screen.findByText("Added MATH240 0101 to Fall");
+    expect(within(el).queryByText("Added MATH240 0101 to Fall")).toBeNull();
+    expect(within(el).getByRole("navigation", { name: "Tools" })).toBeVisible();
   });
 });

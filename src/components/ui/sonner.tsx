@@ -75,13 +75,10 @@ function useNoStopOnToasts() {
 
 /**
  * How far up a toast's foot is: `--toast-lift`, or `least` over the home
- * indicator where a page sets none. Never so far that its top passes
- * `--toast-ceiling` (a resting drawer's top): a message too long for that
- * room comes down over what's below instead. Sonner gives the front toast's
- * height.
+ * indicator where a page sets none.
  */
 const restsAt = (least: string) =>
-  `calc(min(var(--toast-lift, calc(${least} + var(--safe-bottom))), var(--toast-ceiling, 100vh) - var(--front-toast-height, 0px)) + var(--toast-footer, 0px))`;
+  `calc(var(--toast-lift, calc(${least} + var(--safe-bottom))) + var(--toast-footer, 0px))`;
 
 // Pop-up messages (undo, errors). Themed from our tokens; `theme="system"`
 // only picks sonner's icon set, colors come from the CSS variables. Sonner's

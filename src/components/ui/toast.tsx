@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Undo2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { toast, useSonner } from "sonner";
 import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
@@ -123,6 +123,36 @@ export function useToastUp(): boolean {
   // misses a toast that was up before this mounted: sonner's store has it.
   useSonner();
   return toast.getToasts().length > 0;
+}
+
+/** What the front toast says, for a place that says it instead. */
+export type ToastWords = {
+  id: string | number;
+  message: string;
+  description: string | null;
+  /** Its button: Undo, Try again. */
+  action: ReactNode;
+};
+
+/**
+ * The front toast, for a resting phone drawer, whose one row says it in
+ * place of its own words (~/components/workbench/drawer): sonner still times
+ * it, holds it and reads it out, unseen (styles.css). Null when none is up.
+ */
+export function useFrontToast(): ToastWords | null {
+  useSonner();
+  // The newest is last. One that's leaving isn't in the list.
+  const front = toast.getToasts().at(-1);
+  if (!front || !("title" in front) || typeof front.title !== "string")
+    return null;
+  const { id, title, description, action } = front;
+  return {
+    id,
+    message: title,
+    description: typeof description === "string" ? description : null,
+    // Every toast's button is a `ToastAction`, never sonner's own shape.
+    action: isValidElement(action) ? action : null,
+  };
 }
 
 export type UndoToast = {

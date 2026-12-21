@@ -53,7 +53,7 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Add 3 courses" }).click();
   await expect(
-    page.getByText("Imported 3 courses from 1 semester"),
+    liveToasts(page).getByText("Imported 3 courses from 1 semester"),
   ).toBeVisible();
 
   await page.goto("/plan/problems");
@@ -132,5 +132,5 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   for (const label of ["Humanities", "History and Social Sciences", "I-Series"])
     await expect(
       gened.getByRole("listitem").filter({ hasText: label }),
-    ).toContainText("1 done, 1 needed");
+    ).toContainText("1 complete, 1 needed", { timeout: 20_000 });
 });

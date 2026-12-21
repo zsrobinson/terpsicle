@@ -261,12 +261,12 @@ const TabPanel = memo(function TabPanel({ tab }: { tab: RailTab }) {
   const skeleton = Skeleton ? (
     <Skeleton />
   ) : (
-    <PanelSkeleton title={tabById(tab).label} />
+    <PanelSkeleton title={tabById(tab).label} tool />
   );
   if (!Panel) return skeleton;
   // A tab's route chunk loads on first use; the skeleton shows meanwhile.
   return (
-    <PanelLoadBoundary title={tabById(tab).label}>
+    <PanelLoadBoundary title={tabById(tab).label} tool>
       <Suspense fallback={skeleton}>
         <Panel />
       </Suspense>

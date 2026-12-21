@@ -7,10 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { indexOf } from "~/lib/history-index";
 import type { DrillEntry } from "~/state/drill";
 import { useUi } from "~/state/ui-store";
 import { followStack, type StackMove } from "./drill-stack";
-import { indexOf, setMountedDrills } from "./schedule-nav";
+import { setMountedDrills } from "./schedule-nav";
 import {
   type ScheduleView,
   useEntryState,

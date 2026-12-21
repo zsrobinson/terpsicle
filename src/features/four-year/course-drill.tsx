@@ -31,7 +31,11 @@ export function PlanCourseDrill({ code }: { code: CourseCode }) {
           mono
           onBack={() => nav.back(CLOSE_DRILL)}
         />
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+        <div
+          // The drawer scrolls what a toast covers clear of it.
+          data-panel-body=""
+          className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+        >
           <CoursePanel code={code} />
         </div>
       </DrillTitleScope>

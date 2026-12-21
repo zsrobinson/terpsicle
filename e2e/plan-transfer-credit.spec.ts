@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { lowerPlanDrawer } from "./plan-drawer";
 import { raiseDrawer } from "./sidebar";
+import { liveToasts } from "./toasts";
 
 // Transfer and exam credit Testudo can't match (docs/V3.md §2.10), on
 // `pnpm dev:mock`: a synthetic transcript with IB credit, a community
@@ -92,7 +93,9 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   ).not.toBeChecked();
   await page.getByRole("button", { name: "Add 4 courses" }).click();
   await expect(
-    page.getByText("Imported 4 courses from 1 semester and Before UMD"),
+    liveToasts(page).getByText(
+      "Imported 4 courses from 1 semester and Before UMD",
+    ),
   ).toBeVisible();
 
   const column = await semester(page, isMobile, "Before UMD");

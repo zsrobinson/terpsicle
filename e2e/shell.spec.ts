@@ -531,25 +531,29 @@ test.describe("phone", () => {
     ).toHaveCount(0);
 
     // The strip is the rail turned sideways: every tool, the one you're in
-    // pressed, and the menu with Undo and Redo.
+    // pressed.
     await page.locator("[data-drawer-peek]").tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     const tools = scheduleTools(page);
-    await expect(tools.getByRole("button")).toHaveCount(6);
+    await expect(tools.getByRole("button")).toHaveCount(5);
     for (const [i, name] of [
       "Courses",
       "Search",
       "Generate",
       "Problems",
       "Register",
-      "Undo and Redo",
     ].entries())
       await expect(tools.getByRole("button").nth(i)).toHaveAccessibleName(name);
     await expect(
       tools.getByRole("button", { name: "Courses", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await tools.getByRole("button", { name: "Undo and Redo" }).tap();
-    await expect(page.getByRole("menuitem")).toHaveText([/^Undo/, /^Redo/]);
+    // Undo and Redo are first in the schedule's own menu.
+    await page
+      .getByRole("button", { name: "Actions for Schedule A", exact: true })
+      .filter({ visible: true })
+      .tap();
+    await expect(page.getByRole("menuitem").nth(0)).toHaveText(/^Undo/);
+    await expect(page.getByRole("menuitem").nth(1)).toHaveText(/^Redo/);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
     const overflow = await page.evaluate(
@@ -557,6 +561,27 @@ test.describe("phone", () => {
     );
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  for (const by of ["the details' own Back", "the browser's Back"])
+    test(`${by} puts the drawer back where a class on the week raised it from`, async ({
+      page,
+    }) => {
+      await open(page, "/schedule?demo=1");
+      await page.getByRole("radio", { name: "Week" }).tap({ timeout: 20_000 });
+      const back = page.getByRole("button", { name: "Back to Courses" });
+      await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+      await page
+        .getByRole("region", { name: "Week calendar" })
+        .getByRole("button", { name: /^CMSC351/ })
+        .first()
+        .tap();
+      await expect(drawer(page)).toHaveAttribute("data-snap", "half");
+      await expect(back).toBeInViewport();
+      if (by === "the browser's Back") await page.goBack();
+      else await back.tap();
+      await expect(back).toBeHidden();
+      await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+    });
 
   test("a phone's calendar opens on the day's agenda once there are classes", {
     tag: "@phone",

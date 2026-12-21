@@ -7,6 +7,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { DrawerNoteLine } from "~/components/workbench/drawer-note";
 import { courseColors } from "~/core/color";
 import {
   draftCourseCodes,
@@ -313,7 +314,7 @@ export function GeneratePanel() {
           }
         />
       ) : (
-        <PanelHeader title="Generate" />
+        <PanelHeader tool title="Generate" />
       )}
       <p role="status" className="sr-only">
         {refreshing
@@ -338,16 +339,20 @@ export function GeneratePanel() {
                 <ResultsSkeleton />
               </>
             ) : done.result.results.length > 0 ? (
-              <Results
-                request={done.request}
-                result={done.result}
-                index={catalog.index}
-                colors={colors}
-                plan={current?.plan ?? null}
-                termName={termName}
-                refreshing={refreshing}
-                prefer={prefer}
-              />
+              <>
+                {/* A phone's; on a desktop the canvas hint says it. */}
+                <DrawerNoteLine />
+                <Results
+                  request={done.request}
+                  result={done.result}
+                  index={catalog.index}
+                  colors={colors}
+                  plan={current?.plan ?? null}
+                  termName={termName}
+                  refreshing={refreshing}
+                  prefer={prefer}
+                />
+              </>
             ) : (
               <NothingFits
                 request={done.request}

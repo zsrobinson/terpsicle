@@ -6,7 +6,12 @@ import {
   Search,
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
-import { PanelBody, PanelHeader, PanelSearchHeader } from "~/components/panel";
+import {
+  PanelBody,
+  PanelFacts,
+  PanelHeader,
+  PanelSearchHeader,
+} from "~/components/panel";
 import { CountBadge } from "~/components/workbench/rail";
 import type { PlanTab } from "~/core/schema";
 import { useModel, useProblemCounts } from "./model";
@@ -135,6 +140,7 @@ export function PlanView({
         </PanelSearchHeader>
       ) : (
         <PanelHeader
+          tool={!lead}
           title={<span id={titleId}>{view.label}</span>}
           facts={facts}
           lead={lead}
@@ -145,6 +151,10 @@ export function PlanView({
         labelledBy={titleId}
         className="flex flex-col *:shrink-0"
       >
+        {/* The strip's badge is Problems' count. */}
+        {facts && !lead && tab !== "problems" ? (
+          <PanelFacts facts={facts} />
+        ) : null}
         {children}
       </PanelBody>
       {footer}

@@ -2523,8 +2523,11 @@ describe("on a phone", () => {
     expect(client.saveTask).toHaveBeenLastCalledWith(
       expect.objectContaining({ uid: office.uid, dueDate: "2026-09-30" }),
     );
+    // The drawer is at rest, so its own row says it.
     expect(
-      await screen.findByText("Moved Office hours to Wed, Sep 30"),
+      await screen.findByRole("button", {
+        name: "Moved Office hours to Wed, Sep 30. Raise the panel",
+      }),
     ).toBeVisible();
     // Edit: its fields, in a sheet in its place.
     await user.click(screen.getByRole("button", { name: "Office hours" }));

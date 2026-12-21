@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
 import { PANEL_HEADER_ROW, PageHeader } from "~/ui/page-header";
@@ -22,6 +23,10 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 //     SectionHeader: every section, forms too ("Filters"), the same label
 //   PanelFooter (optional): sticky at the bottom, the panel's primary action
 //
+// On a phone the lit tool in the drawer's strip is the title, so a tool's own
+// header isn't drawn (`tool`), and what it carried besides is the body's
+// first line (`PanelFacts`).
+//
 // Space and the label carry the hierarchy: 24px between sections, no rules
 // and no tinted bands. At most two sticky levels inside a PanelBody: a
 // section, then a group.
@@ -37,8 +42,15 @@ export function PanelHeader({
   status,
   right,
   lead,
+  tool = false,
 }: {
   title: ReactNode;
+  /**
+   * The header is the tool's own name over it: on a phone, where the strip
+   * right above says it, it's for a screen reader alone. Its facts and
+   * actions go in the body there, as `PanelFacts`.
+   */
+  tool?: boolean;
   /**
    * Counts after the title ("16 credits", "5 courses"), joined by " · ".
    * The first is never cut: a later one goes out of sight first, whole, then
@@ -53,6 +65,8 @@ export function PanelHeader({
   /** A `BackButton` before the title, for a view that steps back in the panel. */
   lead?: ReactNode;
 }) {
+  const phone = useIsMobile();
+  if (tool && phone) return <h2 className="sr-only">{title}</h2>;
   return (
     <PageHeader
       size="panel"
@@ -63,6 +77,39 @@ export function PanelHeader({
       actions={right}
       lead={lead}
     />
+  );
+}
+
+/**
+ * On a phone, the first line of a tool's body: the counts its header has on a
+ * desktop, and its ⋯ at the end. It scrolls away with what it counts.
+ */
+export function PanelFacts({
+  facts,
+  right,
+}: {
+  facts: readonly ReactNode[];
+  right?: ReactNode;
+}) {
+  const phone = useIsMobile();
+  if (!phone) return null;
+  return (
+    <div
+      data-panel-facts=""
+      className="tnum flex min-h-9 items-center gap-2 px-4 text-muted text-xs"
+    >
+      {/* Not a paragraph: a count on its way is a skeleton's block. */}
+      <div className="min-w-0 flex-1 truncate">
+        {facts.map((fact, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fact's place is what it is
+          <Fragment key={i}>
+            {i > 0 ? <MetaSep /> : null}
+            {fact}
+          </Fragment>
+        ))}
+      </div>
+      {right}
+    </div>
   );
 }
 
@@ -306,10 +353,17 @@ export function MetaSep() {
  * What a tab shows until its feature registers a panel: its title over the
  * kit's row skeleton, with no copy about what's coming.
  */
-export function PanelSkeleton({ title }: { title: string }) {
+export function PanelSkeleton({
+  title,
+  tool = false,
+}: {
+  title: string;
+  /** A tool's panel, not a drill-in's (`PanelHeader`). */
+  tool?: boolean;
+}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="panel-skeleton">
-      <PanelHeader title={title} />
+      <PanelHeader title={title} tool={tool} />
       <RowSkeleton label={`Loading ${title}`} />
     </div>
   );
