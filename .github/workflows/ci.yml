@@ -341,6 +341,12 @@ jobs:
         with:
           only-shell: "true"
 
+      # A new upload of a preview takes a moment to reach every edge too.
+      - name: Wait until the preview serves this build everywhere
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+        run: .github/scripts/wait-for-build.sh "$URL"
+
       - name: Real data on the preview (Playwright)
         env:
           LIVE_URL: ${{ steps.preview.outputs.url }}
