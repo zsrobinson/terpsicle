@@ -33,11 +33,13 @@ test("an answer is there as soon as its place is on screen", async ({
   expect(await opacity(page, 5)).toBe("0");
 });
 
-// Terms, not a sample's own link into Schedule: Schedule keeps a Back of its
+// Terms of use, not a sample's own link into Schedule: Schedule keeps a Back of its
 // own, and the page then opens at its top.
 test("Back finds the answers on screen as you left them", async ({ page }) => {
   await open(page);
-  const link = page.getByRole("main").getByRole("link", { name: "Terms" });
+  const link = page
+    .getByRole("main")
+    .getByRole("link", { name: "terms of use" });
   await link.first().scrollIntoViewIfNeeded();
   await expect.poll(() => opacity(page, 5)).toBe("1");
   await expect(answers(page).nth(5)).toBeInViewport();
