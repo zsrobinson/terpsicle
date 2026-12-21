@@ -87,6 +87,10 @@ runs:
         echo "Running apt: $why"
         printf '%s\n' 'Acquire::http::Timeout "5";' 'Acquire::https::Timeout "5";' 'Acquire::Retries "3";' |
           sudo tee /etc/apt/apt.conf.d/80-timeouts > /dev/null
+        # Every package is Ubuntu's own. The image also lists other companies'
+        # repositories, and one that's down (Microsoft's answered 403) fails
+        # the whole update.
+        sudo find /etc/apt/sources.list.d -type f ! -name 'ubuntu*' -print -delete
         # Under sudo, or the limit couldn't stop apt. A second attempt keeps
         # the packages the first one downloaded.
         for attempt in 1 2; do
