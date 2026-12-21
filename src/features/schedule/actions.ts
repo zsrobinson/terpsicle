@@ -209,7 +209,12 @@ export function startGenerate(): void {
 export function openTab(tab: RailTab, via: "click" | "shortcut"): void {
   const ui = useUi.getState();
   const view = currentView();
-  if (view.tab === tab && !view.drill && ui.sidebarOpen) return;
+  if (view.tab === tab && !view.drill && ui.sidebarOpen) {
+    // Nowhere to go, so nothing else raises a phone's resting drawer
+    // (mobile-drawer.tsx does as the view changes).
+    if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+    return;
+  }
   ui.setSidebarOpen(true);
   goTo({ tab, drill: null });
   track("tab_opened", { tab, via });

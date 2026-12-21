@@ -52,14 +52,16 @@ export function ProblemsPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
+        tool
         title="Problems"
+        // The strip's badge is the count on a phone.
         facts={
           problems.length > 0
             ? problemCountFacts(countBySeverity(problems))
             : undefined
         }
       />
-      <PanelBody className="pt-2 pb-6">
+      <PanelBody className="pt-2 pb-6 max-md:pt-1">
         {failed && (checking || !current) ? (
           <PanelNote>
             Problems show here once this term's courses load.

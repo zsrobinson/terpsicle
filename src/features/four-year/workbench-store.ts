@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createDrawerReturn } from "~/components/workbench/drawer-return";
 import { clampSidebarWidth, type DrawerSnap } from "~/core/schema";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import {
@@ -50,6 +51,9 @@ export const usePlanWorkbench = create<PlanWorkbenchState>()((set) => ({
     if (db) writeSidebarWidth(db, sidebarWidth).catch(console.error);
   },
 }));
+
+/** Where Back puts a phone's drawer: the page raises it, the drawer forgets. */
+export const planDrawerReturn = createDrawerReturn();
 
 /** The drawer's snap now, for events between renders. */
 export function planDrawerSnap(): DrawerSnap {

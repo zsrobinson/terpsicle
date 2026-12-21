@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
+import { liveToasts } from "./toasts";
 
 // Terpsicle Plan's transcript import (docs/V3.md §2.10) on `pnpm dev:mock`:
 // paste a redacted golden fixture from the first visit, check it (the "or"
@@ -99,7 +100,9 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await page.getByRole("button", { name: "Add 20 courses" }).click();
 
   await expect(
-    page.getByText("Imported 20 courses from 4 semesters and Before UMD"),
+    liveToasts(page).getByText(
+      "Imported 20 courses from 4 semesters and Before UMD",
+    ),
   ).toBeVisible();
   await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
   // GenEd progress counts what came in: ENGL101 by AP is Academic Writing,
@@ -144,7 +147,9 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await expect(fallAgain.getByText("A-", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^My plan/ }).click();
   await page.getByRole("menuitem", { name: "Remove grades" }).click();
-  await expect(page.getByText("Removed the grades from My plan")).toBeVisible();
+  await expect(
+    liveToasts(page).getByText("Removed the grades from My plan"),
+  ).toBeVisible();
   await expect(fallAgain.getByText("A-", { exact: true })).toHaveCount(0);
   await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
   await page.keyboard.press("ControlOrMeta+z");
@@ -198,7 +203,9 @@ test("a year with a winter and a summer keeps every semester's text inside its c
     .click();
   await page.getByRole("button", { name: "Add 21 courses" }).click();
   await expect(
-    page.getByText("Imported 21 courses from 4 semesters and Before UMD"),
+    liveToasts(page).getByText(
+      "Imported 21 courses from 4 semesters and Before UMD",
+    ),
   ).toBeVisible();
   const terms = ["Fall 2024", "Winter 2025", "Spring 2025", "Summer 2025"];
 

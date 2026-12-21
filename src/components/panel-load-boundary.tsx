@@ -11,7 +11,7 @@ import { PanelHeader } from "./panel";
 export { ChunkLoadError, isChunkLoadError } from "~/lib/chunk-load-error";
 
 export class PanelLoadBoundary extends Component<
-  { title: string; children: ReactNode },
+  { title: string; tool?: boolean; children: ReactNode },
   { error: unknown }
 > {
   override state: { error: unknown } = { error: null };
@@ -27,7 +27,7 @@ export class PanelLoadBoundary extends Component<
     if (!isChunkLoadError(error)) throw error;
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <PanelHeader title={this.props.title} />
+        <PanelHeader title={this.props.title} tool={this.props.tool} />
         <InlineError
           className="px-4"
           message={`Couldn't load ${this.props.title}. Check your connection, then reload. Your schedules and plans are saved.`}

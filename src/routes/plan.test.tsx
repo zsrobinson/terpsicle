@@ -2078,7 +2078,12 @@ describe("on a phone", () => {
     await user.click(
       await screen.findByRole("menuitem", { name: "Duplicate" }),
     );
-    expect(await screen.findByText("Made a copy of My plan")).toBeVisible();
+    // At rest, the drawer's own row says it.
+    expect(
+      await screen.findByRole("button", {
+        name: "Made a copy of My plan. Raise the panel",
+      }),
+    ).toBeVisible();
     items = await sheet();
     await user.click(items.undo);
     // The one change is undone: nothing left to undo, and Redo brings it back.
@@ -2147,6 +2152,27 @@ describe("on a phone", () => {
     ).toBeVisible();
     // In place of the strip, not under it.
     expect(screen.queryByRole("navigation", { name: "Plan views" })).toBeNull();
+  });
+
+  it("puts the drawer back when a course opened from the semesters is closed", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    const { content } = await drawer();
+    const open = async () => {
+      const [card] = await screen.findAllByRole("button", { name: /^CMSC351/ });
+      if (!card) throw new Error("no CMSC351 in the semesters");
+      await user.click(card);
+      await waitFor(() => expect(content).toHaveAttribute("data-snap", "half"));
+    };
+    await open();
+    await user.click(screen.getByRole("button", { name: "Back to Progress" }));
+    await waitFor(() => expect(content).toHaveAttribute("data-snap", "peek"));
+    // Moved meanwhile: it stays where it was put.
+    await open();
+    await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    await user.click(screen.getByRole("button", { name: "Back to Progress" }));
+    await strip();
+    expect(content).toHaveAttribute("data-snap", "full");
   });
 
   it("shows every semester at once on a phone, each with its own Add", async () => {

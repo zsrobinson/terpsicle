@@ -210,14 +210,23 @@ export function Calendar() {
       : null,
   );
 
+  // The day lists only what has loaded: until every placed section's
+  // department is in, it would say "Nothing on Thursday." of a day that
+  // has classes, so it keeps its skeleton.
+  const classesLoaded =
+    current !== null &&
+    catalog !== undefined &&
+    placedDeptsLoaded(current.plan, catalog);
+
   // A phone's Day and Week are two ways to read classes: nothing to switch
   // between until there's one, and a course's sections or a previewed plan
   // are the week's own. The switch sits in the drawer, in the same place in
   // both views (./mobile-drawer), so pressing it twice needs one aim.
-  // While the plan's model loads there's no answer yet, and the last one
-  // stands, so the switch doesn't blink out and back between plans.
+  // While the plan's model or its classes load there's no answer yet, and
+  // the last one stands, so the switch doesn't blink out and back between
+  // plans, nor its room close up beside the drawer's tools and open again.
   const switchable =
-    model === null
+    model === null || !classesLoaded
       ? null
       : mobile &&
         weekFits &&
@@ -232,13 +241,6 @@ export function Calendar() {
   // Loading: the view the plan will show, so a phone's day never paints
   // the week's grid first (a phone opens on Day unless Week was chosen).
   const phoneDay = mobile && (calendarView === "day" || !weekFits);
-  // The day lists only what has loaded: until every placed section's
-  // department is in, it would say "Nothing on Thursday." of a day that
-  // has classes, so it keeps its skeleton.
-  const classesLoaded =
-    current !== null &&
-    catalog !== undefined &&
-    placedDeptsLoaded(current.plan, catalog);
   if (!model || !current || (phoneDay && !view.previewing && !classesLoaded))
     return phoneDay ? (
       <DayAgendaSkeleton />

@@ -1718,18 +1718,16 @@
 }
 
 /*
- * A toast on a workbench's phone page (Schedule, Plan) is over the drawer,
- * never over the canvas above it: the canvas is what the drawer is open to
- * pick from, and a toast over its days hid the class it had just put there.
- * At rest the drawer is one row (PEEK_REM, 3.5rem, in
- * src/lib/drawer-heights.ts), which a toast fills, 3px over the tab bar. Its
- * top never passes the row's (`--toast-ceiling`, read by ~/ui/sonner): one
- * that wraps to three lines comes down over the tab bar for as long as it's
- * up. At half it's over the panel's foot, 8px over the tab bar or above a
- * pinned footer (src/lib/toasts-above-footer.ts measures it). That can cover
- * a row's button for the Undo window; the list scrolls, and the days don't.
- * At full the tab bar has stepped aside too, and toasts rest near the
- * bottom, as on a page without one.
+ * A toast on a workbench's phone page (Schedule, Plan, Todo) is the
+ * drawer's, never over the canvas above it: the canvas is what the drawer is
+ * open to pick from, and a toast over its days hid the class it had just put
+ * there. At rest the drawer's one row says it, Undo and all
+ * (`useFrontToast`), so sonner's own is there for its clock and for a screen
+ * reader, unseen (the end of the toasts' rules). Raised, it's over the panel's foot: at half 8px over the
+ * tab bar, or above a pinned footer (src/lib/toasts-above-footer.ts measures
+ * it), and the row it's about scrolls clear of it (`useClearOfToast`,
+ * ~/components/workbench/drawer). At full the tab bar has stepped aside, and
+ * toasts rest near the bottom, as on a page without one.
  */
 /* Read on the root alone (just below). Inherited, as an unregistered one is,
    each change restyled every element on the page: a third of a phone's tap on
@@ -1745,16 +1743,8 @@
   inherits: false;
   initial-value: 0px;
 }
-:root:has([data-workbench-drawer][data-snap="peek"]) {
-  --toast-lift: calc(var(--tab-bar-height) + var(--safe-bottom) + 3px);
-  --toast-ceiling: calc(3.5rem + var(--tab-bar-height) + var(--safe-bottom));
-}
-/* Those waiting behind it would show their edges over the week. */
-:root:has([data-workbench-drawer][data-snap="peek"])
-[data-sonner-toast][data-front="false"][data-expanded="false"] {
-  opacity: 0;
-}
-:root:has([data-workbench-drawer][data-snap="half"]) {
+/* The same place at rest as at half, where it shows as the drawer rises. */
+:root:has([data-workbench-drawer]:not([data-snap="full"])) {
   --toast-lift: calc(
     var(--panel-footer-height, 0px) +
     var(--tab-bar-height) +
@@ -1768,6 +1758,15 @@
     var(--safe-bottom) +
     16px
   );
+}
+
+/* Room at a list's end while a toast is over its foot, so the last rows
+   scroll clear of it (~/components/workbench/clear-of-toast sets it). */
+[data-drawer-panel] [data-panel-body]::after {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  height: var(--toast-cover, 0px);
 }
 
 /*
@@ -1897,6 +1896,21 @@
   [data-sonner-toast][data-swipe-out="true"][data-y-position] {
   animation-duration: var(--dur-quick);
   animation-timing-function: var(--ease-out);
+}
+/* Unseen over a resting drawer, whose own row says it. */
+:root:has([data-workbench-drawer][data-snap="peek"]) {
+  & [data-sonner-toaster] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The row has the button: this one is out of reach, Tab's too. */
+  & [data-sonner-toast],
+  & [data-sonner-toast] button {
+    pointer-events: none;
+  }
+  & [data-sonner-toast] button {
+    visibility: hidden;
+  }
 }
 
 /*

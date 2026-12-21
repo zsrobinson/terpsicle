@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { clearGenerateCourses } from "./generate-form";
 import { OPEN_VIEW } from "./sidebar";
+import { liveToasts } from "./toasts";
 
 // Generate on `pnpm dev:mock?demo=1` (SPEC §3.9): start from Schedule A's
 // courses, generate, re-rank with Prefer, preview a result on the calendar
@@ -151,7 +152,7 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
       );
   const planC = open("Schedule C");
   await expect(planC).toHaveAttribute("aria-current", "true");
-  const toast = page.locator("[data-sonner-toast]");
+  const toast = liveToasts(page);
   await expect(toast).toContainText("Added Schedule C");
 
   // Undo takes it away again, back to Schedule A.

@@ -22,7 +22,9 @@ import {
 import { RADIUS } from "~/ui/radius";
 import { SHEET_SURFACE } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
+import { type ToastWords, useFrontToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
+import { useClearOfToast } from "./clear-of-toast";
 
 // A workbench on a phone (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the same
 // sidebar, in a bottom drawer with three detents. No bespoke mobile
@@ -33,10 +35,12 @@ import { WithTooltip } from "~/ui/tooltip";
 // - Peek: one 56px row on the tab bar, the tool's name and its one-line
 //   status ("Courses · 4 courses, 14 credits"). The row is the handle: a
 //   tap raises the drawer. Nothing of the panel shows, so the drawer never
-//   covers the canvas's empty state, its title or the tab bar.
+//   covers the canvas's empty state, its title or the tab bar. While a toast
+//   is up, the row says it, with its Undo, and is the handle still.
 // - Half: the handle, the header (the tool strip, or a drill-in's own Back
 //   row in its place) and the panel, with the canvas above it.
 // - Full: the panel alone, under the family bar; the tab bar steps aside.
+//   With the keyboard up the header does too.
 //
 // It snaps between them on `--dur-sheet`, and doesn't move under Reduce
 // Motion.
@@ -228,23 +232,32 @@ export interface DrawerPeek {
   status?: string | null;
   /** One button at the row's end: Todo's "Add a task". */
   action?: ReactNode;
+  /**
+   * A control for the view behind the drawer, at the row's end: Schedule's
+   * Day and Week. It gives its place to a message while one is up.
+   */
+  corner?: ReactNode;
 }
+
+/**
+ * Who moved the drawer: a person (a drag, the handle, a field they tapped),
+ * or focus landing in the panel, which goes with whatever moved it there.
+ */
+export type SnapBy = "person" | "focus";
 
 export function WorkbenchDrawer({
   snap,
   getSnap,
-  onSnap: setSnap,
+  onSnap,
   title,
   peek,
   header,
   children,
-  corner,
-  note,
 }: {
   snap: DrawerSnap;
   /** The snap now, for events between renders. */
   getSnap: () => DrawerSnap;
-  onSnap: (snap: DrawerSnap) => void;
+  onSnap: (snap: DrawerSnap, by: SnapBy) => void;
   /** The drawer's name for a screen reader ("Sidebar"). */
   title: string;
   /** The row it rests on. */
@@ -256,26 +269,23 @@ export function WorkbenchDrawer({
   header: ReactNode;
   /** The sidebar's content. */
   children: ReactNode;
-  /**
-   * A control for the view behind the drawer (Schedule's Day and Week): at
-   * the resting row's end, and beside the grabber at half, whatever the
-   * tool. Not at full, which covers that view.
-   */
-  corner?: ReactNode;
-  /**
-   * What the view behind the drawer is showing, or what a tap on it does
-   * ("Tap a section above to add it"), in the corner's row at half: under
-   * that view, never over it. Only in a drawer that has a corner's row
-   * (`corner`, null or not). At rest `peek.status` says it.
-   */
-  note?: string | null;
 }) {
+  const setSnap = useCallback(
+    (next: DrawerSnap) => {
+      // Base UI reports a tap anywhere in the drawer as a settle where it is.
+      if (next !== getSnap()) onSnap(next, "person");
+    },
+    [onSnap, getSnap],
+  );
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
   // At full it reaches the family bar, which large text makes taller.
   // Its resting row, and the bars it reaches and rests on, grow with large
   // text: all three are measured at the root's size.
-  const strip = peekHeight();
+  // A message too long for the row makes it as tall as its words.
+  const toast = useFrontToast();
+  const [rowHeight, setRowHeight] = useState(0);
+  const strip = Math.max(peekHeight(), rowHeight);
   const heights = snapHeights(viewport, {
     ...safe,
     topBar: topBarHeight(),
@@ -323,7 +333,7 @@ export function WorkbenchDrawer({
           matchMedia("(pointer: coarse)").matches
         )
           raiseAtOnce(el, getSnap(), setSnap);
-        else if (getSnap() === "peek") setSnap("half");
+        else if (getSnap() === "peek") onSnap("half", "focus");
       };
       // A tap on a field: raise first, then focus. iOS Safari measures the
       // field for the keyboard as it takes focus, before focusin. This runs
@@ -361,7 +371,7 @@ export function WorkbenchDrawer({
         el.removeEventListener("touchend", touchEnd);
       };
     },
-    [getSnap, setSnap],
+    [getSnap, setSnap, onSnap],
   );
 
   // Typing with the keyboard up: at half, the keyboard covered all but the
@@ -383,7 +393,11 @@ export function WorkbenchDrawer({
     setSnap(next);
   };
   useLayoutEffect(() => {
-    if (!handoff.current) return;
+    // Nor on a control the panel has folded away with.
+    const folded =
+      snap === "peek" &&
+      content.current?.contains(document.activeElement) === true;
+    if (!handoff.current && !folded) return;
     handoff.current = false;
     const handle = snap === "peek" ? peekHandle.current : grabber.current;
     if (handle !== document.activeElement)
@@ -398,6 +412,7 @@ export function WorkbenchDrawer({
     )
       raiseAtOnce(content.current, getSnap(), setSnap);
   }, [keyboardUp, getSnap, setSnap]);
+  useClearOfToast(content, toast, snap);
 
   return (
     <div
@@ -502,45 +517,20 @@ export function WorkbenchDrawer({
                       <PeekRow
                         ref={peekHandle}
                         peek={peek}
-                        corner={corner}
+                        toast={toast}
+                        onHeight={setRowHeight}
                         onRaise={() => step("half")}
                       />
                     ) : (
                       <>
                         {/* One place in the tree at half and full, so a
                             keyboard's focus stays on the grabber as it
-                            steps. With a corner, its row is the corner's
-                            height at both, so nothing under it moves as the
-                            corner comes and goes. */}
-                        <div
-                          className={cn(
-                            "relative flex shrink-0 flex-col",
-                            // The corner's `top-2` and its 40px control.
-                            corner !== undefined && "h-12",
-                          )}
-                        >
-                          <Grabber ref={grabber} snap={snap} onSnap={step} />
-                          {snap === "half" && (corner || note) ? (
-                            // Under the grabber's bar, and it lets a press
-                            // on the grabber through.
-                            <div className="pointer-events-none absolute inset-x-4 top-2 flex h-10 items-center gap-3">
-                              {note ? (
-                                <p
-                                  data-drawer-note=""
-                                  className="min-w-0 flex-1 truncate text-muted text-xs"
-                                >
-                                  {note}
-                                </p>
-                              ) : null}
-                              {corner ? (
-                                <div className="pointer-events-auto ml-auto shrink-0">
-                                  {corner}
-                                </div>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </div>
-                        {header}
+                            steps. */}
+                        <Grabber ref={grabber} snap={snap} onSnap={step} />
+                        {/* With the keyboard up, what's typed and what it
+                            finds have the room, as the tab bar steps aside
+                            too. */}
+                        {keyboardUp && snap === "full" ? null : header}
                       </>
                     )}
                     {/* The panel. A finger drags the drawer from anywhere
@@ -603,7 +593,10 @@ const NEXT_SNAP: Record<DrawerSnap, DrawerSnap> = {
 /**
  * The bar at the top at half and full: drag the drawer anywhere to resize
  * it, or tap this to step half → full → peek. A real button, so a keyboard
- * and a screen reader can move the drawer too.
+ * and a screen reader can move the drawer too. Its row is 20px, the same in
+ * every product, so the panel has the rest; it's 24px itself (WCAG 2.5.8),
+ * and a finger has 44px, a little over the drawer's edge and a little under
+ * the row, above the tools' icons.
  */
 function Grabber({
   ref,
@@ -624,7 +617,8 @@ function Grabber({
         type="button"
         aria-label={next === "peek" ? "Lower the panel" : "Raise the panel"}
         onClick={() => onSnap(next)}
-        className="mx-auto flex h-6 w-16 shrink-0 items-center justify-center rounded-lg"
+        data-drawer-grabber=""
+        className="relative z-10 mx-auto -mb-1 flex h-6 w-16 shrink-0 items-center justify-center rounded-lg pb-1 after:absolute after:inset-x-0 after:-top-3.5 after:-bottom-1.5"
       >
         <span className={cn("h-1 w-8 bg-hairline-strong", RADIUS.dot)} />
       </button>
@@ -653,71 +647,114 @@ function usePageStaysPut() {
   }, []);
 }
 
+/** " · " between the row's name and its status. */
+function Dot() {
+  return (
+    <span aria-hidden="true" className="text-faint">
+      ·
+    </span>
+  );
+}
+
 /**
  * The drawer at rest: one row on the tab bar, the tool's name and its
  * status, under the grabber's bar. The whole row is the handle, a real
  * button: a tap (or Enter) raises the drawer to half. Its name says both
  * what's there and what it does.
+ *
+ * While a toast is up its words take the place of the row's, and its button
+ * the corner's: what just happened is said where the hand is, and the handle
+ * under it still works. A row that adds something (Todo's +) keeps its
+ * button: what was added is often followed by another.
  */
 function PeekRow({
   ref,
   peek,
-  corner,
+  toast,
+  onHeight,
   onRaise,
 }: {
   ref: Ref<HTMLButtonElement>;
   peek: DrawerPeek;
-  corner: ReactNode;
+  toast: ToastWords | null;
+  /** The row's height with a message in it; 0 without one. */
+  onHeight: (px: number) => void;
   onRaise: () => void;
 }) {
-  const handle = (
-    <WithTooltip label="Raise the panel">
-      <button
-        ref={ref}
-        type="button"
-        data-drawer-peek=""
-        // What's there, then what a press does; it starts with the words
-        // the row shows, so voice control finds it by them.
-        aria-label={`${peek.status ? `${peek.name}, ${peek.status}` : peek.name}. Raise the panel`}
-        onClick={onRaise}
-        className="flex h-14 min-w-0 flex-1 items-center gap-1.5 px-4 pt-2 text-left text-sm outline-offset-[-2px]"
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 bg-hairline-strong",
-            RADIUS.dot,
-          )}
-        />
-        <span className="emph-heading min-w-0 truncate">{peek.name}</span>
-        {peek.status === null ? (
-          <>
-            <span aria-hidden="true" className="text-faint">
-              ·
-            </span>
-            <Skeleton className="h-3 w-32 shrink" />
-          </>
-        ) : peek.status ? (
-          <>
-            <span aria-hidden="true" className="text-faint">
-              ·
-            </span>
-            {/* Cut before the name is, which says whose it is. */}
-            <span className="emph-secondary min-w-0 shrink-[999] truncate">
-              {peek.status}
-            </span>
-          </>
-        ) : null}
-      </button>
-    </WithTooltip>
-  );
+  const row = useRef<HTMLDivElement>(null);
+  // Before it paints, so a long message never starts under the tab bar.
+  const words = toast ? `${toast.message} ${toast.description ?? ""}` : null;
+  useLayoutEffect(() => {
+    onHeight(words !== null && row.current ? row.current.offsetHeight : 0);
+    return () => onHeight(0);
+  }, [words, onHeight]);
+  const says = toast
+    ? [toast.message, toast.description].filter(Boolean).join(". ")
+    : peek.status
+      ? `${peek.name}, ${peek.status}`
+      : peek.name;
   return (
-    <div className="relative flex shrink-0 items-center">
-      {handle}
-      {peek.action || corner ? (
-        <div className="flex shrink-0 items-center gap-2 pt-2 pr-4">
+    <div
+      ref={row}
+      data-drawer-message={toast ? "" : undefined}
+      className="relative flex shrink-0 items-center"
+    >
+      <WithTooltip label="Raise the panel">
+        <button
+          ref={ref}
+          type="button"
+          data-drawer-peek=""
+          // What's there, then what a press does; it starts with the words
+          // the row shows, so voice control finds it by them.
+          aria-label={`${says}. Raise the panel`}
+          onClick={onRaise}
+          className="flex min-h-14 min-w-0 flex-1 items-center self-stretch px-4 pt-2 text-left text-sm outline-offset-[-2px]"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 bg-hairline-strong",
+              RADIUS.dot,
+            )}
+          />
+          {toast ? (
+            <span
+              // A new message is a new line, coming in from the drawer's foot.
+              key={`${toast.id} ${words}`}
+              className="slide-in-from-bottom-2 fade-in-0 min-w-0 animate-in text-balance py-3 leading-snug duration-(--dur-base) ease-out motion-reduce:animate-none"
+            >
+              {toast.message}
+              {toast.description ? (
+                <span className="block text-muted text-xs">
+                  {toast.description}
+                </span>
+              ) : null}
+            </span>
+          ) : (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="emph-heading min-w-0 truncate">{peek.name}</span>
+              {peek.status === null ? (
+                <>
+                  <Dot />
+                  <Skeleton className="h-3 w-32 shrink" />
+                </>
+              ) : peek.status ? (
+                <>
+                  <Dot />
+                  {/* Cut before the name is, which says whose it is. */}
+                  <span className="emph-secondary min-w-0 shrink-[999] truncate">
+                    {peek.status}
+                  </span>
+                </>
+              ) : null}
+            </span>
+          )}
+        </button>
+      </WithTooltip>
+      {toast?.action || peek.action || peek.corner ? (
+        <div className="flex shrink-0 items-center gap-2 pt-2 pr-3">
+          {toast ? toast.action : peek.corner}
           {peek.action}
-          {corner}
         </div>
       ) : null}
     </div>

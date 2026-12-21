@@ -3,7 +3,9 @@ import { type ReactNode, useRef, useState } from "react";
 import { renamePlan } from "~/features/schedule/actions";
 import { RenameInput, ScheduleActions } from "~/features/schedule/plan-tabs";
 import { ViewFourYearItem } from "~/features/schedule/term-switcher";
+import { UndoItems } from "~/features/schedule/undo-items";
 import { copyScheduleLink } from "~/features/share/schedule-link";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { type CurrentPlan, useHasDrafts, useMainPlan } from "~/state/hooks";
 import {
   ActionMenu,
@@ -46,6 +48,7 @@ export function ScheduleMenu({
   const main = useMainPlan(plan.termId)?.id === plan.id;
   const drafts = useHasDrafts(plan.termId);
   const renaming = useRef(false);
+  const phone = useIsMobile();
   return (
     <ActionMenu
       title={plan.name}
@@ -68,6 +71,12 @@ export function ScheduleMenu({
         </Button>
       }
     >
+      {phone ? (
+        <>
+          <UndoItems />
+          <ActionMenuSeparator />
+        </>
+      ) : null}
       <ScheduleActions
         plan={plan}
         main={main}

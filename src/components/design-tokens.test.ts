@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COURSE_PALETTE } from "~/core/color";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
-import { PEEK_REM, TAB_BAR_HEIGHT } from "~/lib/drawer-heights";
+import { TAB_BAR_HEIGHT } from "~/lib/drawer-heights";
 import { READING_ROW_TEXT } from "~/ui/list-row";
 import { DUR_MS } from "~/ui/motion";
 import { PAGE_TITLE } from "~/ui/page-header";
@@ -1747,17 +1747,6 @@ describe("the palette", () => {
     expect(used.filter((name) => SONNER.includes(name ?? ""))).toEqual([]);
   });
 
-  // The drawer's resting row and the tab bar are sized in rem, so they
-  // grow with the person's text size (200% text left the row under a
-  // taller bar): CSS says rem, and at the default 16px it's the JS heights.
-  it("keeps a toast over a resting drawer under the drawer's top, in rem", () => {
-    const ceiling =
-      /\[data-snap="peek"\]\) \{[^}]*--toast-ceiling:\s*calc\(\s*([\d.]+)rem\s+\+\s+var\(--tab-bar-height\)\s+\+\s+var\(--safe-bottom\)\s*\);/.exec(
-        STYLES,
-      )?.[1];
-    expect(Number(ceiling)).toBe(PEEK_REM);
-  });
-
   it("sizes the tab bar in CSS, in rem, as the drawer's heights do", () => {
     const bar = /--tab-bar-height:\s*([\d.]+)rem;/.exec(STYLES)?.[1];
     expect(Number(bar) * 16).toBe(TAB_BAR_HEIGHT);
@@ -1778,13 +1767,13 @@ describe("the palette", () => {
     // After the resting and half rules, so it wins over them.
     const at = (needle: string) => STYLES.indexOf(needle);
     expect(at('[data-snap="full"]) {\n  --toast-lift')).toBeGreaterThan(
-      at('[data-snap="half"]) {'),
+      at(':not([data-snap="full"])) {'),
     );
   });
 
   it("rests toasts over a raised drawer's foot, above its footer and the tab bar", () => {
     const half =
-      /:root:has\(\[data-workbench-drawer\]\[data-snap="half"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
+      /:root:has\(\[data-workbench-drawer\]:not\(\[data-snap="full"\]\)\) \{\s*--toast-lift:\s*([^;]+);/.exec(
         STYLES,
       );
     expect(half?.[1]?.replace(/\s+/g, " ")).toBe(

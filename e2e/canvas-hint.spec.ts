@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
 import { openClassBlock } from "./schedule-calendar";
+import { drag, type Point } from "./sidebar";
 import { liveToasts } from "./toasts";
 
 // The hint over the week (`CanvasHint`): it isn't a control, so it has a
@@ -476,39 +477,109 @@ const toastInDrawer = async (page: Page) => {
   };
 };
 
-// A phone's toast is over the drawer, which is what a hand is on, and never
-// over the days a class was just put on: at 320px too, where it wraps.
-for (const at of ["peek", "half"])
-  for (const width of [390, 320])
-    test(`a phone's toast is on the drawer, with it at ${at}, at ${width}px`, async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(!isMobile, "a phone");
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto("/schedule/course/MATH240?demo=1");
-      const row = page.locator("[data-drawer-peek]");
-      await expect(row).toContainText("Tap a section", { timeout: 20_000 });
-      if (at === "half") await row.tap();
-      await page
-        .getByRole("region", { name: "Week calendar" })
-        .getByRole("button", { name: /^Switch to 0101/ })
-        .first()
-        .tap();
-      await expect(liveToasts(page)).toContainText("MATH240");
-      // Once it has slid up to its place.
-      await expect
-        .poll(async () => (await toastInDrawer(page))?.over)
-        .toBe(at === "peek" ? 3 : 8);
-      const placed = await toastInDrawer(page);
-      expect(placed?.under).toBeGreaterThanOrEqual(0);
-      if (width === 320) expect(placed?.lines).toBe(2);
-      await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
-    });
+// Over a raised drawer a phone's toast is on its foot, which is what a hand
+// is on, and never over the days a class was just put on, or the row it's
+// about: at 320px too, where it wraps.
+for (const width of [390, 320])
+  test(`a phone's toast is on a raised drawer's foot, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a phone");
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/schedule/course/MATH240?demo=1");
+    const row = page.locator("[data-drawer-peek]");
+    await expect(row).toContainText("Tap a section", { timeout: 20_000 });
+    await row.tap();
+    await page
+      .getByRole("region", { name: "Week calendar" })
+      .getByRole("button", { name: /^Switch to 0101/ })
+      .first()
+      .tap();
+    await expect(liveToasts(page)).toContainText("MATH240");
+    // Once it has slid up to its place.
+    await expect.poll(async () => (await toastInDrawer(page))?.over).toBe(8);
+    const placed = await toastInDrawer(page);
+    expect(placed?.under).toBeGreaterThanOrEqual(0);
+    if (width === 320) expect(placed?.lines).toBe(2);
+    // The section's row has scrolled clear of it.
+    const added = page.locator('[data-section][aria-current="true"]');
+    await expect
+      .poll(async () => {
+        const [r, t] = [
+          await added.boundingBox(),
+          await liveToasts(page).boundingBox(),
+        ];
+        return r && t ? r.y + r.height <= t.y : null;
+      })
+      .toBe(true);
+    await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
+  });
 
-// The longest: a schedule's own name, on three lines or more. The row holds
-// two, so the rest comes down over the tab bar, never up over the week.
-test("a toast too long for a resting drawer comes down, not up", async ({
+// At rest the drawer's row is the message, and it's still the drawer's
+// handle: ten seconds of Undo never lock the drawer.
+const THROUGH = {
+  "a swipe up from Undo raises the drawer, and undoes nothing": async (
+    page: Page,
+    undo: Point,
+  ) => {
+    await drag(page, undo, { x: undo.x, y: undo.y - 230 });
+    return { snap: "half", added: true };
+  },
+  "a tap on its words raises the drawer": async (page: Page) => {
+    await page.locator("[data-drawer-peek]").tap();
+    return { snap: "half", added: true };
+  },
+  "Undo undoes, and the drawer stays at rest": async (
+    page: Page,
+    undo: Point,
+  ) => {
+    await page.touchscreen.tap(undo.x, undo.y);
+    return { snap: "peek", added: false };
+  },
+};
+for (const [name, act] of Object.entries(THROUGH))
+  test(`a message on a phone's resting drawer: ${name}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a phone");
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/schedule/course/MATH240?demo=1");
+    const row = page.locator("[data-drawer-peek]");
+    await expect(row).toContainText("Tap a section", { timeout: 20_000 });
+    const week = page.getByRole("region", { name: "Week calendar" });
+    await week
+      .getByRole("button", { name: /^Switch to 0101/ })
+      .first()
+      .tap();
+    await expect(row).toContainText("MATH240 0101");
+    const undo = liveToasts(page).getByRole("button", { name: "Undo" });
+    const box = await undo.boundingBox();
+    if (!box) throw new Error("no Undo in the row");
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // 44px tall to a finger, over the tab bar and under the drawer's edge.
+    const reach = await undo.evaluate(
+      (el, { x, y }) =>
+        [y - 21, y + 21].every((edge) =>
+          el.contains(document.elementFromPoint(x, edge)),
+        ),
+      at,
+    );
+    expect(reach).toBe(true);
+    const { snap, added } = await act(page, at);
+    await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
+      "data-snap",
+      snap,
+    );
+    await expect(
+      week.getByRole("button", { name: /^MATH240 0101/ }),
+    ).toHaveCount(added ? 5 : 0);
+  });
+
+// The longest: a schedule's own name, on three lines or more. The resting
+// row is the message, and as tall as it: never over the tab bar.
+test("a message too long for a resting drawer's row makes it taller", async ({
   page,
   isMobile,
 }) => {
@@ -536,9 +607,18 @@ test("a toast too long for a resting drawer comes down, not up", async ({
   await expect(liveToasts(page)).toContainText(["Copied Spring"]);
   // Typing the name raised the drawer all the way: down to its row.
   await page.getByRole("button", { name: "Lower the panel" }).tap();
-  await expect(row).toBeVisible();
-  await expect.poll(async () => (await toastInDrawer(page))?.under).toBe(0);
-  expect((await toastInDrawer(page))?.lines).toBeGreaterThan(2);
+  await expect(row).toContainText("Copied Spring");
+  await expect
+    .poll(async () => {
+      const [r, bar] = [
+        await row.boundingBox(),
+        await page.locator("[data-tab-bar]").boundingBox(),
+      ];
+      return r && bar ? Math.abs(bar.y - (r.y + r.height)) : null;
+    })
+    .toBeLessThanOrEqual(1);
+  // More than its 56px at rest.
+  expect((await row.boundingBox())?.height).toBeGreaterThan(64);
 });
 
 // What the week shows of a schedule Generate made is said by the drawer
@@ -562,8 +642,7 @@ test("a phone's drawer says what a previewed schedule changes", async ({
     .getByRole("list", { name: "Generated schedules" })
     .getByRole("button", { name: /^Option 1: / })
     .tap();
-  const words =
-    /^(Outlined classes are changes|Most classes differ) from Schedule A\.$/;
+  const words = /^(Outlined classes are changes|Most classes differ)$/;
   await expect(note).toHaveText(words);
   expect(await note.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,

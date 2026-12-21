@@ -1,17 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   type DrawerPeek,
+  type SnapBy,
   WorkbenchDrawer,
 } from "~/components/workbench/drawer";
-import type { RailTab } from "~/core/schema";
+import { DrawerNoteProvider } from "~/components/workbench/drawer-note";
+import { createDrawerReturn } from "~/components/workbench/drawer-return";
 import { CalendarViewSwitch } from "~/features/calendar/view-switch";
+import { indexOf } from "~/lib/history-index";
 import { useCatalog } from "~/state/catalog-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { useDrawerNote } from "./drawer-note";
 import { ScheduleDrawerStrip } from "./drawer-strip";
 import { currentView } from "./schedule-nav";
-import { drillName } from "./schedule-view";
+import { drillName, useEntryState } from "./schedule-view";
 import { SidebarContent } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
 import { CALENDAR_MAIN_ID } from "./skip-links";
@@ -24,11 +27,19 @@ import { tabById } from "./tabs";
 // takes the strip's place. What moves it on its own is the scheduler's: a
 // tool or a drill-in opened from elsewhere (a shortcut, the calendar)
 // raises a resting drawer to half; reading a course on the calendar keeps
-// the calendar in view; and a plan of bookmarks alone shows them. A first
+// the calendar in view; Back undoes both, unless someone has moved the drawer
+// since; and a plan of bookmarks alone shows them. A first
 // visit rests at peek: an empty plan's way in is on the canvas (the
 // calendar's empty state).
 
 const getSnap = (): DrawerSnap => useUi.getState().drawerSnap;
+
+/**
+ * Course details and a generated plan are read on the calendar: every
+ * section as a ghost, or the plan previewed (docs/UX-REVIEW.md §3.6). Opening
+ * one while the drawer is full lowers it to half, so the calendar shows.
+ */
+const READ_ON_THE_CALENDAR = new Set(["course", "generated-plan"]);
 
 export function MobileDrawer() {
   const snap = useUi((s) => s.drawerSnap);
@@ -36,6 +47,9 @@ export function MobileDrawer() {
   const { view, stack } = useSidebarStack();
   const tab = view.tab;
   const depth = stack.length;
+  const index = useEntryState(indexOf);
+  const top = stack.at(-1)?.kind;
+  const drawer = useRef(createDrawerReturn()).current;
 
   // Every arrival rests at peek, whatever the address and wherever the
   // drawer was when you left: the calendar is what you see, and nothing
@@ -48,21 +62,45 @@ export function MobileDrawer() {
     if (useUi.getState().drawerSnap !== "peek") setSnap("peek");
   }, [setSnap]);
 
-  useCalendarStaysVisible(depth, stack.at(-1)?.kind);
-
   // A move to another tool, or deeper, that the drawer didn't make itself
   // (a shortcut, ⌘K, the calendar's blocks, a link) raises a resting
-  // drawer to half, so what it opened shows. The strip's own taps happen
-  // at half or full, and leave it there: a tool is a tab, not a push.
-  // Arriving isn't a move: the first view is where `last` starts.
-  const last = useRef<{ tab: RailTab; depth: number }>({ tab, depth });
+  // drawer to half, so what it opened shows; one read on the calendar brings
+  // a full drawer down to half. The strip's own taps happen at half or full,
+  // and leave it there: a tool is a tab, not a push. Back puts it back.
+  // Arriving isn't a move: the first view is where `last` starts. `snap` is
+  // where the drawer was as the view changed: focus moving into the details
+  // may have raised it since.
+  const last = useRef({ tab, depth, index });
   useEffect(() => {
-    const tabChanged = last.current.tab !== tab;
-    const deeper = depth > last.current.depth;
-    last.current = { tab, depth };
-    if ((tabChanged || deeper) && useUi.getState().drawerSnap === "peek")
-      setSnap("half");
-  }, [tab, depth, setSnap]);
+    const was = last.current;
+    last.current = { tab, depth, index };
+    // The details' own Back closes them in place where there's no entry to
+    // go back to (plain `/schedule` names no view).
+    const closed = index === was.index && depth < was.depth;
+    if (index < was.index || closed) {
+      const to = drawer.back(closed ? index - 1 : index);
+      if (to) setSnap(to);
+      return;
+    }
+    const deeper = depth > was.depth;
+    const raises = snap === "peek" && (deeper || tab !== was.tab);
+    const lowers =
+      snap === "full" &&
+      deeper &&
+      top !== undefined &&
+      READ_ON_THE_CALENDAR.has(top);
+    if (!raises && !lowers) return;
+    if (index > was.index) drawer.leaving(was.index, snap);
+    setSnap("half");
+  }, [tab, depth, index, top, snap, drawer, setSnap]);
+
+  const onSnap = useCallback(
+    (next: DrawerSnap, by: SnapBy) => {
+      if (by === "person") drawer.forget();
+      setSnap(next);
+    },
+    [drawer, setSnap],
+  );
 
   // A plan of bookmarks alone (Plan's "View schedule" makes one, and so
   // does the first visit's "Add" from the four-year plan) has nothing on its
@@ -84,30 +122,44 @@ export function MobileDrawer() {
 
   const switchable = useUi((s) => s.calendarSwitchable);
   const note = useDrawerNote(view);
+  // Day and Week, at the end of the drawer's first row, at rest and raised,
+  // whatever the tool. Until the calendar knows whether there's a week to
+  // switch to, the switch's room is kept, so it doesn't push in once it does.
+  const viewSwitch = useMemo(
+    () =>
+      switchable === null ? (
+        <div inert className="invisible">
+          <CalendarViewSwitch />
+        </div>
+      ) : switchable ? (
+        <CalendarViewSwitch
+          controls={CALENDAR_MAIN_ID}
+          // Full covers the calendar: what was asked for shows.
+          onChosen={() => {
+            if (getSnap() === "full") setSnap("half");
+          }}
+        />
+      ) : null,
+    [switchable, setSnap],
+  );
   return (
     <WorkbenchDrawer
       snap={snap}
       getSnap={getSnap}
-      onSnap={setSnap}
+      onSnap={onSnap}
       title="Sidebar"
-      peek={useSchedulePeek(note.resting)}
-      note={note.raised}
+      peek={{ ...useSchedulePeek(note.resting), corner: viewSwitch }}
       // A drill-in's Back and name are its header: one row, not two.
-      header={depth > 0 ? null : <ScheduleDrawerStrip />}
-      // Day and Week, in one place for both views and every tool. Until
-      // the calendar knows whether there's a week to switch to, the
-      // switch's room is kept, so it doesn't push in once it does.
-      corner={
-        switchable === null ? (
-          <div inert className="invisible">
-            <CalendarViewSwitch />
-          </div>
-        ) : switchable ? (
-          <CalendarViewSwitch controls={CALENDAR_MAIN_ID} />
-        ) : null
-      }
+      header={depth > 0 ? null : <ScheduleDrawerStrip end={viewSwitch} />}
     >
-      <SidebarContent />
+      {/* At full a course covers the week its note is about. */}
+      <DrawerNoteProvider
+        text={snap === "full" && depth > 0 ? null : note.raised}
+        of={depth > 0 ? "drill" : "tool"}
+        end={viewSwitch}
+      >
+        <SidebarContent />
+      </DrawerNoteProvider>
     </WorkbenchDrawer>
   );
 }
@@ -144,22 +196,4 @@ function useSchedulePeek(note: string | null): DrawerPeek {
   ).length;
   const count = `${placed} ${placed === 1 ? "course" : "courses"}`;
   return { name, status: `${count}, ${credits}` };
-}
-
-/**
- * Course details and a generated plan are read on the calendar: every
- * section as a ghost, or the plan previewed (docs/UX-REVIEW.md §3.6). Opening
- * one while the drawer is full lowers it to half, so the calendar shows.
- */
-const READ_ON_THE_CALENDAR = new Set(["course", "generated-plan"]);
-
-function useCalendarStaysVisible(depth: number, top: string | undefined) {
-  const last = useRef(depth);
-  useEffect(() => {
-    const deeper = depth > last.current;
-    last.current = depth;
-    const ui = useUi.getState();
-    if (deeper && top && READ_ON_THE_CALENDAR.has(top))
-      if (ui.drawerSnap === "full") ui.setDrawerSnap("half");
-  }, [depth, top]);
 }
