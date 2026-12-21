@@ -88,4 +88,4 @@ export async function signInContext(
  * it fails the run after every test in it has passed.
  */
 const ENDED =
-  /Test ended|(?:page|context|browser) has been closed|context disposed/i;
+  /Test ended|(?:page|context|browser) has been closed|context disposed|response has been disposed/i;

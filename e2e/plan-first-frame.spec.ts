@@ -261,6 +261,47 @@ test("the phone's summary says its GenEds are planned, on one line", {
   }
 });
 
+/**
+ * What the bar's account corner holds, and its box, in every frame drawn
+ * from here on: "placeholder 343,38", then "account 343,38", each once while
+ * it stays. In the page, not by a locator: the server's frame gives way to
+ * the page's own while /api/me is out, a new element in the same place, and
+ * a box asked for across the swap is asked of the one that has gone.
+ */
+async function recordAccountCorner(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { corners: string[] };
+    w.corners = [];
+    const tick = () => {
+      // Once the bar is whole: the page's HTML arrives in pieces.
+      const end = [...document.querySelectorAll("[data-bar-end-done]")].find(
+        (el) => el.closest('[data-slot="app-bar"]')?.checkVisibility(),
+      );
+      const bar = end?.closest('[data-slot="app-bar"]');
+      if (bar) {
+        const drawn = (selector: string, text = "") =>
+          [...bar.querySelectorAll(selector)].find(
+            (el) => el.textContent?.includes(text) && el.checkVisibility(),
+          );
+        const held = Object.entries({
+          account: drawn('button[aria-label^="Account: "]'),
+          placeholder: drawn('[data-testid="account-placeholder"]'),
+          // Its words, there for a screen reader where only its icon shows.
+          "sign in": drawn("span:not(:has(*))", "Sign in"),
+        }).flatMap(([name, el]) => {
+          if (!el) return [];
+          const r = el.getBoundingClientRect();
+          return [`${name} ${Math.round(r.x)},${Math.round(r.width)}`];
+        });
+        const corner = held.join(" and ") || "nothing";
+        if (w.corners.at(-1) !== corner) w.corners.push(corner);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 for (const path of [
   "/plan",
   "/schedule",
@@ -275,7 +316,7 @@ for (const path of [
   }, async ({ page, context, request, baseURL }) => {
     // A session, and nothing kept in this browser.
     await signInContext(context, request, baseURL ?? "", { pages: [path] });
-    // Held until the first frame's bar has been looked at.
+    // Held until the first frames' bar has been drawn.
     let answer = (): void => {};
     const held = new Promise<void>((resolve) => {
       answer = resolve;
@@ -285,21 +326,26 @@ for (const path of [
       // On to the session's own route (`signInContext`).
       await route.fallback();
     });
+    await recordAccountCorner(page);
     const asked = page.waitForRequest("**/api/me");
     await page.goto(path);
     await asked;
-    const bar = page.locator('[data-slot="app-bar"]:visible').first();
-    const place = bar.getByTestId("account-placeholder").first();
-    await expect(place).toBeVisible(LOAD);
-    await expect(
-      bar.getByText("Sign in", { exact: true }).filter({ visible: true }),
-    ).toHaveCount(0);
-    const before = await place.boundingBox();
+    const corners = () =>
+      page.evaluate(() => (window as unknown as { corners: string[] }).corners);
+    // Drawn before there's an answer.
+    await expect.poll(corners, LOAD).toHaveLength(1);
     answer();
-    const account = bar.getByRole("button", { name: /^Account: / });
-    await expect(account).toBeVisible(LOAD);
-    const box = await account.boundingBox();
-    // The avatar's place, held to the pixel.
-    expect(Math.round(box?.x ?? 0)).toBe(Math.round(before?.x ?? -1));
-    expect(box?.width).toBe(before?.width);
+    const bar = page.locator('[data-slot="app-bar"]:visible').first();
+    await expect(bar.getByRole("button", { name: /^Account: / })).toBeVisible(
+      LOAD,
+    );
+    // The account's place, then the account in it to the pixel: never
+    // "Sign in", and never a frame with neither.
+    await expect
+      .poll(async () =>
+        (await corners()).map((c) => c.replace(/ -?\d+,\d+/g, "")),
+      )
+      .toEqual(["placeholder", "account"]);
+    const boxes = (await corners()).map((c) => c.split(" ").at(-1));
+    expect(new Set(boxes).size, boxes.join(" then ")).toBe(1);
   });
