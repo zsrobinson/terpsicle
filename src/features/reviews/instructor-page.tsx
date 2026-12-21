@@ -8,11 +8,8 @@ import {
 import { PanelNote } from "~/components/panel";
 import { addGradeCounts } from "~/core/grades/grades";
 import {
-  type CombinedRating,
-  combinedRatingWords,
   combineRatings,
   courseSlug,
-  formatStars,
   type InstructorPageData,
   instructorSlug,
   type RatingSource,
@@ -45,7 +42,7 @@ import { Composer, type ComposerTarget } from "./composer";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
 import { useSignedIn } from "./level";
 import { GradesBlock } from "./planetterp-blocks";
-import { Stars } from "./rating";
+import { RatingSummary } from "./rating";
 import {
   ReviewBox,
   type ReviewBoxState,
@@ -231,7 +228,6 @@ export function InstructorPage({
   const filter = (
     <ReviewFilter
       label="Course"
-      tooltip="Show one course's reviews and grades"
       all="All courses"
       value={course}
       options={courseList.map((c) => ({ value: c, label: c, ident: true }))}
@@ -440,42 +436,6 @@ function InstructorGrades({
         />
       ) : null}
     </PageSection>
-  );
-}
-
-/**
- * The number, its stars filled to it, and how many reviews it's from, level
- * with the name: the page's one figure, set large in ink, with no panel
- * behind it. Where the reviews come from is on each review, and the math
- * is in the tooltip (owner, 2026-09-29: no notice or source here).
- */
-export function RatingSummary({ combined }: { combined: CombinedRating }) {
-  const words = combinedRatingWords(combined);
-  const count = combined.reviewCount;
-  return (
-    // Beside the header from `lg`: down by the meta line over the title and
-    // its 4px, so the number's line is the title's line, at the title's
-    // size (20/28 semibold), on its baseline.
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-2 lg:mt-4 lg:pt-1">
-      {combined.rating === null ? (
-        <p className="emph-secondary text-sm">No reviews yet.</p>
-      ) : (
-        <>
-          <WithTooltip label={words}>
-            <span className="tnum font-semibold text-fg text-xl">
-              {formatStars(combined.rating)}
-            </span>
-          </WithTooltip>
-          <div className="flex min-w-0 flex-col gap-1">
-            <Stars rating={combined.rating} size={14} />
-            <span className="tnum text-muted text-sm" data-testid="rating-math">
-              from {count.toLocaleString("en-US")} review
-              {count === 1 ? "" : "s"}
-            </span>
-          </div>
-        </>
-      )}
-    </div>
   );
 }
 

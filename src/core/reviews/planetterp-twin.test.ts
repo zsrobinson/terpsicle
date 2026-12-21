@@ -61,6 +61,7 @@ describe("planetTerpTwin", () => {
   it("keeps /reviews/mine and every other page ours", () => {
     expect(twin("/reviews/mine")).toBeNull();
     expect(twin("/reviews/mine/")).toBeNull();
+    expect(twin("/reviews/demo")).toBeNull();
     expect(twin("/schedule")).toBeNull();
     expect(twin("/reviewsx")).toBeNull();
     expect(twin("/")).toBeNull();

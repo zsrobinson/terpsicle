@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -143,6 +144,13 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
                   <OutsideArrow className="ml-0.5 inline size-3 align-[-1px]" />
                 </a>
               </WithTooltip>
+              . Curious what they'd look like here?{" "}
+              <Link
+                to="/reviews/demo"
+                className="text-fg underline underline-offset-2"
+              >
+                See a demo
+              </Link>
             </span>
           }
         />

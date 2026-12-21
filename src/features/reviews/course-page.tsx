@@ -49,10 +49,9 @@ import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
 import { FilterRow } from "./filter-list";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
-import { RatingSummary } from "./instructor-page";
 import { useReviewsLevel, useSignedIn } from "./level";
 import { GradesBlock } from "./planetterp-blocks";
-import { CombinedRatingBadge } from "./rating";
+import { CombinedRatingBadge, RatingSummary } from "./rating";
 import {
   ReviewBox,
   type ReviewBoxState,
@@ -343,7 +342,6 @@ export function CoursePage({
                 {withPages.length > 0 ? (
                   <ReviewFilter
                     label="Instructor"
-                    tooltip={`One instructor's reviews and grades in ${code}`}
                     all="All instructors"
                     value={null}
                     options={withPages.map((r) => ({

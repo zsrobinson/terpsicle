@@ -11,7 +11,12 @@ import { WithTooltip } from "~/ui/tooltip";
 import { deleteWithUndo } from "./delete-review";
 import type { ReviewsLevel } from "./level";
 import { Stars } from "./rating";
-import { ReportForm, ReportToggle } from "./report-button";
+import {
+  ReportFields,
+  ReportForm,
+  ReportToggle,
+  type SendReport,
+} from "./report-button";
 import { useReviews } from "./reviews-store";
 
 // One review, as a row of a list (`ReviewRows`), whose hairlines the kit
@@ -66,15 +71,19 @@ export const REVIEW_BODY =
 export function ReviewNameLine({
   about,
   course,
+  tag,
 }: {
   about?: ReactNode;
   course: string | null;
+  /** A word saying what kind of review it is ("Sample"). */
+  tag?: ReactNode;
 }) {
-  if (!about && !course) return null;
+  if (!about && !course && !tag) return null;
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 font-medium text-base text-fg">
       {about}
       {course ? <span className="ident">{course}</span> : null}
+      {tag}
     </p>
   );
 }
@@ -111,6 +120,8 @@ export function ReviewCard({
   showCourse,
   onEdit,
   about,
+  tag,
+  onReport,
 }: {
   review: PublicReview;
   /** Yours, from reviews/mine, when you wrote it. */
@@ -121,6 +132,10 @@ export function ReviewCard({
   onEdit?: (review: MyReview) => void;
   /** Who it's about, where a list mixes instructors ("About Ada Brandt"). */
   about?: ReactNode;
+  /** A word by the name saying what kind of review it is ("Sample"). */
+  tag?: ReactNode;
+  /** Sends a report somewhere of its own, with no sign-in (the demo). */
+  onReport?: SendReport;
 }) {
   const reported = useReviews((s) => s.reported[review.id] === true);
   const [reporting, setReporting] = useState(false);
@@ -145,6 +160,7 @@ export function ReviewCard({
         <ReviewNameLine
           about={about}
           course={showCourse ? review.course : null}
+          tag={tag}
         />
         <div className={REVIEW_META}>
           <Stars rating={review.rating} size={14} />
@@ -170,7 +186,9 @@ export function ReviewCard({
             />
           ) : null}
         </div>
-        {reporting && !own ? (
+        {reporting && !own && onReport ? (
+          <ReportFields onSend={onReport} onDone={() => setReporting(false)} />
+        ) : reporting && !own ? (
           <ReportForm reviewId={review.id} onDone={() => setReporting(false)} />
         ) : null}
         {standing?.detail ? (
@@ -190,14 +208,20 @@ export function OwnReviewCard({
   level,
   showCourse,
   onEdit,
+  onDelete,
   about,
+  tag,
 }: {
   review: MyReview;
   level: ReviewsLevel;
   showCourse: boolean;
   onEdit: (review: MyReview) => void;
+  /** Takes it away somewhere of its own (the demo). */
+  onDelete?: (review: MyReview) => void;
   /** Who and what it's about, on the list of all of yours. */
   about?: ReactNode;
+  /** A word saying what kind of review it is ("Sample"). */
+  tag?: ReactNode;
 }) {
   const standing = reviewStanding(review);
   const context = contextWords(review);
@@ -211,6 +235,7 @@ export function OwnReviewCard({
         <ReviewNameLine
           about={about}
           course={showCourse ? review.course : null}
+          tag={tag}
         />
         <div className={REVIEW_META}>
           <span className="font-medium text-fg">{standing.label}</span>
@@ -227,7 +252,13 @@ export function OwnReviewCard({
           <p className="text-muted text-sm">{standing.detail}</p>
         ) : null}
         <div className="-ml-2 flex flex-wrap items-center gap-1">
-          <OwnActions own={review} level={level} onEdit={onEdit} label={null} />
+          <OwnActions
+            own={review}
+            level={level}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            label={null}
+          />
         </div>
       </article>
     </ListRow>
@@ -238,11 +269,13 @@ function OwnActions({
   own,
   level,
   onEdit,
+  onDelete = (review) => deleteWithUndo(review.id),
   label,
 }: {
   own: MyReview;
   level: ReviewsLevel;
   onEdit?: (review: MyReview) => void;
+  onDelete?: (review: MyReview) => void;
   label: string | null;
 }) {
   const { editable } = reviewStanding(own);
@@ -259,11 +292,7 @@ function OwnActions({
       ) : null}
       {level === "on" || level === "read" ? (
         <WithTooltip label="Take it down (you can undo for a few seconds)">
-          <Button
-            variant="ghost"
-            size="row"
-            onClick={() => deleteWithUndo(own.id)}
-          >
+          <Button variant="ghost" size="row" onClick={() => onDelete(own)}>
             <Trash2 size={12} aria-hidden="true" />
             Delete
           </Button>
