@@ -1,11 +1,12 @@
 import { cn } from "cn";
 import type { WithTooltip } from "~/ui/tooltip";
 
-// "Early access" (the owner, 2026-09-28): Terpsicle is still changing. The
-// menus' About group says it in words, and the marketing page as a chip.
+// "Beta" (the owner, 2026-12-21; "Early access" from 2026-09-28 until then):
+// Terpsicle is still changing. The menus' About group says it in words, and
+// the marketing page as a chip.
 
-export const EARLY_ACCESS = "Early access";
-export const EARLY_ACCESS_NOTE =
+export const BETA = "Beta";
+export const BETA_NOTE =
   "Terpsicle's still in active development, so things may change.";
 
 /**
@@ -14,7 +15,7 @@ export const EARLY_ACCESS_NOTE =
  * the marketing page's stand-in that loads it on first use (so `/` doesn't
  * carry it up front).
  */
-export function EarlyAccessChip({
+export function BetaChip({
   className,
   Tooltip,
 }: {
@@ -22,16 +23,16 @@ export function EarlyAccessChip({
   Tooltip: typeof WithTooltip;
 }) {
   return (
-    <Tooltip label={EARLY_ACCESS_NOTE} side="bottom">
+    <Tooltip label={BETA_NOTE} side="bottom">
       <span
-        data-testid="early-access"
+        data-testid="beta"
         className={cn(
           "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md border border-hairline-strong px-1.5 text-muted text-xs",
           className,
         )}
       >
-        {EARLY_ACCESS}
-        <span className="sr-only">: {EARLY_ACCESS_NOTE}</span>
+        {BETA}
+        <span className="sr-only">: {BETA_NOTE}</span>
       </span>
     </Tooltip>
   );

@@ -86,9 +86,9 @@ _Avoid_: toolbar, actions (for this group)
 One of the six pixel drawings on a 9×9 tile: the umbrella (Terpsicle itself, black) and one per product, in its color. The app icons and favicon are the umbrella's tile alone. Code says `Mark`, drawn from `src/lib/brand/marks.ts`.
 _Avoid_: logo (that's the umbrella and the wordmark together), icon (for a product's mark)
 
-**Early access**:
-The words saying Terpsicle's still in active development and may change: in the account menu's About group, and a small chip in `/`'s header.
-_Avoid_: beta, preview
+**Beta**:
+The word saying Terpsicle's still in active development and may change: in the account menu's About group, and a small chip in `/`'s header. It was "Early access" until 2026-12-21.
+_Avoid_: early access, preview, alpha
 
 **Coffee button**:
 The cup-with-a-heart button in the account cluster, "Support Terpsicle". It opens a short note and a "Buy Terpsicle a coffee" link to Terpsicle's Buy Me a Coffee page; its words are about supporting Terpsicle, never "me" or "the developer". Nothing opens it but a click.

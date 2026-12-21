@@ -16,9 +16,9 @@ import {
 } from "~/ui/action-menu";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
+import { BETA, BETA_NOTE } from "./beta";
 import { Mark } from "./brand/mark";
 import { Wordmark } from "./brand/wordmark";
-import { EARLY_ACCESS, EARLY_ACCESS_NOTE } from "./early-access";
 import { LegalMenuItems } from "./legal-menu-items";
 
 // The product menu: a phone's way between products on the pages with no tab
@@ -106,7 +106,7 @@ export function ProductMenu({
 }
 
 /**
- * About Terpsicle, AI agents, Privacy, Terms of use and the Early access note: the
+ * About Terpsicle, AI agents, Privacy, Terms of use and the Beta note: the
  * foot of the product menu and of the account menu.
  */
 export function AboutItems({ icons = false }: { icons?: boolean }) {
@@ -130,8 +130,7 @@ export function AboutItems({ icons = false }: { icons?: boolean }) {
       </ActionMenuLinkItem>
       <LegalMenuItems icons={icons} />
       <ActionMenuText className="pt-1 text-xs">
-        <span className="font-medium text-fg">{EARLY_ACCESS}:</span>{" "}
-        {EARLY_ACCESS_NOTE}
+        <span className="font-medium text-fg">{BETA}:</span> {BETA_NOTE}
       </ActionMenuText>
     </>
   );
