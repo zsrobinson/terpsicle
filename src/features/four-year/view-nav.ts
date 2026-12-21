@@ -29,10 +29,20 @@ function go(nav: PlanNav, tab: PlanTab, replace = false): void {
  * search shortcut also selects what's in the box (`replace`).
  */
 export function openView(nav: PlanNav, tab: PlanTab, replace = false): void {
-  const ui = usePlanWorkbench.getState();
-  ui.setSidebarOpen(true);
-  if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+  usePlanWorkbench.getState().setSidebarOpen(true);
+  raiseInPlace(nav, tab);
   go(nav, tab, replace);
+}
+
+/**
+ * The view that's open already has nowhere to go, so a phone's resting drawer
+ * is raised here; a move raises it as it lands (plan-page.tsx), which Back
+ * then undoes.
+ */
+function raiseInPlace(nav: PlanNav, tab: PlanTab): void {
+  const ui = usePlanWorkbench.getState();
+  if (tab === nav.search.tab && !isDrilled(nav.search))
+    if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
 }
 
 /**
@@ -55,7 +65,6 @@ export function clickRailView(nav: PlanNav, tab: PlanTab): void {
  * nothing else moves.
  */
 export function chooseView(nav: PlanNav, tab: PlanTab): void {
+  raiseInPlace(nav, tab);
   go(nav, tab);
-  const ui = usePlanWorkbench.getState();
-  if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
 }

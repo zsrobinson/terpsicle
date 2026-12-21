@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "~/ui/tooltip";
 import { DrillBackBar } from "./back-bar";
+import { DrawerNoteLine, DrawerNoteProvider } from "./drawer-note";
 import { DrillTitleScope, useDrillTitle } from "./drill-title";
 
 function Title() {
@@ -17,9 +18,7 @@ let see: (entry: {
   height: number;
 }) => void = () => {};
 
-afterEach(() => vi.unstubAllGlobals());
-
-it("a drill-in's header names the course once its title has scrolled away", () => {
+function watchTheTitle() {
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -41,6 +40,12 @@ it("a drill-in's header names the course once its title has scrolled away", () =
       disconnect() {}
     },
   );
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("a drill-in's header names the course once its title has scrolled away", () => {
+  watchTheTitle();
   const { container } = render(
     <TooltipProvider>
       <DrillTitleScope>
@@ -72,4 +77,49 @@ it("a drill-in's header names the course once its title has scrolled away", () =
   expect(named()).toBeNull();
   see({ isIntersecting: false, bottom: 0, height: 0 });
   expect(named()).toBeNull();
+});
+
+it("ends in the drawer's note beside the code, or the strip's control", () => {
+  watchTheTitle();
+  const view = (text: string | null, of: "drill" | "tool") => (
+    <TooltipProvider>
+      <DrawerNoteProvider
+        text={text}
+        of={of}
+        end={<button type="button">Week</button>}
+      >
+        <DrawerNoteLine />
+        <DrillTitleScope>
+          <DrillBackBar
+            back={{ label: "Courses", mono: false }}
+            name="CMSC351"
+            mono
+            onBack={() => {}}
+          />
+          <Title />
+        </DrillTitleScope>
+      </DrawerNoteProvider>
+    </TooltipProvider>
+  );
+  const { container, rerender } = render(view("Tap a section", "drill"));
+  see({ isIntersecting: false, bottom: -10, height: 40 });
+  // Once, both of them: the code names the course.
+  expect(screen.getByText("Tap a section")).toBeVisible();
+  expect(container.querySelector("[data-scrolled-title]")).toHaveTextContent(
+    /^CMSC351$/,
+  );
+  expect(screen.queryByRole("button", { name: "Week" })).toBeNull();
+
+  rerender(view(null, "drill"));
+  expect(screen.getByRole("button", { name: "Week" })).toBeVisible();
+  expect(container.querySelector("[data-scrolled-title]")).toHaveTextContent(
+    "CMSC351 Algorithms",
+  );
+
+  // Closed, and still sliding away: what the drawer says is the tool's.
+  rerender(view("Tap a schedule", "tool"));
+  expect(
+    screen.getByText("Tap a schedule").closest("[data-panel-header]"),
+  ).toBe(null);
+  expect(screen.queryByRole("button", { name: "Week" })).toBeNull();
 });

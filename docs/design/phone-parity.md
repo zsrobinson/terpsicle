@@ -167,7 +167,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 ### Share, undo, shortcuts, the rest
 - [ ] **Share** (native share on touch, popover otherwise) — both: ⋯ → Share on a phone — `features/share/*`
-- [x] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts, and Undo and Redo in the strip's Tools menu, each naming the change (a lasting way, new) — `undo-toasts.tsx`, `drawer-strip.tsx` (390 ✓ 360 ✓)
+- [x] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts, and Undo and Redo first in the schedule's ⋯, each naming the change (a lasting way, new) — `undo-toasts.tsx`, `undo-items.tsx` (390 ✓ 360 ✓)
 - [x] **Shortcuts `/`, `1`–`5`, Esc** — desktop — phone: each has a control (the strip's Search, the Tools menu, Back to Courses) — `app-shell.tsx:145` (390 ✓ 360 ✓)
 - [ ] **Skip links** — both — `schedule/skip-links.tsx`
 - [ ] **Resize the sidebar** — desktop only (no sidebar on a phone) — `sidebar-resize.tsx`

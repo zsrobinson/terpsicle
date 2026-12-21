@@ -1437,6 +1437,27 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
     },
   },
+  // A message at rest is the drawer's own row, Undo and all.
+  {
+    route: "/schedule/course/$code",
+    state: "just added, the drawer at rest",
+    kind: "filled",
+    path: "/schedule/course/MATH240?demo=1",
+    only: "phone",
+    ready: async (page) => {
+      await page
+        .getByRole("region", { name: "Week calendar" })
+        .getByRole("button", { name: /^Switch to 0101/ })
+        .first()
+        .click(LOAD);
+      const undo = page
+        .locator("[data-drawer-message]")
+        .getByRole("button", { name: "Undo" });
+      await expect(undo).toBeVisible(LOAD);
+      // Focus holds a message past its ten seconds, for the capture's checks.
+      await undo.focus();
+    },
+  },
   // Testudo has no times for it, so there's nothing on the week to pick.
   {
     route: "/schedule/course/$code",

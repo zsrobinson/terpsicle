@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   PanelBody,
   PanelFooter,
@@ -7,6 +7,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { DrawerNoteLine } from "~/components/workbench/drawer-note";
 import { courseColors } from "~/core/color";
 import {
   draftCourseCodes,
@@ -130,7 +131,6 @@ export function GeneratePanel() {
   const runTermId = useGenerateRun((s) => s.termId);
   const view = useShownView();
   const inputRef = useFocusRequest("generate");
-  const topRef = useRef<HTMLDivElement>(null);
   // Generate plans pressed with nothing to fit: "Add a course first".
   const [needsCourse, setNeedsCourse] = useState(false);
   useGenerateFromUrl(termId, plan, semester);
@@ -169,14 +169,6 @@ export function GeneratePanel() {
   useEffect(() => {
     if (runnable) setNeedsCourse(false);
   }, [runnable]);
-
-  // Each view starts at its top: the results replace the form in place.
-  const lastView = useRef(showResults);
-  useEffect(() => {
-    if (lastView.current === showResults) return;
-    lastView.current = showResults;
-    topRef.current?.scrollIntoView?.({ block: "start" });
-  }, [showResults]);
 
   const generate = () => {
     if (!termId) return;
@@ -313,7 +305,7 @@ export function GeneratePanel() {
           }
         />
       ) : (
-        <PanelHeader title="Generate" />
+        <PanelHeader tool title="Generate" />
       )}
       <p role="status" className="sr-only">
         {refreshing
@@ -324,8 +316,10 @@ export function GeneratePanel() {
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>
-      <PanelBody>
-        <div ref={topRef} className="flex min-h-full flex-col">
+      {/* The form and the results are two views, each its own scroll area:
+          one starts at its top, and neither moves as the other comes. */}
+      <PanelBody key={showResults ? "results" : "form"}>
+        <div className="flex min-h-full flex-col">
           {shared ? (
             <PanelNote className="pt-4">
               You're looking at a shared schedule. Close it to generate
@@ -338,16 +332,20 @@ export function GeneratePanel() {
                 <ResultsSkeleton />
               </>
             ) : done.result.results.length > 0 ? (
-              <Results
-                request={done.request}
-                result={done.result}
-                index={catalog.index}
-                colors={colors}
-                plan={current?.plan ?? null}
-                termName={termName}
-                refreshing={refreshing}
-                prefer={prefer}
-              />
+              <>
+                {/* A phone's; on a desktop the canvas hint says it. */}
+                <DrawerNoteLine />
+                <Results
+                  request={done.request}
+                  result={done.result}
+                  index={catalog.index}
+                  colors={colors}
+                  plan={current?.plan ?? null}
+                  termName={termName}
+                  refreshing={refreshing}
+                  prefer={prefer}
+                />
+              </>
             ) : (
               <NothingFits
                 request={done.request}

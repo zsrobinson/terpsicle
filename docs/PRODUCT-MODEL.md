@@ -116,7 +116,7 @@ One 48px bar, as merged in #364 and #373. Left to right:
   - **Peek** (56px above the tab bar): one row, the tool's name and its one-line status ("Courses · 4 courses, 14 credits"). The drawer rests here whenever its tool is empty or you've just navigated. It never covers an empty state.
   - **Half**: the panel, with the canvas above still showing what the panel previews (ghost sections).
   - **Full**: the panel alone; the tab bar steps aside.
-- **The drawer's header is one row.** Base view: the **tool strip**, which is the rail turned sideways, drawn with the same component as the tab bar (icons, current tool a named pill, the same sliding motion). Five tools fit 390px. Drill-in: Back and the object's name, replacing the strip. Today a drill-in stacks two header rows ("‹ Search ▾" over "‹ Search CMSC351"); that goes. Replace the "Courses ▾" tool menu and the separate Search button: a menu hides the tools, and the strip shows them.
+- **The drawer's header is one row.** Base view: the **tool strip**, which is the rail turned sideways, drawn with the same component as the tab bar (icons, current tool a named pill, the same sliding motion). Five tools fit 390px. Drill-in: Back and the object's name, replacing the strip. The panel under it has no title row of its own: its counts and its ⋯ are its first line. The strip ends in Schedule's Day | Week. Today a drill-in stacks two header rows ("‹ Search ▾" over "‹ Search CMSC351"); that goes. Replace the "Courses ▾" tool menu and the separate Search button: a menu hides the tools, and the strip shows them.
 - **Chat on a phone** doesn't need both at once, so the panel is the page (your rooms) and a room pushes over it. **Todo on a phone** has the drawer: the week's list is the page, and the panel ("Your tasks · 3 of 10 done", with a +) rests under it. Both are the same rule applied honestly: a drawer only when the canvas must stay visible.
 - Push and pop are the only navigation that moves (§5).
 
@@ -157,7 +157,7 @@ No avatar picture, no plan or badge, and the Beta words sit in its About group (
 
 **A course opens in the panel of the workbench that can act on it.** One component, `CourseDetails` (`src/features/course-details`), in both workbenches:
 
-- **In Schedule**: `/schedule/course/CMSC351`. The panel shows the details; the canvas shows every section as a ghost; the canvas hint says what a click does (on a phone, the drawer does, beside its grabber). One Back returns to where you came from (Search, Courses, Generate, Problems).
+- **In Schedule**: `/schedule/course/CMSC351`. The panel shows the details; the canvas shows every section as a ghost; the canvas hint says what a click does (on a phone, the drawer does, at the end of its Back row). One Back returns to where you came from (Search, Courses, Generate, Problems).
 - **In Four-year**: `/plan/course/CMSC351` (new route; today it's selection state). The panel shows the same details with the offering strip leading; the canvas rings the semesters where the course sits or could sit.
 - **From Home, Todo, Chat and Reviews**, a course code is a View link (with Schedule's mark) to Schedule's drill-in in that course's term. These products can't act on a course, so they hand it to the one that can, visibly.
 - **Old `/courses/CMSC351` links** redirect to `/schedule/course/CMSC351` in the term students are registering for, with Search as the base view so Back stays in Schedule. `?view=sections|instructors|grades|about` becomes an anchor in the one scrolling panel.

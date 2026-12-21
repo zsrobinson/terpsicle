@@ -44,6 +44,7 @@ import { InstallAppButton } from "~/features/pwa/install-entry";
 import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
+import { indexOf } from "~/lib/history-index";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
@@ -80,6 +81,7 @@ import {
   INITIAL_PLAN_WORKBENCH,
   PLAN_BOARD_ID,
   PLAN_SIDEBAR_ID,
+  planDrawerReturn,
   usePlanWorkbench,
 } from "./workbench-store";
 
@@ -208,18 +210,31 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
  * another view or a course opens a collapsed sidebar and raises a resting
  * drawer to half. Arriving isn't a move: on a phone the drawer rests at
  * peek, whatever the address, so the semesters are what you see and nothing
- * moves as the page loads (docs/PRODUCT-MODEL.md §2.3).
+ * moves as the page loads (docs/PRODUCT-MODEL.md §2.3). Back lowers a drawer
+ * the move raised, unless someone has moved it since.
  */
 function useWorkbenchFollowsUrl(nav: PlanNav) {
+  const router = useRouter();
   const { tab, course, credit } = nav.search;
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
   const last = useRef<string | null>(null);
+  const drill = course !== undefined || credit !== undefined;
+  const wasDrill = useRef(false);
+  const at = useRef(0);
+  const snap = usePlanWorkbench((s) => s.drawerSnap);
   useEffect(() => {
     // Import is a page of its own: coming back from it is an arrival too.
     const first = last.current === null || last.current.startsWith("import ");
     const moved = last.current !== place;
     last.current = place;
+    const from = at.current;
+    const index = indexOf(router.history.location.state);
+    at.current = index;
+    // The details' own Back, where it closes them in place.
+    const closed = index === from && wasDrill.current && !drill;
+    wasDrill.current = drill;
     if (first) {
+      planDrawerReturn.forget();
       // Each visit starts with the sidebar open, and the drawer at peek
       // unless the first visit's way in asked for its view
       // (`arriveWithDrawerUp`).
@@ -236,9 +251,18 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     if (!moved) return;
     const ui = usePlanWorkbench.getState();
     if (!ui.sidebarOpen) ui.setSidebarOpen(true);
-    if (ui.keepDrawer) usePlanWorkbench.setState({ keepDrawer: false });
-    else if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
-  }, [place]);
+    if (ui.keepDrawer) {
+      planDrawerReturn.forget();
+      usePlanWorkbench.setState({ keepDrawer: false });
+    } else if (index < from || closed) {
+      const to = planDrawerReturn.back(closed ? index - 1 : index);
+      if (to) ui.setDrawerSnap(to);
+    } else if (snap === "peek") {
+      // As the view changed: focus moving in may have raised it since.
+      if (index > from) planDrawerReturn.leaving(from, snap);
+      ui.setDrawerSnap("half");
+    }
+  }, [place, drill, snap, router]);
 }
 
 /**

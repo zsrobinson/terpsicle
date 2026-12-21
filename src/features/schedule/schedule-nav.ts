@@ -31,6 +31,7 @@ import {
 import { filterParams } from "~/core/search/url";
 import { useSearchStore } from "~/features/search/search-store";
 import { track } from "~/lib/analytics";
+import { indexOf } from "~/lib/history-index";
 import { useCatalog } from "~/state/catalog-store";
 import type { DrillEntry } from "~/state/drill";
 import { restorableTarget, sameDrillSubject } from "~/state/drill";
@@ -107,12 +108,6 @@ function currentShared(): ScheduleSearch {
 
 function currentState(): ScheduleHistoryState {
   return ScheduleHistoryStateSchema.parse(router?.history.location.state);
-}
-
-/** An entry's place in the history, from its state (the router's count). */
-export function indexOf(state: unknown): number {
-  const index = (state as { __TSR_index?: unknown } | null)?.__TSR_index;
-  return typeof index === "number" ? index : 0;
 }
 
 /** The current entry's place in the history. */

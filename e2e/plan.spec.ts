@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { pageHydrated } from "./account";
 import { scan } from "./axe";
 import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
+import { liveToasts } from "./toasts";
 
 // Terpsicle Plan (docs/V3.md §2.13) on `pnpm dev:mock`: the first visit,
 // adding a course and a placeholder from Search, moving a block with the
@@ -179,7 +180,9 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
     await fall2027.focus();
     await page.keyboard.press("Enter");
   }
-  await expect(page.getByText("Moved CMSC351 to Fall 2027")).toBeVisible();
+  await expect(
+    liveToasts(page).getByText("Moved CMSC351 to Fall 2027"),
+  ).toBeVisible();
 
   if (isMobile) await lowerPlanDrawer(page);
   const fall = await semester(page, isMobile, "Fall 2027");
@@ -187,7 +190,7 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
 
   // Undo with the keyboard: it goes back where it was.
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByText("Undone")).toBeVisible();
+  await expect(liveToasts(page).getByText("Undone")).toBeVisible();
   await expect(fall.getByText("CMSC351")).toHaveCount(0);
   const back = await semester(page, isMobile, "Spring 2027");
   await expect(back.getByText("CMSC351")).toBeVisible();

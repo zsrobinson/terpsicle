@@ -206,7 +206,7 @@ export function SearchPanel() {
         <PanelSearchHeader title="Search">
           <Skeleton className="h-9 w-full md:h-8" />
         </PanelSearchHeader>
-        <div className="shrink-0 px-4 pt-3 pb-1">
+        <div className="shrink-0 px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
           <Skeleton className="h-7 w-3/5" />
         </div>
         <ResultsSkeleton />
@@ -273,7 +273,7 @@ export function SearchPanel() {
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
-      <div className="@container shrink-0 px-4 pt-3 pb-1">
+      <div className="@container shrink-0 px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
         <FilterChips
           filters={filters}
           show={CHIPS}

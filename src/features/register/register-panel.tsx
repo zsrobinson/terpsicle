@@ -65,7 +65,7 @@ export function RegisterPanel() {
     [current?.plan.courses],
   );
   const known = useCoursesKnown(current?.termId ?? null, placed);
-  if (!current || !known) return <PanelSkeleton title="Register" />;
+  if (!current || !known) return <PanelSkeleton title="Register" tool />;
   const { plan, termId, readOnly } = current;
   const termName = term?.name ?? "This term";
   const empty = sections.length === 0;
@@ -78,6 +78,7 @@ export function RegisterPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
+        tool
         title="Register"
         status={<PlanHeading current={current} />}
       />

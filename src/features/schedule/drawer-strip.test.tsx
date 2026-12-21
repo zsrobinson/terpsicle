@@ -1,11 +1,19 @@
 import { act, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { CoursesPanel } from "~/features/courses/courses-panel";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { switchSection } from "./actions";
-import { chooseTool } from "./drawer-strip";
-import { closeToTab, currentView, openDrill } from "./schedule-nav";
+import { openTab, switchSection } from "./actions";
+import { closeToTab, currentView, goBack, openDrill } from "./schedule-nav";
 import { renderShell, settle } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
@@ -13,8 +21,11 @@ vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 // The phone's tool strip (docs/PRODUCT-MODEL.md §2.3): the drawer's header
 // is the rail turned sideways, every tool a button and the one you're on a
 // named pill. Choosing a tool is a tab, not a push: the drawer stays where
-// it is, or rises from peek to show it. Undo and Redo are in the menu at its
-// end. A drill-in's Back row takes the strip's place.
+// it is, or rises from peek to show it. A drill-in's Back row takes the
+// strip's place, and Back puts the drawer back where opening it moved it from.
+
+// The shell loads the drawer when a phone needs it: here it's in by then.
+beforeAll(() => import("./mobile-drawer"));
 
 let media: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -69,7 +80,6 @@ describe("a phone's schedule strip", () => {
         "Generate",
         "Problems",
         "Register",
-        "Undo and Redo",
       ]
     `);
     expect(
@@ -95,9 +105,13 @@ describe("a phone's schedule strip", () => {
     expect(currentView().tab).toBe("problems");
     expect(snap()).toBe("half");
     act(() => useUi.getState().setDrawerSnap("peek"));
-    act(() => chooseTool("generate"));
+    act(() => openTab("generate", "shortcut"));
     await settle();
     expect(currentView().tab).toBe("generate");
+    expect(snap()).toBe("half");
+    // The one it's on already, too.
+    act(() => useUi.getState().setDrawerSnap("peek"));
+    act(() => openTab("generate", "shortcut"));
     expect(snap()).toBe("half");
   });
 
@@ -118,13 +132,47 @@ describe("a phone's schedule strip", () => {
     expect(snap()).toBe("half");
   });
 
-  it("keeps Undo and Redo in the menu at its end, naming the change", async () => {
+  it("puts a resting drawer back when what raised it is closed", async () => {
     const { user } = await renderShell();
-    // The first visit rests at peek: raise it to see the strip.
+    const open = async (courseCode: string) => {
+      act(() => openDrill({ kind: "course", courseCode }));
+      await settle();
+      expect(snap()).toBe("half");
+    };
+    // By its own Back.
+    await open("CMSC351");
+    await user.click(screen.getByRole("button", { name: "Back to Courses" }));
+    await settle();
+    expect(currentView().drill).toBeNull();
+    expect(snap()).toBe("peek");
+    // Esc's, and the browser's.
+    await open("CMSC351");
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(snap()).toBe("peek");
+    // Moved meanwhile: it stays where it was put.
+    await open("CMSC351");
+    await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    expect(snap()).toBe("full");
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(currentView().drill).toBeNull();
+    expect(snap()).toBe("full");
+  });
+
+  it("keeps Undo and Redo in the schedule's menu, naming the change", async () => {
+    const { user } = await renderShell({
+      routes: { tabs: { courses: CoursesPanel } },
+    });
+    // The first visit rests at peek: raise it to see the panel.
     act(() => useUi.getState().setDrawerSnap("half"));
     const menu = async () => {
       await user.click(
-        within(await tools()).getByRole("button", { name: "Undo and Redo" }),
+        await screen.findByRole("button", { name: /^Actions for / }),
       );
       return screen.findByRole("menu");
     };

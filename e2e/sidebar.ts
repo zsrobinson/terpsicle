@@ -7,8 +7,7 @@ export const OPEN_VIEW =
   "#sidebar-panel > [data-layer][data-active] [aria-current=page]";
 
 /**
- * A phone's tool strip, the drawer's header once it's raised: every tool,
- * then the menu with Undo and Redo.
+ * A phone's tool strip, the drawer's header once it's raised: every tool.
  */
 export const scheduleTools = (page: Page) =>
   page.getByRole("navigation", { name: "Tools", exact: true });
@@ -55,4 +54,44 @@ export async function openScheduleTool(
   if ((await button.getAttribute("aria-pressed")) !== "true")
     await button.tap();
   await expect(button).toHaveAttribute("aria-pressed", "true");
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * One finger from `from` to `to`, through the browser's real touch input
+ * (so it scrolls, and cancels pointers, as a phone would). `held` runs
+ * before the finger lifts.
+ */
+export async function drag(
+  page: Page,
+  from: Point,
+  to: Point,
+  held?: () => Promise<void>,
+): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    points: Point[],
+  ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  await touch("touchStart", [from]);
+  const steps = 16;
+  for (let i = 1; i <= steps; i++) {
+    await touch("touchMove", [
+      {
+        x: from.x + ((to.x - from.x) * i) / steps,
+        y: from.y + ((to.y - from.y) * i) / steps,
+      },
+    ]);
+    // A frame per step, so it reads as a drag rather than a jump.
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(resolve)),
+    );
+  }
+  await held?.();
+  await touch("touchEnd", []);
+  await cdp.detach();
 }

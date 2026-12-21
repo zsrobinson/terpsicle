@@ -5,14 +5,14 @@ import {
   previewChanges,
   previewWords,
 } from "~/features/calendar/layout";
-import { COARSE_POINTER, HOVERS, useMediaQuery } from "~/hooks/use-media-query";
+import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { type ScheduleView, useGenerateResults } from "./schedule-view";
 
 // What a phone's week is showing and what a tap on it does, said by the
-// drawer and never over the week: beside the grabber while the drawer is up,
-// and on its one row while it rests. A computer's week says the same in the
+// drawer and never over the week: in the open panel while the drawer is up
+// (~/components/workbench/drawer-note), and on its one row while it rests. A computer's week says the same in the
 // canvas hint (~/features/calendar/strips), where the days have room for one.
 
 export type DrawerNote = {
@@ -62,8 +62,6 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
   const catalog = useTermCatalog(current?.termId ?? null);
   const preview = useUi((s) => s.previewPlan);
   const results = useGenerateResults();
-  const hoverable = useUi((s) => s.searchHoverable);
-  const hovers = useMediaQuery(HOVERS);
   const touch = useMediaQuery(COARSE_POINTER);
   if (!current) return NOTHING;
   if (drill?.kind === "course") {
@@ -81,10 +79,8 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
       placedKeys(current.plan),
       placedKeys(preview.plan),
     );
-    return {
-      raised: previewWords(differ, current.plan.name),
-      resting: previewWords(differ),
-    };
+    // The bar over the week names the schedule it's compared with.
+    return both(previewWords(differ));
   }
   if (drill) return NOTHING;
   // A list to preview from: at rest it's out of sight, so there's nothing
@@ -92,11 +88,6 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
   if (tab === "generate" && results)
     return {
       raised: `${touch ? "Tap" : "Hover"} a schedule to see it above`,
-      resting: null,
-    };
-  if (tab === "search" && hoverable && hovers)
-    return {
-      raised: "Hover a result to see its sections above",
       resting: null,
     };
   return NOTHING;

@@ -8,6 +8,7 @@ import {
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog/catalog-index";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
 import { closeDrill, goTo, openDrill } from "~/features/schedule/schedule-nav";
@@ -424,6 +425,30 @@ describe("calendar", () => {
     it("leaves a section that was already in the plan where it is", async () => {
       await openIt();
       expect(scrolls).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps Day and Week's room while the classes load", async () => {
+      await loadDemo(await renderShell());
+      expect(useUi.getState().calendarSwitchable).toBe(true);
+      const { byTerm } = useCatalog.getState();
+      const loaded = byTerm[fixtureTermId];
+      if (!loaded) throw new Error("the fixtures' term loads");
+      // The plan is known, and its departments are still on their way.
+      act(() =>
+        useCatalog.setState({
+          byTerm: {
+            ...byTerm,
+            [fixtureTermId]: {
+              ...loaded,
+              index: buildCatalogIndex(fixtureTermId, []),
+              depts: {},
+            },
+          },
+        }),
+      );
+      // "No switch" here would give its room to the drawer's tools, which
+      // then move back as it returns.
+      expect(useUi.getState().calendarSwitchable).toBe(true);
     });
   });
 

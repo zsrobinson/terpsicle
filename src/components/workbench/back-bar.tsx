@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { BackButton, PANEL_HEADER_ROW } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
+import { useDrillRowEnd } from "./drawer-note";
 import { useScrolledTitle } from "./drill-title";
 
 /**
@@ -8,7 +9,9 @@ import { useScrolledTitle } from "./drill-title";
  * Back, to wherever you came from (the browser's Back does the same),
  * labeled with that view's short name, then this view's name. Going from
  * course to course never builds a trail to aim at. A course's own title is
- * right under this; once it has scrolled away, its code and title are here.
+ * right under this; once it has scrolled away, its code and title are here,
+ * or its code alone beside what the drawer has to say of the week
+ * (`DrawerNoteProvider`).
  */
 export function DrillBackBar({
   back,
@@ -27,6 +30,7 @@ export function DrillBackBar({
   // From one plan's CMSC351 back to another's: "Back", not "CMSC351".
   const same = back.label === name;
   const { bar, title } = useScrolledTitle();
+  const { note, end } = useDrillRowEnd();
   return (
     <div
       ref={bar}
@@ -74,14 +78,28 @@ export function DrillBackBar({
           <span
             aria-hidden="true"
             data-scrolled-title=""
-            className="-mb-px flex min-w-0 items-center self-stretch"
+            className={cn(
+              "-mb-px flex items-center self-stretch",
+              note ? "shrink-0" : "min-w-0",
+            )}
           >
             <span className="emph-title truncate text-base leading-5">
-              <span className="ident">{title.code}</span> {title.title}
+              <span className="ident">{title.code}</span>
+              {note ? null : ` ${title.title}`}
             </span>
           </span>
         </WithTooltip>
       ) : null}
+      {note ? (
+        <p
+          data-drawer-note=""
+          className="ml-auto min-w-0 truncate text-muted text-xs"
+        >
+          {note}
+        </p>
+      ) : null}
+      {/* Where the strip has it: 12px from the edge. */}
+      {end ? <div className="-mr-1 ml-auto shrink-0">{end}</div> : null}
     </div>
   );
 }

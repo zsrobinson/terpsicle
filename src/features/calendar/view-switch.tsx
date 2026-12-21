@@ -4,17 +4,20 @@ import type { ReactNode } from "react";
 import { useUi } from "~/state/ui-store";
 import { SegmentedControl } from "~/ui/segmented-control";
 
-// In the phone drawer's corner (~/features/schedule/mobile-drawer), the same
-// place in the day's list and the week's grid: its own small module, so the
-// drawer doesn't load the calendar's.
+// At the end of the phone drawer's first row (~/features/schedule/
+// mobile-drawer), the same place in the day's list and the week's grid: its
+// own small module, so the drawer doesn't load the calendar's.
 
 /** The phone calendar's view switch: Day (the default) or Week. */
 export function CalendarViewSwitch({
   controls,
+  onChosen,
   className,
 }: {
   /** The calendar's id, when the switch is outside it (the drawer). */
   controls?: string;
+  /** After either is chosen: a drawer over the calendar shows it. */
+  onChosen?: () => void;
   className?: string;
 }) {
   const view = useUi((s) => s.calendarView);
@@ -24,7 +27,10 @@ export function CalendarViewSwitch({
       label="Calendar view"
       controls={controls}
       value={view}
-      onValueChange={setView}
+      onValueChange={(next) => {
+        setView(next);
+        onChosen?.();
+      }}
       // On a small phone, icons: the five days need the room beside them
       // (the days scrolled sideways at 375 and 390).
       options={[
@@ -43,7 +49,7 @@ export function CalendarViewSwitch({
           hint: "The whole week on a grid",
         },
       ]}
-      // Its icons need no more than Rhea's own tab padding.
+      // Its icons need no more: the drawer's five tools are beside them.
       className={cn("max-[419.98px]:[&_button]:px-2", className)}
     />
   );
