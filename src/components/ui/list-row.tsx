@@ -49,11 +49,29 @@ export const ROW_REVEAL =
   "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:row-focus-visible:opacity-100 pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:row-popup-open:opacity-100";
 
 /**
- * What a `ROW_REVEAL` stands in the place of (a count, a row's credits): the
- * two trade places, so a row at rest has no empty column and nothing moves.
+ * A row's fact at its right edge (a count, a semester's credits) that makes
+ * room for the row's ⋯, a `ROW_ENTER` laid over the same edge: at rest the
+ * fact is at the edge with no empty slot beside it; in use it slides left by
+ * the button's 24px, readable the whole way, as the button slides in. Only
+ * transforms and opacity, so nothing reflows and no neighbour moves. For a
+ * fact with 24px free to its left; one without takes `ROW_YIELD_FADE`.
  */
 export const ROW_YIELD =
-  "pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:row-popup-open:opacity-0";
+  "pointer-fine:transition-[translate] pointer-fine:group-hover/row:-translate-x-6 pointer-fine:row-focus-visible:-translate-x-6 pointer-fine:group-data-menu-open/row:-translate-x-6 pointer-fine:row-popup-open:-translate-x-6";
+
+/**
+ * `ROW_YIELD` where the fact has something right beside it (a course's
+ * grade, a name that may run its whole width), which a slide would cover:
+ * it fades out in place as the ⋯ comes in.
+ */
+export const ROW_YIELD_FADE =
+  "pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:row-popup-open:opacity-0";
+
+/**
+ * The ⋯ a `ROW_YIELD` makes room for: `ROW_REVEAL`, fading up as it slides
+ * the last 4px in from the right edge.
+ */
+export const ROW_ENTER = `${ROW_REVEAL} pointer-fine:transition-[opacity,translate] pointer-fine:translate-x-1 pointer-fine:group-hover/row:translate-x-0 pointer-fine:row-focus-visible:translate-x-0 pointer-fine:group-data-menu-open/row:translate-x-0 pointer-fine:row-popup-open:translate-x-0`;
 
 /**
  * A list of `ListRow`s: the one hover that follows the pointer from row to

@@ -1514,6 +1514,29 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
+  // The grade picker on a graded course: a popover by the row's grade, and a
+  // sheet on a phone (docs/V3.md §2.5).
+  {
+    route: "/plan",
+    state: "grade picker",
+    kind: "filled",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page) => {
+      await sampleCredits(page);
+      await page
+        .getByRole("button", { name: "Set a grade for MATH140" })
+        .click();
+      await page.getByRole("radio", { name: "A-", exact: true }).click();
+      await page.getByRole("button", { name: "Grade for MATH140: A-" }).click();
+      await expect(
+        page
+          .getByRole("dialog", { name: "Grade for MATH140" })
+          .getByRole("radio", { name: "A-", exact: true }),
+      ).toBeFocused(LOAD);
+    },
+  },
   // The plans not read yet, in a browser that has one: the sheet is already
   // past the rail, where the plan's will be.
   {

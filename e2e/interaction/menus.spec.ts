@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectGradeGrid } from "../grade-grid";
 import { openScheduleTool } from "../sidebar";
 
 // Within one menu, every item has an icon or none does, and every row is
@@ -236,7 +237,7 @@ test("every menu in Plan is one column of labels", {
       .click();
     await expectOneColumn(page, `${semester}'s ⋯`);
   }
-  // A course's details: its semester, and its grade.
+  // A course's details: its semester's menu, and its grade's grid.
   await courseMenu(page);
   await page.getByRole("menuitem", { name: /^About / }).click();
   await page.getByRole("button", { name: /\. Move / }).click();
@@ -245,7 +246,13 @@ test("every menu in Plan is one column of labels", {
     .getByRole("button", { name: /.s grade in / })
     .first()
     .click();
-  await expectOneColumn(page, "a course's grade");
+  // The picker is a grid, not a menu.
+  const picker = page.getByRole("dialog", { name: /^Grade for / });
+  await expect(picker).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expectGradeGrid(picker);
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
 });
 
 /** Opens a course row's ⋯ menu on Plan's board. */

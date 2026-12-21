@@ -101,6 +101,9 @@
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-status-complete: var(--status-complete);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-planned: var(--status-planned);
   --color-star: var(--star);
   --color-star-line: var(--star-line);
   --color-error: var(--error);
@@ -430,6 +433,18 @@
   --warn: #664d01; /* yellow-800 */
   --warn-soft: #faeec6; /* yellow-50 */
   /*
+   * How far along a credit or a requirement is, in the hues of UMD's degree
+   * audit: complete green, in progress blue, planned purple. Marks only (the
+   * credit meter's segments, an 8px dot), never words or a fill behind them,
+   * and always beside the word they stand for. Each is 3:1 or better on the
+   * page and on the meter's track, and a step off the products' own hues:
+   * this green is cooler than Plan's, the blue is nearer cyan than Chat's
+   * and the purple lighter than Reviews'.
+   */
+  --status-complete: #3f7a3a;
+  --status-in-progress: #2f83a2;
+  --status-planned: #8474c4;
+  /*
    * Stars: a gold fill, with a line dark enough to hold the shape on paper
    * (yellow-600 is 3.4:1 on bg, over 1.4.11's 3:1; the fill alone is 2.3:1).
    */
@@ -553,6 +568,9 @@
   --ok-soft: #252d09; /* green-900 */
   --warn: #dfb431; /* yellow-300 */
   --warn-soft: #3a2d04; /* yellow-900 */
+  --status-complete: #7fb069;
+  --status-in-progress: #3f96b1;
+  --status-planned: #9b8ed3;
   --star: #dfb431; /* yellow-300 */
   --star-line: #dfb431; /* yellow-300 */
   --error: #e8705f; /* red-300 */

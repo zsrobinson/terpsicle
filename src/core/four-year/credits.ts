@@ -3,6 +3,7 @@ import type {
   FourYearDoc,
   FourYearEntry,
   FourYearTerm,
+  FourYearTermStatus,
 } from "../schema/four-year";
 import {
   countsAsCode,
@@ -164,6 +165,49 @@ export function creditTotals(
     planned,
     total: round(earned + inProgress + planned),
   };
+}
+
+/** A credit's or a requirement's state, in the degree audit's own words. */
+export const PROGRESS_LABELS = {
+  done: "Complete",
+  "in-progress": "In progress",
+  planned: "Planned",
+} as const satisfies Record<FourYearTermStatus, string>;
+
+export type CreditSegment = {
+  readonly status: FourYearTermStatus;
+  readonly credits: number;
+  /** Its share of the meter, 0 to 1. */
+  readonly share: number;
+};
+
+/**
+ * The credit meter's segments in the order they're earned: complete, in
+ * progress, planned, each only when it has credits. Their shares are of the
+ * 120, or of the plan when it holds more, so what's left is what they don't
+ * fill.
+ */
+export function creditSegments(totals: CreditTotals): CreditSegment[] {
+  const scale = Math.max(CREDITS_GOAL, totals.total);
+  const by: Record<FourYearTermStatus, number> = {
+    done: totals.earned,
+    "in-progress": totals.inProgress,
+    planned: totals.planned,
+  };
+  return (["done", "in-progress", "planned"] as const)
+    .filter((status) => by[status] > 0)
+    .map((status) => ({
+      status,
+      credits: by[status],
+      share: by[status] / scale,
+    }));
+}
+
+/** "30 complete, 15 in progress, 54 planned": the meter in words. */
+export function creditsByKind(totals: CreditTotals): string {
+  return creditSegments(totals)
+    .map((s) => `${s.credits} ${PROGRESS_LABELS[s.status].toLowerCase()}`)
+    .join(", ");
 }
 
 /** "99 of 120 credits". */
