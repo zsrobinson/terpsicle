@@ -152,7 +152,7 @@ describe("scrubEvent", () => {
         $session_entry_referrer: "$direct",
         $prev_pageview_pathname: "/chat/CMSC131/everyone",
         $web_vitals_LCP_event: { $current_url: sharedLink, value: 1200 },
-        title: "Terpsicle",
+        title: "Shared schedule · Spring 2027 · Terpsicle",
       }),
     );
     expect(out?.properties).toEqual({
@@ -167,7 +167,6 @@ describe("scrubEvent", () => {
         $current_url: `${ORIGIN}/schedule?plan=shared`,
         value: 1200,
       },
-      title: "Terpsicle",
     });
     expect(JSON.stringify(out)).not.toContain("Therapy");
   });
@@ -206,12 +205,30 @@ describe("scrubEvent", () => {
     const out = scrubEvent(
       anEvent({
         $current_url: `${ORIGIN}/schedule/course/CMSC351?tab=courses`,
-        title: "CMSC351 · Terpsicle",
+        title: "CMSC351 Algorithms · Schedule · Terpsicle",
       }),
     );
     expect(out?.properties).toEqual({
       $current_url: `${ORIGIN}/schedule/course/:code?tab=courses`,
     });
+  });
+
+  it("drops a title that carries the name of someone's schedule or plan", () => {
+    for (const [path, title] of [
+      ["/schedule/courses", "Backup for Sam · Spring 2027 · Terpsicle"],
+      ["/plan", "Two majors · Plan · Terpsicle"],
+      ["/plan/problems", "Problems · Two majors · Terpsicle"],
+    ])
+      expect(
+        scrubEvent(anEvent({ $current_url: `${ORIGIN}${path}`, title }))
+          ?.properties,
+      ).toEqual({ $current_url: `${ORIGIN}${path}` });
+    // Pages that say the same to everyone keep theirs.
+    expect(
+      scrubEvent(
+        anEvent({ $current_url: `${ORIGIN}/home`, title: "Home · Terpsicle" }),
+      )?.properties.title,
+    ).toBe("Home · Terpsicle");
   });
 
   it("never lets session recording data out, from any page", () => {

@@ -5,6 +5,7 @@ import {
   ModerationKindSchema,
   StoredVerdictSchema,
 } from "~/core/schema";
+import { tabTitle } from "~/core/seo/tab-title";
 import { AdminFrame } from "~/features/admin/admin-frame";
 import { DecisionsPage } from "~/features/admin/decisions-page";
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/admin/decisions")({
   }),
   head: () => ({
     meta: [
-      { title: "Decisions · Admin · Terpsicle" },
+      { title: tabTitle("Decisions", "Admin") },
       { name: "robots", content: "noindex" },
     ],
   }),

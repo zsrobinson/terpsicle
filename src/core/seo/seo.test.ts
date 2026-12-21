@@ -176,7 +176,7 @@ describe("the products' heads", () => {
     expect(title(todoHead())).toContain("ELMS");
   });
 
-  it("keeps the scheduler's title on every URL, so it never writes over the tab's", () => {
+  it("gives the scheduler one title on every URL, as one page to a search engine", () => {
     const titles = new Set(
       [...PERSONAL_SCHEDULE_ROUTES, "/schedule/", "/schedule/search"].flatMap(
         (routeId) =>

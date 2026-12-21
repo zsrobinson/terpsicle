@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChatRoomSearchSchema, CourseCodeSchema } from "~/core/schema";
-import { chatTabTitle } from "~/core/seo/chat-title";
+import { chatTabTitle } from "~/core/seo/tab-title";
 
 // A room: `/chat/CMSC351/everyone`, `/chat/CMSC351/0101`,
 // `/chat/CMSC351/pedram-sadeghian` (~/core/chat/room-paths), with a

@@ -5,9 +5,8 @@ import type { TaughtOnlyPageData } from "../reviews/taught-only";
 import { countWords, listWords } from "../words";
 import { breadcrumbJsonLd, courseJsonLd, personJsonLd } from "./json-ld";
 import { clipSentences, type PageHead, pageHead } from "./page-head";
-import { coursePath, instructorPath, reviewsHomePath, SITE_NAME } from "./site";
-
-const suffix = ` · ${SITE_NAME}`;
+import { coursePath, instructorPath, reviewsHomePath } from "./site";
+import { courseName, tabTitle } from "./tab-title";
 
 // Reviews' pages' heads (pageHead, page-head.ts): titles and descriptions
 // from what's published about a course or an instructor.
@@ -16,7 +15,7 @@ const suffix = ` · ${SITE_NAME}`;
 
 export function reviewsHomeHead(): PageHead {
   return pageHead({
-    title: `UMD course and instructor reviews${suffix}`,
+    title: tabTitle("Reviews: UMD courses and instructors"),
     description:
       "Ratings, grades and student reviews for University of Maryland courses and instructors, with PlanetTerp's numbers. Free to read, no sign-in.",
     path: reviewsHomePath,
@@ -27,12 +26,11 @@ export function reviewsHomeHead(): PageHead {
 // ---------- courses ----------
 
 export function courseTitle(data: CoursePageData): string {
-  const name = data.title ? `${data.code} ${data.title}` : data.code;
-  return `${name} reviews and grades${suffix}`;
+  return tabTitle(`${courseName(data.code, data.title)} reviews and grades`);
 }
 
 export function courseDescription(data: CoursePageData): string {
-  const name = data.title ? `${data.code} ${data.title}` : data.code;
+  const name = courseName(data.code, data.title);
   const summary = data.grades ? gradeSummary(data.grades.counts) : null;
   const grades =
     summary?.averageGpa != null && summary.aOrBShare !== null
@@ -92,16 +90,16 @@ const TITLE_COURSES = 3;
 const TITLE_MAX = 70;
 
 export function instructorTitle(data: InstructorPageData): string {
-  if (!data.name) return `Instructor reviews${suffix}`;
+  if (!data.name) return tabTitle("Instructor reviews");
   if (data.course)
-    return `${data.name} in ${data.course}: reviews and grades${suffix}`;
+    return tabTitle(`${data.name} in ${data.course}: reviews and grades`);
   const codes = data.courses.slice(0, TITLE_COURSES).map((c) => c.code);
   while (codes.length > 0) {
-    const title = `${data.name} reviews: ${codes.join(", ")}${suffix}`;
+    const title = tabTitle(`${data.name} reviews: ${codes.join(", ")}`);
     if (title.length <= TITLE_MAX || codes.length === 1) return title;
     codes.pop();
   }
-  return `${data.name} reviews${suffix}`;
+  return tabTitle(`${data.name} reviews`);
 }
 
 export function instructorDescription(data: InstructorPageData): string {
@@ -189,7 +187,7 @@ export function instructorHead(data: InstructorPageData): PageHead {
  */
 export function taughtOnlyHead(data: TaughtOnlyPageData): PageHead {
   return pageHead({
-    title: `${data.name}: courses taught at UMD${suffix}`,
+    title: tabTitle(`${data.name}: courses taught at UMD`),
     description: `What ${data.name} has taught at the University of Maryland. No reviews yet.`,
     path: `${instructorPath(data.slug)}?course=${data.course}`,
     noindex: true,
@@ -201,7 +199,7 @@ export function taughtOnlyHead(data: TaughtOnlyPageData): PageHead {
 export function notFoundHead(what: string): PageHead {
   return {
     meta: [
-      { title: `${what} not found${suffix}` },
+      { title: tabTitle(`${what} not found`) },
       { name: "description", content: "There's nothing at this address." },
       { name: "robots", content: "noindex" },
     ],

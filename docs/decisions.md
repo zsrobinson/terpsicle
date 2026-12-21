@@ -46,7 +46,7 @@ Revisit if: the owner says it's ready to advertise.
 
 ### The name is plain "Terpsicle"
 2026-12-06 · owner · app-wide
-The site is Terpsicle, and its products go by their plain names: Schedule, Reviews, Chat, Plan and Todo, not "Terpsicle Reviews" and so on. Tab titles read "<page> · Terpsicle". Older docs still say "Terpsicle Reviews" in places; they mean Reviews.
+The site is Terpsicle, and its products go by their plain names: Schedule, Reviews, Chat, Plan and Todo, not "Terpsicle Reviews" and so on. Tab titles read "<page> · Terpsicle" (RULES.md §11 has the whole pattern). Older docs still say "Terpsicle Reviews" in places; they mean Reviews.
 Revisit if: the owner names a product differently.
 
 ### Academic planning tools, nothing else

@@ -121,6 +121,8 @@ Durations and curves come from the motion tokens in `src/styles.css`. Hover fill
 
 Plain words, sentence case, contractions, specific errors (SPEC §3.13). Say what a thing is, not what the interface is doing. Data from Testudo is quoted as Testudo gives it, with its time where it can go stale; data from elsewhere names its source once per surface.
 
+**A page's tab title** reads "page · where it is · Terpsicle": the most specific thing first, `·` between, the site last ("Problems · Schedule A · Terpsicle", "CMSC351 Algorithms · Schedule · Terpsicle", "Account · Settings · Terpsicle"). It's also what history, a bookmark and a phone's app switcher say, so it has to make sense alone. At most two parts come before the site. It never says more than the page itself shows, and only Chat counts in it. A page search engines read may say what it is in its first part ("Reviews: UMD courses and instructors"), its product's name first. Every route sets one in its `head()`, through `src/core/seo/tab-title.ts`; a name only this browser knows (a schedule's, a plan's) joins through `src/lib/live-title.tsx`.
+
 ## 12. Before calling a screen done
 
 Look at it at 1440, 1024 and 390 wide, light and dark, and check:

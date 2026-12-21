@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { ProductList } from "~/components/product-list";
 import { instructorSlug } from "~/core/reviews/slugs";
 import { planetTerpUrl } from "~/core/schema";
+import { tabTitle } from "~/core/seo/tab-title";
 import { useAccount } from "~/features/auth/account-store";
+import { LiveTitle } from "~/lib/live-title";
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
@@ -27,13 +28,11 @@ function missingPageData(data: unknown): MissingPageData | null {
 
 export function NotFoundPage({ data: given }: { data?: unknown }) {
   const data = missingPageData(given);
-  // A route's head doesn't apply to the root's not-found page, and the tab
-  // should say what happened (WCAG 2.4.2), not just "Terpsicle".
-  useEffect(() => {
-    document.title = "Page not found · Terpsicle";
-  }, []);
   return (
     <SitePage notFound layout="text">
+      {/* A 404 thrown under another route, or the root's own, keeps that
+          route's head, and the tab should say what happened (WCAG 2.4.2). */}
+      <LiveTitle title={tabTitle("Page not found")} />
       <PageHeader
         size="reading"
         title="Nothing's at this address"

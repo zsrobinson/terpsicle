@@ -142,7 +142,7 @@ test("/?stay shows the marketing page, even to someone returning", {
 });
 
 for (const [path, heading, title] of [
-  ["/reviews", "Reviews", "UMD course and instructor reviews · Terpsicle"],
+  ["/reviews", "Reviews", "Reviews: UMD courses and instructors · Terpsicle"],
   ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
   ["/terms", "Terms", "Terms · Terpsicle"],

@@ -55,6 +55,12 @@ const PATH_PATTERNS: readonly { route: string; params: readonly string[] }[] = [
 /** Allowlisted values are short words or ids, never free text. */
 const SAFE_VALUE = /^[\w.-]{1,32}$/;
 
+/**
+ * Pages whose tab title carries a name someone gave their own schedule or
+ * four-year plan (~/core/seo/tab-title).
+ */
+const NAMED_PAGES: readonly string[] = ["/schedule", "/plan"];
+
 /** `/chat/<course>/<room>` → `/chat/:course/:room`. */
 export function scrubPath(pathname: string): string {
   for (const { route, params } of PATH_PATTERNS) {
@@ -129,7 +135,8 @@ export const RECORDING_EVENT = "$snapshot";
  * - every URL and path property scrubbed (`scrubUrl`, `scrubPath`), at any
  *   depth PostHog nests them (web vitals carry their own `$current_url`),
  *   plus link hrefs in the clicked element's chain;
- * - the page `title` dropped where the path names a course or room;
+ * - the page `title` dropped where the path names a course or room, and on
+ *   Schedule and Plan, whose titles carry what you named yours;
  * - session recording data always dropped: recordings are off in
  *   `posthog.init`, and this makes sure none ever leaves, whatever the
  *   PostHog project says;
@@ -152,7 +159,11 @@ export function scrubEvent<E extends ScrubbableEvent>(
 
   const properties = scrubProperties(event.properties, 0);
   if (!event.event.startsWith("$") && hasLongText(properties)) return null;
-  if (typeof rawPath === "string" && scrubPath(rawPath) !== rawPath)
+  if (
+    typeof rawPath === "string" &&
+    (scrubPath(rawPath) !== rawPath ||
+      NAMED_PAGES.some((page) => isUnderRoute(rawPath, page)))
+  )
     delete properties.title;
   if (ELEMENT_EVENTS.has(event.event))
     removePrivateText(properties, options.privateText?.() ?? []);

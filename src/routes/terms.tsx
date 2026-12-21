@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { tabTitle } from "~/core/seo/tab-title";
 import { TermsPage } from "~/features/site/terms-page";
 
 // How Terpsicle works and what to expect from it, with nothing to accept.
@@ -7,7 +8,7 @@ export const Route = createFileRoute("/terms")({
   staticData: { column: "text" },
   head: () => ({
     meta: [
-      { title: "Terms · Terpsicle" },
+      { title: tabTitle("Terms") },
       {
         name: "description",
         content:

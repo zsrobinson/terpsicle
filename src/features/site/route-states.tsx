@@ -12,6 +12,7 @@ import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import { PendingSheet } from "~/components/workbench/pending-sheet";
 import { ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
+import { tabTitle } from "~/core/seo/tab-title";
 import {
   PlanTabsPlaceholder,
   TermPlaceholder,
@@ -20,6 +21,7 @@ import {
 import { SharePlaceholder } from "~/features/share/share-button";
 import { logError } from "~/lib/activity-log";
 import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
+import { LiveTitle } from "~/lib/live-title";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
@@ -276,6 +278,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   if (!isPage) return note;
   return (
     <Frame>
+      <LiveTitle title={tabTitle("This page didn't load")} />
       <ProductPage width={column ?? "note"}>
         <PageHeader
           size={column ? "reading" : undefined}

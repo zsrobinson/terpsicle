@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { tabTitle } from "~/core/seo/tab-title";
 import { ConnectedAppsPage } from "~/features/agents/connected-apps-page";
 import { settingsSection } from "~/features/settings/sections";
 import { initAnalytics } from "~/lib/analytics";
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/settings_/connected-apps")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: `${settingsSection("connected-apps").title} · Terpsicle` },
+      { title: tabTitle(settingsSection("connected-apps").title, "Settings") },
       { name: "robots", content: "noindex" },
     ],
   }),
