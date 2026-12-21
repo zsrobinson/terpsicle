@@ -1,13 +1,14 @@
 import { cn } from "cn";
-import { Check, Link2, Share2 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { Link2, Share2 } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
-import { SwapIcon, SwapText } from "~/ui/swap";
+import { CopiedIcon, SwapText } from "~/ui/swap";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
+import { useCopied } from "./copy-button";
 import { openShareSheet, prefersShareSheet } from "./native-share";
 
 // Share (CONTEXT.md): an icon in the family bar beside the bell and the
@@ -40,9 +41,6 @@ export function SharePlaceholder() {
     </span>
   );
 }
-
-/** How long the button says "Copied" before it offers to copy again. */
-const COPIED_MS = 2000;
 
 export function ShareButton({
   link,
@@ -80,12 +78,7 @@ export function ShareButton({
   const fieldId = useId();
   const noteId = useId();
 
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const done = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(done);
-  }, [copied]);
+  const [copied, setCopied] = useCopied();
 
   const copy = async ({ inPlace }: { inPlace: boolean }) => {
     if (!(await copyText(url))) return;
@@ -164,13 +157,9 @@ export function ShareButton({
             </Button>
           ) : (
             <Button onClick={() => void copy({ inPlace: true })}>
-              <SwapIcon state={copied ? "copied" : "copy"}>
-                {copied ? (
-                  <Check aria-hidden="true" />
-                ) : (
-                  <Link2 aria-hidden="true" />
-                )}
-              </SwapIcon>
+              <CopiedIcon copied={copied}>
+                <Link2 aria-hidden="true" />
+              </CopiedIcon>
               <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
             </Button>
           )}
