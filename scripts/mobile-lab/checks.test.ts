@@ -10,6 +10,7 @@ import {
   reversals,
   stepChecks,
   traceChecks,
+  visibleBand,
 } from "./checks";
 import { calibrate, mappingHolds, toScreen, toVisual } from "./device";
 
@@ -197,17 +198,43 @@ describe("stepChecks", () => {
   });
 });
 
+describe("visibleBand", () => {
+  const at = (offsetTop: number, pageTop: number, scrollY: number) =>
+    visibleBand(
+      aProbe({
+        scrollY,
+        visualViewport: {
+          width: 402,
+          height: 404,
+          offsetTop,
+          offsetLeft: 0,
+          pageTop,
+          scale: 1,
+        },
+      }),
+    );
+
+  it("follows a panned view", () => {
+    expect(at(258, 258, 0)).toEqual({ top: 258, bottom: 662 });
+  });
+
+  it("doesn't count the page's scroll twice, as iOS 26's offsetTop does", () => {
+    // A Chat room with the keyboard up, from the lab's recording.
+    expect(at(310, 310, 310)).toEqual({ top: 0, bottom: 404 });
+  });
+});
+
 describe("traceChecks", () => {
-  // [t, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop, watchedTop]
+  // [t, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop, watchedTop, vvPan]
   it("fails when the focused field left the panned view, even for a frame", () => {
     // Android Chrome on production: the keyboard opened with the field low
     // at half, Chrome panned 258px, and the drawer carried the field to 133.
     const frames: Frame[] = [
-      [13522, 391, "half", 783, 783, 0, 1, 0, 476],
-      [15290, 391, "full", 783, 471, 0, 1, 0, 476],
-      [17991, 391, "full", 783, 471, 32, 1, 0, 476],
-      [18121, 48, "full", 783, 471, 32, 1, 0, 133],
-      [18394, 48, "full", 783, 471, 258, 1, 0, 133],
+      [13522, 391, "half", 783, 783, 0, 1, 0, 476, null, 0],
+      [15290, 391, "full", 783, 471, 0, 1, 0, 476, null, 0],
+      [17991, 391, "full", 783, 471, 32, 1, 0, 476, null, 32],
+      [18121, 48, "full", 783, 471, 32, 1, 0, 133, null, 32],
+      [18394, 48, "full", 783, 471, 258, 1, 0, 133, null, 258],
     ];
     const check = traceChecks(frames).find(
       (c) => c.id === "focused-field-never-above-view",
@@ -217,8 +244,8 @@ describe("traceChecks", () => {
 
   it("passes a field that stays in view", () => {
     const frames: Frame[] = [
-      [100, 48, "full", 783, 783, 0, 1, 0, 133],
-      [300, 48, "full", 783, 471, 0, 1, 0, 133],
+      [100, 48, "full", 783, 783, 0, 1, 0, 133, null, 0],
+      [300, 48, "full", 783, 471, 0, 1, 0, 133, null, 0],
     ];
     expect(traceChecks(frames).filter((c) => !c.ok)).toEqual([]);
   });
@@ -361,5 +388,15 @@ describe("mappingHolds", () => {
     // keyboard up (the home indicator's 24px go).
     expect(mappingHolds(806, 862)).toBe(false);
     expect(mappingHolds(806, 782)).toBe(true);
+  });
+
+  it("passes a field on a page iOS scrolled for the keyboard", () => {
+    // iOS 26 on the marketing page: `offsetTop` counts the page's scroll,
+    // and the field was in plain view at 180 of 404.
+    const frames: Frame[] = [
+      [100, null, null, 714, 404, 139, 1, 1489, 180, null, 0],
+      [200, null, null, 714, 404, 310, 1, 310, 180, null, 0],
+    ];
+    expect(traceChecks(frames).filter((c) => !c.ok)).toEqual([]);
   });
 });

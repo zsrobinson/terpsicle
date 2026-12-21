@@ -130,7 +130,10 @@ const NO_ZOOM_PX = 16;
 export function visibleBand(p: Probe): { top: number; bottom: number } {
   const vv = p.visualViewport;
   if (!vv) return { top: 0, bottom: p.innerHeight };
-  return { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+  // Not `offsetTop`, which iOS 26 adds the page's own scroll to (PAN in
+  // page-scripts.ts).
+  const top = vv.pageTop - p.scrollY;
+  return { top, bottom: top + vv.height };
 }
 
 /**
@@ -311,7 +314,7 @@ export function traceChecks(frames: Frame[]): Check[] {
   // up out of a view the phone had panned down for the keyboard).
   const i = {
     top: FRAME_COLUMNS.indexOf("focusedTop") + 1,
-    vvTop: FRAME_COLUMNS.indexOf("vvOffsetTop") + 1,
+    vvTop: FRAME_COLUMNS.indexOf("vvPan") + 1,
   };
   const hidden = frames.filter((f) => {
     const top = f[i.top];

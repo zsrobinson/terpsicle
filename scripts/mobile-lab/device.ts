@@ -78,7 +78,11 @@ export interface Device {
 export async function forget(device: Device, url: string): Promise<void> {
   await device.navigate(new URL("/robots.txt", url).href);
   for (let i = 0; i < 40; i++) {
-    if (await device.evaluate<boolean>(FORGET)) return;
+    const state = await device.evaluate<string>(FORGET);
+    if (state.startsWith("done")) {
+      if (state !== "done") console.log(`  clearing storage: ${state}`);
+      return;
+    }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   throw new Error("couldn't clear the last scenario's storage");

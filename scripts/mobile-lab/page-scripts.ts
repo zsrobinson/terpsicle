@@ -4,6 +4,19 @@
 // because a transpiled function can reference helpers (`__name`) the page
 // doesn't have.
 
+import { LOCAL_DB_NAME } from "~/core/schema";
+import { QUERY_CACHE_DB_NAME } from "~/core/schema/query-cache";
+
+/**
+ * How far the visual viewport is panned inside the layout viewport, which is
+ * what separates an element's rect from its place on the screen. By the spec
+ * that's `offsetTop`; iOS 26 Safari adds the page's own scroll to that once
+ * the keyboard has scrolled it (the recordings of 2026-12-21), while
+ * `pageTop - scrollY` stays right everywhere.
+ */
+const PAN =
+  "(vv => ({ offsetTop: vv ? vv.pageTop - scrollY : 0, offsetLeft: vv ? vv.pageLeft - scrollX : 0 }))(window.visualViewport)";
+
 /** Wraps a function's source and its JSON arguments into one expression. */
 export function call(fnSource: string, ...args: unknown[]): string {
   return `(${fnSource})(${args.map((a) => JSON.stringify(a)).join(",")})`;
@@ -79,6 +92,7 @@ export const INSTALL = `(() => {
       Math.round(scrollY),
       focused ? Math.round(a.getBoundingClientRect().top) : null,
       watched && getComputedStyle(watched).visibility !== "hidden" ? Math.round(watched.getBoundingClientRect().top) : null,
+      vv ? Math.round(vv.pageTop - scrollY) : null,
     ];
     const key = f.join();
     if (key !== last) {
@@ -95,27 +109,34 @@ export const INSTALL = `(() => {
 
 /**
  * Forgets everything the app keeps in the browser: databases, storage, caches
- * and the service worker (cookies stay). Run again until it says true.
+ * and the service worker (cookies stay). Run again until it says "done", or
+ * "done but for" what the browser never answered about: each piece has 3 s,
+ * because on iOS 26 one hangs once the app's service worker is there.
  */
-export const FORGET = `(() => {
+export const FORGET = `((databases) => {
   const w = window;
   if (!w.__labForget) {
     w.__labForget = "busy";
-    const settle = (work) => Promise.resolve().then(work).catch(() => {});
+    const late = [];
+    const settle = (what, work) => Promise.race([
+      Promise.resolve().then(work).catch(() => {}),
+      new Promise((r) => setTimeout(r, 3000, "late")),
+    ]).then((r) => { if (r === "late") late.push(what); });
+    const drop = (name) => new Promise((done) => {
+      const r = indexedDB.deleteDatabase(name);
+      r.onsuccess = r.onerror = r.onblocked = () => done();
+    });
     Promise.all([
-      settle(() => { localStorage.clear(); sessionStorage.clear(); }),
-      settle(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }),
-      settle(async () => { for (const k of await caches.keys()) await caches.delete(k); }),
-      settle(async () => {
-        await Promise.all((await indexedDB.databases()).map((d) => new Promise((done) => {
-          const r = indexedDB.deleteDatabase(d.name);
-          r.onsuccess = r.onerror = r.onblocked = done;
-        })));
-      }),
-    ]).then(() => { w.__labForget = "done"; });
+      settle("storage", () => { localStorage.clear(); sessionStorage.clear(); }),
+      settle("service worker", async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }),
+      settle("caches", async () => { for (const k of await caches.keys()) await caches.delete(k); }),
+      // By name first, so a browser that won't list them still loses them.
+      ...databases.map((name) => settle("database " + name, () => drop(name))),
+      settle("other databases", async () => { for (const d of await indexedDB.databases()) await drop(d.name); }),
+    ]).then(() => { w.__labForget = late.length ? "done but for " + late.join(", ") : "done"; });
   }
-  return w.__labForget === "done";
-})()`;
+  return w.__labForget;
+})(${JSON.stringify([LOCAL_DB_NAME, QUERY_CACHE_DB_NAME])})`;
 
 /** Column names for `frames` rows (`[t, ...FRAME_COLUMNS]`). */
 export const FRAME_COLUMNS = [
@@ -128,6 +149,7 @@ export const FRAME_COLUMNS = [
   "scrollY",
   "focusedTop",
   "watchedTop",
+  "vvPan",
 ] as const;
 
 /** Follows another element's top in the frame trace (`watchedTop`). */
@@ -221,7 +243,7 @@ export const PROBE = `(() => {
  */
 export const FIND = `(q) => {
   const vv = window.visualViewport;
-  const viewport = vv ? { offsetTop: vv.offsetTop, offsetLeft: vv.offsetLeft, scale: vv.scale, width: vv.width, height: vv.height } : { offsetTop: 0, offsetLeft: 0, scale: 1, width: innerWidth, height: innerHeight };
+  const viewport = { ...${PAN}, scale: vv ? vv.scale : 1, width: vv ? vv.width : innerWidth, height: vv ? vv.height : innerHeight };
   // On screen and not under anything (the keyboard's band, a list's edge).
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -246,7 +268,7 @@ export const FIND = `(q) => {
 /** The visual viewport alone, to turn layout coordinates into screen ones. */
 export const VIEWPORT = `(() => {
   const vv = window.visualViewport;
-  return vv ? { offsetTop: vv.offsetTop, offsetLeft: vv.offsetLeft, scale: vv.scale, width: vv.width, height: vv.height } : { offsetTop: 0, offsetLeft: 0, scale: 1, width: innerWidth, height: innerHeight };
+  return { ...${PAN}, scale: vv ? vv.scale : 1, width: vv ? vv.width : innerWidth, height: vv ? vv.height : innerHeight };
 })()`;
 
 /**
@@ -266,7 +288,7 @@ export const ARM_CALIBRATION = `(() => {
     if (e.type === "touchstart" && !w.__labCalibration) {
       const t = e.changedTouches[0];
       const vv = w.visualViewport;
-      w.__labCalibration = { x: t.clientX, y: t.clientY, offsetTop: vv ? vv.offsetTop : 0, offsetLeft: vv ? vv.offsetLeft : 0, scale: vv ? vv.scale : 1 };
+      w.__labCalibration = { x: t.clientX, y: t.clientY, ...${PAN}, scale: vv ? vv.scale : 1 };
     }
     if (e.cancelable) e.preventDefault();
     e.stopImmediatePropagation();

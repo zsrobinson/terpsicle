@@ -483,8 +483,11 @@ class SimulatorSafari implements Device {
       // and numbers planes (the "123"/"ABC" key) when the key isn't showing.
       // A sentence's first letter has the keys in capitals.
       let key =
-        (await this.awaitElement("accessibility id", char, 1000)) ??
-        (await this.element("accessibility id", char.toUpperCase()));
+        (await this.awaitElement(
+          "accessibility id",
+          char === " " ? "space" : char,
+          1000,
+        )) ?? (await this.element("accessibility id", char.toUpperCase()));
       for (let i = 0; !key && i < 2; i++) {
         const plane = await this.element(
           "-ios predicate string",
