@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { showDay } from "./schedule-calendar";
 import { openScheduleTool, raiseDrawer, scheduleTools } from "./sidebar";
 
 // A phone's rows never scroll sideways, and its sheets are one surface
@@ -41,9 +42,7 @@ for (const scheme of ["light", "dark"] as const)
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/schedule?demo=1");
-      await expect(page.getByRole("radiogroup", { name: "Day" })).toBeVisible({
-        timeout: 20_000,
-      });
+      await showDay(page);
       await raiseDrawer(page);
       const found: string[] = [];
       for (const tool of TOOLS) {

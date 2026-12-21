@@ -53,6 +53,52 @@ export function hasChoices(items: readonly GenItem[]): boolean {
   return items.some((i) => i.kind === "pick" || !i.required);
 }
 
+/** What a result that took none of the courses left open is filed under. */
+export const NO_CHOICE = "none";
+
+/** The "Includes" choice a result falls under: the open courses it takes. */
+export function choiceKey(
+  result: Pick<GeneratedPlan, "sections">,
+  items: readonly GenItem[],
+): string {
+  return chosenCourses(result, items).join(" + ") || NO_CHOICE;
+}
+
+/** Where a schedule is in the list it was opened from, and what's beside it. */
+export type ResultStep = {
+  /** Counted from 1, in the list as filtered. */
+  at: number;
+  of: number;
+  previous: string | null;
+  next: string | null;
+};
+
+/**
+ * The step before and after a schedule in the results as listed: best
+ * first, and only those under `include` (null: all). One the filter leaves
+ * out (a link to it) steps through every result. Null when it isn't there.
+ */
+export function resultStep(
+  id: string,
+  results: readonly Pick<GeneratedPlan, "id" | "sections">[],
+  items: readonly GenItem[],
+  include: string | null,
+): ResultStep | null {
+  const listed =
+    include === null
+      ? results
+      : results.filter((r) => choiceKey(r, items) === include);
+  const at = listed.findIndex((r) => r.id === id);
+  if (at === -1)
+    return include === null ? null : resultStep(id, results, items, null);
+  return {
+    at: at + 1,
+    of: listed.length,
+    previous: listed[at - 1]?.id ?? null,
+    next: listed[at + 1]?.id ?? null,
+  };
+}
+
 /** When one of a result's classes meets, where its neighbors' differ. */
 export type ClassTime = {
   courseCode: CourseCode;

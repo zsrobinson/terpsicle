@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 
 // A drill-in's header says where Back goes; the course's code and title are
 // the first thing under it, and scroll away. Once they're out of sight the
@@ -22,15 +23,24 @@ const Watch = createContext<{
   report: (title: DrillTitle | null) => void;
 } | null>(null);
 const Scrolled = createContext<DrillTitle | null>(null);
+/** The Back row's end, for what the drill-in puts there itself. */
+const RowEnd = createContext<{
+  el: HTMLElement | null;
+  set: (el: HTMLElement | null) => void;
+}>({ el: null, set: () => undefined });
 
 export function DrillTitleScope({ children }: { children: ReactNode }) {
   const bar = useRef<HTMLDivElement>(null);
   const [scrolled, report] = useState<DrillTitle | null>(null);
+  const [el, set] = useState<HTMLElement | null>(null);
+  const end = useMemo(() => ({ el, set }), [el]);
   // Stable: scrolling past the title draws the bar again, not the details.
   const watch = useMemo(() => ({ bar, report }), []);
   return (
     <Watch value={watch}>
-      <Scrolled value={scrolled}>{children}</Scrolled>
+      <RowEnd value={end}>
+        <Scrolled value={scrolled}>{children}</Scrolled>
+      </RowEnd>
     </Watch>
   );
 }
@@ -38,6 +48,19 @@ export function DrillTitleScope({ children }: { children: ReactNode }) {
 /** The bar's ref, and the title once it has scrolled up under the bar. */
 export function useScrolledTitle() {
   return { bar: useContext(Watch)?.bar, title: useContext(Scrolled) };
+}
+
+/** The ref for where the Back bar keeps `DrillControls`. */
+export const useDrillControlsRef = () => useContext(RowEnd).set;
+
+/**
+ * A drill-in's own controls, drawn at the end of its Back row (`controls` on
+ * DrillBackBar). From the drill-in, so the row, which every page of a
+ * workbench has, never loads their code.
+ */
+export function DrillControls({ children }: { children: ReactNode }) {
+  const { el } = useContext(RowEnd);
+  return el && createPortal(children, el);
 }
 
 /** A ref for the block that holds the drill-in's code and title. */

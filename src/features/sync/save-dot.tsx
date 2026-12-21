@@ -224,7 +224,7 @@ export function SaveDot({
                   data-save-shape={state.shape}
                   data-sync-status={sync}
                   className={cn(
-                    "flex size-7 items-center justify-center focus-ring outline-hidden transition-colors hover:bg-hover data-popup-open:bg-hover max-md:hit",
+                    "flex size-7 items-center justify-center focus-ring outline-hidden transition-colors hover:bg-hover data-popup-open:bg-hover finger:hit",
                     RADIUS.control,
                   )}
                 />

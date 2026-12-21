@@ -362,10 +362,17 @@ describe("calendar", () => {
     expect(calendar.querySelector("[data-ghost]")).not.toBeNull();
   });
 
-  describe("a phone's week, which mounts with a course's sections", () => {
-    const scrolls = vi.fn();
+  describe("a phone's week, with a course's sections on it", () => {
+    const scrolls = vi.fn(function (this: Element, to?: ScrollToOptions) {
+      this.scrollTop += to?.top ?? 0;
+    });
+    const week = () => {
+      const scroller = document.querySelector("[data-calendar-scroll]");
+      if (!scroller) throw new Error("the week is on the canvas");
+      return scroller;
+    };
+    const close = () => act(async () => goTo({ tab: "courses", drill: null }));
     beforeEach(() => {
-      useUi.setState({ calendarView: "day" });
       vi.spyOn(window, "matchMedia").mockImplementation(
         (query) =>
           ({
@@ -384,7 +391,7 @@ describe("calendar", () => {
         return new DOMRect(0, week ? 0 : 400, 300, week ? 200 : 0);
       });
       scrolls.mockClear();
-      Element.prototype.scrollBy = scrolls;
+      Element.prototype.scrollBy = scrolls as Element["scrollBy"];
     });
     afterEach(() => {
       vi.restoreAllMocks();
@@ -418,13 +425,45 @@ describe("calendar", () => {
     it("brings a section switched before it was up into view", async () => {
       await openIt("0201");
       expect(placedSection("CMSC351")).toBe("0201");
-      // The sections' own scroll, then the switched one's.
+      // The sections' own place, then the switched one's.
       expect(scrolls).toHaveBeenCalledTimes(2);
     });
 
     it("leaves a section that was already in the plan where it is", async () => {
       await openIt();
       expect(scrolls).toHaveBeenCalledTimes(1);
+    });
+
+    it("is on a course's sections as they show, and back where it was once it's closed", async () => {
+      await openIt();
+      // Never a scroll of its own after the details have come in.
+      expect(scrolls).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: "instant" }),
+      );
+      expect(week().scrollTop).toBeGreaterThan(0);
+      await close();
+      await waitFor(() => expect(week().scrollTop).toBe(0));
+    });
+
+    it("stays where someone scrolled it while the course was open", async () => {
+      await openIt();
+      week().scrollTop = 77;
+      await close();
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).toBeNull(),
+      );
+      expect(week().scrollTop).toBe(77);
+    });
+
+    it("stays on a section switched while the course was open", async () => {
+      await openIt("0201");
+      const at = week().scrollTop;
+      expect(at).toBeGreaterThan(0);
+      await close();
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).toBeNull(),
+      );
+      expect(week().scrollTop).toBe(at);
     });
 
     it("keeps Day and Week's room while the classes load", async () => {

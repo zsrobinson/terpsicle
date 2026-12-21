@@ -310,7 +310,10 @@ test("the course's line never moves as a section goes in and out", {
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the desktop sidebar");
   await openAt(page, "/schedule/course/CMSC132?demo=1", 360);
-  const line = page.locator("header [data-vt-course]");
+  const line = page
+    .locator("[data-layer][data-active] header")
+    .filter({ hasText: "CMSC132" })
+    .first();
   await expect(line).toContainText("CMSC132", { timeout: 20_000 });
   const code = line.locator(".tnum").first();
   await expect(code).toHaveText(/credits?$/);

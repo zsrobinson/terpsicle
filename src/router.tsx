@@ -13,6 +13,7 @@ import {
   routeStates,
 } from "~/features/site/lazy-route-states";
 import { createQueryClient } from "~/lib/query-client";
+import { restoresScroll } from "~/lib/scroll-restoration";
 import {
   defaultViewTransition,
   settleViewTransitions,
@@ -50,7 +51,7 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    scrollRestoration: restoresScroll(),
     defaultPreload: "intent",
     // One loading and one failure state for every route (docs/COHESION.md).
     defaultPendingComponent: RoutePending,

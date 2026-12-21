@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // the page draws its loading state, never a blank canvas, and the bar never
 // says "No problems" of a plan it hasn't checked yet.
 
-test("a slow phone's first load shows the day's skeleton and never a false all-clear", {
+test("a slow phone's first load shows the calendar's skeleton and never a false all-clear", {
   tag: "@phone",
 }, async ({ page, browserName, context }) => {
   test.skip(browserName !== "chromium", "network throttling is Chromium's");
@@ -31,8 +31,8 @@ test("a slow phone's first load shows the day's skeleton and never a false all-c
       if (bar) {
         const allClear = [...bar.querySelectorAll("button[aria-label]")]
           .some((b) => b.getAttribute("aria-label") === "No problems" && b.offsetWidth > 0);
-        // The route's loading frame or the calendar: its skeleton, or the day.
-        const drawn = [...document.querySelectorAll("[data-agenda-skeleton], [data-agenda]")]
+        // The route's loading frame or the calendar: its skeleton, or the week.
+        const drawn = [...document.querySelectorAll("[data-week-skeleton], [data-calendar-scroll]")]
           .some((el) => el.getBoundingClientRect().height > 0);
         window.__frames.push({ allClear, drawn, t: Math.round(performance.now()) });
       }
@@ -40,12 +40,15 @@ test("a slow phone's first load shows the day's skeleton and never a false all-c
     };
     requestAnimationFrame(look);
   `);
+  // The demo's term is being planned: its calendar opens on the week.
+  await page.clock.setFixedTime(new Date("2026-12-21T17:00:00Z"));
   await page.goto("/schedule?demo=1");
   await expect(
-    page.getByRole("region", { name: /^\w+day's classes$/ }),
-  ).toBeVisible({
-    timeout: 120_000,
-  });
+    page
+      .getByRole("region", { name: "Week calendar" })
+      .getByRole("button", { name: /^CMSC351/ })
+      .first(),
+  ).toBeVisible({ timeout: 120_000 });
   const frames = (await page.evaluate("window.__frames")) as {
     allClear: boolean;
     drawn: boolean;
@@ -54,6 +57,6 @@ test("a slow phone's first load shows the day's skeleton and never a false all-c
   expect(frames.length).toBeGreaterThan(0);
   // The demo plan has problems: "No problems" never shows on the way.
   expect(frames.filter((f) => f.allClear).map((f) => f.t)).toEqual([]);
-  // Once the bar is drawn, the day is too: its skeleton, then the day.
+  // Once the bar is drawn, the week is too: its skeleton, then its days.
   expect(frames.filter((f) => !f.drawn).map((f) => f.t)).toEqual([]);
 });

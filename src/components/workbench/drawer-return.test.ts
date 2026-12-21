@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDrawerReturn } from "./drawer-return";
+import type { PageMove } from "~/lib/view-transition";
+import { createDrawerReturn, movesDrawer } from "./drawer-return";
 
 describe("createDrawerReturn", () => {
   it("returns the drawer to where it was when what moved it is closed", () => {
@@ -47,5 +48,42 @@ describe("createDrawerReturn", () => {
     drawer.leaving(1, "half");
     expect(drawer.back(1)).toBe("half");
     expect(drawer.back(0)).toBeNull();
+  });
+});
+
+describe("movesDrawer", () => {
+  const move = (
+    type: PageMove["type"],
+    from: number,
+    to: number,
+    pathname = "/schedule/course/CMSC351",
+  ): PageMove => ({
+    type,
+    from: { pathname: "/schedule/courses", search: {}, index: from },
+    to: { pathname, search: {}, index: to },
+  });
+  const lowers = (pathname: string) => pathname.includes("/course/");
+  const push = move("push", 1, 2);
+  const pop = move("pop", 2, 1);
+
+  it("is so where opening raises a resting drawer or lowers a full one", () => {
+    const drawer = createDrawerReturn();
+    expect(movesDrawer(push, "peek", drawer, lowers)).toBe(true);
+    expect(movesDrawer(push, "full", drawer, lowers)).toBe(true);
+    expect(movesDrawer(push, "half", drawer, lowers)).toBe(false);
+    // Read in the drawer, not on the canvas: it stays full, and slides.
+    const reviews = move("push", 1, 2, "/schedule/reviews/CMSC351");
+    expect(movesDrawer(reviews, "full", drawer, lowers)).toBe(false);
+  });
+
+  it("is so for the Back that undoes it, and takes nothing by asking", () => {
+    const drawer = createDrawerReturn();
+    expect(movesDrawer(pop, "half", drawer)).toBe(false);
+    drawer.leaving(1, "full");
+    expect(movesDrawer(pop, "half", drawer)).toBe(true);
+    // Forward again, or put back where it was already: nothing to move.
+    expect(movesDrawer(move("pop", 1, 2), "half", drawer)).toBe(false);
+    expect(movesDrawer(pop, "full", drawer)).toBe(false);
+    expect(drawer.back(1)).toBe("full");
   });
 });

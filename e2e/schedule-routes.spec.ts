@@ -322,14 +322,17 @@ test.describe("phone", () => {
     // Back and the course's name are the one header row.
     await expect(scheduleTools(page)).toHaveCount(0);
 
-    // The phone's back gesture is the browser's Back.
+    // The phone's back gesture is the browser's Back. The drawer rests
+    // again, as it did before the class raised it.
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
+    await expect(drawer).toHaveAttribute("data-snap", "peek");
     await expect(
-      scheduleTools(page).getByRole("button", { name: /^Problems/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("button", { name: /^Problems\b.*Raise the panel$/ }),
+    ).toBeVisible();
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC351");
+    await expect(drawer).toHaveAttribute("data-snap", "half");
     await drawer.getByRole("button", { name: "Back to Problems" }).click();
     await expect(openView(page)).toHaveCount(0);
     await page.goBack();
@@ -364,7 +367,9 @@ test.describe("phone", () => {
     await expect(openView(page)).toHaveText("CMSC330");
     const drawer = page.locator("[data-snap]");
     await expect(drawer).toHaveAttribute("data-snap", "peek");
-    await page.getByRole("button", { name: "CMSC330. Raise the panel" }).tap();
+    await page
+      .getByRole("button", { name: /^CMSC330\b.*Raise the panel$/ })
+      .tap();
     await expect(drawer).toHaveAttribute("data-snap", "half");
     await expect(
       page.getByRole("button", { name: "Back to Courses" }),

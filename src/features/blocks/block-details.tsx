@@ -3,12 +3,16 @@ import { PanelBody } from "~/components/panel";
 import { addBlock } from "~/features/schedule/actions";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { currentView, goBack, goTo } from "~/features/schedule/schedule-nav";
+import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { useCurrentPlan } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { RowSkeleton } from "~/ui/skeleton";
 import { removeBlock, updateBlock } from "./actions";
 import { BlockForm } from "./block-form";
+
+const COUNTS =
+  "Blocks count as busy time for Fits my schedule, Problems and Generate.";
 
 // A block's form (SPEC §3.8), drilled in over Courses, whose Blocks group
 // lists them, or over wherever it was opened from. Saving, adding and
@@ -21,6 +25,7 @@ export function BlockDetails() {
   const readOnly = useCurrentPlan()?.readOnly ?? false;
   const restored = useUi((s) => s.restored);
   const leaving = useRef(false);
+  const touch = useMediaQuery(COARSE_POINTER);
 
   // Nothing to edit (its adding undone, removed in another tab, an old link)
   // or a shared schedule, whose blocks aren't yours: the app corrects itself
@@ -59,7 +64,12 @@ export function BlockDetails() {
   ) : (
     <BlockForm
       submitLabel="Add block"
-      note="Blocks count as busy time for Fits my schedule, Problems and Generate. You can also drag on an empty part of the calendar."
+      note={
+        // A finger on the calendar scrolls it.
+        touch
+          ? COUNTS
+          : `${COUNTS} You can also drag on an empty part of the calendar.`
+      }
       onSubmit={(fields) => {
         if (addBlock(fields, "form") !== null) leave();
       }}

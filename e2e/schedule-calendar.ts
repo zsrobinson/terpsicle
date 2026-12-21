@@ -1,16 +1,18 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 // The scheduler's calendar on `pnpm dev:mock`'s demo plan, in either view:
-// the week's grid, or on a phone the day's agenda it opens on (Day is a
-// phone's default since the hybrid; docs/design/hybrid.md §2).
+// the week's grid, or on a phone the day's agenda. A phone opens on the week
+// while its term is being planned and on the day while its classes are on
+// (docs/decisions.md, "Schedule on a phone opens on the week, …"), so what a
+// spec is about it picks (`showWeek`, `showDay`): the date isn't its to know.
 
 /** The calendar in either view: the week, or a phone's day. */
 export const scheduleCalendar = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
 /**
- * The demo plan on screen: CMSC351 0301 on the week's grid, or on a phone
- * on Monday's agenda (the day opens on today; Monday is a day it meets).
+ * The demo plan on screen: CMSC351 0301 on the week's grid, or on a phone's
+ * day on Monday's agenda (it opens on today; Monday is a day it meets).
  */
 export async function demoPlanOnScreen(
   page: Page,
@@ -51,6 +53,19 @@ export async function showWeek(page: Page, isMobile: boolean): Promise<void> {
   await expect(page.getByRole("region", { name: "Week calendar" })).toBeVisible(
     { timeout: 20_000 },
   );
+}
+
+/** A phone's day, for what only it draws: its agenda and its day picker. */
+export async function showDay(page: Page): Promise<Locator> {
+  const days = page.getByRole("radiogroup", { name: "Day" });
+  const day = page
+    .getByRole("radiogroup", { name: "Calendar view" })
+    .getByRole("radio", { name: "Day" });
+  // The smallest phones are the day's alone, with no switch.
+  await expect(days.or(day).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await days.isVisible())) await day.click();
+  await expect(days).toBeVisible();
+  return days;
 }
 
 /**

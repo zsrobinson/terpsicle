@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { aPublishedCalendar } from "~/fixtures";
 import { termStatus } from "../four-year/status";
-import { chatTerm, termTagCandidates, termTagOf, termTags } from "./term-tag";
+import {
+  chatTerm,
+  classesUnderWay,
+  termTagCandidates,
+  termTagOf,
+  termTags,
+} from "./term-tag";
 
 const FALL_2026 = "202608";
 const WINTER_2027 = "202612";
@@ -14,6 +20,23 @@ const fall2026 = aPublishedCalendar({
   classesStart: "2026-08-31",
   classesEnd: "2026-12-11",
   noClasses: [],
+});
+
+describe("classesUnderWay", () => {
+  it("is a term's first to last day of classes, not its exams", () => {
+    const on = (day: string) => classesUnderWay(FALL_2026, day, fall2026);
+    expect(on("2026-08-30")).toBe(false);
+    expect(on("2026-08-31")).toBe(true);
+    expect(on("2026-12-11")).toBe(true);
+    // Finals: still Now, with no classes to list by day.
+    expect(on("2026-12-14")).toBe(false);
+    expect(termTags("2026-12-14", [fall2026]).now).toBe(FALL_2026);
+  });
+
+  it("without published dates, is its season's usual months", () => {
+    expect(classesUnderWay(SPRING_2027, "2026-12-21", null)).toBe(false);
+    expect(classesUnderWay(SPRING_2027, "2027-03-01", null)).toBe(true);
+  });
 });
 
 describe("termTags", () => {

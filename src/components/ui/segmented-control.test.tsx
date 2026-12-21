@@ -40,7 +40,7 @@ describe("SegmentedControl", () => {
     // A soft track, 40px on phones (each segment's hit area is 44px).
     expect(group).toHaveClass("h-10", "md:h-8", "rounded-lg", "bg-hover-weak");
     for (const radio of screen.getAllByRole("radio"))
-      expect(radio).toHaveClass("max-md:hit");
+      expect(radio).toHaveClass("finger:hit");
     expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(screen.getByRole("radio", { name: "Typical" })).toBeChecked();
     expect(

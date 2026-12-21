@@ -211,7 +211,7 @@ test("a course in Reviews pushes its page on a phone, and Back pops it; a deskto
 }) => {
   await page.goto("/reviews");
   await hydrated(page);
-  const row = page.locator('[data-vt-course="CMSC351"]').first();
+  const row = page.getByRole("link", { name: /^CMSC351/ }).first();
   await expect(row).toBeVisible();
   const start = (await types(page)).length;
   await row.click();
