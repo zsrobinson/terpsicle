@@ -10,6 +10,7 @@ import {
   RAN_WORDS,
   TEACHING,
 } from "~/core/mcp/samples";
+import { formatDays, formatTimeRange } from "~/core/time";
 import { buildMockDataFiles, mockCatalog } from "~/fixtures";
 import { getCourse, getSections, searchCoursesAnswer } from "./answers/catalog";
 import { checkOfferings, offeringFactsFor } from "./answers/offerings";
@@ -19,6 +20,8 @@ import { clearPublishedCache, mcpData } from "./data";
 // The sample answers on /agents are what the MCP server's tools say, asked
 // here over the fixtures' published files. When one fails, the page is
 // showing something the tools wouldn't: change the sample, not the test.
+// The sentence over each is ours (agent-prompts.tsx); what it claims is
+// checked beside its facts. Todo's sample is made up, so only its courses are.
 
 const data = mcpData(env.DATA);
 const NOW = new Date("2026-11-10T17:00:00Z");
@@ -37,7 +40,6 @@ describe("the sample answers on /agents", () => {
         gen_eds: ["DSHU"],
         fits_with: ["CMSC351-0101", "MATH240-0101"],
         days_off: ["M", "W", "F"],
-        limit: FOUND.length,
       },
       NOW,
     );
@@ -50,6 +52,9 @@ describe("the sample answers on /agents", () => {
         fit: r.fittingSections?.length,
       })),
     ).toEqual(FOUND.map((c) => ({ ...c, credits: String(c.credits.min) })));
+    // "These four": there's no fifth, on this page of results or a next.
+    expect(FOUND).toHaveLength(4);
+    expect(answer.nextOffset).toBeNull();
   });
 
   it("compares the instructors umd_get_course gives", async () => {
@@ -64,6 +69,11 @@ describe("the sample answers on /agents", () => {
         percentAOrB: i.percentAOrB,
       })),
     ).toEqual(TEACHING);
+    // "Jonah Hollis is rated higher, and Farid Kincaid's classes got higher
+    // grades."
+    const [jonah, farid] = TEACHING;
+    expect(jonah?.rating).toBeGreaterThan(farid?.rating ?? 5);
+    expect(farid?.averageGpa).toBeGreaterThan(jonah?.averageGpa ?? 4);
     // Everyone who teaches it, none left out.
     expect(
       "instructors" in answer.thisTerm
@@ -89,9 +99,12 @@ describe("the sample answers on /agents", () => {
     expect(first?.sections.toSorted()).toEqual(
       BUILT.sections.map((s) => s.key).toSorted(),
     );
+    // "A link that opens it in Schedule".
+    expect(first?.shareUrl).toMatch(
+      /^https:\/\/terpsicle\.com\/schedule\?plan=./,
+    );
     expect(first).toMatchObject({
       credits: BUILT.credits,
-      shareUrl: BUILT.shareUrl,
       firstClass: "10am",
       lastClassEnds: "2:50pm",
     });
@@ -103,6 +116,13 @@ describe("the sample answers on /agents", () => {
       );
       expect(s.section.meetings).toEqual(
         real?.meetings.filter((m) => m.timed) ?? null,
+      );
+      // And its row's words are that time's, in the app's own format.
+      const [timed] = s.section.meetings;
+      expect(s.when).toBe(
+        timed?.timed
+          ? `${formatDays(timed.days)} ${formatTimeRange(timed.start, timed.end)}`
+          : "Online, on your own time",
       );
     }
   });
@@ -125,6 +145,11 @@ describe("the sample answers on /agents", () => {
         total: s.seats?.total,
       })),
     ).toEqual(OPEN.sections);
+    // "Three of the four", and "0401 has the most room".
+    expect([OPEN.sections.length, OPEN.of]).toEqual([3, 4]);
+    expect(OPEN.sections.toSorted((a, b) => b.open - a.open)[0]?.code).toBe(
+      "0401",
+    );
   });
 
   it("says when CMSC452 runs as umd_check_offerings does", async () => {
@@ -147,7 +172,7 @@ describe("the sample answers on /agents", () => {
     expect(facts && offeringStrip(facts)).toEqual(RAN);
   });
 
-  it("has only courses the catalog has due", () => {
+  it("has only real courses due in its made-up Todo", () => {
     const codes = new Set(
       Object.values(mockCatalog).flatMap((chunks) =>
         chunks.flatMap((c) => c.courses.map((x) => x.code)),

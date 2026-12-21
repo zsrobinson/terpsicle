@@ -2,13 +2,12 @@ import { cn } from "cn";
 import { Link2, Share2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { BAR_ICON_BUTTON, Button } from "~/ui/button";
+import { CopyButton } from "~/ui/copy-button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
-import { CopiedIcon, SwapText } from "~/ui/swap";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
-import { useCopied } from "./copy-button";
 import { openShareSheet, prefersShareSheet } from "./native-share";
 
 // Share (CONTEXT.md): an icon in the family bar beside the bell and the
@@ -78,20 +77,18 @@ export function ShareButton({
   const fieldId = useId();
   const noteId = useId();
 
-  const [copied, setCopied] = useCopied();
-
-  const copy = async ({ inPlace }: { inPlace: boolean }) => {
-    if (!(await copyText(url))) return;
-    if (inPlace) setCopied(true);
-    else noteToast("Copied link", { id: "share" });
-    onCopied?.();
+  const copy = async () => {
+    const worked = await copyText(url);
+    if (worked) onCopied?.();
+    return worked;
   };
 
   const shareLink = () => {
     // Still inside the press, which the share sheet needs.
-    void openShareSheet({ url }).then((result) => {
+    void openShareSheet({ url }).then(async (result) => {
       if (result === "shared") onShared?.();
-      else if (result === "failed") void copy({ inPlace: false });
+      else if (result === "failed" && (await copy()))
+        noteToast("Copied link", { id: "share" });
     });
   };
 
@@ -101,7 +98,6 @@ export function ShareButton({
       onOpenChange={(next) => {
         if (!next) {
           setOpen(false);
-          setCopied(false);
           return;
         }
         const made = link();
@@ -156,17 +152,15 @@ export function ShareButton({
               Share link
             </Button>
           ) : (
-            <Button onClick={() => void copy({ inPlace: true })}>
-              <CopiedIcon copied={copied}>
-                <Link2 aria-hidden="true" />
-              </CopiedIcon>
-              <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
-            </Button>
+            <CopyButton
+              copy={copy}
+              said="Copied link"
+              label="Copy link"
+              icon={<Link2 aria-hidden="true" />}
+              variant="default"
+            />
           )}
         </div>
-        <span role="status" className="sr-only">
-          {copied ? "Copied link" : ""}
-        </span>
         <p id={noteId} className="text-muted text-xs">
           {note}
         </p>

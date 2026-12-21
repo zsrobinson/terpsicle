@@ -7,26 +7,30 @@ import { reducedMotion } from "~/ui/motion";
 // without script or under Reduce Motion, so nothing is ever out of reach.
 
 /**
- * Reached once its top edge is this far up from the window's foot. All that's
- * above the window counts too, so nothing jumped past (End) is left waiting.
+ * The window, and all that's above it: nothing jumped past (End) is left
+ * waiting. Its foot is the window's own, so a place on screen is never blank.
  */
-const REACHED = "1000000px 0px -15% 0px";
+const REACHED = "1000000px 0px 0px 0px";
 
-/** True while `ref` waits, unseen, for the reader to scroll to it. */
+/**
+ * True while `ref` waits, unseen, for the reader to scroll to it. Whether it
+ * waits at all is the observer's first word, a frame after the page is drawn,
+ * not a measure taken here: on Back the router puts the scroll back after
+ * this runs, so everything would measure as below the fold, then animate in
+ * on screen.
+ */
 export function useSettleInView(ref: RefObject<HTMLElement | null>): boolean {
   const [waiting, setWaiting] = useState(false);
-  // Before paint: what's going to wait is never seen first.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined" || reducedMotion())
       return;
-    if (el.getBoundingClientRect().top < window.innerHeight) return;
-    setWaiting(true);
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        observer.disconnect();
-        setWaiting(false);
+        // The latest: a fast scroll can report both in one call.
+        const reached = entries.at(-1)?.isIntersecting ?? true;
+        setWaiting(!reached);
+        if (reached) observer.disconnect();
       },
       { rootMargin: REACHED },
     );

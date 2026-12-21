@@ -17,9 +17,11 @@ import {
 import type { CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { MiniWeek } from "~/features/generate/mini-week";
-import { CopyIconButton } from "~/features/share/copy-button";
+import { copyText } from "~/features/share/clipboard";
 import { useSettleInView } from "~/hooks/use-settle-in-view";
+import { CopyIconButton } from "~/ui/copy-button";
 import { CourseResultRow } from "~/ui/course-search";
+import { HairlineFrame } from "~/ui/hairline-frame";
 import { ListRow, RowList, RowSize } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
 import { RADIUS } from "~/ui/radius";
@@ -98,7 +100,7 @@ function Question({ text }: { text: string }) {
   return (
     <div className="flex items-center justify-end gap-1">
       <CopyIconButton
-        text={text}
+        copy={() => copyText(text)}
         label="Copy this question"
         said="Copied. Paste it into Claude, ChatGPT or Gemini."
       />
@@ -115,7 +117,10 @@ function Question({ text }: { text: string }) {
   );
 }
 
-/** The app's side, which settles in as you reach it. */
+/**
+ * The app's side, which settles in as you reach it: from its top edge, so
+ * its place is reached when it is.
+ */
 function Answer({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const waiting = useSettleInView(ref);
@@ -124,8 +129,11 @@ function Answer({ children }: { children: ReactNode }) {
       ref={ref}
       data-sample-answer=""
       className={cn(
-        "flex flex-col gap-3 transition-[opacity,scale] duration-(--dur-slow) ease-out print:opacity-100",
-        waiting && "scale-98 opacity-0",
+        "flex origin-top flex-col gap-3 print:scale-none print:opacity-100",
+        // It goes unseen at once, below the fold, and only settling moves.
+        waiting
+          ? "scale-98 opacity-0"
+          : "transition-[opacity,scale] duration-(--dur-slow) ease-out",
       )}
     >
       <span className="sr-only">A sample answer: </span>
@@ -135,34 +143,18 @@ function Answer({ children }: { children: ReactNode }) {
   );
 }
 
-/** What the answer shows, in one hairline frame. */
-function Frame({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "overflow-hidden border border-hairline",
-        RADIUS.container,
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
+// What an answer shows is in the kit's `HairlineFrame`, not its
+// `EmptyExample` (docs/RULES.md §9): that's a drawing of what a page will
+// hold, kept from screen readers. These are the page's own content, read out
+// like the rest of it, and the caption over them says they're samples.
 
 function Rows({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Frame>
+    <HairlineFrame>
       <RowList as="ul" divided glide={false} aria-label={label}>
         {children}
       </RowList>
-    </Frame>
+    </HairlineFrame>
   );
 }
 
@@ -170,8 +162,7 @@ function FoundCourses() {
   return (
     <>
       <p>
-        These three fit around both, with nothing on Monday, Wednesday or
-        Friday.
+        These four fit around both, with nothing on Monday, Wednesday or Friday.
       </p>
       <Rows label="Courses that fit">
         {FOUND.map((c) => (
@@ -279,7 +270,7 @@ function BuiltSchedule() {
         This one has the best-rated instructors: {BUILT.credits} credits, all on
         Monday, Wednesday and Friday, done by 2:50pm.
       </p>
-      <Frame>
+      <HairlineFrame>
         <div className="flex max-md:flex-col">
           <div className="h-32 shrink-0 p-3 md:w-56 md:border-hairline md:border-r">
             <MiniWeek
@@ -305,18 +296,13 @@ function BuiltSchedule() {
             ))}
           </ul>
         </div>
-        {/* The link's own words, not a link: a sample's sections don't
-            outlive their term, so it would open onto nothing. */}
+        {/* What the link is, not a link: a sample's sections don't outlive
+            their term, so it would open onto nothing. */}
         <p className="flex items-center gap-2 border-hairline border-t px-4 py-2 text-muted text-xs">
-          <Link2 size={14} aria-hidden="true" className="shrink-0" />
-          <span className="sr-only">
-            Its link, which opens it in Schedule:{" "}
-          </span>
-          <span className="ident min-w-0 truncate">
-            {BUILT.shareUrl.replace("https://", "")}
-          </span>
+          <Link2 size={14} aria-hidden="true" className="shrink-0" />A link that
+          opens it in Schedule
         </p>
-      </Frame>
+      </HairlineFrame>
     </>
   );
 }
@@ -372,14 +358,14 @@ function OfferedTerms() {
         Unlikely. CMSC452 usually runs in spring only, so Spring 2028 is
         likelier.
       </p>
-      <Frame className="flex flex-col gap-2 px-4 py-3">
+      <HairlineFrame className="flex flex-col gap-2 px-4 py-3">
         <OfferingStrip
           cells={RAN}
           label={`When CMSC452 ran, ${stripSpan(RAN)}`}
           className="self-start"
         />
         <p className="text-muted text-xs">{RAN_WORDS}</p>
-      </Frame>
+      </HairlineFrame>
     </>
   );
 }

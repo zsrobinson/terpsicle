@@ -1361,6 +1361,28 @@ describe("the semesters, grouped by year", () => {
     expect(screen.queryByTestId("term-gpa")).toBeNull();
   });
 
+  it("keeps focus in a picker reopened right after a pick", async () => {
+    await seed({ ...GRADED, grades: {} });
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Set a grade for CMSC351" }),
+    );
+    const picked = await screen.findByRole("radio", { name: "B+" });
+    // At once, as a quick second press is: the pick still owes its row the
+    // focus for a few frames.
+    fireEvent.click(picked);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Grade for CMSC351: B+" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "B+" })).toHaveFocus(),
+    );
+    for (let frame = 0; frame < 10; frame++) {
+      await act(() => new Promise((done) => requestAnimationFrame(done)));
+      expect(screen.getByRole("radio", { name: "B+" })).toHaveFocus();
+    }
+  });
+
   it("puts each year in a group of its own", async () => {
     await seed(PLAN);
     renderPlan();

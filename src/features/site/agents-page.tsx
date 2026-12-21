@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { CopyButton } from "~/features/share/copy-button";
+import { copyText } from "~/features/share/clipboard";
+import { CopyButton } from "~/ui/copy-button";
 import { Input } from "~/ui/input";
 import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
@@ -84,7 +85,10 @@ export function AgentsPage() {
               onFocus={(e) => e.currentTarget.select()}
               className="ident flex-1"
             />
-            <CopyButton text={MCP_URL} said="Server address copied" />
+            <CopyButton
+              copy={() => copyText(MCP_URL)}
+              said="Server address copied"
+            />
           </div>
           <RowList
             as="ul"

@@ -1,19 +1,25 @@
 import { Copy } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Button } from "~/ui/button";
-import { CopiedIcon, SwapText } from "~/ui/swap";
-import { noteToast } from "~/ui/toast";
-import { WithTooltip } from "~/ui/tooltip";
-import { copyText } from "./clipboard";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
+import { Button } from "./button";
+import { CopiedIcon, SwapText } from "./swap";
+import { noteToast } from "./toast";
+import { WithTooltip } from "./tooltip";
 
-// Copying words from a page to paste somewhere else, said in place: the
-// icon turns to a check for a moment (docs/PRODUCT-MODEL.md §5, row 4).
+// Copying something from a page to paste somewhere else, said in place: the
+// icon turns to a check for a moment (docs/PRODUCT-MODEL.md §5, row 4). What
+// it copies and how is the caller's (~/features/share/clipboard, which says
+// so when the browser blocks it): `copy` answers whether it worked.
 
 /** How long a button says "Copied" before it offers to copy again. */
 const COPIED_MS = 2000;
 
 /** Whether something was just copied: true for a moment after it's set. */
-export function useCopied(): [boolean, (copied: boolean) => void] {
+function useCopied(): [boolean, (copied: boolean) => void] {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -25,26 +31,32 @@ export function useCopied(): [boolean, (copied: boolean) => void] {
 
 /** Copy, in words, beside the field it copies. */
 export function CopyButton({
-  text,
+  copy,
   said,
+  label = "Copy",
+  icon = <Copy aria-hidden="true" />,
+  variant = "outline",
 }: {
-  text: string;
+  copy: () => Promise<boolean>;
   /** What a screen reader hears once it has: "Server address copied". */
   said: string;
+  /** Its words at rest: "Copy link". */
+  label?: string;
+  /** Its icon at rest. */
+  icon?: ReactNode;
+  variant?: ComponentProps<typeof Button>["variant"];
 }) {
   const [copied, setCopied] = useCopied();
   return (
     <>
       <Button
-        variant="outline"
+        variant={variant}
         onClick={async () => {
-          if (await copyText(text)) setCopied(true);
+          if (await copy()) setCopied(true);
         }}
       >
-        <CopiedIcon copied={copied}>
-          <Copy aria-hidden="true" />
-        </CopiedIcon>
-        <SwapText>{copied ? "Copied" : "Copy"}</SwapText>
+        <CopiedIcon copied={copied}>{icon}</CopiedIcon>
+        <SwapText>{copied ? "Copied" : label}</SwapText>
       </Button>
       <span role="status" className="sr-only">
         {copied ? said : ""}
@@ -58,11 +70,11 @@ export function CopyButton({
  * say what's next, so a toast does.
  */
 export function CopyIconButton({
-  text,
+  copy,
   label,
   said,
 }: {
-  text: string;
+  copy: () => Promise<boolean>;
   /** Its tooltip and its name: "Copy this question". */
   label: string;
   /** The toast: what was copied, and what to do with it. */
@@ -77,7 +89,7 @@ export function CopyIconButton({
         aria-label={label}
         className="text-muted"
         onClick={async () => {
-          if (!(await copyText(text))) return;
+          if (!(await copy())) return;
           setCopied(true);
           noteToast(said, { id: "clipboard" });
         }}

@@ -78,8 +78,10 @@ describe("AgentsPage", () => {
       expect(screen.getByRole("heading", { name, level: 3 })).toBeVisible();
     // Said to be samples once, not on each.
     expect(screen.getAllByText(/made-up people and numbers/)).toHaveLength(1);
+    // The sample schedule's link is said in words anyone can see.
+    expect(screen.getByText("A link that opens it in Schedule")).toBeVisible();
     const found = screen.getByRole("list", { name: "Courses that fit" });
-    expect(within(found).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(found).getAllByRole("listitem")).toHaveLength(4);
     expect(
       screen.getByRole("link", { name: "Open in Schedule" }),
     ).toHaveAttribute("href", "/schedule/search?gened=DSHU");
@@ -107,55 +109,90 @@ describe("AgentsPage", () => {
 describe("a sample answer below the fold", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
-  /** Every answer `top` px down the window, and a way to reach them. */
-  function placed(top: number, reduced = false) {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, top, 100, 100),
-    );
+  /** An observer that says what it's told, when it's told. */
+  function observed({ reduced = false } = {}) {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: reduced && query.includes("reduced-motion"),
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
-    const seen: ((entries: object[]) => void)[] = [];
+    const watching = new Set<(entries: object[]) => void>();
     vi.stubGlobal(
       "IntersectionObserver",
       class {
+        see: (entries: object[]) => void;
         constructor(see: (entries: object[]) => void) {
-          seen.push(see);
+          this.see = see;
         }
-        observe() {}
-        disconnect() {}
+        observe(el: Element) {
+          // The answers' alone: the page's title has one of its own.
+          if (el.matches("[data-sample-answer]")) watching.add(this.see);
+        }
+        disconnect() {
+          watching.delete(this.see);
+        }
       },
     );
-    return () =>
+    return (...reached: boolean[]) =>
       act(() => {
-        for (const see of seen) see([{ isIntersecting: true }]);
+        for (const see of [...watching])
+          see(reached.map((isIntersecting) => ({ isIntersecting })));
       });
   }
   const answers = async () => {
     await screen.findByRole("heading", { name: "Try asking" });
-    return [...document.querySelectorAll("[data-sample-answer]")];
+    const all = [...document.querySelectorAll("[data-sample-answer]")];
+    expect(all).toHaveLength(Object.keys(PROMPTS).length);
+    return all;
   };
 
-  it("waits to be reached, then settles in", async () => {
-    const reach = placed(5000);
+  it("waits to be reached, then settles in once", async () => {
+    const see = observed();
     renderInRouter(<AgentsPage />);
+    for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
+    see(false);
     for (const a of await answers()) expect(a).toHaveClass("opacity-0");
-    reach();
+    see(true);
+    for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
+    // Scrolled away again: nothing's watching, so nothing replays.
+    see(false);
     for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
   });
 
-  it("is simply there when it's on screen, and under Reduce Motion", async () => {
-    placed(100);
-    const page = renderInRouter(<AgentsPage />);
-    for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
-    page.unmount();
-    placed(5000, true);
+  it("is reached when one fast scroll passes both", async () => {
+    const see = observed();
     renderInRouter(<AgentsPage />);
+    await answers();
+    see(false, true);
+    for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
+  });
+
+  // What Back does: the page is drawn at its top, then the router puts the
+  // scroll back, and only then does the observer speak (e2e/agents.spec.ts).
+  it("is never hidden when it's on screen by the observer's first word", async () => {
+    const see = observed();
+    renderInRouter(<AgentsPage />);
+    const hidden: string[] = [];
+    const watch = new MutationObserver((changes) => {
+      for (const { target } of changes)
+        if (target instanceof Element && target.matches(".opacity-0"))
+          hidden.push(target.className);
+    });
+    for (const a of await answers()) watch.observe(a, { attributes: true });
+    see(true);
+    await answers();
+    watch.disconnect();
+    expect(hidden).toEqual([]);
+    for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
+  });
+
+  it("is simply there under Reduce Motion", async () => {
+    const see = observed({ reduced: true });
+    renderInRouter(<AgentsPage />);
+    await answers();
+    see(false);
     for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
   });
 });

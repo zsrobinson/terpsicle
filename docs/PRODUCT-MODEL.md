@@ -316,7 +316,7 @@ Redirects per §2.6. The route file, `src/features/course-page`, the glossary's 
 - **States**. *Loading*: there is none to see. The match is worked out before paint, in the route's loader: on the server from the published course index and PlanetTerp's (so a dead link's first page has it), in the browser from /data, given at most 1.5 seconds. Without it the page shows the product rows alone and never adds a match afterwards, so nothing is pushed. A typo that's one edit from two courses (`CMSC13` is a letter from CMSC131 and CMSC132) matches neither. A room path isn't a missing page: Chat's room route answers every one. *Offline*: a page already drawn keeps its match; a new dead address offline shows the product rows alone. *Signed out*: no room matches. *Full*: a very long address wraps in a muted line under the title and never widens the page.
 
 ### `/privacy`, `/terms`, `/agents`
-Reading pages (720) in the frame, with the footer. No change beyond the frame, but for `/agents`: what it is in a line, the address and the three apps, then "Try asking", what the server can do as questions that copy, each with a sample answer drawn in our own rows (`agent-prompts.tsx`). The samples are what the tools answer over the fixtures, held to it by a test. Their links go only where a link can't go stale; a sample schedule's share link is shown as words, since its sections go with their term.
+Reading pages (720) in the frame, with the footer. No change beyond the frame, but for `/agents`: what it is in a line, the address and the three apps, then "Try asking", what the server can do as questions that copy, each with a sample answer drawn in our own rows (`agent-prompts.tsx`). The samples are what the public tools answer over the fixtures, held to it by a test; Todo's is made up. Their links go only where a link can't go stale; a sample schedule's share link is said, not given, since its sections go with their term.
 
 ---
 
@@ -410,7 +410,7 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 9 | The hover glide (4B) | Where the pointer is | One fill slides between the rows of every list and menu, on `--dur-glide`, and rests on a selected row (docs/RULES.md §8). |
 | 10 | Accordions | Disclosure | `Collapse` with the chevron turning, `--dur-slow`. |
 | 11 | A row's fact makes room for its ⋯ | Nothing covered, nothing hidden | The fact slides left by the button's 24px as the button fades in from the edge (`ROW_YIELD`, `ROW_ENTER`), on `--dur-quick`. With something right beside the fact it fades out in place instead (`ROW_YIELD_FADE`). |
-| 12 | A sample answer on `/agents` as you reach it | A question, then its answer | Settles from 98% with a fade, `--dur-slow`, `--ease-out`, once (`useSettleInView`). What's on screen when the page opens stays still, and nothing below moves. |
+| 12 | A sample answer on `/agents` as you reach it | A question, then its answer | Settles from 98% with a fade, `--dur-slow`, `--ease-out`, once (`useSettleInView`). What's on screen when the page opens stays still, Back to where you were included, and nothing below moves. |
 
 Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, and anything else on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.
 

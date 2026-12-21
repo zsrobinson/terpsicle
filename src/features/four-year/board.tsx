@@ -40,6 +40,7 @@ import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { removeGrades, setGrade } from "./actions";
 import {
+  dropOwedFocus,
   EntryBlock,
   focusGrade,
   gradeControl,
@@ -199,6 +200,7 @@ function TermList({
               status={status}
               grading={grading?.open === true && grading.id === entry.id}
               onGrade={(by) => {
+                dropOwedFocus();
                 anchor.current = by;
                 setGrading((was) => ({
                   id: entry.id,

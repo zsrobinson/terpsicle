@@ -11,8 +11,9 @@ import type { SectionTimes } from "../time";
 // The answers `/agents` draws under its starter prompts. Each is what the
 // MCP server's own tools answer from the fixtures' catalog, whose courses
 // are real and whose people and numbers are made up: src/server/mcp/samples.test.ts
-// asks the tools and holds every fact here to what they say. Written out,
-// not imported: fixtures never ship (scripts/check-bundle.ts).
+// asks the tools and holds the facts here to what they say, but for Todo's
+// (`DUE`), which is made up: that answer is someone's own. Written out, not
+// imported: fixtures never ship (scripts/check-bundle.ts).
 
 /** Real words to paste: each works as it is, in any of the three apps. */
 export const PROMPTS = {
@@ -57,6 +58,13 @@ export const FOUND: readonly {
     genEds: ["DSHU"],
     fit: 2,
   },
+  {
+    code: "PHIL140",
+    title: "Contemporary Moral Issues",
+    credits: { min: 3, max: 3 },
+    genEds: ["DSHU", "DVUP"],
+    fit: 1,
+  },
 ];
 
 /** `umd_get_course`: who teaches CMSC131, with their ratings and grades. */
@@ -93,7 +101,6 @@ export const BUILT: {
     section: SectionTimes;
   }[];
   readonly credits: number;
-  readonly shareUrl: string;
 } = {
   sections: [
     {
@@ -147,8 +154,6 @@ export const BUILT: {
     },
   ],
   credits: 9,
-  shareUrl:
-    "https://terpsicle.com/schedule?plan=izbUUTIyMDI3MFTSUQpOzkhNKc1JBTKdfYOdjU0NdQ2MDAwVgkMcQ0wMDHQNDIEcVz93H2NLY10DY0MjoEIlnehYIBkLAA",
 };
 
 /** `umd_get_sections`, open ones only, and when Testudo counted. */
@@ -211,7 +216,7 @@ export const RAN: readonly StripCell[] = [...CMSC452].map((ran, i) => ({
 export const RAN_WORDS =
   "Offered in 7 of the 8 springs on record since 2019, and in no fall.";
 
-/** `terpsicle_list_todo`: a week of someone's Todo. */
+/** A week of someone's Todo, as `terpsicle_list_todo` lists one: made up. */
 export const DUE: readonly {
   title: string;
   course: CourseCode;
