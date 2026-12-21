@@ -8,7 +8,7 @@ export const Route = createFileRoute("/terms")({
   staticData: { column: "text" },
   head: () => ({
     meta: [
-      { title: tabTitle("Terms") },
+      { title: tabTitle("Terms of use") },
       {
         name: "description",
         content:

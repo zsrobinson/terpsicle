@@ -189,46 +189,50 @@ describe("scrubEvent", () => {
     });
   });
 
-  it("drops a chat page's title, which names the course", () => {
-    const out = scrubEvent(
-      anEvent({
-        $current_url: `${ORIGIN}/chat/CMSC131/everyone`,
-        title: "CMSC131 · Chat · Terpsicle",
-      }),
-    );
-    expect(out?.properties).toEqual({
-      $current_url: `${ORIGIN}/chat/:course/:room`,
-    });
-  });
-
-  it("drops a course drill-in's title, which names the course", () => {
-    const out = scrubEvent(
-      anEvent({
-        $current_url: `${ORIGIN}/schedule/course/CMSC351?tab=courses`,
-        title: "CMSC351 Algorithms · Schedule · Terpsicle",
-      }),
-    );
-    expect(out?.properties).toEqual({
-      $current_url: `${ORIGIN}/schedule/course/:code?tab=courses`,
-    });
-  });
-
-  it("drops a title that carries the name of someone's schedule or plan", () => {
-    for (const [path, title] of [
-      ["/schedule/courses", "Backup for Sam · Spring 2027 · Terpsicle"],
-      ["/plan", "Two majors · Plan · Terpsicle"],
-      ["/plan/problems", "Problems · Two majors · Terpsicle"],
-    ])
+  it("drops the page's title from every event, whatever page it says it's on", () => {
+    // PostHog reads document.title at pushState, before the next page has
+    // written its own: this is a Reviews page view as it's really sent.
+    const title = "Backup for Sam · Spring 2027 · Terpsicle";
+    for (const event of ["$pageview", "$pageleave", "$autocapture", "app_open"])
       expect(
-        scrubEvent(anEvent({ $current_url: `${ORIGIN}${path}`, title }))
-          ?.properties,
-      ).toEqual({ $current_url: `${ORIGIN}${path}` });
-    // Pages that say the same to everyone keep theirs.
-    expect(
-      scrubEvent(
-        anEvent({ $current_url: `${ORIGIN}/home`, title: "Home · Terpsicle" }),
-      )?.properties.title,
-    ).toBe("Home · Terpsicle");
+        scrubEvent(
+          anEvent(
+            {
+              $current_url: `${ORIGIN}/reviews`,
+              $pathname: "/reviews",
+              $prev_pageview_pathname: "/schedule/courses",
+              title,
+            },
+            event,
+          ),
+        )?.properties,
+      ).toEqual({
+        $current_url: `${ORIGIN}/reviews`,
+        $pathname: "/reviews",
+        $prev_pageview_pathname: "/schedule/courses",
+      });
+  });
+
+  it("drops every other property that would carry a title", () => {
+    const title = "Two majors · Plan · Terpsicle";
+    const titles = {
+      title,
+      $title: title,
+      $prev_pageview_title: title,
+      $initial_title: title,
+      $session_entry_title: title,
+    };
+    const out = scrubEvent({
+      ...anEvent({ ...titles, $web_vitals_LCP_event: { ...titles, value: 1 } }),
+      $set: titles,
+      $set_once: titles,
+    });
+    expect(out).toEqual({
+      event: "$pageview",
+      properties: { $web_vitals_LCP_event: { value: 1 } },
+      $set: {},
+      $set_once: {},
+    });
   });
 
   it("never lets session recording data out, from any page", () => {

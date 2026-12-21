@@ -1,5 +1,5 @@
 import { courseName, scheduleTitle } from "~/core/seo/tab-title";
-import { LiveTitle } from "~/lib/live-title";
+import { useLiveTitle } from "~/hooks/use-live-title";
 import { useActiveTerm, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { planLabel } from "./plan-label";
 import { drillName, useInView, useOpenCourse } from "./schedule-view";
@@ -24,14 +24,13 @@ export function ScheduleTabTitle() {
   );
   const index = useTermCatalog(termId)?.index;
   const course = code ? index?.courses.get(code)?.title : null;
-  return (
-    <LiveTitle
-      title={scheduleTitle({
-        drill: code ? courseName(code, course) : drill,
-        tool,
-        schedule: current ? planLabel(current) : null,
-        term: term?.name,
-      })}
-    />
+  useLiveTitle(
+    scheduleTitle({
+      drill: code ? courseName(code, course) : drill,
+      tool,
+      schedule: current ? planLabel(current) : null,
+      term: term?.name,
+    }),
   );
+  return null;
 }

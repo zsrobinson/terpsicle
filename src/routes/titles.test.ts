@@ -27,11 +27,7 @@ type RouteModule = {
 
 const files = Object.fromEntries(
   Object.entries(
-    import.meta.glob<RouteModule>([
-      "./**/*.tsx",
-      "!./**/*.test.tsx",
-      "!./auth",
-    ]),
+    import.meta.glob<RouteModule>(["./**/*.tsx", "!./**/*.test.tsx"]),
   ).map(([path, load]) => [path.replace("./", ""), load]),
 );
 
@@ -51,15 +47,13 @@ describe("route titles", () => {
     expect(Object.keys(files)).toEqual(expect.arrayContaining([...REDIRECTS]));
   });
 
-  it.each(
-    Object.entries(files).filter(
-      ([file]) => file !== ROOT && !REDIRECTS.includes(file),
-    ),
-  )(
+  // A minute each: a case's time is its route's import, which transforms that
+  // page's code from cold, seconds of it on a busy machine.
+  it.each(Object.entries(files).filter(([file]) => !REDIRECTS.includes(file)))(
     "%s names its page, then Terpsicle",
     async (file, load) => {
       const title = await titleOf(load);
-      if (file === "__root.tsx") expect(title).toBe("Terpsicle");
+      if (file === ROOT) expect(title).toBe("Terpsicle");
       else if (file === "index.tsx") expect(title).toMatch(/^Terpsicle: ./);
       else expect(title).toMatch(/^[^·]+( · [^·]+)? · Terpsicle$/);
     },

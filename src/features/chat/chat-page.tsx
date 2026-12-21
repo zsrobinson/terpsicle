@@ -26,10 +26,10 @@ import {
 } from "~/core/schema";
 import { chatTabTitle } from "~/core/seo/tab-title";
 import { useAccount } from "~/features/auth/account-store";
+import { useLiveTitle } from "~/hooks/use-live-title";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { bootSignedIn } from "~/lib/boot-hints";
-import { LiveTitle } from "~/lib/live-title";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
@@ -255,6 +255,8 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
 
   const list = useChatList();
   const unread = chatListUnread(list);
+  // The room's course, and how many messages wait.
+  useLiveTitle(chatTabTitle(course, unread));
 
   const noClasses = homeStatus === "ready" && list.length === 0;
 
@@ -343,8 +345,6 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
 
   return (
     <ProductPage width="full" className="flex-row">
-      {/* The room's course, and how many messages wait. */}
-      <LiveTitle title={chatTabTitle(course, unread)} />
       {/* The page's one h1: the panes' headers say where you are. */}
       <PageHeader title="Chat" className="sr-only" />
       <nav

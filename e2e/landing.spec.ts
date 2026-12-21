@@ -145,7 +145,7 @@ for (const [path, heading, title] of [
   ["/reviews", "Reviews", "Reviews: UMD courses and instructors · Terpsicle"],
   ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
-  ["/terms", "Terms", "Terms · Terpsicle"],
+  ["/terms", "Terms", "Terms of use · Terpsicle"],
 ] as const) {
   test(`${path} is its own page, outside the scheduler`, async ({ page }) => {
     await page.goto(path);

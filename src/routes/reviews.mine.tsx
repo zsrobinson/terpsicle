@@ -11,7 +11,7 @@ export const Route = createFileRoute("/reviews/mine")({
   head: () =>
     routeHead(
       pageHead({
-        title: tabTitle("Your reviews"),
+        title: tabTitle("Your reviews", "Reviews"),
         description: "Your reviews on Terpsicle, and where each stands.",
         path: "/reviews/mine",
         noindex: true,

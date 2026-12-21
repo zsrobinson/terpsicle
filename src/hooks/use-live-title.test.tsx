@@ -10,17 +10,20 @@ import {
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { create } from "zustand";
-import { LiveTitle } from "./live-title";
+import { useLiveTitle } from "./use-live-title";
 
-// The router draws the title its routes' heads give; LiveTitle's stands over
-// it while it's mounted, whichever of the two changes.
+// The router draws the title its routes' heads give; useLiveTitle's stands
+// over it while it's mounted, whichever of the two changes.
 
 const useName = create<{ name: string }>(() => ({ name: "Schedule A" }));
 
 function Named({ tool }: { tool: string }) {
   const name = useName((s) => s.name);
-  return <LiveTitle title={`${tool} · ${name}`} />;
+  useLiveTitle(name ? `${tool} · ${name}` : null);
+  return null;
 }
+
+const failing = { current: false };
 
 async function open(path: string) {
   const root = createRootRoute({
@@ -39,8 +42,25 @@ async function open(path: string) {
       head: () => ({ meta: [{ title: `${name}, by its route` }] }),
       component: () => (live ? <Named tool={name} /> : null),
     });
+  // Its loader fails, so the router draws its title, not its child's.
+  const broken = createRoute({
+    getParentRoute: () => root,
+    path: "/broken",
+    head: () => ({ meta: [{ title: "broken, by its route" }] }),
+    loader: () => {
+      if (failing.current) throw new Error("no data");
+    },
+    errorComponent: () => null,
+  });
+  const inside = createRoute({
+    getParentRoute: () => broken,
+    path: "/inside",
+    head: () => ({ meta: [{ title: "inside, by its route" }] }),
+    component: () => <Named tool="inside" />,
+  });
   const router = createRouter({
     routeTree: root.addChildren([
+      broken.addChildren([inside]),
       page("search", true),
       page("problems", true),
       page("privacy", false),
@@ -53,10 +73,11 @@ async function open(path: string) {
   return { router, go };
 }
 
-describe("LiveTitle", () => {
+describe("useLiveTitle", () => {
   afterEach(() => {
     cleanup();
     useName.setState({ name: "Schedule A" });
+    failing.current = false;
   });
 
   it("stands over the route's title, and follows what it names", async () => {
@@ -80,5 +101,21 @@ describe("LiveTitle", () => {
     expect(document.title).toBe("privacy, by its route");
     await go("/search");
     expect(document.title).toBe("search · Schedule A");
+  });
+
+  it("stands aside while it has nothing better", async () => {
+    await open("/search");
+    act(() => useName.setState({ name: "" }));
+    expect(document.title).toBe("search, by its route");
+    act(() => useName.setState({ name: "Backup" }));
+    expect(document.title).toBe("search · Backup");
+  });
+
+  it("gives back the title the router draws where a route above fails", async () => {
+    const { router } = await open("/broken/inside");
+    expect(document.title).toBe("inside · Schedule A");
+    failing.current = true;
+    await act(() => router.invalidate());
+    await waitFor(() => expect(document.title).toBe("broken, by its route"));
   });
 });

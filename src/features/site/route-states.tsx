@@ -19,9 +19,9 @@ import {
   TermSlot,
 } from "~/features/schedule/term-slot";
 import { SharePlaceholder } from "~/features/share/share-button";
+import { useLiveTitle } from "~/hooks/use-live-title";
 import { logError } from "~/lib/activity-log";
 import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
-import { LiveTitle } from "~/lib/live-title";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
@@ -259,6 +259,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   const isPage = useIsPage(id);
   const online = typeof navigator === "undefined" || navigator.onLine;
   const chunk = isChunkLoadError(error);
+  useLiveTitle(isPage ? tabTitle("This page didn't load") : null);
   // So "Send feedback" can include what went wrong: the router catches it
   // before it reaches the window's error handler.
   useEffect(() => logError(error), [error]);
@@ -278,7 +279,6 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   if (!isPage) return note;
   return (
     <Frame>
-      <LiveTitle title={tabTitle("This page didn't load")} />
       <ProductPage width={column ?? "note"}>
         <PageHeader
           size={column ? "reading" : undefined}

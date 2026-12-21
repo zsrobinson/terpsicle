@@ -55,12 +55,6 @@ const PATH_PATTERNS: readonly { route: string; params: readonly string[] }[] = [
 /** Allowlisted values are short words or ids, never free text. */
 const SAFE_VALUE = /^[\w.-]{1,32}$/;
 
-/**
- * Pages whose tab title carries a name someone gave their own schedule or
- * four-year plan (~/core/seo/tab-title).
- */
-const NAMED_PAGES: readonly string[] = ["/schedule", "/plan"];
-
 /** `/chat/<course>/<room>` → `/chat/:course/:room`. */
 export function scrubPath(pathname: string): string {
   for (const { route, params } of PATH_PATTERNS) {
@@ -121,11 +115,12 @@ const ELEMENT_EVENTS: ReadonlySet<string> = new Set([
 const POSTHOG_PLAIN_KEYS: ReadonlySet<string> = new Set([
   "token",
   "distinct_id",
-  "title",
 ]);
 
 const URL_KEY = /(url|referrer)$/i;
 const PATH_KEY = /pathname$/i;
+/** `title`, and any `$…_title` PostHog may add beside it. */
+const TITLE_KEY = /^(\$|\$.*_)?title$/i;
 
 /** Session recording data. Terpsicle never records sessions. */
 export const RECORDING_EVENT = "$snapshot";
@@ -135,8 +130,10 @@ export const RECORDING_EVENT = "$snapshot";
  * - every URL and path property scrubbed (`scrubUrl`, `scrubPath`), at any
  *   depth PostHog nests them (web vitals carry their own `$current_url`),
  *   plus link hrefs in the clicked element's chain;
- * - the page `title` dropped where the path names a course or room, and on
- *   Schedule and Plan, whose titles carry what you named yours;
+ * - the page's title dropped from every event, at any depth: it can carry
+ *   the name someone gave a schedule or a plan (~/core/seo/tab-title). Where
+ *   the event was sent from can't say whose title it is: PostHog reads
+ *   `document.title` at `pushState`, while it's still the page before's;
  * - session recording data always dropped: recordings are off in
  *   `posthog.init`, and this makes sure none ever leaves, whatever the
  *   PostHog project says;
@@ -153,18 +150,8 @@ export function scrubEvent<E extends ScrubbableEvent>(
   } = {},
 ): E | null {
   if (event.event === RECORDING_EVENT) return null;
-  const rawUrl = event.properties.$current_url;
-  const rawPath =
-    typeof rawUrl === "string" ? pathOf(rawUrl) : event.properties.$pathname;
-
   const properties = scrubProperties(event.properties, 0);
   if (!event.event.startsWith("$") && hasLongText(properties)) return null;
-  if (
-    typeof rawPath === "string" &&
-    (scrubPath(rawPath) !== rawPath ||
-      NAMED_PAGES.some((page) => isUnderRoute(rawPath, page)))
-  )
-    delete properties.title;
   if (ELEMENT_EVENTS.has(event.event))
     removePrivateText(properties, options.privateText?.() ?? []);
 
@@ -180,6 +167,7 @@ function scrubProperties(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
+    if (TITLE_KEY.test(key)) continue;
     if (typeof value === "string" && URL_KEY.test(key))
       out[key] = scrubUrl(value);
     else if (typeof value === "string" && PATH_KEY.test(key))
@@ -266,14 +254,6 @@ function privateMatchers(privateText: readonly string[]): RegExp[] {
         "iu",
       ),
   );
-}
-
-function pathOf(url: string): string | undefined {
-  try {
-    return new URL(url, "https://relative.invalid").pathname;
-  } catch {
-    return undefined;
-  }
 }
 
 function unescapeChain(value: string): string {
