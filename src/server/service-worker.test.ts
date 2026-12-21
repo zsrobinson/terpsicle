@@ -169,7 +169,7 @@ function setUp(over: Partial<ServiceWorkerConfig> = {}) {
     path: string,
     { navigate = false, method = "GET" } = {},
   ): Promise<Response | undefined> => {
-    const req = new Request(`${ORIGIN}${path}`, { method });
+    const req = new Request(new URL(path, ORIGIN), { method });
     if (navigate) Object.defineProperty(req, "mode", { value: "navigate" });
     let answer: Promise<Response> | undefined;
     listeners.get("fetch")?.({
@@ -445,6 +445,11 @@ describe("service worker: pages and files", () => {
   it("stays out of other sites and anything but GET", async () => {
     const sw = setUp();
     expect(await sw.request("/", { method: "POST" })).toBeUndefined();
+    const proxy = "https://rabbit.zsrobinson.com";
+    expect(
+      await sw.request(`${proxy}/i/v0/e/`, { method: "POST" }),
+    ).toBeUndefined();
+    expect(await sw.request(`${proxy}/assets/script.js`)).toBeUndefined();
     // A path that only starts like one of those is still the app.
     expect(await sw.request("/apiary", { navigate: true })).toBeDefined();
   });

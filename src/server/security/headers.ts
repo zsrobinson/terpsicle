@@ -1,4 +1,5 @@
 import { INLINE_SCRIPT_HASHES } from "virtual:terpsicle/inline-script-hashes";
+import { POSTHOG_ORIGIN } from "~/core/analytics/origin";
 import { CSP_REPORT_GROUP, CSP_REPORT_PATH } from "~/core/schema";
 import { SEARCH_INDEXING } from "~/core/seo/origin";
 import { APEX_HOST } from "../apex";
@@ -57,11 +58,11 @@ export interface CspOptions {
 /**
  * The policy (docs/V2.md §12). Every source is here for a reason:
  * - scripts: our files, TanStack's per-request inline scripts by nonce, and
- *   our own head scripts by hash; PostHog loads through /ingest, our origin;
+ *   our own head scripts by hash. PostHog's observers ship in our bundle.
  * - styles: `'unsafe-inline'` for Base UI's and Sonner's style attributes;
  * - images: `data:` for small inlined icons, `blob:` for MapLibre;
  * - fonts: Fontsource's Geist and Geist Mono, bundled into /assets;
- * - connect: our origin (API, /data, /ingest), the live data origin for
+ * - connect: our origin (API and /data), PostHog's proxy, the live data origin for
  *   `pnpm dev` on localhost, and `wss:` for Safari, whose `'self'` doesn't
  *   match WebSockets;
  * - workers: the schedule generator and MapLibre's worker from /assets,
@@ -79,7 +80,13 @@ export function contentSecurityPolicy(options: CspOptions): string {
     ["style-src", "'self'", "'unsafe-inline'"],
     ["img-src", "'self'", "data:", "blob:"],
     ["font-src", "'self'"],
-    ["connect-src", "'self'", `https://${APEX_HOST}`, `wss://${APEX_HOST}`],
+    [
+      "connect-src",
+      "'self'",
+      `https://${APEX_HOST}`,
+      `wss://${APEX_HOST}`,
+      POSTHOG_ORIGIN,
+    ],
     ["worker-src", "'self'", "blob:"],
     ["manifest-src", "'self'"],
     ["object-src", "'none'"],

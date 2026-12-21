@@ -115,7 +115,7 @@ How a navigation moves (a view transition). A **push** goes deeper (a list row t
 _Avoid_: animation (for these), slide-over
 
 **Page kind**:
-How a page sits under the family bar: note (560px: sign-in, a form), text (720px: Settings, Privacy, Terms, AI agents, a one-column Home), wide (1120px: Reviews' two columns, Home's two), app (1120px: admin), or full (a workbench and Todo, or Chat's split). A text or wide page is a **page of words**: its column centred, its rows at the reading size.
+How a page sits under the family bar: note (560px: sign-in, a form), text (720px: Settings, Privacy, Terms of use, AI agents, a one-column Home), wide (1120px: Reviews' two columns, Home's two), app (1120px: admin), or full (a workbench and Todo, or Chat's split). A text or wide page is a **page of words**: its column centred, its rows at the reading size.
 
 **Workbench**:
 A product laid out like the scheduler: the rail of views, the sidebar and the canvas, with the same drawer on phones. Schedule and Plan are workbenches. Code has it in `src/components/workbench`.

@@ -14,6 +14,12 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Count visits without cookies through PostHog's managed proxy
+2026-12-21 · owner (cookieless tracking and proxy host), agent (scope and safeguards) · app-wide
+"would like us to switch to cookieless tracking, but just setup an ingest proxy with rabbit.zsrobinson.com"
+The agent’s reading is to count every page, rage and dead clicks, exceptions and web vitals, with release, viewport group, theme, sign-in and installation status. No GeoIP. PostHog sees IP addresses in transit. The daily ID rules out returning-visitor counts.
+Revisit if: the proxy stops supporting cookieless counting or PostHog starts retaining the IP address.
+
 ### The design system is one page
 2026-12-18 · owner (the goal), agent (the rules) · app-wide
 "what's most important: having extremely solid design fundamentals, both a UI and product POV, so that i don't have to nit pick the app." `docs/RULES.md` is the design law: principles, the frame, corners by role on a 4px ladder, three levels of text, color that means something, space, controls, rows, states and motion, with a checklist (§12) for calling a screen done. It replaces the rule added per incident (R1, C3, L6 and the rest) and the copy of shadcn's Rhea classes: the sheet now sits on the chrome, controls have 8px corners ("generally, the border radii are way too big"), fields are bordered, cards have no shadow and course blocks have no edge. Older entries and docs that differ give way to it. Tests hold its rules and behavior, never one screen's pixels.

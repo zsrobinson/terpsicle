@@ -2,8 +2,8 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PenLine, X } from "lucide-react";
 import { useMemo } from "react";
+import { ClassFacts, ClassName } from "~/components/class-row";
 import { courseDept } from "~/core/catalog/plan-diff";
-import { termLabel } from "~/core/catalog/terms";
 import {
   courseSlug,
   dismissedToReview,
@@ -30,6 +30,7 @@ import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
+import { useClassTitles } from "./class-titles";
 import type { HomeLocal } from "./local";
 import { planetTerpSlugsQuery, reviewedKeysQuery } from "./queries";
 import {
@@ -132,6 +133,8 @@ export function ReviewsSection({
     useQuery({ ...planetTerpSlugsQuery(people), enabled: people.length > 0 })
       .data ?? {};
 
+  const titleOf = useClassTitles(rows);
+
   return (
     <HomeSection
       product="reviews"
@@ -154,12 +157,17 @@ export function ReviewsSection({
               <OutsideRow
                 key={reviewedKey(r.course, r.name)}
                 r={r}
+                title={titleOf(r.course)}
                 slug={
                   slugs[`${courseDept(r.course)}:${instructorNameKey(r.name)}`]
                 }
               />
             ) : (
-              <ReviewRow key={reviewedKey(r.course, r.name)} r={r} />
+              <ReviewRow
+                key={reviewedKey(r.course, r.name)}
+                r={r}
+                title={titleOf(r.course)}
+              />
             ),
           )}
         </HomeList>
@@ -185,33 +193,33 @@ export function ReviewsSection({
 
 const NOBODY: ReadonlySet<string> = new Set();
 
-function RowName({ r }: { r: InstructorToReview }) {
+/**
+ * A row that opens our review form. Its tooltip is the course's title,
+ * whole, where the row cuts it short.
+ */
+function ReviewRow({
+  r,
+  title,
+}: {
+  r: InstructorToReview;
+  title: string | null;
+}) {
   return (
-    <>
-      <span data-private="" className="font-medium">
-        {r.name}
-      </span>{" "}
-      <span className="text-muted">in</span>{" "}
-      <span className="ident">{r.course}</span>
-    </>
-  );
-}
-
-function ReviewRow({ r }: { r: InstructorToReview }) {
-  return (
-    <ListRow
-      as="li"
-      className={`${HOME_ROW} relative`}
-      {...HOME_ROW_TARGET}
-      secondary={termLabel(r.termId)}
-      trail={
-        <span className="flex items-center gap-1 font-medium text-fg">
-          <PenLine size={14} aria-hidden="true" />
-          Review
-        </span>
-      }
-    >
-      <WithTooltip label={`Review ${r.name} in ${r.course}`}>
+    <WithTooltip label={title ?? ""} wordless disabled={!title}>
+      <ListRow
+        as="li"
+        className={`${HOME_ROW} relative`}
+        {...HOME_ROW_TARGET}
+        secondary={
+          <ClassFacts termId={r.termId} instructor={r.name} title={title} />
+        }
+        trail={
+          <span className="flex items-center gap-1 font-medium text-fg">
+            <PenLine size={14} aria-hidden="true" />
+            Review
+          </span>
+        }
+      >
         <Link
           to="/reviews/$slug"
           params={{ slug: courseSlug(r.course) }}
@@ -219,10 +227,10 @@ function ReviewRow({ r }: { r: InstructorToReview }) {
           onClick={() => homeLinkClicked("reviews")}
           className={ROW_COVER}
         >
-          <RowName r={r} />
+          <ClassName course={r.course} instructor={r.name} title={title} />
         </Link>
-      </WithTooltip>
-    </ListRow>
+      </ListRow>
+    </WithTooltip>
   );
 }
 
@@ -232,9 +240,11 @@ const DISMISS_TOAST_ID = "home-to-review";
 /** A row that opens their PlanetTerp page, with its own Dismiss. */
 function OutsideRow({
   r,
+  title,
   slug,
 }: {
   r: InstructorToReview;
+  title: string | null;
   /** Their PlanetTerp slug; their course's page until it's known, or if never. */
   slug: InstructorSlug | undefined;
 }) {
@@ -254,7 +264,9 @@ function OutsideRow({
       as="li"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}
-      secondary={termLabel(r.termId)}
+      secondary={
+        <ClassFacts termId={r.termId} instructor={r.name} title={title} />
+      }
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
           <PenLine size={14} aria-hidden="true" />
@@ -277,13 +289,16 @@ function OutsideRow({
         </WithTooltip>
       }
     >
-      <WithTooltip label={`Review ${r.name} on PlanetTerp, in a new tab`}>
+      <WithTooltip
+        // The title whole, which this row's three things often cut short.
+        label={`${title ? `${title}. ` : ""}Review ${r.name} on PlanetTerp, in a new tab`}
+      >
         <a
           href={slug ? planetTerpUrl(slug) : planetTerpCourseUrl(r.course)}
           {...OUTSIDE_TAB}
           className={ROW_COVER}
         >
-          <RowName r={r} />
+          <ClassName course={r.course} instructor={r.name} title={title} />
           <span className="sr-only"> on PlanetTerp</span>
         </a>
       </WithTooltip>

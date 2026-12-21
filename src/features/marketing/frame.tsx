@@ -101,7 +101,7 @@ export function MarketingFooter() {
         </LazyTooltip>
         <LazyTooltip label="How Terpsicle works, in plain words">
           <a href="/terms" className="mk-link hover:text-fg">
-            Terms
+            Terms of use
           </a>
         </LazyTooltip>
         <span>

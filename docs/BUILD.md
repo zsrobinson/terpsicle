@@ -151,7 +151,7 @@ Path aliases: `~/core`, `~/ingest`, `~/features/*`, `~/components/*`, `~/hooks/*
 | Search | MiniSearch in the worker, with a custom scorer for course codes |
 | Map | MapLibre GL + PMTiles; route lines from UMD GIS geometry |
 | Email | Cloudflare Email Service through the Worker's `send_email` binding (`env.EMAIL.send(...)`); terpsicle.com is onboarded for sending, no API key. Previews have no email binding. |
-| Analytics | PostHog (`posthog-js`), anonymous only, proxied through `/ingest/*` on our own domain; typed events in `src/lib/analytics.ts`, server events in `src/server/analytics.ts`. See `docs/ANALYTICS.md`. |
+| Analytics | PostHog (`posthog-js`), anonymous and cookieless through PostHog's managed proxy at `rabbit.zsrobinson.com`, with typed events in `src/lib/analytics.ts`, server events in `src/server/analytics.ts`. See `docs/ANALYTICS.md`. |
 | LLM | **Workers AI** through the `AI` binding (`env.AI.run(...)`); no external keys. Pick a current instruction-tuned text model from the Workers AI catalog, and cap daily generations in code. Tests mock the binding. |
 | Lint/format | Biome |
 | Tests | Vitest projects: `core` (node), `ingest` (node), `ui` (happy-dom + Testing Library), `worker` (`@cloudflare/vitest-plugin`, formerly vitest-pool-workers, with real R2/D1 bindings via Miniflare), plus `scripts` for the repo's lint scripts. `fast-check` for properties. Playwright for e2e. |

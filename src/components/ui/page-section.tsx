@@ -25,7 +25,7 @@ export const PAGE_SECTION_TITLE = {
 } as const;
 
 /**
- * Long-form words on a page of words (Privacy, Terms, Reviews' policy, AI
+ * Long-form words on a page of words (Privacy, Terms of use, Reviews' policy, AI
  * agents): the 16px step at its own leading, in ink (docs/RULES.md §4).
  */
 export const PAGE_PROSE = "text-base text-fg";
@@ -70,7 +70,7 @@ export function PageSection({
    * `reading`: a page of words' (`ProductPage` width `text` or `wide`):
    * the `page` title, and no rule: sections stand apart by the page's
    * space alone (docs/RULES.md §8). `prose`: a long-form page's (Privacy,
-   * Terms), its title a step over its 16px words, at 18px.
+   * Terms of use), its title a step over its 16px words, at 18px.
    */
   size?: "page" | "reading" | "prose";
   children: ReactNode;

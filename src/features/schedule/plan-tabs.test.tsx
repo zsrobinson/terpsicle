@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan } from "~/core/schema";
 import { track } from "~/lib/analytics";
+import { expectPrivateClicks } from "~/lib/analytics-test-utils";
 import { splitTabs } from "./plan-tabs";
 import { currentView } from "./schedule-nav";
 import { renderShell } from "./test-utils";
@@ -88,6 +89,15 @@ describe("plan tabs", () => {
       "zzz{Escape}",
     );
     expect(tabNames()).toEqual(["Chill week"]);
+  });
+
+  it("keeps a schedule name off clicks on both controls", async () => {
+    const { user } = await setup();
+    await user.dblClick(screen.getByRole("button", { name: "Schedule A" }));
+    await user.keyboard("Therapy{Enter}");
+    for (const name of ["Therapy", "Therapy options"]) {
+      expectPrivateClicks(screen.getByRole("button", { name }), "Therapy");
+    }
   });
 
   it("double-click renames in place", async () => {

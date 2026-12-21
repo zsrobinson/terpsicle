@@ -1,3 +1,4 @@
+import { ANALYTICS_PRIVACY } from "~/core/analytics/automatic";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 
 // Server-side PostHog events (cron telemetry). Anonymous by construction: one
@@ -89,7 +90,11 @@ export async function captureServerEvent<E extends ServerEvent>(
         event,
         distinct_id: DISTINCT_ID,
         timestamp: now.toISOString(),
-        properties: { ...properties, $process_person_profile: false },
+        properties: {
+          ...properties,
+          $process_person_profile: false,
+          ...ANALYTICS_PRIVACY,
+        },
       }),
     });
     if (!response.ok) {

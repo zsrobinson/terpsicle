@@ -273,7 +273,7 @@ export function trackCatalogEvent(event: CatalogEvent): void {
 export function setTheme(theme: Theme): void {
   useUi.getState().setTheme(theme);
   setThemePreference(theme);
-  track("theme_changed", { theme });
+  track("theme_changed", { preference: theme });
 }
 
 export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {
