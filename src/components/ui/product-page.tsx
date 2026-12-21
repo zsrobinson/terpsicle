@@ -51,7 +51,7 @@ type ProductPageProps = {
 } & (
   | {
       width: "text" | "note";
-      /** Privacy, Terms and About Terpsicle; on by default. */
+      /** Privacy, Terms of use and About Terpsicle; on by default. */
       footer?: boolean;
     }
   | {
@@ -146,7 +146,7 @@ export function ProductPage(props: ProductPageProps) {
 }
 
 /**
- * A 40px muted line (44px on a phone): Privacy, Terms and About
+ * A 40px muted line (44px on a phone): Privacy, Terms of use and About
  * Terpsicle, each a tap target the line's height. Feedback is in the bar.
  */
 export function PageFooter({ className }: { className?: string }) {
@@ -165,7 +165,7 @@ export function PageFooter({ className }: { className?: string }) {
       </WithTooltip>
       <WithTooltip label="How Terpsicle works, in plain words">
         <Link to="/terms" className="hover:text-fg">
-          Terms
+          Terms of use
         </Link>
       </WithTooltip>
       <WithTooltip label="Connect Claude or another AI agent to Terpsicle's course data">

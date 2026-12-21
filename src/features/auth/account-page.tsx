@@ -8,7 +8,7 @@ import { PageHeader } from "~/ui/page-header";
  * The page for /signin and /auth/test: the kit's card in the 560 column
  * (`note`), centred under the bar, the way a sign-in is drawn everywhere:
  * Terpsicle's mark, the title, then what to do. The page's one task, so
- * nothing else is on the sheet but its footer (Privacy, Terms, AI agents,
+ * nothing else is on the sheet but its footer (Privacy, Terms of use, AI agents,
  * About), which a sign-in is where people look for.
  */
 export function AccountPage({

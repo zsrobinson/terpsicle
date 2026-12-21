@@ -401,7 +401,7 @@ function PageParts() {
           {(
             [
               ["note", 560, "Sign-in, a shared plan"],
-              ["text", 720, "Settings, Reviews' pages, Privacy, Terms"],
+              ["text", 720, "Settings, Reviews' pages, Privacy, Terms of use"],
               ["wide", 1120, "Home, Reviews' landing and course pages"],
               ["app", 1120, "Todo"],
               ["full", 1440, "Chat's split, and the workbenches"],

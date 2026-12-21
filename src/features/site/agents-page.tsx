@@ -134,7 +134,7 @@ export function AgentsPage() {
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
             >
-              Terms
+              terms of use
             </ProseLink>{" "}
             say.
           </p>

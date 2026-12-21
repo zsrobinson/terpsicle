@@ -349,14 +349,14 @@ export function PrivacyPage() {
               the code
             </ProseOutsideLink>{" "}
             does what it says. When what we keep changes, this page and its date
-            change too.{" "}
+            change too. The{" "}
             <ProseLink
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
             >
-              Terms
+              terms of use
             </ProseLink>{" "}
-            says how the rest works. For a question about your data, or to have
+            say how the rest works. For a question about your data, or to have
             it deleted:
           </p>
           <ContactEmail Tooltip={WithTooltip} />

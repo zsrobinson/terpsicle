@@ -145,7 +145,7 @@ for (const [path, heading, title] of [
   ["/reviews", "Reviews", "Reviews: UMD courses and instructors · Terpsicle"],
   ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
-  ["/terms", "Terms", "Terms of use · Terpsicle"],
+  ["/terms", "Terms of use", "Terms of use · Terpsicle"],
 ] as const) {
   test(`${path} is its own page, outside the scheduler`, async ({ page }) => {
     await page.goto(path);
@@ -206,10 +206,10 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
 }) => {
   await page.goto("/privacy");
   const footer = page.getByRole("contentinfo");
-  await footer.getByRole("link", { name: "Terms" }).click();
+  await footer.getByRole("link", { name: "Terms of use" }).click();
   await expect(page).toHaveURL(/\/terms$/);
   await expect(
-    page.getByRole("heading", { name: "Terms", level: 1 }),
+    page.getByRole("heading", { name: "Terms of use", level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByText("There's nothing to sign or accept."),
@@ -217,6 +217,11 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
   await expect(
     page.getByRole("heading", { name: "No guarantees", level: 2 }),
   ).toBeVisible();
+  // Scrolled past its title, the bar names the page by the same words.
+  await footer.scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-slot=app-bar] [data-page-name]")).toHaveText(
+    "Terms of use",
+  );
   await footer.getByRole("link", { name: "Privacy" }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(
