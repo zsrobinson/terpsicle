@@ -349,6 +349,11 @@ describe("ChatPage", () => {
       }),
     ).toBeInTheDocument();
     expect(rows).toEqual(["Everyone", "Brandt's Sections", "Section 0101"]);
+    // The heading is the group's strongest line (the kit's group heading,
+    // not a section's quiet label), with the course's dot before its code.
+    const heading = within(list).getByRole("heading", { level: 3 });
+    expect(heading.querySelector(".emph-heading")).not.toBeNull();
+    expect(heading.querySelectorAll("[data-course-dot]")).toHaveLength(1);
     // One gliding fill for every class's rooms, so the hover slides across
     // a class's heading to the next class's rooms; a fill per class dropped
     // at each heading and faded in again (review round 14).

@@ -3,16 +3,22 @@ import { cn } from "cn";
 import { ChevronDown, Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
-import { PanelBody, PanelNote, SectionHeader } from "~/components/panel";
+import { PanelBody, PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import type { ChatListCourse } from "~/core/chat";
 import {
   type CourseCode,
+  type CourseColor,
   parseRoomId,
   type RoomId,
   type TermId,
 } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
+import { dotStyle } from "~/features/calendar/tint";
+import {
+  shownCourseColors,
+  useSchedulerCourses,
+} from "~/features/todo/course-colors";
 import { searchKeyWords } from "~/lib/shortcuts";
 import {
   ActionMenu,
@@ -24,8 +30,9 @@ import {
 import { BAR_PICKER, Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ROW_GAP } from "~/ui/list-row";
+import { GroupHeader, ROW_GAP } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -44,8 +51,11 @@ import { RoomRow } from "./room-row";
 import { showNote, showUndo, useNow } from "./undo";
 import { chatUnreadQuery } from "./unread-query";
 
-// The chat list (V2.md §8.6): your classes this term, each a section label
-// over its rooms. It's Chat's one sidebar: opening a room never swaps it for
+// The chat list (V2.md §8.6): your classes this term, each a group: the
+// course's dot, code and title as the kit's group heading, its rooms under
+// it at the code's own edge. The course is what tells one room from the
+// next ("Everyone" is in every class), so it's the strongest line of its
+// group (the owner, 2026-12-21). It's Chat's one sidebar: opening a room never swaps it for
 // another (the owner, 2026-09-28), and it only lists rooms that are yours.
 
 /**
@@ -153,6 +163,17 @@ export function RoomList({
     [withOpen, own],
   );
   const latestIn = useLatestIn(status === "ready", termId, list);
+  // Each course's color in Schedule: the same course, the same dot, in
+  // every product. A dot waits (its place kept) while its color isn't known.
+  const scheduler = useSchedulerCourses();
+  const colors = useMemo(
+    () =>
+      shownCourseColors(
+        list.map((c) => c.courseCode),
+        scheduler,
+      ),
+    [list, scheduler],
+  );
   const listed = latestIn && status === "ready" && list.length > 0;
 
   return (
@@ -203,6 +224,7 @@ export function RoomList({
                     key={c.courseCode}
                     termId={termId}
                     entry={c}
+                    color={colors[c.courseCode]}
                     currentRoom={currentRoom}
                     go={go}
                   />
@@ -233,14 +255,18 @@ export function RoomListSkeleton() {
   return (
     <div role="status" aria-label="Loading your classes">
       {[0, 1].map((group) => (
-        <div key={group} aria-hidden="true" className="mt-4 first:mt-0">
+        <div key={group} aria-hidden="true" className={GROUP_GAP}>
           <div className="flex h-(--band-height) items-center px-4">
-            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-40" />
           </div>
           {["w-20", "w-36", "w-24"].map((width) => (
             <div
               key={width}
-              className={cn("flex h-9 items-center px-4 max-md:h-11", ROW_GAP)}
+              className={cn(
+                "flex h-9 items-center pr-4 max-md:h-11",
+                ROOM_EDGE,
+                ROW_GAP,
+              )}
             >
               <Skeleton className={cn("h-3", width)} />
             </div>
@@ -251,14 +277,30 @@ export function RoomListSkeleton() {
   );
 }
 
+/**
+ * Between one class's rooms and the next class's heading: more than a row
+ * is from the next, so a class reads as one thing. A phone's taller band
+ * (44px) brings 12px of that with it.
+ */
+const GROUP_GAP = "mt-5 first:mt-0 max-md:mt-3";
+
+/**
+ * Where a room's words start without a row around them: the code's edge,
+ * past the panel's 16px gutter, the heading's 8px dot and its 12px gap.
+ */
+const ROOM_EDGE = "pl-9";
+
 function CourseGroup({
   termId,
   entry,
+  color,
   currentRoom,
   go,
 }: {
   termId: TermId;
   entry: ChatListCourse;
+  /** The course's color in Schedule; undefined while it isn't known. */
+  color: CourseColor | undefined;
   currentRoom: RoomId | null;
   go: ChatGo;
 }) {
@@ -273,25 +315,38 @@ function CourseGroup({
   const you = useAccount((s) => s.user?.id ?? null);
   const now = new Date(useNow()).toISOString();
   return (
-    <li className="group/course">
-      <SectionHeader
-        className="group-first/course:mt-0"
+    <li className={GROUP_GAP}>
+      <GroupHeader
+        headingLevel={3}
         title={
           <WithTooltip
             wordless
             label={course ? `${courseCode} ${course.title}` : courseCode}
           >
             <span className="block truncate">
+              {/* The row's own lead and gap (8px, then 12px), so the code
+                  and the rooms under it share an edge. */}
+              <span
+                aria-hidden="true"
+                data-course-dot=""
+                className={cn(
+                  "mr-3 inline-block size-2 align-[0.05em]",
+                  RADIUS.dot,
+                )}
+                style={color ? dotStyle(color) : undefined}
+              />
               <span className="ident">{courseCode}</span>
               {course ? (
-                <span className="ml-2 font-normal">{course.title}</span>
+                <span className="ml-2 font-normal text-muted">
+                  {course.title}
+                </span>
               ) : null}
             </span>
           </WithTooltip>
         }
       />
       {course === null ? (
-        <PanelNote className="py-1">
+        <PanelNote className={cn("py-1", ROOM_EDGE)}>
           {courseCode} isn't in this term's catalog.
         </PanelNote>
       ) : (

@@ -122,6 +122,9 @@ export function RoomRow({
       data-room-row={room.id}
       // The name and its time share the first line.
       align="start"
+      // The dot's place in its class's heading (./room-list): a room's
+      // words start under the course's code.
+      lead={<span aria-hidden="true" className="block w-2" />}
       secondary={
         latest || (latest === undefined && lastMessageAt !== null) ? (
           <LatestLine latest={latest ?? undefined} you={you} />
