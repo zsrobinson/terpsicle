@@ -954,7 +954,7 @@ function noResultsLine(typed: boolean, on: readonly FilterName[]): string {
   if (!typed)
     return on.length === 1
       ? `${FILTER_WORDS[first]} may be why.`
-      : "That's a picky set of filters. Try fewer of them.";
+      : "Nothing fits all of those at once. Try fewer filters.";
   const filter = on.length === 1 ? FILTER_WORDS[first] : "Your filters";
   return `${filter} may be hiding it. If not, try a course code or a word from the title.`;
 }
