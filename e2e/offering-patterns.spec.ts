@@ -113,15 +113,14 @@ const cellContrast = (strip: Locator) =>
     return found;
   });
 
-test("the offering strip's marks read in both themes, in Schedule and Plan", async ({
-  page,
-}) => {
-  // A cold load per product (scripts/e2e-budgets.ts).
-  test.slow();
-  for (const path of [
-    "/schedule/course/CMSC452",
-    "/plan/course/CMSC452?demo=1",
-  ]) {
+// A test per product, each with its one load (scripts/e2e-budgets.ts).
+for (const [product, path] of [
+  ["Schedule", "/schedule/course/CMSC452"],
+  ["Plan", "/plan/course/CMSC452?demo=1"],
+] as const)
+  test(`the offering strip's marks read in both themes, in ${product}`, async ({
+    page,
+  }) => {
     await page.goto(path);
     const strip = page.getByRole("img", { name: /^Offered in 7 of the 8/ });
     await strip.waitFor();
@@ -144,8 +143,7 @@ test("the offering strip's marks read in both themes, in Schedule and Plan", asy
         (marks["not-offered"] ?? Infinity) * 1.3,
       );
     }
-  }
-});
+  });
 
 test("searching a fall-only course while building a spring finds it, greyed, with when it runs", {
   // The owner asked for this flow by name: it's in the merge gate.
