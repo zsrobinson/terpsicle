@@ -184,6 +184,7 @@ What `/` loads on first use, not up front (each has a rule in `MARKETING_NEVER_E
 - **The account menu**, for a signed-in visitor at `/?stay`; "Sign in" holds its place, unseen, until it's here (`marketing/frame.tsx`).
 - **Tooltips**, on the first mouse move, key press or focus (`components/lazy-tooltip.tsx`; the root carries only their shared delay, `~/ui/tooltip-provider`). A finger never opens one, so on a phone they only arrive later, with the demos and the toasts.
 - **Toasts** (sonner), mounted once the browser is idle (`src/routes/__root.tsx`).
+- **The products**, so a link into the app opens at once (`marketing/app-link.tsx`): the scheduler once the browser is idle, each other one as its step comes up. That's their code alone: what a page reads as it opens (Reviews' data) waits until someone reaches for its link, and so does the code where the browser saves data. The service worker precaches them all on a first visit anyway.
 - No query observers: `/` has the query client, for router context, and reads nothing with it up front.
 
 Code loaded on first use never fails the page: `~/lib/lazy-component` shows a stand-in when a chunk doesn't arrive and asks again on the next mount and when the browser comes back online. The failure state's stand-in is plain words and Reload, without the bar; the toasts' is nothing, until they arrive. The service worker precaches what every page loads on first use (`ON_DEMAND_SHELL` in `scripts/pwa-precache.ts`: the route states, the toasts, the tooltips and the family bar), so it's there offline after a deploy too.

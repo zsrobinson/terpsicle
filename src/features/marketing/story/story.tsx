@@ -11,6 +11,7 @@ import { LazyTooltip } from "~/components/lazy-tooltip";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { AppLink } from "../app-link";
 import { REVIEWS_OUTSIDE, STEPS } from "../copy";
 import { HeroWords } from "../hero";
 import { Misprint } from "../misprint";
@@ -179,6 +180,7 @@ export function Story() {
               key={product}
               product={product}
               n={(i + 1) as Exclude<Stage, 0>}
+              current={stage === i + 1}
               onFocus={(n) => {
                 setWantPieces(true);
                 hold();
@@ -195,10 +197,13 @@ export function Story() {
 function Step({
   product,
   n,
+  current,
   onFocus,
 }: {
   product: (typeof PRODUCT_ORDER)[number];
   n: Exclude<Stage, 0>;
+  /** The page is on it: its words take its color as the page does. */
+  current: boolean;
   onFocus: (n: Exclude<Stage, 0>) => void;
 }) {
   const outside = useReviewsOutside();
@@ -206,11 +211,13 @@ function Step({
     product === "reviews" && outside ? REVIEWS_OUTSIDE : STEPS[product];
   const view = useView(product);
   const paint = PAINT[product];
+  const link = `mk-link mk-ink inline-flex items-center gap-0.5 font-semibold text-base ${paint.text}`;
   return (
     <section
       id={product}
       aria-labelledby={`${product}-title`}
       data-step={n}
+      data-current={current || undefined}
       className="mk-step"
       onFocus={() => onFocus(n)}
     >
@@ -219,9 +226,9 @@ function Step({
           what it does. */}
         <h2
           id={`${product}-title`}
-          className={`mk-display mk-h2 flex items-center gap-3 ${paint.text}`}
+          className={`mk-display mk-h2 mk-ink flex items-center gap-3 ${paint.text}`}
         >
-          <Mark id={product} size={30} />
+          <Mark id={product} size={30} className="mk-ink-mark" />
           <Misprint className={paint.text}>{NAME[product]}</Misprint>
         </h2>
         <p className="mk-lead">{step.one}</p>
@@ -230,7 +237,7 @@ function Step({
             <li key={fact} className="flex items-start gap-2">
               <Check
                 aria-hidden="true"
-                className={`mk-check shrink-0 ${paint.text}`}
+                className={`mk-check mk-ink shrink-0 ${paint.text}`}
               />
               <span>{fact}</span>
             </li>
@@ -239,14 +246,16 @@ function Step({
         <p className="mk-try text-muted text-sm">{step.tryIt}</p>
         <div>
           <LazyTooltip label={view.tooltip}>
-            <a
-              href={view.to}
-              {...(view.outside ? OUTSIDE_TAB : {})}
-              className={`mk-link inline-flex items-center gap-0.5 font-semibold text-base ${paint.text}`}
-            >
-              {view.label}
-              {view.outside ? <OutsideArrow /> : null}
-            </a>
+            {view.outside ? (
+              <a href={view.to} {...OUTSIDE_TAB} className={link}>
+                {view.label}
+                <OutsideArrow />
+              </a>
+            ) : (
+              <AppLink to={view.to} early={current} className={link}>
+                {view.label}
+              </AppLink>
+            )}
           </LazyTooltip>
         </div>
       </div>

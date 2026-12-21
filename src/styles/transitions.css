@@ -8,6 +8,11 @@
  *         shifts left and dims (UIKit's push)
  *   pop   the reverse
  *
+ * and one from the marketing page into the app, at any width:
+ *
+ *   enter  the page's sample of the app grows until it's the app, while the
+ *          words around it fade
+ *
  * Everything else, a desktop, another product or tab, and Reduce Motion,
  * starts no transition: the new page is simply there.
  *
@@ -176,6 +181,72 @@ html:active-view-transition-type(pop) {
 }
 ::view-transition-new(.course):only-child {
   animation-name: vt-fade-in;
+}
+
+/* ---------- the marketing page's sample growing into the app ---------- */
+
+/* ~/lib/view-transition names the sample, then the app's whole page, `app`.
+   The app arrives as one picture: its bars and its panel come with it. */
+[data-vt-sample],
+body {
+  view-transition-class: app;
+}
+@keyframes vt-window {
+  from {
+    border-radius: var(--radius-xl);
+  }
+  to {
+    border-radius: 0;
+  }
+}
+html:active-view-transition-type(enter) {
+  &
+    :is(
+      [data-family-bar],
+      [data-tab-bar],
+      [data-workbench-drawer],
+      #sidebar-panel
+    ) {
+    view-transition-name: none;
+  }
+  &::view-transition-group(*) {
+    animation-duration: var(--dur-push);
+    animation-timing-function: var(--ease-sheet);
+  }
+  &::view-transition-group(.app) {
+    z-index: 1;
+  }
+  /* The growing window clips both, each as wide as it is, from its top left:
+     a week taller than the sample's comes into view as there's room. */
+  &::view-transition-image-pair(.app) {
+    overflow: clip;
+    /* Its own edge, so it reads as a window until it fills the screen. */
+    box-shadow: 0 0 0 1px var(--keyline);
+    animation: vt-window var(--dur-push) var(--ease-sheet) both;
+  }
+  &::view-transition-old(.app),
+  &::view-transition-new(.app) {
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+    mix-blend-mode: normal;
+  }
+  /* The app is there from the start, under the sample's picture, which clears
+     while the window is still small: two weeks at once would blur. */
+  &::view-transition-old(.app) {
+    z-index: 1;
+    animation: vt-fade-out var(--dur-base) var(--ease-out) both;
+  }
+  &::view-transition-new(.app) {
+    animation: none;
+  }
+  /* The words go first, out of the window's way. */
+  &::view-transition-old(.page) {
+    animation: vt-fade-out var(--dur-quick) var(--ease-out) both;
+  }
+  &::view-transition-new(.page) {
+    animation: none;
+  }
 }
 
 /* ---------- Reduce Motion ---------- */

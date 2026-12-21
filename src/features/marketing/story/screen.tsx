@@ -126,6 +126,8 @@ export function Screen({
       </nav>
       <div className="mk-stage relative">
         <div
+          // What a link into the app grows from (~/lib/view-transition).
+          data-vt-sample=""
           className={cn(
             // A container's corner (RULES §3), clipping the rail and the week.
             "mk-app relative z-[2] overflow-hidden border border-keyline bg-bg text-fg",

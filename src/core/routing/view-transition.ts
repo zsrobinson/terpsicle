@@ -10,9 +10,11 @@ import { TAB_PATHS } from "./schedule-location";
 //         from the list
 //   pop   on a phone, coming back out: Back, or a link up to the place a
 //         drill-in is over
+//   enter at any width, from the marketing page into a product: the page's
+//         sample of the app grows into the app
 //
 // and null means no transition at all, so the new page is simply there:
-// every navigation on a desktop, another product or another tab of one,
+// every other navigation on a desktop, another product or another tab of one,
 // anything under Reduce Motion, the first render, search params that stay
 // on one screen (typing, chips, a drill-in's sub-tab), a replace (the app
 // correcting its place, like `/schedule` restoring the saved view), and a
@@ -20,7 +22,7 @@ import { TAB_PATHS } from "./schedule-location";
 // prefers instant navigation to a cross-fade (docs/decisions.md,
 // "Navigation is instant; only a phone's push and pop move").
 
-export type ViewTransitionType = "push" | "pop";
+export type ViewTransitionType = "push" | "pop" | "enter";
 
 /** Where a navigation starts or ends, as the router's location has it. */
 export interface NavigationPlace {
@@ -55,6 +57,15 @@ const DRILL_TABS: ReadonlyMap<string, keyof typeof TAB_PATHS> = new Map([
   ["connection", "problems"],
   ["walk-settings", "problems"],
 ] as const);
+
+/** What `enter` goes into: the five products, not sign-in or a reading page. */
+const ENTERED: ReadonlySet<string> = new Set([
+  "schedule",
+  "reviews",
+  "chat",
+  "plan",
+  "todo",
+]);
 
 /** Products whose every page is one of its tabs. */
 const ALL_TABS: ReadonlySet<string> = new Set(["admin"]);
@@ -122,8 +133,12 @@ export function viewTransitionType({
   // A replace: the app correcting where it is (a saved view restored, a
   // result gone after a reload), not somewhere a person went.
   if (to.index === from.index) return null;
-  if (uaAnimated) return null;
-  if (reduceMotion || !phone) return null;
+  if (uaAnimated || reduceMotion) return null;
+  // The one move between products that isn't instant: into the app, never
+  // back out of it (docs/decisions.md, "The sample grows into the app").
+  if (a.product === "" && ENTERED.has(b.product))
+    return to.index > from.index ? "enter" : null;
+  if (!phone) return null;
   // Another product, or another tab of one: instant.
   if (a.product !== b.product) return null;
   if (a.depth === 0 && b.depth === 0) return null;

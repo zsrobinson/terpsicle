@@ -96,6 +96,52 @@ test("the hero shows the plain week, and each step puts its product on it as it 
   ).toHaveAttribute("href", "/plan");
 });
 
+// A step's product loads its code while the page is idle, so its link opens at
+// once. What its page would read is only for someone who reaches for the link:
+// Reviews reads PlanetTerp's index as it opens (marketing/app-link.tsx).
+test("scrolling past Reviews loads its code and none of its data", async ({
+  page,
+}) => {
+  const code: string[] = [];
+  page.on("requestfinished", (request) => {
+    const { pathname, search } = new URL(request.url());
+    if (/\/src\/routes\//.test(pathname) && /component/.test(search))
+      code.push(pathname);
+  });
+  const codeOf = (file: string) =>
+    expect
+      .poll(() => code.some((path) => path.endsWith(`/${file}`)), {
+        timeout: 20_000,
+      })
+      .toBe(true);
+  /** What Reviews reads, and the code that would read it. */
+  const read: string[] = [];
+  await page.goto("/?stay");
+  await ready(page);
+  await page.waitForLoadState("networkidle");
+  page.on("request", (request) => {
+    const { pathname, search } = new URL(request.url());
+    if (/^\/(data|api)\//.test(pathname) || /tsr-split=loader/.test(search))
+      read.push(pathname + search);
+  });
+  await scrollToStep(page, 2);
+  await expect(stageOf(page)).toHaveAttribute("data-stage", "2");
+  await codeOf("reviews.index.tsx");
+  // On past it: the next step's code has come too, and still nothing's read.
+  await scrollToStep(page, 4);
+  await codeOf("plan.tsx");
+  expect(read).toEqual([]);
+
+  // Reached for, it reads what it opens with, and the router can open it.
+  await scrollToStep(page, 2);
+  const link = page.getByRole("link", { name: "View reviews" }).first();
+  await link.focus();
+  await expect(link).toHaveAttribute("data-app-link", "ready", {
+    timeout: 20_000,
+  });
+  expect(read.length).toBeGreaterThan(0);
+});
+
 // No width scrolls sideways, and no piece ends past the window, at any
 // stage: Chat's card (and 16px more while it slid in) hung past the window
 // at 1024 and 1100px, scrollWidth 1040 and 1116 (review round 12).

@@ -23,13 +23,31 @@ export const NAME: Record<MarketingProduct, string> = {
   todo: "Todo",
 };
 
-/** Where each product lives, and the link's words ("View …", V2 §1.2). */
-export const VIEW: Record<MarketingProduct, { to: string; label: string }> = {
-  schedule: { to: SCHEDULE_PATH, label: "View schedule" },
-  reviews: { to: "/reviews", label: "View reviews" },
-  chat: { to: "/chat", label: "View chat" },
-  plan: { to: "/plan", label: "View four-year plan" },
-  todo: { to: "/todo", label: "View todos" },
+/**
+ * Where each product lives, the link's words ("View …", V2 §1.2), and what
+ * its tooltip adds: whether it takes an account.
+ */
+export const VIEW: Record<
+  MarketingProduct,
+  { to: string; label: string; tooltip: string }
+> = {
+  schedule: {
+    to: SCHEDULE_PATH,
+    label: "View schedule",
+    tooltip: "No account needed",
+  },
+  reviews: {
+    to: "/reviews",
+    label: "View reviews",
+    tooltip: "No account needed to read them",
+  },
+  chat: { to: "/chat", label: "View chat", tooltip: "UMD accounts only" },
+  plan: {
+    to: "/plan",
+    label: "View four-year plan",
+    tooltip: "No account needed",
+  },
+  todo: { to: "/todo", label: "View todos", tooltip: "UMD accounts only" },
 };
 
 /**
@@ -51,11 +69,7 @@ export function useView(product: MarketingProduct): {
       tooltip: "Reviews on PlanetTerp. Opens in a new tab.",
       outside: true,
     };
-  return {
-    ...VIEW[product],
-    tooltip: `Open Terpsicle ${NAME[product]}`,
-    outside: false,
-  };
+  return { ...VIEW[product], outside: false };
 }
 
 /** Whether Reviews is PlanetTerp's here: our pages are off. */

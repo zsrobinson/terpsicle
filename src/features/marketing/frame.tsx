@@ -6,6 +6,7 @@ import { useAccount } from "~/features/auth/account-store";
 import { ContactEmail } from "~/features/site/contact-email";
 import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
+import { AppLink } from "./app-link";
 
 // The marketing page's header and footer.
 
@@ -64,7 +65,7 @@ export function MarketingHeader() {
 function OpenTerpsicle() {
   return (
     <LazyTooltip label="Back to your schedule">
-      <Button variant="ghost" size="sm" render={<a href={SCHEDULE_PATH} />}>
+      <Button variant="ghost" size="sm" render={<AppLink to={SCHEDULE_PATH} />}>
         Open Terpsicle
       </Button>
     </LazyTooltip>
