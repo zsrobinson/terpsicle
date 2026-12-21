@@ -285,7 +285,8 @@ export const SCENARIOS: Scenario[] = [
       }
       await snapTo(lab, "peek");
       await lab.rotate("landscape");
-      await lab.wait(2000);
+      // The layout changes with it, over 768px wide, and takes a moment.
+      await lab.wait(4000);
       const card = await emptyCard(lab);
       await lab.step("empty schedule on its side", {
         expect: () => emptyCardClear(card),
@@ -647,6 +648,16 @@ export const SCENARIOS: Scenario[] = [
           `the drawer is at ${p.drawer?.snap}; it was at ${snap} before`,
         ),
       ];
+      // A slow phone's Back can be a second or two coming, and the drawer
+      // goes back after it.
+      const wentBack = async () => {
+        await lab.waitFor(
+          "!location.pathname.includes('/course/')",
+          10_000,
+          "Back to land",
+        );
+        await lab.wait(2500);
+      };
       await open(lab);
       await search(lab, "cmsc131");
       await lab.hideKeyboard();
@@ -664,13 +675,13 @@ export const SCENARIOS: Scenario[] = [
         expect: snapIs(["half"]),
       });
       await lab.back();
-      await lab.wait(1500);
+      await wentBack();
       await lab.step("the phone's Back", { settled: true, expect: at("full") });
 
       await lab.tap(result);
       await lab.wait(1500);
       await lab.tap(DRILL_BACK);
-      await lab.wait(1500);
+      await wentBack();
       await lab.step("the drawer's own Back", {
         settled: true,
         expect: at("full"),
@@ -681,7 +692,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.wait(1500);
       await snapTo(lab, "peek");
       await lab.back();
-      await lab.wait(1500);
+      await wentBack();
       await lab.step("Back after lowering it by hand", {
         settled: true,
         expect: (p) => [
