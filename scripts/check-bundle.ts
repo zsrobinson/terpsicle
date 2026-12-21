@@ -35,7 +35,7 @@ const TAB_BAR_NEVER_EAGER = {
 
 /**
  * Gzipped JS + CSS for the other entry pages (/settings, /signin, /privacy,
- * /terms), in bytes: 193 KB when this was set (v2 routes, for `/` too),
+ * /terms, /agents), in bytes: 193 KB when this was set (v2 routes, for `/` too),
  * mostly React, the router and the route tree's search schemas, plus about
  * 10% headroom.
  * Same rule for raising it.
@@ -401,7 +401,7 @@ export const ROUTE_BUDGETS: readonly {
       TAB_BAR_NEVER_EAGER,
     ],
   },
-  ...["/settings", "/signin", "/privacy", "/terms"].map((route) => ({
+  ...["/settings", "/signin", "/privacy", "/terms", "/agents"].map((route) => ({
     route,
     budget: LANDING_BUDGET,
     never: [

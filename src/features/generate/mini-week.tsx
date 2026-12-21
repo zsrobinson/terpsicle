@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import type { CatalogIndex } from "~/core/catalog";
 import { courseColors } from "~/core/color";
 import {
   type CourseCode,
@@ -8,7 +7,7 @@ import {
   type Day,
   type SectionKey,
 } from "~/core/schema";
-import { sectionWeekItems } from "~/core/time";
+import { type SectionTimes, sectionWeekItems } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
 import { RADIUS } from "~/ui/radius";
 
@@ -28,7 +27,16 @@ export function MiniWeek({
   className,
 }: {
   sections: readonly SectionKey[];
-  index: CatalogIndex;
+  /** The catalog's own index, or a sample's few sections (/agents). */
+  index: {
+    readonly sections: ReadonlyMap<
+      SectionKey,
+      {
+        readonly course: { readonly code: CourseCode };
+        readonly section: SectionTimes;
+      }
+    >;
+  };
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   /** Sections that conflict. */
   marks?: ReadonlySet<SectionKey>;
