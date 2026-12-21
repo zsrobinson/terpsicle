@@ -262,6 +262,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
             record={{ counts: data.totals.counts, semesters: 0 }}
             gradesThrough={data.gradesThrough}
             courses={data.totals.courses}
+            caption="Grades across UMD"
           />
         </PageSection>
       ) : null}

@@ -411,13 +411,17 @@ export const ROUTE_BUDGETS: readonly {
       TAB_BAR_NEVER_EAGER,
     ],
   })),
-  ...["/reviews/", "/reviews/$slug", "/reviews/mine", "/reviews/policy"].map(
-    (route) => ({
-      route,
-      budget: REVIEWS_BUDGET,
-      never: [...REVIEWS_NEVER_EAGER, ADMIN_NEVER_EAGER, PLAN_NEVER_EAGER],
-    }),
-  ),
+  ...[
+    "/reviews/",
+    "/reviews/$slug",
+    "/reviews/mine",
+    "/reviews/policy",
+    "/reviews/demo",
+  ].map((route) => ({
+    route,
+    budget: REVIEWS_BUDGET,
+    never: [...REVIEWS_NEVER_EAGER, ADMIN_NEVER_EAGER, PLAN_NEVER_EAGER],
+  })),
   ...["/admin/", "/admin/decisions", "/admin/kit"].map((route) => ({
     route,
     budget: ADMIN_BUDGET,

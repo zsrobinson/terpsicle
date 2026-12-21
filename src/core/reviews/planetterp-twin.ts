@@ -20,10 +20,10 @@ import {
 // does /reviews itself: while our pages are off it's the thin page in the
 // frame, which the purple tab opens (the owner, Dec 9: "Make Reviews a thin
 // page inside Terpsicle"; docs/decisions.md, "Reviews is a thin page in the
-// frame").
+// frame"), and the demo of our own pages it links to.
 
 /** Our own Reviews pages that keep rendering while the others go. */
-const KEPT = new Set(["/reviews", "/reviews/mine"]);
+const KEPT = new Set(["/reviews", "/reviews/mine", "/reviews/demo"]);
 
 /**
  * The PlanetTerp address for a path of ours, or null when it isn't a
