@@ -142,6 +142,12 @@ export const STATE_WAIVERS: StateWaivers = {
       "it loads nothing, so nothing can fail: a result gone after a reload opens Generate's form",
   },
   "/plan": { "signed out": NO_ACCOUNT },
+  "/reviews/demo": {
+    "signed out": NO_ACCOUNT,
+    loading: "it loads no data: everything on it comes with the page",
+    error: "it loads no data, so nothing on it can fail to load",
+    full: "its one course and its samples are fixed, and shown whole",
+  },
 };
 
 /** The routes the six-state rule holds for: every product's front door. */
@@ -1971,6 +1977,62 @@ export const SCREENS: readonly ScreenState[] = [
         page.getByRole("list", { name: "Most reviewed" }),
       ).toBeVisible(LOAD);
     },
+  },
+  {
+    route: "/reviews/demo",
+    state: "course",
+    kind: "filled",
+    path: "/reviews/demo",
+    ready: heading("Algorithms", 1),
+  },
+  {
+    route: "/reviews/demo",
+    state: "one instructor's grades",
+    kind: "filled",
+    path: "/reviews/demo?instructor=kruskal&term=202508",
+    ready: text("Everyone in CMSC351, all terms"),
+  },
+  {
+    route: "/reviews/demo",
+    state: "instructor open",
+    kind: "filled",
+    path: "/reviews/demo",
+    // Opened here, not by the address: a phone's sheet scales the page.
+    ready: async (page) => {
+      await page
+        .getByRole("list", { name: "Who's taught it" })
+        .getByRole("button", { name: "Clyde Kruskal" })
+        .click();
+      await heading("Clyde Kruskal", 2)(page);
+    },
+  },
+  {
+    route: "/reviews/demo",
+    state: "writing",
+    kind: "filled",
+    path: "/reviews/demo",
+    ready: async (page) => {
+      await page.getByRole("button", { name: "Write a review" }).click();
+      await heading("Write a review", 2)(page);
+    },
+  },
+  {
+    route: "/reviews/demo",
+    state: "yours",
+    kind: "filled",
+    path: "/reviews/demo?yours=1",
+    ready: async (page) => {
+      await expect(
+        page.getByRole("list", { name: "Your reviews" }),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/reviews/demo",
+    state: "no matches",
+    kind: "empty",
+    path: "/reviews/demo?rating=low",
+    ready: heading("No sample reviews match", 3),
   },
   {
     route: "/reviews/$slug",

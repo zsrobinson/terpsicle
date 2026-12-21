@@ -37,6 +37,7 @@ import { Route as PlanSearchRouteImport } from './routes/plan.search'
 import { Route as PlanSharedRouteImport } from './routes/plan_.shared'
 import { Route as ReviewsIndexRouteImport } from './routes/reviews.index'
 import { Route as ReviewsSlugRouteImport } from './routes/reviews.$slug'
+import { Route as ReviewsDemoRouteImport } from './routes/reviews.demo'
 import { Route as ReviewsMineRouteImport } from './routes/reviews.mine'
 import { Route as ReviewsPolicyRouteImport } from './routes/reviews.policy'
 import { Route as ScheduleIndexRouteImport } from './routes/schedule.index'
@@ -205,6 +206,11 @@ const ReviewsIndexRoute = ReviewsIndexRouteImport.update({
 const ReviewsSlugRoute = ReviewsSlugRouteImport.update({
   id: '/reviews/$slug',
   path: '/reviews/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewsDemoRoute = ReviewsDemoRouteImport.update({
+  id: '/reviews/demo',
+  path: '/reviews/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReviewsMineRoute = ReviewsMineRouteImport.update({
@@ -379,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/plan/search': typeof PlanSearchRoute
   '/plan/shared': typeof PlanSharedRoute
   '/reviews/$slug': typeof ReviewsSlugRoute
+  '/reviews/demo': typeof ReviewsDemoRoute
   '/reviews/mine': typeof ReviewsMineRoute
   '/reviews/policy': typeof ReviewsPolicyRoute
   '/schedule/blocks': typeof ScheduleBlocksRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByTo {
   '/plan/search': typeof PlanSearchRoute
   '/plan/shared': typeof PlanSharedRoute
   '/reviews/$slug': typeof ReviewsSlugRoute
+  '/reviews/demo': typeof ReviewsDemoRoute
   '/reviews/mine': typeof ReviewsMineRoute
   '/reviews/policy': typeof ReviewsPolicyRoute
   '/schedule/blocks': typeof ScheduleBlocksRoute
@@ -495,6 +503,7 @@ export interface FileRoutesById {
   '/plan/search': typeof PlanSearchRoute
   '/plan_/shared': typeof PlanSharedRoute
   '/reviews/$slug': typeof ReviewsSlugRoute
+  '/reviews/demo': typeof ReviewsDemoRoute
   '/reviews/mine': typeof ReviewsMineRoute
   '/reviews/policy': typeof ReviewsPolicyRoute
   '/schedule/blocks': typeof ScheduleBlocksRoute
@@ -556,6 +565,7 @@ export interface FileRouteTypes {
     | '/plan/search'
     | '/plan/shared'
     | '/reviews/$slug'
+    | '/reviews/demo'
     | '/reviews/mine'
     | '/reviews/policy'
     | '/schedule/blocks'
@@ -612,6 +622,7 @@ export interface FileRouteTypes {
     | '/plan/search'
     | '/plan/shared'
     | '/reviews/$slug'
+    | '/reviews/demo'
     | '/reviews/mine'
     | '/reviews/policy'
     | '/schedule/blocks'
@@ -671,6 +682,7 @@ export interface FileRouteTypes {
     | '/plan/search'
     | '/plan_/shared'
     | '/reviews/$slug'
+    | '/reviews/demo'
     | '/reviews/mine'
     | '/reviews/policy'
     | '/schedule/blocks'
@@ -727,6 +739,7 @@ export interface RootRouteChildren {
   OauthConsentRoute: typeof OauthConsentRoute
   PlanSharedRoute: typeof PlanSharedRoute
   ReviewsSlugRoute: typeof ReviewsSlugRoute
+  ReviewsDemoRoute: typeof ReviewsDemoRoute
   ReviewsMineRoute: typeof ReviewsMineRoute
   ReviewsPolicyRoute: typeof ReviewsPolicyRoute
   SettingsAccountRoute: typeof SettingsAccountRoute
@@ -939,6 +952,13 @@ declare module '@tanstack/react-router' {
       path: '/reviews/$slug'
       fullPath: '/reviews/$slug'
       preLoaderRoute: typeof ReviewsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reviews/demo': {
+      id: '/reviews/demo'
+      path: '/reviews/demo'
+      fullPath: '/reviews/demo'
+      preLoaderRoute: typeof ReviewsDemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reviews/mine': {
@@ -1240,6 +1260,7 @@ const rootRouteChildren: RootRouteChildren = {
   OauthConsentRoute: OauthConsentRoute,
   PlanSharedRoute: PlanSharedRoute,
   ReviewsSlugRoute: ReviewsSlugRoute,
+  ReviewsDemoRoute: ReviewsDemoRoute,
   ReviewsMineRoute: ReviewsMineRoute,
   ReviewsPolicyRoute: ReviewsPolicyRoute,
   SettingsAccountRoute: SettingsAccountRoute,

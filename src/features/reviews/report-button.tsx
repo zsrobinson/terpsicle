@@ -14,6 +14,7 @@ import { Card } from "~/ui/card";
 import { Textarea } from "~/ui/input";
 import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
+import { FormStatus } from "./form-status";
 import { useSignedIn } from "./level";
 import { useReviews } from "./reviews-store";
 import { SignInPrompt } from "./sign-in-prompt";
@@ -50,14 +51,13 @@ export function ReportToggle({
   );
 }
 
-type Sent = "idle" | "sending" | "own" | "gone" | "failed";
+/** Sends a report; null once it's in, else what to say. */
+export type SendReport = (report: {
+  reason: ReviewReportReason;
+  note: string | null;
+}) => Promise<string | null>;
 
-const SENT_WORDS: Partial<Record<Sent, string>> = {
-  own: "That's your review. You can edit or delete it instead.",
-  gone: "This review's gone already.",
-  failed: "Couldn't send your report. Check your connection and try again.",
-};
-
+/** Asks for sign-in first, then sends the report to a moderator. */
 export function ReportForm({
   reviewId,
   onDone,
@@ -67,11 +67,6 @@ export function ReportForm({
 }) {
   const signedIn = useSignedIn();
   const report = useReviews((s) => s.report);
-  const [reason, setReason] = useState<ReviewReportReason | null>(null);
-  const [note, setNote] = useState("");
-  const [sent, setSent] = useState<Sent>("idle");
-  const noteId = useId();
-  const reasonId = useId();
 
   if (signedIn !== true)
     return (
@@ -81,22 +76,60 @@ export function ReportForm({
       </SignInPrompt>
     );
 
+  return (
+    <ReportFields
+      onDone={onDone}
+      onSend={async ({ reason, note }) => {
+        try {
+          const result = await report({ ref: reviewId, reason, note });
+          if (result.status === "own")
+            return "That's your review. You can edit or delete it instead.";
+          if (result.status !== "reported")
+            return "This review's gone already.";
+          track("report_created", { surface: "review", reason });
+          return null;
+        } catch {
+          return "Couldn't send your report. Check your connection and try again.";
+        }
+      }}
+    />
+  );
+}
+
+/** The report form itself, for whoever sends it. */
+export function ReportFields({
+  onSend,
+  onDone,
+}: {
+  onSend: SendReport;
+  onDone: () => void;
+}) {
+  const [reason, setReason] = useState<ReviewReportReason | null>(null);
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+  const [words, setWords] = useState<string | null>(null);
+  const [said, setSaid] = useState(0);
+  const say = (next: string) => {
+    setWords(next);
+    setSaid((n) => n + 1);
+  };
+  const noteId = useId();
+  const reasonId = useId();
+  const statusId = useId();
+
   const send = async () => {
-    if (!reason) return;
-    setSent("sending");
-    try {
-      const result = await report({
-        ref: reviewId,
-        reason,
-        note: note.trim() === "" ? null : note.trim(),
-      });
-      if (result.status === "reported") {
-        track("report_created", { surface: "review", reason });
-        onDone();
-      } else setSent(result.status === "own" ? "own" : "gone");
-    } catch {
-      setSent("failed");
+    if (!reason) {
+      say("Pick what's wrong with it first.");
+      return;
     }
+    setSending(true);
+    const failed = await onSend({
+      reason,
+      note: note.trim() === "" ? null : note.trim(),
+    });
+    setSending(false);
+    if (failed === null) onDone();
+    else say(failed);
   };
 
   return (
@@ -106,14 +139,16 @@ export function ReportForm({
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          void send();
+          if (!sending) void send();
         }}
         onKeyDown={(e) => {
           if (e.key === "Escape") onDone();
         }}
       >
         <fieldset>
-          <legend className="emph-label mb-1">What's wrong with it?</legend>
+          <legend className="emph-label mb-1 text-sm">
+            What's wrong with it?
+          </legend>
           {/* The kit's rows, a native radio leading each: the reasons stay
               in view, and arrow keys move between them. */}
           <ul>
@@ -122,6 +157,7 @@ export function ReportForm({
                 key={r}
                 as="li"
                 density="compact"
+                size="panel"
                 className="relative mx-0 px-0 max-md:min-h-11"
                 lead={
                   <input
@@ -130,65 +166,62 @@ export function ReportForm({
                     name={reasonId}
                     value={r}
                     checked={reason === r}
-                    onChange={() => setReason(r)}
+                    onChange={() => {
+                      setReason(r);
+                      setWords(null);
+                    }}
                     // Over the label's row-wide target, so it's pressed itself.
                     className="relative z-10 flex size-4 accent-accent"
                   />
                 }
               >
-                <WithTooltip label={`Report it as: ${REPORT_REASON_WORDS[r]}`}>
-                  <label
-                    htmlFor={`${reasonId}-${r}`}
-                    className={cn(
-                      ROW_COVER,
-                      "block cursor-pointer truncate",
-                      reason === r ? "font-medium text-fg" : "text-muted",
-                    )}
-                  >
-                    {REPORT_REASON_WORDS[r]}
-                  </label>
-                </WithTooltip>
+                <label
+                  htmlFor={`${reasonId}-${r}`}
+                  className={cn(
+                    ROW_COVER,
+                    "block cursor-pointer truncate",
+                    reason === r ? "font-medium text-fg" : "text-muted",
+                  )}
+                >
+                  {REPORT_REASON_WORDS[r]}
+                </label>
               </ListRow>
             ))}
           </ul>
         </fieldset>
         <div className="flex flex-col gap-1">
-          <label htmlFor={noteId} className="emph-label text-xs">
+          <label htmlFor={noteId} className="emph-label text-sm">
             Anything a moderator should know? (optional)
           </label>
-          <WithTooltip label="A note for the moderator; the author never sees it">
-            <Textarea
-              id={noteId}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={REPORT_NOTE_MAX}
-              rows={2}
-              data-private
-              className="resize-none"
-            />
-          </WithTooltip>
+          <Textarea
+            id={noteId}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={REPORT_NOTE_MAX}
+            rows={2}
+            data-private
+            className="resize-none"
+          />
         </div>
-        <div className="flex items-center gap-2">
-          <WithTooltip
-            label={reason ? "Send it to a moderator" : "Pick a reason first"}
-          >
-            <span className="flex" tabIndex={reason ? -1 : 0}>
-              <Button type="submit" disabled={!reason || sent === "sending"}>
-                {sent === "sending" ? "Sending…" : "Send report"}
-              </Button>
-            </span>
-          </WithTooltip>
-          <WithTooltip label="Close without reporting" shortcut="Esc">
-            <Button type="button" variant="ghost" onClick={onDone}>
-              Cancel
+        <div>
+          <FormStatus id={statusId} said={said}>
+            {words}
+          </FormStatus>
+          <div className="flex items-center gap-2">
+            <Button
+              type="submit"
+              aria-disabled={sending}
+              aria-describedby={statusId}
+            >
+              {sending ? "Sending…" : "Send report"}
             </Button>
-          </WithTooltip>
+            <WithTooltip label="Close without reporting" shortcut="Esc">
+              <Button type="button" variant="ghost" onClick={onDone}>
+                Cancel
+              </Button>
+            </WithTooltip>
+          </div>
         </div>
-        {SENT_WORDS[sent] ? (
-          <p className="text-fg text-xs" role="status">
-            {SENT_WORDS[sent]}
-          </p>
-        ) : null}
       </form>
     </Card>
   );
