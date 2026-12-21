@@ -34,22 +34,22 @@ import {
   useOfferingHistory,
   useOfferingHistoryStatus,
 } from "~/state/offerings";
-import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { OutsideLink } from "~/ui/outside-link";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { addCourse, entryName, pickForPlaceholder } from "./actions";
+import { addCourse, entryName, pickForPlaceholder, setGrade } from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
 import { usePlanCourseFacts } from "./course-facts";
 import { useIndexEntry } from "./data";
-import { GradeChoices, useReviewsOn } from "./entry-choices";
+import { useReviewsOn } from "./entry-choices";
 import {
   CountsAsGenEdFields,
   CreditsField,
   OrderButtons,
   TermField,
 } from "./entry-controls";
+import { GradePicker, preloadGradeSheet } from "./grade-picker";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { showAdded } from "./workbench-store";
 
@@ -165,9 +165,9 @@ function TooEarly({ code, again }: { code: CourseCode; again: boolean }) {
 
 /**
  * A placed course's grade, as plan data like the rest (docs/decisions.md,
- * "Grades are plan data"): typed here or from the block's right-click menu,
- * with Undo. A grade on a planned semester is an expected grade, and counts
- * toward the projected GPA only.
+ * "Grades are plan data"): picked here or on the course's row, with Undo.
+ * A grade on a planned semester is an expected grade, and counts toward the
+ * projected GPA only.
  */
 function GradeField({
   doc,
@@ -179,26 +179,37 @@ function GradeField({
   label: string;
 }) {
   const grade: Grade | null = doc.grades[entry.id] ?? null;
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <ActionMenu
-      title={label}
-      tooltip={grade ? `Change ${label}` : `Add ${label}`}
-      align="end"
-      className="w-[160px]"
-      trigger={
+    <>
+      <WithTooltip label={grade ? `Change ${label}` : `Add ${label}`}>
         <Button
+          ref={button}
+          type="button"
           variant="outline"
           size="sm"
           aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onPointerDown={preloadGradeSheet}
+          onClick={() => setOpen(!open)}
           className="justify-between max-md:min-h-11"
         >
           <span data-private="">{grade ?? "No grade"}</span>
           <ChevronDown aria-hidden="true" className="text-muted" />
         </Button>
-      }
-    >
-      <GradeChoices entry={entry} />
-    </ActionMenu>
+      </WithTooltip>
+      <GradePicker
+        course={entry.code}
+        grade={grade}
+        open={open}
+        onOpenChange={setOpen}
+        onPick={(next) => setGrade(doc, entry, next)}
+        anchor={button}
+        focusBack={() => button.current}
+      />
+    </>
   );
 }
 

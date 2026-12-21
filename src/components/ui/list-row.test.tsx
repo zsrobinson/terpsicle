@@ -6,9 +6,11 @@ import {
   GroupHeader,
   ListRow,
   ROW_COVER,
+  ROW_ENTER,
   ROW_GAP,
   ROW_REVEAL,
   ROW_YIELD,
+  ROW_YIELD_FADE,
   RowSize,
 } from "./list-row";
 import { ProductPage } from "./product-page";
@@ -140,15 +142,19 @@ describe("ListRow", () => {
     expect(screen.getByText("Actions").parentElement).toHaveClass(
       ...ROW_REVEAL.split(" "),
     );
-    // Whatever brings the one in takes the other out, in the same frame.
+    // Whatever brings the one in moves the other out of its way.
     const when = (classes: string, opacity: string) =>
       classes
         .split(" ")
         .filter((c) => c.endsWith(opacity) && /\/row:|:row-/.test(c))
         .map((c) => c.slice(0, -opacity.length));
-    expect(when(ROW_YIELD, "opacity-0")).toEqual(
-      when(ROW_REVEAL, "opacity-100"),
-    );
+    const shown = when(ROW_REVEAL, "opacity-100");
+    expect(when(ROW_ENTER, "opacity-100")).toEqual(shown);
+    expect(when(ROW_ENTER, "translate-x-0")).toEqual(shown);
+    expect(when(ROW_YIELD, "-translate-x-6")).toEqual(shown);
+    expect(when(ROW_YIELD_FADE, "opacity-0")).toEqual(shown);
+    // A slide leaves the fact readable: it never fades.
+    expect(ROW_YIELD).not.toContain("opacity");
     expect(when(ROW_REVEAL, "opacity-100")).toEqual(
       expect.arrayContaining([
         "pointer-fine:group-hover/row:",

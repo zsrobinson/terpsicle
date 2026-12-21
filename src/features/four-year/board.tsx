@@ -1,6 +1,12 @@
 import { cn } from "cn";
 import { Info, MoreHorizontal, Plus } from "lucide-react";
-import { type CSSProperties, memo, type ReactNode } from "react";
+import {
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { columnCreditsLabel, creditsKnown } from "~/core/four-year/credits";
 import { slotShift, slotWhileDragging } from "~/core/four-year/drop-slot";
@@ -22,19 +28,23 @@ import {
   ActionMenu,
   ActionMenuItem,
   ActionMenuSeparator,
-  ActionMenuText,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_REVEAL, ROW_YIELD } from "~/ui/list-row";
+import { ROW_ENTER, ROW_YIELD } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
-import { removeGrades } from "./actions";
-import { EntryBlock, ProblemDescriptions } from "./block";
+import { removeGrades, setGrade } from "./actions";
+import {
+  EntryBlock,
+  focusGrade,
+  gradeControl,
+  ProblemDescriptions,
+} from "./block";
 import {
   TermLinkButton,
   TermLinkItems,
@@ -43,6 +53,7 @@ import {
 } from "./column-links";
 import { useTermListSettled } from "./data";
 import { type DropState, useDrag, useDrop } from "./drag";
+import { GradePicker } from "./grade-picker";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
 
@@ -156,6 +167,11 @@ function TermList({
   const slot = drop?.kind === "slot" ? drop : null;
   const at = entries.findIndex((e) => e.id === draggedId);
   const source = at === -1 ? null : at;
+  // One grade picker for the list, after it: a popover's own marker can't
+  // stand among a list's items. The course stays named as it closes.
+  const [grading, setGrading] = useState<{ id: string; open: boolean }>();
+  const anchor = useRef<HTMLElement>(null);
+  const graded = entries.find((e) => e.id === grading?.id);
   const placeOf = (index: number): CSSProperties | undefined => {
     if (!slot) return undefined;
     const to = slotWhileDragging(index, slot.at, source);
@@ -181,6 +197,14 @@ function TermList({
               key={entry.id}
               entry={entry}
               status={status}
+              grading={grading?.open === true && grading.id === entry.id}
+              onGrade={(by) => {
+                anchor.current = by;
+                setGrading((was) => ({
+                  id: entry.id,
+                  open: !(was?.open && was.id === entry.id),
+                }));
+              }}
               style={placeOf(index)}
               className={cn(
                 // Only while a drag is on: once it lands, the rows are
@@ -198,6 +222,20 @@ function TermList({
           No courses yet
         </p>
       )}
+      {grading && graded?.kind === "course" && !readOnly ? (
+        <GradePicker
+          course={graded.code}
+          grade={doc.grades[graded.id] ?? null}
+          open={grading.open}
+          onOpenChange={(open) => setGrading({ id: graded.id, open })}
+          onPick={(grade) => {
+            setGrade(doc, graded, grade);
+            focusGrade(graded.id);
+          }}
+          anchor={anchor}
+          focusBack={() => gradeControl(graded.id)}
+        />
+      ) : null}
       {readOnly ? null : drop?.kind === "refused" ? (
         <p className="emph-secondary flex h-8 items-center gap-2 px-2 text-sm max-md:h-11">
           <Info aria-hidden="true" className="size-4 shrink-0" />
@@ -223,24 +261,11 @@ function SemesterMenuItems({
   term: TermId;
   links: TermLinks;
 }) {
-  const { doc, termGpas } = useModel();
+  const { doc } = useModel();
   const add = useAddCourse();
   const graded = entriesInTerm(doc, term).some((e) => doc.grades[e.id]);
-  // The semester's own GPA: a fact about it, not a figure of the page (the
-  // plan's GPA is the summary line's), so it's here rather than on the card.
-  const gpa = termGpas.get(term)?.gpa ?? null;
   return (
     <>
-      {gpa === null ? null : (
-        <ActionMenuText>
-          <p className="tnum">
-            {"Semester GPA "}
-            <span data-private="" data-testid="term-gpa">
-              {formatPlanGpa(gpa)}
-            </span>
-          </p>
-        </ActionMenuText>
-      )}
       <ActionMenuItem
         icon={<Plus aria-hidden="true" />}
         onSelect={() => add(term)}
@@ -290,24 +315,59 @@ function SemesterMenu({ term, links }: { term: TermId; links: TermLinks }) {
 }
 
 /**
- * "14 credits". A bar while a course in it waits on its department, which
- * would count 0; one that failed to load ends the wait, with no total.
+ * "14 credits · 3.82 GPA": the GPA once a course in it has a letter grade,
+ * never on a shared plan, in ink or muted as its rows' grades are (a later
+ * semester's is a what-if). The credits are a bar while a course waits on its
+ * department, which would count 0; one that failed to load ends the wait,
+ * with no total.
  */
-function TermCredits({
+function TermFacts({
   term,
+  tagged = false,
   className,
 }: {
   term: FourYearTerm;
+  /** Beside a Now or Next tag, which leaves the narrowest card less room. */
+  tagged?: boolean;
   className?: string;
 }) {
-  const { doc, lookup, summaries, deptsFailed } = useModel();
+  const { doc, lookup, summaries, deptsFailed, termGpas, statusOf } =
+    useModel();
+  const readOnly = usePlanReadOnly();
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
   const entries = entriesInTerm(doc, term);
+  const gpa = readOnly ? null : (termGpas.get(term)?.gpa ?? null);
+  const words = columnCreditsLabel(summary);
+  const planned = term !== "before" && statusOf(term) === "planned";
+  const unit = words.indexOf("cr");
   return (
-    <span className={cn("emph-secondary shrink-0 text-sm", className)}>
+    <span
+      data-term-facts=""
+      className={cn(
+        "emph-secondary shrink-0 text-sm @max-[17rem]/card:text-xs",
+        className,
+      )}
+    >
       {creditsKnown(entries, lookup) ? (
-        <Digits text={columnCreditsLabel(summary)} />
+        <>
+          <Digits text={gpa === null ? words : words.slice(0, unit)} />
+          {gpa === null ? null : (
+            // With a GPA beside it, a narrow card's "credits" is drawn as
+            // "cr", as a semester's total is in menus, and still said whole.
+            <>
+              <span className="@max-[21.5rem]/card:sr-only">
+                {words.slice(unit)}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden @max-[21.5rem]/card:inline"
+              >
+                cr
+              </span>
+            </>
+          )}
+        </>
       ) : creditsKnown(entries, lookup, deptsFailed) ? (
         "– credits"
       ) : (
@@ -316,6 +376,21 @@ function TermCredits({
           className="inline-block h-3 w-16 align-middle"
         />
       )}
+      {gpa === null ? null : (
+        <span className="tnum">
+          {" · "}
+          <span
+            data-private=""
+            data-testid="term-gpa"
+            className={planned ? undefined : "font-medium text-fg"}
+          >
+            <Digits text={formatPlanGpa(gpa)} />
+          </span>
+          <span className={tagged ? "@max-[19.5rem]/card:sr-only" : undefined}>
+            {" GPA"}
+          </span>
+        </span>
+      )}
     </span>
   );
 }
@@ -323,8 +398,8 @@ function TermCredits({
 const NO_LINKS: TermLinks = { schedule: false, todos: false };
 
 /**
- * One semester: its name, its tag (Now, Next) and its credits over a row per
- * course and "Add a course". The Now term's hairline is a step stronger.
+ * One semester: its name, its tag (Now, Next), its credits and its GPA over a
+ * row per course and "Add a course". The Now term's hairline is a step stronger.
  */
 export function TermColumn({
   term,
@@ -336,7 +411,7 @@ export function TermColumn({
   /** h3 under a year's label; h2 where a semester stands alone. */
   heading?: "h2" | "h3";
 }) {
-  const { statusOf, tags } = useModel();
+  const { statusOf, tags, termGpas } = useModel();
   const readOnly = usePlanReadOnly();
   const { over, handlers } = useDrop(term);
   const tag = termTagOf(term, tags);
@@ -345,6 +420,7 @@ export function TermColumn({
     next: tag === "next",
   });
   const links = readOnly ? NO_LINKS : found;
+  const graded = (termGpas.get(term)?.gpa ?? null) !== null;
   const now = statusOf(term) === "in-progress";
   const id = `term-${term}`;
   const label = fourYearTermLabel(term);
@@ -352,21 +428,38 @@ export function TermColumn({
   // opens the course's).
   const header = (
     <header className="group/row relative flex h-10 min-w-0 items-center gap-2 px-2 max-md:h-11">
-      <Heading id={id} className="emph-heading shrink-0 text-base">
+      <Heading
+        id={id}
+        className="emph-heading min-w-0 truncate text-base @max-[17rem]/card:text-sm"
+      >
         {label}
       </Heading>
       <TermTag tag={tag} />
-      <span className="-mr-1 ml-auto flex min-w-0 @max-3xs/card:hidden">
-        {tag && !readOnly ? (
+      {/* Beside the tag, not the facts: they slide left as the ⋯ comes in. */}
+      {tag && !readOnly ? (
+        <span
+          className={cn(
+            "-ml-1 flex shrink-0",
+            // The semester's ⋯ has it too, where the rest needs the room.
+            graded ? "@max-sm/card:hidden" : "@max-[19.5rem]/card:hidden",
+          )}
+        >
           <TermLinkButton termId={term} links={links} />
-        ) : null}
-      </span>
-      <TermCredits
+        </span>
+      ) : null}
+      <TermFacts
         term={term}
-        className={readOnly ? undefined : cn("pointer-coarse:pr-8", ROW_YIELD)}
+        tagged={tag !== null}
+        className={cn(
+          "ml-auto",
+          !readOnly && "pointer-coarse:pr-8",
+          // The slide's own 24px, held free to its left: the name is cut
+          // short before the credits could reach what's beside them.
+          !readOnly && cn("pointer-fine:pl-6", ROW_YIELD),
+        )}
       />
       {readOnly ? null : (
-        <div className={cn("absolute right-1 z-10", ROW_REVEAL)}>
+        <div className={cn("absolute right-1 z-10", ROW_ENTER)}>
           <SemesterMenu term={term} links={links} />
         </div>
       )}
@@ -439,7 +532,7 @@ function BeforeGroup() {
         name="Before UMD"
         detail="AP, transfer and other credit"
       >
-        <TermCredits term="before" />
+        <TermFacts term="before" />
       </GroupHeading>
       <div
         className={cn(

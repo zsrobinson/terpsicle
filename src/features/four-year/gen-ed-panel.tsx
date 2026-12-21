@@ -1,10 +1,10 @@
 import { cn } from "cn";
-import { Check } from "lucide-react";
 import { SectionHeader } from "~/components/panel";
 import {
   type GenEdProgress,
   type GenEdRequirement,
   genEdState,
+  genEdStatus,
 } from "~/core/four-year/gen-ed";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow, ROW_COVER } from "~/ui/list-row";
@@ -12,9 +12,11 @@ import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
+import { StatusDot } from "./status-mark";
 
 // The GenEd categories (V3 §2.7), in Progress and on a shared plan's page:
-// one line per category, with its state in words. A category still short is
+// one line per category, with its state in words and a dot in the credit
+// meter's colors (an open ring where nothing's planned). One still short is
 // a row to press: it searches for a course that counts. Not an audit.
 
 /** The sections, as UMD groups them; its two groups of one share the last. */
@@ -45,20 +47,14 @@ function State({ p }: { p: GenEdProgress }) {
   // One that's met is met; the rest can't be said without every course.
   if (coursesMissing && p.short > 0)
     return <span className="text-muted text-sm">–</span>;
-  const words = genEdState(p);
-  return (
-    <span
-      className={cn(
-        "flex items-center gap-1.5 text-sm",
-        p.short > 0 ? "text-warn" : "text-muted",
-      )}
-    >
-      {words === "Done" ? (
-        <Check aria-hidden="true" className="size-4 text-ok" />
-      ) : null}
-      {words}
-    </span>
-  );
+  return <span className="text-muted text-sm">{genEdState(p)}</span>;
+}
+
+/** The state's dot, once the state can be said. */
+function Dot({ p }: { p: GenEdProgress }) {
+  const { deptsLoading, coursesMissing } = useModel();
+  const unknown = deptsLoading || (coursesMissing && p.short > 0);
+  return <StatusDot status={unknown ? "unknown" : genEdStatus(p)} />;
 }
 
 function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
@@ -87,6 +83,7 @@ function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
       as="li"
       data-row-target={find ? "" : undefined}
       className={cn("relative", FACT_ROW)}
+      lead={<Dot p={p} />}
       trail={<State p={p} />}
     >
       {find ? (
