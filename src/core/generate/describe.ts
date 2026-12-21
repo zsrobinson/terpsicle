@@ -84,10 +84,9 @@ function timesOf(meetings: readonly Meeting[]): MeetingTime[] {
   );
 }
 
-function classTimeOf(
-  ref: SectionRef,
-  times: readonly MeetingTime[],
-): ClassTime {
+/** When it first meets, on the days it meets then: a discussion's day never reads as the lecture's. */
+function classTimeOf(ref: SectionRef, all: readonly MeetingTime[]): ClassTime {
+  const times = all.filter((t) => t.start === all[0]?.start);
   const daysOf = (online: boolean) =>
     [...new Set(times.flatMap((t) => (t.online === online ? [t.day] : [])))]
       .sort((a, b) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b))
@@ -162,7 +161,9 @@ export function tellApart(
  * So a row says as few as it can, and rows that differ in one class say that
  * same class. Only the meetings that vary are said (a course whose discussion
  * alone moves says the discussion's), and where the courses a result took
- * already tell it apart, those say it.
+ * already tell it apart, those say it. A course is said once: one that would
+ * come again (its lecture, then its discussion) says its section's number
+ * instead.
  */
 function tellingClasses(
   group: readonly Told[],
@@ -185,8 +186,22 @@ function tellingClasses(
       );
     if (!next) return;
     for (const part of next) {
-      for (const [r, t] of part) out.set(r, [...(out.get(r) ?? []), t]);
-      split([...part.keys()]);
+      const again = [...part].some(([r, t]) =>
+        out.get(r)?.some((c) => c.courseCode === t.courseCode),
+      );
+      for (const [r, t] of part)
+        out.set(
+          r,
+          again
+            ? (out.get(r) ?? []).map((c) =>
+                c.courseCode === t.courseCode ? { ...c, numbered: true } : c,
+              )
+            : [...(out.get(r) ?? []), t],
+        );
+      const rest = again
+        ? grouped([...part], ([, t]) => t.sectionCode)
+        : [[...part]];
+      for (const alikeStill of rest) split(alikeStill.map(([r]) => r));
     }
   };
   for (const alike of grouped(group, (r) => r.facts.courses)) split(alike);

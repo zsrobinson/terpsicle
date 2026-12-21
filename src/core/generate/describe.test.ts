@@ -219,6 +219,7 @@ describe("tellApart", () => {
       sections: [
         aSection({ code: "0101", meetings: [tuth(600), discussion(720)] }),
         aSection({ code: "0102", meetings: [tuth(600), discussion(840)] }),
+        aSection({ code: "0201", meetings: [tuth(870), discussion(720)] }),
       ],
     }),
   ]);
@@ -281,6 +282,19 @@ describe("tellApart", () => {
       ["ENGL101 Tu 12:30pm"],
     ]);
     expect(new Set(rows.map(String)).size).toBe(rows.length);
+  });
+
+  it("says a course once: its section's number where its lecture and discussion both move", () => {
+    const { rows } = told([
+      result("0101", "0101"),
+      result("0101", "0102"),
+      result("0101", "0201"),
+    ]);
+    expect(rows).toEqual([
+      ["CMSC330 0101 TuTh 10am"],
+      ["CMSC330 0102 TuTh 10am"],
+      ["CMSC330 TuTh 2:30pm"],
+    ]);
   });
 
   it("names the section where only its dates differ", () => {

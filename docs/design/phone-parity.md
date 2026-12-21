@@ -114,7 +114,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [x] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88` (390 ✓ 360 ✓)
 
 ### Day and Week
-- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default (Day | Week); desktop keeps Week — `features/calendar/agenda.tsx` (390 ✓ 360 ✓)
+- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "about N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default (Day | Week); desktop keeps Week — `features/calendar/agenda.tsx` (390 ✓ 360 ✓)
 - [x] **Week grid** — both; the class blocks are soft tints with a ring and a bar (`tint.ts`); at large text sizes Day replaces it — `features/calendar/calendar.tsx` (390 ✓ 360 ✓)
 - [x] **Open a class → course; tap again or empty time closes** — both — `calendar.tsx:671-746` (390 ✓ 360 ✓)
 - [x] **Class context menu: See details, Bookmark instead, Remove** — desktop: right-click — phone: long-press, and the same items on the course page — `calendar.tsx:730` (390 ✓ 360 ✓)
