@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
@@ -437,6 +438,58 @@ describe("calendar", () => {
     );
     // No ↑/↓ keys that would do nothing.
     expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("a course with no times says what Testudo says, and offers nothing to press on the week", async () => {
+    await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "AGNR388" }));
+    const hint = await screen.findByText(/no set times/);
+    expect(hint).toHaveTextContent(
+      "AGNR388 has no set times. Testudo says “Contact department or instructor for details.”",
+    );
+    expect(hint).not.toHaveTextContent(/click|only section/i);
+    act(() => openDrill({ kind: "course", courseCode: "IDEA311" }));
+    expect(await screen.findByText(/IDEA311 is|is online/)).toBeVisible();
+    expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("the hint waits while a toast is up", async () => {
+    await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const words = await screen.findByText(/Showing every section of/);
+    expect(words).toBeVisible();
+    act(() => void switchSection("CMSC351", "0201", "list"));
+    await screen.findByText("Switched CMSC351 to 0201");
+    // Its room and its words stay; only a toast speaks.
+    expect(words).toBeInTheDocument();
+    expect(words).not.toBeVisible();
+    act(() => void toast.dismiss());
+    await waitFor(() => expect(words).toBeVisible());
+  });
+
+  it("a color picked in the hint leaves the hand on its dot, still there under the toast", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const dot = await screen.findByRole("button", {
+      name: "CMSC351 color: Violet",
+    });
+    act(() => dot.focus());
+    await user.keyboard("{Enter}");
+    const orange = await screen.findByRole("button", { name: "Orange" });
+    act(() => orange.focus());
+    await user.keyboard("{Enter}");
+    await screen.findByText("Changed CMSC351's color");
+    await waitFor(() => expect(dot).toHaveFocus());
+    expect(dot).toBeVisible();
+    // Once the hand is elsewhere, the next toast has the place to itself.
+    act(() => dot.blur());
+    act(() => void toast.dismiss());
+    await waitFor(() =>
+      expect(screen.queryByText("Changed CMSC351's color")).toBeNull(),
+    );
+    act(() => void switchSection("CMSC351", "0201", "list"));
+    await screen.findByText("Switched CMSC351 to 0201");
+    expect(dot).not.toBeVisible();
   });
 
   it("the course's dot changes its color, everywhere, with undo", async () => {

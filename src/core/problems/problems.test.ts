@@ -154,7 +154,12 @@ describe("travel problems", () => {
       kind: "switch",
       sectionKey: "CMSC351-0401",
       label: "Switch CMSC351 to 0401",
+      change: expect.any(Array),
     });
+    // The line under the button: what the switch moves.
+    expect(words(p?.fix?.kind === "switch" ? p.fix.change : [])).toMatch(
+      /^[MTWFuh]+ \d/,
+    );
     for (const problem of ps)
       expect(ProblemSchema.safeParse(problem).success).toBe(true);
   });

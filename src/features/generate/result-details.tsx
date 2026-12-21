@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { useEffect, useMemo, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelFooter, SectionHeader } from "~/components/panel";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
@@ -9,7 +10,7 @@ import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
 import { planProblems } from "~/core/problems";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
-import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
+import { DAY_SHORT_NAMES, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
 import { countWords } from "~/core/words";
 import { Fact, Sub } from "~/features/course-details/facts";
@@ -107,7 +108,10 @@ function MeetingLine({
       {/* The room under its time where both don't fit, never cut
           ("ARM …"). */}
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        <span className="tnum whitespace-nowrap">{when}</span>
+        <span className="tnum whitespace-nowrap">
+          {when}
+          {meeting.timed ? <EasternMark /> : null}
+        </span>
         {place ? (
           <span className="whitespace-nowrap text-muted" data-place="">
             {place}
@@ -279,6 +283,7 @@ export function ResultDetails() {
                   {" "}
                   <Sub>
                     {formatTime(s.firstClass)} to {formatTime(s.lastClass)}
+                    <EasternMark />
                   </Sub>
                 </>
               ) : null}
@@ -377,9 +382,7 @@ export function ResultDetails() {
                       <MeetingLine key={i} meeting={m} kind={kinds} />
                     ))
                   ) : (
-                    <span className="text-muted">
-                      Contact the department for times
-                    </span>
+                    <span className="text-muted">{TESTUDO_NO_TIMES}</span>
                   )}
                 </div>
                 <div className="text-xs">

@@ -41,13 +41,15 @@ import {
   blockWeekItems,
   calendarDays,
   calendarHourRange,
+  courseNoTimes,
   formatDays,
   formatTime,
   formatTimeRange,
   type HourRange,
-  hasSetTimes,
   type Lane,
   type MeetingItem,
+  type NoTimesReason,
+  noTimesReason,
   packLanes,
   sectionWeekItems,
   type WeekItem,
@@ -142,7 +144,7 @@ export interface UntimedSection {
    * Why it has no time: Testudo lists no meetings (ask the department, as
    * course details says), it's online, or its times aren't set yet.
    */
-  reason: "contact-department" | "online" | "times-tba";
+  reason: NoTimesReason;
   color: CourseColor;
 }
 
@@ -169,6 +171,8 @@ export interface GhostSummary {
   placedCode: SectionCode | null;
   /** Every section the course has, placed or not. */
   sectionCount: number;
+  /** Why none of them can be drawn, or null while one can. */
+  noTimes: NoTimesReason | null;
 }
 
 export interface CalendarModel {
@@ -345,6 +349,7 @@ function ghostEntries(input: CalendarInput): {
       overflow: overflow.length,
       placedCode,
       sectionCount: course.sections.length,
+      noTimes: courseNoTimes(course),
     },
   };
 }
@@ -746,7 +751,8 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
   for (const ref of placedSections(input.plan, input.index)) {
     const { course, section, key } = ref;
     const color = colorOf(course.code, input.colors);
-    if (!hasSetTimes(section)) {
+    const reason = noTimesReason(section);
+    if (reason) {
       // A removed course's outline is only for a slot on the grid.
       if (course.code === input.removed) continue;
       untimed.push({
@@ -754,13 +760,7 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
         courseCode: course.code,
         sectionCode: section.code,
         delivery: section.delivery,
-        reason:
-          section.meetings.length === 0
-            ? "contact-department"
-            : section.delivery === "online-async" ||
-                section.delivery === "online-sync"
-              ? "online"
-              : "times-tba",
+        reason,
         color,
       });
       continue;
@@ -1369,6 +1369,13 @@ export function textRoom(
   return room;
 }
 
+/** The sections a schedule has on it: its bookmarks aren't. */
+export function placedKeys(plan: Pick<Plan, "courses">): SectionKey[] {
+  return plan.courses.flatMap((c) =>
+    c.sectionCode === null ? [] : [sectionKey(c.courseCode, c.sectionCode)],
+  );
+}
+
 export type PreviewDiffer = "none" | "fewer" | "some" | "most";
 
 /**
@@ -1391,4 +1398,29 @@ export function previewChanges(
   if (changed.length * 2 > previewed.length)
     return { outlined: new Set(), differ: "most" };
   return { outlined: new Set(changed), differ: "some" };
+}
+
+/**
+ * How a previewed schedule compares with the open one, in words. Without the
+ * open one's name, a form for a phone's resting row.
+ */
+export function previewWords(differ: PreviewDiffer, planName?: string): string {
+  switch (differ) {
+    case "some":
+      return planName
+        ? `Outlined classes are changes from ${planName}.`
+        : "Outlined classes are changes";
+    case "most":
+      return planName
+        ? `Most classes differ from ${planName}.`
+        : "Most classes differ";
+    case "fewer":
+      return planName
+        ? `The same as ${planName}, with fewer classes.`
+        : "The same, with fewer classes";
+    case "none":
+      return planName
+        ? `The same sections as ${planName}.`
+        : "The same sections";
+  }
 }

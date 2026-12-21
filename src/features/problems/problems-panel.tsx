@@ -8,7 +8,12 @@ import {
   ProblemRow,
   ProblemsClear,
 } from "~/components/problem-list";
-import { countBySeverity, problemCountFacts } from "~/core/problems";
+import {
+  countBySeverity,
+  fixesOfferedAbove,
+  problemCountFacts,
+  saysSeats,
+} from "~/core/problems";
 import type { Problem, ProblemFix, TermId } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatsFreshness } from "~/features/course-details/seats-freshness";
@@ -29,13 +34,6 @@ import { LinkedMessage } from "./linked-message";
 // without feeling scolded (DESIGN §5). Under them, Walks: the trips between
 // classes, the same check read the same way (docs/PRODUCT-MODEL.md §2.1).
 
-/** Problems that quote a seat count. */
-const SEAT_KINDS: ReadonlySet<Problem["kind"]> = new Set([
-  "full",
-  "few-seats",
-  "watching",
-]);
-
 export function ProblemsPanel() {
   const current = useCurrentPlan();
   const { problems, checking: checkingPlan } = usePlanProblemsState();
@@ -46,6 +44,8 @@ export function ProblemsPanel() {
   const checking =
     checkingPlan ||
     (hasPlaced === true && (campus === "idle" || campus === "loading"));
+  // One switch often fixes several: it's one button, on the first of them.
+  const offeredAbove = fixesOfferedAbove(problems);
   // Nothing to check the plan against until the term's courses load.
   const failed = useCatalogFailure() !== null;
 
@@ -85,11 +85,13 @@ export function ProblemsPanel() {
                   problem={p}
                   termId={current?.termId ?? null}
                   readOnly={current?.readOnly ?? true}
+                  fixedAbove={offeredAbove.has(p.id)}
                 />
               )}
             />
-            {/* "3 seats left" and "Full" say when Testudo counted them. */}
-            {current && problems.some((p) => SEAT_KINDS.has(p.kind)) ? (
+            {/* "3 seats left", "Full" and a fix's "Open 12" say when Testudo
+                counted them. */}
+            {current && saysSeats(problems, { fixes: !current.readOnly }) ? (
               <div className="flex px-4 pt-1">
                 <SeatsFreshness termId={current.termId} />
               </div>
@@ -106,10 +108,13 @@ function Row({
   problem,
   termId,
   readOnly,
+  fixedAbove,
 }: {
   problem: Problem;
   termId: TermId | null;
   readOnly: boolean;
+  /** A problem above has this one's switch: say so, don't repeat it. */
+  fixedAbove: boolean;
 }) {
   const { fix } = problem;
   return (
@@ -124,8 +129,19 @@ function Row({
           <LinkedMessage message={problem.detail} />
         ) : null
       }
+      extra={
+        fix?.kind === "switch" && fixedAbove && !readOnly ? (
+          <p className="emph-secondary text-xs">
+            Switching to{" "}
+            <LinkedMessage
+              message={[{ kind: "section", sectionKey: fix.sectionKey }]}
+            />{" "}
+            fixes this too.
+          </p>
+        ) : null
+      }
       actions={
-        fix && !readOnly ? (
+        fix && !fixedAbove && !readOnly ? (
           <FixButton problem={problem} fix={fix} termId={termId} />
         ) : null
       }
@@ -154,6 +170,9 @@ function FixButton({
   return (
     <ProblemFixButton
       label={fix.label}
+      change={
+        fix.kind === "switch" ? <MessageText message={fix.change} /> : undefined
+      }
       onApply={() => applyFix(problem, fix)}
     />
   );

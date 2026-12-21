@@ -535,6 +535,7 @@ Revisit if: people sort by rating often and find it thin; a small all-department
 ### Generate starts with the open plan's courses
 2026-09-27 · agent · one feature
 An untouched Generate form shows the open plan's courses (placed required, bookmarked optional), derived and never stored, so a list someone has changed or emptied always wins. It bends DESIGN §5's "don't prefill" because these are the person's own courses, not guesses: an empty form with a disabled button read as broken to someone who already had a plan (QA round 1, S16).
+(changed 2026-12-21, agent: `+` › Empty schedule starts Generate fresh, its draft and results gone with the schedule they were for; they came along to the new one and offered the old one's plans. Undo brings the draft back.)
 Revisit if: people mostly clear the prefilled list before generating.
 
 ### Generate's chips: filters take out, preferences rank
@@ -640,15 +641,25 @@ After a privacy review, the owner approved sealing the rest of what each account
 Chat membership is kept only for people who open Chat (`0029`); the review's cost, "Chat would track only people who open it", was part of what was approved. Rooms list, count, offer for mentions and show joining only people who've opened a room; everyone else's own unread counts are worked out from their plans when asked and stored nowhere. Keyed hashes for the rows that remain were left out: the room's other members see those people by name anyway, so hashing them would hide little, and every room query would have to hash its sections first.
 Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
 
+### A fix says what it changes, and is offered once
+2026-12-21 · agent · one feature
+"Switch to 0201" gave no way to judge the switch without making it. A line under the button says the meetings that move and the seats, "TuTh 3:30pm, F 10am · Open 12" (`switchChange`, src/core/problems), and only what moves, since the rest of the week is on screen beside it. When one switch solves several problems, the first has the button and the others say "Switching to STAT400 0201 fixes this too." Seats are Testudo's own word, "Open 12". Undo is as before.
+Revisit if: a switch often moves so much that its line wraps past two.
+
 ### Generate ranks by one preference
 2026-12-08 · agent (docs/PRODUCT-MODEL.md §8 row 8) · one feature
 Prefer is one select of six (Compact days to start), stored as the generator's preset, and nothing counts double: the six chips that cycled off → on → 2× and the "click again to count double" trick are gone, because the model found nobody reading the 2× state and a mix of weights hard to predict. Mixed weights from an old link (`prefer=compact,best-rated*2`) or a saved draft rank as their heaviest factor (ties to the earlier in the list), never as a mix; the generator, the MCP server and `RankBy`'s `custom` weights are unchanged, so a mix could come back without a migration.
 Revisit if: people ask to weigh two things at once, such as "compact but best-rated".
 
-### A toast sits above the canvas hint
-2026-12-18 · agent · Schedule
-The two share the foot of the week, and a toast landed on the hint's words. While a hint shows, toasts sit just above it, over the week (`useToastsAboveHint`, src/lib/toasts-above-hint.ts). If the hint goes while a toast is up, the toast stays where it is until the last one leaves: a hint comes and goes with the pointer, and a toast that followed it down would move as you reach for Undo. Both are centered on the canvas, the days of the week, and a toast keeps that center with no hint up, and on Plan's, Todo's and Chat's canvases. (changed 2026-12-18, agent: toasts were centered on the window, so beside a sidebar the stack of two shared neither a center nor an edge.) It never slides sideways: when the canvas's center moves, because the sidebar opened or shut or another product's page came, it's at the new center at once, as the page itself is; and while a sidebar's edge is dragged it keeps its place until the edge is let go. (changed 2026-12-18, agent: it slid to the new center, a second thing moving beside the one you moved.)
-Revisit if: the hint moves off the foot of the week.
+### One thing floats over the week: the hint waits while a toast is up
+2026-12-21 · agent, under the owner's "don't yell at the user" (DESIGN.md §5) · Schedule
+The two share the foot of the week, and stacked they were two cards over the classes at once. While a toast is up the canvas hint isn't there; it comes back when the last toast has gone (`useToastUp`, src/components/ui/toast.tsx). A hint in use stays, with the toast above it: a color picked from its dot raises a toast, and hidden then, the dot lost its focus to the page. A toast has one place on a computer, the hint's own, centered on the canvas, and is as wide as its sentence needs, up to the canvas. On a phone neither floats over the days while sections are being picked: the hint of the moment is the drawer's note (the next entry), and a toast sits just over the tab bar, on the drawer, above a panel's pinned footer. A resting drawer is one 56px row, so a phone's toast is made to fit two lines in it (its button is 36px to see, 44px to hit), and a longer one comes down over the tab bar, never up over the week. At half it's over the panel's foot, where it can cover a row's button for the Undo window: the list scrolls out from under it, and the days can't. It never slides sideways: when the canvas's center moves, because the sidebar opened or shut or another product's page came, it's at the new center at once, and while a sidebar's edge is dragged it keeps its place until the edge is let go. This replaces "A toast sits above the canvas hint" (2026-12-18), which kept both on screen.
+Revisit if: people lose a hint they were reading to a toast, or a toast over the drawer covers what they tap next.
+
+### On a phone, the drawer says what the week is showing
+2026-12-21 · agent · Schedule
+The canvas hint covered the sections it taught people to tap, in the little of the week a phone shows over a raised drawer. All of it moved to one line of the drawer, beside its grabber when it's up and on its row at rest (`useDrawerNote`, src/features/schedule/drawer-note.ts): "Tap a section above to add it", "No set times" where there's nothing to tap, "Outlined classes are changes from Schedule A." over a previewed schedule, and "Tap a schedule to see it above" in Generate's results. The line beside the grabber was empty then, and beside Back a course's scrolled title took its place. The one-time hints still float on a phone, with the drawer at rest.
+Revisit if: people open a course on a phone and don't find that its sections can be tapped, or don't know what a preview's outlines are.
 
 ### One hint at a time
 2026-12-07 · owner (Round 5, 21B) · Schedule

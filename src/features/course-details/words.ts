@@ -8,7 +8,7 @@ import type {
   Section,
 } from "~/core/schema";
 import { GEN_ED_LABELS } from "~/core/schema";
-import { formatDays, formatTime } from "~/core/time";
+import { formatDays, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { shortOnTime } from "~/core/travel/walk-words";
 import type { Tone } from "~/lib/emphasis";
 
@@ -67,12 +67,18 @@ export interface MeetingWordsOptions {
   kind?: boolean;
   /** Say the building and room (off in one-line rows). */
   place?: boolean;
+  /** Say "ET" after the time (`useEasternLabel`). */
+  eastern?: boolean;
 }
 
 /** "MWF 10–10:50am IRB 0324", "Tu 2–2:50pm ESJ 2101 discussion", "Online, no set times". */
 export function meetingWords(
   meeting: Meeting,
-  { kind: sayKind = true, place: sayPlace = true }: MeetingWordsOptions = {},
+  {
+    kind: sayKind = true,
+    place: sayPlace = true,
+    eastern = false,
+  }: MeetingWordsOptions = {},
 ): string {
   const place = !sayPlace
     ? ""
@@ -87,6 +93,7 @@ export function meetingWords(
   return [
     formatDays(meeting.days),
     compactTimeRange(meeting.start, meeting.end),
+    eastern ? "ET" : "",
     place,
     kind,
   ]
@@ -112,9 +119,9 @@ export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
   }
 }
 
-/** Every meeting, " · " between. Empty rows say to ask the department. */
+/** Every meeting, " · " between, or Testudo's words for having none. */
 export function sectionMeetingWords(section: Section): string {
-  if (section.meetings.length === 0) return "Contact the department for times";
+  if (section.meetings.length === 0) return TESTUDO_NO_TIMES;
   return section.meetings.map((m) => meetingWords(m)).join(" · ");
 }
 

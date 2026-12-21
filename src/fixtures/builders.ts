@@ -1039,6 +1039,12 @@ export function aProblem(overrides: Partial<Problem> = {}): Problem {
       kind: "switch",
       sectionKey: "CMSC351-0201",
       label: "Switch to 0201",
+      change: [
+        { kind: "days", days: ["Tu", "Th"] },
+        { kind: "text", text: " " },
+        { kind: "time", minutes: 930 },
+        { kind: "text", text: " · Open 12" },
+      ],
     },
     ...overrides,
   };

@@ -6,6 +6,7 @@ import {
   type Block,
   type CourseCode,
   type CourseColor,
+  type GenerateDraft,
   type LocalId,
   type PlanCourse,
   type RailTab,
@@ -18,6 +19,8 @@ import {
 import { track } from "~/lib/analytics";
 import { setThemePreference } from "~/lib/theme";
 import { type CatalogEvent, useCatalog } from "~/state/catalog-store";
+import { useGenerateDrafts } from "~/state/generate-drafts";
+import { useGenerateRun } from "~/state/generate-run-store";
 import { readActiveTermId } from "~/state/hooks";
 import { newLocalId, nowIso } from "~/state/ids";
 import { activePlanId } from "~/state/plan-ops";
@@ -30,14 +33,59 @@ import { currentView, goTo } from "./schedule-nav";
 // and records the analytics event that goes with it, so every entry point
 // (menus, shortcuts, the first-visit guide) counts the same way.
 
+/**
+ * The last new empty schedule, and the Generate form it cleared: Undo puts
+ * the form back, and Redo clears it again.
+ */
+let startedEmpty: {
+  planId: LocalId;
+  termId: TermId;
+  draft: GenerateDraft | undefined;
+  undone: boolean;
+} | null = null;
+
+/**
+ * A new empty plan. Generate starts over with it: its course list and
+ * results were for the plan that was open, and beside a blank week they
+ * read as this one's. Undo brings the list back.
+ */
 export function createEmptyPlan(termId: TermId): void {
+  const planId = newLocalId();
   useWorkspace
     .getState()
     .dispatch(
-      { type: "plan/create", id: newLocalId(), termId, now: nowIso() },
+      { type: "plan/create", id: planId, termId, now: nowIso() },
       "Created an empty schedule",
     );
+  startGenerateOver(planId, termId);
   track("plan_created", { source: "empty" });
+}
+
+function startGenerateOver(planId: LocalId, termId: TermId): void {
+  const { drafts, dropDraft } = useGenerateDrafts.getState();
+  startedEmpty = { planId, termId, draft: drafts[termId], undone: false };
+  dropDraft(termId);
+  if (useGenerateRun.getState().termId === termId)
+    useGenerateRun.getState().reset();
+  // The URL has the form's filters and the results on screen.
+  if (currentView().tab === "generate")
+    goTo({ tab: "generate", drill: null }, { replace: true });
+}
+
+/** After an undo or a redo: Generate's form goes with the empty schedule. */
+function followEmptyPlan(): void {
+  if (!startedEmpty) return;
+  const { planId, termId, draft, undone } = startedEmpty;
+  const here = useWorkspace.getState().plans.some((p) => p.id === planId);
+  if (undone === !here) return;
+  if (here) {
+    startGenerateOver(planId, termId);
+    return;
+  }
+  startedEmpty.undone = true;
+  const { drafts, setDraft } = useGenerateDrafts.getState();
+  // A list started since then is the newer one.
+  if (draft && !drafts[termId]) setDraft(termId, draft);
 }
 
 /**
@@ -230,12 +278,17 @@ export function setTheme(theme: Theme): void {
 
 export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {
   const done = useWorkspace.getState().undo();
-  if (done) track("undo_used", { via });
+  if (done) {
+    followEmptyPlan();
+    track("undo_used", { via });
+  }
   return done;
 }
 
 export function redo(): boolean {
-  return useWorkspace.getState().redo();
+  const done = useWorkspace.getState().redo();
+  if (done) followEmptyPlan();
+  return done;
 }
 
 /** The person's open plan, when there is one they can edit (not a shared view). */

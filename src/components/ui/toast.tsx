@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
+import { toast, useSonner } from "sonner";
 import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
 import { RELOAD_TOOLTIP, type ReloadTarget, reloadPage } from "~/ui/reload";
@@ -102,10 +102,11 @@ export function ToastAction({
         onClick={onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        // 44px on phones, where the toast is a thumb's reach from the edge.
+        // On a phone it's 36px to see and 44px to hit, as every small button
+        // is, so a toast is no taller than the resting drawer it sits on.
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "relative ml-auto h-11 md:h-7",
+          "relative ml-auto",
         )}
       >
         {icon}
@@ -114,6 +115,14 @@ export function ToastAction({
       </button>
     </WithTooltip>
   );
+}
+
+/** Whether a toast is up: what else would speak over the page waits. */
+export function useToastUp(): boolean {
+  // For the render as one comes or goes. Its own list starts empty, and
+  // misses a toast that was up before this mounted: sonner's store has it.
+  useSonner();
+  return toast.getToasts().length > 0;
 }
 
 export type UndoToast = {

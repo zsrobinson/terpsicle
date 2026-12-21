@@ -11,6 +11,7 @@ import {
   sectionKey,
 } from "../schema";
 import { type Detected, detectProblems, type ProblemsInput } from "./detect";
+import { switchChange } from "./switch-change";
 
 // SPEC §3.6: the plan's problems, most severe first, each with a one-click
 // fix when one exists.
@@ -86,9 +87,10 @@ function attachFixes(
     return result;
   };
 
+  const placed = (courseCode: CourseCode) =>
+    input.plan.courses.find((c) => c.courseCode === courseCode);
   const placedCode = (courseCode: CourseCode) =>
-    input.plan.courses.find((c) => c.courseCode === courseCode)?.sectionCode ??
-    null;
+    placed(courseCode)?.sectionCode ?? null;
   // A section you've registered for is yours: a fix never switches it away.
   const registered = new Set(input.plan.registered ?? []);
   const isRegistered = (courseCode: CourseCode) => {
@@ -115,12 +117,21 @@ function attachFixes(
         }
         if (best) {
           const own = switchable.length <= 1;
+          const key = sectionKey(best.course, best.section.code);
+          const after = snapshotOf(best.section);
           fix = {
             kind: "switch",
-            sectionKey: sectionKey(best.course, best.section.code),
+            sectionKey: key,
             label: own
               ? `Switch to ${best.section.code}`
               : `Switch ${best.course} to ${best.section.code}`,
+            // From the times on the week, which are the plan's own copy.
+            change: switchChange(
+              placed(best.course)?.snapshot ?? after,
+              after,
+              input.seats,
+              key,
+            ),
           };
         }
       }

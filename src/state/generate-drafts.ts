@@ -25,12 +25,18 @@ export interface GenerateDraftsState {
   drafts: GenerateDrafts;
   /** Replaces a term's draft (the form's single write path). */
   setDraft: (termId: TermId, draft: GenerateDraft) => void;
+  /** Forgets a term's draft, so its form follows the open plan again. */
+  dropDraft: (termId: TermId) => void;
 }
 
 export const useGenerateDrafts = create<GenerateDraftsState>()((set, get) => ({
   drafts: {},
   setDraft: (termId, draft) =>
     set({ drafts: { ...get().drafts, [termId]: draft } }),
+  dropDraft: (termId) => {
+    const { [termId]: dropped, ...drafts } = get().drafts;
+    if (dropped) set({ drafts });
+  },
 }));
 
 /** A four-year plan's semester, as the form takes it. */

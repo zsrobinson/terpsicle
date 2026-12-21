@@ -15,7 +15,8 @@ import type {
   CalendarFeedResetResult,
   CalendarFeedResult,
 } from "~/core/schema/calendar-feed";
-import { isHiddenItem, newYorkDateOf } from "~/core/todo";
+import { newYorkDateOf } from "~/core/time/zones";
+import { isHiddenItem } from "~/core/todo";
 import { clientIp } from "../api/http";
 import type { RouteContext } from "../api/route";
 import { hit, secondsLeft } from "../counters";

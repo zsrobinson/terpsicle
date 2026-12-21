@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import {
   GroupHeader,
   ListRow,
@@ -54,7 +55,7 @@ import {
   testudoCourseUrl,
 } from "~/core/schema";
 import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
-import { formatDateSpan } from "~/core/time";
+import { formatDateSpan, TESTUDO_NO_TIMES } from "~/core/time";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { WatchingMark } from "~/features/alerts/watching-mark";
 import { removeCourse } from "~/features/courses/actions";
@@ -207,7 +208,7 @@ function SectionList(props: SectionsProps) {
   const many = sectionCountSize(n) === "many";
   const fitting = fit ? countFittingSections(fit, course) : null;
   // Core's rule, so the bar, the groups and "Only fits" agree: a section
-  // with no set times fits (ARHU338's sections all "Contact the department").
+  // with no set times fits (ARHU338's sections all "Contact department…").
   const fits = (s: Section) => !fit || sectionFits(fit, course, s);
   const visible = (s: Section) => !onlyFits || s.code === placedCode || fits(s);
   const placed = course.sections.find((s) => s.code === placedCode);
@@ -568,6 +569,7 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
       <span className="tnum shrink-0">
         <span data-part="" data-time="">
           {when}
+          {meeting.timed ? <EasternMark /> : null}
         </span>
       </span>
       {place || kind ? (
@@ -694,9 +696,7 @@ const SectionRow = memo(function SectionRow({
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1" data-meeting-lines="">
             {section.meetings.length === 0 ? (
-              <span className="text-muted">
-                Contact the department for times
-              </span>
+              <span className="text-muted">{TESTUDO_NO_TIMES}</span>
             ) : (
               section.meetings.map((m, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order

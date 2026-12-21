@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { MapPin, Undo2 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import { WalkWords } from "~/components/walk-words";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
@@ -479,6 +480,7 @@ function ClassCard({
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-80">
             <span className="tnum whitespace-nowrap">
               {formatTimeRange(entry.start, entry.end)}
+              <EasternMark />
             </span>
             {place ? (
               <span className="flex items-center gap-1 whitespace-nowrap">
@@ -570,6 +572,7 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
           <span className="font-medium text-sm">{entry.label}</span>
           <span className="tnum text-muted text-xs">
             {formatTimeRange(entry.start, entry.end)}
+            <EasternMark />
           </span>
         </button>
       </WithTooltip>

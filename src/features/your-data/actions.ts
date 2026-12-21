@@ -14,7 +14,7 @@ import {
   type DataExport,
 } from "~/core/schema/data-export";
 import type { DocKey, SyncedTables } from "~/core/sync";
-import { newYorkDateOf } from "~/core/todo";
+import { newYorkDateOf } from "~/core/time/zones";
 import { prefsDb } from "~/features/prefs/save";
 import { openChannel, type SyncMessage } from "~/features/sync/options";
 import { runningEngine } from "~/features/sync/running";
