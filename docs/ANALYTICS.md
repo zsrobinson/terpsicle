@@ -11,7 +11,7 @@ Every browser event gets the same in-memory snapshot when PostHog starts (`Analy
 | `app_version` | Build's short commit SHA (`__APP_VERSION__`, or `dev` without Git). |
 | `viewport` | `phone` below 768px, `tablet` from 768px to 1023px, `desktop` from 1024px. |
 | `theme` | Resolved `light` or `dark` at startup. |
-| `signed_in` | Boolean from the account flag on the page. Until the account check finishes this is the browser's last answer. |
+| `signed_in` | Boolean from the account flag on the page. Before the account check finishes this can come from the page request or the browser's last answer. |
 | `installed` | Boolean. Open as an installed app, including standalone on iOS. |
 
 PostHog supplies these events (`AutomaticEvents` in the same file). The route is the scrubbed `$pathname` or the path in `$current_url`.
