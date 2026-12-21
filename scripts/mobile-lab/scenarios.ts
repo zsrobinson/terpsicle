@@ -1,25 +1,27 @@
 // The scripted scenarios, in the order they run. Each starts from a fresh
-// load of the app (a first visit: the plan is empty, so the drawer greets at
-// half on the Courses tab). docs/MOBILE-TESTING.md lists what each covers.
+// load of a page, the scheduler's unless it names another. There the drawer
+// arrives at peek, one row on the tab bar, whatever the address
+// (src/features/schedule/mobile-drawer.tsx). docs/MOBILE-TESTING.md lists
+// what each covers.
 
-import type { Check, Probe } from "./checks";
-import { visibleBand } from "./checks";
-import type { Engine } from "./device";
-import { expectation, type Lab, type Target } from "./lab";
+import { type Check, type Probe, visibleBand } from "./checks";
+import { expectation, type Lab, Skip, type Target } from "./lab";
 import { call, FIND } from "./page-scripts";
+import { PRODUCT_SCENARIOS } from "./product-scenarios";
+import {
+  DRAWER,
+  GRABBER,
+  keyboardUp,
+  type Scenario,
+  SETTLE,
+  type Snap,
+  STRIP,
+  snapIs,
+  snapOf,
+  snapTo,
+  tool,
+} from "./steps";
 
-export interface Scenario {
-  id: string;
-  title: string;
-  /** Why this scenario means nothing on an engine, if it doesn't. */
-  skip?: (engine: Engine) => string | null;
-  run(lab: Lab): Promise<void>;
-}
-
-const DRAWER = "[data-workbench-drawer]";
-const GRABBER: Target = {
-  selector: `${DRAWER} button[aria-label$="the panel"]`,
-};
 const SEARCH_BOX: Target = { selector: 'input[aria-label="Search courses"]' };
 /** A drill-in's Back (DrillBackBar), when it goes to Search. */
 const BACK_TO_SEARCH: Target = {
@@ -32,47 +34,39 @@ const PANEL_BODY: Target = {
   selector: "#sidebar-panel > [data-layer][data-active] [data-panel-body]",
 };
 const CALENDAR: Target = { selector: "[data-calendar-scroll]" };
-const tab = (label: string): Target => ({
-  selector: `${DRAWER} nav[aria-label="Tabs"] button`,
-  text: label,
-});
-const TABS = [
-  "Courses",
-  "Search",
-  "Problems",
-  "Travel",
-  "Blocks",
-  "Generate",
-  "Register",
-];
-
-/** A snap slides for the drawer's `--dur-sheet` (450ms). */
-const SETTLE = 800;
+const TOOLS = ["Courses", "Search", "Generate", "Problems", "Register"];
+/** A drill-in's Back, wherever it goes: it takes the strip's place. */
+const DRILL_BACK: Target = {
+  selector: `${DRAWER} [data-panel-header="drill"] button`,
+  text: "Back",
+  visible: true,
+};
 
 /** How far from the screen's top and bottom a target must be to tap it. */
 const EDGE = 48;
 
-type Snap = "peek" | "half" | "full";
-
-async function snapOf(lab: Lab): Promise<Snap | null> {
-  return lab.device.evaluate<Snap | null>(
-    `document.querySelector('${DRAWER}')?.getAttribute('data-snap') ?? null`,
-  );
-}
-
-/** Taps the grabber (peek → half → full → peek) until the drawer is at `snap`. */
-async function snapTo(lab: Lab, snap: Snap): Promise<void> {
-  for (let i = 0; i < 3 && (await snapOf(lab)) !== snap; i++) {
+/**
+ * Opens a tool as a person does: a resting drawer shows no tools, so first
+ * its row, which raises it to half; then the strip. A course left open has
+ * its Back in the strip's place: out of that first.
+ */
+async function openTool(lab: Lab, label: string): Promise<void> {
+  if ((await snapOf(lab)) === "peek") {
     await lab.tap(GRABBER);
     await lab.wait(SETTLE);
   }
+  for (let i = 0; i < 3 && (await lab.exists(DRILL_BACK)); i++) {
+    await lab.tap(DRILL_BACK);
+    await lab.wait(SETTLE);
+  }
+  await lab.tap(tool(label));
 }
 
 /** What the scenario started on: loaded, recorder installed. */
 async function open(lab: Lab): Promise<void> {
   await lab.ready();
-  // The first visit raises the drawer once the plan loads; a drawer still
-  // off the screen after that is what the step's checks report.
+  // A drawer still off the screen after this is what the step's checks
+  // report.
   await lab.waitFor(
     `(() => { const d = document.querySelector('${DRAWER}'); return d && d.getBoundingClientRect().top < innerHeight - 60; })()`,
     10_000,
@@ -83,7 +77,7 @@ async function open(lab: Lab): Promise<void> {
 
 /** Types a search and waits for results. */
 async function search(lab: Lab, query: string): Promise<void> {
-  await lab.tap(tab("Search"));
+  await openTool(lab, "Search");
   // The Search view is its own chunk: on a cold load its skeleton can
   // still be up after the settle, with no box to tap yet.
   await lab.waitFor(
@@ -139,23 +133,6 @@ function resultsShow(p: Probe): Check[] {
   ];
 }
 
-/** The keyboard is up (real engines only; others can't tell). */
-function keyboardUp(lab: Lab, up: boolean): (p: Probe) => Check[] {
-  return () => {
-    const last = lab.steps.at(-1);
-    const shown = last?.keyboard ?? null;
-    if (shown === null) return [];
-    return [
-      expectation(
-        up ? "keyboard-up" : "keyboard-down",
-        shown === up,
-        `keyboard ${shown ? "up" : "down"}`,
-        "warn",
-      ),
-    ];
-  };
-}
-
 /** The drawer moved through in-between positions: it followed the finger. */
 function followed(from: number, to: number) {
   return (p: Probe): Check[] => {
@@ -176,21 +153,73 @@ function followed(from: number, to: number) {
   };
 }
 
-function snapIs(snaps: Snap[]) {
-  return (p: Probe): Check[] => [
-    expectation(
-      "drawer-snap",
-      snaps.includes(p.drawer?.snap as Snap),
-      `at ${p.drawer?.snap}, expected ${snaps.join(" or ")}`,
-      "warn",
-    ),
-  ];
-}
-
 async function drawerTop(lab: Lab): Promise<number> {
   return lab.device.evaluate<number>(
     `document.querySelector('${DRAWER}').getBoundingClientRect().top`,
   );
+}
+
+/** The tools the strip marks as the one you're on: its pressed buttons. */
+async function currentTool(lab: Lab): Promise<string[]> {
+  return lab.device.evaluate<string[]>(
+    `[...document.querySelectorAll('${STRIP} button[aria-pressed="true"]')].map((b) => b.textContent.trim())`,
+  );
+}
+
+/** The empty schedule's card, over the week. */
+const EMPTY_CARD: Target = {
+  selector: '[data-testid="first-visit"] button',
+};
+
+interface EmptyCard {
+  card: { top: number; bottom: number };
+  /** The day names' row, which the week keeps at its top. */
+  daysBottom: number;
+  buttons: { label: string; bottom: number; reachable: boolean }[];
+}
+
+/** Where the card is, and whether each of its buttons can be pressed. */
+async function emptyCard(lab: Lab): Promise<EmptyCard | null> {
+  return lab.device.evaluate<EmptyCard | null>(`(() => {
+    const card = document.querySelector('[data-testid="first-visit"]');
+    const days = document.querySelector("[data-calendar-scroll] > .sticky");
+    if (!card || !days) return null;
+    const r = card.getBoundingClientRect();
+    return {
+      card: { top: Math.round(r.top), bottom: Math.round(r.bottom) },
+      daysBottom: Math.round(days.getBoundingClientRect().bottom),
+      buttons: [...card.querySelectorAll("button")].map((b) => {
+        const q = b.getBoundingClientRect();
+        // Its foot too, not its middle alone: a button cut in half reads as
+        // cut off, whatever a tap on its top does.
+        const hit = document.elementFromPoint(q.x + q.width / 2, q.bottom - 3);
+        return { label: b.textContent.trim(), bottom: Math.round(q.bottom), reachable: !!hit && (hit === b || b.contains(hit)) };
+      }),
+    };
+  })()`);
+}
+
+function emptyCardClear(at: EmptyCard | null): Check[] {
+  if (!at) return [expectation("empty-card", false, "no empty card")];
+  const cut = at.buttons.filter((b) => !b.reachable);
+  return [
+    expectation(
+      "empty-card-clear-of-the-days",
+      at.card.top >= at.daysBottom - 1,
+      `card from y ${at.card.top}; the day names end at y ${at.daysBottom}`,
+      "warn",
+    ),
+    // The drawer never covers an empty state (docs/PRODUCT-MODEL.md §2.3).
+    expectation(
+      "empty-card-buttons-whole",
+      cut.length === 0,
+      cut.length === 0
+        ? "every button is whole and on top"
+        : cut
+            .map((b) => `"${b.label}" is cut off or covered at y ${b.bottom}`)
+            .join("; "),
+    ),
+  ];
 }
 
 /** Taps a text field, then records the drawer and field as the keyboard comes. */
@@ -210,6 +239,87 @@ async function focusAndType(lab: Lab, field: Target, text: string) {
 }
 
 export const SCENARIOS: Scenario[] = [
+  {
+    id: "first-load",
+    title: "First load: the drawer at rest, the empty schedule over the week",
+    async run(lab) {
+      await lab.ready();
+      await lab.step("shell up");
+      await lab.wait(2500);
+      await lab.step("settled", {
+        settled: true,
+        // Every arrival rests at peek (docs/PRODUCT-MODEL.md §2.3).
+        expect: snapIs(["peek"]),
+      });
+    },
+  },
+  {
+    id: "empty-schedule",
+    title:
+      "The empty schedule's card beside the drawer: at peek, at half, and on its side",
+    async run(lab) {
+      await open(lab);
+      if (!(await lab.exists(EMPTY_CARD)))
+        throw new Skip("this browser's schedule has courses already");
+      for (const snap of ["peek", "half"] as const) {
+        await snapTo(lab, snap);
+        const card = await emptyCard(lab);
+        await lab.step(`empty schedule at ${snap}`, {
+          settled: true,
+          expect: () => emptyCardClear(card),
+        });
+      }
+      await snapTo(lab, "peek");
+      await lab.rotate("landscape");
+      await lab.wait(2000);
+      const card = await emptyCard(lab);
+      await lab.step("empty schedule on its side", {
+        expect: () => emptyCardClear(card),
+      });
+      await lab.rotate("portrait");
+      await lab.wait(1500);
+    },
+  },
+  {
+    id: "first-search",
+    title:
+      "The empty schedule's Search for a course: the drawer comes up and the box can be typed in",
+    async run(lab) {
+      await open(lab);
+      const button: Target = { ...EMPTY_CARD, text: "Search for a course" };
+      if (!(await lab.exists(button)))
+        throw new Skip("this browser's schedule has courses already");
+      await lab.tap(button);
+      await lab.burst("tapped Search for a course", [150, 500, 1000, 2000]);
+      await lab.step("search open", {
+        settled: true,
+        expect: (p) => [
+          ...snapIs(["half", "full"])(p),
+          expectation(
+            "search-open",
+            p.panel?.heading === "Search",
+            `panel heading "${p.panel?.heading}"`,
+          ),
+        ],
+      });
+      // iOS may not bring the keyboard for a field focused by code: then one
+      // tap on the box, as a person would.
+      if ((await lab.device.keyboardShown()) !== true) {
+        await lab.tap(SEARCH_BOX);
+        await lab.wait(SETTLE);
+      }
+      await lab.type("cmsc");
+      await lab.waitFor(
+        "document.querySelectorAll('[data-course-result]').length > 0",
+        45_000,
+        "search results",
+      );
+      await lab.wait(SETTLE);
+      await lab.step('typed "cmsc"', {
+        expect: (p) => [...keyboardUp(lab, true)(p), ...resultsShow(p)],
+      });
+    },
+  },
   ...(["half", "full", "peek"] as const).map(
     (snap): Scenario => ({
       id: `keyboard-at-${snap}`,
@@ -217,17 +327,22 @@ export const SCENARIOS: Scenario[] = [
       async run(lab) {
         await open(lab);
         await lab.step("loaded", { settled: true });
-        await lab.tap(tab("Search"));
+        await openTool(lab, "Search");
         await lab.wait(SETTLE);
         await snapTo(lab, snap);
-        await lab.step(`Search tab at ${snap}`, {
+        await lab.step(`Search at ${snap}`, {
           settled: true,
           expect: snapIs([snap]),
         });
-        if (!(await lab.exists({ ...SEARCH_BOX, visible: true }))) {
-          // At peek the box may sit below the screen's edge: nothing to tap.
-          await lab.step("the search box isn't on screen");
-          return;
+        if (snap === "peek") {
+          // At rest the drawer is one row and none of its panel: the way to
+          // the box is the row, which brings it to half.
+          await lab.tap(GRABBER);
+          await lab.wait(SETTLE);
+          await lab.step("tapped the resting row", {
+            settled: true,
+            expect: snapIs(["half"]),
+          });
         }
         await focusAndType(lab, SEARCH_BOX, "cmsc");
         await lab.swipe(
@@ -272,36 +387,38 @@ export const SCENARIOS: Scenario[] = [
     }),
   ),
   {
-    id: "first-load",
-    title: "First load",
-    async run(lab) {
-      await lab.ready();
-      await lab.step("shell up");
-      await lab.wait(2500);
-      await lab.step("settled", {
-        settled: true,
-        expect: snapIs(["half", "full"]),
-      });
-    },
-  },
-  {
     id: "tabs",
-    title: "Tap each drawer tab, then the open one again",
+    title: "Tap each tool in the drawer's strip, then the open one again",
     async run(lab) {
       await open(lab);
-      for (const label of [...TABS.slice(1), TABS[0] ?? "Courses"]) {
-        await lab.tap(tab(label));
-        await lab.wait(label === "Travel" ? 2500 : SETTLE);
-        await lab.step(`${label} tab`, {
+      await lab.tap(GRABBER);
+      await lab.wait(SETTLE);
+      await lab.step("tapped the resting row", {
+        settled: true,
+        expect: snapIs(["half"]),
+      });
+      for (const label of [...TOOLS.slice(1), TOOLS[0] ?? "Courses"]) {
+        await lab.tap(tool(label));
+        await lab.wait(SETTLE);
+        const current = await currentTool(lab);
+        await lab.step(`${label}`, {
           settled: true,
-          expect: snapIs(["half", "full"]),
+          expect: (p) => [
+            // A tool is a tab, not a push: the drawer stays where it is.
+            ...snapIs(["half"])(p),
+            expectation(
+              "tool-is-current",
+              current.length === 1 && (current[0]?.includes(label) ?? false),
+              `current: ${JSON.stringify(current)}`,
+            ),
+          ],
         });
       }
-      await lab.tap(tab("Courses"));
+      await lab.tap(tool("Courses"));
       await lab.wait(SETTLE);
-      await lab.step("tapped the open tab", {
+      await lab.step("tapped the open tool", {
         settled: true,
-        expect: snapIs(["peek"]),
+        expect: snapIs(["half"]),
       });
     },
   },
@@ -317,14 +434,13 @@ export const SCENARIOS: Scenario[] = [
       await snapTo(lab, "peek");
       await lab.step("peek", { settled: true });
       const h = await lab.device.evaluate<number>("innerHeight");
-      // Peek rests on the tab bar (src/lib/drawer-heights.ts).
-      const bar = await lab.device.evaluate<number>(
-        "parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tab-bar-height')) || 0",
-      );
+      const peek = await drawerTop(lab);
+      const half = h - Math.round(h * 0.5);
+      const full = 48;
       const legs: { to: Snap; dy: number }[] = [
-        { to: "half", dy: -(Math.round(h * 0.5) - 124 - bar) },
-        { to: "full", dy: -(h - 48 - Math.round(h * 0.5)) },
-        { to: "peek", dy: h - 48 - 124 - bar },
+        { to: "half", dy: half - peek },
+        { to: "full", dy: full - half },
+        { to: "peek", dy: peek - full },
       ];
       for (const leg of legs) {
         const from = await drawerTop(lab);
@@ -362,10 +478,11 @@ export const SCENARIOS: Scenario[] = [
         await lab.wait(1500);
         await lab.step(`pulled down at ${snap}`, { settled: true });
       }
-      // The Courses tab's own list (the first-visit guide) at half.
-      await lab.tap(tab("Courses"));
+      // The Courses tool's own list, at half.
+      await openTool(lab, "Courses");
       await lab.wait(SETTLE);
       await snapTo(lab, "half");
+      await lab.step("Courses at half", { settled: true });
       const body = await lab.pointIn(PANEL_BODY, 0.5, 0.1);
       await lab.swipe(body, { dy: 300 }, 600);
       await lab.wait(1500);
@@ -520,7 +637,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.step("ENGL101", { settled: true });
       await snapTo(lab, "full");
       await lab.step("ENGL101 at full", { settled: true });
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 30; i++) {
         const done = await lab.device.evaluate<boolean>(
           `(() => { const b = document.querySelector('${PANEL_BODY.selector}'); return !b || b.scrollTop + b.clientHeight >= b.scrollHeight - 2; })()`,
         );
@@ -714,6 +831,7 @@ export const SCENARIOS: Scenario[] = [
       });
     },
   },
+  ...PRODUCT_SCENARIOS,
 ];
 
 /**

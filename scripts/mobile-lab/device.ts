@@ -40,6 +40,8 @@ export interface Device {
   evaluate<T>(expression: string): Promise<T>;
   /** Reloads nothing: navigates the current tab to `url`. */
   navigate(url: string): Promise<void>;
+  /** The phone's own Back: Safari's button, Android's Back, else history. */
+  back(): Promise<void>;
   /** A tap at a point in the visual viewport, in CSS pixels. */
   tap(at: Point): Promise<void>;
   /**

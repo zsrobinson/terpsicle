@@ -13,7 +13,8 @@ export function call(fnSource: string, ...args: unknown[]): string {
  * Installs the recorder once per page load: events (resizes, the visual
  * viewport, focus, visibility, touches, errors) and a per-frame trace of
  * whatever moved (the drawer, the viewport, the page's scroll, the focused
- * field). Returns `fresh: true` when it had to install, which after the
+ * field, and the one element a scenario watches: `WATCH`, the tab bar until
+ * then). Returns `fresh: true` when it had to install, which after the
  * first load means the page reloaded.
  */
 export const INSTALL = `(() => {
@@ -21,7 +22,7 @@ export const INSTALL = `(() => {
   if (w.__lab) return { fresh: false, id: w.__lab.id };
   // A reload loses this id with the rest of the page. (timeOrigin drifts by
   // tens of milliseconds in the iOS Simulator, so it can't tell.)
-  const lab = { id: String(Math.random()).slice(2), events: [], frames: [], errors: [] };
+  const lab = { id: String(Math.random()).slice(2), events: [], frames: [], errors: [], watch: "[data-tab-bar]" };
   w.__lab = lab;
   const now = () => Math.round(performance.now());
   const describe = (el) => {
@@ -67,6 +68,7 @@ export const INSTALL = `(() => {
     const d = document.querySelector("[data-workbench-drawer]");
     const a = document.activeElement;
     const focused = a && a !== document.body && (a.tagName === "INPUT" || a.tagName === "TEXTAREA");
+    const watched = document.querySelector(lab.watch);
     const f = [
       d ? Math.round(d.getBoundingClientRect().top) : null,
       d ? d.getAttribute("data-snap") : null,
@@ -76,6 +78,7 @@ export const INSTALL = `(() => {
       vv ? +vv.scale.toFixed(3) : null,
       Math.round(scrollY),
       focused ? Math.round(a.getBoundingClientRect().top) : null,
+      watched && getComputedStyle(watched).visibility !== "hidden" ? Math.round(watched.getBoundingClientRect().top) : null,
     ];
     const key = f.join();
     if (key !== last) {
@@ -100,7 +103,14 @@ export const FRAME_COLUMNS = [
   "vvScale",
   "scrollY",
   "focusedTop",
+  "watchedTop",
 ] as const;
+
+/** Follows another element's top in the frame trace (`watchedTop`). */
+export const WATCH = `(selector) => {
+  if (window.__lab) window.__lab.watch = selector;
+  return document.querySelector(selector) !== null;
+}`;
 
 /**
  * Everything a step records about the page. Drains the recorder's events
@@ -120,7 +130,9 @@ export const PROBE = `(() => {
   const drawer = document.querySelector("[data-workbench-drawer]");
   const a = document.activeElement;
   const nonText = ["button","checkbox","color","file","image","radio","range","reset","submit"];
-  const textEntry = !!a && ((a.tagName === "INPUT" && !nonText.includes(a.type)) || a.tagName === "TEXTAREA" || a.isContentEditable === true);
+  const isTextEntry = (el) => (el.tagName === "INPUT" && !nonText.includes(el.type)) || el.tagName === "TEXTAREA" || el.isContentEditable === true;
+  const textEntry = !!a && isTextEntry(a);
+  const fontSize = (el) => parseFloat(getComputedStyle(el).fontSize) || 0;
   const ar = a && a !== document.body ? a.getBoundingClientRect() : null;
   let hit = null;
   if (ar && ar.width > 0) {
@@ -128,6 +140,7 @@ export const PROBE = `(() => {
     hit = el === a || (el && a.contains(el)) ? "self" : describe(el);
   }
   const panel = document.querySelector("#sidebar-panel > [data-layer][data-active]");
+  const bar = document.querySelector("[data-tab-bar]");
   const heading = panel ? panel.querySelector("h1, h2") : null;
   return {
     url: location.href,
@@ -142,11 +155,16 @@ export const PROBE = `(() => {
     scrollX: r1(scrollX), scrollY: r1(scrollY),
     document: { scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight, clientWidth: document.documentElement.clientWidth, clientHeight: document.documentElement.clientHeight },
     drawer: drawer ? { snap: drawer.getAttribute("data-snap"), rect: rect(drawer), transform: getComputedStyle(drawer).transform, contentHeight: [...drawer.children].reduce((m, c) => Math.max(m, r1(c.getBoundingClientRect().height)), 0), ...(() => { const s = document.createElement("div"); s.style.cssText = "position:fixed;visibility:hidden;height:0;width:0;padding-top:var(--safe-top, 0px);padding-bottom:var(--safe-bottom, 0px);padding-left:var(--tab-bar-height, 0px)"; document.body.appendChild(s); const cs = getComputedStyle(s); const safe = { safeTop: parseFloat(cs.paddingTop) || 0, safeBottom: parseFloat(cs.paddingBottom) || 0, tabBar: parseFloat(cs.paddingLeft) || 0 }; s.remove(); return safe; })() } : null,
-    activeElement: a && a !== document.body ? { describe: describe(a), textEntry, rect: rect(a), hit, value: "value" in a ? String(a.value).slice(0, 40) : null } : null,
+    activeElement: a && a !== document.body ? { describe: describe(a), textEntry, fontSize: fontSize(a), rect: rect(a), hit, value: "value" in a ? String(a.value).slice(0, 40) : null } : null,
     panel: panel ? { heading: heading ? heading.textContent.trim().slice(0, 60) : null, body: scroller(panel.querySelector("[data-panel-body]")), layer: scroller(panel) } : null,
     searchResults: scroller(document.querySelector("#search-results")),
     resultCount: document.querySelectorAll("[data-course-result]").length,
     calendar: scroller(document.querySelector("[data-calendar-scroll]")),
+    pageHeading: (() => { const h = document.querySelector("h1"); return h ? h.textContent.trim().slice(0, 60) : null; })(),
+    // The phone's tab bar: where it is, and which tabs say they're current.
+    tabBar: bar ? { rect: rect(bar), hidden: getComputedStyle(bar).visibility === "hidden" || bar.getBoundingClientRect().height === 0, current: [...bar.querySelectorAll('a[aria-current="page"]')].map((t) => t.textContent.trim()) } : null,
+    // Text fields iOS would zoom into (under 16px), shown or not yet tapped.
+    smallFields: [...document.querySelectorAll('input, textarea, [contenteditable="true"]')].filter((el) => isTextEntry(el) && el.getBoundingClientRect().width > 0 && fontSize(el) < 16).map((el) => describe(el) + " at " + fontSize(el) + "px"),
     rail: (() => {
       const nav = document.querySelector('nav[aria-label="Sidebar tabs"]');
       if (!nav) return null;

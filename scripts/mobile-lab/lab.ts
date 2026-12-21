@@ -19,7 +19,7 @@ import {
 } from "./device";
 import { pageProcessMemory } from "./host-memory";
 import { saveImage } from "./media";
-import { call, FIND, INSTALL, PROBE } from "./page-scripts";
+import { call, FIND, INSTALL, PROBE, WATCH } from "./page-scripts";
 
 /** An element on the page: a CSS selector, optionally narrowed by label. */
 export interface Target {
@@ -56,11 +56,17 @@ export interface Step {
 export interface StepOptions {
   /** The drawer should be at rest: check it sits at its snap. */
   settled?: boolean;
+  /** This page scrolls (Reviews, the marketing page): only a workbench's
+   * window has to stay put. */
+  pageScrolls?: boolean;
   /** Extra checks for this step. */
   expect?: (probe: Probe) => Check[];
   /** Skip the screenshot (bursts that only need the probe). */
   noScreenshot?: boolean;
 }
+
+/** Thrown by a scenario that can't mean anything on this deployment. */
+export class Skip extends Error {}
 
 export class Lab {
   readonly steps: Step[] = [];
@@ -101,6 +107,34 @@ export class Lab {
     );
     if (!ok) throw new Error("the app didn't load");
     await this.install();
+  }
+
+  /**
+   * Waits for a page of its own kind (not the scheduler) to be up, then
+   * starts recording. Also after a move that may load a page afresh (sign-in,
+   * the marketing page's links into the app before their code is here): what
+   * comes next is compared with this load.
+   */
+  async arrive(selector: string, what: string, timeout = 30_000) {
+    const ok = await this.waitFor(
+      `document.querySelector(${JSON.stringify(selector)})`,
+      timeout,
+      what,
+    );
+    if (!ok) throw new Error(`${what} didn't come`);
+    this.labId = "";
+    await this.install();
+  }
+
+  /** Follows an element's top in the frame trace (page-scripts.ts, WATCH). */
+  async watch(selector: string): Promise<void> {
+    await this.device.evaluate(call(WATCH, selector));
+  }
+
+  /** The phone's own Back. */
+  async back(): Promise<void> {
+    this.log("back");
+    await this.device.back();
   }
 
   async wait(ms: number): Promise<void> {
@@ -241,6 +275,7 @@ export class Lab {
       const ctx: StepContext = {
         labId: this.labId,
         settled: options.settled ?? false,
+        pageScrolls: options.pageScrolls ?? false,
       };
       step.checks = [
         ...stepChecks(probe, ctx),

@@ -210,6 +210,12 @@ class AndroidChrome implements Device {
     await this.p.goto(url);
   }
 
+  async back(): Promise<void> {
+    // The system's Back. With the keyboard up it would only put that away.
+    await this.hideKeyboard();
+    await this.shell("input keyevent 4");
+  }
+
   private async screenSize(): Promise<{ width: number; height: number }> {
     // `wm size` is the upright size; the rotation swaps it.
     const [w = 1080, h = 2400] = (

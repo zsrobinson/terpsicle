@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   attemptBroke,
+  barDrift,
+  biggestStep,
   expectedDrawerTop,
   type Frame,
   isWebkitCompositorCrash,
@@ -111,6 +113,26 @@ describe("stepChecks", () => {
     ).toContain("focused-field-visible");
   });
 
+  it("fails a text field iOS would zoom into, and a page that's zoomed", () => {
+    expect(failed(aProbe({ smallFields: ["input#q at 14px"] }))).toEqual([
+      "fields-16px",
+    ]);
+    expect(failed(aProbe({ smallFields: [] }))).toEqual([]);
+    const zoomed = aProbe();
+    if (zoomed.visualViewport) zoomed.visualViewport.scale = 1.14;
+    expect(failed(zoomed)).toContain("not-zoomed");
+  });
+
+  it("lets a page that scrolls scroll, but never sideways", () => {
+    const scrolled = (p: Partial<Probe>, pageScrolls: boolean) =>
+      stepChecks(aProbe(p), { labId: "a", settled: false, pageScrolls })
+        .filter((c) => !c.ok)
+        .map((c) => c.id);
+    expect(scrolled({ scrollY: 200 }, true)).toEqual([]);
+    expect(scrolled({ scrollY: 200 }, false)).toEqual(["page-not-scrolled"]);
+    expect(scrolled({ scrollX: 20 }, true)).toEqual(["page-not-scrolled"]);
+  });
+
   it("needs every rail tab on screen or scrollable to", () => {
     const rail = (scrolls: boolean) => ({
       cut: ["Generate", "Register"],
@@ -133,12 +155,12 @@ describe("stepChecks", () => {
     // Peek rests above the home indicator.
     const peek = aProbe();
     if (peek.drawer) peek.drawer.snap = "peek";
-    expect(expectedDrawerTop(peek)).toBe(800 - 124);
+    expect(expectedDrawerTop(peek)).toBe(800 - 56);
     if (peek.drawer) peek.drawer.safeBottom = 34;
-    expect(expectedDrawerTop(peek)).toBe(800 - 124 - 34);
+    expect(expectedDrawerTop(peek)).toBe(800 - 56 - 34);
     // And on the tab bar.
     if (peek.drawer) peek.drawer.tabBar = 50;
-    expect(expectedDrawerTop(peek)).toBe(800 - 124 - 50 - 34);
+    expect(expectedDrawerTop(peek)).toBe(800 - 56 - 50 - 34);
     // Full stops under the family bar, which the status bar's inset pushes
     // down.
     if (full.drawer) full.drawer.safeTop = 47;
@@ -152,7 +174,7 @@ describe("stepChecks", () => {
 });
 
 describe("traceChecks", () => {
-  // [t, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop]
+  // [t, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop, watchedTop]
   it("fails when the focused field left the panned view, even for a frame", () => {
     // Android Chrome on production: the keyboard opened with the field low
     // at half, Chrome panned 258px, and the drawer carried the field to 133.
@@ -175,6 +197,38 @@ describe("traceChecks", () => {
       [300, 48, "full", 783, 471, 0, 1, 0, 133],
     ];
     expect(traceChecks(frames).filter((c) => !c.ok)).toEqual([]);
+  });
+});
+
+describe("the watched element", () => {
+  // The tab bar as Safari's toolbar collapses, then a frame off its place.
+  const row = (t: number, innerHeight: number, watchedTop: number | null) =>
+    [
+      t,
+      null,
+      null,
+      innerHeight,
+      innerHeight,
+      0,
+      1,
+      0,
+      null,
+      watchedTop,
+    ] as Frame;
+
+  it("measures the tab bar from the bottom, which the toolbar moves", () => {
+    expect(barDrift([row(1, 659, 609), row(2, 739, 689)])).toBe(0);
+    expect(barDrift([row(1, 659, 609), row(2, 659, 629)])).toBe(20);
+    // Stepped aside isn't a jump: no frame has it.
+    expect(barDrift([row(1, 659, null), row(2, 659, 609)])).toBe(0);
+    expect(barDrift([])).toBe(0);
+  });
+
+  it("finds the biggest move from one frame to the next", () => {
+    expect(
+      biggestStep([row(1, 659, 0), row(2, 659, 12), row(3, 659, 0)]),
+    ).toEqual({ t: 2, px: 12 });
+    expect(biggestStep([row(1, 659, 0)])).toEqual({ t: 0, px: 0 });
   });
 });
 

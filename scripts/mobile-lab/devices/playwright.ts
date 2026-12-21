@@ -124,6 +124,11 @@ class PlaywrightDevice implements Device {
     await this.p.goto(url);
   }
 
+  async back(): Promise<void> {
+    // Not page.goBack(), which waits for a load a router's Back never does.
+    await this.p.evaluate("(history.back(), true)");
+  }
+
   async tap(at: Point): Promise<void> {
     await this.p.touchscreen.tap(at.x, at.y);
   }

@@ -256,6 +256,15 @@ class SimulatorSafari implements Device {
     await this.driver.send("POST", "/url", { url });
   }
 
+  async back(): Promise<void> {
+    await this.use("native");
+    // Safari's own button, by its accessibility id: iOS 18's toolbar and
+    // iOS 26's. A toolbar that has collapsed has none; then history.
+    const button = await this.element("accessibility id", "BackButton");
+    if (button) await this.click(button);
+    else await this.evaluate("(history.back(), true)");
+  }
+
   private async screenSize(): Promise<{ width: number; height: number }> {
     await this.use("native");
     return this.driver.send<{ width: number; height: number }>(
