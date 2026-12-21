@@ -123,6 +123,28 @@ describe("the feedback screenshot", () => {
     );
   });
 
+  it("starts again when the page scrolled before the copy began", async () => {
+    const name = privateAt({ left: 10, top: 110 });
+    const scroll = vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+    lib.createContext.mockImplementationOnce(async (_node, options: Hooks) => {
+      // Scrolled 100px while it waited for the page's images.
+      scroll.mockReturnValue(100);
+      name.moveTo(10, 10);
+      return { options, attempt: -1 };
+    });
+    const { scale } = await captureViewport();
+    expect(lib.createContext).toHaveBeenCalledTimes(2);
+    expect(lib.destroyContext).toHaveBeenCalledTimes(2);
+    // The copy that was drawn sits at the scroll its boxes were measured at.
+    expect(lib.domToCanvas).toHaveBeenCalledTimes(1);
+    expect(lib.createContext.mock.calls[1]?.[1]).toMatchObject({
+      style: { transform: "translate(0px, -100px)" },
+    });
+    const at = { x: 10, y: 10, width: 40, height: 16 };
+    expect(painted).toEqual(privateBoxes([at], viewport(), scale));
+    scroll.mockRestore();
+  });
+
   it("stops at its next slice when the sheet closes", async () => {
     privateAt({ left: 10, top: 10 });
     const stopped = new AbortController();

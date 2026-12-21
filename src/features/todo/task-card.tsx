@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import type { CourseCode, CourseColor, TodoItem } from "~/core/schema";
-import { DUE_NOW, dueTimeLabel, isOverdue, relativeDue } from "~/core/todo";
+import { dueTimeLabel, isOverdue, relativeDue } from "~/core/todo";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import {
@@ -238,9 +238,7 @@ export function TaskCard({
         course={course}
         label={item.courseLabel}
         color={color}
-        // In its first minute past, the countdown still says "Due now":
-        // no word says it's late, so no color does either.
-        overdue={overdue && relative !== DUE_NOW}
+        overdue={overdue}
         roomy={roomy}
         className="hover:bg-hover menu-open:bg-hover-weak"
         time={item.dueDate === null ? null : (relative ?? dueTimeLabel(item))}

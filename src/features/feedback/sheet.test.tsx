@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -247,6 +247,35 @@ describe("the feedback sheet", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Undo" })).toBeNull(),
     );
+  });
+
+  it.each([
+    ["its words are cleared", () => useDraft.getState().set({ text: "" })],
+    ["it's turned into a pin", () => useDraft.getState().set({ mode: "pin" })],
+  ])("lets go of a waiting Send when %s", async (_when, change) => {
+    signedInAs(ADMIN);
+    let done: (shot: Shot) => void = () => {};
+    const taken = await takeScreenshot();
+    vi.mocked(takeScreenshot).mockReturnValueOnce(
+      new Promise((resolve) => (done = resolve)),
+    );
+    const { user, onSent } = renderForm();
+    await user.type(screen.getByLabelText("What happened?"), "It broke");
+    await waitFor(() => expect(takeScreenshot).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
+    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    act(change);
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Sending…" })).toBeNull(),
+    );
+    // Words typed next aren't sent by the old press.
+    act(() => useDraft.getState().set({ mode: "bug", text: "It broke again" }));
+    await act(async () => done(taken));
+    expect(
+      await screen.findByRole("button", { name: "Send feedback" }),
+    ).toBeEnabled();
+    expect(api.send).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
   });
 
   it("stops the screenshot when it's closed, and takes one clean one when it opens again", async () => {

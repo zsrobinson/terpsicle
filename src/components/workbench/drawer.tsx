@@ -507,6 +507,7 @@ export function WorkbenchDrawer({
                         <div
                           className={cn(
                             "relative flex shrink-0 flex-col",
+                            // The corner's `top-2` and its 40px control.
                             corner !== undefined && "h-12",
                           )}
                         >

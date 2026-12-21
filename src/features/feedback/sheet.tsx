@@ -516,8 +516,12 @@ export function FeedbackForm({
   const latestSend = useRef(send);
   latestSend.current = send;
   useEffect(() => {
-    if (queued && !shotBusy) void latestSend.current();
-  }, [queued, shotBusy]);
+    if (!queued) return;
+    // Its words cleared, or turned into a pin, while it waited: nothing to
+    // send any more, and words typed next wait for their own press.
+    if (!ready || mode === "pin") setQueued(false);
+    else if (!shotBusy) void latestSend.current();
+  }, [queued, ready, mode, shotBusy]);
 
   // Whole phrases, wrapping only between them, no line starting or ending
   // on "·" (docs/RULES.md §12; review round 17: a line began "· Light"),

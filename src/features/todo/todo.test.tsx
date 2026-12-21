@@ -906,6 +906,29 @@ describe("the week", () => {
     expect(overdue).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
   });
 
+  it.each([
+    ["not in its first minute past", "2026-10-02T17:00:30.000Z", false],
+    ["from its second", "2026-10-02T17:01:30.000Z", true],
+  ])(
+    "calls an item overdue on its card and in its details alike, %s",
+    async (_when, now, overdue) => {
+      vi.setSystemTime(new Date(now));
+      fakeClient({ items });
+      signedIn();
+      const user = userEvent.setup();
+      renderTodo();
+      const title = await screen.findByRole("button", { name: "Midterm 1" });
+      const card = title.closest("li");
+      if (!card) throw new Error("no card");
+      await user.click(title);
+      const details = await screen.findByRole("dialog");
+      for (const place of [card, details])
+        expect(within(place).queryAllByText("Overdue")).toHaveLength(
+          overdue ? 1 : 0,
+        );
+    },
+  );
+
   it("says once that nothing's due, with the way to add a task", async () => {
     fakeClient({ items });
     signedIn();

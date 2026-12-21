@@ -329,7 +329,8 @@ async function copyViewport({ signal, hurry }: CaptureOptions): Promise<{
   try {
     for (let attempt = 0; ; attempt++) {
       signal?.throwIfAborted();
-      // Past its tries, the copy runs in one go: nothing can move under it.
+      // Past its tries, the copy runs in one go. If the tree still changes
+      // mid-walk, what holds is `opacity: 0` on each `data-private` clone.
       const sliced = attempt < SLICED_TRIES;
       try {
         const result = await copyOnce(lib, {
@@ -415,6 +416,12 @@ async function copyOnce(
     onCreateForeignObjectSvg: () => quiet(),
     timeout: 10_000,
   });
+  // The page scrolled while the context was made (it waits for images): the
+  // copy would sit at the old scroll and the boxes at the new one.
+  if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+    destroyContext(context);
+    throw new PageMoved();
+  }
   // The boxes painted on top, measured as the copy starts, and from then on
   // any change starts it again.
   const changes = watchChanges();
