@@ -177,15 +177,18 @@ async function testSignIn(lab: Lab, landed: string): Promise<void> {
   await lab.tap(button);
   await lab.arrive(landed, "the page after signing in");
   await lab.wait(2500);
-  // The offer to put Terpsicle on the home screen comes once, over the page.
-  const gotIt: Target = {
-    selector: '[role="dialog"] button',
-    text: "Got it",
-    visible: true,
-  };
-  if (await lab.exists(gotIt)) {
-    await lab.tap(gotIt);
+  // The offer to put Terpsicle on the home screen comes once, over the page:
+  // Chrome's has an answer to give, the others' only an end.
+  for (const text of ["Not now", "Got it"]) {
+    const close: Target = {
+      selector: '[role="dialog"] button',
+      text,
+      visible: true,
+    };
+    if (!(await lab.exists(close))) continue;
+    await lab.tap(close);
     await lab.wait(SETTLE);
+    break;
   }
 }
 
@@ -628,7 +631,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
     path: "/?stay",
     async run(lab) {
       const SCREEN = ".mk-screen";
-      await lab.arrive(SCREEN, "the marketing page");
+      await lab.arrive('[data-marketing="ready"]', "the marketing page");
       await lab.watch(SCREEN);
       await lab.wait(1500);
       await lab.step("top", { pageScrolls: true, expect: atTop });
@@ -717,7 +720,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
     title: "The marketing page's sample room: its field with the keyboard up",
     path: "/?stay",
     async run(lab) {
-      await lab.arrive(".mk-screen", "the marketing page");
+      await lab.arrive('[data-marketing="ready"]', "the marketing page");
       await lab.wait(1500);
       const field: Target = {
         selector: 'input[aria-label="Message CMSC351 0301"]',
