@@ -178,7 +178,12 @@ export async function runGenerate(
   set(
     keep
       ? { refreshing: true }
-      : { termId, status: { kind: "loading" }, refreshing: false },
+      : {
+          termId,
+          status: { kind: "loading" },
+          refreshing: false,
+          include: null,
+        },
   );
   if (!keep && useGenerateRun.getState().view !== "results")
     showGenerateView("results");

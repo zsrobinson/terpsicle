@@ -12,7 +12,7 @@ type RaisedNote = {
   of: "drill" | "tool";
   /**
    * The strip's control (`ToolStrip`'s `end`), for a drill-in's Back row to
-   * keep in the same place while there's no note there.
+   * keep in the same place, after the note.
    */
   end?: ReactNode;
 };
@@ -29,21 +29,22 @@ export function DrawerNoteProvider({
   return <DrawerNoteContext value={note}>{children}</DrawerNoteContext>;
 }
 
-/** What a drill-in's Back row ends in: the note, or the strip's control. */
+/** What a drill-in's Back row ends in: the note, then the strip's control. */
 export function useDrillRowEnd(): { note: string | null; end: ReactNode } {
   const { text, of, end } = useContext(DrawerNoteContext);
   if (of !== "drill") return { note: null, end: null };
-  return { note: text, end: text ? null : end };
+  return { note: text, end };
 }
 
 /**
- * The note as a line of a tool's own (Generate's results), while the tool is
- * what's open: under a drill-in it stays mounted, and slides. Never on a
- * desktop, whose canvas says it.
+ * The note as a panel's first line, where its header has no room for one
+ * (Generate's results, and a generated schedule's stepper), while `at` is
+ * what's open: a tool under a drill-in stays mounted, and slides. Never on
+ * a desktop, whose canvas says it.
  */
-export function DrawerNoteLine() {
+export function DrawerNoteLine({ at }: { at: RaisedNote["of"] }) {
   const { text: note, of } = useContext(DrawerNoteContext);
-  return note && of === "tool" ? (
+  return note && of === at ? (
     <p data-drawer-note="" className="px-4 pt-2 text-muted text-xs">
       {note}
     </p>

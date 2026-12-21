@@ -443,8 +443,6 @@ function CourseLink({ code, title }: { code: CourseCode; title: string }) {
       <Link
         to="/reviews/$slug"
         params={{ slug: courseSlug(code) }}
-        // Grows into the course page's header (~/lib/view-transition).
-        data-vt-course={code}
         className={cn(
           ROW_COVER,
           "flex min-w-0 items-baseline gap-2 text-sm hover:underline",

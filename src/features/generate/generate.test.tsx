@@ -574,6 +574,40 @@ describe("Generate", () => {
     expect(termPlans()).toHaveLength(before);
   });
 
+  it("steps to the next schedule from the open one, Back still the list", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    const next = screen.getByRole("button", { name: "Next schedule" });
+    const previous = screen.getByRole("button", { name: "Previous schedule" });
+    const count = screen.getByText(/^1 of \d+$/);
+    expect(count).toHaveTextContent(/^1 of \d+$/);
+    // Nothing before the first, and pressing there goes nowhere.
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    await user.click(previous);
+    expect(count).toHaveTextContent(/^1 of /);
+
+    await user.click(next);
+    expect(useUi.getState().previewPlan?.label).toBe("Option 2");
+    expect(count).toHaveTextContent(/^2 of /);
+    // The same button, still under the finger and in focus.
+    expect(next).toHaveFocus();
+    await user.click(previous);
+    expect(useUi.getState().previewPlan?.label).toBe("Option 1");
+
+    await user.click(next);
+    await user.click(screen.getByRole("button", { name: "Back to Generate" }));
+    expect(currentPath()).toBe("/schedule/generate?view=results");
+    expect(
+      screen.getByRole("list", { name: "Generated schedules" }),
+    ).toBeVisible();
+  });
+
   it("previews a result on the calendar while the mouse is over it", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));

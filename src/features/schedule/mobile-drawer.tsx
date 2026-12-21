@@ -5,9 +5,14 @@ import {
   WorkbenchDrawer,
 } from "~/components/workbench/drawer";
 import { DrawerNoteProvider } from "~/components/workbench/drawer-note";
-import { createDrawerReturn } from "~/components/workbench/drawer-return";
+import {
+  createDrawerReturn,
+  movesDrawer,
+} from "~/components/workbench/drawer-return";
+import { COURSE_PATH, RESULT_PATH } from "~/core/routing/schedule-location";
 import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { indexOf } from "~/lib/history-index";
+import { holdTransitions } from "~/lib/view-transition";
 import { useCatalog } from "~/state/catalog-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
@@ -40,6 +45,10 @@ const getSnap = (): DrawerSnap => useUi.getState().drawerSnap;
  * one while the drawer is full lowers it to half, so the calendar shows.
  */
 const READ_ON_THE_CALENDAR = new Set(["course", "generated-plan"]);
+const readOnTheCalendar = (pathname: string) =>
+  [COURSE_PATH, RESULT_PATH].some((path) =>
+    pathname.startsWith(path.slice(0, path.indexOf("$"))),
+  );
 
 export function MobileDrawer() {
   const snap = useUi((s) => s.drawerSnap);
@@ -93,6 +102,16 @@ export function MobileDrawer() {
     if (index > was.index) drawer.leaving(was.index, snap);
     setSnap("half");
   }, [tab, depth, index, top, snap, drawer, setSnap]);
+
+  // Known before the page changes: where this moves the drawer, that's the
+  // one thing that moves.
+  useEffect(
+    () =>
+      holdTransitions((move) =>
+        movesDrawer(move, getSnap(), drawer, readOnTheCalendar),
+      ),
+    [drawer],
+  );
 
   const onSnap = useCallback(
     (next: DrawerSnap, by: SnapBy) => {

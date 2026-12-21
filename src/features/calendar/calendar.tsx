@@ -103,6 +103,7 @@ import {
   snapMinute,
 } from "./new-block";
 import { finishHints, OneHint, OneHintAnnouncer, useOneHint } from "./one-hint";
+import { usePhoneView, useRememberPhoneView } from "./phone-view";
 import {
   GenerateHint,
   GhostHint,
@@ -161,11 +162,11 @@ export function Calendar() {
   useGhostKeys(view);
   useClearStalePreview(model);
   const bottomInset = useDrawerInset();
-  // A phone's day (./agenda): the default, and the only view when large
-  // text leaves the week's five columns no room. A course's sections and a
-  // previewed plan are drawn on the grid, so those show the week.
+  // A phone's day (./agenda) or its week (./phone-view). Opening a course
+  // leaves whichever it is; a previewed plan is a week to choose, so it's
+  // always the week's.
   const mobile = useIsMobile();
-  const calendarView = useUi((s) => s.calendarView);
+  const phoneView = usePhoneView();
   const drawerRaised = useUi((s) => s.drawerSnap !== "peek");
   const weekFits = useWeekFits();
   const catalog = useTermCatalog(current?.termId ?? null);
@@ -219,8 +220,8 @@ export function Calendar() {
     placedDeptsLoaded(current.plan, catalog);
 
   // A phone's Day and Week are two ways to read classes: nothing to switch
-  // between until there's one, and a course's sections or a previewed plan
-  // are the week's own. The switch sits in the drawer, in the same place in
+  // between until there's one, and a previewed plan is the week's own.
+  // The switch sits in the drawer, in the same place in
   // both views (./mobile-drawer), so pressing it twice needs one aim.
   // While the plan's model or its classes load there's no answer yet, and
   // the last one stands, so the switch doesn't blink out and back between
@@ -231,16 +232,19 @@ export function Calendar() {
       : mobile &&
         weekFits &&
         !view.previewing &&
-        !model.ghost &&
         model.columns.some((c) => c.entryItems.some((e) => e.kind === "class"));
   useEffect(() => {
     if (switchable !== null) useUi.getState().setCalendarSwitchable(switchable);
   }, [switchable]);
   useEffect(() => () => useUi.getState().setCalendarSwitchable(null), []);
 
-  // Loading: the view the plan will show, so a phone's day never paints
-  // the week's grid first (a phone opens on Day unless Week was chosen).
-  const phoneDay = mobile && (calendarView === "day" || !weekFits);
+  // With no course yet there's no day to read: the week it'll fill. Large
+  // text leaves the week's five columns no room, so the day stands in for
+  // it, except where a course's sections need the grid.
+  const shows = noCourses ? "week" : phoneView;
+  const ghosted = model !== null && model.ghost !== null;
+  const phoneDay = mobile && (weekFits ? shows === "day" : !ghosted);
+  useRememberPhoneView(mobile && classesLoaded ? shows : null);
   if (!model || !current || (phoneDay && !view.previewing && !classesLoaded))
     return phoneDay ? (
       <DayAgendaSkeleton />
@@ -276,7 +280,7 @@ export function Calendar() {
     !view.previewing &&
     previewing === null &&
     !onGenerate;
-  if (phoneDay && !firstVisit && !view.previewing && !model.ghost)
+  if (phoneDay && !firstVisit && !view.previewing)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <DayAgenda
@@ -445,8 +449,8 @@ function visibleBand(
 }
 
 /**
- * Scrolls the calendar, smoothly and only if needed, so one of the items
- * `pick` returns is in view: the first one when none is. On a phone the
+ * Scrolls the calendar, smoothly (or `now`) and only if needed, so one of
+ * the items `pick` returns is in view: the first one when none is. On a phone the
  * drawer at half covers the calendar's lower part, where a 12:30 class sits.
  */
 function scrollIntoBand(
@@ -454,9 +458,9 @@ function scrollIntoBand(
   pick: (column: CalendarModel["columns"][number]) => readonly Timed[],
   { model, layout }: { model: CalendarModel; layout: CalendarLayout },
   drawerCover: number,
-  whole = false,
+  { whole = false, now = false }: { whole?: boolean; now?: boolean } = {},
 ): void {
-  const scroller = grid?.closest<HTMLElement>("[data-calendar-scroll]");
+  const scroller = weekScroller(grid);
   if (!grid || !scroller) return;
   const top = grid.getBoundingClientRect().top;
   const delta = ghostScrollDelta(
@@ -470,9 +474,13 @@ function scrollIntoBand(
     { whole },
   );
   if (delta === 0) return;
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  scroller.scrollBy({ top: delta, behavior: still ? "auto" : "smooth" });
+  const still =
+    now || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scroller.scrollBy({ top: delta, behavior: still ? "instant" : "smooth" });
 }
+
+const weekScroller = (grid: HTMLDivElement | null) =>
+  grid?.closest<HTMLElement>("[data-calendar-scroll]") ?? null;
 
 /** A course whose sections show, and its section in the plan (its key). */
 interface ShownCourse {
@@ -484,8 +492,8 @@ interface ShownCourse {
  * The open course and its section in the plan as it opened, for
  * `useScrollToGhosts` to tell an added section from one already there. Kept
  * above the grid, from the details' own open course: the ghosts follow a
- * beat later, and a phone's week mounts only with them, so a section added
- * in between was already there at the grid's first look.
+ * beat later, so a section added in between was already there at the grid's
+ * first look.
  */
 function useOpenedWith(
   current: CalendarView["current"],
@@ -508,11 +516,20 @@ function useOpenedWith(
   return shown;
 }
 
+/** How long a course's opening lasts: its page's push, or the drawer's move. */
+const OPENING_MS = 500;
+
 /**
  * When a course's sections start showing (opened, or hovered in search),
  * brings them into view; and when the open course's section in the plan is
  * added or switched, brings that into view (on a phone, a section
  * added at 1pm landed under the drawer, out of sight).
+ *
+ * On a phone, opening a course is one movement, its page's or the drawer's:
+ * the week is on its sections in the frame they're drawn in, never
+ * scrolling after it. Closing it puts the week back where it was, unless
+ * someone has scrolled it since or changed the course's section, which is
+ * then what the week is on.
  */
 function useScrollToGhosts(
   grid: RefObject<HTMLDivElement | null>,
@@ -537,18 +554,57 @@ function useScrollToGhosts(
   // into view until it comes down (a course opened from Search's page
   // lowers it to half, and this runs again then).
   const hidden = mobile && snap === "full";
+  /** When the open course's sections were first shown, and where the week was. */
+  const opened = useRef<{ course: CourseCode; at: number } | null>(null);
+  const before = useRef<{ minute: number; left: number } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cover` reads mobile and snap, listed
-  useEffect(() => {
-    if (!ghostCourse || hidden) return;
-    const frame = requestAnimationFrame(() =>
+  useLayoutEffect(() => {
+    const toGhosts = (now: boolean) =>
       scrollIntoBand(
         grid.current,
         (c) => c.ghostItems,
         latest.current,
         cover(),
-      ),
-    );
-    return () => cancelAnimationFrame(frame);
+        { now },
+      );
+    if (!mobile) {
+      if (!ghostCourse) return;
+      const frame = requestAnimationFrame(() => toGhosts(false));
+      return () => cancelAnimationFrame(frame);
+    }
+    if (hidden) return;
+    let current = true;
+    // Before the paint, once the frame's own layout effects have run (an
+    // hour added above scrolls past itself, ./week-frame).
+    queueMicrotask(() => {
+      const scroller = weekScroller(grid.current);
+      if (!current || !scroller) return;
+      const { layout } = latest.current;
+      if (!ghostCourse) {
+        const was = before.current;
+        opened.current = null;
+        before.current = null;
+        if (was && Math.abs(scroller.scrollTop - was.left) <= 1)
+          scroller.scrollTop = layout.yOf(was.minute);
+        return;
+      }
+      if (opened.current?.course !== ghostCourse)
+        opened.current = { course: ghostCourse, at: performance.now() };
+      // The drawer may settle its height a render after the sections show.
+      const opening = performance.now() - opened.current.at < OPENING_MS;
+      const from = scroller.scrollTop;
+      const minute =
+        layout.startMinute + (from / Math.max(1, layout.hourHeight)) * 60;
+      toGhosts(opening);
+      if (opening && scroller.scrollTop !== from)
+        before.current = {
+          minute: before.current?.minute ?? minute,
+          left: scroller.scrollTop,
+        };
+    });
+    return () => {
+      current = false;
+    };
   }, [ghostCourse, grid, mobile, snap, hidden]);
 
   const placedKey =
@@ -557,14 +613,17 @@ function useScrollToGhosts(
       : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cover` reads mobile and snap, listed
   useEffect(() => {
-    const before = shown.current;
+    // Sections still on their way: what the course opened with stands (the
+    // drawer rising for it runs this first).
+    if (!ghostCourse) return;
+    const last = shown.current;
     const now = { course: ghostCourse, placed: placedKey };
     // Only a change while the course stays open: opening it is the ghosts'.
     if (
       !placedKey ||
       hidden ||
-      before.course !== ghostCourse ||
-      before.placed === placedKey
+      last.course !== ghostCourse ||
+      last.placed === placedKey
     ) {
       shown.current = now;
       return;
@@ -573,6 +632,7 @@ function useScrollToGhosts(
       // Only once it's done: the drawer moving in this frame cancels it, and
       // the next run still has it to do.
       shown.current = now;
+      before.current = null;
       scrollIntoBand(
         grid.current,
         (c) =>
@@ -581,7 +641,7 @@ function useScrollToGhosts(
           ),
         latest.current,
         cover(),
-        true,
+        { whole: true },
       );
     });
     return () => cancelAnimationFrame(frame);

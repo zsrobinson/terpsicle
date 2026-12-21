@@ -214,7 +214,7 @@ export function Screen({
                   aria-label={`Schedule A has ${problemWords(problems)}`}
                   data-problems-chip=""
                   className={cn(
-                    "tnum max-md:hit",
+                    "tnum finger:hit",
                     PROBLEMS_CHIP_CLASS,
                     PROBLEMS_TONE_CLASS[chip.tone],
                   )}

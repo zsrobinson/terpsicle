@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { showDay } from "./schedule-calendar";
 import { drag, type Point, scheduleTools } from "./sidebar";
 
 // The phone drawer under a finger. A downward drag in the drawer, or on the
@@ -174,6 +175,7 @@ test("the page can't scroll, rubber-band or pull to refresh", async ({
   // The day's agenda, a phone's calendar once there are classes: the demo
   // plan's, in a page of its own, marked as this one was.
   await page.goto("/schedule?demo=1");
+  await showDay(page);
   expect((await style("[data-agenda-scroll]")).overscroll).toBe("contain");
   await page.evaluate(() => {
     (window as unknown as HistoryWatch).__sameDocument = true;

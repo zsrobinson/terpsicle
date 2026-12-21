@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { EasternMark } from "~/components/eastern-mark";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelFooter, SectionHeader } from "~/components/panel";
+import { DrawerNoteLine } from "~/components/workbench/drawer-note";
+import { DrillControls } from "~/components/workbench/drill-title";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
 import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
@@ -23,6 +25,7 @@ import {
 } from "~/features/course-details/words";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { closeDrill } from "~/features/schedule/schedule-nav";
+import { useSidewaysSwipe } from "~/hooks/use-sideways-swipe";
 import { track } from "~/lib/analytics";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import {
@@ -39,6 +42,7 @@ import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
 import { optionLabel } from "./labels";
+import { ResultStepper, stepTo, useResultStep } from "./result-stepper";
 import { useGenerateRun } from "./run-store";
 import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
 
@@ -245,6 +249,11 @@ export function ResultDetails() {
         useUi.getState().setPreviewPlan(null);
     };
   }, [preview, label]);
+  // Left is on, as a page turns.
+  const step = useResultStep(entry.resultId);
+  const swipe = useSidewaysSwipe((to) =>
+    stepTo((to === "left" ? step?.next : step?.previous) ?? null),
+  );
   const rank = found?.rank;
   useEffect(() => {
     if (rank) track("generate_result_previewed", { rank });
@@ -271,7 +280,11 @@ export function ResultDetails() {
 
   return (
     <>
-      <PanelBody className="pb-6">
+      <DrillControls>
+        <ResultStepper resultId={entry.resultId} />
+      </DrillControls>
+      <PanelBody className="touch-pan-y touch-pinch-zoom pb-6" {...swipe}>
+        <DrawerNoteLine at="drill" />
         <div className="px-4 pt-3 pb-2">
           {/* The header beside Back says which option this is. */}
           <h2 className="sr-only">{optionLabel(found.rank)}</h2>

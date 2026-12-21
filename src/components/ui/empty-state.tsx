@@ -11,7 +11,8 @@ import { WithTooltip } from "./tooltip";
 // sits centered in its region (a canvas, a pane, a page's column) with
 // nothing behind it. Where it's the whole page, a product's first visit or
 // signed out, it's `StartPage` (./start-page.tsx), which holds it a fixed way
-// down and puts an example below it.
+// down and puts an example below it. In a canvas too short for all of it (a
+// phone's, over its raised drawer), it's the title and the actions.
 //
 // A list's one-line "nothing here" note is `PanelNote` in src/components/panel.tsx.
 
@@ -105,27 +106,29 @@ export function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "m-auto flex max-w-sm flex-col items-center gap-4 text-center",
+        "m-auto flex max-w-sm flex-col items-center gap-4 text-center short:gap-3",
         className,
       )}
     >
       {mark ? (
         <div
           data-slot="empty-state-mark"
-          className="flex size-10 items-center justify-center"
+          className="flex size-10 items-center justify-center short:hidden"
         >
           {mark}
         </div>
       ) : null}
       <div className="flex flex-col gap-1">
         <Heading className="emph-title text-balance text-xl">{title}</Heading>
-        <p className="emph-secondary text-balance text-sm">{line}</p>
+        <p className="emph-secondary text-balance text-sm short:hidden">
+          {line}
+        </p>
       </div>
       {children}
       {primary || secondary ? (
         <div
           // A phone stacks them at one width, the longer label's.
-          className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center"
+          className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center short:flex-col short:items-stretch"
         >
           {primary ? <ActionButton action={primary} variant="default" /> : null}
           {secondary ? (

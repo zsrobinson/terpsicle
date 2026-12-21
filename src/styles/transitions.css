@@ -18,9 +18,11 @@
  *
  * Every duration and curve is a motion token (styles.css), and nothing runs
  * longer than --dur-push. Pages share rules through the `page` class, not a
- * shared name: the whole screen (`root`) is the page, except in the
- * scheduler on a phone, where its sidebar's panel is. The scheduler on a
- * desktop runs none inside itself (~/lib/view-transition's historyFollower).
+ * shared name: the whole screen (`root`) is the page, except in a workbench
+ * on a phone, where what's in its drawer is. One thing moves at a time: where
+ * the drawer itself does, none of this starts (`holdTransitions`). The
+ * scheduler on a desktop runs none inside itself (~/lib/view-transition's
+ * historyFollower).
  */
 
 /* ---------- what holds still ---------- */
@@ -40,19 +42,22 @@
 :root {
   view-transition-class: page;
 }
-/* The scheduler's page is its panel: the calendar beside it (or above the
-   drawer) stays put, and the panel slides inside its own box. */
-#sidebar-panel {
-  view-transition-name: sidebar-panel;
+/* A workbench's page on a phone is what's under its drawer's grabber, its
+   header row included: the canvas above and the drawer's edge stay put, and
+   one page slides over the other in the same box. */
+[data-drawer-page] {
+  view-transition-name: drawer-page;
   view-transition-class: page;
 }
 ::view-transition-image-pair(.page) {
   overflow: clip;
 }
-html:active-view-transition-type(push):has(#sidebar-panel),
-html:active-view-transition-type(pop):has(#sidebar-panel) {
+html:active-view-transition-type(push):has([data-drawer-page]),
+html:active-view-transition-type(pop):has([data-drawer-page]) {
   &::view-transition-old(root),
-  &::view-transition-new(root) {
+  &::view-transition-new(root),
+  &::view-transition-old(workbench-drawer),
+  &::view-transition-new(workbench-drawer) {
     animation: none;
   }
 }
@@ -122,11 +127,6 @@ html:active-view-transition-type(pop) {
     filter: brightness(0.9);
   }
 }
-@keyframes vt-fade-in {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes vt-fade-out {
   to {
     opacity: 0;
@@ -156,33 +156,6 @@ html:active-view-transition-type(pop) {
   }
 }
 
-/* ---------- a course row growing into its details ---------- */
-
-/* ~/lib/view-transition names the pressed row and the header it opens for
-   the length of one push, and the pair again on its pop. */
-[data-vt-course] {
-  view-transition-class: course;
-}
-::view-transition-group(.course) {
-  z-index: 1;
-}
-::view-transition-old(.course),
-::view-transition-new(.course) {
-  /* Row and header differ in size: each keeps its text's scale, pinned to
-     the top left, and the growing box clips it. */
-  height: 100%;
-  object-fit: none;
-  object-position: left top;
-}
-/* A header that wasn't ready to be captured: the row leaves with its page. */
-::view-transition-old(.course):only-child {
-  animation-name: vt-fade-out;
-  animation-duration: var(--dur-quick);
-}
-::view-transition-new(.course):only-child {
-  animation-name: vt-fade-in;
-}
-
 /* ---------- the marketing page's sample growing into the app ---------- */
 
 /* ~/lib/view-transition names the sample, then the app's whole page, `app`.
@@ -205,7 +178,7 @@ html:active-view-transition-type(enter) {
       [data-family-bar],
       [data-tab-bar],
       [data-workbench-drawer],
-      #sidebar-panel
+      [data-drawer-page]
     ) {
     view-transition-name: none;
   }

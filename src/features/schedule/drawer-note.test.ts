@@ -8,14 +8,9 @@ describe("pickNote", () => {
   });
 
   it("says what tapping a section does", () => {
-    expect(pickNote(two, null, false)?.raised).toBe(
-      "Tap a section above to add it",
-    );
-    expect(pickNote(two, "0101", false)?.raised).toBe(
-      "Tap a section above to switch",
-    );
-    expect(pickNote(two, null, false)?.resting).toBe("Tap a section to add it");
-    expect(pickNote(two, null, true)?.raised).toBe("Save a copy to add it");
+    expect(pickNote(two, null, false)).toBe("Tap a section to add it");
+    expect(pickNote(two, "0101", false)).toBe("Tap a section to switch");
+    expect(pickNote(two, null, true)).toBe("Save a copy to add it");
   });
 
   it("says why the week has none of a course's sections", () => {
@@ -25,18 +20,17 @@ describe("pickNote", () => {
         null,
         false,
       );
-    const both = (words: string) => ({ raised: words, resting: words });
     // Testudo has no times for it (GEMS208F); its row has Testudo's words.
-    expect(withMeetings({ meetings: [] })).toEqual(both("No set times"));
+    expect(withMeetings({ meetings: [] })).toBe("No set times");
     expect(
       withMeetings({
         delivery: "online-async",
         meetings: [anUntimedMeeting()],
       }),
-    ).toEqual(both("Online, no set times"));
+    ).toBe("Online, no set times");
     expect(
       withMeetings({ delivery: "f2f", meetings: [anUntimedMeeting()] }),
-    ).toEqual(both("No set times yet"));
+    ).toBe("No set times yet");
   });
 
   it("says nothing of a course whose one section is on the week, or that has none", () => {

@@ -1019,6 +1019,35 @@ export const SCREENS: readonly ScreenState[] = [
     signedIn: true,
     ready: (page) => demoPlanOnScreen(page, LOAD.timeout),
   },
+  // A term whose classes are on opens on the day; the ones above are weeks.
+  {
+    route: "/schedule/courses",
+    state: "the day, while classes are on",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    only: "phone",
+    clock: HOME_SPRING,
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await expect(page.getByRole("radiogroup", { name: "Day" })).toBeVisible();
+    },
+  },
+  // What's left of the canvas over a raised drawer holds the way in.
+  {
+    route: "/schedule/courses",
+    state: "empty, the drawer at half",
+    kind: "empty",
+    path: "/schedule/courses",
+    only: "phone",
+    ready: async (page, viewport) => {
+      await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
+      await raiseDrawer(page, viewport);
+      await expect(page.locator("[data-snap]")).toHaveAttribute(
+        "data-snap",
+        "half",
+      );
+    },
+  },
   // The save dot (docs/PRODUCT-MODEL.md §6.1): saved, saving and not saved
   // to your account yet, and its popover. A phone's shows only when not
   // saved, and takes no room otherwise.
@@ -1324,6 +1353,19 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await pressGenerate(page, viewport);
       await openFirstResult(page, viewport);
+    },
+  },
+  // The next one in its place, by its Back row's arrow.
+  {
+    route: "/schedule/result/$resultId",
+    state: "stepped to Option 2",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await openFirstResult(page, viewport);
+      await page.getByRole("button", { name: "Next schedule" }).click();
+      await expect(page.getByText(/^2 of \d+$/)).toBeVisible(LOAD);
     },
   },
   {

@@ -408,11 +408,7 @@ function HitRow({ hit }: { hit: Hit }) {
     );
   if (hit.kind === "course")
     return (
-      // Grows into the course page's header (~/lib/view-transition).
-      <span
-        data-vt-course={hit.code}
-        className="flex min-w-0 flex-1 items-baseline gap-2"
-      >
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="ident shrink-0 font-medium">{hit.code}</span>
         <span className="truncate text-sm text-muted">{hit.title}</span>
       </span>

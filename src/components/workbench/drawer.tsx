@@ -35,8 +35,10 @@ import { useClearOfToast } from "./clear-of-toast";
 // - Peek: one 56px row on the tab bar, the tool's name and its one-line
 //   status ("Courses · 4 courses, 14 credits"). The row is the handle: a
 //   tap raises the drawer. Nothing of the panel shows, so the drawer never
-//   covers the canvas's empty state, its title or the tab bar. While a toast
-//   is up, the row says it, with its Undo, and is the handle still.
+//   covers the canvas's empty state, its title or the tab bar. It's there
+//   all the same, laid out behind the tab bar, so a finger pulls it up
+//   whole from the first pixel. While a toast is up, the row says it, with
+//   its Undo, and is the handle still.
 // - Half: the handle, the header (the tool strip, or a drill-in's own Back
 //   row in its place) and the panel, with the canvas above it.
 // - Full: the panel alone, under the family bar; the tab bar steps aside.
@@ -291,6 +293,10 @@ export function WorkbenchDrawer({
     topBar: topBarHeight(),
     peek: strip,
   });
+  const resting = snap === "peek";
+  // The panel's size: half's, or as much more as shows. A finger's pull
+  // toward full brings more of it with it.
+  const pulled = `max(${heights.half}px, ${heights[snap]}px - var(--workbench-pull, 0px))`;
   // What the panel ends above: the tab bar and the indicator, or at full,
   // where the tab bar has stepped aside, the indicator alone.
   const cover = safe.bottom + (snap === "full" ? 0 : safe.tabBar);
@@ -472,6 +478,7 @@ export function WorkbenchDrawer({
                   // on the page.
                   data-workbench-drawer=""
                   className={cn(
+                    "group/drawer",
                     // Its edge is a ring, as a sheet's is, not a border: a
                     // border's pixel took room inside, so the panel, sized
                     // to end on the tab bar, ran 1px under it.
@@ -493,6 +500,9 @@ export function WorkbenchDrawer({
                   style={
                     {
                       "--workbench-offset": `${offset}px`,
+                      // Base UI registers its own so that nothing inside the
+                      // drawer inherits it; the row and the panel do this.
+                      "--workbench-pull": "var(--drawer-swipe-movement-y, 0px)",
                       // A finger's drag moves the drawer, never the page (Base
                       // UI decides drag or scroll); a pinch still zooms the
                       // page. (Safari may not know the value and keep `none`.)
@@ -503,17 +513,24 @@ export function WorkbenchDrawer({
                   <Drawer.Title className="sr-only">{title}</Drawer.Title>
                   <div
                     ref={content}
-                    className="flex flex-col"
                     // The drawer is full height and slides down; size the
                     // inside to what's showing so its scroll area ends above
                     // the tab bar and the home indicator, or at the keyboard
-                    // when it's up (the paper runs on under them). Never
-                    // less than the resting row: at peek, nothing more.
+                    // when it's up (the paper runs on under them). On its way
+                    // up it has full's size at once, and on its way down it
+                    // gives that up as it goes, so there's never a blank under
+                    // it. Never less than the resting row.
+                    className={cn(
+                      "relative flex flex-col",
+                      painted &&
+                        snap !== "full" &&
+                        "transition-[height] duration-(--dur-sheet) ease-sheet group-data-swiping/drawer:transition-none motion-reduce:transition-none",
+                    )}
                     style={{
-                      height: `max(calc(${heights[snap]}px - max(var(--drawer-keyboard-inset, 0px), ${cover}px)), ${Math.min(heights[snap], strip)}px)`,
+                      height: `max(calc(${pulled} - max(var(--drawer-keyboard-inset, 0px), ${cover}px)), ${strip}px)`,
                     }}
                   >
-                    {snap === "peek" ? (
+                    {resting ? (
                       <PeekRow
                         ref={peekHandle}
                         peek={peek}
@@ -521,33 +538,65 @@ export function WorkbenchDrawer({
                         onHeight={setRowHeight}
                         onRaise={() => step("half")}
                       />
-                    ) : (
-                      <>
-                        {/* One place in the tree at half and full, so a
-                            keyboard's focus stays on the grabber as it
-                            steps. */}
-                        <Grabber ref={grabber} snap={snap} onSnap={step} />
-                        {/* With the keyboard up, what's typed and what it
-                            finds have the room, as the tab bar steps aside
-                            too. */}
-                        {keyboardUp && snap === "full" ? null : header}
-                      </>
-                    )}
-                    {/* The panel. A finger drags the drawer from anywhere
-                        (from a list, only once it's scrolled to its top); a
-                        mouse only from the header above the panel, so a click
-                        on a row that isn't a button isn't taken for a drag,
-                        and text can be selected. At peek it has no height,
-                        and what's in it stays in its box rather than spill
-                        under the tab bar: clipped, not `hidden`, which a
-                        scrollIntoView inside would scroll, Back and all. */}
-                    <Drawer.Content
-                      ref={raiseOnFocus}
-                      data-drawer-panel=""
-                      className="flex min-h-0 flex-1 flex-col overflow-clip"
+                    ) : null}
+                    {/* One place in the tree at every snap: a keyboard's focus
+                        stays on the grabber as it steps, and at rest both are
+                        there under the row, for the finger that pulls it. */}
+                    <Grabber
+                      ref={grabber}
+                      snap={snap}
+                      onSnap={step}
+                      resting={resting}
+                    />
+                    {/* What a push or a Back slides (transitions.css). At
+                        rest it's behind the tab bar and unseen, so nothing in
+                        it is there to look at or press, though focus still
+                        finds it and raises it; there from a pull's first
+                        pixels, and until the drawer is down again. */}
+                    <div
+                      data-drawer-page=""
+                      className={cn(
+                        "flex min-h-0 flex-1 flex-col overflow-clip bg-raised",
+                        resting &&
+                          "transition-opacity delay-(--dur-sheet) duration-0 group-data-swiping/drawer:transition-none motion-reduce:transition-none",
+                      )}
+                      style={
+                        resting
+                          ? {
+                              opacity:
+                                "clamp(0, tan(atan2(-1 * var(--workbench-pull, 0px), 2px)), 1)",
+                            }
+                          : undefined
+                      }
                     >
-                      {children}
-                    </Drawer.Content>
+                      {/* With the keyboard up, what's typed and what it
+                          finds have the room, as the tab bar steps aside
+                          too. */}
+                      {header && !(keyboardUp && snap === "full") ? (
+                        <div
+                          inert={resting}
+                          aria-hidden={resting || undefined}
+                          className="contents"
+                        >
+                          {header}
+                        </div>
+                      ) : null}
+                      {/* The panel. A finger drags the drawer from anywhere
+                          (from a list, only once it's scrolled to its top); a
+                          mouse only from the header above the panel, so a
+                          click on a row that isn't a button isn't taken for a
+                          drag, and text can be selected. What's in it stays in
+                          its box rather than spill under the tab bar: clipped,
+                          not `hidden`, which a scrollIntoView inside would
+                          scroll, Back and all. */}
+                      <Drawer.Content
+                        ref={raiseOnFocus}
+                        data-drawer-panel=""
+                        className="flex min-h-0 flex-1 flex-col overflow-clip"
+                      >
+                        {children}
+                      </Drawer.Content>
+                    </div>
                   </div>
                 </Drawer.Popup>
               </Drawer.Viewport>
@@ -602,10 +651,13 @@ function Grabber({
   ref,
   snap,
   onSnap,
+  resting,
 }: {
   ref: Ref<HTMLButtonElement>;
   snap: DrawerSnap;
   onSnap: (snap: DrawerSnap) => void;
+  /** Under the resting row, which is the handle then. */
+  resting: boolean;
 }) {
   const next = NEXT_SNAP[snap];
   return (
@@ -617,6 +669,8 @@ function Grabber({
         type="button"
         aria-label={next === "peek" ? "Lower the panel" : "Raise the panel"}
         onClick={() => onSnap(next)}
+        inert={resting}
+        aria-hidden={resting || undefined}
         data-drawer-grabber=""
         className="relative z-10 mx-auto -mb-1 flex h-6 w-16 shrink-0 items-center justify-center rounded-lg pb-1 after:absolute after:inset-x-0 after:-top-3.5 after:-bottom-1.5"
       >
@@ -697,7 +751,22 @@ function PeekRow({
     <div
       ref={row}
       data-drawer-message={toast ? "" : undefined}
-      className="relative flex shrink-0 items-center"
+      // Over the panel's own first rows, and off them as a finger pulls. Its
+      // corners are the drawer's, which can't clip (its shadow, the paper
+      // under it).
+      className={cn(
+        "fade-in-0 absolute inset-x-0 top-0 z-20 flex animate-in items-center bg-raised duration-(--dur-quick) motion-reduce:animate-none",
+        // The tool strip under it is a few pixels taller, which would show
+        // as the drawer comes down.
+        "after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-raised",
+        RADIUS.sheetTop,
+      )}
+      // Gone over the pull's first 24px. (The tangent of an angle's own
+      // ratio: CSS can't divide a length by a length everywhere yet.)
+      style={{
+        opacity:
+          "clamp(0, 1 + tan(atan2(var(--workbench-pull, 0px), 24px)), 1)",
+      }}
     >
       <WithTooltip label="Raise the panel">
         <button

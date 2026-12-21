@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
+import { movesDrawer } from "~/components/workbench/drawer-return";
 import {
   lazyDrawer,
   Workbench,
@@ -46,6 +47,7 @@ import { useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
+import { holdTransitions } from "~/lib/view-transition";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
@@ -82,6 +84,7 @@ import {
   PLAN_BOARD_ID,
   PLAN_SIDEBAR_ID,
   planDrawerReturn,
+  planDrawerSnap,
   usePlanWorkbench,
 } from "./workbench-store";
 
@@ -263,6 +266,16 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
       ui.setDrawerSnap("half");
     }
   }, [place, drill, snap, router]);
+  // On a phone, where this moves the drawer, that's the one thing that moves.
+  useEffect(
+    () =>
+      holdTransitions(
+        (move) =>
+          usePlanWorkbench.getState().keepDrawer ||
+          movesDrawer(move, planDrawerSnap(), planDrawerReturn),
+      ),
+    [],
+  );
 }
 
 /**

@@ -17,7 +17,9 @@ import {
   chosenCourses,
   freeWeekdays,
   hasChoices,
+  NO_CHOICE,
   type ResultFacts,
+  resultStep,
   tellApart,
 } from "./describe";
 import { generatePlans } from "./generate";
@@ -362,5 +364,49 @@ describe("tellApart", () => {
       shared: [],
       rows: [[]],
     });
+  });
+});
+
+describe("resultStep", () => {
+  const items: GenItem[] = [
+    { kind: "course", courseCode: "CMSC351", required: true },
+    { kind: "course", courseCode: "ENGL393", required: false },
+  ];
+  const plan = (id: string, ...sections: string[]) => ({
+    id,
+    sections: ["CMSC351-0101", ...sections],
+  });
+  const results = [
+    plan("a", "ENGL393-0101"),
+    plan("b"),
+    plan("c", "ENGL393-0201"),
+  ];
+
+  it("says where a schedule is, and what's on each side", () => {
+    expect(resultStep("a", results, items, null)).toEqual({
+      at: 1,
+      of: 3,
+      previous: null,
+      next: "b",
+    });
+    expect(resultStep("c", results, items, null)).toEqual({
+      at: 3,
+      of: 3,
+      previous: "b",
+      next: null,
+    });
+    expect(resultStep("gone", results, items, null)).toBeNull();
+  });
+
+  it("steps through the list as it's filtered", () => {
+    expect(resultStep("c", results, items, "ENGL393")).toEqual({
+      at: 2,
+      of: 2,
+      previous: "a",
+      next: null,
+    });
+    expect(resultStep("b", results, items, NO_CHOICE)?.of).toBe(1);
+    // A link to one the filter leaves out: every schedule.
+    expect(resultStep("b", results, items, "ENGL393")?.of).toBe(3);
   });
 });
