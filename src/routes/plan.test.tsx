@@ -659,6 +659,10 @@ describe("a saved plan", () => {
     expect(
       within(menu).getByRole("menuitem", { name: /Move to/ }),
     ).toBeVisible();
+    // A semester still to come has no grade to press yet.
+    expect(
+      within(spring).queryByRole("button", { name: /^(Set a g|G)rade for / }),
+    ).toBeNull();
     // The page under a context menu takes no pointer: the keyboard, then.
     within(menu).getByRole("menuitem", { name: "Grade" }).focus();
     await user.keyboard("{Enter}");
@@ -670,6 +674,11 @@ describe("a saved plan", () => {
     await user.keyboard("{Enter}");
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
     expect(grades()).toEqual({ entry_cmsc351: "A-" });
+    // Focus goes to the grade it set, which wasn't there as it opened.
+    const cell = await within(spring).findByRole("button", {
+      name: "Grade for CMSC351: A-",
+    });
+    await waitFor(() => expect(cell).toHaveFocus());
   });
 
   it("clears a semester's grades from its menu, with Undo", async () => {
@@ -1299,10 +1308,16 @@ describe("the semesters, grouped by year", () => {
       return gpa?.textContent ?? null;
     };
     await waitFor(() => expect(termGpa("Fall 2025")).toBe("4.00"));
-    expect(column("Fall 2025")).toHaveTextContent("3 credits · 4.00 GPA");
+    expect(column("Fall 2025")).toHaveTextContent(/3 credits(cr)? · 4\.00 GPA/);
     expect(termGpa("Spring 2026")).toBe("3.00");
-    // A planned semester's what-if grade gives it one the same way.
+    // A planned semester's what-if grade gives it one, muted as that grade is.
     expect(termGpa("Spring 2027")).toBe("4.00");
+    const ink = (term: string) =>
+      within(column(term))
+        .getByTestId("term-gpa")
+        .classList.contains("text-fg");
+    expect(ink("Fall 2025")).toBe(true);
+    expect(ink("Spring 2027")).toBe(false);
     // A semester with no grades has none.
     expect(termGpa("Fall 2026")).toBeNull();
     const cell = (term: string, name: string) =>

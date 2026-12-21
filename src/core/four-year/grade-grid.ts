@@ -64,7 +64,7 @@ const MEANINGS: Partial<Record<Grade, string>> = {
   AUD: "Audit, no credit",
 };
 
-/** The picker's caption: "Pass, no effect on GPA", and a letter's points, "3.3 points". */
+/** The picker's caption: "Pass, no effect on GPA", and a letter's points, "3.3 grade points". */
 export function gradeMeaning(grade: Grade): string {
   const meaning = MEANINGS[grade];
   if (meaning !== undefined) return meaning;
@@ -113,9 +113,10 @@ export function gradeStep(from: Grade, key: GradeKey): Grade {
 }
 
 /**
- * Where typing goes: a letter to its plain grade ("b" to B), then "+" or "-"
- * to that letter's own (B+), and a longer mark spelled out ("x", "f"; "a",
- * "u" to AUD). Null for a key that's no grade's.
+ * Where typing goes: a letter to the grade that is that letter ("b" to B, "f"
+ * to F wherever it's typed), then "+" or "-" to that letter's own (B+); any
+ * other letter to the mark it carries on ("a", "u" to AUD) or begins ("x" to
+ * XF, "n" to NG). Null for a key that's no grade's.
  */
 export function gradeTyped(from: Grade, key: string): Grade | null {
   if (key === "+" || key === "-") {
@@ -124,11 +125,12 @@ export function gradeTyped(from: Grade, key: string): Grade | null {
   }
   if (!/^[a-z]$/i.test(key)) return null;
   const letter = key.toUpperCase();
-  // The rest of a mark it's on already, or one its letter begins.
-  if (from.length > 1 && from[1] === letter) return from;
+  const exact = GRADE_GRID.find((g) => g === letter);
+  if (exact) return exact;
+  // The rest of the mark it's on already: the "g" of NG.
+  if (from[1] === letter) return from;
   return (
     GRADE_GRID.find((g) => g.startsWith(`${from}${letter}`)) ??
-    GRADE_GRID.find((g) => g === letter) ??
     GRADE_GRID.find((g) => g.startsWith(letter)) ??
     null
   );

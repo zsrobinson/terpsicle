@@ -60,10 +60,17 @@ describe("the grade picker's grid", () => {
     expect(gradeTyped("F", "Enter")).toBeNull();
   });
 
-  it("takes a longer mark spelled out", () => {
-    expect(gradeTyped("A", "a")).toBe("A");
+  it("goes to the grade that is the letter, from any other", () => {
+    const letters = GRADE_GRID.filter((g) => g.length === 1);
+    expect(letters).toHaveLength(8);
+    for (const from of GRADE_GRID)
+      for (const letter of letters)
+        expect(gradeTyped(from, letter.toLowerCase())).toBe(letter);
+  });
+
+  it("goes to a longer mark by the letter that's only its own", () => {
     expect(gradeTyped("A", "u")).toBe("AUD");
-    expect(gradeTyped("XF", "f")).toBe("XF");
+    expect(gradeTyped("XF", "x")).toBe("XF");
     expect(gradeTyped("NG", "g")).toBe("NG");
   });
 });

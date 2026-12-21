@@ -75,10 +75,15 @@ export function GradePicker({
   // needs to be there still to slide away.
   const [opened, setOpened] = useState(false);
   if (open && !opened) setOpened(true);
+  // The grade it opened on, kept while it closes: a first pick would add
+  // the rows a set grade has, and grow the sheet as it slides away.
+  const [shown, setShown] = useState(grade);
+  if (open && shown !== grade) setShown(grade);
   const start = useRef<HTMLButtonElement>(null);
   const grid = (
     <GradeGrid
-      grade={grade}
+      grade={shown}
+      follows={!phone}
       start={start}
       onPick={(picked) => {
         onOpenChange(false);
@@ -123,10 +128,16 @@ export function GradePicker({
 
 function GradeGrid({
   grade,
+  follows,
   start,
   onPick,
 }: {
   grade: Grade | null;
+  /**
+   * The caption follows the pointer and the arrow keys. A finger does
+   * neither, so on a phone it says the grade that's set, or isn't there.
+   */
+  follows: boolean;
   /** The cell focus starts on: the grade it has, or the first. */
   start: RefObject<HTMLButtonElement | null>;
   onPick: (grade: Grade | null) => void;
@@ -136,7 +147,7 @@ function GradeGrid({
   const [pointed, setPointed] = useState<Grade | null>(null);
   const cells = useRef(new Map<Grade, HTMLButtonElement>());
   const clear = useRef<HTMLButtonElement>(null);
-  const said = pointed ?? at;
+  const said = follows ? (pointed ?? at) : grade;
   const go = (to: Grade) => cells.current.get(to)?.focus();
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -219,16 +230,19 @@ function GradeGrid({
         />
         {GRADE_MARKS.map((g) => cell(g, "col-span-3"))}
       </div>
-      {/* Always a line: it says the grade under the pointer or the
-          keyboard, so nothing under it moves as it changes. The cells' own
-          names say the marks' to a screen reader. */}
-      <p
-        aria-hidden="true"
-        data-grade-caption=""
-        className="tnum truncate px-2 py-1 text-muted text-xs"
-      >
-        {said}: {gradeMeaning(said)}
-      </p>
+      {/* Where it follows it's always a line, so nothing under it moves as
+          it changes. The cells' own names say the marks' to a screen
+          reader. */}
+      {said === null ? null : (
+        <p
+          aria-hidden="true"
+          data-grade-caption=""
+          data-private=""
+          className="tnum truncate px-2 py-1 text-muted text-xs"
+        >
+          {said}: {gradeMeaning(said)}
+        </p>
+      )}
       {grade === null ? null : (
         <>
           <div role="presentation" className={cn(MENU_SEPARATOR, "mx-0")} />

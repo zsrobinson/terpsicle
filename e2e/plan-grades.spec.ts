@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { scan } from "./axe";
+import { expectGradeGrid } from "./grade-grid";
 import { showPlanBoard } from "./plan-drawer";
 
 // A grade set from a course's row (docs/V3.md §2.5): the picker, the
@@ -20,7 +21,11 @@ test("sets a grade from its row, and undoes it", async ({ page, isMobile }) => {
   await fall.getByRole("button", { name: "Set a grade for MATH140" }).click();
   const picker = page.getByRole("dialog", { name: "Grade for MATH140" });
   await expect(picker).toBeVisible();
+  await expectGradeGrid(picker);
   await scan(page, "grade picker");
+  // A hint for what the pointer or the keys are on, which a finger isn't.
+  const hint = picker.getByText("A+: 4.0 grade points");
+  await expect(hint).toHaveCount(isMobile ? 0 : 1);
   await picker.getByRole("radio", { name: "B+", exact: true }).click();
   await expect(picker).toHaveCount(0);
   const cell = fall.getByRole("button", { name: "Grade for MATH140: B+" });

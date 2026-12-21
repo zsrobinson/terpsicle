@@ -99,19 +99,33 @@ export function gradeControl(entryId: string): HTMLElement | null {
   );
 }
 
-/**
- * Focuses a block's ⋯ button once it's drawn (after a move), for a few
- * frames; on touch, which has none, its row.
- */
-function focusBlockMenu(entryId: string, frames = 30): void {
+/** Focuses what `find` finds once it's drawn, for a few frames. */
+function focusOnceDrawn(find: () => HTMLElement | null, frames = 30): void {
   requestAnimationFrame(() => {
-    const button = rowControl(entryId);
-    if (button) {
-      if (document.activeElement !== button) button.focus();
-      // The menu closing may hand focus back to where it opened: once more.
-      if (frames > 25) focusBlockMenu(entryId, frames - 1);
-    } else if (frames > 0) focusBlockMenu(entryId, frames - 1);
+    const control = find();
+    if (control) {
+      if (document.activeElement !== control) control.focus();
+      // The popup closing may hand focus back to where it opened: once more.
+      if (frames > 25) focusOnceDrawn(find, frames - 1);
+    } else if (frames > 0) focusOnceDrawn(find, frames - 1);
   });
+}
+
+/**
+ * Focuses a block's ⋯ button once it's drawn (after a move); on touch, which
+ * has none, its row.
+ */
+function focusBlockMenu(entryId: string): void {
+  focusOnceDrawn(() => rowControl(entryId));
+}
+
+/**
+ * Focuses a course's grade once a pick is drawn. A later semester's row has
+ * a grade to press only while one's set, so its first isn't there yet as the
+ * picker closes, and the one it clears is on its way out.
+ */
+export function focusGrade(entryId: string): void {
+  focusOnceDrawn(() => gradeControl(entryId));
 }
 
 /** The id of a block's problem description (`ProblemDescriptions`). */

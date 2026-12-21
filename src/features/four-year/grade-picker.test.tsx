@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Grade } from "~/core/schema/transcript";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { GradePicker } from "./grade-picker";
 
 // The grade picker on its own: what it offers, its keys, and where focus
@@ -119,6 +120,14 @@ describe("the grade picker", () => {
     await waitFor(() => expect(cell).toHaveFocus());
   });
 
+  it("keeps to the grade it opened on while it closes", async () => {
+    const { user, picker } = await open();
+    await user.click(radio("B+"));
+    // Not grown by the grade just picked: no "No grade" on its way out.
+    expect(within(picker).queryByRole("button")).toBeNull();
+    await closed();
+  });
+
   it("reaches No grade with the arrows, and comes back", async () => {
     const { user } = await open("P");
     await waitFor(() => expect(radio(/^P,/)).toHaveFocus());
@@ -126,5 +135,44 @@ describe("the grade picker", () => {
     expect(screen.getByRole("button", { name: "No grade" })).toHaveFocus();
     await user.keyboard("{ArrowUp}");
     expect(radio(/^P,/)).toHaveFocus();
+  });
+});
+
+describe("the grade picker's sheet on a phone", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function onAPhone() {
+    const real = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      query === MOBILE_QUERY
+        ? Object.assign(new EventTarget(), {
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+          })
+        : real(query),
+    );
+  }
+
+  it("has no hint before a grade's set", async () => {
+    onAPhone();
+    const { picker } = await open();
+    expect(within(picker).getAllByRole("radio")).toHaveLength(19);
+    expect(picker).not.toHaveTextContent("grade points");
+  });
+
+  it("says what the set grade means, wherever focus is", async () => {
+    onAPhone();
+    const { user, picker } = await open("B");
+    expect(screen.getByText("B: 3.0 grade points")).toHaveAttribute(
+      "data-private",
+      "",
+    );
+    await waitFor(() => expect(radio("B")).toHaveFocus());
+    await user.keyboard("{ArrowRight}");
+    expect(radio("B-")).toHaveFocus();
+    expect(picker).toHaveTextContent("B: 3.0 grade points");
   });
 });
