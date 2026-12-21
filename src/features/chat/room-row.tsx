@@ -75,6 +75,15 @@ function LatestLine({
 }
 
 /**
+ * The place of the dot in a class's heading (./room-list), kept empty before
+ * a room: with the row's gap after it, a room's words start under the
+ * course's code.
+ */
+export function RoomLead() {
+  return <span aria-hidden="true" className="block w-2 shrink-0" />;
+}
+
+/**
  * A room as the kit's `ListRow`. The open room wears the kit's one selected
  * look.
  */
@@ -122,6 +131,7 @@ export function RoomRow({
       data-room-row={room.id}
       // The name and its time share the first line.
       align="start"
+      lead={<RoomLead />}
       secondary={
         latest || (latest === undefined && lastMessageAt !== null) ? (
           <LatestLine latest={latest ?? undefined} you={you} />
