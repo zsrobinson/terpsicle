@@ -666,9 +666,12 @@ describe("reporting", () => {
     await instructor();
     await user.click(await screen.findByRole("button", { name: "Report" }));
     const form = screen.getByRole("form", { name: "Report this review" });
-    expect(
-      within(form).getByRole("button", { name: "Send report" }),
-    ).toBeDisabled();
+    // Pressed with no reason, it says what's missing and sends nothing.
+    await user.click(within(form).getByRole("button", { name: "Send report" }));
+    expect(within(form).getByRole("status")).toHaveTextContent(
+      "Pick what's wrong with it first.",
+    );
+    expect(client.reports.create).not.toHaveBeenCalled();
     await user.click(
       within(form).getByRole("radio", { name: "Names a student" }),
     );

@@ -287,6 +287,7 @@ Reviews is "afterwards" on the spine. Two cases, because our own Reviews pages a
 - It hosts no review text and writes nothing, so the owner's 10/5 point stands (no pages of our own that just redisplay PlanetTerp). It gives the tab a current state, ⌘K a meaning, and the missing page somewhere to send an instructor.
 - **Primary**: none (a reading page of ways out). **Signed out**: Most reviewed only, with the one sign-in callout in Your courses' place. **Loading**: fixed row counts (fixes the known `cls`). **Error / Offline**: `InlineError`; persisted index with its date.
 - If the answer is no, the tab stays a way out exactly as built, and "To review" on Home links straight to PlanetTerp.
+- **The demo** (`/reviews/demo`, one link from the status line): what our pages could look like for one course, with sample reviews, saving nothing (docs/decisions.md, "A demo of Reviews at /reviews/demo").
 
 **Writing a review, when our pages are on** (`/reviews/instructors/$id`, composer). A real page, not a dialog.
 - **Entry**: from a finished course (Home's To review, a done semester's course in Four-year, Your courses on `/reviews`). You never start from a blank "who do you want to review?"; the course and instructor are already filled in, because the spine knows what you took.

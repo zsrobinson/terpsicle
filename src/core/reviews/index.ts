@@ -7,6 +7,7 @@ export {
   type RatingSourceId,
   terpsicleRating,
 } from "./combine";
+export * from "./demo-course";
 export { type InstructorMatch, matchInstructors } from "./find";
 export { mergeReviews, type ShownReview } from "./merge";
 export * from "./pages";

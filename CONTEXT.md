@@ -17,6 +17,9 @@ Course and professor reviews, purple. While our **Reviews pages** are off, its t
 **Reviews pages**:
 Our own `/reviews` pages, with writing and moderation: kept in the code behind `REVIEWS_PAGES_ENABLED` and off in production, where their addresses go to PlanetTerp's.
 
+**Reviews demo**:
+The page at `/reviews/demo`: what our Reviews could look like for one course, with PlanetTerp's real numbers, **sample reviews** (text we wrote, always marked "Sample") and nothing sent or saved. It's up whether or not the Reviews pages are. Not Schedule's `?demo=1`, which is a sample schedule.
+
 **Chat**:
 Class chat rooms at `/chat`, blue.
 
