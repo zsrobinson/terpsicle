@@ -1697,7 +1697,9 @@ describe("the palette", () => {
   it("keeps a marketing step's words readable all the way through its fade", () => {
     // Its words go between ink and the product's color while the page goes
     // between any other fill (a step button can skip past some) and its own:
-    // one time and one curve for both (marketing.css), so one `t`.
+    // one time and one curve for both (marketing.css), so one `t`. The tokens
+    // are hex, and browsers transition those in sRGB, not oklab: `over` mixes
+    // as they do.
     let worst = Number.POSITIVE_INFINITY;
     for (const mode of MODES) {
       const t = (name: string) => THEMES[mode][name] ?? "";

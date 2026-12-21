@@ -85,7 +85,12 @@ test("the scheduler's code the network drops: View schedule is still a link that
   );
   await link.click();
   expect(new URL((await document).url()).pathname).toBe("/schedule");
+  // The scheduler itself, not the loading frame the server draws. CI's build
+  // job has no catalog, so there it has no week, and its panel is "Courses"
+  // instead of the schedule's name.
+  const app = page.locator("[data-app-shell]");
+  await expect(app).toBeVisible({ timeout: 20_000 });
   await expect(
-    page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ }),
-  ).toBeVisible({ timeout: 20_000 });
+    app.getByRole("heading", { name: /^(Schedule A|Courses)$/, level: 2 }),
+  ).toBeVisible();
 });

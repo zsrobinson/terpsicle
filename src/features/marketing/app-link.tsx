@@ -1,43 +1,90 @@
-import { Link, useRouter } from "@tanstack/react-router";
-import { type ComponentProps, useCallback, useEffect, useState } from "react";
+import { type AnyRouter, Link, useRouter } from "@tanstack/react-router";
+import { type ComponentProps, useCallback, useEffect } from "react";
+import { create } from "zustand";
 import { savesData } from "~/lib/saves-data";
 
 // The page's links into the app (docs/decisions.md, "The sample grows into
-// the app"). With the product's code here, the router opens it at once and
-// the sample grows into it. Without it, the link is the browser's own: the
+// the app"). With the product here, the router opens it at once and the
+// sample grows into it. Without it, the link is the browser's own: the
 // server draws the product's loading screen in a round trip, while the router
-// would leave this page standing until the code came, seconds on a slow
-// phone. So the code comes early: when someone reaches for the link, and
-// before that, whenever the page is idle, for the hero's link and for the
-// step the page is on. The service worker keeps every product's code from a
-// first visit anyway (scripts/pwa-precache.ts), so it's fetched once.
+// would leave this page standing until the product came, seconds on a slow
+// phone. So its code comes early, whenever the page is idle, for the hero's
+// link and for the step the page is on; and when someone reaches for a link,
+// the router loads the page itself, data included. Only then: Reviews reads
+// data as it opens, and scrolling past it mustn't fetch any. The service
+// worker keeps every product's code from a first visit anyway
+// (scripts/pwa-precache.ts), so the code is fetched once.
 
 /**
- * The products whose code has come. The page's, not one link's: a link is
- * made anew when its tooltip's code arrives (components/lazy-tooltip.tsx).
- * Only the browser adds to it, so the server's HTML has none.
+ * The products the router can open at once. The page's, not one link's: all
+ * its links to a product change together, and a link is made anew when its
+ * tooltip's code arrives (components/lazy-tooltip.tsx). Only the browser adds
+ * to it, so the server's HTML has none.
  */
-const arrived = new Set<string>();
+const useArrived = create<{ products: ReadonlySet<string> }>(() => ({
+  products: new Set(),
+}));
 
 /**
- * A file didn't come (offline, or a deploy removed it). The router can't tell:
- * the head script takes the failure (~/lib/load-recovery), so the import ends
- * on nothing, which its lazy route counts as loaded and never asks for again.
- * From then on a product that isn't here yet is opened by a page load.
+ * The products a file didn't come for (offline, or a deploy removed it). The
+ * router can't tell: the head script takes the failure (~/lib/load-recovery),
+ * so the import ends on nothing, which its lazy route counts as loaded and
+ * never asks for again. From then on such a product is opened by a page load.
+ * The failure doesn't say whose file it was, so it counts against whatever is
+ * on its way at the time.
  */
-let lost = false;
+const lost = new Set<string>();
+const onItsWay = new Set<{ readonly to: string }>();
 let listening = false;
 function listenForLosses(): void {
   if (listening) return;
   listening = true;
   window.addEventListener("vite:preloadError", () => {
-    lost = true;
+    for (const { to } of onItsWay) lost.add(to);
   });
+}
+
+/** Loads a product with `load`, which says whether it can now open at once. */
+async function bring(
+  to: string,
+  load: () => Promise<boolean | undefined>,
+): Promise<void> {
+  if (lost.has(to) || useArrived.getState().products.has(to)) return;
+  listenForLosses();
+  const trip = { to };
+  onItsWay.add(trip);
+  try {
+    if ((await load()) && !lost.has(to))
+      useArrived.setState(({ products }) => ({
+        products: new Set(products).add(to),
+      }));
+  } catch {
+    // It didn't come: the link stays the browser's.
+  } finally {
+    onItsWay.delete(trip);
+  }
+}
+
+/** A product's code, and nothing its page would read. */
+async function loadCode(router: AnyRouter, to: string): Promise<boolean> {
+  const [routes] = router.getMatchedRoutes(to);
+  await Promise.all(routes.map((route) => router.loadRouteChunk(route)));
+  // One that reads data as it opens would still keep a click waiting.
+  return routes.every((route) => !route.options.loader);
+}
+
+/** A product as a click would open it: the router's own preload. */
+async function loadPage(
+  router: AnyRouter,
+  to: string,
+): Promise<boolean | undefined> {
+  const matches = await router.preloadRoute({ to });
+  return matches?.every((match) => match.status === "success");
 }
 
 interface AppLinkProps extends Omit<ComponentProps<"a">, "href"> {
   to: string;
-  /** Load the product's code once the page is idle, not only on intent. */
+  /** Load the product's code once the page is idle, before anyone reaches for it. */
   early?: boolean;
 }
 
@@ -49,22 +96,16 @@ export function AppLink({
   ...props
 }: AppLinkProps) {
   const router = useRouter();
-  const [here, setHere] = useState(() => arrived.has(to));
-  const load = useCallback(() => {
-    if (lost && !arrived.has(to)) return;
-    listenForLosses();
-    void router.preloadRoute({ to }).then((matches) => {
-      if (lost && !arrived.has(to)) return;
-      if (!matches?.every((match) => match.status === "success")) return;
-      arrived.add(to);
-      setHere(true);
-    });
-  }, [router, to]);
+  const here = useArrived((s) => s.products.has(to));
+  const reach = useCallback(
+    () => void bring(to, () => loadPage(router, to)),
+    [router, to],
+  );
 
   useEffect(() => {
     if (!early || savesData()) return;
-    return onceIdle(load);
-  }, [early, load]);
+    return onceIdle(() => void bring(to, () => loadCode(router, to)));
+  }, [early, router, to]);
 
   return (
     <Link
@@ -76,11 +117,11 @@ export function AppLink({
       target={here ? undefined : "_top"}
       data-app-link={here ? "ready" : "loading"}
       onPointerEnter={(event) => {
-        load();
+        reach();
         onPointerEnter?.(event);
       }}
       onFocus={(event) => {
-        load();
+        reach();
         onFocus?.(event);
       }}
     />

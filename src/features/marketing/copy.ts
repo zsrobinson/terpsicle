@@ -106,7 +106,7 @@ export const FACTS = {
     {
       id: "account",
       title: "No account to start",
-      body: "Schedule and Plan keep your schedules and plans in this browser. Sign in with your UMD Google account to sync them and to use Chat, Todo and seat alerts.",
+      body: "Schedule and Plan keep your schedules and plans in this browser, and anyone can read reviews. Sign in with your UMD Google account to sync them and to use Chat, Todo and seat alerts.",
       signedIn:
         "You're signed in, so your schedules and plans sync, and Chat, Todo and seat alerts are on.",
     },
