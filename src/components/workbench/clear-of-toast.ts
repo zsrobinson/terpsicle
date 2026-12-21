@@ -27,9 +27,30 @@ function openScroller(drawer: HTMLElement): HTMLElement | null {
 }
 
 /**
+ * Where the headers pinned over `row` end, once the list has scrolled under
+ * them: a section's bar, then its group's (~/components/panel). A header
+ * pins for as long as what holds it is there, so only those whose holder
+ * has the row in it.
+ */
+export function pinnedTop(scroller: HTMLElement, row: Element): number {
+  const top = scroller.getBoundingClientRect().top;
+  const ends = [...scroller.querySelectorAll<HTMLElement>("*")].flatMap(
+    (el) => {
+      if (!el.parentElement?.contains(row) || el.contains(row)) return [];
+      const { position, top: at } = getComputedStyle(el);
+      return position === "sticky"
+        ? [top + (Number.parseFloat(at) || 0) + el.offsetHeight]
+        : [];
+    },
+  );
+  return Math.max(top, ...ends);
+}
+
+/**
  * How far to scroll so `row` ends above what covers the last `cover` px of
- * its scroll area: 0 when it's clear already, or was out of sight anyway;
- * never so far that its top goes.
+ * its scroll area: 0 when it's clear already, or was out of sight anyway.
+ * Never so far that its first line goes: with no room for both ends, that
+ * one shows, scrolled back down to if it has to be.
  */
 export function scrollClear(
   row: { top: number; bottom: number },
@@ -38,7 +59,7 @@ export function scrollClear(
 ): number {
   const edge = area.bottom - cover;
   if (row.bottom <= edge || row.top >= area.bottom) return 0;
-  return Math.max(0, Math.min(row.bottom - edge, row.top - area.top));
+  return Math.min(row.bottom - edge, row.top - area.top);
 }
 
 /** Gives the list back its own end, once that moves nothing on screen. */
@@ -105,11 +126,14 @@ export function useClearOfToast(
       if (!row) return;
       const by = scrollClear(
         row.getBoundingClientRect(),
-        scroller.getBoundingClientRect(),
+        {
+          top: pinnedTop(scroller, row),
+          bottom: scroller.getBoundingClientRect().bottom,
+        },
         cover,
       );
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (by > 0)
+      if (by !== 0)
         scroller.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
     };
     place(0);

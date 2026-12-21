@@ -133,8 +133,6 @@ export function PlacedRow({
         onClick={() => openCourse(courseCode)}
         className={cn("@container block w-full text-left", ROW_COVER)}
         data-testid={`course-row-${courseCode}`}
-        // Grows into course details' header (~/lib/view-transition).
-        data-vt-course={courseCode}
       >
         <span
           className={cn(
@@ -250,7 +248,6 @@ export function BookmarkRow({
           "flex w-full items-baseline gap-2 text-left text-sm",
           ROW_COVER,
         )}
-        data-vt-course={courseCode}
       >
         <span className="ident font-medium">{courseCode}</span>
         <WithTooltip
@@ -282,7 +279,7 @@ export function AddRow({
   return (
     <ListRow
       density="compact"
-      className="text-muted hover:text-fg max-md:min-h-11"
+      className="text-muted hover:text-fg finger:min-h-11"
       lead={
         <span className="flex h-5 w-4 items-center justify-center">
           <Plus className="size-4" aria-hidden="true" />

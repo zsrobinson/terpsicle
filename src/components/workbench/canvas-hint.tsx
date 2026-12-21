@@ -201,10 +201,10 @@ export function HintWords({
       ref={box}
       id={id}
       data-hint-words={["full", "short", "shortest"][shown]}
-      className={cn("relative min-w-0 flex-1", className)}
+      className={cn("relative min-w-0 flex-1 overflow-x-clip", className)}
     >
-      {/* The other forms at their own widths, unseen, for measuring: the
-          shown one's words measure where they're drawn. */}
+      {/* The other forms at their own widths, unseen and clipped to the box, for
+          measuring: the shown one's words measure where they're drawn. */}
       {forms.map((form, i) =>
         !probing && i > 0 ? null : i === shown ? (
           <span

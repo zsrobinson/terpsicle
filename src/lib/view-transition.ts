@@ -15,10 +15,10 @@ import {
 // - Safari animates its own edge swipe Back and says so on the popstate
 //   (`hasUAVisualTransition`), so that navigation gets none of ours: the
 //   page moves once.
-// - A course row grows into its details' header (and back on pop). Each
-//   carries `data-vt-course`; the one pressed, and the header it opens, get
-//   the one shared name for the length of the transition, so no two
-//   elements ever carry it at once.
+// - A phone's push and pop are one movement. A workbench whose drawer moves
+//   as the page changes (a class tapped on the week raises it) says so
+//   (`holdTransitions`), and then the drawer's own move is the animation:
+//   the new page is simply in it.
 // - The scheduler's sidebar follows the history itself, a frame after the
 //   URL moves rather than once the router has loaded the route
 //   (`historyFollower`), so its moves start their transition there.
@@ -33,12 +33,10 @@ import {
 // search typing included, and the scheduler's drill-ins keep their own
 // small slide there.
 
-/** The shared elements' names (src/styles/transitions.css). */
-const COURSE_NAME = "course";
+/** The name the sample and the app share (src/styles/transitions.css). */
 const APP_NAME = "app";
 
-/** How long a press or an edge swipe stays the reason for a navigation. */
-const PRESS_WINDOW_MS = 3000;
+/** How long an edge swipe stays the reason for a navigation. */
 const SWIPE_WINDOW_MS = 1000;
 
 /** History entries a follower claimed; more than this are long settled. */
@@ -54,11 +52,17 @@ type DocumentWithTransitions = Omit<Document, "startViewTransition"> & {
   activeViewTransition?: ViewTransition | null;
 };
 
+/** A push or a pop, before it starts. */
+export interface PageMove {
+  type: "push" | "pop";
+  from: NavigationPlace;
+  to: NavigationPlace;
+}
+
 let installed = false;
 let swipedAt = Number.NEGATIVE_INFINITY;
-let pressed: { code: string; el: HTMLElement; at: number } | null = null;
-/** The course each push shared, by the history index it pushed to. */
-const sharedAt = new Map<number, string>();
+/** Whether something else is about to move for this push or pop. */
+let held: ((move: PageMove) => boolean) | null = null;
 /** The transition running now; a newer one takes over its cleanup. */
 let running = 0;
 /** Elements carrying a shared name now, whichever transition named them. */
@@ -96,18 +100,6 @@ function install(): void {
     },
     { capture: true },
   );
-  document.addEventListener(
-    "click",
-    (event) => {
-      const row =
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>("[data-vt-course]")
-          : null;
-      const code = row?.dataset.vtCourse;
-      pressed = row && code ? { code, el: row, at: performance.now() } : null;
-    },
-    { capture: true },
-  );
 }
 
 function placeOf(location: ParsedLocation): NavigationPlace {
@@ -132,52 +124,35 @@ function claim(key: string): void {
   }
 }
 
+/**
+ * Starts no push or pop that `when` says will move something else, such as
+ * a phone's drawer: that move is the page's. Returns how to stop asking.
+ */
+export function holdTransitions(when: (move: PageMove) => boolean): () => void {
+  held = when;
+  return () => {
+    if (held === when) held = null;
+  };
+}
+
 function typeFor(
   from: NavigationPlace | undefined,
   to: NavigationPlace,
 ): ViewTransitionType | null {
-  return viewTransitionType({
+  const type = viewTransitionType({
     from,
     to,
     reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     uaAnimated: performance.now() - swipedAt < SWIPE_WINDOW_MS,
     phone: window.matchMedia(PHONE_QUERY).matches,
   });
+  if (from && (type === "push" || type === "pop") && held?.({ type, from, to }))
+    return null;
+  return type;
 }
 
-/** Whether a person can see `el` (on screen, when that's asked too). */
-function isShown(el: HTMLElement, onScreen: boolean): boolean {
-  if (!el.isConnected) return false;
-  // The scheduler's hidden layers are inert; hidden panes are [hidden].
-  if (el.closest("[inert], [hidden], [aria-hidden='true']")) return false;
-  const r = el.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return false;
-  return !onScreen || (r.bottom > 0 && r.top < window.innerHeight);
-}
-
-/**
- * The element for `code` on the page, other than `except`, preferring one
- * on screen. The new half is looked for before the router puts the scroll
- * where it belongs, so it may be off screen for now.
- */
-function shownCourse(
-  code: string,
-  { except, onScreen }: { except?: Element; onScreen: boolean },
-): HTMLElement | null {
-  const all = [
-    ...document.querySelectorAll<HTMLElement>(
-      `[data-vt-course="${CSS.escape(code)}"]`,
-    ),
-  ].filter((el) => el !== except);
-  return (
-    all.find((el) => isShown(el, true)) ??
-    (onScreen ? null : (all.find((el) => isShown(el, false)) ?? null))
-  );
-}
-
-function name(el: HTMLElement | null, as = COURSE_NAME): void {
-  if (!el) return;
-  el.style.viewTransitionName = as;
+function name(el: HTMLElement): void {
+  el.style.viewTransitionName = APP_NAME;
   named.add(el);
 }
 
@@ -189,10 +164,12 @@ function unnameAll(): void {
 /** The marketing page's sample of the app, when its middle is on screen. */
 function sampleOnScreen(): HTMLElement | null {
   const el = document.querySelector<HTMLElement>("[data-vt-sample]");
-  if (!el || !isShown(el, true)) return null;
-  const { top, height } = el.getBoundingClientRect();
+  if (!el) return null;
+  const { top, width, height } = el.getBoundingClientRect();
   const middle = top + height / 2;
-  return middle > 0 && middle < window.innerHeight ? el : null;
+  return width > 0 && height > 0 && middle > 0 && middle < window.innerHeight
+    ? el
+    : null;
 }
 
 /**
@@ -232,45 +209,22 @@ function nextTransition(): Promise<ViewTransition | null> {
 }
 
 interface Begun {
-  /** Whether a course row and its header share a name in this one. */
-  shared: boolean;
   /** Call once the new page is rendered, before it's captured. */
   rendered(): void;
   /** The transition this set up, or null when none started after all. */
   attach(transition: ViewTransition | null): void;
 }
 
-/** Sets up the transition about to start: its type, and a shared course. */
-function begin(
-  type: ViewTransitionType,
-  from: NavigationPlace,
-  to: NavigationPlace,
-): Begun {
+/** Sets up the transition about to start: its type, and the sample's name. */
+function begin(type: ViewTransitionType): Begun {
   const id = ++running;
   const root = document.documentElement;
   root.dataset.vtType = type;
   // Whatever an earlier transition left named would share the name with
   // this one's, and a duplicate name aborts a transition.
   unnameAll();
-
-  let code: string | null = null;
-  let old: HTMLElement | null = null;
-  if (type === "push") {
-    const press =
-      pressed && performance.now() - pressed.at < PRESS_WINDOW_MS
-        ? pressed
-        : null;
-    code = press?.code ?? null;
-    if (code) sharedAt.set(to.index, code);
-    else sharedAt.delete(to.index);
-    // The row that was pressed: the same course can be listed twice.
-    if (press && isShown(press.el, true)) old = press.el;
-  } else if (type === "pop") {
-    code = sharedAt.get(from.index) ?? null;
-    old = code ? shownCourse(code, { onScreen: true }) : null;
-  } else old = sampleOnScreen();
-  pressed = null;
-  name(old, type === "enter" ? APP_NAME : COURSE_NAME);
+  const sample = type === "enter" ? sampleOnScreen() : null;
+  if (sample) name(sample);
 
   let done = false;
   const finish = () => {
@@ -282,16 +236,13 @@ function begin(
   };
 
   return {
-    shared: old !== null,
     // Inside the transition's update the old page is captured and the new
     // one not yet: only the new element may carry the name now.
     rendered() {
       if (done) return;
       done = true;
       unnameAll();
-      if (type === "enter") name(document.body, APP_NAME);
-      else if (code && old)
-        name(shownCourse(code, { except: old, onScreen: false }));
+      if (type === "enter") name(document.body);
     },
     attach(transition) {
       if (!transition) return finish();
@@ -332,7 +283,7 @@ export function viewTransitionTypes({
   swipedAt = Number.NEGATIVE_INFINITY;
   if (!type || !from) return false;
   if (type === "enter" && !sampleOnScreen()) return false;
-  const begun = begin(type, from, to);
+  const begun = begin(type);
   afterRender = () => begun.rendered();
   void nextTransition().then((transition) => begun.attach(transition));
   return [type];
@@ -438,11 +389,10 @@ export function historyFollower(router: AnyRouter): HistoryFollower {
       return;
     }
     install();
-    const begun = begin(type, from, to);
+    const begun = begin(type);
     let skipped = false;
     // Nothing waits for the router: once a view's chunk is here the new
-    // place renders whole (a course's header grows from its row); the first
-    // time, its skeleton pushes in and the row fades with its page.
+    // place renders whole; the first time, its skeleton pushes in.
     const transition = (
       document as DocumentWithTransitions
     ).startViewTransition?.({

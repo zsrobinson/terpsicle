@@ -283,11 +283,9 @@ export function CoursePage({
             <PageHeader
               size="reading"
               title={
-                // One box the row you opened it from grows into
-                // (~/lib/view-transition); a wrapped inline one can't be.
                 // The code is the line over the name, and stays in the
                 // heading, since it's what the page is.
-                <span className="block" data-vt-course={code}>
+                <span className="block">
                   {title ? (
                     <>
                       <span className={cn(PAGE_EYEBROW, "ident mb-1")}>

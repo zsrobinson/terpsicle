@@ -142,8 +142,7 @@ describe("Courses tab", () => {
     const withLine = within(list)
       .getAllByRole("listitem")
       .filter((row) => row.querySelector("[data-problem-line]"))
-      .map((row) => row.querySelector("[data-vt-course]"))
-      .map((button) => button?.getAttribute("data-vt-course"));
+      .map((row) => row.querySelector(".ident")?.textContent);
     expect(withLine).toEqual(["CMSC351", "CMSC330", "STAT400", "ENGL393"]);
   });
 
