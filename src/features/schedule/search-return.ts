@@ -10,7 +10,7 @@ import {
 } from "./schedule-nav";
 import type { ScheduleView } from "./schedule-view";
 
-// Esc out of Search. A search key (`/`, ⌘K, `1`) can be pressed from
+// Esc out of Search. A search key (`/`, ⌘K, `2`) can be pressed from
 // anywhere in Schedule, so Esc in the empty field hands the keyboard back:
 // the view it was pressed in, and what had focus there. With nowhere to go
 // back to, or something typed, Search stays, and focus goes to its rail tab,
