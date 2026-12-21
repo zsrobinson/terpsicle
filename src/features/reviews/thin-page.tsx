@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
+import { ClassFacts, ClassName } from "~/components/class-row";
 import {
   PLANETTERP_HOME,
   planetTerpCourseUrl,
   planetTerpUrl,
 } from "~/core/schema/keys";
+import { useClassTitles } from "~/features/home/class-titles";
 import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
@@ -15,12 +17,7 @@ import { ProductPage } from "~/ui/product-page";
 import { WithTooltip } from "~/ui/tooltip";
 import type { ReviewsHomeData } from "./page-data";
 import { ReviewsSearch } from "./search";
-import {
-  ClassFacts,
-  ClassName,
-  useClassTitles,
-  useYourClasses,
-} from "./to-review";
+import { useYourClasses } from "./to-review";
 
 // Reviews while our own pages are off (docs/PRODUCT-MODEL.md §3, "/reviews";
 // the owner, Dec 9: "Make Reviews a thin page inside Terpsicle"): one
@@ -104,9 +101,9 @@ function YourClasses() {
               key={`${r.course}|${who ?? ""}|${r.termId}`}
               href={href}
               label={label}
-              secondary={<ClassFacts row={r} title={title} />}
+              secondary={<ClassFacts {...r} title={title} />}
             >
-              <ClassName row={r} title={title} />
+              <ClassName {...r} title={title} />
             </OutRow>
           );
         })}

@@ -1,11 +1,9 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowRight, PenLine } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
-import { courseDept } from "~/core/catalog/plan-diff";
-import { termLabel } from "~/core/catalog/terms";
+import { ClassFacts, ClassName } from "~/components/class-row";
 import {
   classesToReview,
   courseSlug,
@@ -15,14 +13,10 @@ import {
   reviewsByRecency,
   type TookHere,
 } from "~/core/reviews";
-import {
-  type CourseCode,
-  type InstructorId,
-  instructorNameKey,
-} from "~/core/schema";
+import { type InstructorId, instructorNameKey } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
-import { fourYearCoursesQuery } from "~/features/home/queries";
+import { useClassTitles } from "~/features/home/class-titles";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -86,86 +80,6 @@ export function useYourClasses(
     };
   }, [keys, taken]);
   return rows;
-}
-
-/**
- * Your classes' titles, from the course index, which has every term's
- * courses, not only this one's. One that hasn't loaded, or that the index
- * doesn't have, isn't there, and its row says the rest.
- */
-export function useClassTitles(
-  rows: readonly Row[] | null,
-): (course: CourseCode) => string | null {
-  const depts = useMemo(
-    () => [...new Set((rows ?? []).map((r) => courseDept(r.course)))].sort(),
-    [rows],
-  );
-  const { data } = useQuery({
-    ...fourYearCoursesQuery(depts),
-    enabled: depts.length > 0,
-    // A class you've just reviewed leaves the list: the others keep theirs.
-    placeholderData: keepPreviousData,
-  });
-  return (course) => data?.courses.get(course)?.title ?? null;
-}
-
-/**
- * A class's main line, one line: who taught you and the course, as Home's
- * "To review" has it; or the course and its title, where your plans don't
- * say who.
- */
-export function ClassName({
-  row: { course, instructor },
-  title,
-}: {
-  row: Row;
-  title: string | null;
-}) {
-  return (
-    <span className="block truncate">
-      {instructor ? (
-        <>
-          <span className="font-medium">{instructor}</span>{" "}
-          <span className="text-muted">in</span>{" "}
-          <span className="ident">{course}</span>
-        </>
-      ) : (
-        <>
-          <span className="ident font-medium">{course}</span>
-          {title ? <span className="text-muted"> {title}</span> : null}
-        </>
-      )}
-    </span>
-  );
-}
-
-/**
- * The line under it: when, then the course's title where the main line has
- * a name instead. The title comes last on its line, so when it arrives it
- * moves nothing, and when it's long it's what's cut.
- */
-export function ClassFacts({
-  row: { termId, instructor },
-  title,
-  ask = false,
-}: {
-  row: Row;
-  title: string | null;
-  /** Asks who taught you, where your plans don't say. */
-  ask?: boolean;
-}) {
-  const last = instructor ? title : ask ? "Who taught you?" : null;
-  return (
-    <span className="block truncate">
-      {termLabel(termId)}
-      {last ? (
-        <>
-          {" · "}
-          <span>{last}</span>
-        </>
-      ) : null}
-    </span>
-  );
 }
 
 /**
@@ -350,14 +264,14 @@ function ClassRow({
   write: boolean;
 }) {
   const name = row.instructor;
-  const words = <ClassName row={row} title={title} />;
+  const words = <ClassName {...row} title={title} />;
   const className = cn(ROW_COVER, "block text-sm");
   return (
     <WithTooltip label={title ?? ""} wordless disabled={!title}>
       <ListRow
         as="li"
         className={BAND}
-        secondary={<ClassFacts row={row} title={title} ask />}
+        secondary={<ClassFacts {...row} title={title} ask />}
         trail={
           write ? (
             <span className="flex items-center gap-1 font-medium text-fg text-xs">
