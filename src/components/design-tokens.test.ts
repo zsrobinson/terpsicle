@@ -1694,6 +1694,27 @@ describe("the palette", () => {
     ).toEqual([]);
   });
 
+  it("keeps a marketing step's words readable all the way through its fade", () => {
+    // Its words go between ink and the product's color while the page goes
+    // between any other fill (a step button can skip past some) and its own:
+    // one time and one curve for both (marketing.css), so one `t`.
+    let worst = Number.POSITIVE_INFINITY;
+    for (const mode of MODES) {
+      const t = (name: string) => THEMES[mode][name] ?? "";
+      for (const product of PRODUCTS)
+        for (const other of ["bg", ...PRODUCTS.map((p) => `product-${p}-soft`)])
+          for (let at = 0; at <= 1; at += 0.02)
+            worst = Math.min(
+              worst,
+              contrast(
+                over(t(`product-${product}-text`), at, t("fg")),
+                over(t(`product-${product}-soft`), at, t(other)),
+              ),
+            );
+    }
+    expect(worst).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("never lets the selected row look like an error or a hover", () => {
     for (const mode of MODES) {
       const t = THEMES[mode];

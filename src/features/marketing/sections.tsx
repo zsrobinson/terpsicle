@@ -4,6 +4,7 @@ import { REPO_URL } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { AppLink } from "./app-link";
 import { FACTS } from "./copy";
 
 // After the story: the facts someone deciding whether to try it asks about
@@ -53,7 +54,7 @@ export function FactsSection() {
             <Button
               variant="outline"
               className="mk-cta"
-              render={<a href={SCHEDULE_PATH} />}
+              render={<AppLink to={SCHEDULE_PATH} />}
             >
               View schedule
             </Button>

@@ -22,6 +22,10 @@ import {
 // - The scheduler's sidebar follows the history itself, a frame after the
 //   URL moves rather than once the router has loaded the route
 //   (`historyFollower`), so its moves start their transition there.
+// - Into the app from the marketing page (`enter`), its sample of the app
+//   (`data-vt-sample`) and then the app's whole page carry one name, so the
+//   one grows into the other. With no sample on screen to grow, there's no
+//   transition.
 // - `<html data-vt-type>` names the running type, for tests.
 //
 // Browsers without transition types (Safari before 18.2) get no transitions
@@ -29,8 +33,9 @@ import {
 // search typing included, and the scheduler's drill-ins keep their own
 // small slide there.
 
-/** The shared element's name (src/styles/transitions.css). */
-const SHARED_NAME = "course";
+/** The shared elements' names (src/styles/transitions.css). */
+const COURSE_NAME = "course";
+const APP_NAME = "app";
 
 /** How long a press or an edge swipe stays the reason for a navigation. */
 const PRESS_WINDOW_MS = 3000;
@@ -56,7 +61,7 @@ let pressed: { code: string; el: HTMLElement; at: number } | null = null;
 const sharedAt = new Map<number, string>();
 /** The transition running now; a newer one takes over its cleanup. */
 let running = 0;
-/** Elements carrying the shared name now, whichever transition named them. */
+/** Elements carrying a shared name now, whichever transition named them. */
 const named = new Set<HTMLElement>();
 /** What the router's running transition does once its page is rendered. */
 let afterRender: (() => void) | null = null;
@@ -170,17 +175,24 @@ function shownCourse(
   );
 }
 
-function name(el: HTMLElement | null): void {
+function name(el: HTMLElement | null, as = COURSE_NAME): void {
   if (!el) return;
-  el.style.viewTransitionName = SHARED_NAME;
+  el.style.viewTransitionName = as;
   named.add(el);
 }
 
 function unnameAll(): void {
-  for (const el of named)
-    if (el.style.viewTransitionName === SHARED_NAME)
-      el.style.viewTransitionName = "";
+  for (const el of named) el.style.viewTransitionName = "";
   named.clear();
+}
+
+/** The marketing page's sample of the app, when its middle is on screen. */
+function sampleOnScreen(): HTMLElement | null {
+  const el = document.querySelector<HTMLElement>("[data-vt-sample]");
+  if (!el || !isShown(el, true)) return null;
+  const { top, height } = el.getBoundingClientRect();
+  const middle = top + height / 2;
+  return middle > 0 && middle < window.innerHeight ? el : null;
 }
 
 /**
@@ -256,9 +268,9 @@ function begin(
   } else if (type === "pop") {
     code = sharedAt.get(from.index) ?? null;
     old = code ? shownCourse(code, { onScreen: true }) : null;
-  }
+  } else old = sampleOnScreen();
   pressed = null;
-  name(old);
+  name(old, type === "enter" ? APP_NAME : COURSE_NAME);
 
   let done = false;
   const finish = () => {
@@ -277,7 +289,8 @@ function begin(
       if (done) return;
       done = true;
       unnameAll();
-      if (code && old)
+      if (type === "enter") name(document.body, APP_NAME);
+      else if (code && old)
         name(shownCourse(code, { except: old, onScreen: false }));
     },
     attach(transition) {
@@ -318,6 +331,7 @@ export function viewTransitionTypes({
   // One swipe, one navigation.
   swipedAt = Number.NEGATIVE_INFINITY;
   if (!type || !from) return false;
+  if (type === "enter" && !sampleOnScreen()) return false;
   const begun = begin(type, from, to);
   afterRender = () => begun.rendered();
   void nextTransition().then((transition) => begun.attach(transition));

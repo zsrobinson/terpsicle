@@ -7,6 +7,7 @@ import { expect, type Page, test } from "@playwright/test";
 // are the real hashed files and Vite's loader is the one reporting.
 
 const PIECES = /\/assets\/pieces-[\w-]{8}\.js$/;
+const SCHEDULER = /\/assets\/schedule-[\w-]{8}\.js$/;
 
 /** The page's code is running (MarketingPage sets it once hydrated). */
 const ready = (page: Page) =>
@@ -56,4 +57,35 @@ test("a demo chunk a deploy removed: one reload, then the page starts with a not
   await note.getByRole("button", { name: "Dismiss" }).click();
   await expect(note).toHaveCount(0);
   expect(loads).toBe(2);
+});
+
+test("the scheduler's code the network drops: View schedule is still a link that works", async ({
+  page,
+}) => {
+  // The page asks for it early, once idle (marketing/app-link.tsx).
+  const dropped: string[] = [];
+  await page.route(SCHEDULER, (route) => {
+    dropped.push(route.request().url());
+    return route.abort("internetdisconnected");
+  });
+  await page.goto("/?stay");
+  await ready(page);
+  await expect.poll(() => dropped.length).toBeGreaterThan(0);
+  const link = page
+    .getByRole("main")
+    .getByRole("link", { name: "View schedule" })
+    .first();
+  await stepsWork(page);
+  await expect(link).toHaveAttribute("data-app-link", "loading");
+  await expect(page.locator("#load-error")).toHaveCount(0);
+  // Back online: the click loads the page itself.
+  await page.unroute(SCHEDULER);
+  const document = page.waitForRequest((request) =>
+    request.isNavigationRequest(),
+  );
+  await link.click();
+  expect(new URL((await document).url()).pathname).toBe("/schedule");
+  await expect(
+    page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ }),
+  ).toBeVisible({ timeout: 20_000 });
 });

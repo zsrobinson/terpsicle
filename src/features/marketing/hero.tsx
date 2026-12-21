@@ -3,6 +3,7 @@ import { LazyTooltip } from "~/components/lazy-tooltip";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import { Button } from "~/ui/button";
+import { AppLink } from "./app-link";
 import { HERO } from "./copy";
 import { Misprint } from "./misprint";
 import { PAINT } from "./products";
@@ -25,7 +26,10 @@ export function HeroWords() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <LazyTooltip label="No account needed">
-            <Button className="mk-cta" render={<a href={SCHEDULE_PATH} />}>
+            <Button
+              className="mk-cta"
+              render={<AppLink to={SCHEDULE_PATH} early />}
+            >
               View schedule
             </Button>
           </LazyTooltip>
