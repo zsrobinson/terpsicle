@@ -125,7 +125,7 @@ describe("bundle check", () => {
           "src/features/marketing/frame.tsx",
           "src/components/lazy-tooltip.tsx",
           "src/features/auth/account-store.ts",
-          "src/components/early-access.tsx",
+          "src/components/beta.tsx",
           "src/components/ui/tooltip-provider.tsx",
           `${base}/@base-ui/react/tooltip/provider/TooltipProvider.mjs`,
           `${base}/@tanstack/query-core/build/modern/queryClient.js`,

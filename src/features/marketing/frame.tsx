@@ -1,5 +1,5 @@
+import { BetaChip } from "~/components/beta";
 import { Logo } from "~/components/brand/logo";
-import { EarlyAccessChip } from "~/components/early-access";
 import { LazyTooltip } from "~/components/lazy-tooltip";
 import { SCHEDULE_PATH, STAY_PARAM } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
@@ -49,7 +49,7 @@ export function MarketingHeader() {
             <Logo />
           </a>
         </LazyTooltip>
-        <EarlyAccessChip Tooltip={LazyTooltip} />
+        <BetaChip Tooltip={LazyTooltip} />
       </div>
       <nav aria-label="Account" className="flex items-center gap-1">
         {status === "signed-in" ? (

@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
 
-// The brand pieces (the owner, 2026-09-28): the "Early access" chip and its
-// note, "Buy Terpsicle a coffee" in the account menu (at every width since
+// The brand pieces (the owner, 2026-09-28): the "Beta" chip (first "Early
+// access") and its note, "Buy Terpsicle a coffee" in the account menu (at every width since
 // the top bar came back: docs/decisions.md "One top bar on every page"),
 // the ink monogram, and `/`'s header, which never says "Sign in" to someone
 // who's signed in.
@@ -35,11 +35,13 @@ async function signIn(page: Page, path: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/auth"));
 }
 
-test("the account menu says the app's in early access", async ({ page }) => {
+test("the account menu says the app's in beta", async ({ page }) => {
   await page.goto("/reviews");
   await hydrated(page);
   await accountArea(page).getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
+  const note = page.getByRole("menu").getByText(NOTE);
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(`Beta: ${NOTE}`);
 });
 
 test("the menu is as wide as its rows, and the note wraps under them", {
