@@ -14,7 +14,6 @@ import type { Grade } from "~/core/schema/transcript";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { HapticTap } from "~/ui/haptic";
 import {
   Popover,
   PopoverAnchor,
@@ -196,7 +195,6 @@ function GradeGrid({
             className="absolute top-1 right-1 size-3 text-muted"
           />
         ) : null}
-        <HapticTap />
       </button>
     );
   };
@@ -249,7 +247,6 @@ function GradeGrid({
               className={cn(MENU_ITEM, "active:bg-hover")}
             >
               No grade
-              <HapticTap />
             </button>
           </div>
         </>
