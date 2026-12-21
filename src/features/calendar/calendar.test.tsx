@@ -27,6 +27,8 @@ import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { useRemovedInPlace } from "./removed-in-place";
+// A phone fetches it on arrival; here it's in before the first test.
+import "~/features/schedule/mobile-drawer";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -391,6 +393,12 @@ describe("calendar", () => {
     /** Opens CMSC351, switched to `section` before the week is drawn. */
     async function openIt(section?: string) {
       await loadDemo(await renderShell());
+      // The drawer covers part of the week, so what's in view depends on it.
+      await waitFor(() =>
+        expect(
+          document.querySelector("[data-workbench-drawer]"),
+        ).not.toBeNull(),
+      );
       expect(document.querySelector("[data-ghost]")).toBeNull();
       await act(async () => {
         // The details paint first; the week waits for the next render.
