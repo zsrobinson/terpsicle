@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 // Not the barrel: the route tree carries this schema to every page.
 import { DrillSearchSchema } from "~/core/schema/schedule-url";
+import { scheduleTitle } from "~/core/seo/tab-title";
 import { WalkSettings } from "~/features/travel/walk-settings";
 
 // Walk settings (SPEC §3.7): pace, accessible routes and extra time, drilled
@@ -8,5 +9,8 @@ import { WalkSettings } from "~/features/travel/walk-settings";
 // and a connection's details. Settings › Travel times is the same form.
 export const Route = createFileRoute("/schedule/walk-settings")({
   validateSearch: DrillSearchSchema,
+  head: () => ({
+    meta: [{ title: scheduleTitle({ drill: "Walk settings" }) }],
+  }),
   component: WalkSettings,
 });

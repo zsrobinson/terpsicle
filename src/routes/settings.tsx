@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { tabTitle } from "~/core/seo/tab-title";
 import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
 import { initAnalytics } from "~/lib/analytics";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/settings")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Settings · Terpsicle" },
+      { title: tabTitle("Settings") },
       { name: "robots", content: "noindex" },
     ],
   }),

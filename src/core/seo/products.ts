@@ -4,17 +4,17 @@ import {
   RESULT_PATH,
   TAB_PATHS,
 } from "../routing/schedule-location";
-import { OG_IMAGE, SITE_NAME } from "./origin";
+import { OG_IMAGE } from "./origin";
 import { type PageHead, pageHead } from "./page-head";
-
-const suffix = ` · ${SITE_NAME}`;
+import { tabTitle } from "./tab-title";
 
 // Schedule, Plan and Todo render only in the browser (`ssr: false`), but the
 // router still renders the head of a layout route on the server, so these
 // reach crawlers in the HTML. A view inside one (a rail tab, a drill-in, a
 // filter in the URL) isn't a page of its own: every one canonicalizes to
-// the product. The child routes have no head of their own, since only the
-// layout's reaches the server.
+// the product. Only the layout's head reaches the server, so a child's holds
+// nothing but its tab title (./tab-title), which the browser puts in place
+// of these: a title here is the one a search result shows.
 
 export const SCHEDULE_PAGE_PATH = "/schedule";
 export const PLAN_PAGE_PATH = "/plan";
@@ -41,12 +41,10 @@ export interface ScheduleAt {
   shared: boolean;
 }
 
-/**
- * The same title on every scheduler URL: the scheduler names the tab itself
- * once it loads (document-title.ts), and a title that changed on navigation
- * would make the router write over it.
- */
-const SCHEDULE_TITLE = `UMD class scheduler with walking times and seat watches${suffix}`;
+/** The same on every scheduler URL: they're one page to a search engine. */
+const SCHEDULE_TITLE = tabTitle(
+  "UMD class scheduler with walking times and seat watches",
+);
 
 export function scheduleHead(at: ScheduleAt): PageHead {
   // A link carrying someone's schedule: a preview for the chat it's pasted
@@ -75,7 +73,7 @@ export function scheduleHead(at: ScheduleAt): PageHead {
 /** Plan, every view: it works signed out, in this browser. */
 export function planHead(): PageHead {
   return pageHead({
-    title: `UMD four-year plan: credits, GenEds and prerequisites${suffix}`,
+    title: tabTitle("UMD four-year plan: credits, GenEds and prerequisites"),
     description:
       "Plan your four years at UMD semester by semester. Track credits and GenEds, check prerequisites and see which terms a course is usually offered. Free.",
     path: PLAN_PAGE_PATH,
@@ -89,7 +87,7 @@ export function planHead(): PageHead {
  */
 export function todoHead(): PageHead {
   return pageHead({
-    title: `ELMS due dates and your own tasks, a week at a time${suffix}`,
+    title: tabTitle("Todo: ELMS due dates and your own tasks"),
     description:
       "Todo puts what's due on ELMS for your UMD classes next to your own tasks, one week at a time. Sign in and connect ELMS to fill it. Free.",
     path: TODO_PAGE_PATH,

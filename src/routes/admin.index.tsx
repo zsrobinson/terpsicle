@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { tabTitle } from "~/core/seo/tab-title";
 import { AdminFrame } from "~/features/admin/admin-frame";
 import { QueuePage } from "~/features/admin/queue-page";
 
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/admin/")({
   }),
   head: () => ({
     meta: [
-      { title: "Admin · Terpsicle" },
+      { title: tabTitle("Admin") },
       { name: "robots", content: "noindex" },
     ],
   }),

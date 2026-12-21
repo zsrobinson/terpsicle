@@ -116,11 +116,11 @@ test.describe("desktop", () => {
       .getByRole("button", { name: "Schedule B", exact: true })
       .click();
     await expect(page).toHaveURL(/planId=plan_demo_b/);
-    await expect(page).toHaveTitle(/^Schedule B/);
+    await expect(page).toHaveTitle("Problems · Schedule B · Terpsicle");
 
     await page.goBack();
     await expect(page).toHaveURL(/planId=plan_demo_a/);
-    await expect(page).toHaveTitle(/^Schedule A/);
+    await expect(page).toHaveTitle("Problems · Schedule A · Terpsicle");
     await page.goBack();
     await expect(page).toHaveURL(tabUrl("courses"));
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
