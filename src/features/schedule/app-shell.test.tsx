@@ -2,6 +2,7 @@ import { lazyRouteComponent } from "@tanstack/react-router";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { buildSearch } from "~/core/search/search";
 import { useCatalog } from "~/state/catalog-store";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
@@ -18,6 +19,11 @@ import {
 } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
+// What the search engine does as soon as it's loaded, and all it's loaded for.
+vi.mock("~/core/search/search", async (original) => {
+  const real = await original<typeof import("~/core/search/search")>();
+  return { ...real, buildSearch: vi.fn(real.buildSearch) };
+});
 
 const rail = () => screen.getByRole("navigation", { name: "Sidebar tabs" });
 const railTab = (name: string) => within(rail()).getByRole("button", { name });
@@ -346,6 +352,8 @@ describe("Tabs whose route loads on first use", () => {
       routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
     });
     await waitFor(() => expect(importer).toHaveBeenCalledTimes(1));
+    // And Search's index, for its first letter.
+    await waitFor(() => expect(buildSearch).toHaveBeenCalled());
     await settle();
     expect(screen.queryByRole("heading", { name: "Registering" })).toBeNull();
     await user.click(railTab("Register"));
@@ -359,10 +367,7 @@ describe("Tabs whose route loads on first use", () => {
     onTestFinished(() => {
       Reflect.deleteProperty(navigator, "connection");
     });
-    const index = vi.spyOn(
-      await import("~/state/search-engine"),
-      "useTermSearchIndex",
-    );
+    vi.mocked(buildSearch).mockClear();
     const importer = vi.fn(async () => ({ Panel: () => <h2>Registering</h2> }));
     const { user } = await renderShell({
       routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
@@ -372,7 +377,7 @@ describe("Tabs whose route loads on first use", () => {
     );
     await settle();
     expect(importer).not.toHaveBeenCalled();
-    expect(index.mock.calls.every(([asked]) => !asked)).toBe(true);
+    expect(buildSearch).not.toHaveBeenCalled();
     await user.click(railTab("Register"));
     expect(
       await screen.findByRole("heading", { name: "Registering" }),

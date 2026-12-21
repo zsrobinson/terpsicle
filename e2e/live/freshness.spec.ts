@@ -7,6 +7,16 @@ import {
   TERMS_KEY,
   TermsFileSchema,
 } from "../../src/core/schema";
+import { FULL_REFRESH_MS } from "../../src/ingest/seats";
+
+/**
+ * The seats job skips a term whose Testudo stamp hasn't moved until its last
+ * fetch is an hour old, and only looks every five minutes. So on a quiet day
+ * healthy seats are up to an hour and one tick old; the second tick is for a
+ * run that's still going.
+ */
+const SEATS_CRON_MS = 5 * 60 * 1000;
+const SEATS_LIMIT_MS = FULL_REFRESH_MS + 2 * SEATS_CRON_MS;
 
 // Runs in monitoring only: an upstream outage shouldn't block a code fix.
 test("active terms have recent catalog and seats crawls", async ({
@@ -29,7 +39,7 @@ test("active terms have recent catalog and seats crawls", async ({
       ).toBeLessThan(36 * 60 * 60 * 1000);
       expect(manifest.seats, "seats have been fetched").not.toBeNull();
       const seatsAge = now - Date.parse(manifest.seats?.fetchedAt ?? "");
-      expect(seatsAge, "seats fetch age").toBeLessThan(60 * 60 * 1000);
+      expect(seatsAge, "seats fetch age").toBeLessThan(SEATS_LIMIT_MS);
       expect(seatsAge, "fetch time is not in the future").toBeGreaterThan(
         -5 * 60 * 1000,
       );
