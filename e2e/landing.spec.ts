@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openFeedback } from "./account";
+import { openFeedback, pageHydrated } from "./account";
 
 // `/` and the pages around the scheduler (docs/V2.md §1–§2): first visits
 // see the marketing page; anyone with a saved plan or a session goes straight
@@ -197,6 +197,30 @@ test("/privacy and /terms show the contact address in words, never whole", async
   expect(await page.content()).not.toContain(address);
 });
 
+// "Terms of use" is long enough that the footer's four links wrapped there.
+test("/terms on the narrowest phone: the footer on one line, and its name in the bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/terms");
+  await pageHydrated(page);
+  const links = page.getByRole("contentinfo").getByRole("link");
+  await expect(links).toHaveCount(4);
+  const lines = await links.evaluateAll((all) =>
+    all.map((link) => {
+      const words = document.createRange();
+      words.selectNodeContents(link);
+      return words.getClientRects().length;
+    }),
+  );
+  expect(lines).toEqual([1, 1, 1, 1]);
+  // Scrolled past its title, the bar names the page by the same words.
+  await links.last().scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-slot=app-bar] [data-page-name]")).toHaveText(
+    "Terms of use",
+  );
+});
+
 // The terms sit beside the privacy page in every reading page's footer.
 // Nothing asks anyone to accept them: sign-in links Privacy for the
 // details, and that's all (docs/decisions.md, "Privacy and terms: plain
@@ -217,11 +241,6 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
   await expect(
     page.getByRole("heading", { name: "No guarantees", level: 2 }),
   ).toBeVisible();
-  // Scrolled past its title, the bar names the page by the same words.
-  await footer.scrollIntoViewIfNeeded();
-  await expect(page.locator("[data-slot=app-bar] [data-page-name]")).toHaveText(
-    "Terms of use",
-  );
   await footer.getByRole("link", { name: "Privacy" }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(

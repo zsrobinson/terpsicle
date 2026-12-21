@@ -1,8 +1,10 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowRight, PenLine } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
+import { courseDept } from "~/core/catalog/plan-diff";
 import { termLabel } from "~/core/catalog/terms";
 import {
   classesToReview,
@@ -13,9 +15,14 @@ import {
   reviewsByRecency,
   type TookHere,
 } from "~/core/reviews";
-import { type InstructorId, instructorNameKey } from "~/core/schema";
+import {
+  type CourseCode,
+  type InstructorId,
+  instructorNameKey,
+} from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
+import { fourYearCoursesQuery } from "~/features/home/queries";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -82,6 +89,86 @@ export function useYourClasses(
 }
 
 /**
+ * Your classes' titles, from the course index, which has every term's
+ * courses, not only this one's. One that hasn't loaded, or that the index
+ * doesn't have, isn't there, and its row says the rest.
+ */
+export function useClassTitles(
+  rows: readonly Row[] | null,
+): (course: CourseCode) => string | null {
+  const depts = useMemo(
+    () => [...new Set((rows ?? []).map((r) => courseDept(r.course)))].sort(),
+    [rows],
+  );
+  const { data } = useQuery({
+    ...fourYearCoursesQuery(depts),
+    enabled: depts.length > 0,
+    // A class you've just reviewed leaves the list: the others keep theirs.
+    placeholderData: keepPreviousData,
+  });
+  return (course) => data?.courses.get(course)?.title ?? null;
+}
+
+/**
+ * A class's main line, one line: who taught you and the course, as Home's
+ * "To review" has it; or the course and its title, where your plans don't
+ * say who.
+ */
+export function ClassName({
+  row: { course, instructor },
+  title,
+}: {
+  row: Row;
+  title: string | null;
+}) {
+  return (
+    <span className="block truncate">
+      {instructor ? (
+        <>
+          <span className="font-medium">{instructor}</span>{" "}
+          <span className="text-muted">in</span>{" "}
+          <span className="ident">{course}</span>
+        </>
+      ) : (
+        <>
+          <span className="ident font-medium">{course}</span>
+          {title ? <span className="text-muted"> {title}</span> : null}
+        </>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The line under it: when, then the course's title where the main line has
+ * a name instead. The title comes last on its line, so when it arrives it
+ * moves nothing, and when it's long it's what's cut.
+ */
+export function ClassFacts({
+  row: { termId, instructor },
+  title,
+  ask = false,
+}: {
+  row: Row;
+  title: string | null;
+  /** Asks who taught you, where your plans don't say. */
+  ask?: boolean;
+}) {
+  const last = instructor ? title : ask ? "Who taught you?" : null;
+  return (
+    <span className="block truncate">
+      {termLabel(termId)}
+      {last ? (
+        <>
+          {" · "}
+          <span>{last}</span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+/**
  * Where your classes came from, with each product's mark: one source says
  * so ("From your schedule"); both put the two marks before "From your
  * plans", which fits beside the section's title.
@@ -123,6 +210,7 @@ export function YourReviewsColumn() {
       )
     : null;
   const rows = useYourClasses(reviewed);
+  const titleOf = useClassTitles(rows);
   const planListed = useAccount((s) => s.flags.plan);
   const yours = view === "signed-in" ? reviewsByRecency(mine) : [];
   // Until it knows what to say, the section's shape: never the signed-out
@@ -141,6 +229,7 @@ export function YourReviewsColumn() {
               <ClassRow
                 key={reviewedKey(r.course, r.instructor ?? "")}
                 row={r}
+                title={titleOf(r.course)}
                 write={writing && signedIn === true}
               />
             ))}
@@ -248,49 +337,34 @@ function ColumnPlaceholder() {
 
 /**
  * One class of yours: to review (signed in), or to read about. Without its
- * instructor, it's the course's page, which asks who taught you.
+ * instructor, it's the course's page, which asks who taught you. The row's
+ * tooltip is its title, whole, where the narrow column cuts it short.
  */
-function ClassRow({ row, write }: { row: Row; write: boolean }) {
+function ClassRow({
+  row,
+  title,
+  write,
+}: {
+  row: Row;
+  title: string | null;
+  write: boolean;
+}) {
   const name = row.instructor;
-  const words = (
-    <>
-      {name ? (
-        <>
-          <span className="font-medium">{name}</span>{" "}
-          <span className="text-muted">in</span>{" "}
-        </>
-      ) : null}
-      <span className={cn("ident", !name && "font-medium")}>{row.course}</span>
-    </>
-  );
-  const className = cn(ROW_COVER, "block truncate text-sm");
+  const words = <ClassName row={row} title={title} />;
+  const className = cn(ROW_COVER, "block text-sm");
   return (
-    <ListRow
-      as="li"
-      className={BAND}
-      secondary={
-        name
-          ? termLabel(row.termId)
-          : `${termLabel(row.termId)} · Who taught you?`
-      }
-      trail={
-        write ? (
-          <span className="flex items-center gap-1 font-medium text-fg text-xs">
-            <PenLine size={13} aria-hidden="true" />
-            Review
-          </span>
-        ) : undefined
-      }
-    >
-      <WithTooltip
-        label={
-          name === null
-            ? write
-              ? `Review ${row.course}: pick who taught you`
-              : `Reviews and grades for ${row.course}`
-            : write
-              ? `Review ${name} in ${row.course}`
-              : `${name}'s reviews in ${row.course}`
+    <WithTooltip label={title ?? ""} wordless disabled={!title}>
+      <ListRow
+        as="li"
+        className={BAND}
+        secondary={<ClassFacts row={row} title={title} ask />}
+        trail={
+          write ? (
+            <span className="flex items-center gap-1 font-medium text-fg text-xs">
+              <PenLine size={13} aria-hidden="true" />
+              Review
+            </span>
+          ) : undefined
         }
       >
         {name && row.id ? (
@@ -316,7 +390,7 @@ function ClassRow({ row, write }: { row: Row; write: boolean }) {
             {words}
           </Link>
         )}
-      </WithTooltip>
-    </ListRow>
+      </ListRow>
+    </WithTooltip>
   );
 }
