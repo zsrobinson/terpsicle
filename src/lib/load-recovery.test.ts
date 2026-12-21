@@ -93,10 +93,12 @@ describe("load recovery", () => {
     vi.useRealTimers();
   });
 
-  it("reloads once when the entry is missing, then explains instead of looping", () => {
+  it("reloads once when the entry is missing, then explains instead of looping", async () => {
     // First page: the entry script 404s. Reload to get the new version.
+    fileIs("gone");
     install();
     failToLoad("/assets/index-OLD.js");
+    await settle();
     expect(reload).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem(LOAD_RECOVERY_KEY)).not.toBeNull();
     expect(note()).toBeNull();
@@ -105,6 +107,7 @@ describe("load recovery", () => {
     // code runs, so the note goes in the middle at once.
     install();
     failToLoad("/assets/index-STILL-MISSING.js");
+    await settle();
     expect(reload).toHaveBeenCalledTimes(1);
     expect(note()).toHaveAttribute("role", "alert");
     expect(note()).toHaveTextContent(
@@ -112,6 +115,24 @@ describe("load recovery", () => {
     );
     expect(note()?.querySelector("button")).toHaveTextContent("Reload");
   });
+
+  // Safari fails the <script> of a page being left, so a reload here would
+  // cancel the link just followed and put the person back.
+  it.each(["there", "unreachable"] as const)(
+    "doesn't reload at once for an entry that's %s, only if the page never starts",
+    async (answer) => {
+      vi.useFakeTimers();
+      fileIs(answer);
+      install();
+      failToLoad("/assets/index-LEFT.js");
+      await vi.advanceTimersByTimeAsync(BOOT_WAIT_MS - 1);
+      expect(reload).not.toHaveBeenCalled();
+      expect(note()).toBeNull();
+
+      await vi.advanceTimersByTimeAsync(2);
+      expect(reload).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("reloads once for a lazy chunk the deploy removed", async () => {
     fileIs("gone");
@@ -179,9 +200,12 @@ describe("load recovery", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores files that aren't part of the build", () => {
+  it("ignores files that aren't part of the build", async () => {
+    fileIs("gone");
     install();
     failToLoad("https://example.com/widget.js");
+    await settle();
+    expect(fetch).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
   });
 });
