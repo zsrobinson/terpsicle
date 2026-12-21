@@ -83,7 +83,7 @@ describe("Home's To review", () => {
     const { titled, untitled } = await show({ outside });
     // As drawn at first, and for good where the index has no title.
     expect(untitled).toHaveTextContent(/Leo Marsh in CMSC132.*Fall 2025/);
-    expect(await within(titled).findByText("Algorithms")).toBeInTheDocument();
+    expect(await within(titled).findByText(/Algorithms$/)).toBeInTheDocument();
     expect(titled).toHaveTextContent(
       /Ada Brandt in CMSC351.*Spring 2026 · Algorithms/,
     );

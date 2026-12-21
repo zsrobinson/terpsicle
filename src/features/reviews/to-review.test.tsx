@@ -118,7 +118,7 @@ describe("your classes on /reviews", () => {
     publishFiles({ ...FILES, ...TITLES });
     await renderPage(<YourReviewsColumn />);
     const { named, unnamed } = await rowsOf("Classes to review");
-    expect(await within(named).findByText("Algorithms")).toBeInTheDocument();
+    expect(await within(named).findByText(/Algorithms$/)).toBeInTheDocument();
     expect(named).toHaveTextContent(
       "Ada Brandt in CMSC351Spring 2026 · Algorithms",
     );
@@ -140,7 +140,7 @@ describe("your classes on /reviews", () => {
     publishFiles({ ...FILES, ...titled({ CMSC351: "Algorithms" }) });
     await renderPage(<YourReviewsColumn />);
     const { named, unnamed } = await rowsOf("Classes to review");
-    await within(named).findByText("Algorithms");
+    await within(named).findByText(/Algorithms$/);
     expect(unnamed).toHaveTextContent("CMSC132Fall 2025 · Who taught you?");
   });
 
@@ -158,7 +158,7 @@ describe("your classes on /reviews", () => {
     const data = await loadReviewsHome(undefined);
     await renderPage(<ReviewsThinPage data={data} />);
     const { named, unnamed } = await rowsOf("Your classes");
-    await within(named).findByText("Algorithms");
+    await within(named).findByText(/Algorithms$/);
     expect(named).toHaveTextContent(
       "Ada Brandt in CMSC351Spring 2026 · Algorithms",
     );

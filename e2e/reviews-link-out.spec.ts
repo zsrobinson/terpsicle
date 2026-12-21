@@ -211,6 +211,7 @@ test("Plan's course menu opens the course on PlanetTerp", async ({
 
 test("Home's instructors to review open PlanetTerp, and each can be dismissed", async ({
   page,
+  isMobile,
 }) => {
   // Late in Spring 2027, the demo's term: its instructors are reviewable.
   await page.clock.setFixedTime(new Date("2027-05-10T13:00:00Z"));
@@ -237,6 +238,19 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
     /^https:\/\/planetterp\.com\/(professor|course)\//,
   );
   await expect(first).toHaveAttribute("target", "_blank");
+  if (isMobile) {
+    // Its title has loaded, and "Review" and Dismiss leave it no room to say
+    // anything: under the name is the term alone, never a title cut to a word.
+    const row = rows.first();
+    await expect(row).toContainText("·");
+    const shown = { useInnerText: true };
+    await expect(row).toContainText("Spring 2027", shown);
+    await expect(row).not.toContainText("·", shown);
+    // With room, it's there.
+    await page.setViewportSize({ width: 480, height: 844 });
+    await expect(row).toContainText(/Spring 2027 · \w/, shown);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   const dismiss = rows.first().getByRole("button", { name: /^Dismiss / });
   const label = await dismiss.getAttribute("aria-label");
   await dismiss.click();
