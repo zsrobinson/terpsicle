@@ -90,6 +90,35 @@ jobs:
         if: steps.current.outputs.deploy == 'true'
         with:
           only-shell: "true"
+
+      # A deploy takes some seconds to reach every Cloudflare edge. Until it
+      # has, a page from this build can name files that an edge still on the
+      # last build answers with a 404, and the app reloads to recover: the
+      # smoke would be timing that, not this build. Installing the browser
+      # used to take long enough to hide it; it comes from a cache now.
+      - name: Wait until terpsicle.com serves this build everywhere
+        if: steps.current.outputs.deploy == 'true'
+        run: |
+          settled=0
+          for attempt in $(seq 1 90); do
+            good=true
+            files=$(curl -fsS https://terpsicle.com/schedule | grep -oE '/assets/[A-Za-z0-9._-]+\.js' | sort -u | shuf -n 15) || good=false
+            [ -n "$files" ] || good=false
+            for file in $files; do
+              # The page is this build's, and the file it names is there.
+              [ -f "dist/client$file" ] || { good=false; break; }
+              code=$(curl -s -o /dev/null -w '%{http_code}' "https://terpsicle.com$file") || code=000
+              [ "$code" = 200 ] || { good=false; break; }
+            done
+            if $good; then settled=$((settled + 1)); else settled=0; fi
+            if [ "$settled" -ge 8 ]; then
+              echo "Every check of the last 8 found this build ($attempt checks in all)."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::terpsicle.com was still serving a mix of builds after 90 checks."
+          exit 1
       - name: Read-only browser smoke on production
         if: steps.current.outputs.deploy == 'true'
         env:
