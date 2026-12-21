@@ -149,7 +149,7 @@ test("a course's sections on a 320px phone: every class and section says somethi
   expect(out).toEqual([]);
 });
 
-test("a tablet's sidebar holds its minimum, so two classes fit side by side", async ({
+test("a tablet's sidebar holds its minimum, so every block on its week has words", async ({
   page,
   isMobile,
 }) => {
@@ -172,7 +172,7 @@ test("a tablet's sidebar holds its minimum, so two classes fit side by side", as
     .boundingBox();
   expect(Math.round(sidebar?.width ?? 0)).toBe(320);
   const day = await week.locator('[data-day="M"]').boundingBox();
-  // Two lanes of at least 29px inside their 2px margins.
+  // Wide enough to name two classes at once in one block ("STAT400 +1").
   expect(day?.width ?? 0).toBeGreaterThanOrEqual(66);
   await page.evaluate("document.fonts.ready.then(() => true)");
   await page.waitForTimeout(500);

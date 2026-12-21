@@ -505,6 +505,21 @@ describe("a saved plan", () => {
     expect((await saved())[0]?.entries).toHaveLength(3);
   });
 
+  it("says what it searched for and what to try when nothing matches", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search?semester=202608");
+    const box = await screen.findByRole("searchbox", {
+      name: "Search courses",
+    });
+    await search(user, box, "zzzzqq");
+    const title = await screen.findByRole("heading", {
+      name: 'No courses match "zzzzqq"',
+    });
+    expect(title.closest("[role=status]")).toHaveTextContent(
+      "Try another code, or a word from its title.",
+    );
+  });
+
   it("adds a code Testudo doesn't list, which then asks for its course info", async () => {
     await seed(PLAN);
     const user = renderPlan("/plan/search?semester=202608");

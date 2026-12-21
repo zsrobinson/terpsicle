@@ -591,4 +591,10 @@ describe("walkPhrase", () => {
       walkPhrase({ minutes: 8, gap: null, verdict: "ok", from: "IRB" }),
     ).toBe("About 8 min walk from IRB");
   });
+
+  it("says a long gap in hours", () => {
+    expect(walkPhrase({ minutes: 8, gap: 195 })).toBe(
+      "About 8 min walk, 3 hr 15 min between",
+    );
+  });
 });

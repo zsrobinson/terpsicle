@@ -32,6 +32,7 @@ import {
   sectionCountWords,
 } from "~/core/search/summary";
 import { dotStyle } from "~/features/calendar/tint";
+import { FitProblem } from "~/features/course-details/fit-problem";
 import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
@@ -838,7 +839,7 @@ function NotOfferedRow({
 function summaryWords(
   course: Course,
   fit: FitContext | null,
-): { phrases: readonly string[]; warning?: string } {
+): { phrases: readonly string[]; warning?: ReactNode } {
   const summary = resultSummary(course, fit);
   switch (summary.kind) {
     case "none":
@@ -855,7 +856,7 @@ function summaryWords(
       // line of its own, and does.
       return summary.fit.kind === "fits"
         ? { phrases: [...when, words.toLowerCase()] }
-        : { phrases: when, warning: words };
+        : { phrases: when, warning: <FitProblem label={summary.fit} /> };
     }
   }
 }

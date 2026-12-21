@@ -9,7 +9,7 @@ import {
 } from "~/components/panel";
 import { parseSectionKey } from "~/core/schema";
 import { formatDays, formatDuration } from "~/core/time";
-import { verdictMessage } from "~/core/travel";
+import { verdictMessage, walkPhrase } from "~/core/travel";
 import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { openDrill, preloadDrill } from "~/features/schedule/schedule-nav";
 import { useScheduleView } from "~/features/schedule/schedule-view";
@@ -177,10 +177,11 @@ function WalkRow({
                 <span className="ident">{c.from.building}</span> to{" "}
                 <span className="ident">{c.to.building}</span>
               </>,
-              ...(c.walkMinutes === null
-                ? []
-                : [`${formatDuration(c.walkMinutes)} walk`]),
-              `${formatDuration(c.gapMinutes)} between`,
+              // The verdict is across from its courses, so the phrase
+              // doesn't say it again.
+              c.walkMinutes === null
+                ? `${formatDuration(c.gapMinutes)} between`
+                : walkPhrase({ minutes: c.walkMinutes, gap: c.gapMinutes }),
             ]}
           />
         </span>

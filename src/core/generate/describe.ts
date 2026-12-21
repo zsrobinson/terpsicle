@@ -10,7 +10,7 @@ import type {
 
 // What tells one generated plan from its neighbors in the list: the days it
 // leaves free, which of the person's choices (pick-N and optional courses) it
-// includes, and the sections where it differs from the top result.
+// includes, and when the classes meet that its look-alikes hold elsewhere.
 
 const WEEKDAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
 
@@ -53,7 +53,8 @@ export function hasChoices(items: readonly GenItem[]): boolean {
   return items.some((i) => i.kind === "pick" || !i.required);
 }
 
-export type SectionDifference = {
+/** When one of a result's classes meets, where its neighbors' differ. */
+export type ClassTime = {
   courseCode: CourseCode;
   sectionCode: SectionCode;
   /** Days it meets in person at a set time ("MWF"). */
@@ -61,25 +62,9 @@ export type SectionDifference = {
   /** Days it meets online at a set time; hybrid sections split the week. */
   onlineDays: string;
   start: Minutes | null;
+  /** Its time alone doesn't tell it apart, so its section number is said. */
+  numbered?: boolean;
 };
-
-/**
- * Sections this result places differently from `top` (another section, or a
- * course `top` doesn't have), in the result's order, with their first timed
- * meeting so the list can say "ENGL101 9020 MF 11am".
- */
-export function differencesFrom(
-  result: Pick<GeneratedPlan, "sections">,
-  top: Pick<GeneratedPlan, "sections">,
-  index: CatalogIndex,
-): SectionDifference[] {
-  const topSections = new Set(top.sections);
-  return result.sections.flatMap((key): SectionDifference[] => {
-    if (topSections.has(key)) return [];
-    const ref = index.sections.get(key);
-    return ref ? [differenceOf(ref, timesOf(ref.section.meetings))] : [];
-  });
-}
 
 type SectionRef = NonNullable<ReturnType<CatalogIndex["sections"]["get"]>>;
 type Meeting = SectionRef["section"]["meetings"][number];
@@ -99,10 +84,10 @@ function timesOf(meetings: readonly Meeting[]): MeetingTime[] {
   );
 }
 
-function differenceOf(
+function classTimeOf(
   ref: SectionRef,
   times: readonly MeetingTime[],
-): SectionDifference {
+): ClassTime {
   const daysOf = (online: boolean) =>
     [...new Set(times.flatMap((t) => (t.online === online ? [t.day] : [])))]
       .sort((a, b) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b))
@@ -116,112 +101,155 @@ function differenceOf(
   };
 }
 
-/**
- * The classes this result holds at a time `other` doesn't, each with only
- * the times that moved: a section whose discussion alone changed says the
- * discussion's. A section with no times where `other`'s has them is online.
- */
-export function movedFrom(
-  result: Pick<GeneratedPlan, "sections">,
-  other: Pick<GeneratedPlan, "sections">,
-  index: CatalogIndex,
-): SectionDifference[] {
-  const sign = (t: MeetingTime) =>
-    `${t.day} ${t.start} ${t.end} ${t.online ? "online" : ""}`;
-  const before = new Map<string, Set<string>>();
-  for (const key of other.sections) {
-    const ref = index.sections.get(key);
-    if (ref)
-      before.set(
-        ref.course.code,
-        new Set(timesOf(ref.section.meetings).map(sign)),
-      );
-  }
-  return result.sections.flatMap((key): SectionDifference[] => {
-    const ref = index.sections.get(key);
-    if (!ref) return [];
-    const was = before.get(ref.course.code);
-    const times = timesOf(ref.section.meetings);
-    const moved = times.filter((t) => !was?.has(sign(t)));
-    const wentOnline = times.length === 0 && was?.size !== 0;
-    return moved.length > 0 || wentOnline ? [differenceOf(ref, moved)] : [];
-  });
-}
-
 const WEEK_ORDER: readonly Day[] = ["M", "Tu", "W", "Th", "F", "Sa", "Su"];
 
 /** What a result's row can say about it, each as the words it's compared by. */
 export type ResultFacts = {
-  /** The courses it took where a choice was left open. */
-  courses: string;
-  /** Its days and hours. */
+  /** Its days and hours: every row's title. */
   shape: string;
   /** The number it's ranked by. */
   mark: string;
-  /** How far it is from the open schedule. */
-  apart: string;
+  /** The courses it took where a choice was left open; "" where none was. */
+  courses: string;
 };
-export type ResultFact = keyof ResultFacts;
+/** The facts under a row's title, in the order they're said. */
+export type ResultFact = "mark" | "courses";
+const UNDER: readonly ResultFact[] = ["mark", "courses"];
 
-export type ResultRowFacts = {
-  /**
-   * What the row leads with: the first fact that tells it from the row
-   * above. "sections" where an earlier row (`like`) has all the same facts,
-   * so only its sections tell them apart.
-   */
-  lead: ResultFact | "sections";
-  like: number | null;
-  /**
-   * The facts under it, without those every result shares. Under "sections",
-   * its days and hours alone: the rest is what that earlier row says.
-   */
-  rest: ResultFact[];
-};
+/** A row's second line: its own classes' times first, then its facts. */
+export type ResultRowFacts = { classes: ClassTime[]; facts: ResultFact[] };
 
-const LEADS = ["courses", "shape", "mark"] as const;
+type Told = Pick<GeneratedPlan, "sections"> & { facts: ResultFacts };
 
 /**
- * How a list of results says what makes each one different, instead of
- * repeating the same two lines down it: what every one shares, to say once
- * over the list, and each row's lead and the facts left for under it. The
- * first row leads with what tells it from the second.
+ * A list of results as one anatomy down every row: the title is the week's
+ * shape; under it, what tells the row from the others with that title, then
+ * the facts that aren't the same for all. Those (`shared`) are said once,
+ * over the list, so a fact is on every row or on none.
  */
-export function tellApart(list: readonly ResultFacts[]): {
-  shared: ResultFact[];
-  rows: ResultRowFacts[];
-} {
+export function tellApart(
+  list: readonly Told[],
+  index: CatalogIndex,
+): { shared: ResultFact[]; rows: ResultRowFacts[] } {
   const [first] = list;
-  const said = (facts: ResultFacts, kind: ResultFact) => facts[kind] !== "";
   const shared =
     first && list.length > 1
-      ? (["shape", "courses", "mark", "apart"] as const).filter(
+      ? UNDER.filter(
           (kind) =>
-            said(first, kind) && list.every((r) => r[kind] === first[kind]),
+            first.facts[kind] !== "" &&
+            list.every((r) => r.facts[kind] === first.facts[kind]),
         )
       : [];
-  const seen = new Map<string, number>();
-  const rows = list.map((facts, i): ResultRowFacts => {
-    const key = LEADS.map((kind) => facts[kind]).join("\n");
-    const like = seen.get(key) ?? null;
-    if (like === null) seen.set(key, i);
-    const beside = list[i === 0 ? 1 : i - 1];
-    const lead =
-      like !== null
-        ? "sections"
-        : (LEADS.find(
-            (kind) =>
-              said(facts, kind) && beside && beside[kind] !== facts[kind],
-          ) ?? "shape");
-    return {
-      lead,
-      like,
-      rest: (lead === "sections"
-        ? (["shape"] as const)
-        : ([...LEADS, "apart"] as const)
-      ).filter(
-        (kind) => kind !== lead && !shared.includes(kind) && said(facts, kind),
+  const classes = new Map<Told, ClassTime[]>();
+  for (const group of grouped(list, (r) => r.facts.shape))
+    for (const [r, times] of tellingClasses(group, index))
+      classes.set(r, times);
+  return {
+    shared,
+    rows: list.map((r) => ({
+      classes: classes.get(r) ?? [],
+      facts: UNDER.filter(
+        (kind) => r.facts[kind] !== "" && !shared.includes(kind),
       ),
-    };
-  });
-  return { shared, rows };
+    })),
+  };
+}
+
+/**
+ * The classes that tell results with one title apart, each result with its
+ * own times for them. The class that tells the most apart first, said by
+ * every one of them; then, only among those that still read alike, the next.
+ * So a row says as few as it can, and rows that differ in one class say that
+ * same class. Only the meetings that vary are said (a course whose discussion
+ * alone moves says the discussion's), and where the courses a result took
+ * already tell it apart, those say it.
+ */
+function tellingClasses(
+  group: readonly Told[],
+  index: CatalogIndex,
+): Map<Told, ClassTime[]> {
+  const out = new Map<Told, ClassTime[]>();
+  const split = (alike: readonly Told[]) => {
+    if (alike.length < 2) return;
+    const all = sectionsByCourse(alike, index).map(timesThatVary);
+    const next =
+      mostTelling(all, (t) => `${t.days || t.onlineDays}|${t.start}`) ??
+      // Alike in every word, as two that meet at the same times on other
+      // dates are: a section's number.
+      mostTelling(
+        all.map(
+          (of) =>
+            new Map([...of].map(([r, t]) => [r, { ...t, numbered: true }])),
+        ),
+        (t) => t.sectionCode,
+      );
+    if (!next) return;
+    for (const part of next) {
+      for (const [r, t] of part) out.set(r, [...(out.get(r) ?? []), t]);
+      split([...part.keys()]);
+    }
+  };
+  for (const alike of grouped(group, (r) => r.facts.courses)) split(alike);
+  return out;
+}
+
+/** The course whose times split the results into the most parts, split; null when none does. */
+function mostTelling(
+  all: readonly Map<Told, ClassTime>[],
+  said: (t: ClassTime) => string,
+): Map<Told, ClassTime>[] | null {
+  let best: Map<Told, ClassTime>[] | null = null;
+  for (const times of all) {
+    const parts = grouped([...times], ([, t]) => said(t));
+    if (parts.length > (best?.length ?? 1))
+      best = parts.map((part) => new Map(part));
+  }
+  return best;
+}
+
+/** Each course's section in each result, for the courses they all have. */
+function sectionsByCourse(
+  alike: readonly Told[],
+  index: CatalogIndex,
+): Map<Told, SectionRef>[] {
+  const out = new Map<CourseCode, Map<Told, SectionRef>>();
+  for (const r of alike)
+    for (const key of r.sections) {
+      const ref = index.sections.get(key);
+      if (!ref) continue;
+      const of = out.get(ref.course.code) ?? new Map<Told, SectionRef>();
+      out.set(ref.course.code, of.set(r, ref));
+    }
+  return [...out.values()].filter((of) => of.size === alike.length);
+}
+
+/** `items` in groups by `key`, both in the order they first come. */
+function grouped<T>(items: readonly T[], key: (item: T) => string): T[][] {
+  const out = new Map<string, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const group = out.get(k);
+    if (group) group.push(item);
+    else out.set(k, [item]);
+  }
+  return [...out.values()];
+}
+
+/** One course's times in each result, without the meetings they all share. */
+function timesThatVary(of: Map<Told, SectionRef>): Map<Told, ClassTime> {
+  const sign = (t: MeetingTime) =>
+    `${t.day} ${t.start} ${t.end} ${t.online ? "online" : ""}`;
+  const all = [...of.values()].map((ref) => timesOf(ref.section.meetings));
+  const common = new Set((all[0] ?? []).map(sign));
+  for (const times of all) {
+    const here = new Set(times.map(sign));
+    for (const s of common) if (!here.has(s)) common.delete(s);
+  }
+  return new Map(
+    [...of].map(([r, ref]) => {
+      const times = timesOf(ref.section.meetings);
+      const own = times.filter((t) => !common.has(sign(t)));
+      return [r, classTimeOf(ref, own.length > 0 ? own : times)];
+    }),
+  );
 }

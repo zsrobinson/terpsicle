@@ -9,6 +9,8 @@ import type {
 } from "~/core/schema";
 import { GEN_ED_LABELS } from "~/core/schema";
 import { formatDays, formatTime } from "~/core/time";
+import { shortOnTime } from "~/core/travel/walk-words";
+import type { Tone } from "~/lib/emphasis";
 
 // Words for course details (SPEC §3.4): fit labels, meetings, delivery and
 // gen-eds. Pure, so they're tested on their own.
@@ -25,18 +27,19 @@ export function fitWords(label: FitLabel): string {
     case "overlaps":
       return `Overlaps ${label.with.kind === "course" ? label.with.courseCode : label.with.label}`;
     case "not-enough-time":
-      return `Not enough time ${label.direction} ${label.courseCode}`;
+      return shortOnTime(label.direction, label.courseCode).join("");
   }
 }
 
-/** Calm tones: a label informs a choice, it doesn't alarm (DESIGN §5). */
-export function fitTone(label: FitLabel): "ok" | "warn" | "plain" | "muted" {
+/** The tone Problems gives the same fact: an overlap is a warning, not enough time an error. */
+export function fitTone(label: FitLabel): Tone {
   switch (label.kind) {
     case "fits":
       return "ok";
     case "overlaps":
-    case "not-enough-time":
       return "warn";
+    case "not-enough-time":
+      return "error";
     case "in-plan":
       return "plain";
     case "no-set-times":

@@ -9,11 +9,11 @@ import {
 } from "~/core/seats";
 import { TONE_TEXT } from "~/lib/emphasis";
 
-/** The open count's color; the rest of the seats' words stay muted. */
+/** The open count's color, a warning as it is in Problems; the rest of the seats' words stay muted. */
 const OPEN_TONE: Record<SeatStatus["level"], string | undefined> = {
   open: undefined,
   low: TONE_TEXT.warn,
-  full: TONE_TEXT.error,
+  full: TONE_TEXT.warn,
   unknown: undefined,
 };
 

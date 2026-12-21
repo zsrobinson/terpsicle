@@ -6,6 +6,7 @@ import { formatGpa, gradeSummary } from "~/core/grades";
 import type { CourseCode, PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
+import { TONE_TEXT } from "~/lib/emphasis";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -144,7 +145,7 @@ export function CourseFacts({
         >
           {totals ? (
             <>
-              <span className={cn("tnum", totals.open === 0 && "text-error")}>
+              <span className={cn("tnum", totals.open === 0 && TONE_TEXT.warn)}>
                 {totals.open}
               </span>{" "}
               <Sub>

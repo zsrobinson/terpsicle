@@ -12,17 +12,15 @@ import {
 } from "react";
 import type { CatalogIndex } from "~/core/catalog";
 import {
+  type ClassTime,
   chosenCourses,
-  differencesFrom,
   freeWeekdays,
   hasChoices,
-  movedFrom,
   type ResultFact,
   type ResultFacts,
   tellApart,
 } from "~/core/generate/describe";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
-import { changesFrom } from "~/core/generate/result-plan";
 import type {
   CourseCode,
   CourseColor,
@@ -30,7 +28,6 @@ import type {
   GenerateRequest,
   GenerateResult,
   Plan,
-  RankFactor,
 } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { type PlanPreview, useUi } from "~/state/ui-store";
@@ -42,13 +39,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { SETTING_FIELD, SettingRow } from "./filter-fields";
-import { PREFERENCE_LABELS } from "./filter-words";
 import {
-  differenceLabel,
+  classWhen,
   freeDaysLabel,
-  type LeadDifference,
-  leadDifferences,
-  leadWords,
   optionLabel,
   spanLabel,
   unfitWildcardNote,
@@ -58,9 +51,10 @@ import { MiniWeek } from "./mini-week";
 import { coursesOf } from "./save";
 
 // The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
-// schedule, led by what tells it from the row above (its courses, its days
-// and hours, or a section's time: `tellApart`), its other facts under that,
-// and what every schedule shares said once, over the list. Pointing at a
+// schedule, every one built the same (`tellApart`): its days and hours, then
+// on one line when the classes meet that tell it from the others with those
+// hours, the number it's ranked by, and the courses it took where that
+// varies. What every schedule shares is said once, over the list. Pointing at a
 // row, or arrowing to it, previews it on the calendar. The row opens its
 // details, where it's added.
 
@@ -74,8 +68,6 @@ type Row = {
   result: GeneratedPlan;
   rank: number;
   facts: ResultFacts;
-  /** How far it is from the open schedule, said whole, for its label. */
-  apart: string;
   /** The filter this row falls under: its chosen courses, or NONE. */
   choiceKey: string;
 };
@@ -104,7 +96,6 @@ export function Results({
   const [shown, setShown] = useState(PAGE);
   const [filter, setFilter] = useState<string | null>(null);
   const { results } = result;
-  const top = results[0];
   // The ranking these came from, not Prefer's latest: the marks explain
   // this order until the new one lands.
   const ranked = preferenceOf(request.rankBy);
@@ -116,7 +107,6 @@ export function Results({
         // What the person left open: the pick-N and optional courses it
         // takes, then the course each wildcard took.
         const included = [...chosen, ...r.filled.map((f) => f.courseCode)];
-        const apart = apartWords(r, i + 1, request, index, plan, top);
         return {
           result: r,
           rank: i + 1,
@@ -132,13 +122,11 @@ export function Results({
               spanLabel(r.stats),
             ].join(" · "),
             mark: preferenceMark(ranked, r.breakdown, r.stats).words,
-            apart: apart.words,
           },
-          apart: apart.full ?? apart.words,
           choiceKey: chosen.length ? chosen.join(" + ") : NONE,
         };
       }),
-    [results, result.wildcards, request, index, plan, top, ranked],
+    [results, result.wildcards, request, index, ranked],
   );
   // "Includes" filters: one per combination of pick-N and optional courses
   // the results take, when there's more than one.
@@ -179,25 +167,14 @@ export function Results({
     () => (filter === null ? rows : rows.filter((r) => r.choiceKey === filter)),
     [rows, filter],
   );
-  const told = useMemo(() => {
-    const { shared, rows: says } = tellApart(visible.map((r) => r.facts));
-    const used = new Set<string>();
-    return {
-      shared,
-      rows: says.map(({ lead, like, rest }, i) => {
-        const result = visible[i]?.result;
-        const other = visible[like ?? -1]?.result;
-        const sections =
-          lead === "sections" && result && other
-            ? leadDifferences(movedFrom(result, other, index), used)
-            : [];
-        // Nothing moved that has a time: its days and hours lead, once.
-        return lead === "sections" && sections.length === 0
-          ? { lead: "shape" as const, rest: [], sections }
-          : { lead, rest, sections };
-      }),
-    };
-  }, [visible, index]);
+  const told = useMemo(
+    () =>
+      tellApart(
+        visible.map((r) => ({ sections: r.result.sections, facts: r.facts })),
+        index,
+      ),
+    [visible, index],
+  );
   const [best] = visible;
   const more = visible.length - shown;
   // Arrowing moves between rows and previews each one; a plain focus (Esc
@@ -257,9 +234,6 @@ export function Results({
               <Fragment key={kind}>
                 {i === 0 ? "All: " : null}
                 <FactWords kind={kind} facts={best.facts} />
-                {kind === "apart" && plan && /differs?$/.test(best.facts.apart)
-                  ? ` from ${plan.name}`
-                  : null}
               </Fragment>
             ))}
           />
@@ -282,14 +256,12 @@ export function Results({
           <ResultRow
             key={row.result.id}
             row={row}
-            lead={told.rows[i]?.lead ?? "shape"}
-            rest={told.rows[i]?.rest ?? []}
-            sections={told.rows[i]?.sections ?? []}
+            classes={told.rows[i]?.classes ?? []}
+            says={told.rows[i]?.facts ?? []}
             request={request}
             index={index}
             colors={colors}
             plan={plan}
-            ranked={ranked}
             arrowing={arrowing}
           />
         ))}
@@ -397,14 +369,13 @@ export function ResultsSkeleton() {
     <div role="status" aria-label="Generating schedules" className="mt-2">
       {[0.6, 0.7, 0.56, 0.64, 0.6].map((w, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: never reorders
-        <div key={i} className="mx-2 mb-1 flex gap-3 px-2 py-2">
+        <div key={i} className="mx-2 mb-1 flex items-center gap-3 px-2 py-2">
           <Skeleton className={THUMB} />
           <div className="flex-1">
             <div className="flex h-5 items-center">
               <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
             </div>
             <Skeleton className="mt-1 h-2.5 w-2/5" />
-            <Skeleton className="mt-1.5 h-2.5 w-1/3" />
           </div>
         </div>
       ))}
@@ -415,7 +386,14 @@ export function ResultsSkeleton() {
 /** A schedule's week, small. */
 const THUMB = "h-13 w-[60px]";
 
-/** One of a result's facts, its course codes in the code face. */
+/** One of a result's facts in words: "with CMSC420", "2 hr of gaps". */
+function factWords(kind: ResultFact, facts: ResultFacts): string {
+  return kind === "courses" && facts.courses !== NO_OPTIONAL
+    ? `with ${facts.courses}`
+    : facts[kind];
+}
+
+/** `factWords`, its course codes in the code face. */
 function FactWords({ kind, facts }: { kind: ResultFact; facts: ResultFacts }) {
   if (kind === "courses" && facts.courses !== NO_OPTIONAL)
     return (
@@ -423,53 +401,44 @@ function FactWords({ kind, facts }: { kind: ResultFact; facts: ResultFacts }) {
         with <span className="ident">{facts.courses}</span>
       </>
     );
-  return <>{facts[kind]}</>;
+  return <>{factWords(kind, facts)}</>;
 }
-
-/** Where a fact's words are looked for, by tests. */
-const FACT_TEST_ID: Partial<Record<ResultFact, string>> = {
-  mark: "rank-marks",
-  apart: "result-apart",
-};
 
 function ResultRow({
   row,
-  lead,
-  rest,
-  sections,
+  classes,
+  says,
   request,
   index,
   colors,
   plan,
-  ranked,
   arrowing,
 }: {
   row: Row;
-  /** What it leads with, and the facts under that (`tellApart`). */
-  lead: ResultFact | "sections";
-  rest: readonly ResultFact[];
-  /** What it leads with when every fact is an earlier result's too. */
-  sections: readonly LeadDifference[];
+  /** When the classes meet that tell it from the rows with its title. */
+  classes: readonly ClassTime[];
+  /** Its own facts after those (`tellApart`). */
+  says: readonly ResultFact[];
   request: GenerateRequest;
   index: CatalogIndex;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   plan: Plan | null;
-  /** What the list is ranked by. */
-  ranked: RankFactor;
   /** True while the list moves focus with the arrow keys. */
   arrowing: RefObject<boolean>;
 }) {
   const { result, rank, facts } = row;
   const label = optionLabel(rank);
   const preview = usePreview(plan, result, request, label);
-  const said = lead !== "sections" ? facts[lead] : leadWords(sections);
+  const under = [
+    ...classes.map((t) => `${t.courseCode} ${classWhen(t)}`),
+    ...says.map((kind) => factWords(kind, facts)),
+  ];
 
   return (
     <ListRow
       as="li"
       data-testid="generated-plan"
       className="cursor-pointer"
-      align="start"
       // A mouse previews. A finger's tap opens the result, which previews
       // it anyway.
       onPointerEnter={(e) => {
@@ -482,29 +451,36 @@ function ResultRow({
         </div>
       }
       secondary={
-        rest.length > 0 ? (
+        under.length > 0 ? (
           <span className="tnum block overflow-hidden">
             <PhraseLine
-              phrases={rest.flatMap((kind): ReactNode[] =>
-                kind === "shape"
-                  ? facts.shape.split(" · ")
-                  : [
-                      <span key={kind} data-testid={FACT_TEST_ID[kind]}>
-                        <FactWords kind={kind} facts={facts} />
-                      </span>,
-                    ],
-              )}
+              phrases={[
+                ...classes.map((t) => (
+                  <span key={t.courseCode} data-result-class="">
+                    <span className="ident">{t.courseCode}</span> {classWhen(t)}
+                  </span>
+                )),
+                ...says.map((kind) => (
+                  <span
+                    key={kind}
+                    data-testid={kind === "mark" ? "rank-marks" : undefined}
+                  >
+                    <FactWords kind={kind} facts={facts} />
+                  </span>
+                )),
+              ]}
             />
           </span>
         ) : undefined
       }
       trail={<span className="text-muted">{rank}</span>}
     >
-      {/* The row is one press and one tab stop: its button covers it. */}
+      {/* The row is one press and one tab stop: its button covers it, and
+          its name says the row's facts in the row's order. */}
       <button
         type="button"
         data-result-open=""
-        aria-label={`${label}: ${said}. ${[facts.shape, facts.courses, `${PREFERENCE_LABELS[ranked]}: ${facts.mark}`, row.apart].filter((words) => words && words !== said).join(" · ")}`}
+        aria-label={`${label}: ${[facts.shape, ...under].join(" · ")}`}
         onClick={() =>
           openDrill({ kind: "generated-plan", resultId: result.id })
         }
@@ -517,75 +493,10 @@ function ResultRow({
           RADIUS.rowAfter,
         )}
       >
-        <PhraseLine
-          phrases={
-            lead === "sections"
-              ? sections.map((d) => (
-                  <Fragment key={d.courseCode}>
-                    <span className="ident">{d.courseCode}</span> {d.when}
-                  </Fragment>
-                ))
-              : lead === "courses"
-                ? [
-                    <span
-                      key="courses"
-                      className={cn(facts.courses !== NO_OPTIONAL && "ident")}
-                    >
-                      {facts.courses}
-                    </span>,
-                  ]
-                : said.split(" · ")
-          }
-        />
+        <PhraseLine phrases={facts.shape.split(" · ")} />
       </button>
     </ListRow>
   );
-}
-
-/**
- * How far a schedule is from the open one, as its details compare it, and
- * with none open, from Option 1: "2 sections differ", said whole in `full`.
- * Where most of them differ it says nothing on the row, as the calendar then
- * outlines none: down a list, "5 sections differ" tells no row from another.
- */
-function apartWords(
-  result: GeneratedPlan,
-  rank: number,
-  request: GenerateRequest,
-  index: CatalogIndex,
-  plan: Plan | null,
-  top: GeneratedPlan | undefined,
-): { words: string; full?: string } {
-  const differ = (n: number) =>
-    n === 1 ? "1 section differs" : `${n} sections differ`;
-  const shown = (n: number) =>
-    n * 2 > result.sections.length ? "" : differ(n);
-  if (!plan) {
-    const diffs = top && rank > 1 ? differencesFrom(result, top, index) : [];
-    if (diffs.length === 0)
-      return { words: rank === 1 ? "Best match" : "Otherwise as Option 1" };
-    return {
-      words: shown(diffs.length),
-      full: `${differ(diffs.length)} from Option 1: ${diffs.map(differenceLabel).join(", ")}`,
-    };
-  }
-  const changes = changesFrom(plan, coursesOf(result, request));
-  const named = changes.flatMap((c) =>
-    c.kind === "added" || c.kind === "switched" || c.kind === "placed"
-      ? [`${c.courseCode} ${c.to}`]
-      : [],
-  );
-  if (named.length > 0)
-    return {
-      words: shown(named.length),
-      full: `${differ(named.length)} from ${plan.name}: ${named.join(", ")}`,
-    };
-  const [first, ...rest] = changes;
-  return {
-    words: first
-      ? `Without ${first.courseCode}${rest.length > 0 ? ` +${rest.length}` : ""}`
-      : "Same sections",
-  };
 }
 
 /**

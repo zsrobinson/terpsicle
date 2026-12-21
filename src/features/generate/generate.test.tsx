@@ -405,9 +405,7 @@ describe("Generate", () => {
     reload.mockRestore();
   });
 
-  it("compares each row with the plan its details compare it with, and names the option once", async () => {
-    // A row counts what differs from the same plan its details mark it
-    // against, and its name says which sections.
+  it("builds every row the same, leaves the comparison to the details, and names the option once", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
     await user.click(
@@ -417,30 +415,25 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    const at = rows.findIndex((row) =>
-      /^\d+ sections? differs?$/.test(
-        within(row).getByTestId("result-apart").textContent ?? "",
-      ),
-    );
-    expect(at).toBeGreaterThanOrEqual(0);
-    const open = within(rows[at] as HTMLElement).getByRole("button", {
-      name: new RegExp(
-        `^Option ${at + 1}: .* sections? differs? from ${demoPlan.name}: `,
-      ),
-    });
-    const [, course, section] =
-      open
-        .getAttribute("aria-label")
-        ?.match(new RegExp(`from ${demoPlan.name}: (\\S+) (\\d{4})`)) ?? [];
+    // Its days and hours first, then what's under them, in that order, to
+    // a screen reader too.
+    for (const [i, row] of rows.entries()) {
+      const open = within(row).getByRole("button");
+      const said = [...row.querySelectorAll("[data-phrase]")].map((p) =>
+        (p.textContent ?? "").replace(/^ · /, ""),
+      );
+      expect(open).toHaveAccessibleName(`Option ${i + 1}: ${said.join(" · ")}`);
+      expect(said[0]).toMatch(/off$|days?$/);
+    }
+    const at = 1;
+    const open = within(rows[at] as HTMLElement).getByRole("button");
     await user.click(open);
     expect(
       screen.getByText(/^\d+, compared with Schedule A$/),
     ).toBeInTheDocument();
-    // The details mark that section as a change from the same plan.
+    // The details mark what changed from that plan; the list doesn't.
     expect(
-      within(
-        screen.getByRole("list", { name: "Courses and sections" }),
-      ).getByTestId(`result-section-${course}-${section}`),
+      screen.getByRole("list", { name: "Courses and sections" }),
     ).toHaveTextContent(/New|Was /);
     // "Option N" on screen once, in the header beside Back; the heading
     // is for a screen reader.
@@ -995,28 +988,20 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    // Each row's name says the sections that differ from the open plan.
-    expect(
-      within(rows[1] as HTMLElement).getByRole("button", {
-        name: new RegExp(
-          `from ${demoPlan.name}: .*(CMSC351|MUSC130|PHIL140) \\d{4}`,
-        ),
-      }),
-    ).toBeVisible();
+    // Which of the choices it took, on every row while they vary.
+    for (const row of rows) expect(row).toHaveTextContent(/with (MUSC|PHIL)\d/);
 
     const includes = screen.getByRole("combobox", { name: "Includes: any" });
     await user.click(includes);
     await user.click(await screen.findByRole("option", { name: /^PHIL140/ }));
-    // What every one listed takes is said once, over the list, and each
-    // still names it whole.
+    // What every one listed takes is said once, over the list, and on none.
     expect(screen.getByTestId("results-shared")).toHaveTextContent(
       /^All: .*with PHIL140/,
     );
     for (const row of within(list).getAllByTestId("generated-plan")) {
-      expect(row).not.toHaveTextContent("PHIL140");
-      expect(
-        within(row).getByRole("button", { name: /PHIL140/ }),
-      ).toBeVisible();
+      expect(within(row).getByRole("button")).not.toHaveAccessibleName(
+        /with PHIL140/,
+      );
     }
     await user.click(
       screen.getByRole("combobox", { name: "Includes: PHIL140" }),

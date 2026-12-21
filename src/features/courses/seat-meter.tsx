@@ -7,7 +7,10 @@ import { RADIUS } from "~/ui/radius";
 // Seats as a meter plus Testudo's own words (SPEC §3.4): "Seats 36 · Open 12 ·
 // Waitlist 0". The words are `SeatWords`, as course details and Register say
 // them, so only the open count takes a color. The meter is the same gray at
-// any level and red only where it's full: the one bar that is the problem.
+// any level and the warning's only where it's full: the one bar that is the problem.
+
+/** One width down a list, whatever the words beside it: a shorter one in a narrow row. */
+const METER = "w-12 shrink-0 @max-sm:w-8";
 
 export function SeatMeter({
   seats,
@@ -24,7 +27,7 @@ export function SeatMeter({
   meter?: boolean;
   /** Words over the meter, right-aligned: a list row's trail column. */
   stacked?: boolean;
-  /** A row's own line, the words whole: a narrow panel takes from the meter. */
+  /** A row's own line, the words whole. */
   line?: boolean;
   className?: string;
 }) {
@@ -44,7 +47,8 @@ export function SeatMeter({
           className={cn(
             // The track is a hairline's gray, not the hover's: on a hovered
             // or current row (bg-hover) it would vanish and the bar shrink.
-            "forced-track h-1 w-12 min-w-6 overflow-hidden bg-hairline-strong",
+            "forced-track h-1 overflow-hidden bg-hairline-strong",
+            METER,
             RADIUS.mark,
           )}
         >
@@ -52,7 +56,7 @@ export function SeatMeter({
             className={cn(
               "forced-fill block h-full",
               RADIUS.mark,
-              status.level === "full" ? "bg-error" : "bg-fg/35",
+              status.level === "full" ? "bg-warn" : "bg-fg/35",
             )}
             style={{ width: `${Math.round(status.filled * 100)}%` }}
           />
@@ -63,7 +67,7 @@ export function SeatMeter({
         <span
           aria-hidden="true"
           data-seat-bar-room=""
-          className="invisible h-1 w-12 min-w-6"
+          className={cn("invisible h-1", METER)}
         />
       ) : null}
       <SeatWords

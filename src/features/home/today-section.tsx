@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Fragment } from "react";
+import { WalkWords } from "~/components/walk-words";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type ClassDay,
@@ -243,7 +244,13 @@ function ClassList({
                 lead={<WalkIcon verdict={c.walk.verdict} />}
               >
                 <FittingLine
-                  forms={[walkWords(c.walk), walkWords(c.walk, true)]}
+                  forms={walkWords(c.walk).map((words) => ({
+                    words,
+                    show: (
+                      // biome-ignore lint/style/noNonNullAssertion: a class with a walk, checked above
+                      <WalkWords verdict={c.walk!.verdict} words={words} />
+                    ),
+                  }))}
                 />
               </ListRow>
             ) : null}

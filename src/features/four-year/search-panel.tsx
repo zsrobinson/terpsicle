@@ -605,11 +605,13 @@ export function SearchView() {
         <RowSkeleton rows={4} label="Loading the course list" />
       ) : result.total === 0 ? (
         offer || unlisted ? null : (
-          <EmptyState
-            headingLevel={3}
-            className={SEARCH_EMPTY_PLACE}
-            {...nothingFound(query.trim(), resolving, isFiltering(filters))}
-          />
+          <div role="status" className="flex min-h-0 flex-1 flex-col">
+            <EmptyState
+              headingLevel={3}
+              className={SEARCH_EMPTY_PLACE}
+              {...nothingFound(query.trim(), resolving, isFiltering(filters))}
+            />
+          </div>
         )
       ) : (
         <>
@@ -695,7 +697,9 @@ function nothingFound(
   if (resolving)
     return {
       title: query ? `No courses match "${query}"` : "No courses match",
-      line: `Nothing in Testudo matches ${entryName(resolving)}${query ? " and that" : ""}.`,
+      line: query
+        ? `This looks only at courses that can fill ${entryName(resolving)}.`
+        : `Testudo lists no course that can fill ${entryName(resolving)}.`,
     };
   if (query)
     return {

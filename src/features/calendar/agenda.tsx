@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { CalendarDays, List, MapPin, Undo2 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { PROBLEM_ICON } from "~/components/problem-icons";
+import { WalkWords } from "~/components/walk-words";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import {
   type Connection,
@@ -27,7 +28,7 @@ import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
 import { useCampus, useClockValue } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
-import { FittingLine } from "~/ui/fitting-line";
+import { FittingLine, type LineForm } from "~/ui/fitting-line";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
@@ -631,7 +632,8 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
  * between", else "Tight: about 8 min walk" (`walkPhrase`), from a class
  * other than the card above with its code ("From ENGL101 · …", else
  * "ENGL101 · …", else "ENGL101 · Not enough time", its minutes a tap
- * away). The verdict is in words and an icon, never color alone. Opens the
+ * away). The verdict is in words and an icon, never color alone, and
+ * only they take its color, as on Home. Opens the
  * connection's details, as the grid's pill does.
  */
 function WalkLine({
@@ -644,47 +646,43 @@ function WalkLine({
   const warning = walkWarning(c.verdict);
   const Icon = VERDICT_ICON[c.verdict];
   const minutes = c.walkMinutes;
-  const origin = (long: boolean) =>
-    from ? (
-      <>
-        {long ? "From " : ""}
-        <span className="ident">{from}</span> ·{" "}
-      </>
-    ) : null;
-  const phrase = (short: boolean) =>
+  // Where from, when it isn't the card above: "From ENGL101 · ".
+  const lead = (long: boolean) =>
+    from ? `${long ? "From " : ""}${from} · ` : "";
+  const form = (long: boolean, short: boolean, brief = false): LineForm => {
+    const words =
+      minutes === null
+        ? ""
+        : walkPhrase({
+            minutes,
+            gap: short ? null : c.gapMinutes,
+            verdict: c.verdict,
+          });
+    return {
+      words: `${lead(long)}${words}`,
+      show: (
+        <>
+          {from ? (
+            <>
+              {long ? "From " : ""}
+              <span className="ident">{from}</span> ·{" "}
+            </>
+          ) : null}
+          <WalkWords verdict={c.verdict} words={words} brief={brief} />
+        </>
+      ),
+    };
+  };
+  const forms: LineForm[] =
     minutes === null
-      ? ""
-      : walkPhrase({
-          minutes,
-          gap: short ? null : c.gapMinutes,
-          verdict: c.verdict,
-        });
-  const forms: ReactNode[] =
-    minutes === null
-      ? [`${c.from.building} to ${c.to.building}: no walk time`]
+      ? [{ words: `${c.from.building} to ${c.to.building}: no walk time` }]
       : [
-          <>
-            {origin(true)}
-            {phrase(false)}
-          </>,
-          <>
-            {origin(true)}
-            {phrase(true)}
-          </>,
-          <>
-            {origin(false)}
-            {phrase(true)}
-          </>,
+          form(true, false),
+          form(true, true),
+          ...(from ? [form(false, true)] : []),
           // The narrowest phone, from another class: where from and the
           // verdict; its minutes are a tap away.
-          ...(from && warning
-            ? [
-                <>
-                  <span className="ident">{from}</span> · {warning}
-                  <span className="sr-only">, about {minutes} min walk</span>
-                </>,
-              ]
-            : []),
+          ...(from && warning ? [form(false, true, true)] : []),
         ];
   return (
     // Under the cards, past the time column.
@@ -699,12 +697,15 @@ function WalkLine({
           data-from={`${c.from.sectionKey}@${c.from.time}`}
           data-to={`${c.to.sectionKey}@${c.to.time}`}
           className={cn(
-            "hit my-1 flex min-h-8 min-w-0 max-w-full items-center gap-1.5 self-start px-1.5 text-left text-xs",
+            "hit my-1 flex min-h-8 min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left text-muted text-xs",
             RADIUS.control,
-            warning ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
-          <Icon size={14} aria-hidden="true" className="shrink-0" />
+          <Icon
+            size={14}
+            aria-hidden="true"
+            className={cn("shrink-0", warning && verdictText(c.verdict))}
+          />
           <FittingLine forms={forms} />
         </button>
       </WithTooltip>

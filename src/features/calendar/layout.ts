@@ -1015,6 +1015,12 @@ export type PlacedWalk =
       over: Box | null;
     };
 
+/** One letter of the calendar's 12px mono, in px. */
+export const CODE_CHAR = 7.3;
+
+/** `text-2xs` against `text-xs`: its letters, and its line. */
+export const SMALL = { char: 10 / 12, line: 13 / 16 } as const;
+
 /** A walk badge's box, in px: its button, inside its class's corner. */
 export const BADGE_SIZE = 16;
 
@@ -1179,11 +1185,25 @@ export function placePills(
 }
 
 /**
- * The narrowest lane, in px inside its 2px margins, whose block can show a
- * course code whole: seven letters of the 10px mono and the block's 2px of
- * padding and 1px border a side (`codeFace` in entries.tsx).
+ * The narrowest lane, in px inside its 2px margins, whose block can show
+ * this many letters of a course code whole: the 10px mono and the block's
+ * 2px of padding and 1px border a side (`codeFace` in entries.tsx).
  */
-export const MIN_READABLE_LANE = 49;
+export const readableLane = (letters: number) =>
+  Math.ceil(letters * CODE_CHAR * SMALL.char + 6);
+
+/** That lane for the usual code's seven ("CMSC351"). */
+export const MIN_READABLE_LANE = readableLane(7);
+
+/** The lane these need to each name their class: the longest code's ("CMSC250H"). */
+function laneFor(entries: readonly (ClassEntry | BlockEntry)[]): number {
+  return Math.max(
+    MIN_READABLE_LANE,
+    ...entries.map((e) =>
+      e.kind === "class" ? readableLane(e.courseCode.length) : 0,
+    ),
+  );
+}
 
 /** The same for a section being compared: its four-figure code at 12px. */
 export const MIN_GHOST_LANE = 34;
@@ -1202,8 +1222,8 @@ export interface MoreEntry extends Timed {
  * Side-by-side classes in lanes too narrow to name them fold into one
  * "+N" block (three blank coloured
  * lozenges at Thursday 9:30 at 768px, and four at Friday 10am at 1024).
- * A cluster keeps as many lanes as are each at least
- * `MIN_READABLE_LANE` wide, less one: the last lane holds a "+N" for
+ * A cluster keeps as many lanes as each name their class whole, by its
+ * longest code (`readableLane`), less one: the last lane holds a "+N" for
  * every class in that lane or past it, one per run of them that overlap.
  * Where even two lanes don't read, the whole cluster is one block that
  * counts them. A column not laid out yet (`colWidth` 0) folds nothing.
@@ -1216,11 +1236,11 @@ export function foldLanes(
   more: Lane<MoreEntry>[];
 } {
   if (colWidth <= 0) return { entries: [...entries], more: [] };
-  const fit = Math.max(1, Math.floor(colWidth / (MIN_READABLE_LANE + 4)));
   const kept: Lane<ClassEntry | BlockEntry>[] = [];
   const more: Lane<MoreEntry>[] = [];
   for (const cluster of clusters(entries)) {
     const lanes = cluster[0]?.lanes ?? 1;
+    const fit = Math.max(1, Math.floor(colWidth / (laneFor(cluster) + 4)));
     if (lanes <= fit) {
       kept.push(...cluster);
       continue;
@@ -1278,13 +1298,33 @@ export function foldColumn(
 } {
   if (column.ghosts.length === 0)
     return { ...foldLanes(column.entries, colWidth), ghosts: [] };
-  const reads = (min: number) => (e: Lane<Timed>) =>
-    colWidth <= 0 || colWidth / e.lanes - 4 >= min;
-  if (
-    column.entries.every(reads(MIN_READABLE_LANE)) &&
-    column.ghosts.every(reads(MIN_GHOST_LANE))
-  )
-    return { entries: column.entries, ghosts: column.ghosts, more: [] };
+  const reads = (e: Lane<Timed>) =>
+    colWidth <= 0 || colWidth / e.lanes - 4 >= MIN_GHOST_LANE;
+  if ([...column.entries, ...column.ghosts].every(reads)) {
+    // A class beside the sections narrows with them, down to its code on two
+    // lines (`codeLines`); classes with no section among them fold as ever.
+    const among = new Set(
+      clusters<{ key: string }>([...column.entries, ...column.ghosts])
+        .filter((c) =>
+          c.some((e) => column.ghosts.some((g) => g.key === e.key)),
+        )
+        .flatMap((c) => c.map((e) => e.key)),
+    );
+    const apart = foldLanes(
+      column.entries.filter((e) => !among.has(e.key)),
+      colWidth,
+    );
+    return {
+      // In the day's own order, which is the keyboard's.
+      entries: column.entries.flatMap((e) =>
+        among.has(e.key)
+          ? [e]
+          : apart.entries.filter((kept) => kept.key === e.key),
+      ),
+      ghosts: column.ghosts,
+      more: apart.more,
+    };
+  }
   const own = (e: ClassEntry | BlockEntry) =>
     e.kind === "class" && e.courseCode === ownCourse;
   const under = foldLanes(packLanes(column.entryItems), colWidth);

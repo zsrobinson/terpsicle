@@ -3,6 +3,7 @@ import { meetingKindWords } from "~/features/course-details/words";
 import {
   blockFit,
   codeFace,
+  codeLines,
   fitBadge,
   fitsPlace,
   kindPlace,
@@ -10,7 +11,7 @@ import {
   rowsAboveBadge,
   wholeLines,
 } from "./entries";
-import { MIN_READABLE_LANE } from "./layout";
+import { MIN_GHOST_LANE, MIN_READABLE_LANE, readableLane } from "./layout";
 
 // Owner, review round 15: "'Dis': no cut words anywhere". A class's kind
 // is its whole word, beside its code, else on the line under it, else
@@ -73,11 +74,24 @@ describe("codeFace", () => {
     expect(codeFace("CMSC351", 49)).toEqual({ pad: "tight", small: true });
     expect(codeFace("CMSC351", 44)).toBeNull();
     // A longer code needs more.
-    expect(codeFace("CMSC250H", 50)).toBeNull();
+    expect(codeFace("CMSC250H", 54)).toBeNull();
+    expect(codeFace("CMSC250H", 55)).toEqual({ pad: "tight", small: true });
   });
 
   it("reads in every lane the week keeps", () => {
     expect(codeFace("CMSC351", MIN_READABLE_LANE)).not.toBeNull();
+    for (const code of ["CMSC351", "CMSC250H", "CMSC389NH"])
+      expect(codeFace(code, readableLane(code.length)), code).not.toBeNull();
+  });
+
+  it("goes over two lines beside the sections being compared, never blank", () => {
+    expect(codeLines("CMSC250H", 55).lines).toEqual(["CMSC250H"]);
+    expect(codeLines("CMSC250H", 50).lines).toEqual(["CMSC", "250H"]);
+    for (const code of ["CMSC351", "CMSC250H"])
+      for (let width = MIN_GHOST_LANE; width < 120; width++)
+        expect(codeLines(code, width).lines.join(""), `${width}px`).toBe(code);
+    // Never the number alone.
+    expect(codeLines("CMSC351", 24).lines).toEqual([]);
   });
 });
 
@@ -151,7 +165,7 @@ describe("moreLines", () => {
     moreLines(code, n, width, () => rows).lines;
 
   it("names its first class and counts the rest, in whole parts", () => {
-    expect(say("STAT400", 3, 82, 2)).toEqual(["STAT400 +2"]);
+    expect(say("STAT400", 3, 88, 2)).toEqual(["STAT400 +2"]);
     // Narrower: the count under its name, the name never broken.
     expect(say("MATH240", 2, 58, 2)).toEqual(["MATH240", "+1"]);
     // No line for the count: the name alone (its label counts them).
@@ -164,7 +178,8 @@ describe("moreLines", () => {
     // A tablet's day: both fit.
     expect(moreLines("ENGL393", 2, 68, () => 3)).toEqual({
       lines: ["ENGL393", "+1"],
-      face: { pad: "tight", small: false },
+      face: { pad: "roomy", small: false },
+      dots: false,
     });
   });
 
@@ -172,6 +187,27 @@ describe("moreLines", () => {
     expect(moreLines("MATH240", 2, 50, () => 2)).toEqual({
       lines: ["MATH240", "+1"],
       face: { pad: "tight", small: true },
+      dots: false,
+    });
+  });
+
+  it("starts at the padding a class's block has at that width", () => {
+    for (const width of [49, 52, 56, 58, 62, 66, 90])
+      expect(
+        moreLines("ENGL393", 2, width, () => 3, 2).face,
+        `${width}px`,
+      ).toEqual(codeFace("ENGL393", width));
+  });
+
+  it("draws its classes' dots after the count where they fit, never in a word's place", () => {
+    expect(moreLines("ENGL393", 2, 68, () => 3, 2)).toMatchObject({
+      lines: ["ENGL393", "+1"],
+      dots: true,
+    });
+    // One line high: the count beside the name, and no room for dots.
+    expect(moreLines("ENGL393", 2, 82, () => 1, 2)).toMatchObject({
+      lines: ["ENGL393 +1"],
+      dots: false,
     });
   });
 

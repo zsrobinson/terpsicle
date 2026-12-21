@@ -516,6 +516,10 @@ describe("buildCalendarModel", () => {
         // Beside the plan's MATH240 (MWF 10am), dimmed but in view.
         lanes: 2,
       });
+      expect(wednesday[0] && ghostLabel(wednesday[0], null)).toMatchObject({
+        text: "0101–0105",
+        count: "5 sections",
+      });
     });
 
     it("leaves three side by side alone", () => {
@@ -1529,6 +1533,19 @@ describe("foldLanes", () => {
       expect(120 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
   });
 
+  it("goes by the longest code among them", () => {
+    // 106px is two lanes of 49: seven letters, not CMSC250H's eight.
+    const pair = (code: string) =>
+      [0, 1].map((lane) => ({
+        ...at(`${code}${lane}`, 570, 645, lane, 2),
+        kind: "class" as const,
+        courseCode: code,
+      })) as unknown as Parameters<typeof foldLanes>[0];
+    expect(foldLanes(pair("CMSC351"), 106).more).toEqual([]);
+    expect(foldLanes(pair("CMSC250H"), 106).more).toHaveLength(1);
+    expect(foldLanes(pair("CMSC250H"), 118).more).toEqual([]);
+  });
+
   it("counts the whole cluster where not even two lanes read", () => {
     const { entries, more } = foldLanes(three, 50);
     expect(entries).toEqual([]);
@@ -1588,6 +1605,11 @@ describe("foldColumn", () => {
     expect(out.entries).toEqual(day.entries);
     expect(out.ghosts).toEqual(day.ghosts);
     expect(out.more).toEqual([]);
+    // Narrower lanes too, down to a code on two lines: beside the sections,
+    // not under them.
+    expect(foldColumn(day, 114, ghostLanesFor(114), "CMSC351").entries).toEqual(
+      day.entries,
+    );
   });
 
   it("lays the classes under the sections, folded, where lanes don't read", () => {

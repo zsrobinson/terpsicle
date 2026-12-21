@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PlanStats, WildcardReport } from "~/core/schema";
 import {
-  differenceLabel,
+  classWhen,
   freeDaysLabel,
-  leadDifferences,
-  leadWords,
   nothingFitsTitle,
   overlapSentence,
   spanLabel,
@@ -30,20 +28,24 @@ describe("result labels", () => {
     expect(spanLabel(stats())).toBe("9:30am–3:15pm");
   });
 
-  it("spells out hybrid sections", () => {
-    const d = { courseCode: "ENGL101", sectionCode: "9009", start: 750 };
-    expect(differenceLabel({ ...d, days: "TuTh", onlineDays: "" })).toBe(
-      "ENGL101 9009 TuTh 12:30pm",
+  it("says when a class meets, in person where it does", () => {
+    const t = { courseCode: "ENGL101", sectionCode: "9009", start: 750 };
+    expect(classWhen({ ...t, days: "TuTh", onlineDays: "" })).toBe(
+      "TuTh 12:30pm",
     );
-    expect(differenceLabel({ ...d, days: "Tu", onlineDays: "Th" })).toBe(
-      "ENGL101 9009 Tu 12:30pm, Th online",
+    // A hybrid's online day is in the result's details.
+    expect(classWhen({ ...t, days: "Tu", onlineDays: "Th" })).toBe(
+      "Tu 12:30pm",
     );
-    expect(differenceLabel({ ...d, days: "", onlineDays: "TuTh" })).toBe(
-      "ENGL101 9009 TuTh 12:30pm online",
+    expect(classWhen({ ...t, days: "", onlineDays: "TuTh" })).toBe(
+      "TuTh 12:30pm online",
+    );
+    expect(classWhen({ ...t, days: "", onlineDays: "", start: null })).toBe(
+      "online",
     );
     expect(
-      differenceLabel({ ...d, days: "", onlineDays: "", start: null }),
-    ).toBe("ENGL101 9009 online");
+      classWhen({ ...t, days: "TuTh", onlineDays: "", numbered: true }),
+    ).toBe("9009 TuTh 12:30pm");
   });
 });
 
@@ -106,35 +108,5 @@ describe("nothingFitsTitle", () => {
     expect(overlapSentence(["CMSC351", "MATH240"])).toBe(
       "CMSC351 and MATH240 always overlap.",
     );
-  });
-});
-
-describe("leadDifferences", () => {
-  const d = (courseCode: string, start: number | null, days = "TuTh") => ({
-    courseCode,
-    sectionCode: "0101",
-    days,
-    onlineDays: "",
-    start,
-  });
-
-  it("says a time before online", () => {
-    const lead = leadDifferences(
-      [d("ENGL101", null, ""), d("CMSC330", 840)],
-      new Set(),
-    );
-    expect(leadWords(lead)).toBe("CMSC330 TuTh 2pm");
-  });
-
-  it("never leads two rows with the same words while it can tell them apart", () => {
-    const used = new Set<string>();
-    const rows = [0, 1, 2].map(() =>
-      leadWords(leadDifferences([d("ENGL101", 600), d("CMSC330", 840)], used)),
-    );
-    expect(rows).toEqual([
-      "ENGL101 TuTh 10am",
-      "CMSC330 TuTh 2pm",
-      "ENGL101 10am · CMSC330 2pm",
-    ]);
   });
 });

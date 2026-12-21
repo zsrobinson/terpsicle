@@ -1,5 +1,5 @@
 import { noMatchesMessage, wildcardFromId, wildcardNoun } from "~/core/catalog";
-import type { SectionDifference } from "~/core/generate/describe";
+import type { ClassTime } from "~/core/generate/describe";
 import type { CourseCode, Day, PlanStats, WildcardReport } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { countWords } from "~/core/words";
@@ -21,60 +21,20 @@ export function spanLabel(stats: PlanStats): string {
   return `${formatTime(stats.firstClass)}–${formatTime(stats.lastClass)}`;
 }
 
-/** "ENGL101 9020 MF 11am", "ENGL101 9009 Tu 12:30pm, Th online" */
-export function differenceLabel(d: SectionDifference): string {
-  return `${d.courseCode} ${d.sectionCode} ${differenceWhen(d)}`;
-}
-
-/** The when of a difference, set apart from its codes: "Tu 12:30pm, Th online". */
-export function differenceWhen(d: SectionDifference): string {
-  const at = d.start === null ? "" : ` ${formatTime(d.start)}`;
-  return d.start === null
-    ? "online"
-    : d.days && d.onlineDays
-      ? `${d.days}${at}, ${d.onlineDays} online`
-      : d.onlineDays
-        ? `${d.onlineDays}${at} online`
-        : `${d.days}${at}`;
-}
-
-/** A difference as a row leads with it: no section number, which says nothing. */
-export type LeadDifference = { courseCode: string; when: string };
-
 /**
- * What a row leads with when an earlier row has the same days and hours:
- * one class that moved (`movedFrom`) and when it meets now, and where a row
- * above has led with those same words, two classes and their start times.
- * `used` is what the rows above led with, and takes this one's words.
+ * When a class meets, after its code: "Tu 12:30pm", "Th 5pm online"; with its
+ * section's number first where the time alone doesn't tell it apart.
  */
-export function leadDifferences(
-  differences: readonly SectionDifference[],
-  used: Set<string>,
-): LeadDifference[] {
-  // One with a time says more than one online.
-  const moved = [...differences].sort(
-    (a, b) => Number(a.start === null) - Number(b.start === null),
-  );
-  const one = moved.map((d) => [
-    { courseCode: d.courseCode, when: differenceWhen(d) },
-  ]);
-  const two = moved.flatMap((a, i) =>
-    moved.slice(i + 1).map((b) =>
-      [a, b].map((d) => ({
-        courseCode: d.courseCode,
-        when: d.start === null ? "online" : formatTime(d.start),
-      })),
-    ),
-  );
-  const pick =
-    [...one, ...two].find((lead) => !used.has(leadWords(lead))) ?? one[0] ?? [];
-  used.add(leadWords(pick));
-  return pick;
+export function classWhen(t: ClassTime): string {
+  return t.numbered ? `${t.sectionCode} ${meetsWhen(t)}` : meetsWhen(t);
 }
 
-/** "ENGL101 Tu 12:30pm", "ENGL101 12:30pm · CMSC330 3:30pm". */
-export function leadWords(lead: readonly LeadDifference[]): string {
-  return lead.map((d) => `${d.courseCode} ${d.when}`).join(" · ");
+function meetsWhen(t: ClassTime): string {
+  if (t.start === null) return "online";
+  // A hybrid's online day is in the result's details.
+  return t.days
+    ? `${t.days} ${formatTime(t.start)}`
+    : `${t.onlineDays} ${formatTime(t.start)} online`;
 }
 
 /**

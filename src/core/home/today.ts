@@ -184,18 +184,22 @@ export function classPlaceWords(
 }
 
 /**
- * The walk in a few words: "About 8 min walk from IRB", and where it's tight
- * or longer than the gap, "Tight: about 8 min walk, 10 min between" (the
- * class above it says where from); `short` leaves the time between out.
- * Never red: it's information.
+ * The walk in a few words, the longest first, for a line to say the one that
+ * fits: "About 8 min walk from IRB", and where it's tight or longer than the
+ * gap, "Tight: about 8 min walk from IRB, 10 min between". Where from comes
+ * first: the class above can be another one (online, or off campus).
  */
-export function walkWords(walk: TodayWalk, short = false): string {
+export function walkWords(walk: TodayWalk): [string, ...string[]] {
   const { verdict, minutes, from } = walk;
-  if (verdict === "no-route") return `No route on UMD's map from ${from}`;
-  if (minutes === null) return `From ${from}`;
+  if (verdict === "no-route") return [`No route on UMD's map from ${from}`];
+  if (minutes === null) return [`From ${from}`];
   return walkWarning(verdict)
-    ? walkPhrase({ minutes, verdict, gap: short ? null : walk.gapMinutes })
-    : walkPhrase({ minutes, from, gap: null });
+    ? [
+        walkPhrase({ minutes, verdict, from, gap: walk.gapMinutes }),
+        walkPhrase({ minutes, verdict, gap: walk.gapMinutes }),
+        walkPhrase({ minutes, verdict, gap: null }),
+      ]
+    : [walkPhrase({ minutes, from, gap: null })];
 }
 
 /** How far ahead "Today" looks for the next day with classes. */

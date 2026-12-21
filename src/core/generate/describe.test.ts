@@ -9,14 +9,14 @@ import {
 } from "~/fixtures";
 import { buildCatalogIndex } from "../catalog/catalog-index";
 import { DEFAULT_TRAVEL_SETTINGS, type GenItem } from "../schema";
+import { formatTime } from "../time";
 import { campusMap } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
+  type ClassTime,
   chosenCourses,
-  differencesFrom,
   freeWeekdays,
   hasChoices,
-  movedFrom,
   type ResultFacts,
   tellApart,
 } from "./describe";
@@ -192,121 +192,134 @@ describe("describing a result", () => {
       ),
     ).toEqual(["SOCY100", "CMSC131"]);
   });
-
-  it("says where a result differs from the top one", () => {
-    expect(
-      differencesFrom(
-        { sections: ["ENGL101-9012", "CMSC131-0101", "SOCY100-0101"] },
-        { sections: ["ENGL101-0301", "CMSC131-0101", "PSYC100-0101"] },
-        index,
-      ),
-    ).toEqual([
-      {
-        courseCode: "ENGL101",
-        sectionCode: "9012",
-        days: "MW",
-        onlineDays: "",
-        start: 660,
-      },
-      {
-        courseCode: "SOCY100",
-        sectionCode: "0101",
-        days: "Th",
-        onlineDays: "",
-        start: 780,
-      },
-    ]);
-  });
-});
-
-describe("movedFrom", () => {
-  const lecture = aMeeting({ days: ["Tu", "Th"], start: 600, end: 675 });
-  const discussion = (start: number) =>
-    aMeeting({
-      days: ["F"],
-      start,
-      end: start + 50,
-      kind: "discussion",
-    });
-  const course = aCourse({
-    code: "CMSC330",
-    sections: [
-      aSection({ code: "0101", meetings: [lecture, discussion(720)] }),
-      aSection({ code: "0102", meetings: [lecture, discussion(840)] }),
-      aSection({ code: "0103", meetings: [discussion(720), lecture] }),
-      aSection({ code: "0104", meetings: [anUntimedMeeting()] }),
-    ],
-  });
-  const catalog = buildCatalogIndex(fixtureTermId, [course]);
-  const moved = (to: string) =>
-    movedFrom(
-      { sections: [`CMSC330-${to}`] },
-      { sections: ["CMSC330-0101"] },
-      catalog,
-    );
-
-  it("says only the meetings that moved", () => {
-    expect(moved("0102")).toEqual([
-      {
-        courseCode: "CMSC330",
-        sectionCode: "0102",
-        days: "F",
-        onlineDays: "",
-        start: 840,
-      },
-    ]);
-  });
-
-  it("leaves out another section at the same times, and says one gone online", () => {
-    expect(moved("0103")).toEqual([]);
-    expect(moved("0104")).toMatchObject([{ days: "", start: null }]);
-  });
 });
 
 describe("tellApart", () => {
-  const row = (patch: Partial<ResultFacts> = {}): ResultFacts => ({
-    courses: "",
-    shape: "No Friday · 9am to 3pm",
-    mark: "2 hr of gaps",
-    apart: "1 section differs",
-    ...patch,
+  const tuth = (start: number, days: ("Tu" | "Th")[] = ["Tu", "Th"]) =>
+    aMeeting({ days, start, end: start + 75 });
+  const discussion = (start: number) =>
+    aMeeting({ days: ["F"], start, end: start + 50, kind: "discussion" });
+  const catalog = buildCatalogIndex(fixtureTermId, [
+    aCourse({
+      code: "ENGL101",
+      sections: [
+        aSection({ code: "0101", meetings: [tuth(750)] }),
+        aSection({ code: "0102", meetings: [tuth(1020)] }),
+        aSection({ code: "0103", meetings: [tuth(750, ["Tu"])] }),
+        // The same times as 0101, the term's second half.
+        aSection({
+          code: "0104",
+          meetings: [tuth(750)],
+          dates: { start: "2027-03-22", end: "2027-05-11" },
+        }),
+      ],
+    }),
+    aCourse({
+      code: "CMSC330",
+      sections: [
+        aSection({ code: "0101", meetings: [tuth(600), discussion(720)] }),
+        aSection({ code: "0102", meetings: [tuth(600), discussion(840)] }),
+      ],
+    }),
+  ]);
+  const result = (
+    engl: string,
+    cmsc: string,
+    facts: Partial<ResultFacts> = {},
+  ) => ({
+    sections: [`ENGL101-${engl}`, `CMSC330-${cmsc}`],
+    facts: {
+      shape: "Fri off · 9am–3pm",
+      mark: "2 hr gaps",
+      courses: "",
+      ...facts,
+    },
+  });
+  const said = (t: ClassTime) =>
+    [
+      t.courseCode,
+      t.numbered ? t.sectionCode : null,
+      t.days,
+      t.start === null ? "online" : formatTime(t.start),
+    ]
+      .filter(Boolean)
+      .join(" ");
+  const told = (list: ReturnType<typeof result>[]) => {
+    const { shared, rows } = tellApart(list, catalog);
+    return {
+      shared,
+      rows: rows.map((r) => [...r.classes.map((t) => said(t)), ...r.facts]),
+    };
+  };
+
+  it("says the class that varies on every row with one title, the first too", () => {
+    expect(told([result("0101", "0101"), result("0102", "0101")]).rows).toEqual(
+      [["ENGL101 TuTh 12:30pm"], ["ENGL101 TuTh 5pm"]],
+    );
   });
 
-  it("says what every result shares once, and leads each with what's its own", () => {
-    const { shared, rows } = tellApart([
-      row(),
-      row({ mark: "3 hr of gaps" }),
-      row({ mark: "4 hr of gaps", apart: "2 sections differ" }),
+  it("says nothing more of a row whose title is its own", () => {
+    const { rows } = told([
+      result("0101", "0101"),
+      result("0102", "0101", { shape: "5 days · 9am–5pm" }),
     ]);
-    expect(shared).toEqual(["shape"]);
-    expect(rows.map((r) => [r.lead, r.rest])).toEqual([
-      ["mark", ["apart"]],
-      ["mark", ["apart"]],
-      ["mark", ["apart"]],
-    ]);
+    expect(rows).toEqual([[], []]);
   });
 
-  it("leads with the courses a result took before its days, and those before its mark", () => {
-    const { rows } = tellApart([
-      row({ courses: "CMSC420" }),
-      row({ courses: "CMSC421", mark: "3 hr of gaps" }),
-      row({ courses: "CMSC421", shape: "9am to 5pm" }),
+  it("says a second class only where two rows still read alike, each in its own words", () => {
+    const { rows } = told([
+      result("0101", "0101"),
+      result("0102", "0101"),
+      result("0101", "0102"),
+      result("0103", "0101"),
     ]);
-    expect(rows.map((r) => r.lead)).toEqual(["courses", "courses", "shape"]);
+    // Only the discussion that moved, not the lecture they share.
+    expect(rows).toEqual([
+      ["ENGL101 TuTh 12:30pm", "CMSC330 F 12pm"],
+      ["ENGL101 TuTh 5pm"],
+      ["ENGL101 TuTh 12:30pm", "CMSC330 F 2pm"],
+      ["ENGL101 Tu 12:30pm"],
+    ]);
+    expect(new Set(rows.map(String)).size).toBe(rows.length);
   });
 
-  it("leads with sections where an earlier result says all the same", () => {
-    const { rows } = tellApart([row(), row({ shape: "9am to 5pm" }), row()]);
-    expect(rows[2]).toEqual({
-      lead: "sections",
-      like: 0,
-      rest: ["shape"],
+  it("names the section where only its dates differ", () => {
+    expect(told([result("0101", "0101"), result("0104", "0101")]).rows).toEqual(
+      [["ENGL101 0101 TuTh 12:30pm"], ["ENGL101 0104 TuTh 12:30pm"]],
+    );
+  });
+
+  it("says a fact every result shares over the list, and on no row", () => {
+    expect(
+      told([
+        result("0101", "0101", { mark: "1 hr gaps", courses: "PHIL140" }),
+        result("0102", "0101", { courses: "PHIL140" }),
+      ]),
+    ).toEqual({
+      shared: ["courses"],
+      rows: [
+        ["ENGL101 TuTh 12:30pm", "mark"],
+        ["ENGL101 TuTh 5pm", "mark"],
+      ],
     });
   });
 
+  it("lets the courses taken tell two apart, after the figure", () => {
+    expect(
+      told([
+        result("0101", "0101", { mark: "1 hr gaps", courses: "PHIL140" }),
+        result("0102", "0101", { courses: "MUSC130" }),
+      ]).rows,
+    ).toEqual([
+      ["mark", "courses"],
+      ["mark", "courses"],
+    ]);
+  });
+
   it("shares nothing in a list of one, and skips a fact with no words", () => {
-    const { shared, rows } = tellApart([row({ apart: "" })]);
-    expect(shared).toEqual([]);
-    expect(rows).toEqual([{ lead: "shape", like: null, rest: ["mark"] }]);
+    expect(told([result("0101", "0101", { mark: "" })])).toEqual({
+      shared: [],
+      rows: [[]],
+    });
   });
 });

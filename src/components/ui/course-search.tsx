@@ -303,6 +303,7 @@ export function CourseResultRow({
   /**
    * What's in the way of taking it ("Overlaps STAT400"), on a line of its
    * own under the meta line, so it starts with a capital at every width.
+   * In its own color and with its icon (`FitProblem`).
    */
   warning?: ReactNode;
   density?: "regular" | "compact";
@@ -347,9 +348,7 @@ export function CourseResultRow({
               <PhraseLine phrases={phrases} />
             </span>
           ) : null}
-          {warning ? (
-            <span className="block text-warn text-xs">{warning}</span>
-          ) : null}
+          {warning ? <span className="block text-xs">{warning}</span> : null}
         </span>
       </span>
     );

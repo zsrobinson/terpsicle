@@ -42,7 +42,13 @@ describe("MoreBlock", () => {
         onOpenCourse={onOpenCourse}
       />,
     );
-    await user.click(screen.getByRole("button", { name: /at this time/ }));
+    // Both by name, to a screen reader, and a dot for each in no one's tint.
+    const block = screen.getByRole("button", {
+      name: "2 at this time: CMSC351, STAT400",
+    });
+    expect(block.querySelectorAll("[data-more-dot]")).toHaveLength(2);
+    expect(block.style.backgroundColor).toBe("");
+    await user.click(block);
     const list = await screen.findByRole("dialog", {
       name: "Classes at this time",
     });
