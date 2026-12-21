@@ -6,6 +6,7 @@ import type {
   Term,
   TermId,
 } from "~/core/schema";
+import { type FindRows, rowFinder } from "~/core/search/find-rows";
 import { pageSource } from "~/lib/published-source";
 import {
   calendarQuery,
@@ -14,7 +15,6 @@ import {
   termsQuery,
 } from "~/state/query/catalog";
 import { ensureCourseSearch } from "~/state/query/course-index";
-import { type FindRows, rowFinder } from "~/state/search-engine";
 
 // What Chat reads from published data (DATA.md §2): the terms, a term's
 // manifest and the departments of the courses the list shows, the course

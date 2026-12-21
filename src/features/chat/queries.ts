@@ -8,9 +8,9 @@ import type {
   RoomId,
   TermId,
 } from "~/core/schema";
+import type { FindRows } from "~/core/search/find-rows";
 import { retryApi } from "~/server/fns/api";
 import { chatApi } from "~/server/fns/chat-api";
-import type { FindRows } from "~/state/search-engine";
 import { chatClient } from "./chat-client";
 import { pullSynced, type Synced } from "./chat-data";
 import { chatUnreadQuery } from "./unread-query";

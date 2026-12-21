@@ -23,6 +23,7 @@ import {
   latestTermOf,
   nextSemester,
   previousSemester,
+  semesterCounts,
   semesterIds,
   yearsOf,
 } from "./terms";
@@ -227,5 +228,36 @@ describe("the grid's years", () => {
       "202701",
     ]);
     expect(yearsOf(columns, "before")[0]?.terms).toEqual(["202608", "202701"]);
+  });
+});
+
+describe("semesterCounts", () => {
+  const entry = (id: string, term: string) => aFourYearEntry({ id, term });
+
+  it("counts Before UMD, then each fall and spring in order", () => {
+    const doc = aFourYear({
+      firstTermId: "202608",
+      entries: [
+        entry("a", "before"),
+        entry("b", "before"),
+        entry("c", "202608"),
+        entry("d", "202701"),
+        entry("e", "202701"),
+      ],
+    });
+    expect(semesterCounts(doc)).toEqual({
+      before: 2,
+      courses: [1, 2, 0, 0, 0, 0, 0, 0],
+    });
+  });
+
+  it("stops at a year that isn't a fall and a spring", () => {
+    const winter = aFourYear({
+      firstTermId: "202608",
+      entries: [entry("a", "202608"), entry("b", "202712")],
+    });
+    expect(semesterCounts(winter)).toEqual({ before: 0, courses: [1, 0] });
+    const spring = aFourYear({ firstTermId: "202701", entries: [] });
+    expect(semesterCounts(spring).courses).toEqual([]);
   });
 });

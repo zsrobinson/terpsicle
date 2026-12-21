@@ -1,7 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signInNewUser } from "./test-user";
+import { encodeFourYearShare } from "../src/core/share/four-year-share";
+import { aFourYear, aFourYearEntry } from "../src/fixtures/builders";
+import { signInContext } from "./test-user";
 
-/** A page's first load: a cold dev server in CI is slower than 5s. */
+/**
+ * A page's first load: a cold dev server in CI is slower than 5s. Plan's
+ * figures wait longest: their courses are the mock data, a few hundred
+ * modules it asks for once the page has drawn.
+ */
 const LOAD = { timeout: 20_000 };
 
 // Plan's Progress draws its credits and GenEd rows where they'll stay, from
@@ -51,8 +57,8 @@ test("Progress's credits and GenEds paint where they stay", async ({
   expect(kinds, `${kinds.length} layouts`).toEqual([last]);
 });
 
-/** The first semester's box in every frame from here on, and frames with none. */
-async function recordSemester(page: Page): Promise<void> {
+/** The semesters' boxes in every frame from here on, and frames with none. */
+async function recordSemesters(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as { boxes: string[] };
     w.boxes = [];
@@ -67,10 +73,15 @@ async function recordSemester(page: Page): Promise<void> {
         ),
       ].filter((el) => el.checkVisibility());
       if (drawn > 0) {
-        const r = cards[0]?.getBoundingClientRect();
-        const box = r
-          ? [r.left, r.top, r.width, r.height].map(Math.round).join(",")
-          : "blank";
+        const box =
+          cards
+            .map((card) => {
+              const r = card.getBoundingClientRect();
+              return [r.left, r.top, r.width, r.height]
+                .map(Math.round)
+                .join(",");
+            })
+            .join(" ") || "blank";
         if (w.boxes.at(-1) !== box) w.boxes.push(box);
       }
       requestAnimationFrame(tick);
@@ -84,18 +95,78 @@ test("the semesters' cards are there from the first frame, and stay put", {
 }, async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
   await page.goto("/plan?demo=1");
-  await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
-  await recordSemester(page);
+  await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
+  await recordSemesters(page);
   await page.goto("/plan");
-  await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
+  await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
   await expect(page.locator('[data-term="202608"]')).toBeVisible();
   const boxes = await page.evaluate(
     () => (window as unknown as { boxes: string[] }).boxes,
   );
-  // One box all along: loading cards, then the semester's own, never a
-  // blank canvas between them.
+  // One set of boxes all along: loading cards, then the semesters' own,
+  // never a blank canvas between them.
   expect(boxes).toHaveLength(1);
   expect(boxes).not.toContain("blank");
+});
+
+/** Five courses from before UMD, then semesters no two of which are alike. */
+const UNEVEN = aFourYear({
+  name: "Uneven",
+  firstTermId: "202608",
+  entries: [
+    ["before", ["MATH140", "MATH141", "ENGL101", "PSYC100", "ECON200"]],
+    ["202608", ["CMSC131", "MATH240"]],
+    ["202701", ["CMSC132", "CMSC250", "STAT400", "PHYS161", "GEOL204"]],
+    ["202708", ["CMSC216"]],
+  ].flatMap(([term, codes]) =>
+    (codes as string[]).map((code) =>
+      aFourYearEntry({ id: `entry_${code}`, term: term as string, code }),
+    ),
+  ),
+});
+const UNEVEN_LINK = `/plan/shared?plan=${encodeFourYearShare(UNEVEN)}`;
+
+test("a plan with credit from before UMD stays put too, each semester at its own height", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await page.goto(UNEVEN_LINK);
+  // Pressed before the browser's own plans are read, it does nothing.
+  await page
+    .locator('button:not([aria-disabled="true"])', { hasText: "Save a copy" })
+    .click(LOAD);
+  await expect(page.getByRole("region", { name: "Before UMD" })).toBeVisible(
+    LOAD,
+  );
+  // This browser has noted that it has a plan, and what the plan holds.
+  await expect(page.locator("html[data-boot-four-year]")).toBeVisible(LOAD);
+  await recordSemesters(page);
+  await page.goto("/plan");
+  await expect(page.getByRole("region", { name: "Before UMD" })).toBeVisible(
+    LOAD,
+  );
+  await expect(page.locator('[data-term="202608"]')).toBeVisible();
+  const boxes = await page.evaluate(
+    () => (window as unknown as { boxes: string[] }).boxes,
+  );
+  expect(boxes, boxes.join("\n")).toHaveLength(1);
+  expect(boxes).not.toContain("blank");
+});
+
+test("a shared plan's empty semesters keep their height as they load", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await recordSemesters(page);
+  await page.goto(UNEVEN_LINK);
+  await expect(page.getByText("No courses yet").first()).toBeVisible(LOAD);
+  const boxes = await page.evaluate(
+    () => (window as unknown as { boxes: string[] }).boxes,
+  );
+  // The page around them settles first (its title, its totals): their
+  // heights are the semesters' own.
+  const heights = boxes
+    .filter((box) => box !== "blank")
+    .map((box) => box.split(" ").map((one) => one.split(",").at(-1)));
+  expect(new Set(heights.map(String)).size, boxes.join("\n")).toBe(1);
 });
 
 test("the phone's summary says its GenEds are planned, on one line", {
@@ -107,6 +178,7 @@ test("the phone's summary says its GenEds are planned, on one line", {
   const summary = page.getByRole("region", { name: "Plan summary" });
   await expect(summary.locator('[data-figure="GenEds"]')).toHaveText(
     "11 of 11 GenEds planned",
+    LOAD,
   );
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -142,10 +214,9 @@ for (const path of [
 ])
   test(`${path} never offers Sign in to someone signed in, in a browser new to them`, {
     tag: "@phone",
-  }, async ({ page }) => {
-    await signInNewUser(page, "/privacy");
-    // The session's cookie and nothing else.
-    await page.addInitScript(() => localStorage.clear());
+  }, async ({ page, context, request, baseURL }) => {
+    // A session, and nothing kept in this browser.
+    await signInContext(context, request, baseURL ?? "", { pages: [path] });
     // Held until the first frame's bar has been looked at.
     let answer = (): void => {};
     const held = new Promise<void>((resolve) => {
@@ -153,7 +224,8 @@ for (const path of [
     });
     await page.route("**/api/me", async (route) => {
       await held;
-      await route.continue();
+      // On to the session's own route (`signInContext`).
+      await route.fallback();
     });
     const asked = page.waitForRequest("**/api/me");
     await page.goto(path);

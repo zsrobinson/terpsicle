@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
 import { PAGE_WIDTH } from "~/ui/product-page";
@@ -35,17 +36,43 @@ export const TERM_ROW = "flex h-8 items-center px-2 text-sm max-md:h-11";
 /** A year as the skeleton draws it: each semester's courses, and its place. */
 export interface SkeletonYear {
   key: string | number;
-  terms: readonly { key: string; courses: number; className?: string }[];
+  terms: readonly {
+    key: string;
+    courses: number | SeenRows;
+    className?: string;
+  }[];
 }
 
-/** A plan nobody has read yet: four years, four courses a semester. */
-const A_PLAN: readonly SkeletonYear[] = [1, 2, 3, 4].map((key) => ({
-  key,
-  terms: [
-    { key: "fall", courses: 4 },
-    { key: "spring", courses: 4 },
-  ],
+/** Rows counted in CSS: one to a line, and two to a line where they're so. */
+interface SeenRows {
+  "--rows": string;
+  "--pairs"?: string;
+}
+
+/**
+ * A plan nobody has read yet: four years, the counts this browser last saw
+ * in it (`rememberFourYear`, ~/lib/boot-hints), or four courses a semester
+ * and nothing before. Custom properties, so the Worker's HTML has them.
+ */
+const LAST_SEEN: readonly SkeletonYear[] = [0, 1, 2, 3].map((year) => ({
+  key: year,
+  terms: ["fall", "spring"].map((key, i) => ({
+    key,
+    courses: { "--rows": `var(${BOOT_ATTRS.semesterVar}${year * 2 + i}, 4)` },
+  })),
 }));
+const LAST_SEEN_BEFORE: SeenRows = {
+  "--rows": `var(${BOOT_ATTRS.beforeVar}, 0)`,
+  "--pairs": `var(${BOOT_ATTRS.beforePairsVar}, 0)`,
+};
+
+/**
+ * As tall as `--rows` rows and their gaps, whatever's drawn in it. Enough
+ * are drawn to fill most plans' lists; past them the card is only its height.
+ */
+const SEEN_HEIGHT =
+  "h-[calc(var(--lines)*2.25rem)] overflow-hidden [--lines:var(--rows)] max-md:h-[calc(var(--lines)*3rem)]";
+const SEEN_DRAWN = { one: 6, pairs: 12 };
 
 /** How wide each row's words are, so they read as text. */
 const WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5", "w-2/5"];
@@ -55,15 +82,29 @@ function Rows({
   add,
   className,
 }: {
-  courses: number;
+  courses: number | SeenRows;
   /** "Add a course" under them; a shared plan has none. */
   add: boolean;
   className?: string;
 }) {
+  const seen = typeof courses === "number" ? null : courses;
+  const drawn =
+    typeof courses === "number"
+      ? courses
+      : courses["--pairs"]
+        ? SEEN_DRAWN.pairs
+        : SEEN_DRAWN.one;
   return (
     <>
-      <div className={className}>
-        {Array.from({ length: courses }, (_, i) => (
+      <div
+        style={(seen as CSSProperties | null) ?? undefined}
+        className={cn(
+          className,
+          seen && SEEN_HEIGHT,
+          seen?.["--pairs"] && "@lg:[--lines:var(--pairs)]",
+        )}
+      >
+        {Array.from({ length: drawn }, (_, i) => (
           <div
             // Rows never reorder.
             // biome-ignore lint/suspicious/noArrayIndexKey: see above
@@ -89,12 +130,12 @@ function Rows({
 
 /** The semesters, loading. Decorative: what holds it says it's loading. */
 export function SemestersSkeleton({
-  before = 0,
-  years = A_PLAN,
+  before = LAST_SEEN_BEFORE,
+  years = LAST_SEEN,
   add = true,
 }: {
   /** Before UMD's rows; null leaves the group out. */
-  before?: number | null;
+  before?: number | SeenRows | null;
   years?: readonly SkeletonYear[];
   add?: boolean;
 }) {
@@ -109,7 +150,11 @@ export function SemestersSkeleton({
           <div className={GROUP_HEADING}>
             <Skeleton className="h-3 w-64" />
           </div>
-          <div data-skeleton-card="before" className={TERM_CARD}>
+          {/* No container of its own: its columns are the group's width's. */}
+          <div
+            data-skeleton-card="before"
+            className={cn("p-1", DENSE_CARD_SURFACE)}
+          >
             <Rows courses={before} add={add} className={BEFORE_COLUMNS} />
           </div>
         </div>

@@ -176,6 +176,23 @@ export function yearsOf(
 }
 
 /**
+ * How many courses each list on the grid holds: Before UMD, then the fall
+ * and spring of its first four years. A year with only one of them, or with
+ * a winter or summer too, isn't the two cards a loading year draws, so none
+ * from there on.
+ */
+export function semesterCounts(
+  doc: Pick<FourYearDoc, "firstTermId" | "entries">,
+): { before: number; courses: number[] } {
+  const courses: number[] = [];
+  for (const { terms } of yearsOf(fourYearColumns(doc)).slice(0, 4)) {
+    if (terms.length !== 2 || !terms.every(isSemester)) break;
+    courses.push(...terms.map((term) => entriesInTerm(doc, term).length));
+  }
+  return { before: entriesInTerm(doc, "before").length, courses };
+}
+
+/**
  * A new plan's first semester: most people start in a fall, so the fall of
  * the school year you're in, or the coming one from May on (someone
  * admitted in spring plans over the summer).

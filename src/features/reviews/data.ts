@@ -37,6 +37,7 @@ import {
   HistoryDeptSchema,
   HistoryManifestSchema,
 } from "~/core/schema/history";
+import type { FindRows } from "~/core/search/find-rows";
 import { clientConfig } from "~/lib/config";
 import {
   createDataReader,
@@ -46,7 +47,6 @@ import {
   publishedSource,
   readParsed,
 } from "~/state/data-source";
-import { type FindRows, rowFinder } from "~/state/search-engine";
 import { reviewsClient } from "./reviews-store";
 
 // Published data for the /reviews pages: PlanetTerp's department files and
@@ -317,7 +317,13 @@ let keptRows: { hash: string; rows: readonly CourseSearchRow[] } | null = null;
 
 /** The search over those rows, ranked as Schedule's search ranks. */
 export async function loadCourseFinder(reader: Reader): Promise<FindRows> {
-  return rowFinder(await loadCourseSearch(reader));
+  // The index's code (MiniSearch) loads with the first search, never with
+  // the page (scripts/check-bundle.ts).
+  const [{ rowFinder }, rows] = await Promise.all([
+    import("~/core/search/find-rows"),
+    loadCourseSearch(reader),
+  ]);
+  return rowFinder(rows);
 }
 
 /**

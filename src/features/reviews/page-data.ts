@@ -34,8 +34,8 @@ import {
   type ReviewSort,
   type TermId,
 } from "~/core/schema";
+import type { FindRows } from "~/core/search/find-rows";
 import { suggestCourses, suggestInstructors } from "~/core/seo";
-import type { FindRows } from "~/state/search-engine";
 import {
   loadCourseEntry,
   loadCourseFinder,

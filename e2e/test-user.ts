@@ -51,11 +51,14 @@ export async function signInNewUser(
  * through a route. And no page is opened to sign in from: leaving one while
  * its scripts still load makes WebKit report them as failed. A socket can't
  * be given the session this way, so in WebKit a chat room has no messages.
+ * `pages` are paths whose own HTML is asked for with it too, for what the
+ * server draws for someone signed in.
  */
 export async function signInContext(
   context: BrowserContext,
   request: APIRequestContext,
   baseURL: string,
+  { pages = [] }: { pages?: readonly string[] } = {},
 ): Promise<void> {
   const response = await request.post(`${baseURL}/api/auth/test-sign-in`, {
     headers: { Origin: new URL(baseURL).origin },
@@ -67,7 +70,9 @@ export async function signInContext(
     .filter((h) => h.name.toLowerCase() === "set-cookie")
     .map((h) => h.value.split(";")[0])
     .join("; ");
-  await context.route("**/api/**", async (route) => {
+  const carries = (url: URL) =>
+    url.pathname.startsWith("/api/") || pages.includes(url.pathname);
+  await context.route(carries, async (route) => {
     try {
       const headers = { ...(await route.request().allHeaders()), cookie };
       await route.fulfill({ response: await route.fetch({ headers }) });

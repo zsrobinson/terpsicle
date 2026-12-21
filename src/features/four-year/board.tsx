@@ -8,6 +8,7 @@ import {
   SemestersSkeleton,
   TERM_CARD,
   TERM_HEADER,
+  TERM_ROW,
   YEAR_GRID,
   YEAR_HEADING,
 } from "~/components/workbench/semesters-skeleton";
@@ -40,6 +41,7 @@ import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ROW_REVEAL, ROW_YIELD } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
+import { ROW_GAP } from "~/ui/row-gap";
 import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
@@ -201,7 +203,7 @@ function TermList({
           {slot ? <DropLine drop={slot} /> : null}
         </ul>
       ) : (
-        <p className="emph-secondary flex h-8 items-center px-2 text-sm">
+        <p className={cn("emph-secondary", TERM_ROW, ROW_GAP)}>
           No courses yet
         </p>
       )}
@@ -561,7 +563,12 @@ export const Board = memo(function Board() {
     const rows = (term: FourYearTerm) =>
       Math.max(entriesInTerm(doc, term).length, readOnly ? 1 : 0);
     return (
-      <div role="status" aria-label="Loading your semesters">
+      <div
+        role="status"
+        aria-label={
+          readOnly ? "Loading the semesters" : "Loading your semesters"
+        }
+      >
         <SemestersSkeleton
           before={showBefore ? rows("before") : null}
           add={!readOnly}

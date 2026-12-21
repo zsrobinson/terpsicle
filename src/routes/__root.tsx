@@ -7,15 +7,12 @@ import {
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
-import { createIsomorphicFn } from "@tanstack/react-start";
-import { getRequestHeader } from "@tanstack/react-start/server";
 import { type ReactNode, useEffect, useState } from "react";
 // Not the barrel: its settings page pulls the scheduler's stores into every
 // page (scripts/check-bundle.ts keeps them out of `/`).
 import { LazyFrame } from "~/components/lazy-frame";
 import { SKIP_LINKS_SLOT_ID } from "~/components/workbench/skip-links-slot";
 import { productAt } from "~/core/routing/product";
-import { hasSessionCookie } from "~/core/routing/routing";
 import { AccountBoot } from "~/features/auth/account-boot";
 import { KeysLayer } from "~/features/keys/keys-layer";
 import { Pwa } from "~/features/pwa/pwa";
@@ -28,6 +25,7 @@ import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
 import { installPressState } from "~/lib/press-state";
 import type { RouterContext } from "~/lib/query-client";
+import { sessionMark } from "~/lib/session-mark";
 import { SheetIndent } from "~/ui/sheet-indent";
 import { TooltipProvider } from "~/ui/tooltip-provider";
 import appCss from "../styles.css?url";
@@ -142,20 +140,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   // With the family bar, so a chunk of its own in the browser.
   notFoundComponent: routeStates().NotFoundPage,
 });
-
-/**
- * "in" where the page's own request carries a session, so its first paint
- * holds the account's place rather than offer "Sign in", whatever this
- * browser has saved (~/lib/boot-hints takes it from there). Presence only:
- * who it is, and whether it still holds, is /api/me's answer. In the
- * browser it's nothing, so React never touches the mark. A page kept at the
- * edge is rendered for no one signed in (src/server/pages/shared-pages.ts).
- */
-const sessionMark = createIsomorphicFn()
-  .server(() =>
-    hasSessionCookie(getRequestHeader("cookie") ?? null) ? "in" : undefined,
-  )
-  .client((): string | undefined => undefined);
 
 // The HTML shell is server-rendered (theme before first paint, fonts, CSS);
 // the scheduler renders only in the browser (`ssr: false`), while `/` and the

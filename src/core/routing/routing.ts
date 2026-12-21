@@ -41,19 +41,6 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
 }
 
-/** Whether a `Cookie` header carries a non-empty session cookie. */
-export function hasSessionCookie(cookieHeader: string | null): boolean {
-  if (!cookieHeader) return false;
-  return cookieHeader.split(";").some((pair) => {
-    const eq = pair.indexOf("=");
-    if (eq < 0) return false;
-    return (
-      pair.slice(0, eq).trim() === SESSION_COOKIE &&
-      pair.slice(eq + 1).trim() !== ""
-    );
-  });
-}
-
 /** Whether a query string (`?stay`, `?a=1&stay=1`) asks to stay on `/`. */
 export function wantsToStay(search: string): boolean {
   return new URLSearchParams(search).has(STAY_PARAM);

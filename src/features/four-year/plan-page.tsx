@@ -28,7 +28,7 @@ import {
   PlanPending,
 } from "~/components/workbench/semesters-skeleton";
 import { SkipLinks } from "~/components/workbench/skip-links";
-import { defaultFirstTerm } from "~/core/four-year/terms";
+import { defaultFirstTerm, semesterCounts } from "~/core/four-year/terms";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
 import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
@@ -507,8 +507,8 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   const read = loaded && phase === "ready";
   const known = read && !coming;
   useEffect(() => {
-    if (known) rememberFourYear(hasPlan);
-  }, [known, hasPlan]);
+    if (known) rememberFourYear(doc && semesterCounts(doc));
+  }, [known, doc]);
   usePlanSync(read);
   useArrivalWithoutPlan(known, hasPlan, nav, today);
   const loading = phase === "loading" || coming;
