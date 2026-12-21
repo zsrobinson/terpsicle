@@ -68,7 +68,10 @@ function doneNow(client: QueryClient, uid: string): boolean {
 }
 
 /** `uid`'s item as the weeks on hand have it. */
-function itemNow(client: QueryClient, uid: string): TodoItem | undefined {
+export function itemNow(
+  client: QueryClient,
+  uid: string,
+): TodoItem | undefined {
   return findWeekItem(
     cachedWeeks(client).map((w) => w.list),
     uid,

@@ -14,12 +14,7 @@ import { Checkbox } from "~/ui/checkbox";
 import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import {
-  type JustChecked,
-  trackRow,
-  undoJustChecked,
-  useJustChecked,
-} from "./just-checked";
+import { type JustChecked, trackRow, useJustChecked } from "./todo-undo";
 
 // What a deadline is made of wherever it shows (docs/V3.md §3.9): its
 // checkbox, its course's dot and code, and its check's Undo; and a task
@@ -139,7 +134,7 @@ export function CourseName({
 
 /**
  * This item's check, while it's the latest and its row says so with Undo
- * (./just-checked); null otherwise. `tracked` is off for a card too narrow
+ * (./todo-undo); null otherwise. `tracked` is off for a card too narrow
  * for an Undo: its check gets a toast.
  */
 export function useCheckHere(
@@ -153,16 +148,22 @@ export function useCheckHere(
 }
 
 /** The check's own Undo, at the end of its row. */
-export function UndoCheck({ title, done }: { title: string; done: boolean }) {
+export function UndoCheck({
+  title,
+  check,
+}: {
+  title: string;
+  check: JustChecked;
+}) {
   return (
     <WithTooltip
-      label={done ? "Put it back on the list" : "Mark it done again"}
+      label={check.done ? "Put it back on the list" : "Mark it done again"}
       shortcut={modKey("Z")}
     >
       <Button
         variant="ghost"
         size="xs"
-        onClick={() => undoJustChecked()}
+        onClick={check.undo}
         aria-label={`Undo: ${title}`}
         className="relative z-10"
       >
@@ -209,7 +210,7 @@ export function TaskRow({
       trail={
         justChecked ? (
           <span className="-my-0.5 block">
-            <UndoCheck title={item.title} done={justChecked.done} />
+            <UndoCheck title={item.title} check={justChecked} />
           </span>
         ) : undefined
       }

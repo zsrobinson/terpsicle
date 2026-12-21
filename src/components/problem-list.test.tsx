@@ -61,6 +61,28 @@ function renderList(onOpen = vi.fn(), onApply = vi.fn()) {
 }
 
 describe("ProblemList", () => {
+  it("counts a band only where the problems are in two", () => {
+    const list = (only: Severity[]) =>
+      render(
+        <ProblemList
+          problems={items.filter((i) => only.includes(i.severity))}
+          row={(item) => <li key={item.id}>{item.title}</li>}
+        />,
+      );
+    // The header's "2 problems · 1 note" has said both of these.
+    const { unmount } = list(["warning", "info"]);
+    const band = screen.getByRole("region", { name: "Worth a look" });
+    expect(within(band).getByRole("heading")).toBeVisible();
+    expect(within(band).queryByText("2")).toBeNull();
+    unmount();
+    list(["error", "warning"]);
+    expect(
+      within(screen.getByRole("region", { name: "Worth a look" })).getByText(
+        "2",
+      ),
+    ).toBeVisible();
+  });
+
   it("groups by severity, most serious first, under the same bands with counts", () => {
     renderList();
     const regions = screen.getAllByRole("region");

@@ -266,7 +266,7 @@ test("a result's lines are whole phrases, wrapping only between them, in the lis
   }
 });
 
-test("every result lays out the same parts on the same lines, and the whole row opens it", async ({
+test("every result leads with its week, then what tells it apart, its words whole, and the whole row opens it", async ({
   page,
 }) => {
   await page
@@ -281,34 +281,59 @@ test("every result lays out the same parts on the same lines, and the whole row 
   await expect(results.getByRole("listitem").first()).toBeVisible();
   await expect(results).toHaveAttribute("aria-busy", "false");
   const rows = results.getByTestId("generated-plan");
-  await expect(rows.getByText(/same week \d+ ways$/).first()).toBeVisible();
 
   for (const width of [1280, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(300);
-    // The title, why it ranks there, then how far it is from your schedule.
+    // Each row's words: none cut at its edge, its week's shape over the line
+    // that tells it apart, the number it's ranked by after the classes that
+    // moved, and no two rows alike.
     const found = await rows.evaluateAll((lis) =>
-      lis
-        .slice(0, 8)
-        .map((li) =>
-          [
-            "[data-result-open]",
-            "[data-testid=rank-marks]",
-            "[data-testid=result-apart]",
-          ].map((part) =>
-            Math.round(
-              (li.querySelector(part)?.getBoundingClientRect().top ?? -1) -
-                li.getBoundingClientRect().top,
-            ),
+      lis.slice(0, 12).map((li) => {
+        const open = li.querySelector("[data-result-open]");
+        const box = (el: Element | null | undefined) =>
+          el?.getBoundingClientRect() ?? null;
+        const mark = li.querySelector("[data-testid=rank-marks]");
+        const classes = [...li.querySelectorAll("[data-result-class]")];
+        return {
+          words: (li as HTMLElement).innerText.replace(/\s+\d+$/, ""),
+          lead: (open as HTMLElement | null)?.innerText ?? null,
+          leadBottom: box(open)?.bottom ?? null,
+          factTops: [...classes, ...(mark ? [mark] : [])].map(
+            (el) => box(el)?.top ?? null,
           ),
-        ),
+          marked: mark !== null,
+          ordered: classes.every(
+            (c) =>
+              !mark ||
+              Boolean(
+                c.compareDocumentPosition(mark) &
+                  Node.DOCUMENT_POSITION_FOLLOWING,
+              ),
+          ),
+          cut: [...li.querySelectorAll("[data-phrase]")].filter(
+            (phrase) =>
+              phrase.getBoundingClientRect().right >
+              (phrase.closest("[data-phrase-line]")?.getBoundingClientRect()
+                .right ?? 0) +
+                0.5,
+          ).length,
+        };
+      }),
     );
     expect(found.length).toBeGreaterThan(2);
-    for (const [title = 0, why = 0, apart = 0] of found) {
-      expect(title).toBeGreaterThanOrEqual(0);
-      expect(why).toBeGreaterThan(title);
-      expect(apart).toBeGreaterThan(why);
+    for (const row of found) {
+      const at = `${row.words} at ${width}px`;
+      expect(row.lead, at).toMatch(/\d(:\d\d)?(am|pm)/);
+      expect(row.factTops.length, at).toBeGreaterThan(0);
+      for (const top of row.factTops)
+        expect(top, at).toBeGreaterThanOrEqual((row.leadBottom ?? 1e9) - 1);
+      expect(row.ordered, at).toBe(true);
+      expect(row.cut, at).toBe(0);
     }
+    // Prefer's number is on every row, or on none (said once over the list).
+    expect(new Set(found.map((row) => row.marked)).size).toBe(1);
+    expect(new Set(found.map((row) => row.words)).size).toBe(found.length);
   }
 
   // A press on its small week, away from its words, opens it too.

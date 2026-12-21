@@ -67,7 +67,6 @@ import {
   useMediaQuery,
 } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
-import { TONE_TEXT } from "~/lib/emphasis";
 import { lazyComponent } from "~/lib/lazy-component";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
@@ -78,6 +77,7 @@ import { ROW_COVER, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { OutsideLink } from "~/ui/outside-link";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import { FitProblem, isFitProblem } from "./fit-problem";
 import { InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
 import { SeatBell } from "./seat-bell";
@@ -85,7 +85,6 @@ import { SeatWords } from "./seat-words";
 import type { SectionSheetProps } from "./section-sheet";
 import {
   deliveryWords,
-  fitWords,
   meetingKindWords,
   meetingWords,
   saysMeetingKinds,
@@ -909,10 +908,6 @@ export function SectionMeta({
   extras: readonly (string | null | undefined)[];
 }) {
   const label = fit ? evaluateFit(fit, course, section) : null;
-  const problem =
-    label?.kind === "overlaps" || label?.kind === "not-enough-time"
-      ? fitWords(label)
-      : null;
   return (
     <div
       className="tnum min-w-0 flex-1 text-pretty text-muted text-xs"
@@ -927,9 +922,9 @@ export function SectionMeta({
         <span key={w}> · {w}</span>
       ))}
       {current ? <span className="sr-only"> In {planName}</span> : null}
-      {problem ? (
-        <div data-section-status="" className={TONE_TEXT.warn}>
-          {problem}
+      {isFitProblem(label) ? (
+        <div data-section-status="">
+          <FitProblem label={label} />
         </div>
       ) : null}
     </div>

@@ -27,4 +27,12 @@ describe("SeatMeter", () => {
     expect(bar).not.toHaveAttribute("data-seat-bar-room");
     expect(bar).toHaveClass("w-12", "h-1");
   });
+
+  it("is gray at any level but full, a warning as Problems has it", () => {
+    const fill = (open: number) =>
+      lead({ [key]: [open, 40, 0, 0] } as SeatsMap)?.firstElementChild;
+    for (const open of [40, 12, 2]) expect(fill(open)).toHaveClass("bg-fg/35");
+    expect(fill(0)).toHaveClass("bg-warn");
+    expect(fill(0)).not.toHaveClass("bg-error");
+  });
 });

@@ -9,13 +9,16 @@ import {
 } from "~/fixtures";
 import { buildCatalogIndex } from "../catalog/catalog-index";
 import { DEFAULT_TRAVEL_SETTINGS, type GenItem } from "../schema";
+import { formatTime } from "../time";
 import { campusMap } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
+  type ClassTime,
   chosenCourses,
-  differencesFrom,
   freeWeekdays,
   hasChoices,
+  type ResultFacts,
+  tellApart,
 } from "./describe";
 import { generatePlans } from "./generate";
 import { mergeSameWeek } from "./merge";
@@ -189,29 +192,175 @@ describe("describing a result", () => {
       ),
     ).toEqual(["SOCY100", "CMSC131"]);
   });
+});
 
-  it("says where a result differs from the top one", () => {
-    expect(
-      differencesFrom(
-        { sections: ["ENGL101-9012", "CMSC131-0101", "SOCY100-0101"] },
-        { sections: ["ENGL101-0301", "CMSC131-0101", "PSYC100-0101"] },
-        index,
-      ),
-    ).toEqual([
-      {
-        courseCode: "ENGL101",
-        sectionCode: "9012",
-        days: "MW",
-        onlineDays: "",
-        start: 660,
-      },
-      {
-        courseCode: "SOCY100",
-        sectionCode: "0101",
-        days: "Th",
-        onlineDays: "",
-        start: 780,
-      },
+describe("tellApart", () => {
+  const tuth = (start: number, days: ("Tu" | "Th")[] = ["Tu", "Th"]) =>
+    aMeeting({ days, start, end: start + 75 });
+  const discussion = (start: number) =>
+    aMeeting({ days: ["F"], start, end: start + 50, kind: "discussion" });
+  const catalog = buildCatalogIndex(fixtureTermId, [
+    aCourse({
+      code: "ENGL101",
+      sections: [
+        aSection({ code: "0101", meetings: [tuth(750)] }),
+        aSection({ code: "0102", meetings: [tuth(1020)] }),
+        aSection({ code: "0103", meetings: [tuth(750, ["Tu"])] }),
+        // The same times as 0101, the term's second half.
+        aSection({
+          code: "0104",
+          meetings: [tuth(750)],
+          dates: { start: "2027-03-22", end: "2027-05-11" },
+        }),
+      ],
+    }),
+    aCourse({
+      code: "CMSC330",
+      sections: [
+        aSection({ code: "0101", meetings: [tuth(600), discussion(720)] }),
+        aSection({ code: "0102", meetings: [tuth(600), discussion(840)] }),
+        aSection({ code: "0201", meetings: [tuth(870), discussion(720)] }),
+      ],
+    }),
+  ]);
+  const result = (
+    engl: string,
+    cmsc: string,
+    facts: Partial<ResultFacts> = {},
+  ) => ({
+    sections: [`ENGL101-${engl}`, `CMSC330-${cmsc}`],
+    facts: {
+      shape: "Fri off · 9am–3pm",
+      mark: "2 hr gaps",
+      courses: null,
+      ...facts,
+    },
+  });
+  const said = (t: ClassTime) =>
+    [
+      t.courseCode,
+      t.numbered ? t.sectionCode : null,
+      t.days,
+      t.start === null ? "online" : formatTime(t.start),
+    ]
+      .filter(Boolean)
+      .join(" ");
+  const told = (list: ReturnType<typeof result>[]) => {
+    const { shared, rows } = tellApart(list, catalog);
+    return {
+      shared,
+      rows: rows.map((r) => [...r.classes.map((t) => said(t)), ...r.facts]),
+    };
+  };
+
+  it("says the class that varies on every row with one title, the first too", () => {
+    expect(told([result("0101", "0101"), result("0102", "0101")]).rows).toEqual(
+      [["ENGL101 TuTh 12:30pm"], ["ENGL101 TuTh 5pm"]],
+    );
+  });
+
+  it("says nothing more of a row whose title is its own", () => {
+    const { rows } = told([
+      result("0101", "0101"),
+      result("0102", "0101", { shape: "5 days · 9am–5pm" }),
     ]);
+    expect(rows).toEqual([[], []]);
+  });
+
+  it("says a second class only where two rows still read alike, each in its own words", () => {
+    const { rows } = told([
+      result("0101", "0101"),
+      result("0102", "0101"),
+      result("0101", "0102"),
+      result("0103", "0101"),
+    ]);
+    // Only the discussion that moved, not the lecture they share.
+    expect(rows).toEqual([
+      ["ENGL101 TuTh 12:30pm", "CMSC330 F 12pm"],
+      ["ENGL101 TuTh 5pm"],
+      ["ENGL101 TuTh 12:30pm", "CMSC330 F 2pm"],
+      ["ENGL101 Tu 12:30pm"],
+    ]);
+    expect(new Set(rows.map(String)).size).toBe(rows.length);
+  });
+
+  it("says a course once: its section's number where its lecture and discussion both move", () => {
+    const { rows } = told([
+      result("0101", "0101"),
+      result("0101", "0102"),
+      result("0101", "0201"),
+    ]);
+    expect(rows).toEqual([
+      ["CMSC330 0101 TuTh 10am"],
+      ["CMSC330 0102 TuTh 10am"],
+      ["CMSC330 TuTh 2:30pm"],
+    ]);
+  });
+
+  it("names the section where only its dates differ", () => {
+    expect(told([result("0101", "0101"), result("0104", "0101")]).rows).toEqual(
+      [["ENGL101 0101 TuTh 12:30pm"], ["ENGL101 0104 TuTh 12:30pm"]],
+    );
+  });
+
+  it("says a fact every result shares over the list, and on no row", () => {
+    expect(
+      told([
+        result("0101", "0101", { mark: "1 hr gaps", courses: ["PHIL140"] }),
+        result("0102", "0101", { courses: ["PHIL140"] }),
+      ]),
+    ).toEqual({
+      shared: ["courses"],
+      rows: [
+        ["ENGL101 TuTh 12:30pm", "mark"],
+        ["ENGL101 TuTh 5pm", "mark"],
+      ],
+    });
+  });
+
+  it("lets the courses taken tell two apart, after the figure", () => {
+    expect(
+      told([
+        result("0101", "0101", { mark: "1 hr gaps", courses: ["PHIL140"] }),
+        result("0102", "0101", { courses: ["MUSC130"] }),
+      ]).rows,
+    ).toEqual([
+      ["mark", "courses"],
+      ["mark", "courses"],
+    ]);
+  });
+
+  it("doesn't say again, among the courses taken, one its times have named", () => {
+    const engl = (section: string, courses: string[]) =>
+      result(section, "0101", { mark: "", courses });
+    const { rows } = tellApart(
+      [
+        engl("0101", ["ENGL101"]),
+        engl("0102", ["ENGL101"]),
+        engl("0101", ["ENGL101", "MUSC130"]),
+        engl("0102", ["ENGL101", "MUSC130"]),
+        engl("0101", ["MUSC130"]),
+        engl("0101", []),
+      ],
+      catalog,
+    );
+    expect(
+      rows.map((r) => [...r.classes.map(said), ...r.facts, ...r.courses]),
+    ).toEqual([
+      ["ENGL101 TuTh 12:30pm"],
+      ["ENGL101 TuTh 5pm"],
+      ["ENGL101 TuTh 12:30pm", "courses", "MUSC130"],
+      ["ENGL101 TuTh 5pm", "courses", "MUSC130"],
+      ["courses", "MUSC130"],
+      // It took none of them, which is a fact of its own.
+      ["courses"],
+    ]);
+  });
+
+  it("shares nothing in a list of one, and skips a fact with no words", () => {
+    expect(told([result("0101", "0101", { mark: "" })])).toEqual({
+      shared: [],
+      rows: [[]],
+    });
   });
 });

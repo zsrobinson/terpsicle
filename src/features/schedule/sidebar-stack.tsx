@@ -10,13 +10,14 @@ import {
 import type { DrillEntry } from "~/state/drill";
 import { useUi } from "~/state/ui-store";
 import { followStack, type StackMove } from "./drill-stack";
-import { setMountedDrills } from "./schedule-nav";
+import { indexOf, setMountedDrills } from "./schedule-nav";
 import {
   type ScheduleView,
   useEntryState,
   useScheduleView,
   useViewInUrl,
 } from "./schedule-view";
+import { useSearchReturn } from "./search-return";
 
 // The sidebar's place, from the URL, and the drill-in views it keeps
 // mounted under the top one. The router's history index says how the URL
@@ -35,15 +36,10 @@ interface Followed extends SidebarStack {
   index: number;
 }
 
-function historyIndex(state: unknown): number {
-  const index = (state as { __TSR_index?: unknown } | null)?.__TSR_index;
-  return typeof index === "number" ? index : 0;
-}
-
 export function SidebarStackProvider({ children }: { children: ReactNode }) {
   const view = useScheduleView();
   const inUrl = useViewInUrl();
-  const index = useEntryState(historyIndex);
+  const index = useEntryState(indexOf);
   const [followed, setFollowed] = useState<Followed>(() => ({
     view,
     index,
@@ -83,6 +79,8 @@ export function SidebarStackProvider({ children }: { children: ReactNode }) {
     if (!inUrl || before?.place === place) return;
     if (before ? before.inUrl : drilled) useUi.getState().setSidebarOpen(true);
   }, [place, inUrl, drilled]);
+  // After that, so a sidebar Search opened can close again.
+  useSearchReturn(view);
 
   // A move that shows the same view and levels (another plan's tab) renders
   // nobody: the index is for following, not for drawing.

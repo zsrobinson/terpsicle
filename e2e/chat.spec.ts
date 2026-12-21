@@ -219,7 +219,7 @@ test("with no classes yet, find any course, read its room and join it", async ({
   expect(after).toEqual(before);
 });
 
-test("six lines of a draft show whole on a phone, and a seventh scrolls", {
+test("six lines you're writing show whole on a phone, a seventh scrolls, and they're there after a look at the list", {
   tag: "@critical",
 }, async ({ page }) => {
   // The sixth was cut by 4px: the field's height left out its phone padding.
@@ -240,6 +240,14 @@ test("six lines of a draft show whole on a phone, and a seventh scrolls", {
   expect(await hidden()).toBe(0);
   await field.fill(lines(7));
   expect(await hidden()).toBe(24);
+  // Not sent, not lost: back from the list, it's where it was left.
+  await page.getByRole("link", { name: "Back to Your classes" }).click();
+  await expect(field).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Rooms" })
+    .getByRole("button", { name: /^Everyone/ })
+    .click();
+  await expect(field).toHaveValue(lines(7));
 });
 
 test(
@@ -615,6 +623,65 @@ test("the help line: said once, politely, with focus left where it was; the Life
   expect(tab.url()).toBe("https://988lifeline.org/");
   await tab.close();
   await browser.close();
+});
+
+// The course is what tells one room from the next ("Everyone" is in every
+// class), so its heading is the strongest line of its group, and its rooms'
+// names start at its code, past its dot (the owner, 2026-12-21: the list's
+// quiet course labels over loud, repeated room names "tripped me up").
+test("a class's heading outweighs its rooms, whose names start at its code", async ({
+  page,
+}) => {
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.reload();
+  const list = page.getByRole("list", { name: "Your classes" });
+  await expect(list.locator("[data-room-row]").first()).toBeVisible({
+    timeout: 15_000,
+  });
+  const groups = await list.evaluate((el) => {
+    const left = (node: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().left;
+    };
+    return [...el.querySelectorAll(":scope > li")].map((group) => {
+      const code = group.querySelector("h3 .ident");
+      const dot = group.querySelector("h3 [data-course-dot]");
+      if (!code || !dot) return null;
+      const style = getComputedStyle(code);
+      return {
+        code: code.textContent,
+        codeLeft: left(code),
+        codeWeight: Number(style.fontWeight),
+        codeSize: Number.parseFloat(style.fontSize),
+        dotRight: dot.getBoundingClientRect().right,
+        rooms: [...group.querySelectorAll("[data-room-row] button")].map(
+          (name) => {
+            const s = getComputedStyle(name);
+            return {
+              left: left(name),
+              weight: Number(s.fontWeight),
+              size: Number.parseFloat(s.fontSize),
+            };
+          },
+        ),
+      };
+    });
+  });
+  expect(groups.length).toBeGreaterThan(1);
+  for (const group of groups) {
+    expect(group, "every class has a heading with its dot").not.toBeNull();
+    if (!group) continue;
+    expect(group.rooms.length, group.code ?? "").toBeGreaterThan(0);
+    // The dot hangs before the code; nothing of a room sits under it.
+    expect(group.dotRight).toBeLessThan(group.codeLeft);
+    for (const room of group.rooms) {
+      expect(Math.abs(room.left - group.codeLeft)).toBeLessThanOrEqual(1);
+      expect(room.weight).toBeLessThan(group.codeWeight);
+      expect(room.size).toBeLessThanOrEqual(group.codeSize);
+    }
+  }
 });
 
 // Review round 15: a room's tooltip sat beside its name, over the right

@@ -544,6 +544,35 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
 });
 
+test("⌘Z takes back a check on the week, as its Undo does, and a delete", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a keyboard's shortcut");
+  await signInNewUser(page, "/todo");
+  await expect(
+    page.getByRole("main").getByRole("button", { name: "Add a task" }).first(),
+  ).toBeVisible();
+  await page.keyboard.press("q");
+  await expect(page.getByRole("textbox", { name: "New task" })).toBeFocused();
+  // Today: on the week, whichever day it is.
+  await page.keyboard.type("Practice midterm today 11:30pm");
+  await page.keyboard.press("Enter");
+  const box = page.getByRole("checkbox", { name: "Done: Practice midterm" });
+  await box.click();
+  await expect(box).toBeChecked();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(box).not.toBeChecked();
+  await expect(liveToasts(page)).toHaveCount(0);
+
+  const card = page.getByRole("button", { name: "Practice midterm" }).first();
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(box).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(box).toBeVisible();
+});
+
 test("the check that finishes the week sends confetti off its bar, once", async ({
   page,
 }) => {

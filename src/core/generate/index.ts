@@ -9,11 +9,10 @@ export {
   type SectionQuality,
 } from "./candidates";
 export {
+  type ClassTime,
   chosenCourses,
-  differencesFrom,
   freeWeekdays,
   hasChoices,
-  type SectionDifference,
 } from "./describe";
 export {
   activeMustHaves,

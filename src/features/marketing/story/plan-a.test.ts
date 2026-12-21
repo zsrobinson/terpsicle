@@ -77,7 +77,7 @@ describe("Schedule A, the marketing page's sample", () => {
       ),
     ).toEqual(["Switch ENGL393 to 0205", "Switch STAT400 to 0201", "watch"]);
     expect(problemsOf(START)[1]?.detail).toBe(
-      "8 min walk, 10 min between · MWF",
+      "About 8 min walk, 10 min between · MWF",
     );
   });
 

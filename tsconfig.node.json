@@ -37,6 +37,8 @@
     // A meeting's kind words, which e2e checks every block against
     // (e2e/calendar-lanes.spec.ts, e2e/marketing.spec.ts).
     "src/features/course-details/words.ts",
+    // The tones those words are typed by.
+    "src/lib/emphasis.ts",
     // The moderation pipeline and its eval set (scripts/moderation-eval.ts).
     "src/server/moderation/classify.ts",
     "src/server/moderation/models.ts",

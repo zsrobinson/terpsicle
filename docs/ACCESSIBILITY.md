@@ -15,7 +15,7 @@ Terpsicle targets **WCAG 2.2 AA** on desktop and phone, in both themes. This pag
 - `lang="en"` on the page.
 
 ### The calendar
-The week reads as five labeled day groups ("Monday", …). Each class, block, ghost and travel pill is a button named in full: "CMSC351 0301, Monday 11am to 11:50am, CSI 1115", "Switch to 0201, another section of CMSC351: Monday 2pm to 2:50pm, Jada Abernathy, overlaps Work", "8 min walk, tight. ESJ to CSI, 10 minutes between classes." Within a day they're in time order, so a screen reader in browse mode hears the day as it goes.
+The week reads as five labeled day groups ("Monday", …). Each class, block, ghost and travel pill is a button named in full: "CMSC351 0301, Monday 11am to 11:50am, CSI 1115", "CMSC351 +1, Friday 10am to 10:50am: STAT400" (classes folded into one block), "Switch to 0201, another section of CMSC351: Monday 2pm to 2:50pm, Jada Abernathy, overlaps Work", "8 min walk, tight. ESJ to CSI, 10 minutes between classes." Within a day they're in time order, so a screen reader in browse mode hears the day as it goes.
 
 **Keyboard model: a roving tabindex, not an ARIA grid.** The calendar is one Tab stop. From there:
 
