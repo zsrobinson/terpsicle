@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openFeedback, pageHydrated } from "./account";
+import { settledOnSchedule } from "./schedule-calendar";
 
 // `/` and the pages around the scheduler (docs/V2.md §1–§2): first visits
 // see the marketing page; anyone with a saved plan or a session goes straight
@@ -81,15 +82,26 @@ test("a first visit sees the marketing page; after that, / opens the scheduler",
   await expect(marketingHeading(page)).toBeVisible();
 
   // The hero's button (the facts section repeats it).
+  const entries = await page.evaluate(() => history.length);
   await page.getByRole("link", { name: "View schedule" }).first().click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
+  // One step on, however many addresses it settled through.
+  expect(await page.evaluate(() => history.length)).toBe(entries + 1);
   await expect(scheduler(page)).toBeVisible();
   // The scheduler saved a plan and set the returning flag.
   await returning(page);
 
   await page.addInitScript(watchForMarketing);
+  // The redirect carries the query along; the scheduler's own address, once
+  // settled, doesn't.
+  const redirected = page.waitForRequest(
+    (request) =>
+      request.isNavigationRequest() &&
+      request.url().endsWith("/schedule?utm_source=flyer"),
+  );
   await page.goto("/?utm_source=flyer");
-  await expect(page).toHaveURL(/\/schedule\?utm_source=flyer$/);
+  await redirected;
+  await settledOnSchedule(page);
   await expect(scheduler(page)).toBeVisible();
   expect(await sawMarketing(page)).toBe(false);
 });
@@ -103,7 +115,7 @@ test("without the returning flag, saved plans still skip the marketing page", {
 
   await page.addInitScript(watchForMarketing);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
   await expect(scheduler(page)).toBeVisible();
   expect(await sawMarketing(page)).toBe(false);
   // Counting plans put the flag back for next time.
@@ -275,7 +287,7 @@ test("an unknown path says so and offers the products", {
     .getByRole("navigation", { name: "Where to go" })
     .getByRole("link", { name: "Schedule" })
     .click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
 });
 
 test("a dead address that names a course offers it", async ({ page }) => {

@@ -89,3 +89,16 @@ export async function openClassBlock(
     await page.keyboard.press("Enter");
   } else await sections.click();
 }
+
+/**
+ * The scheduler's address once it has settled: the open tool, and the plan
+ * it shows. Bare `/schedule` only passes through (the saved tool replaces it
+ * as soon as the code runs, then the plan's id joins it), so a check for it
+ * depends on looking in time. The plan waits for the term list, which a cold
+ * dev server on a busy runner takes a while to send.
+ */
+export async function settledOnSchedule(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/schedule\/courses\?(.+&)?planId=[^&]+$/, {
+    timeout: 20_000,
+  });
+}

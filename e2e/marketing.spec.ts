@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { MeetingKindSchema } from "../src/core/schema";
 import { meetingKindWords } from "../src/features/course-details/words";
 import { scan } from "./axe";
+import { settledOnSchedule } from "./schedule-calendar";
 
 // The marketing page at `/` (src/features/marketing): the hero over the
 // plain week, the screen that stays while the steps scroll past and what
@@ -564,7 +565,7 @@ test("View schedule goes to the scheduler; sign-in is a plain link", async ({
       .locator('[data-slot="button"][data-variant="default"]'),
   ).toHaveCount(1);
   await views.first().click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
   await expect(
     page.getByRole("region", { name: "Week calendar" }),
   ).toBeVisible();
