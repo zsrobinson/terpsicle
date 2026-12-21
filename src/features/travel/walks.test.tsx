@@ -74,7 +74,7 @@ describe("Problems' Walks", () => {
     });
     expect(tight).toHaveLength(1);
     expect(tight[0]).toHaveTextContent(
-      "MWF · ESJ to CSI · 8 min walk · 10 min between",
+      "MWF · ESJ to CSI · About 8 min walk, 10 min between",
     );
     // The tight one comes first, with its status on the right.
     const rows = within(near).getAllByRole("listitem");

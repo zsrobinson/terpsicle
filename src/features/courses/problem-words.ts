@@ -7,6 +7,7 @@ import type {
   Subject,
 } from "~/core/schema";
 import { parseSectionKey, SEVERITY_ORDER } from "~/core/schema";
+import { shortOnTime } from "~/core/travel/walk-words";
 import type { Tone } from "~/lib/emphasis";
 
 // A problem in a few words, from one course's point of view, for its row in
@@ -29,6 +30,11 @@ const course = (courseCode: CourseCode): MessagePart => ({
   courseCode,
 });
 
+const short = (direction: "before" | "after", code: CourseCode): Message => {
+  const [words, courseCode] = shortOnTime(direction, code);
+  return [text(words), course(courseCode)];
+};
+
 /** The words for `problem` on `courseCode`'s row, or null for none. */
 export function problemWords(
   problem: Problem,
@@ -45,11 +51,11 @@ export function problemWords(
       if (from === courseCode && to && to !== courseCode)
         return tight
           ? [text("Tight connection to "), course(to)]
-          : [text("Not enough time to get to "), course(to)];
+          : short("before", to);
       if (to === courseCode && from && from !== courseCode)
         return tight
           ? [text("Tight connection from "), course(from)]
-          : [text("Not enough time after "), course(from)];
+          : short("after", from);
       return [text(tight ? "Tight connection" : "Not enough time")];
     }
     case "overlap": {

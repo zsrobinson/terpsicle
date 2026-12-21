@@ -286,6 +286,12 @@ export function ResultDetails() {
             <Fact label={PREFERENCE_LABELS[why]}>
               {preferenceMark(why, result.breakdown, s).words}
             </Fact>
+            {result.equivalents.count > 1 ? (
+              <Fact label="Same week">
+                {result.equivalents.count.toLocaleString("en-US")} ways{" "}
+                <Sub>with sections at the same times</Sub>
+              </Fact>
+            ) : null}
             <Fact label="Credits">{s.credits}</Fact>
             {s.avgRating !== null && why !== "best-rated" ? (
               <Fact label="Average rating">★ {s.avgRating.toFixed(1)}</Fact>

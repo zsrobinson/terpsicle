@@ -42,7 +42,7 @@ const LABELS: readonly [FitLabel, string, string][] = [
       courseCode: "CMSC330",
     },
     "Not enough time after CMSC330",
-    "warn",
+    "error",
   ],
 ];
 

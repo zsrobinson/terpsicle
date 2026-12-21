@@ -62,10 +62,19 @@ test("generate with CMSC4XX and any DSHS course", async ({
   await page.getByRole("button", { name: "Generate schedules" }).click();
   const results = page.getByRole("list", { name: "Generated schedules" });
   const first = results.getByTestId("generated-plan").first();
-  // Each plan names the course it took for each wildcard.
-  await expect(first).toContainText(
-    /with CMSC4\d\d[A-Z]? \+ [A-Z]{4}\d{3}[A-Z]?/,
-  );
+  // Each plan names the course it took for each wildcard, once: with its
+  // times where they tell the row apart, else among those it's with.
+  for (const words of await results
+    .getByTestId("generated-plan")
+    .allInnerTexts()) {
+    const codes = words.match(/[A-Z]{4}\d{3}[A-Z]?/g) ?? [];
+    expect(new Set(codes).size, words).toBe(codes.length);
+    expect(words).toMatch(/CMSC4\d\d/);
+    expect(codes.filter((c) => c !== "CMSC351").length, words).toBe(2);
+    const told = words.match(/[A-Z]{4}\d{3}[A-Z]? (?:M|Tu|W|Th|F|online)/g);
+    const named = (told ?? []).filter((c) => !c.startsWith("CMSC351"));
+    if (named.length < 2) expect(words).toMatch(/with [A-Z]{4}\d{3}/);
+  }
 
   await first.getByRole("button").click();
   await expect(page.locator(OPEN_VIEW)).toContainText("Option 1");
@@ -90,4 +99,46 @@ test("a pattern with nothing to pick from says so", async ({
   await expect(option).toHaveAttribute("aria-disabled", "true");
   await field.press("Enter");
   await expect(page.getByTestId("gen-wildcard-ARTTXXX")).toHaveCount(0);
+});
+
+test("a result with four choices wraps between whole codes, at the 320px sidebar", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the sidebar's width");
+  await openGenerate(page, isMobile);
+  await add(page, "cmsc4xx", "Any CMSC 400-level");
+  await add(page, "DSHS", /Any DSHS course/);
+  await add(page, "DSHU", /Any DSHU course/);
+  await add(page, "DSSP", /Any DSSP course/);
+  await page.getByRole("separator", { name: "Sidebar width" }).focus();
+  await page.keyboard.press("Home");
+  await page.getByRole("button", { name: "Generate schedules" }).click();
+  const rows = page
+    .getByRole("list", { name: "Generated schedules" })
+    .getByTestId("generated-plan");
+  await expect(rows.first()).toBeVisible();
+  const found = await rows.evaluateAll((all) =>
+    all.map((row) => {
+      const codes = [...row.querySelectorAll(".ident")];
+      return {
+        codes: codes.length,
+        cut: codes.flatMap((code) => {
+          const box = code
+            .closest("[data-phrase-line]")
+            ?.parentElement?.getBoundingClientRect();
+          const rects = [...code.getClientRects()];
+          const whole =
+            box !== undefined &&
+            new Set(rects.map((r) => r.top)).size === 1 &&
+            rects.every(
+              (r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5,
+            );
+          return whole ? [] : [code.textContent];
+        }),
+      };
+    }),
+  );
+  expect(found.some((row) => row.codes >= 4)).toBe(true);
+  expect(found.flatMap((row) => row.cut)).toEqual([]);
 });

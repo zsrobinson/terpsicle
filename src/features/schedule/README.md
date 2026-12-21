@@ -147,7 +147,7 @@ Features talk to the calendar through three `useUi` fields. None is persisted.
 |---|---|---|
 | `hoverCourse` (`setHoverCourse(code \| null)`) | Search, on a result's pointer enter/leave | Shows that course's sections as ghosts, not clickable ("Open it to pick one."). |
 | `previewSection` (`setPreviewSection(key \| null)`) | Course details, on a section row's pointer enter/leave; the calendar itself for ghost hover and `↑`/`↓` | Draws that section of the open course solid. `↵` switches to it. Cleared when the open course changes. |
-| `previewPlan` (`setPreviewPlan({ plan, label } \| null)`) | Generate, while a result is previewed | Draws that plan instead of the open one, read-only, outlining sections that differ, under "Previewing <label>." |
+| `previewPlan` (`setPreviewPlan({ plan, label } \| null)`) | Generate, while a result is previewed | Draws that plan instead of the open one, read-only, outlining the sections that differ (none when most do), under "Previewing <label>." |
 
 Ghosts for the course open in the sidebar come from the URL itself (`useOpenCourse()`): opening course details anywhere shows them, and `Esc` hides them. `useGhostCourse()` is the course whose ghosts are drawn (a hover wins).
 

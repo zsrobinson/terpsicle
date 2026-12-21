@@ -602,6 +602,37 @@ async function longTitleForm(page: Page, viewport: Viewport) {
   await expect(page.getByTestId("gen-course-GEOL204")).toBeVisible(LOAD);
 }
 
+/** Generate pressed with only `courses` in the form. */
+async function generateOnly(
+  page: Page,
+  viewport: Viewport,
+  courses: readonly string[],
+) {
+  await generateForm(page, viewport);
+  await clearGenerateCourses(page);
+  const field = page.getByRole("combobox", { name: "Add a course" });
+  for (const course of courses) {
+    await field.fill(course);
+    await expect(
+      page
+        .getByRole("listbox", { name: "Suggested courses" })
+        .getByRole("option")
+        .first(),
+    ).toContainText(course, LOAD);
+    await field.press("Enter");
+  }
+  await page.getByRole("button", { name: "Generate schedules" }).click();
+  await generatedPlans(page);
+}
+
+/** The desktop sidebar at its narrowest, 320px. */
+async function narrowSidebar(page: Page) {
+  const handle = page.getByRole("separator", { name: "Sidebar width" });
+  await handle.focus();
+  await page.keyboard.press("Home");
+  await handle.blur();
+}
+
 /** Generated schedules, listed. */
 const generatedPlans = (page: Page) =>
   expect(
@@ -612,11 +643,11 @@ const generatedPlans = (page: Page) =>
   ).toBeVisible(LOAD);
 
 /** A result's details, opened from the list. */
-async function openFirstResult(page: Page, viewport: Viewport) {
+async function openFirstResult(page: Page, viewport: Viewport, option = 1) {
   await generatedPlans(page);
   await page
     .getByRole("list", { name: "Generated schedules" })
-    .getByRole("button", { name: /^Option 1: / })
+    .getByRole("button", { name: new RegExp(`^Option ${option}: `) })
     .click();
   await scheduleView(page, viewport);
   await expect(
@@ -1171,6 +1202,32 @@ export const SCREENS: readonly ScreenState[] = [
       await generatedPlans(page);
     },
   },
+  // Said once over the list, not on each row.
+  {
+    route: "/schedule/generate",
+    state: "what every schedule shares",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await generateOnly(page, viewport, ["DSHS"]);
+      await expect(page.getByTestId("results-shared")).toContainText(
+        "All: ",
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/schedule/generate",
+    state: "results, narrow sidebar",
+    kind: "long names",
+    only: "desktop",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await generatedPlans(page);
+      await narrowSidebar(page);
+    },
+  },
   // No classes before 9pm (`start=1260`): nothing fits, and the loosenings
   // are rows.
   {
@@ -1225,6 +1282,30 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await pressGenerate(page, viewport);
       await openFirstResult(page, viewport);
+    },
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "same week",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await generateOnly(page, viewport, ["ENGL101", "CMSC351"]);
+      await openFirstResult(page, viewport);
+      await expect(page.getByText("Same week")).toBeVisible(LOAD);
+    },
+  },
+  // Few enough that they're outlined on the week.
+  {
+    route: "/schedule/result/$resultId",
+    state: "some classes differ",
+    kind: "filled",
+    only: "desktop",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await generateOnly(page, viewport, ["CMSC351", "STAT400"]);
+      await openFirstResult(page, viewport, 2);
+      await expect(page.getByText(/Outlined classes are/)).toBeVisible(LOAD);
     },
   },
   {
@@ -1302,6 +1383,22 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+    },
+  },
+  // Past its title, which the header then says, cut at this width.
+  {
+    route: "/schedule/course/$code",
+    state: "scrolled, narrow sidebar",
+    kind: "long names",
+    only: "desktop",
+    path: "/schedule/course/CMSC330?demo=1",
+    ready: async (page) => {
+      await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+      await narrowSidebar(page);
+      await page.getByTestId("sections").evaluate((el) => {
+        el.scrollIntoView({ block: "start" });
+      });
+      await expect(page.locator("[data-scrolled-title]")).toBeVisible(LOAD);
     },
   },
   {

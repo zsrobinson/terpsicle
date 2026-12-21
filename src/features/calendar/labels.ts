@@ -6,6 +6,7 @@ import {
   type ClassEntry,
   codeSpan,
   type GhostEntry,
+  type MoreEntry,
 } from "./layout";
 
 // Accessible names for what's on the calendar. A screen reader moving through
@@ -33,6 +34,25 @@ export function classLabel(entry: ClassEntry): string {
 
 export function blockLabel(entry: BlockEntry): string {
   return `${entry.label}, ${when(entry)}`;
+}
+
+/**
+ * A folded block: "CMSC351 +1, Friday 10am to 10:50am: STAT400". It starts
+ * with the words it shows, for voice control (WCAG 2.5.3). With no class in
+ * it, it shows none: "2 at this time, …".
+ */
+export function moreLabel(entry: MoreEntry): string {
+  const { items } = entry;
+  const first = items.find((e) => e.kind === "class");
+  const names = items
+    .filter((e) => e !== first)
+    .map((e) => (e.kind === "class" ? e.courseCode : e.label));
+  const lead = !first
+    ? `${items.length} at this time`
+    : items.length > 1
+      ? `${first.courseCode} +${items.length - 1}`
+      : first.courseCode;
+  return `${lead}, ${when(entry)}${names.length > 0 ? `: ${names.join(", ")}` : ""}`;
 }
 
 /**

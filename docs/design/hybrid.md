@@ -58,7 +58,7 @@ The owner treats accessibility and design as one job. Every PR in §6 holds to:
 Terpsicle shows exactly what the Schedule of Classes shows.
 - **Testudo's fields and values, verbatim**: seats as Testudo gives them ("Seats 36 · Open 0 · Waitlist 3"), never rounded into words like "Full". The data-accuracy work (PRs #314, #316 and #317) owns the data side; the design builds on what it lands and never duplicates it.
 - **A source and freshness stamp only where the app truly knows the fetch time** ("Seats as of 2:14 PM"). Never an invented "2 min ago".
-- **Labels on everything that isn't Testudo's**: "From PlanetTerp, not UMD" on ratings and grades, "Terpsicle estimate" on offering patterns, and "~" with "estimate" on walk times.
+- **Labels on everything that isn't Testudo's**: "From PlanetTerp, not UMD" on ratings and grades, "Terpsicle estimate" on offering patterns, and "about" on walk times.
 - **Registration status** (Registered, Waitlist #2) appears only where the app has it. Today the app knows what a person marked as registered in Register; it doesn't know waitlist positions, so it shows none.
 
 ## 5. What the mockup invented

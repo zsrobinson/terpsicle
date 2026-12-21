@@ -1,6 +1,7 @@
 import { countFittingSections, type FitContext, fitLabel } from "../fit/fit";
 import type { Course, Day, FitLabel, Section } from "../schema";
 import { formatDays, formatTimeRange } from "../time/format";
+import { shortOnTime } from "../travel/walk-words";
 
 // What a search result says about its sections, by how many there are
 // (DESIGN §5: design for 1, a few and many). One section is "the class", so
@@ -73,7 +74,7 @@ export function resultFitWords(label: FitLabel): string | null {
     case "overlaps":
       return `Overlaps ${label.with.kind === "course" ? label.with.courseCode : label.with.label}`;
     case "not-enough-time":
-      return `Not enough time ${label.direction} ${label.courseCode}`;
+      return shortOnTime(label.direction, label.courseCode).join("");
     case "in-plan":
     case "no-set-times":
       return null;

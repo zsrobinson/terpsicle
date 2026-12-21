@@ -19,6 +19,7 @@ import {
 import { DrillBackBar } from "~/components/workbench/back-bar";
 import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
 import { useDrillFocus } from "~/components/workbench/drill-focus";
+import { DrillTitleScope } from "~/components/workbench/drill-title";
 import {
   BLOCK_PATH,
   CONNECTION_PATH,
@@ -285,7 +286,7 @@ function DrillLayer({
   const under = stack[depth - 1];
   const name = drillName(entry);
   return (
-    <>
+    <DrillTitleScope>
       <BackBar
         entry={entry}
         under={
@@ -308,7 +309,7 @@ function DrillLayer({
           <PanelSkeleton title={name} />
         )}
       </div>
-    </>
+    </DrillTitleScope>
   );
 }
 

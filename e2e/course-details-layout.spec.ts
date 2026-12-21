@@ -275,10 +275,9 @@ for (const width of [320, 360, 480]) {
           (e) => {
             // Words only: not the screen reader's copy or the meter's bar.
             if (e.closest(".sr-only, [aria-hidden=true], svg")) return false;
-            // The title and the instructor give way with an ellipsis, said
-            // whole in a tooltip: the times, the seats and the problem never.
-            if (e.closest("[data-course-title], [data-course-who]"))
-              return false;
+            // The title gives way with an ellipsis, said whole in a tooltip:
+            // the times, the instructor, the seats and the problem never.
+            if (e.closest("[data-course-title]")) return false;
             if (getComputedStyle(e).display === "inline") return false;
             // Words: an icon button's negative margin isn't a line cut short.
             if (e.innerText.trim() === "") return false;
@@ -1143,7 +1142,7 @@ for (const code of ["PSYC100", "CMSC351"])
 // at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
 // ×", parts cut by the block's edge (review round 10). Every code line on
 // the week sits inside its block's padding edge, where the block clips,
-// at 12px or more. Lanes too narrow to name their classes fold into a "+N"
+// at 12px, or 10px where 12px can't hold it. Lanes too narrow to name their classes fold into a "+N"
 // block that names what it can (review round 14), whose lines are held to
 // the same edge.
 /** Every class, section and "+N" block on the week, and its code lines' overhang. */
@@ -1160,12 +1159,15 @@ function weekBlocks(page: Page) {
           more: block.hasAttribute("data-more"),
           text: (block.textContent ?? "").trim(),
           width: Math.round(box.width),
+          // Inside its border and 2px a side, a code's least padding.
+          room: block.clientWidth - 4,
           lines: [...block.querySelectorAll("[data-code-line]")].map((line) => {
             const range = document.createRange();
             range.selectNodeContents(line);
             return {
               words: line.textContent ?? "",
               over: range.getBoundingClientRect().right - right,
+              wide: range.getBoundingClientRect().width,
               size: Number.parseFloat(getComputedStyle(line).fontSize),
             };
           }),
@@ -1174,21 +1176,27 @@ function weekBlocks(page: Page) {
     );
 }
 
-/** Every code line inside its block's edge, at 12px or more. */
+/** Every code line inside its block's edge, at 10px only where 12px doesn't fit. */
 function expectWholeCodes(blocks: Awaited<ReturnType<typeof weekBlocks>>) {
-  const found = blocks.flatMap((b) =>
-    b.lines.map((line) => ({ ...line, width: b.width })),
-  );
+  const found = blocks.flatMap((b) => {
+    // 10px is only for a block too small for 12px (docs/RULES.md, §4): its
+    // widest line as drawn, at 12px, against the block's own room.
+    const at12 = Math.max(0, ...b.lines.map((l) => (l.wide * 12) / l.size));
+    return b.lines.map((line) => ({
+      ...line,
+      width: b.width,
+      roomy: at12 + 1 <= b.room,
+    }));
+  });
   expect(found.length).toBeGreaterThan(10);
   for (const line of found) {
     expect(line.over, `"${line.words}" in ${line.width}px`).toBeLessThanOrEqual(
       0.5,
     );
-    // The week never shrinks its type to fit (docs/RULES.md, §4).
     expect(
       line.size,
       `"${line.words}" in ${line.width}px`,
-    ).toBeGreaterThanOrEqual(12);
+    ).toBeGreaterThanOrEqual(line.roomy ? 12 : 10);
   }
 }
 
