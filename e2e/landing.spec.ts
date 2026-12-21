@@ -200,7 +200,7 @@ test("/privacy and /terms show the contact address in words, never whole", async
   await page.goto("/privacy");
   await expect(
     page.getByText(
-      "We don't sell or share your data, and analytics are anonymous.",
+      "We don't sell or share your data or link analytics to your account.",
     ),
   ).toBeVisible();
   // "Email us" builds the mailto: only on click, so the hydrated page

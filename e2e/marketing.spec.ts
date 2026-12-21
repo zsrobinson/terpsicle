@@ -527,9 +527,19 @@ test.describe("with reduced motion", () => {
 
     // Start over puts the sample back (under the screen on a desktop; a
     // phone's screen has no room for it, and Undo is there).
-    await steps.getByRole("button", { name: "Schedule" }).click();
+    const schedule = steps.getByRole("button", { name: "Schedule" });
+    await schedule.focus();
+    await page.keyboard.press("Enter");
     if (!isMobile) {
-      await page.getByRole("button", { name: "Start over" }).click();
+      // Tab gets there from the step, past the screen's own controls, and
+      // Enter works with the last change's toast still up.
+      const startOver = page.getByRole("button", { name: "Start over" });
+      const focused = () =>
+        startOver.evaluate((button) => button === document.activeElement);
+      for (let tabs = 0; tabs < 20 && !(await focused()); tabs++)
+        await page.keyboard.press("Tab");
+      await expect(startOver).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(
         page.getByRole("button", { name: "Watch CMSC351 0301 for a seat" }),
       ).toBeVisible();
