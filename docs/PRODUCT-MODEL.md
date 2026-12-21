@@ -316,7 +316,7 @@ Redirects per §2.6. The route file, `src/features/course-page`, the glossary's 
 - **States**. *Loading*: there is none to see. The match is worked out before paint, in the route's loader: on the server from the published course index and PlanetTerp's (so a dead link's first page has it), in the browser from /data, given at most 1.5 seconds. Without it the page shows the product rows alone and never adds a match afterwards, so nothing is pushed. A typo that's one edit from two courses (`CMSC13` is a letter from CMSC131 and CMSC132) matches neither. A room path isn't a missing page: Chat's room route answers every one. *Offline*: a page already drawn keeps its match; a new dead address offline shows the product rows alone. *Signed out*: no room matches. *Full*: a very long address wraps in a muted line under the title and never widens the page.
 
 ### `/privacy`, `/terms`, `/agents`
-Reading pages (720) in the frame, with the footer. No change beyond the frame.
+Reading pages (720) in the frame, with the footer. No change beyond the frame, but for `/agents`: what it is in a line, the address and the three apps, then "Try asking", what the server can do as questions that copy, each with a sample answer drawn in our own rows (`agent-prompts.tsx`). The samples are what the public tools answer over the fixtures, held to it by a test; Todo's is made up. Their links go only where a link can't go stale; a sample schedule's share link is said, not given, since its sections go with their term.
 
 ---
 
@@ -402,7 +402,7 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 1 | A section enters or leaves the week; a course enters or leaves a semester | Something of yours changed | Settles from 98% scale with a fade, `--dur-base`, `--ease-out`. A ghost fades in, never pops. Undo plays it back. |
 | 2 | Rows make room | Same | `Collapse` (grid rows) with a fade, `--dur-base`; neighbors glide. Courses, Todo, seat watches, chat messages, reactions. |
 | 3 | A number recomputed | The canvas answered | `Digits`: only changed digits roll, tabular figures, `--dur-quick`. Credits, seats, GPA, counts. |
-| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`kit-check`, `--dur-base` on `--ease-out`): Registered, a done task. |
+| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`kit-check`, `--dur-base` on `--ease-out`): Registered, a done task. A copy's check draws the same way (`CopiedIcon`). |
 | 5 | Which one of several | Position in the frame | One `SlidingPill`, `--dur-base`, `--ease-in-out`: the phone tab bar (17B, as is), the drawer's tool strip, the rail's current tool, segmented controls. |
 | 6 | Where a floating thing came from | Anchoring | Popups grow from their trigger (Base UI's `--transform-origin`), 96% and fade in on `--dur-base`, out on `--dur-quick`. Tooltips arrive late, travel between neighbors without re-fading, leave at once. Dialogs from 97%, no backdrop. Toasts rise with a fade, three deep. |
 | 7 | Depth on a phone | Going in and coming back | Push and pop slide, and never fade; the drawer snaps between detents on `--dur-sheet`. |
@@ -410,8 +410,9 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 9 | The hover glide (4B) | Where the pointer is | One fill slides between the rows of every list and menu, on `--dur-glide`, and rests on a selected row (docs/RULES.md §8). |
 | 10 | Accordions | Disclosure | `Collapse` with the chevron turning, `--dur-slow`. |
 | 11 | A row's fact makes room for its ⋯ | Nothing covered, nothing hidden | The fact slides left by the button's 24px as the button fades in from the edge (`ROW_YIELD`, `ROW_ENTER`), on `--dur-quick`. With something right beside the fact it fades out in place instead (`ROW_YIELD_FADE`). |
+| 12 | A sample answer on `/agents` as you reach it | A question, then its answer | Settles from 98% with a fade, `--dur-slow`, `--ease-out`, once (`useSettleInView`). What's on screen when the page opens stays still, Back to where you were included, and nothing below moves. |
 
-Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, anything on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.
+Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, and anything else on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.
 
 The names before these (`--dur-pop`, `--dur-control`, `--dur-reveal`, `--dur-tab`, `--ease-pop`, `--ease-control`) were retired with PR 14 rather than kept as aliases: every caller names its moment's token, and the glossary's "Push, pop and tab" no longer says a tab switch cross-fades.
 

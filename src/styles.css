@@ -296,6 +296,15 @@
 @utility animate-swap-in {
   animation: swap-in var(--dur-quick) var(--ease-out);
 }
+/* A check that draws itself, left to right, as the kit's checkbox does. */
+@keyframes draw-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@utility animate-draw-in {
+  animation: draw-in var(--dur-base) var(--ease-out);
+}
 @utility animate-digit-up {
   animation: digit-up var(--dur-quick) var(--ease-out);
 }

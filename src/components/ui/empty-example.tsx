@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { RADIUS } from "./radius";
+import { HairlineFrame } from "./hairline-frame";
 
 // An example of what a page will hold, where one helps (docs/PRODUCT-MODEL.md
 // §4.4 rule 11): below an empty state or the signed-out template, in the
@@ -10,7 +10,7 @@ import { RADIUS } from "./radius";
 // its label too (a figure read out as "Example" and nothing more says less
 // than none), and out of reach of the pointer and the keyboard. The drawing is the
 // product's own (Todo's week), drawn as the real thing is; its frame, one
-// hairline at a container's corner, is drawn here, the same for every one.
+// hairline at a container's corner (`HairlineFrame`), is the same for every one.
 
 export function EmptyExample({
   children,
@@ -34,14 +34,7 @@ export function EmptyExample({
       )}
     >
       <figcaption className="emph-secondary text-xs">Example</figcaption>
-      <div
-        className={cn(
-          "overflow-hidden border border-hairline",
-          RADIUS.container,
-        )}
-      >
-        {children}
-      </div>
+      <HairlineFrame>{children}</HairlineFrame>
     </figure>
   );
 }

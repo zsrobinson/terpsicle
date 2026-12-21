@@ -546,7 +546,9 @@ function EmptyWeek({
       title={knowsDue ? `Nothing due ${when}` : `No tasks ${when}`}
       line={
         knowsDue
-          ? "Add a task of your own and it shows up on its day."
+          ? thisWeek
+            ? "Go sit on McKeldin Mall, or add a task of your own."
+            : "Add a task of your own and it shows up on its day."
           : "ELMS hasn't synced lately, so something may be missing."
       }
       primary={{

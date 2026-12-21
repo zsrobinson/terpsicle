@@ -51,7 +51,10 @@ export type WeekItem = {
 
 export type MeetingItem = WeekItem & { readonly source: MeetingSource };
 
-const itemsBySection = new WeakMap<Section, readonly MeetingItem[]>();
+/** What a section's classes on the week are drawn from. */
+export type SectionTimes = Pick<Section, "code" | "meetings" | "dates">;
+
+const itemsBySection = new WeakMap<SectionTimes, readonly MeetingItem[]>();
 
 /**
  * One item per day of each timed meeting, in meeting order. Memoized per
@@ -60,7 +63,7 @@ const itemsBySection = new WeakMap<Section, readonly MeetingItem[]>();
  */
 export function sectionWeekItems(
   courseCode: CourseCode,
-  section: Section,
+  section: SectionTimes,
 ): readonly MeetingItem[] {
   // A section object belongs to exactly one course, so it alone is the key.
   const cached = itemsBySection.get(section);
