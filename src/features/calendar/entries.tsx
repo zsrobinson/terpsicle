@@ -812,6 +812,7 @@ export function MoreBlock({
           render={
             <button
               type="button"
+              data-private=""
               data-more={n}
               // What it holds, for a walk's test to find its classes.
               data-holds={entry.items

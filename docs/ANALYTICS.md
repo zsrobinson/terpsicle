@@ -1,11 +1,33 @@
 # Analytics
 
-Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app people actually use, so we can make those excellent and cut the rest (`DESIGN.md` §5). Every visitor stays anonymous.
+Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app people actually use, so we can make those excellent and cut the rest (`DESIGN.md` §5). Analytics use a daily visitor ID and never link visits to an account.
 
 ## What's tracked
 
-- **Pageviews**, including in-app navigation (`capture_pageview: "history_change"`), with a scrubbed URL (see "Privacy"). PostHog loads with the scheduler at `/schedule` (`app_loaded` there too) and with `/settings`; the marketing page at `/`, `/privacy` and the coming-soon pages don't load it, so they stay light and aren't counted until they do.
-- **Autocapture**: clicks and form submissions on interactive elements, with element text. Input values and copied text are never captured, clicks on or inside `data-private` elements are skipped, text or attributes that contain a `data-private` element's text are removed (a button whose label quotes a block's name), and it's off on `/chat`, `/settings`, `/admin`, `/reviews/mine`, `/plan`, `/todo`, `/signin` and `/auth` (`NO_AUTOCAPTURE_ROUTES` in `src/core/analytics/routes.ts`), where named events still count.
+Every browser event gets the same in-memory snapshot when PostHog starts (`AnalyticsContext` in `src/core/analytics/automatic.ts`). A change later in the tab doesn't rewrite that snapshot.
+
+| Property | Value |
+|---|---|
+| `app_version` | Build's short commit SHA (`__APP_VERSION__`, or `dev` without Git). |
+| `$geoip_disable` | Always `true` on browser and Worker events (`AnalyticsPrivacy`). |
+| `viewport` | `phone` below 768px, `tablet` from 768px to 1023px, `desktop` from 1024px. Exact screen and window dimensions are excluded. |
+| `theme` | Resolved `light` or `dark` at startup. |
+| `signed_in` | Boolean from the account flag on the page. Before the account check finishes this can come from the page request or the browser's last answer. |
+| `installed` | Boolean. Open as an installed app, including standalone on iOS. |
+
+PostHog supplies these events (`AutomaticEvents` in the same file). The route is the scrubbed `$pathname` or the path in `$current_url`.
+
+| Event | Properties to read | Why |
+|---|---|---|
+| `$pageview` | Route, including in-app path changes | Entrances and movement between products. Includes `/` and reading pages like `/privacy`. |
+| `$pageleave` | `$prev_pageview_pathname`, `$prev_pageview_duration` in seconds | Time on the last page when the browser reports an exit. In-app moves put these on the next `$pageview`. |
+| `$web_vitals` | `$web_vitals_LCP_value`, `$web_vitals_INP_value` (ms), `$web_vitals_CLS_value` (unitless), `$current_url` | Loading, response to input and layout shifts. Metrics can arrive separately. No element attribution. |
+| `$exception` | `$exception_level` (error), `$exception_list` with `type`, optional `value` and `stacktrace.frames` (`platform` web:javascript, bundle `filename`, `lineno`, `colno`) | Uncaught errors and unhandled rejections per release. No console capture. |
+| `$autocapture` | `$event_type`, `$elements_chain`, optional `$elements` and `$prev_pageview_pathname` | Clicks and submissions on interactive elements. |
+| `$rageclick` / `$dead_click` | Same element fields | Where people click repeatedly or get no apparent response. |
+
+Autocapture, rage clicks and dead clicks skip private elements, feedback controls and the routes in `NO_AUTOCAPTURE_ROUTES` (`src/core/analytics/routes.ts`), including Home at `/home`, Chat, Plan, Todo, Settings, Admin, your reviews and sign-in. Named events still count there. Input values, copied text, campaign parameters and search keywords stay out.
+
 - **Named events** from `track()` in `src/lib/analytics.ts`. Every event and its properties is declared in the `AnalyticsEvents` interface there:
 
   | Event | Properties | Why |
@@ -18,7 +40,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `tab_opened` | `tab`, `via`: `click` · `shortcut` | Which sidebar tabs get used, and whether anyone uses the `1`–`5` / `/` shortcuts. |
   | `sidebar_collapsed` | | Whether people want more calendar room (clicking the open rail tab). |
   | `term_switched` | `status`: `active` · `archived` | How often people leave the default term, and whether past terms are worth keeping. |
-  | `theme_changed` | `theme` | Whether the toggle is found and used, or the system theme is enough. |
+  | `theme_changed` | `preference`: `system` · `light` · `dark` (formerly `theme`) | Whether the toggle is found and used, or the system theme is enough. |
   | `undo_used` | `via`: `shortcut` · `toast` · `menu` · `place` (an Undo left where the change was) | Whether undo is doing the job confirmation dialogs would have. |
   | `shared_link_opened` | `outcome`: `ok` · `invalid` · `newer-version` | How many shared links arrive, and how many are broken. |
   | `shared_plan_saved` | `droppedSections` | How often a shared plan becomes the viewer's own, and how often sections have gone missing since it was shared. |
@@ -140,11 +162,13 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
 
 ## Privacy
 
-- **Anonymous only.** We never call `identify()`, so no person profiles exist (`person_profiles: "identified_only"`). v2 adds accounts, and this doesn't change: signing in never identifies anyone to PostHog, and events never carry a user id, name, email, directory ID or user-written text (`docs/V2.md` §11).
-- **No analytics cookies.** PostHog state lives in `localStorage`, and the `/ingest` proxy strips cookies in both directions (so the v2 session cookie never reaches PostHog).
-- **No IP addresses.** The proxy drops the visitor's IP headers, so PostHog only sees Cloudflare's.
-- **Mark private text `data-private`**: names, emails, initials, and anything a person wrote or named themselves (a block's label). Autocapture skips clicks on or inside it, and removes its text from any click event that quotes it. PostHog's own input masking already keeps typed values out.
-- **URLs are scrubbed** before any event leaves the browser (`scrubEvent` in `src/core/analytics/scrub.ts`, PostHog's `before_send`). Every URL and path property (`$current_url`, `$pathname`, `$referrer`, the session-entry and initial ones, `$prev_pageview_pathname`, link hrefs in autocapture) keeps its path and only the search params `tab`, `view`, `term`, `semester`, `step`, `from` and `error`, with short plain values; hashes are dropped. A share link's `?plan=…` (a whole plan, block labels included, DATA.md §8) becomes `?plan=shared`. Chat paths and the scheduler's drill-ins become their route pattern (`/chat/:term/:course/:room`, `/schedule/course/:code`, `/schedule/connection/:connectionId`, `/schedule/result/:resultId`), so neither Chat's events nor the scheduler's name a course or section.
+- **No account link.** We never call `identify()`, so no person profiles exist (`person_profiles: "identified_only"`). v2 adds accounts, and this doesn't change: signing in never identifies anyone to PostHog, and events never carry a user id, name, email, directory ID or user-written text (`docs/V2.md` §11).
+- **No browser storage for analytics.** [Cookieless tracking](https://posthog.com/tutorials/cookieless-tracking) is always on. The SDK writes no cookies, localStorage or sessionStorage and never opens IndexedDB. On load we clear old `ph_*` entries from localStorage and sessionStorage.
+- **A visitor ID for one day.** PostHog's managed proxy receives the request, including the IP address and raw browser string. PostHog hashes those with the hostname, project ID and a salt that changes daily, then strips the IP and raw string before storing the event. Every browser and Worker event sets `$geoip_disable: true`, so even country lookup is off. Two similar browsers behind one IP can count as one visitor. A change of network can count someone twice. No cross-day tracking, returning-visitor counts or retention figures.
+- **Exceptions** pass through `scrubEvent` too. Keep only standard error types, a short list of fixed browser messages (at most 200 characters, dropped if they contain private page text), and line and column numbers in our own JS assets. No free-form messages, raw stacks, function names, source snippets or breadcrumbs.
+- **Mark private text `data-private`**: names, emails, initials, and anything a person wrote or named themselves (a block's label). Click observers skip these controls. The exception filter also checks the text on them.
+- **Click details are allow-listed** in `src/core/analytics/clicks.ts`. The SDK masks text. Before sending, rebuild both element formats with tag, sibling positions (`nth_child`, `nth_of_type`), selected classes, scrubbed local links (`attr__href`) and fixed values of `attr__role`, `attr__type`, `attr__data-slot`, `attr__data-variant` and `attr__data-testid`. No labels, text, values, dynamic test IDs or external links. A button’s slot and style alone cannot tell two actions apart.
+- **URLs are scrubbed** before any event leaves the browser (`scrubEvent` in `src/core/analytics/scrub.ts`, PostHog's `before_send`). Every URL and path property (`$current_url`, `$pathname`, `$referrer`, the session-entry and initial ones, `$prev_pageview_pathname`, link hrefs in autocapture) keeps its path and only the search params `tab`, `view`, `term`, `semester`, `step`, `from` and `error`, with short plain values; hashes are dropped. A share link's `?plan=…` (a whole plan, block labels included, DATA.md §8) becomes `?plan=shared`. Chat paths, calendar feed tokens and drill-ins become their route pattern (`/chat/:course/:room`, `/cal/:token`, `/plan/course/:code`, `/schedule/course/:code`, `/schedule/block/:blockId`, `/schedule/connection/:connectionId`, `/schedule/result/:resultId`), so neither Chat's events nor the scheduler's name a course or section.
 - **No page titles.** Every title property is dropped, on every event: a tab's title can carry the name you gave a schedule or a four-year plan, and PostHog reads it before the next page has written its own, so even a Reviews page view could name one. The path already says which page it was.
 - **No long text in our events.** `before_send` drops any of our own events with a property over 200 characters: a backstop in case typed or pasted text ever gets into one.
 - **Seat-alert emails never reach analytics.** They're stored in D1 for sending alerts and nothing else: never pass one to `track()`, an event property, or a `data-*` attribute autocapture could read, and mark the email field `data-private`.
@@ -152,12 +176,33 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
 
 ## How it's wired
 
-- **Client:** `src/lib/analytics.ts`. `initAnalytics()` lazy-loads `posthog-js` (its own chunk, so disabled environments never download it) with `posthogOptions()` from `src/lib/posthog-options.ts` (loaded with it, so the privacy code adds nothing to eager bundles): `api_host: "/ingest"`, `ui_host: "https://us.posthog.com"` and the privacy settings above. `track(event, props)` is typed against `AnalyticsEvents` and queues events until PostHog loads.
-- **Proxy:** `src/server/posthog-proxy.ts`, routed from `src/server/worker.ts`. `/ingest/static/*` goes to `us-assets.i.posthog.com` and everything else under `/ingest/*` to `us.i.posthog.com`. The proxy is first-party, so ad blockers don't drop anonymous analytics.
+- **Client.** `initAnalytics()` in `src/lib/analytics.ts` imports `posthog-client.ts` once. Products can start it immediately. The root layout starts it on idle everywhere else, so very early exits may be missed. `track()` queues early events, including sign-in outcomes. The SDK and privacy rules stay out of the eager bundle.
+- **SDK.** `posthog-options.ts` sets `cookieless_mode: "always"`, memory-only properties, `capture_pageview: "history_change"` and `ui_host: "https://us.posthog.com"`. We pin the SDK to 1.434.13 because the client uses its internal entry points and storage adapter. The client bundles its observers locally and disables the SDK's localStorage support probe. On SDK upgrades run the real storage test in `src/lib/analytics.test.ts`. Enable cookieless tracking in PostHog's project settings before rollout or PostHog drops these events.
+- **Transport.** The browser sends directly to `https://rabbit.zsrobinson.com`, PostHog's managed proxy. CSP allows connections there, with scripts still served locally. The service worker skips cross-origin requests and all POSTs. Worker counts still go directly to the US API.
+- **Old builds.** Keep `/ingest/*` in `src/server/posthog-proxy.ts` for installed apps and open tabs for one release cycle after the 2026-12-21 switch. It forwards once, stripping visitor IP headers and cookies. Remove the route and proxy together after that cycle.
 - **Token:** the public project token is in `env/.env` (`VITE_POSTHOG_TOKEN`) for the client and in `wrangler.jsonc` `vars.POSTHOG_TOKEN` for the Worker.
+
+## Reading it
+
+Ask these weekly, grouping browser events by day. Use that day's `distinct_id` for ordered funnels. The counts are estimates, especially on shared campus networks. Keep Worker events separate and filter to builds with `app_version` during the transition.
+
+| Question | What to read |
+|---|---|
+| How many visits did we get each day? | `$pageview` count and distinct daily visitors. Pageviews count repeats. |
+| Which products did people use? | Daily visitors by first segment of `$pathname`, plus `cross_link_clicked.from` and `to`. |
+| How many get from Home to a first course? | `$pageview` on `/` and `/home` separately → `/schedule` → first `course_added` that day. |
+| Where do people leave? | `$pageleave` by `$prev_pageview_pathname` and `$prev_pageview_duration`. |
+| How often does Search find nothing? | Share of `search_performed` with `results = 0`, split by `filtered`. |
+| Do Generate runs end in a saved schedule? | Share of `generate_run` followed by `generate_plans_saved` before the next run. Separate `live` reranks. |
+| Where does sign-in fail? | `signin_started.from` → `signin_completed` or `signin_failed.reason`. Compare totals with `signin_result.outcome`. |
+| Which controls seem broken? | `$rageclick` and `$dead_click` by route and `$elements_chain`, relative to `$autocapture` clicks. |
+| Did a release introduce errors? | `$exception` per 1,000 pageviews by `app_version`, route and `$exception_list` type and frame. |
+| Are pages getting slower? | p75 of each present `$web_vitals` value by path in `$current_url`, `viewport` and `app_version`. Browser metrics can span in-app moves. |
+| Is the catalog reaching people? | `catalog_load_failed.reason` against `catalog_loaded`, with p75 `ms` by `fromCache`. |
+| Which jobs need attention? | `cron_job_failed` and `cron_job_finished` with `errorCount > 0`, by `job`, `firstError` and `durationMs`. |
 
 ## Adding an event
 
-1. Add it to `AnalyticsEvents` (client) or `ServerEvents` (Worker) with typed properties.
+1. Add it to `AnalyticsEvents` (client), `AutomaticEvents` (SDK) or `ServerEvents` (Worker) with typed properties. Shared client fields go in `AnalyticsContext`.
 2. Call `track("event_name", { … })`. Name it `object_verb` in the past tense (`plan_created`, `course_opened`), and never include personal data.
 3. Add a row to the table above saying why we need it.

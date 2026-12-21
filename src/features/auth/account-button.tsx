@@ -307,6 +307,7 @@ function AccountMenu({
         <button
           type="button"
           data-account-entry=""
+          data-private=""
           aria-label={
             note ? `Account: ${user.name}, ${note}` : `Account: ${user.name}`
           }

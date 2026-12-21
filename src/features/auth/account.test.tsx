@@ -19,6 +19,7 @@ import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
 import { YourDataPage } from "~/features/your-data/your-data-page";
 import { aSeatWatch } from "~/fixtures";
+import { expectPrivateClicks } from "~/lib/analytics-test-utils";
 import { api } from "~/server/fns/api";
 import { setSeatWatchesApi } from "~/state/query/seat-watches";
 import { createTestQueryClient } from "~/state/query/testing";
@@ -185,6 +186,15 @@ afterEach(() => {
 });
 
 describe("the top bar's account button", () => {
+  it("keeps the account name off click events", async () => {
+    await loaded(signedIn({ ...USER, name: "Jane Doe" }));
+    wrap(<AccountButton />);
+    expectPrivateClicks(
+      screen.getByRole("button", { name: /^Account: Jane Doe/ }),
+      "Jane Doe",
+    );
+  });
+
   it("holds its place while loading, then More alone where signing in is off", async () => {
     wrap(<AccountButton />);
     // Nobody knows yet: the control's box, quiet, and nothing to press.
