@@ -2,6 +2,7 @@ import { IDBFactory } from "fake-indexeddb";
 import type { CaptureResult } from "posthog-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_AUTOCAPTURE_ROUTES } from "~/core/analytics";
+import { POSTHOG_ORIGIN } from "~/core/analytics/origin";
 import { analyticsEnabled, onTrack, track } from "./analytics";
 import { parseClientConfig } from "./config";
 import {
@@ -233,9 +234,16 @@ describe("cookieless capture", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
     );
-    vi.spyOn(window, "fetch").mockImplementation(
-      async () => new Response("{}"),
-    );
+    // Like a browser's own fetch: called as a method of anything but the
+    // window, it throws. The SDK's unbundled files did exactly that, so
+    // nothing left the page until it closed.
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", function (this: unknown, url: unknown) {
+      if (this !== undefined && this !== globalThis)
+        throw new TypeError("Illegal invocation");
+      sent.push(String(url));
+      return Promise.resolve(new Response("{}"));
+    });
     vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
     vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(() => {});
     const tab = vi.spyOn(sessionStorage, "setItem");
@@ -244,6 +252,10 @@ describe("cookieless capture", () => {
     const capture = vi.spyOn(sdk, "capture");
     await vi.runAllTimersAsync();
     expect(config).toHaveBeenCalled();
+    // The first page view goes out on the SDK's own timer, not at unload.
+    expect(sent.some((url) => url.startsWith(`${POSTHOG_ORIGIN}/e/`))).toBe(
+      true,
+    );
     const event = sdk.capture("sidebar_collapsed");
     const error = sdk.captureException(new TypeError("Therapy"));
     expect(error?.properties.$exception_list).toEqual([{ type: "TypeError" }]);
