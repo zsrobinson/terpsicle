@@ -61,6 +61,8 @@ export interface Probe {
   drawer: {
     snap: string | null;
     rect: Rect | null;
+    /** At peek, what a tap on the resting row's middle reaches ("self"). */
+    rowHit?: string | null;
     transform: string;
     contentHeight: number | null;
     /** The status bar's inset (`--safe-top`), which full stops under. */
@@ -244,6 +246,15 @@ export function stepChecks(p: Probe, ctx: StepContext): Check[] {
         Math.abs(d.rect.y - expected) <= 4,
         "warn",
         `${d.snap}: top ${d.rect.y}, expected ${expected}`,
+      );
+    if (ctx.settled && d.rowHit)
+      add(
+        "resting-row-clear",
+        d.rowHit === "self",
+        "warn",
+        d.rowHit === "self"
+          ? "a tap on the resting row reaches it"
+          : `a tap on the resting row reaches ${d.rowHit}`,
       );
   }
   return checks;

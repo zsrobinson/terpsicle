@@ -15,6 +15,8 @@ import { promisify } from "node:util";
 import {
   calibrate,
   type Device,
+  forget,
+  mappingHolds,
   type Point,
   type ScreenMapping,
   type SwipeIntent,
@@ -162,6 +164,8 @@ class SimulatorSafari implements Device {
   private web = "";
   private context = "";
   private mapping: ScreenMapping | null = null;
+  /** The page's `innerHeight` when `mapping` was measured. */
+  private measuredAt = 0;
   private recorder: ChildProcess | null = null;
   private video: string | null = null;
   private udid = "";
@@ -202,6 +206,7 @@ class SimulatorSafari implements Device {
   async begin(url: string, video: string | null): Promise<void> {
     this.mapping = null;
     if (video) await this.startRecording(`${video}.mp4`);
+    await forget(this, url);
     await this.navigate(url);
   }
 
@@ -327,6 +332,11 @@ class SimulatorSafari implements Device {
   }
 
   private async screenPoint(at: Point): Promise<Point> {
+    const tall = await this.evaluate<number>("innerHeight");
+    if (!this.mapping || !mappingHolds(this.measuredAt, tall)) {
+      await this.calibrate();
+      this.measuredAt = tall;
+    }
     return toScreen(at, this.mapping ?? (await this.calibrate()));
   }
 

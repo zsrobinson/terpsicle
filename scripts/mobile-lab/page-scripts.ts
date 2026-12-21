@@ -93,6 +93,30 @@ export const INSTALL = `(() => {
   return { fresh: true, id: lab.id };
 })()`;
 
+/**
+ * Forgets everything the app keeps in the browser: databases, storage, caches
+ * and the service worker (cookies stay). Run again until it says true.
+ */
+export const FORGET = `(() => {
+  const w = window;
+  if (!w.__labForget) {
+    w.__labForget = "busy";
+    const settle = (work) => Promise.resolve().then(work).catch(() => {});
+    Promise.all([
+      settle(() => { localStorage.clear(); sessionStorage.clear(); }),
+      settle(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }),
+      settle(async () => { for (const k of await caches.keys()) await caches.delete(k); }),
+      settle(async () => {
+        await Promise.all((await indexedDB.databases()).map((d) => new Promise((done) => {
+          const r = indexedDB.deleteDatabase(d.name);
+          r.onsuccess = r.onerror = r.onblocked = done;
+        })));
+      }),
+    ]).then(() => { w.__labForget = "done"; });
+  }
+  return w.__labForget === "done";
+})()`;
+
 /** Column names for `frames` rows (`[t, ...FRAME_COLUMNS]`). */
 export const FRAME_COLUMNS = [
   "drawerTop",
@@ -154,7 +178,15 @@ export const PROBE = `(() => {
     visualViewport: vv ? { width: r1(vv.width), height: r1(vv.height), offsetTop: r1(vv.offsetTop), offsetLeft: r1(vv.offsetLeft), pageTop: r1(vv.pageTop), scale: +vv.scale.toFixed(3) } : null,
     scrollX: r1(scrollX), scrollY: r1(scrollY),
     document: { scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight, clientWidth: document.documentElement.clientWidth, clientHeight: document.documentElement.clientHeight },
-    drawer: drawer ? { snap: drawer.getAttribute("data-snap"), rect: rect(drawer), transform: getComputedStyle(drawer).transform, contentHeight: [...drawer.children].reduce((m, c) => Math.max(m, r1(c.getBoundingClientRect().height)), 0), ...(() => { const s = document.createElement("div"); s.style.cssText = "position:fixed;visibility:hidden;height:0;width:0;padding-top:var(--safe-top, 0px);padding-bottom:var(--safe-bottom, 0px);padding-left:var(--tab-bar-height, 0px)"; document.body.appendChild(s); const cs = getComputedStyle(s); const safe = { safeTop: parseFloat(cs.paddingTop) || 0, safeBottom: parseFloat(cs.paddingBottom) || 0, tabBar: parseFloat(cs.paddingLeft) || 0 }; s.remove(); return safe; })() } : null,
+    drawer: drawer ? { snap: drawer.getAttribute("data-snap"), rect: rect(drawer), rowHit: (() => {
+      // The resting row, whole width to tap: what a finger on its middle gets.
+      if (drawer.getAttribute("data-snap") !== "peek") return null;
+      const row = drawer.querySelector("[data-drawer-peek]");
+      const r = row && row.getBoundingClientRect();
+      if (!r || !r.height) return null;
+      const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return el && drawer.contains(el) ? "self" : ((el && el.closest("[data-sonner-toast]")) ? "a toast: " + el.closest("[data-sonner-toast]").textContent.trim().slice(0, 40) : describe(el));
+    })(), transform: getComputedStyle(drawer).transform, contentHeight: [...drawer.children].reduce((m, c) => Math.max(m, r1(c.getBoundingClientRect().height)), 0), ...(() => { const s = document.createElement("div"); s.style.cssText = "position:fixed;visibility:hidden;height:0;width:0;padding-top:var(--safe-top, 0px);padding-bottom:var(--safe-bottom, 0px);padding-left:var(--tab-bar-height, 0px)"; document.body.appendChild(s); const cs = getComputedStyle(s); const safe = { safeTop: parseFloat(cs.paddingTop) || 0, safeBottom: parseFloat(cs.paddingBottom) || 0, tabBar: parseFloat(cs.paddingLeft) || 0 }; s.remove(); return safe; })() } : null,
     activeElement: a && a !== document.body ? { describe: describe(a), textEntry, fontSize: fontSize(a), rect: rect(a), hit, value: "value" in a ? String(a.value).slice(0, 40) : null } : null,
     panel: panel ? { heading: heading ? heading.textContent.trim().slice(0, 60) : null, body: scroller(panel.querySelector("[data-panel-body]")), layer: scroller(panel) } : null,
     searchResults: scroller(document.querySelector("#search-results")),

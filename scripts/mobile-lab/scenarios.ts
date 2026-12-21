@@ -6,10 +6,11 @@
 
 import { type Check, type Probe, visibleBand } from "./checks";
 import { expectation, type Lab, Skip, type Target } from "./lab";
-import { call, FIND } from "./page-scripts";
+import { call } from "./page-scripts";
 import { PRODUCT_SCENARIOS } from "./product-scenarios";
 import {
   DRAWER,
+  dropFrames,
   GRABBER,
   keyboardUp,
   type Scenario,
@@ -19,16 +20,12 @@ import {
   snapIs,
   snapOf,
   snapTo,
+  tabBarShows,
+  tapField,
   tool,
 } from "./steps";
 
 const SEARCH_BOX: Target = { selector: 'input[aria-label="Search courses"]' };
-/** A drill-in's Back (DrillBackBar), when it goes to Search. */
-const BACK_TO_SEARCH: Target = {
-  selector: `${DRAWER} button`,
-  text: "Back to Search",
-  visible: true,
-};
 const RESULTS: Target = { selector: "#search-results" };
 const PANEL_BODY: Target = {
   selector: "#sidebar-panel > [data-layer][data-active] [data-panel-body]",
@@ -86,21 +83,6 @@ async function search(lab: Lab, query: string): Promise<void> {
     "the search box",
   );
   await lab.wait(SETTLE);
-  // On android and ios one browser profile serves every scenario, so the app
-  // can restore a course left open over Search (add-sections leaves CMSC131
-  // open). Its box stays mounted under it: go back to it as a person would.
-  if (
-    !(await lab.exists({ ...SEARCH_BOX, visible: true })) &&
-    (await lab.exists(BACK_TO_SEARCH))
-  ) {
-    await lab.tap(BACK_TO_SEARCH);
-    await lab.waitFor(
-      `${call(FIND, { ...SEARCH_BOX, visible: true })}.found`,
-      5000,
-      "the search box, back from a course",
-    );
-    await lab.wait(SETTLE);
-  }
   await lab.tap(SEARCH_BOX);
   await lab.wait(SETTLE);
   // Clear anything restored from last time, then type.
@@ -469,7 +451,12 @@ export const SCENARIOS: Scenario[] = [
         await lab.device.evaluate(
           "document.querySelector('#search-results')?.scrollTo(0, 0) ?? true",
         );
-        await lab.step(`results at ${snap}`, { settled: true });
+        await lab.step(`results at ${snap}`, {
+          settled: true,
+          // The keyboard's away, so the bar is back wherever the drawer
+          // leaves room for it.
+          expect: snap === "full" ? undefined : tabBarShows,
+        });
         const list = (await lab.exists({ ...RESULTS, visible: true }))
           ? RESULTS
           : GRABBER;
@@ -487,6 +474,34 @@ export const SCENARIOS: Scenario[] = [
       await lab.swipe(body, { dy: 300 }, 600);
       await lab.wait(1500);
       await lab.step("pulled down on Courses at half", { settled: true });
+    },
+  },
+  {
+    id: "come-back",
+    title:
+      "Open a course, leave, and come back to /schedule: the drawer rests at peek",
+    async run(lab) {
+      await open(lab);
+      await search(lab, "cmsc131");
+      await lab.hideKeyboard();
+      await lab.wait(SETTLE);
+      await lab.tap({ selector: '[data-course-result="CMSC131"]' });
+      await lab.wait(1500);
+      await lab.step("a course open");
+      await lab.navigate(lab.url);
+      await lab.arrive("[data-calendar-scroll]", "the schedule");
+      await lab.wait(3000);
+      // docs/decisions.md, "The phone workbench: arrive at peek".
+      await lab.step("back on /schedule", {
+        settled: true,
+        expect: (p) => [
+          expectation(
+            "arrives-at-peek",
+            p.drawer?.snap === "peek",
+            `the drawer is at ${p.drawer?.snap}, on "${p.panel?.heading}"`,
+          ),
+        ],
+      });
     },
   },
   {
@@ -673,8 +688,7 @@ export const SCENARIOS: Scenario[] = [
         // What a person does between results: back in the box with the
         // keyboard, a scroll through the list, Done, then one tap.
         await snapTo(lab, "full");
-        await lab.tap(SEARCH_BOX);
-        await lab.wait(SETTLE);
+        await tapField(lab, SEARCH_BOX);
         await lab.device.evaluate(
           "document.querySelector('#search-results')?.scrollTo(0, 0) ?? true",
         );
@@ -725,6 +739,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.tap({ selector: '[data-course-result="CMSC131"]' });
       await lab.wait(2000);
       await snapTo(lab, "full");
+      await dropFrames(lab);
       const current = () =>
         lab.device.evaluate<string | null>(
           `(() => { const row = [...document.querySelectorAll("[data-section], [data-pinned-section]")].find((r) => r.getAttribute("aria-current") === "true" || [...r.querySelectorAll("span")].some((x) => x.textContent === "Current")); return row ? row.getAttribute("data-section") || row.getAttribute("data-pinned-section") : null; })()`,

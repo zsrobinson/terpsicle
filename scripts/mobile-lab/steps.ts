@@ -37,6 +37,14 @@ export async function snapOf(lab: Lab): Promise<Snap | null> {
   );
 }
 
+/**
+ * Drops the frames so far: the lab's own up and down, which
+ * `drawer-moves-one-way` shouldn't read as the drawer's.
+ */
+export async function dropFrames(lab: Lab): Promise<void> {
+  await lab.device.evaluate("(window.__lab?.frames.splice(0), true)");
+}
+
 /** Taps the grabber (peek → half → full → peek) until the drawer is at `snap`. */
 export async function snapTo(lab: Lab, snap: Snap): Promise<void> {
   let taps = 0;
@@ -44,10 +52,8 @@ export async function snapTo(lab: Lab, snap: Snap): Promise<void> {
     await lab.tap(GRABBER);
     await lab.wait(SETTLE);
   }
-  // Half to peek goes by way of full: the lab's own up and down, which
-  // `drawer-moves-one-way` shouldn't read as the drawer's.
-  if (taps > 1)
-    await lab.device.evaluate("(window.__lab?.frames.splice(0), true)");
+  // Half to peek goes by way of full.
+  if (taps > 1) await dropFrames(lab);
 }
 
 /** The keyboard is up (real engines only; others can't tell). */
@@ -65,6 +71,27 @@ export function keyboardUp(lab: Lab, up: boolean): (p: Probe) => Check[] {
       ),
     ];
   };
+}
+
+/** Taps a field and waits out the keyboard: a slow phone can take seconds. */
+export async function tapField(lab: Lab, field: Target): Promise<void> {
+  await lab.tap(field);
+  for (let i = 0; i < 20 && (await lab.device.keyboardShown()) === false; i++)
+    await lab.wait(250);
+  await lab.wait(SETTLE);
+}
+
+/** Below full, a workbench has its tab bar, unless a finger is typing. */
+export function tabBarShows(p: Probe): Check[] {
+  return [
+    expectation(
+      "tab-bar-shows",
+      p.tabBar?.hidden === false,
+      p.tabBar?.hidden
+        ? `no tab bar with the drawer at ${p.drawer?.snap}`
+        : "it shows",
+    ),
+  ];
 }
 
 export function snapIs(snaps: Snap[]) {

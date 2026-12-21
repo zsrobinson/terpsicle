@@ -11,7 +11,7 @@ import {
   stepChecks,
   traceChecks,
 } from "./checks";
-import { calibrate, toScreen, toVisual } from "./device";
+import { calibrate, mappingHolds, toScreen, toVisual } from "./device";
 
 function aProbe(overrides: Partial<Probe> = {}): Probe {
   return {
@@ -68,6 +68,30 @@ const failed = (p: Probe, settled = true) =>
 describe("stepChecks", () => {
   it("passes a phone at rest", () => {
     expect(failed(aProbe())).toEqual([]);
+  });
+
+  it("catches something lying over the resting row", () => {
+    const peek = (rowHit: string) =>
+      aProbe({
+        drawer: {
+          snap: "peek",
+          rect: {
+            x: 0,
+            y: 744,
+            width: 412,
+            height: 56,
+            bottom: 800,
+            right: 412,
+          },
+          rowHit,
+          transform: "none",
+          contentHeight: 56,
+        },
+      });
+    expect(failed(peek("self"))).toEqual([]);
+    expect(failed(peek("a toast: Update ready"))).toEqual([
+      "resting-row-clear",
+    ]);
   });
 
   it("catches a reload", () => {
@@ -324,5 +348,14 @@ describe("attemptBroke", () => {
 
   it("is false for a scenario that ran clean, warnings and all", () => {
     expect(attemptBroke({ error: null, steps: [{}, {}] })).toBe(false);
+  });
+});
+
+describe("mappingHolds", () => {
+  it("measures again when the browser's toolbar has slid away, not for a keyboard", () => {
+    // Android Chrome 145: 806px with its toolbar, 862 without, 782 with the
+    // keyboard up (the home indicator's 24px go).
+    expect(mappingHolds(806, 862)).toBe(false);
+    expect(mappingHolds(806, 782)).toBe(true);
   });
 });

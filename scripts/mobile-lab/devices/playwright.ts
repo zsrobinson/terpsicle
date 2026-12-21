@@ -168,6 +168,7 @@ class PlaywrightDevice implements Device {
         `(() => {
           let el = document.elementFromPoint(${from.x}, ${from.y});
           while (el && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+          el = el || document.scrollingElement;
           if (el) el.scrollBy({ top: ${from.y - to.y} });
         })()`,
       );

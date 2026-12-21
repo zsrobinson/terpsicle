@@ -2,6 +2,8 @@
 // (WebKit or Chromium with a phone's viewport and touch), Chrome on an
 // Android emulator over adb, and Safari in the iOS Simulator over Appium.
 
+import { FORGET } from "./page-scripts";
+
 export type Engine = "webkit" | "chromium" | "android" | "ios";
 
 /**
@@ -65,6 +67,33 @@ export interface Device {
    * lines: a segfault, an OOM kill), if the engine runs on this machine.
    */
   crashEvidence?(): Promise<string | null>;
+}
+
+/**
+ * Clears what the last scenario left in a browser that every scenario shares
+ * (the real phones; Playwright gives each its own), from a page of the site
+ * with no app on it. The move also stops the browser from reading the next
+ * scenario's page as a reload of the last one's and restoring its scroll.
+ */
+export async function forget(device: Device, url: string): Promise<void> {
+  await device.navigate(new URL("/robots.txt", url).href);
+  for (let i = 0; i < 40; i++) {
+    if (await device.evaluate<boolean>(FORGET)) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error("couldn't clear the last scenario's storage");
+}
+
+/** How much the page grows or shrinks by when a browser's toolbar moves. */
+const TOOLBAR_MOVED = 30;
+
+/**
+ * Whether a mapping measured on a page this tall still holds. A toolbar
+ * sliding away moves the page's origin on the screen, and shows as a change
+ * in `innerHeight`. (A keyboard changes it by the home indicator at most.)
+ */
+export function mappingHolds(measured: number, now: number): boolean {
+  return Math.abs(measured - now) < TOOLBAR_MOVED;
 }
 
 /**
