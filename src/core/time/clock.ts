@@ -53,3 +53,23 @@ export function userClock(ms: number, timeZone?: string): UserClock {
   const minutes = Number(parts.hour) * 60 + Number(parts.minute);
   return { date, minutes, weekday: WEEKDAYS[weekdayIndex(date)] ?? "M" };
 }
+
+// Testudo's class times are all on campus's clock.
+const CAMPUS_ZONE = "America/New_York";
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Campus's clock at `ms`, as minutes after `date`'s midnight: what a class's
+ * start and end on `date` are compared with. Away from Eastern time the
+ * person's date isn't always campus's, so this is under 0 while campus is
+ * still on the day before and over 1440 once it's on the next: a phone in
+ * Los Angeles at 9am has a 10am class two hours gone, not an hour off.
+ */
+export function campusMinutesOn(date: IsoDate, ms: number): Minutes {
+  const campus = userClock(ms, CAMPUS_ZONE);
+  const days =
+    (Date.parse(`${campus.date}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) /
+    DAY_MS;
+  return Math.round(days) * 1440 + campus.minutes;
+}
