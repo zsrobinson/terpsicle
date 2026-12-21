@@ -12,8 +12,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { BUNDLE_GRAPH_FILE, type BundleGraph } from "./bundle-graph";
-import { isMain, ROOT } from "./lib/source-files";
+import { BUNDLE_GRAPH_FILE, type BundleGraph } from "./bundle-graph.ts";
+import { isMain, ROOT } from "./lib/source-files.ts";
 
 /**
  * Gzipped JS + CSS for /schedule, in bytes: 335 KB when this was set

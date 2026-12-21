@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useMemo } from "react";
 import { type ChatLocation, chatPath } from "~/core/chat/room-paths";
 import { ChatRoomSearchSchema, CourseCodeSchema } from "~/core/schema";
+import { chatTabTitle } from "~/core/seo/tab-title";
 import { ChatPage } from "~/features/chat/chat-page";
 import { type ChatGo, targetLocation } from "~/features/chat/nav";
 import { initAnalytics } from "~/lib/analytics";
@@ -21,7 +22,7 @@ import { initAnalytics } from "~/lib/analytics";
 // sync/pull), so it renders only there.
 export const Route = createFileRoute("/chat")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Chat · Terpsicle" }] }),
+  head: () => ({ meta: [{ title: chatTabTitle(null) }] }),
   component: ChatRoute,
 });
 

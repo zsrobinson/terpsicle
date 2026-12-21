@@ -12,12 +12,14 @@ import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import { PendingSheet } from "~/components/workbench/pending-sheet";
 import { ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
+import { tabTitle } from "~/core/seo/tab-title";
 import {
   PlanTabsPlaceholder,
   TermPlaceholder,
   TermSlot,
 } from "~/features/schedule/term-slot";
 import { SharePlaceholder } from "~/features/share/share-button";
+import { useLiveTitle } from "~/hooks/use-live-title";
 import { logError } from "~/lib/activity-log";
 import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
@@ -257,6 +259,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   const isPage = useIsPage(id);
   const online = typeof navigator === "undefined" || navigator.onLine;
   const chunk = isChunkLoadError(error);
+  useLiveTitle(isPage ? tabTitle("This page didn't load") : null);
   // So "Send feedback" can include what went wrong: the router catches it
   // before it reaches the window's error handler.
   useEffect(() => logError(error), [error]);

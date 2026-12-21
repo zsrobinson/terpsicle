@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { KitViewSchema } from "~/core/schema/admin-kit";
+import { tabTitle } from "~/core/seo/tab-title";
 import { AdminFrame } from "~/features/admin/admin-frame";
 import { KitPage } from "~/features/admin/kit-page";
 
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/admin/kit")({
   }),
   head: () => ({
     meta: [
-      { title: "Kit · Admin · Terpsicle" },
+      { title: tabTitle("Kit", "Admin") },
       { name: "robots", content: "noindex" },
     ],
   }),

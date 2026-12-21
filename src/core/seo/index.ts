@@ -1,4 +1,3 @@
-export * from "./chat-title";
 export * from "./closest";
 export * from "./head";
 export * from "./json-ld";
@@ -7,3 +6,4 @@ export * from "./products";
 export * from "./site";
 export * from "./sitemap";
 export * from "./suggest";
+export * from "./tab-title";
