@@ -26,6 +26,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.files.outputs.code }}
+      ui: ${{ steps.files.outputs.ui }}
     steps:
       - id: files
         uses: actions/github-script@v9
@@ -33,6 +34,7 @@ jobs:
           script: |
             if (context.eventName !== "pull_request") {
               core.setOutput("code", "true");
+              core.setOutput("ui", "true");
               return;
             }
             const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -42,11 +44,28 @@ jobs:
             // Nothing the app, the tests or the build reads. A rename counts
             // its old path too: moving code into docs/ removes code.
             const docs = /^(docs\/|[^/]+\.md$)/;
+            // Code no browser job runs, so a change to only these (and docs)
+            // skips the journeys and Screens. Anything not listed runs them.
+            // Not here: src/jobs (a journey runs the Todo cron), and what
+            // seeds the mock app's reviews (ingest's planetterp/ and hash.ts).
+            const offScreen = [
+              docs,
+              /^src\/core\/.*\.test\.ts$/,
+              /^src\/ingest\/(?!planetterp\/|hash\.ts$)/,
+              /^scripts\/(.*\.test\.ts$|check-|backfill-|drift-check\.ts$|lib\/drift\/|ingest\.ts$)/,
+            ];
             const paths = files.flatMap((f) => [f.filename, f.previous_filename ?? f.filename]);
-            // The API lists at most 3000 files; past that, assume code.
-            const code = files.length >= 3000 || paths.some((p) => !docs.test(p));
+            // The API lists at most 3000 files; past that, assume the most.
+            const all = files.length >= 3000;
+            const code = all || paths.some((p) => !docs.test(p));
+            const ui = all || paths.some((p) => !offScreen.some((o) => o.test(p)));
             core.setOutput("code", String(code));
-            core.notice(code ? "Code changed: correctness and critical browser checks." : "Docs only: code checks and the preview are skipped.");
+            core.setOutput("ui", String(ui));
+            core.notice(
+              ui ? "Correctness and critical browser checks."
+              : code ? "Nothing here reaches a screen: the journeys and Screens are skipped."
+              : "Docs only: code checks and the preview are skipped.",
+            );
 
   # `pnpm check` is typecheck, lint and unit tests; they run here and in
   # `unit` side by side.
@@ -118,7 +137,7 @@ jobs:
   e2e:
     name: Critical browser journeys (${{ matrix.shard }}/4)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.ui == 'true'
     # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
     runs-on: ubuntu-24.04
     # Sharded as Screens is: one job outgrew its 20 minutes at 158 journeys
@@ -141,6 +160,8 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           browser: webkit
+          # The journeys measure text, on Chromium too.
+          fonts: "true"
       - name: Desktop journeys and phone smoke on Chromium and WebKit
         run: pnpm test:e2e:ci --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v7
@@ -160,7 +181,7 @@ jobs:
   screens:
     name: Screens (${{ matrix.shard }}/6)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.ui == 'true'
     # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
     runs-on: ubuntu-24.04
     # The tests take about 10 minutes a shard; the rest is the browser's
@@ -176,6 +197,7 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           only-shell: "true"
+          fonts: "true"
       - name: Every screen, every state
         run: pnpm test:screens --shard=${{ matrix.shard }}/6
       # The same summary, in the log too, for readers who can't download
@@ -194,7 +216,7 @@ jobs:
   screens-summary:
     name: Screens findings
     needs: [changes, screens]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -218,6 +240,7 @@ jobs:
       - name: Every part passed
         env:
           CODE: ${{ needs.changes.outputs.code }}
+          UI: ${{ needs.changes.outputs.ui }}
           CHANGES: ${{ needs.changes.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
@@ -226,7 +249,7 @@ jobs:
           PREVIEW: ${{ needs.preview.result }}
           EXPECT_PREVIEW: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
-          echo "Changed paths: $CHANGES (code: $CODE)"
+          echo "Changed paths: $CHANGES (code: $CODE, ui: $UI)"
           echo "Typecheck, lint, build: $STATIC"
           echo "Unit tests: $UNIT"
           echo "e2e: $E2E"
@@ -238,8 +261,11 @@ jobs:
               [ "$E2E" = skipped ] && [ "$SCREENS" = skipped ] &&
               [ "$PREVIEW" = skipped ]
           else
+            # The browser jobs may be skipped only when nothing reaches a screen.
+            browser=success
+            [ "$UI" = false ] && browser=skipped
             [ "$STATIC" = success ] && [ "$UNIT" = success ] &&
-              [ "$E2E" = success ] && [ "$SCREENS" = success ] || exit 1
+              [ "$E2E" = "$browser" ] && [ "$SCREENS" = "$browser" ] || exit 1
             if [ "$EXPECT_PREVIEW" = true ]; then
               [ "$PREVIEW" = success ]
             else

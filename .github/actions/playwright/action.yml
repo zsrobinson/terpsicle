@@ -1,5 +1,5 @@
 name: Playwright browser
-description: Install the selected Playwright browser and its system dependencies, with the browser itself cached.
+description: Install the selected Playwright browser, from the cache when it's there, and the system packages it's missing. Every download has a limit, so a stalled one can't use up the job's time.
 inputs:
   browser:
     description: chromium, webkit or firefox
@@ -7,25 +7,31 @@ inputs:
   only-shell:
     description: For chromium, only the headless shell (what headless runs use), not the full browser.
     default: "false"
+  fonts:
+    description: Install every font Playwright names, for a job that measures or pictures text. Without them, a character Liberation and Noto don't have (⌘) falls back differently.
+    default: "false"
 runs:
   using: composite
   steps:
     # Downloading WebKit took 4 to 11 minutes of the journeys job's 12, so the
-    # browser comes from the cache, keyed on the installed Playwright version.
-    # The system libraries it needs are still installed each run (apt is quick
-    # and isn't cacheable without a container).
+    # browser comes from the cache, keyed on the installed Playwright version
+    # and the runner's image (ImageOS, e.g. ubuntu24): a browser built for one
+    # Ubuntu isn't reused on another. ImageOS is only in the shell's
+    # environment; `env.ImageOS` in an expression is empty.
     - name: Playwright version
       id: version
       shell: bash
-      run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
     - name: Restore ${{ inputs.browser }}
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         path: ~/.cache/ms-playwright
-        # The image too (ImageOS, e.g. ubuntu24): a browser built for one
-        # Ubuntu isn't reused on another.
-        key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ steps.version.outputs.version }}-${{ inputs.browser }}-shell-${{ inputs.only-shell }}
+        key: playwright-${{ runner.os }}-${{ steps.version.outputs.image }}-${{ steps.version.outputs.version }}-${{ inputs.browser }}-shell-${{ inputs.only-shell }}
+    # A stalled download once took 24 of a shard's 30 minutes. A step in a
+    # composite action can't have timeout-minutes, so `timeout` is the limit.
     - name: Install ${{ inputs.browser }}
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
@@ -33,14 +39,63 @@ runs:
         BROWSER: ${{ inputs.browser }}
         ONLY_SHELL: ${{ inputs.only-shell }}
       run: |
-        if [ "$ONLY_SHELL" = true ]; then
-          pnpm exec playwright install --with-deps --only-shell "$BROWSER"
-        else
-          pnpm exec playwright install --with-deps "$BROWSER"
-        fi
-    - name: System libraries for ${{ inputs.browser }}
-      if: steps.cache.outputs.cache-hit == 'true'
+        args=(install "$BROWSER")
+        [ "$ONLY_SHELL" = true ] && args+=(--only-shell)
+        for attempt in 1 2; do
+          timeout -k 10 180 pnpm exec playwright "${args[@]}" && exit 0
+          echo "::warning::Installing $BROWSER failed or stalled (attempt $attempt of 2, 180 s each)"
+        done
+        exit 1
+    # Now, not after the job as actions/cache does: a shard that fails or is
+    # cancelled later still leaves the browser for the next run.
+    - name: Save ${{ inputs.browser }}
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+    # GitHub's image already has Chromium's libraries, Liberation and Noto, so
+    # apt (1 to 7 minutes on a slow mirror) runs only for what's missing.
+    - name: System packages for ${{ inputs.browser }}
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
-      run: pnpm exec playwright install-deps "$BROWSER"
+        FONTS: ${{ inputs.fonts }}
+      run: |
+        why=""
+        if [ "$FONTS" = true ]; then
+          why="this job needs every font"
+        elif ! fc-list | grep -i liberation > /dev/null || ! fc-list | grep -i noto > /dev/null; then
+          why="Liberation or Noto isn't installed"
+        else
+          # The browser's own programs (its folder's name starts with the
+          # browser's) and the libraries they can't find. No program found
+          # counts as missing.
+          found=0
+          while IFS= read -r file; do
+            libs="$(ldd "$file" 2> /dev/null)" || continue
+            found=1
+            missing="$(awk '/not found/ {print $1}' <<< "$libs" | sort -u | paste -sd ' ')"
+            [ -n "$missing" ] && why="${file##*/} needs $missing" && break
+          done < <(find ~/.cache/ms-playwright/"$BROWSER"* -type f -perm -u+x)
+          [ "$found" = 1 ] || why="no $BROWSER program found to check"
+        fi
+        if [ -z "$why" ]; then
+          echo "Everything $BROWSER needs is installed; no apt."
+          exit 0
+        fi
+        echo "Running apt: $why"
+        printf '%s\n' 'Acquire::http::Timeout "5";' 'Acquire::https::Timeout "5";' 'Acquire::Retries "3";' |
+          sudo tee /etc/apt/apt.conf.d/80-timeouts > /dev/null
+        # Every package is Ubuntu's own. The image also lists other companies'
+        # repositories, and one that's down (Microsoft's answered 403) fails
+        # the whole update.
+        sudo find /etc/apt/sources.list.d -type f ! -name 'ubuntu*' -print -delete
+        # Under sudo, or the limit couldn't stop apt. A second attempt keeps
+        # the packages the first one downloaded.
+        for attempt in 1 2; do
+          sudo env "PATH=$PATH" timeout -k 10 300 node_modules/.bin/playwright install-deps "$BROWSER" && exit 0
+          echo "::warning::apt for $BROWSER failed or stalled (attempt $attempt of 2, 300 s each)"
+          sudo dpkg --configure -a || true
+        done
+        exit 1

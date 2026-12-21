@@ -22,9 +22,8 @@ One task per branch.
 
 Machines are shared, and CI runs all correctness tests and the focused browser gate (docs/TESTING.md). Locally, run only:
 
-- `pnpm exec tsc -b`, once;
-- `pnpm exec biome check <changed files>`;
-- the tests next to what you changed: `pnpm exec vitest run <files> --maxWorkers=1`;
+- `pnpm check:changed`, before each push: `tsc -b`, Biome on the files changed against `origin/main`, and the unit tests that reach them, one worker. It prints a line a step, and output only for a failure. While you work, one file at a time: `pnpm exec vitest run <file> --maxWorkers=1`;
+- the repo's own guards when you changed specs, scripts or the kit: `pnpm exec vitest run --project scripts --maxWorkers=1` and `pnpm tsx scripts/check-test-waits.ts`;
 - for UI changes, at most the relevant specs, `pnpm exec playwright test e2e/<spec>.spec.ts --workers=1`, then `pnpm build && pnpm check:bundle`.
 
 Stop any dev server you started. Leave the full correctness checks to CI; dispatch Browser diagnostics for a broad regression run when warranted (docs/TESTING.md).
@@ -57,8 +56,15 @@ On a conflict (adapted from Matt Pocock's [resolving-merge-conflicts](https://gi
 
 ## 5. Watch CI
 
-The required check is **"Check, build, e2e"**. A PR that only touches `docs/**` or root `*.md` skips code jobs and the preview. Browser diagnostics and the mobile lab are explicit investigations, not merge prerequisites (docs/TESTING.md).
+The required check is **"Check, build, e2e"**. A PR that only touches `docs/**` or root `*.md` skips code jobs and the preview, and one that can't reach a screen skips the browser jobs (docs/TESTING.md). Browser diagnostics and the mobile lab are explicit investigations, not merge prerequisites (docs/TESTING.md).
 
-Check the PR's check runs every few minutes. On red, read the failing job's log, fix the cause and push. PRs that run everything also get a preview at `pr-<n>-terpsicle.zsrobinson.workers.dev`.
+Don't poll: no sleep loops and no `--watch`. Look when a run should have ended (15 to 20 minutes), or between other work.
+
+- **Read a red job as soon as that job ends**, not when the run does. `gh pr checks <pr> --json name,state,link` gives each job's id (the number after `/job/` in `link`), and `gh api repos/{owner}/{repo}/actions/jobs/<id>/logs` its log. `gh run view --log-failed` has nothing until the whole run ends.
+- **A red Screens shard:** read its findings first, on the run's summary page ("Screens findings") or in the shard's log under "This shard's findings".
+- **Fix every red in one push.** A push cancels the run in progress, so let the other jobs finish first when they could still say something new.
+- **Re-running one job** (`gh run rerun --job <id>`) works only once the whole run has ended. Use it for a runner's fault, never for a flaky test: that's a bug to fix.
+
+PRs that run everything also get a preview at `pr-<n>-terpsicle.zsrobinson.workers.dev`.
 
 You're done when "Check, build, e2e" is green and the PR body matches what the branch does.
