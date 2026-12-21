@@ -39,6 +39,7 @@ import {
   roomMembersQuery,
 } from "./queries";
 import { chatUnreadQuery, UNREAD_EVERY_MS } from "./unread-query";
+import { forgetUnsent } from "./unsent";
 
 // Who's in a room, read through the page's query client: one copy per
 // room, kept for a few minutes, shared by "@" and course details' count.
@@ -74,6 +75,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   setChatClient(null);
+  forgetUnsent();
 });
 
 describe("roomMembersQuery", () => {
@@ -134,9 +136,8 @@ describe("@ in a room's composer", () => {
 
   async function typeAt(name: string) {
     const user = userEvent.setup();
-    // Whatever was left unsent on the last visit is still there.
-    await user.clear(screen.getByRole("textbox"));
-    await user.type(screen.getByRole("textbox"), "@han");
+    // After what the last visit left unsent.
+    await user.type(screen.getByRole("textbox"), " @han");
     expect(await screen.findByRole("option", { name })).toBeInTheDocument();
   }
 

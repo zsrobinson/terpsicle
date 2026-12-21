@@ -19,7 +19,11 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_POLICY } from "~/core/moderation";
 import {
+  CHAT_PROTOCOL_VERSION,
+  type ChatClientFrame,
   type ChatLatestMessage,
+  type ChatMessage,
+  type ChatServerFrame,
   type ChatUnreadRoom,
   COURSE_INDEX_MANIFEST_KEY,
   courseRoomId,
@@ -241,6 +245,69 @@ function quietSockets() {
     members: [],
     total: 0,
   });
+}
+
+/**
+ * Sockets that let you into every room you ask for, each with `messages` of
+ * its own; `serve` sends all of them a frame.
+ */
+function servedSockets(messages: readonly ChatMessage[]) {
+  const open = new Set<(frame: ChatServerFrame) => void>();
+  class ServedSocket {
+    readyState = 0;
+    #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
+    constructor() {
+      open.add(this.#serve);
+      queueMicrotask(() => {
+        this.readyState = 1;
+        for (const l of this.#on.open ?? []) l({});
+      });
+    }
+    #serve = (frame: ChatServerFrame) => {
+      for (const l of this.#on.message ?? [])
+        l({ data: JSON.stringify(frame) });
+    };
+    send(data: string) {
+      if (data === "ping") return;
+      const frame = JSON.parse(data) as ChatClientFrame;
+      if (frame.type === "hello")
+        this.#serve({
+          type: "welcome",
+          protocol: CHAT_PROTOCOL_VERSION,
+          you: { directoryId: USER.id, name: USER.name },
+          rooms: frame.rooms.map((room) => ({
+            room,
+            members: 3,
+            unread: 0,
+            writable: true,
+          })),
+        });
+      if (frame.type === "history")
+        this.#serve({
+          type: "page",
+          req: frame.req,
+          room: frame.room,
+          messages: messages.filter((m) => m.room === frame.room),
+          more: false,
+        });
+    }
+    close() {
+      open.delete(this.#serve);
+    }
+    addEventListener(
+      type: string,
+      listener: (event: { data?: unknown }) => void,
+    ) {
+      this.#on[type] = [...(this.#on[type] ?? []), listener];
+    }
+  }
+  vi.stubGlobal("WebSocket", ServedSocket);
+  return {
+    serve: (frame: ChatServerFrame) =>
+      act(() => {
+        for (const send of open) send(frame);
+      }),
+  };
 }
 
 const signedIn = () =>
@@ -992,6 +1059,36 @@ describe("ChatPage, a message you haven't sent", () => {
     open(EVERYONE);
     await screen.findByRole("region", { name: "CMSC351 · Everyone" });
     expect(await field()).toHaveValue("");
+  });
+
+  it("answers nothing once the message it answered is gone, and keeps its words", async () => {
+    const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+    const rooms = servedSockets([up]);
+    const { open, user } = await page(EVERYONE);
+    fireEvent.contextMenu(await screen.findByText(up.text));
+    await user.click(await screen.findByRole("menuitem", { name: "Reply" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: /^Reply to/ }),
+      "same here",
+    );
+    const leave = async () => {
+      open(SECTION);
+      await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+      open(EVERYONE);
+      await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    };
+    // Still there: so is the reply.
+    await leave();
+    await screen.findByText(up.text);
+    expect(screen.getByTestId("replying-to")).toBeVisible();
+    // Taken down while you're in another room.
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    rooms.serve({ type: "deleted", room: up.room, id: up.id });
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    await waitFor(() => expect(screen.queryByTestId("replying-to")).toBeNull());
+    expect(await field()).toHaveValue("same here");
   });
 
   it("goes when you sign out, for you and whoever signs in next", async () => {

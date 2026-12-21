@@ -29,6 +29,7 @@ import {
   type Room,
   RUN_GAP_MS,
   replyQuote,
+  stillThere,
   typingIn,
   typingWords,
   whenWords,
@@ -263,11 +264,31 @@ export function RoomView({
   }, [newest]);
 
   // The message your next send answers ("Replying to"), in this room only.
-  const replyTo = useReplyIn(room.id);
+  const [replyingTo, replyTo] = useReplyIn(room.id);
   const reply = useCallback(
-    (item: ChatItem) => replyTo({ id: item.id, name: item.author.name }),
+    (item: ChatItem) =>
+      replyTo({
+        id: item.id,
+        createdAt: item.createdAt,
+        name: item.author.name,
+      }),
     [replyTo],
   );
+  // It's kept while you're elsewhere, and its message can go meanwhile: the
+  // server would refuse the send. Older pages load, a few at most, to tell
+  // one that's gone from one further back.
+  const answers =
+    conversation && replyingTo
+      ? stillThere(conversation, room.id, replyingTo)
+      : true;
+  const reached = list?.loaded ?? false;
+  const lookFor = answers === null && reached ? replyingTo?.id : undefined;
+  useEffect(() => {
+    if (answers === false) replyTo(null);
+  }, [answers, replyTo]);
+  useEffect(() => {
+    if (lookFor) void session?.loadUntil(room.id, lookFor);
+  }, [lookFor, session, room.id]);
 
   // A jump to a message (a reply's original, a link's): older pages load
   // until it's there, a few at most, then the list scrolls to it.

@@ -374,15 +374,13 @@ test("Keyboard shortcuts opens at its top, with Done in reach, on a short window
   ]) {
     await page.setViewportSize(size);
     await page.keyboard.press("?");
-    await expect(list).toBeFocused();
+    await expect(done).toBeFocused();
     await expect(title).toBeInViewport({ ratio: 1 });
     await expect(done).toBeInViewport({ ratio: 1 });
     // The keyboard scrolls it, and Done stays.
     await page.keyboard.press("End");
     await expect(title).not.toBeInViewport();
     await expect(done).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press("Tab");
-    await expect(done).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(list).toHaveCount(0);
   }

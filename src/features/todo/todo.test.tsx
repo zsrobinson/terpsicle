@@ -2169,6 +2169,46 @@ describe("⌘Z", () => {
     expect(await screen.findByText("Office hours")).toBeVisible();
     expect(client.saveTask).toHaveBeenCalledOnce();
   });
+
+  describe("after moving a task", () => {
+    /** Runs one of Office hours' menu items. */
+    async function choose(
+      user: ReturnType<typeof userEvent.setup>,
+      title: string,
+      name: string,
+    ) {
+      const card = (await box(title)).closest("li");
+      if (!card) throw new Error(`no card for ${title}`);
+      fireEvent.contextMenu(card, { clientX: 20, clientY: 20 });
+      await user.click(await screen.findByRole("menuitem", { name }));
+    }
+
+    it("takes back the day alone: what you changed since stays", async () => {
+      const { client, user } = await open({ items: [office] });
+      await choose(user, "Office hours", "Move a day later");
+      await choose(user, "Office hours", "Edit");
+      const title = await screen.findByRole("textbox", { name: "Title" });
+      await user.clear(title);
+      await user.type(title, "Ask about lab 3{Enter}");
+      await box("Ask about lab 3");
+      expect(client.saveTask).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: "Ask about lab 3",
+          dueDate: "2026-09-30",
+        }),
+      );
+      act(() => (document.activeElement as HTMLElement | null)?.blur());
+      await undoKey(user);
+      expect(client.saveTask).toHaveBeenLastCalledWith({
+        uid: office.uid,
+        title: "Ask about lab 3",
+        courseCode: "CMSC216",
+        dueDate: "2026-09-29",
+        dueTime: 14 * 60,
+      });
+      expect(await box("Ask about lab 3")).toBeVisible();
+    });
+  });
 });
 
 describe("the connect page", () => {

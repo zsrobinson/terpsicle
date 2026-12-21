@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { KEY_HOLD_MS } from "~/core/keys";
@@ -96,8 +97,10 @@ describe("KeysLayer", () => {
       { name: "Keyboard shortcuts" },
       SHOWN,
     );
-    // On the list, at its top: Done is at the end of a long scroll.
-    await waitFor(() => expect(list).toHaveFocus());
+    // On its one control, where the focus ring shows.
+    await waitFor(() =>
+      expect(within(list).getByRole("button", { name: "Done" })).toHaveFocus(),
+    );
     expect(screen.getByRole("heading", { name: "Todo" })).toBeInTheDocument();
     expect(screen.getByText("Back a week")).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { create } from "zustand";
-import type { ChatMessageId } from "~/core/schema";
+import type { ChatMessageId, IsoDateTime } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 
 // What you've typed in a room and not sent, with the message it answers:
@@ -10,6 +10,7 @@ import { useAccount } from "~/features/auth/account-store";
 
 export interface ReplyTarget {
   id: ChatMessageId;
+  createdAt: IsoDateTime;
   /** Its author, for "Replying to". */
   name: string;
 }
@@ -62,11 +63,17 @@ export function useUnsent(room: string) {
   };
 }
 
-/** "Replying to" for a room, without reading what's typed in it. */
-export function useReplyIn(room: string): (to: ReplyTarget) => void {
+/**
+ * "Replying to" for a room, and what sets it (or null, which drops it),
+ * without reading what's typed in it.
+ */
+export function useReplyIn(
+  room: string,
+): [ReplyTarget | null, (to: ReplyTarget | null) => void] {
   const account = useAccount((s) => s.user?.id ?? null);
-  return useCallback(
-    (replyingTo) => change(keyOf(account, room), { replyingTo }),
-    [account, room],
-  );
+  const key = keyOf(account, room);
+  return [
+    useUnsentStore((s) => (s[key] ?? NOTHING).replyingTo),
+    useCallback((replyingTo) => change(key, { replyingTo }), [key]),
+  ];
 }

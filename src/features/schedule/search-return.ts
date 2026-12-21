@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useUi } from "~/state/ui-store";
 import { quietTooltips } from "~/ui/tooltip";
 import {
+  BACK_LANDS_WITHIN_MS,
   currentView,
   historyIndex,
   isSameView,
@@ -26,8 +27,11 @@ interface Origin {
 
 /** Where the search key was last pressed. */
 let origin: Origin | null = null;
-/** On its way back there: focused once its view shows (`useSearchReturn`). */
-let returning: Origin | null = null;
+/**
+ * On its way back there: focused once its view shows (`useSearchReturn`).
+ * `by` then, or it isn't coming, and Esc tries again.
+ */
+let returning: { to: Origin; by: number } | null = null;
 
 /** Search's own field, in the panel. */
 export function isSearchField(el: Element | null): el is HTMLInputElement {
@@ -72,21 +76,29 @@ function focusOn(el: HTMLElement | null | undefined): boolean {
 const railTab = () =>
   document.querySelector<HTMLElement>("[data-rail] [data-current]");
 
+/** Closes the sidebar again, if the search key opened it. */
+function restoreSidebar({ sidebarOpen }: Origin): void {
+  if (!sidebarOpen) useUi.getState().setSidebarOpen(false);
+}
+
 /** Esc in Search's field. */
 export function leaveSearchField(field: HTMLInputElement): void {
   // A second Esc before the way back lands.
-  if (returning) return;
+  if (returning && performance.now() < returning.by) return;
+  returning = null;
   const from = origin;
-  origin = null;
   if (field.value === "" && from && from.at === historyIndex()) {
-    if (isSameView(from.view, currentView())) {
-      if (focusOn(from.focused)) return;
-    } else {
-      returning = from;
-      returnTo(from.view, from.pushed);
+    if (!isSameView(from.view, currentView())) {
+      // `origin` stays until it lands (`useSearchReturn`).
+      if (returnTo(from.view, from.pushed))
+        returning = { to: from, by: performance.now() + BACK_LANDS_WITHIN_MS };
       return;
     }
+    origin = null;
+    restoreSidebar(from);
+    if (focusOn(from.focused)) return;
   }
+  origin = null;
   if (!focusOn(railTab())) field.blur();
 }
 
@@ -96,10 +108,11 @@ export function useSearchReturn(view: ScheduleView): void {
   useEffect(() => {
     if (shown.current === view) return;
     shown.current = view;
-    const to = returning;
+    const to = returning?.to;
     returning = null;
     if (!to || !isSameView(to.view, view)) return;
-    if (!to.sidebarOpen) useUi.getState().setSidebarOpen(false);
+    origin = null;
+    restoreSidebar(to);
     if (focusOn(to.focused)) return;
     // What had focus is gone: its view, as going back to a drill-in does.
     focusOn(

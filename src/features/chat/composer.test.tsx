@@ -19,6 +19,13 @@ const MEMBERS = [
   { directoryId: "oali", name: "Omar Ali" },
 ];
 
+/** The message a reply answers. */
+const NOOR = {
+  id: "msg-0000001",
+  createdAt: "2026-09-25T12:00:00.000Z",
+  name: "Noor Haddad",
+};
+
 function composer(
   disabledReason: string | null = null,
   loadMembers?: () => Promise<typeof MEMBERS>,
@@ -61,8 +68,7 @@ describe("Composer", () => {
   it("says who you're replying to, and × or Esc takes the reply back", async () => {
     const { onSend, user } = composer();
     const { result } = renderHook(() => useReplyIn(ROOM));
-    const reply = () =>
-      act(() => result.current({ id: "msg-0000001", name: "Noor Haddad" }));
+    const reply = () => act(() => result.current[1](NOOR));
     reply();
     expect(screen.getByTestId("replying-to")).toHaveTextContent(
       "Replying to Noor Haddad",
@@ -92,7 +98,7 @@ describe("Composer", () => {
   it("keeps a reply you haven't sent with its words, and leaves focus alone when you're back", async () => {
     const { unmount, user } = composer();
     const { result } = renderHook(() => useReplyIn(ROOM));
-    act(() => result.current({ id: "msg-0000001", name: "Noor Haddad" }));
+    act(() => result.current[1](NOOR));
     await user.keyboard("same here");
     unmount();
     composer();

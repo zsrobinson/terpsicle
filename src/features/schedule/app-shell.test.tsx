@@ -329,6 +329,38 @@ describe("AppShell", () => {
       expect(currentView().tab).toBe("courses");
     });
 
+    it("closes the sidebar again when Search was the tab it was closed on", async () => {
+      const { user } = await renderShell({ routes });
+      await user.click(railTab("Search"));
+      await user.click(railTab("Search"));
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      act(() => railTab("Courses").focus());
+      await search(user);
+      expect(useUi.getState().sidebarOpen).toBe(true);
+      await user.keyboard("{Escape}");
+      expect(railTab("Courses")).toHaveFocus();
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      expect(currentView().tab).toBe("search");
+    });
+
+    it("tries again when the way back never landed", async () => {
+      const { user, router } = await renderShell({ routes });
+      const row = screen.getByRole("button", { name: "Row STAT400" });
+      act(() => row.focus());
+      const box = await search(user);
+      const back = vi.spyOn(router.history, "back");
+      back.mockImplementationOnce(() => {});
+      await user.keyboard("{Escape}{Escape}");
+      expect(back).toHaveBeenCalledOnce();
+      expect(box).toHaveFocus();
+      const later = performance.now() + 1_001;
+      vi.spyOn(performance, "now").mockReturnValue(later);
+      await user.keyboard("{Escape}");
+      vi.mocked(performance.now).mockRestore();
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(currentView().tab).toBe("courses");
+    });
+
     it("goes to Search's tab when nothing had focus, or you've been elsewhere since", async () => {
       const { user } = await renderShell({ routes });
       await search(user);

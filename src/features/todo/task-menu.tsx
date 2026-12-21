@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarArrowDown,
   CalendarArrowUp,
@@ -24,6 +25,7 @@ import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { ItemFacts } from "./item-facts";
 import { saveFailedNote, TASK_TOAST_ID } from "./task-form";
 import type { CheckedVia, ViewProps } from "./todo-lists";
+import { itemNow } from "./todo-mutations";
 import { offerUndo } from "./todo-undo";
 import { useSaveTask } from "./use-todo";
 
@@ -37,6 +39,7 @@ import { useSaveTask } from "./use-todo";
  * any other item, or no date.
  */
 export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
+  const client = useQueryClient();
   const saveTask = useSaveTask();
   if (item.source !== "own" || item.dueDate === null) return null;
   const from = item.dueDate;
@@ -53,14 +56,19 @@ export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
     send();
   };
   return (by) => {
-    const before = taskFieldsOf(item);
     const dueDate = addDays(from, by);
-    save({ ...before, dueDate }, () => withdraw());
+    save({ ...taskFieldsOf(item), dueDate }, () => withdraw());
     const withdraw = offerUndo({
       id: TASK_TOAST_ID,
       message: `Moved ${item.title} to ${shortDayLabel(dueDate)}`,
       tooltip: "Put it back on its day",
-      onUndo: () => save(before),
+      onUndo: () => {
+        // Only the day: the rest may have been edited since, and so may the
+        // day, which leaves nothing of the move to take back.
+        const now = itemNow(client, item.uid) ?? { ...item, dueDate };
+        if (now.dueDate === dueDate)
+          save({ ...taskFieldsOf(now), dueDate: from });
+      },
     });
   };
 }

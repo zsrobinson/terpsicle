@@ -358,6 +358,9 @@ export function closeToTab(): void {
   if (view.drill) goTo({ tab: view.tab, drill: null });
 }
 
+/** A Back that hasn't landed after this long isn't going to. */
+export const BACK_LANDS_WITHIN_MS = 1000;
+
 /** Until then, a Back already sent to the browser hasn't landed yet. */
 let backLandsBy = 0;
 
@@ -369,27 +372,33 @@ let backLandsBy = 0;
  */
 export function goBack(): boolean {
   if (!currentView().drill) return false;
-  return browserBack() || closeDrill();
+  return browserBack() !== "none" || closeDrill();
 }
 
-/** The browser's Back, when the entry before is the app's. */
-function browserBack(): boolean {
+/**
+ * The browser's Back, when the entry before is the app's: `sent`, or
+ * `landing` when one already sent hasn't landed, so this one sends nothing.
+ */
+function browserBack(): "sent" | "landing" | "none" {
   if (!router || !currentState().backLabel || !router.history.canGoBack())
-    return false;
+    return "none";
   // A second Esc before the first lands would go back twice, maybe out of
   // the app.
-  if (performance.now() < backLandsBy) return true;
-  backLandsBy = performance.now() + 1000;
+  if (performance.now() < backLandsBy) return "landing";
+  backLandsBy = performance.now() + BACK_LANDS_WITHIN_MS;
   router.history.back();
-  return true;
+  return "sent";
 }
 
 /**
  * Leaves a view for the one it was opened from: the browser's Back where
- * opening it `pushed` an entry, so Forward returns to it.
+ * opening it `pushed` an entry, so Forward returns to it. False when that
+ * started nothing: another Back is still landing.
  */
-export function returnTo(view: ScheduleView, pushed: boolean): void {
-  if (!pushed || !browserBack()) goTo(view, { replace: !pushed });
+export function returnTo(view: ScheduleView, pushed: boolean): boolean {
+  const back = pushed ? browserBack() : "none";
+  if (back === "none") goTo(view, { replace: !pushed });
+  return back !== "landing";
 }
 
 /** Whether the current URL names a view, rather than being plain `/schedule`. */

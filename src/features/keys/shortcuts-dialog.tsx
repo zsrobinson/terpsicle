@@ -17,7 +17,7 @@ const GROUPS = groupShortcuts(SHORTCUTS);
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => track("keys_shown", { via: "list" }), []);
-  const list = useRef<HTMLDivElement>(null);
+  const done = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
       open
@@ -25,9 +25,9 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         if (!open) onClose();
       }}
     >
-      {/* Focus starts on the list itself, at its top, where the arrows scroll
-          it. Done, its one control, is at the end. */}
-      <DialogContent ref={list} initialFocus={list} size="wide">
+      {/* Focus starts on Done, its one control, which stays in view at the
+          foot: the list opens at its top, and the arrows scroll it. */}
+      <DialogContent initialFocus={done} size="wide">
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <div className="mt-4 gap-x-8 sm:columns-2">
           {GROUPS.map((group) => (
@@ -49,7 +49,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         </div>
         <DialogFooter>
           <WithTooltip label="Close" shortcut="Esc">
-            <Button variant="outline" onClick={onClose}>
+            <Button ref={done} variant="outline" onClick={onClose}>
               Done
             </Button>
           </WithTooltip>

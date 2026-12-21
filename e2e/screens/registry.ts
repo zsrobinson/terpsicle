@@ -946,8 +946,9 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
       await page.keyboard.press("?");
       const list = page.getByRole("dialog", { name: "Keyboard shortcuts" });
-      await expect(list).toBeFocused(LOAD);
-      await expect(list.getByRole("button", { name: "Done" })).toBeInViewport();
+      const done = list.getByRole("button", { name: "Done" });
+      await expect(done).toBeFocused(LOAD);
+      await expect(done).toBeInViewport();
     },
   },
   // A shared plan with the mock catalog's longest title, in the panel's row
