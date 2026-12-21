@@ -1,99 +1,15 @@
-// Direct module paths, not the barrels: this loads on every page with
-// src/lib/analytics.ts, and ~/core/share brings the share codec with it.
-import { SIGNIN_ERROR_PARAM } from "../schema/auth";
-import { isUnderRoute } from "./routes";
+import type { AutomaticEvents, SafeException } from "./automatic";
+import {
+  isUnderRoute,
+  NO_AUTOCAPTURE_ROUTES,
+  noAutocaptureUrlPatterns,
+} from "./routes";
+import { scrubPath, scrubUrl } from "./url";
 
-// What PostHog may see of a URL, and the last check on every event before it
-// leaves the browser (PostHog's `before_send`; docs/ANALYTICS.md "Privacy").
-// A share link carries a whole plan, block labels included (DATA.md §8), and
-// a chat room's path names a course and a section (V2.md §11), and so do the
-// scheduler's drill-ins (`/schedule/course/CMSC351`), so URLs keep
-// only their route and a few search params that describe the page.
-
-/**
- * Search params that describe the page, not the person: a tab, a view, a
- * term, a step, where a link came from, a sign-in error code. Everything else
- * is dropped, and `plan` (a share link) becomes `plan=shared`.
- */
-export const QUERY_ALLOWLIST: readonly string[] = [
-  "tab",
-  "view",
-  "term",
-  "semester",
-  "step",
-  "from",
-  SIGNIN_ERROR_PARAM,
-];
-
-/** `SHARE_PARAM` in ~/core/share (a test keeps them equal). */
-export const SHARE_LINK_PARAM = "plan";
-
-/** What a share link's `plan` becomes: that it was one, not what it held. */
-export const SHARED_PLAN_VALUE = "shared";
+export * from "./url";
 
 /** Longest text one of our own event properties may hold. */
 export const MAX_PROPERTY_LENGTH = 200;
-
-/**
- * Paths whose segments name a course, a section or a room, kept only as
- * their route pattern.
- */
-const PATH_PATTERNS: readonly { route: string; params: readonly string[] }[] = [
-  // A room: `/chat/CMSC351/0101`, or a professor's, which names them.
-  { route: "/chat", params: [":course", ":room"] },
-  // The scheduler's drill-ins: a course, and a connection between two of
-  // the person's own sections. (`/schedule/result/…` is a run's own id.)
-  { route: "/schedule/course", params: [":code"] },
-  { route: "/schedule/connection", params: [":connectionId"] },
-  { route: "/schedule/block", params: [":blockId"] },
-  { route: "/schedule/result", params: [":resultId"] },
-  // The calendar feed's link is a secret (V2.md §6.7): Settings' "Add to
-  // Apple Calendar" is a link to it, and a click on it carries its href.
-  { route: "/cal", params: [":token"] },
-];
-
-/** Allowlisted values are short words or ids, never free text. */
-const SAFE_VALUE = /^[\w.-]{1,32}$/;
-
-/** `/chat/<course>/<room>` → `/chat/:course/:room`. */
-export function scrubPath(pathname: string): string {
-  for (const { route, params } of PATH_PATTERNS) {
-    if (!isUnderRoute(pathname, route)) continue;
-    const rest = pathname.slice(route.length).split("/").filter(Boolean);
-    return [route, ...rest.map((_, i) => params[i] ?? ":param")].join("/");
-  }
-  return pathname;
-}
-
-/** `?plan=…&tab=generate&q=x` → `?plan=shared&tab=generate`. */
-export function scrubSearch(search: string): string {
-  const out = new URLSearchParams();
-  for (const [key, value] of new URLSearchParams(search)) {
-    if (key === SHARE_LINK_PARAM) out.set(key, SHARED_PLAN_VALUE);
-    else if (QUERY_ALLOWLIST.includes(key) && SAFE_VALUE.test(value))
-      out.append(key, value);
-  }
-  const text = out.toString();
-  return text ? `?${text}` : "";
-}
-
-/**
- * A URL with its path scrubbed, its search params allowlisted, and no hash
- * or credentials. Relative URLs stay relative; values that aren't URLs
- * (PostHog's `$direct`) pass through.
- */
-export function scrubUrl(url: string): string {
-  const absolute = /^[a-z][a-z0-9+.-]*:\/\//i.test(url);
-  if (!absolute && !url.startsWith("/")) return url;
-  let parsed: URL;
-  try {
-    parsed = new URL(url, "https://relative.invalid");
-  } catch {
-    return "";
-  }
-  const origin = absolute ? parsed.origin : "";
-  return `${origin}${scrubPath(parsed.pathname)}${scrubSearch(parsed.search)}`;
-}
 
 /** The part of PostHog's event this module reads and rewrites. */
 export interface ScrubbableEvent {
@@ -104,12 +20,9 @@ export interface ScrubbableEvent {
 }
 
 /** Events that carry the clicked element's text and attributes. */
-const ELEMENT_EVENTS: ReadonlySet<string> = new Set([
-  "$autocapture",
-  "$rageclick",
-  "$dead_click",
-  "$copy_autocapture",
-]);
+const ELEMENT_EVENTS: ReadonlySet<string> = new Set<
+  keyof AutomaticEvents | "$copy_autocapture"
+>(["$autocapture", "$rageclick", "$dead_click", "$copy_autocapture"]);
 
 /** PostHog's own properties without a `$`, left to PostHog. */
 const POSTHOG_PLAIN_KEYS: ReadonlySet<string> = new Set([
@@ -117,6 +30,7 @@ const POSTHOG_PLAIN_KEYS: ReadonlySet<string> = new Set([
   "distinct_id",
 ]);
 
+const PRIVATE_URLS = noAutocaptureUrlPatterns();
 const URL_KEY = /(url|referrer)$/i;
 const PATH_KEY = /pathname$/i;
 /** `title`, and any `$…_title` PostHog may add beside it. */
@@ -139,26 +53,153 @@ export const RECORDING_EVENT = "$snapshot";
  *   PostHog project says;
  * - on click events, any text or attribute that contains `privateText` (the
  *   page's `data-private` text) removed, and copied text never sent;
+ * - exceptions rebuilt from a small set of diagnostics and asset coordinates;
  * - our own events dropped if a property holds more than 200 characters of
  *   text: a backstop against pasted or typed text.
  */
 export function scrubEvent<E extends ScrubbableEvent>(
   event: E,
   options: {
-    /** The page's `data-private` text; read only for click events. */
+    /** The page's `data-private` text; read only for clicks and exceptions. */
     privateText?: () => readonly string[];
   } = {},
 ): E | null {
   if (event.event === RECORDING_EVENT) return null;
   const properties = scrubProperties(event.properties, 0);
   if (!event.event.startsWith("$") && hasLongText(properties)) return null;
-  if (ELEMENT_EVENTS.has(event.event))
+  if (event.event === "$exception") {
+    const out = {
+      ...event,
+      properties: exceptionProperties(
+        properties,
+        options.privateText?.() ?? [],
+      ),
+    };
+    delete out.$set;
+    delete out.$set_once;
+    return out;
+  }
+  if (ELEMENT_EVENTS.has(event.event)) {
+    // The dead click observer has its own selector list and no URL list.
+    const url = properties.$current_url;
+    const path = properties.$pathname;
+    if (
+      (typeof url === "string" &&
+        PRIVATE_URLS.some((pattern) => pattern.test(url))) ||
+      (typeof path === "string" &&
+        NO_AUTOCAPTURE_ROUTES.some((route) => isUnderRoute(path, route)))
+    )
+      return null;
     removePrivateText(properties, options.privateText?.() ?? []);
+  }
 
   const out: E = { ...event, properties };
   if (event.$set) out.$set = scrubProperties(event.$set, 0);
   if (event.$set_once) out.$set_once = scrubProperties(event.$set_once, 0);
   return out;
+}
+
+// Error messages can quote anything, including values no longer on screen.
+// Keep only known browser diagnostics. An error's type can be custom too.
+const DIAGNOSTICS = new Set([
+  "Failed to fetch",
+  "Load failed",
+  "NetworkError when attempting to fetch resource.",
+  "Maximum call stack size exceeded",
+  "ResizeObserver loop completed with undelivered notifications.",
+  "Script error.",
+]);
+const ERROR_TYPE =
+  /^(?:Type|Range|Reference|Syntax|URI|Eval|Aggregate|Abort|Network|QuotaExceeded|Timeout|ChunkLoad)?Error$/;
+
+// Build the payload from scratch. Raw stacks, function names, causes,
+// breadcrumbs and extra fields on rejected objects can all contain text.
+function safeException(
+  item: Record<string, unknown>,
+  isPrivate: (text: string) => boolean,
+): SafeException {
+  const { type, value, stacktrace } = item;
+  const result: SafeException = {
+    type: typeof type === "string" && ERROR_TYPE.test(type) ? type : "Error",
+  };
+  if (
+    typeof value === "string" &&
+    value.length <= MAX_PROPERTY_LENGTH &&
+    DIAGNOSTICS.has(value) &&
+    !isPrivate(value)
+  )
+    result.value = value;
+
+  if (isRecord(stacktrace) && Array.isArray(stacktrace.frames)) {
+    const frames: NonNullable<SafeException["stacktrace"]>["frames"] = [];
+    for (const frame of stacktrace.frames) {
+      if (!isRecord(frame) || typeof frame.filename !== "string") continue;
+      const filename = scrubUrl(frame.filename).split("?")[0];
+      if (
+        !filename ||
+        !/^(?:https:\/\/terpsicle\.com)?\/assets\/[\w.$-]+\.js$/.test(
+          filename,
+        ) ||
+        isPrivate(filename)
+      )
+        continue;
+      frames.push({
+        platform: "web:javascript",
+        filename,
+        lineno: typeof frame.lineno === "number" ? frame.lineno : undefined,
+        colno: typeof frame.colno === "number" ? frame.colno : undefined,
+      });
+    }
+    if (frames.length) result.stacktrace = { type: "raw", frames };
+  }
+  return result;
+}
+
+const EXCEPTION_KEYS = new Set([
+  "token",
+  "distinct_id",
+  "$cookieless_mode",
+  "$process_person_profile",
+  "$host",
+  "$raw_user_agent",
+  "$lib",
+  "$lib_version",
+  "app_version",
+  "viewport",
+  "theme",
+  "signed_in",
+  "installed",
+]);
+
+function exceptionProperties(
+  properties: Record<string, unknown>,
+  privateText: readonly string[],
+): Record<string, unknown> {
+  const texts = privateText.map((v) => v.trim().toLowerCase()).filter(Boolean);
+  const isPrivate = (text: string) =>
+    texts.some((v) => text.toLowerCase().includes(v));
+  const safe = Object.fromEntries(
+    Object.entries(properties).filter(([key]) => EXCEPTION_KEYS.has(key)),
+  );
+  for (const key of ["$current_url", "$pathname"]) {
+    const url = properties[key];
+    if (
+      typeof url !== "string" ||
+      !/^(?:https:\/\/terpsicle\.com)?\//.test(url)
+    )
+      continue;
+    try {
+      if (!isPrivate(decodeURIComponent(url))) safe[key] = url;
+    } catch {
+      // Omit malformed paths.
+    }
+  }
+  const list = properties.$exception_list;
+  safe.$exception_list = Array.isArray(list)
+    ? list.filter(isRecord).map((item) => safeException(item, isPrivate))
+    : [];
+  safe.$exception_level = "error";
+  return safe;
 }
 
 function scrubProperties(
@@ -168,7 +209,14 @@ function scrubProperties(
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
     if (TITLE_KEY.test(key)) continue;
-    if (typeof value === "string" && URL_KEY.test(key))
+    if (key === "$elements" && Array.isArray(value) && depth < 3)
+      out[key] = value
+        .filter(isRecord)
+        .map((element) => scrubProperties(element, depth + 1));
+    else if (
+      typeof value === "string" &&
+      (URL_KEY.test(key) || /(^|_)href$/.test(key))
+    )
       out[key] = scrubUrl(value);
     else if (typeof value === "string" && PATH_KEY.test(key))
       out[key] = scrubPath(value);

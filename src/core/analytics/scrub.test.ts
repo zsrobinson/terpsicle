@@ -30,6 +30,7 @@ function anEvent(
 
 describe("scrubPath", () => {
   it("keeps the scheduler's drill-ins as their route pattern", () => {
+    expect(scrubPath("/plan/course/CMSC351")).toBe("/plan/course/:code");
     expect(scrubPath("/schedule/course/CMSC351")).toBe(
       "/schedule/course/:code",
     );
@@ -347,5 +348,117 @@ describe("scrubEvent", () => {
     const event = anEvent({ $current_url: sharedLink });
     scrubEvent(event);
     expect(event.properties.$current_url).toBe(sharedLink);
+  });
+});
+
+describe("exception privacy", () => {
+  const capture = (
+    value: string,
+    url = sharedLink,
+    privateText: string[] = [],
+  ) =>
+    scrubEvent(
+      {
+        ...anEvent(
+          {
+            $cookieless_mode: true,
+            $host: "terpsicle.com",
+            app_version: "abc1234",
+            $current_url: url,
+            $exception_message: value,
+            $exception_steps: [{ message: value }],
+            $exception_stack_trace_raw: value,
+            $exception_list: [
+              {
+                type: "TypeError",
+                value,
+                stacktrace: {
+                  type: "raw",
+                  frames: [
+                    { filename: url, function: value },
+                    {
+                      filename: `${ORIGIN}/assets/app-a1b2c3d4.js?plan=secret`,
+                      function: value,
+                      lineno: 12,
+                      colno: 34,
+                      context_line: value,
+                      vars: { name: value },
+                    },
+                  ],
+                },
+              },
+              {
+                type: value,
+                value: "Somebody's notes",
+                mechanism: { source: value },
+              },
+            ],
+          },
+          "$exception",
+        ),
+        $set: { message: value },
+        $set_once: { stack: value },
+      },
+      { privateText: () => privateText },
+    );
+
+  it.each([
+    [sharedLink, "/schedule?plan=shared"],
+    [`${ORIGIN}/cal/private-feed.ics`, "/cal/:token"],
+    [`${ORIGIN}/chat/CMSC131/0101`, "/chat/:course/:room"],
+  ])(
+    "keeps only the scrubbed route, error class and build coordinates for %s",
+    (url, path) => {
+      expect(capture(`Jane Doe <jane@umd.edu> ${url}`, url)).toEqual({
+        event: "$exception",
+        properties: {
+          $cookieless_mode: true,
+          $host: "terpsicle.com",
+          app_version: "abc1234",
+          $current_url: ORIGIN + path,
+          $exception_level: "error",
+          $exception_list: [
+            {
+              type: "TypeError",
+              stacktrace: {
+                type: "raw",
+                frames: [
+                  {
+                    platform: "web:javascript",
+                    filename: `${ORIGIN}/assets/app-a1b2c3d4.js`,
+                    lineno: 12,
+                    colno: 34,
+                  },
+                ],
+              },
+            },
+            { type: "Error" },
+          ],
+        },
+      });
+    },
+  );
+
+  it("drops a known diagnostic too if it quotes private text", () => {
+    const diagnostic = "Failed to fetch";
+    expect(JSON.stringify(capture(diagnostic))).toContain(diagnostic);
+    expect(
+      JSON.stringify(capture(diagnostic, sharedLink, ["FETCH"])),
+    ).not.toContain(diagnostic);
+  });
+
+  it("drops encoded private text and external feed URLs from exception context", () => {
+    for (const url of [
+      `${ORIGIN}/Jane%20Doe`,
+      "https://calendar.example/private.ics",
+    ])
+      expect(
+        capture("Load failed", url, ["Jane Doe"])?.properties,
+      ).not.toHaveProperty("$current_url");
+  });
+
+  it("rejects long messages and arbitrary short text, even off the page", () => {
+    for (const text of ["x".repeat(MAX_PROPERTY_LENGTH + 1), "Gym", "jd12345"])
+      expect(JSON.stringify(capture(text))).not.toContain(text);
   });
 });

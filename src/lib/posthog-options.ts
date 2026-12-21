@@ -1,40 +1,95 @@
 // PostHog's settings, loaded with posthog-js (initAnalytics in ./analytics),
 // so none of this is in any page's eager bundle.
-import type { PostHogConfig } from "posthog-js";
-import { noAutocaptureUrlPatterns, scrubEvent } from "~/core/analytics";
+import type { PostHogConfig } from "posthog-js/lib/src/types";
+import {
+  type AnalyticsContext,
+  noAutocaptureUrlPatterns,
+  scrubEvent,
+} from "~/core/analytics";
+import { isStandalone } from "~/features/pwa/install-state";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
+import { bootSignedIn } from "./boot-hints";
+import { COMPACT_SIDEBAR_QUERY } from "./sidebar-width";
 
 /** Marks what's private to the person: names, emails, block labels. */
 export const PRIVATE_SELECTOR = "[data-private]";
 
-/**
- * PostHog's settings. The privacy rules (docs/ANALYTICS.md "Privacy") live
- * here and in ~/core/analytics: every event goes through `scrubEvent`,
- * autocapture skips private elements and private pages, and sessions are
- * never recorded. `privateText` reads the page's private text when a click
- * event needs it.
- */
+export function analyticsContext(): AnalyticsContext {
+  return {
+    app_version: typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev",
+    viewport: window.matchMedia(MOBILE_QUERY).matches
+      ? "phone"
+      : window.matchMedia(COMPACT_SIDEBAR_QUERY).matches
+        ? "tablet"
+        : "desktop",
+    theme: document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light",
+    signed_in: bootSignedIn(),
+    installed: isStandalone(),
+  };
+}
+
+// Older builds kept PostHog state across visits. No migration marker needed.
+export function clearLegacyAnalytics(): void {
+  for (const name of ["localStorage", "sessionStorage"] as const) {
+    try {
+      const store = window[name];
+      for (let i = store.length - 1; i >= 0; --i) {
+        const key = store.key(i);
+        if (key?.startsWith("ph_")) store.removeItem(key);
+      }
+    } catch {
+      // Either store can be blocked.
+    }
+  }
+}
+
+const ignored = [
+  PRIVATE_SELECTOR,
+  "[data-feedback-ui]",
+  ".ph-no-autocapture",
+  "[data-ph-no-autocapture]",
+  ".ph-no-capture",
+];
+
 export function posthogOptions(
   privateText: () => readonly string[],
 ): Partial<PostHogConfig> {
   return {
-    api_host: "/ingest",
+    api_host: "https://rabbit.zsrobinson.com",
     ui_host: "https://us.posthog.com",
     // We never call identify(), so every visitor stays anonymous.
     person_profiles: "identified_only",
-    // No cookies; the /ingest proxy strips them anyway.
-    persistence: "localStorage",
+    cookieless_mode: "always",
+    persistence: "memory",
+    disable_persistence: true,
+    disableDeviceModel: true,
+    // Campaign codes and search terms bypass URL scrubbing as separate fields.
+    save_campaign_params: false,
+    save_referrer: false,
+    property_denylist: ["ph_keyword"],
+    advanced_disable_flags: true,
+    disable_external_dependency_loading: true,
+    loaded: (client) => {
+      client.register(analyticsContext());
+    },
     capture_pageview: "history_change",
+    capture_pageleave: true,
+    capture_performance: {
+      web_vitals: true,
+      web_vitals_allowed_metrics: ["LCP", "INP", "CLS"],
+      web_vitals_attribution: false,
+    },
+    capture_exceptions: true,
+    rageclick: { css_selector_ignorelist: [...ignored, ".ph-no-rageclick"] },
+    capture_dead_clicks: {
+      css_selector_ignorelist: [...ignored, ".ph-no-deadclick"],
+      capture_dead_swipes: false,
+    },
     autocapture: {
       url_ignorelist: noAutocaptureUrlPatterns(),
-      // A custom list replaces PostHog's default, so its two are repeated.
-      css_selector_ignorelist: [
-        PRIVATE_SELECTOR,
-        // The feedback sheet, the admin's pins and their note box: the
-        // admin's notes sit in the dots' labels.
-        "[data-feedback-ui]",
-        ".ph-no-autocapture",
-        "[data-ph-no-autocapture]",
-      ],
+      css_selector_ignorelist: ignored,
       capture_copied_text: false,
     },
     // We don't run surveys; don't download their code.

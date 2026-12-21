@@ -1,9 +1,13 @@
 import type { CaptureResult } from "posthog-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_AUTOCAPTURE_ROUTES } from "~/core/analytics";
 import { analyticsEnabled, onTrack, track } from "./analytics";
 import { parseClientConfig } from "./config";
-import { pagePrivateText, posthogOptions } from "./posthog-options";
+import {
+  analyticsContext,
+  pagePrivateText,
+  posthogOptions,
+} from "./posthog-options";
 
 const production = {
   mode: "production",
@@ -22,6 +26,7 @@ describe("analyticsEnabled", () => {
       { ...production, dataSource: "mock" as const },
       "terpsicle.com",
     ],
+    ["dev", { ...production, mode: "development" }, "terpsicle.com"],
     ["tests", { ...production, mode: "test" }, "terpsicle.com"],
     ["no token", { ...production, posthogToken: undefined }, "terpsicle.com"],
     ["localhost", production, "localhost"],
@@ -81,7 +86,14 @@ describe("posthogOptions", () => {
   it("stays anonymous and skips surveys", () => {
     expect(options).toMatchObject({
       person_profiles: "identified_only",
-      persistence: "localStorage",
+      api_host: "https://rabbit.zsrobinson.com",
+      cookieless_mode: "always",
+      persistence: "memory",
+      disable_persistence: true,
+      capture_pageview: "history_change",
+      capture_pageleave: true,
+      capture_exceptions: true,
+      capture_performance: { web_vitals: true, web_vitals_attribution: false },
       disable_surveys: true,
     });
   });
@@ -100,6 +112,34 @@ describe("posthogOptions", () => {
       ).toBe(true);
   });
 
+  it("keeps rage and dead clicks under the same private selectors and routes", () => {
+    for (const config of [options.rageclick, options.capture_dead_clicks]) {
+      if (typeof config !== "object") throw new Error("no click settings");
+      expect(config.css_selector_ignorelist).toEqual(
+        expect.arrayContaining([
+          "[data-private]",
+          "[data-feedback-ui]",
+          ".ph-no-autocapture",
+          "[data-ph-no-autocapture]",
+        ]),
+      );
+    }
+    for (const event of ["$dead_click", "$rageclick"]) {
+      for (const route of NO_AUTOCAPTURE_ROUTES)
+        expect(
+          send(event, { $current_url: `https://terpsicle.com${route}/x` }),
+        ).toBeNull();
+      expect(
+        send(event, {
+          $el_text: "Therapy",
+          $elements: [
+            { attr__href: "/schedule?plan=private", $el_text: "Therapy" },
+          ],
+        })?.properties,
+      ).toEqual({ $elements: [{ attr__href: "/schedule?plan=shared" }] });
+    }
+  });
+
   it("scrubs share links and private text before sending", () => {
     expect(
       send("$pageview", {
@@ -110,6 +150,100 @@ describe("posthogOptions", () => {
       send("$autocapture", { $el_text: "Therapy", $event_type: "click" })
         ?.properties,
     ).toEqual({ $event_type: "click" });
+  });
+});
+
+describe("analytics context", () => {
+  it.each([
+    [390, "phone"],
+    [768, "tablet"],
+    [1024, "desktop"],
+  ])("uses the app layout at %ipx", (width, viewport) => {
+    const root = document.documentElement;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches:
+            query === "(display-mode: standalone)" ||
+            width <= Number(query.match(/max-width: ([.0-9]+)px/)?.[1]),
+        }) as MediaQueryList,
+    );
+    root.setAttribute("data-boot-account", "in");
+    root.classList.add("dark");
+    try {
+      expect(analyticsContext()).toEqual({
+        app_version: "dev",
+        viewport,
+        theme: "dark",
+        signed_in: true,
+        installed: true,
+      });
+    } finally {
+      media.mockRestore();
+      root.removeAttribute("data-boot-account");
+      root.classList.remove("dark");
+    }
+  });
+});
+
+describe("cookieless capture", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("clears old keys and writes no cookies or web storage, even at startup", async () => {
+    vi.useFakeTimers();
+    localStorage.setItem("ph_old_posthog", "old");
+    localStorage.setItem("ph_debug", "true");
+    localStorage.setItem("terpsicle:theme", "dark");
+    sessionStorage.setItem("ph_old", "old");
+    const cookie = vi.spyOn(document, "cookie", "set");
+    const local = vi.spyOn(localStorage, "setItem");
+    vi.spyOn(window.navigator, "webdriver", "get").mockReturnValue(false);
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+    );
+    vi.spyOn(window, "fetch").mockResolvedValue(new Response("{}"));
+    vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(() => {});
+    const tab = vi.spyOn(sessionStorage, "setItem");
+    const { startPostHog } = await import("./posthog-client");
+    const sdk = startPostHog(production.posthogToken);
+    const capture = vi.spyOn(sdk, "capture");
+    vi.advanceTimersByTime(10);
+    const event = sdk.capture("sidebar_collapsed");
+    const error = sdk.captureException(new TypeError("Therapy"));
+    expect(error?.properties.$exception_list).toEqual([{ type: "TypeError" }]);
+    expect(sdk.exceptionObserver?.isEnabled).toBe(true);
+    expect(sdk.webVitalsAutocapture?.allowedMetrics).toEqual([
+      "LCP",
+      "INP",
+      "CLS",
+    ]);
+    expect(
+      sdk.deadClicksAutocapture?.lazyLoadedDeadClicksAutocapture,
+    ).toBeDefined();
+    expect(sdk.sessionRecording).toBeUndefined();
+    expect(sdk.historyAutocapture?.isEnabled).toBe(true);
+    expect(sdk.autocapture?.isEnabled).toBe(true);
+    expect(capture.mock.calls[0]?.[0]).toBe("$pageview");
+    expect(event?.properties).toMatchObject({
+      $cookieless_mode: true,
+      distinct_id: "$posthog_cookieless",
+      app_version: "dev",
+      viewport: expect.any(String),
+      signed_in: false,
+      installed: false,
+      theme: "light",
+    });
+    expect(cookie).not.toHaveBeenCalled();
+    expect(local).not.toHaveBeenCalled();
+    expect(tab).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(1);
+    expect(localStorage.getItem("terpsicle:theme")).toBe("dark");
+    expect(sessionStorage.length).toBe(0);
   });
 });
 
