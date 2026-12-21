@@ -56,7 +56,8 @@ runs:
         key: ${{ steps.cache.outputs.cache-primary-key }}
     # GitHub's image already has Chromium's libraries, Liberation and Noto, so
     # apt (1 to 7 minutes on a slow mirror) runs only for what's missing.
-    - name: System packages for ${{ inputs.browser }}
+    - name: Check system packages for ${{ inputs.browser }}
+      id: deps
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
@@ -85,8 +86,34 @@ runs:
           exit 0
         fi
         echo "Running apt: $why"
-        printf '%s\n' 'Acquire::http::Timeout "5";' 'Acquire::https::Timeout "5";' 'Acquire::Retries "3";' |
-          sudo tee /etc/apt/apt.conf.d/80-timeouts > /dev/null
+        echo "archives=/tmp/playwright-apt-$BROWSER" >> "$GITHUB_OUTPUT"
+    # WebKit alone needs about 130 packages. Let apt refresh the indexes but
+    # reuse the downloads. Only the .debs belong in the cache, not apt's lock
+    # or the partial downloads only _apt can read.
+    - name: Restore packages for ${{ inputs.browser }}
+      if: steps.deps.outputs.archives != ''
+      id: packages
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.deps.outputs.archives }}/*.deb
+        key: playwright-apt-${{ runner.os }}-${{ steps.version.outputs.image }}-${{ steps.version.outputs.version }}-${{ inputs.browser }}
+    - name: System packages for ${{ inputs.browser }}
+      if: steps.deps.outputs.archives != ''
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+        ARCHIVES: ${{ steps.deps.outputs.archives }}
+      run: |
+        mkdir -p "$ARCHIVES"
+        sudo install -d -o _apt -m 700 "$ARCHIVES/partial"
+        # Playwright calls apt-get itself. Sort after the image's zz-retries.
+        sudo tee /etc/apt/apt.conf.d/zz-terpsicle > /dev/null <<EOF
+        Dir::Cache::Archives "$ARCHIVES/";
+        APT::Keep-Downloaded-Packages "true";
+        Acquire::http::Timeout "5";
+        Acquire::https::Timeout "5";
+        Acquire::Retries "3";
+        EOF
         # Every package is Ubuntu's own. The image also lists other companies'
         # repositories, and one that's down (Microsoft's answered 403) fails
         # the whole update.
@@ -94,8 +121,21 @@ runs:
         # Under sudo, or the limit couldn't stop apt. A second attempt keeps
         # the packages the first one downloaded.
         for attempt in 1 2; do
+          # A slow Azure mirror can keep answering just fast enough that apt
+          # never tries the next mirror in the runner's list.
+          if [ "$attempt" = 2 ]; then
+            for file in /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+              [ -f "$file" ] && sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' "$file"
+            done
+          fi
           sudo env "PATH=$PATH" timeout -k 10 300 node_modules/.bin/playwright install-deps "$BROWSER" && exit 0
           echo "::warning::apt for $BROWSER failed or stalled (attempt $attempt of 2, 300 s each)"
           sudo dpkg --configure -a || true
         done
         exit 1
+    - name: Save packages for ${{ inputs.browser }}
+      if: steps.deps.outputs.archives != '' && steps.packages.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ steps.deps.outputs.archives }}/*.deb
+        key: ${{ steps.packages.outputs.cache-primary-key }}

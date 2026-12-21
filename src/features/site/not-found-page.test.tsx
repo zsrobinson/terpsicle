@@ -51,6 +51,9 @@ describe("the missing page", () => {
       instructor: null,
     });
     expect(screen.getByText("/class/cmsc-351")).toBeInTheDocument();
+    expect(
+      screen.getByText("We checked every floor of McKeldin."),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Did you mean/)).toHaveTextContent(
       "Did you mean CMSC351, Algorithms?",
     );
