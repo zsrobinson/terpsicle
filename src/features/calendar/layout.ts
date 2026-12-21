@@ -1369,18 +1369,25 @@ export function textRoom(
   return room;
 }
 
+export type PreviewDiffer = "none" | "fewer" | "some" | "most";
+
 /**
  * The sections a previewed schedule outlines as changes from the open one.
  * None when most of them are: an outline on every block says nothing about
- * what changed. `differ` says which of the three it is, for the hint's words.
+ * what changed. `differ` says how the two compare, for the hint's words:
+ * "fewer" is the open schedule with some of it left out.
  */
 export function previewChanges(
   open: readonly SectionKey[],
   previewed: readonly SectionKey[],
-): { outlined: ReadonlySet<SectionKey>; differ: "none" | "some" | "most" } {
+): { outlined: ReadonlySet<SectionKey>; differ: PreviewDiffer } {
   const mine = new Set(open);
   const changed = previewed.filter((key) => !mine.has(key));
-  if (changed.length === 0) return { outlined: new Set(), differ: "none" };
+  if (changed.length === 0) {
+    const kept = new Set(previewed);
+    const same = open.every((key) => kept.has(key));
+    return { outlined: new Set(), differ: same ? "none" : "fewer" };
+  }
   if (changed.length * 2 > previewed.length)
     return { outlined: new Set(), differ: "most" };
   return { outlined: new Set(changed), differ: "some" };

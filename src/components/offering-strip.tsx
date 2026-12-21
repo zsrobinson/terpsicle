@@ -8,10 +8,9 @@ import { RADIUS } from "~/ui/radius";
 // school year to a pair, filled where it ran, hollow where it didn't, and
 // dashed where the history has no record (unknown, not "not offered"). Its
 // first and last terms are named under its ends, as a chart's axis is, so it
-// reads without a legend. A mark
-// to read, so 3:1 on every surface, where a meter beside its words can be
-// quieter. No color: it's information, in
-// Plan's problems and both products' course details.
+// reads without a legend. Every mark is 3:1 on every surface (`control-line`
+// for the hollow ones), and one it ran is filled, a step stronger. No color:
+// it's information, in Plan's problems and both products' course details.
 
 /** Fall then spring, one pair per school year, oldest first. */
 function pairs(cells: readonly StripCell[]): StripCell[][] {
@@ -50,6 +49,7 @@ export function OfferingStrip({
             {pair.map((cell) => (
               <span
                 key={cell.termId}
+                data-ran={cell.state}
                 title={`${termLabel(cell.termId)}: ${
                   cell.state === "offered"
                     ? "offered"
@@ -63,10 +63,10 @@ export function OfferingStrip({
                   cell.termId.endsWith("01")
                     ? RADIUS.markRight
                     : RADIUS.markLeft,
-                  cell.state === "offered" && "border-transparent bg-fg/55",
-                  cell.state === "not-offered" && "border-hairline-strong",
+                  cell.state === "offered" && "border-transparent bg-muted",
+                  cell.state === "not-offered" && "border-control-line",
                   cell.state === "not-on-record" &&
-                    "border-hairline-strong border-dashed",
+                    "border-control-line border-dashed",
                 )}
               />
             ))}

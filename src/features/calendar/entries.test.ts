@@ -211,12 +211,31 @@ describe("moreLines", () => {
     });
   });
 
+  it("puts the code on two lines where one can't hold it, never blank", () => {
+    // Six days on a 360px phone: 52px a day, 48 inside its margins.
+    expect(moreLines("CMSC351", 2, 48, () => 2, 2)).toMatchObject({
+      lines: ["CMSC", "351 +1"],
+      dots: false,
+    });
+    // An eight-letter code on a 320px phone.
+    expect(moreLines("CMSC250H", 2, 50, () => 2).lines).toEqual([
+      "CMSC",
+      "250H +1",
+    ]);
+    for (const code of ["CMSC351", "CMSC250H"])
+      for (const n of [2, 3, 9])
+        for (let width = 48; width < 120; width++)
+          expect(say(code, n, width, 2).join(""), `${code} ${width}px`).toMatch(
+            new RegExp(`^${code}`),
+          );
+  });
+
   it("starts with its class's whole code, or says nothing", () => {
     for (const width of [10, 20, 30, 40, 50, 60, 80])
       for (const rows of [0, 1, 2, 3])
         for (const n of [1, 2, 3, 4]) {
-          const [first] = say("CMSC351", n, width, rows);
-          if (first !== undefined) expect(first).toMatch(/^CMSC351/);
+          const words = say("CMSC351", n, width, rows);
+          if (words.length > 0) expect(words.join("")).toMatch(/^CMSC351/);
         }
     // No class in it, or no line's room: no words.
     expect(say(null, 2, 80, 4)).toEqual([]);

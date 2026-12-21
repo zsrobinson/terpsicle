@@ -19,6 +19,7 @@ import { useUi } from "~/state/ui-store";
 import {
   buildCalendarModel,
   type CalendarModel,
+  type PreviewDiffer,
   previewChanges,
 } from "./layout";
 import { removedFor, useRemovedInPlace } from "./removed-in-place";
@@ -33,7 +34,7 @@ export interface CalendarView {
     label: string;
     /** The sections outlined as changes (`previewChanges`). */
     changed: ReadonlySet<string>;
-    differ: "none" | "some" | "most";
+    differ: PreviewDiffer;
   } | null;
   seats: SeatsMap | null;
   /** The course open in the sidebar, as the week draws it. */

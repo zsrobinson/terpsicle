@@ -108,15 +108,26 @@ export type ResultFacts = {
   shape: string;
   /** The number it's ranked by. */
   mark: string;
-  /** The courses it took where a choice was left open; "" where none was. */
-  courses: string;
+  /** The courses it took where a choice was left open; null where none was. */
+  courses: readonly CourseCode[] | null;
 };
 /** The facts under a row's title, in the order they're said. */
 export type ResultFact = "mark" | "courses";
 const UNDER: readonly ResultFact[] = ["mark", "courses"];
 
+/** A fact as the words it's compared by; "" where there's nothing to say. */
+function factKey(facts: ResultFacts, kind: ResultFact): string {
+  if (kind === "mark") return facts.mark;
+  return facts.courses === null ? "" : `took ${facts.courses.join(" ")}`;
+}
+
 /** A row's second line: its own classes' times first, then its facts. */
-export type ResultRowFacts = { classes: ClassTime[]; facts: ResultFact[] };
+export type ResultRowFacts = {
+  classes: ClassTime[];
+  facts: ResultFact[];
+  /** The courses it took that `classes` doesn't name already. */
+  courses: readonly CourseCode[];
+};
 
 type Told = Pick<GeneratedPlan, "sections"> & { facts: ResultFacts };
 
@@ -124,7 +135,8 @@ type Told = Pick<GeneratedPlan, "sections"> & { facts: ResultFacts };
  * A list of results as one anatomy down every row: the title is the week's
  * shape; under it, what tells the row from the others with that title, then
  * the facts that aren't the same for all. Those (`shared`) are said once,
- * over the list, so a fact is on every row or on none.
+ * over the list. A course a row's times have named isn't said again among
+ * the courses it took.
  */
 export function tellApart(
   list: readonly Told[],
@@ -135,8 +147,10 @@ export function tellApart(
     first && list.length > 1
       ? UNDER.filter(
           (kind) =>
-            first.facts[kind] !== "" &&
-            list.every((r) => r.facts[kind] === first.facts[kind]),
+            factKey(first.facts, kind) !== "" &&
+            list.every(
+              (r) => factKey(r.facts, kind) === factKey(first.facts, kind),
+            ),
         )
       : [];
   const classes = new Map<Told, ClassTime[]>();
@@ -145,12 +159,24 @@ export function tellApart(
       classes.set(r, times);
   return {
     shared,
-    rows: list.map((r) => ({
-      classes: classes.get(r) ?? [],
-      facts: UNDER.filter(
-        (kind) => r.facts[kind] !== "" && !shared.includes(kind),
-      ),
-    })),
+    rows: list.map((r) => {
+      const own = classes.get(r) ?? [];
+      const took = r.facts.courses ?? [];
+      const courses = took.filter(
+        (code) => !own.some((t) => t.courseCode === code),
+      );
+      return {
+        classes: own,
+        facts: UNDER.filter(
+          (kind) =>
+            factKey(r.facts, kind) !== "" &&
+            !shared.includes(kind) &&
+            // Every course it took is named already.
+            !(kind === "courses" && took.length > 0 && courses.length === 0),
+        ),
+        courses,
+      };
+    }),
   };
 }
 
@@ -204,7 +230,8 @@ function tellingClasses(
       for (const alikeStill of rest) split(alikeStill.map(([r]) => r));
     }
   };
-  for (const alike of grouped(group, (r) => r.facts.courses)) split(alike);
+  for (const alike of grouped(group, (r) => factKey(r.facts, "courses")))
+    split(alike);
   return out;
 }
 

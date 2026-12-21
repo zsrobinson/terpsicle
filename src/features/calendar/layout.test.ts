@@ -821,6 +821,13 @@ describe("previewChanges", () => {
     const none = previewChanges(open, open);
     expect([none.outlined.size, none.differ]).toEqual([0, "none"]);
   });
+
+  it("says when a course is only left out, outlining nothing", () => {
+    for (const left of [keys("101", "102", "103"), keys("101"), []]) {
+      const fewer = previewChanges(open, left);
+      expect([fewer.outlined.size, fewer.differ]).toEqual([0, "fewer"]);
+    }
+  });
 });
 
 describe("travel pills", () => {

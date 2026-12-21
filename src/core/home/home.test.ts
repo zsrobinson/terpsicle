@@ -228,12 +228,12 @@ describe("words", () => {
     // what a narrower line says.
     expect(walkWords(walk({ verdict: "tight" }))).toEqual([
       "Tight: about 6 min walk from IRB, 15 min between",
-      "Tight: about 6 min walk, 15 min between",
+      "Tight: about 6 min walk from IRB",
       "Tight: about 6 min walk",
     ]);
     expect(
       walkWords(walk({ minutes: 18, gapMinutes: 10, verdict: "insufficient" })),
-    ).toContain("Not enough time: about 18 min walk, 10 min between");
+    ).toContain("Not enough time: about 18 min walk from IRB");
     expect(walkWords(walk({ minutes: null, verdict: "unknown" }))).toEqual([
       "From IRB",
     ]);

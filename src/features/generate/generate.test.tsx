@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
 import { plansInTerm } from "~/core/plans";
+import type { GenerateDraftItem } from "~/core/schema";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
@@ -108,6 +109,24 @@ async function openAddFrom(user: User) {
 async function addFrom(user: User, name: RegExp) {
   await openAddFrom(user);
   return screen.findByRole("menuitem", { name });
+}
+
+/**
+ * The courses matching `codes` a result's row names, checking that each is
+ * there once: by its times where they tell the row apart, else after "with".
+ */
+function namedOnce(row: HTMLElement, codes: RegExp): string[] {
+  const words = row.textContent ?? "";
+  const named = words.match(codes) ?? [];
+  expect(new Set(named).size, words).toBe(named.length);
+  const timed = Array.from(
+    row.querySelectorAll("[data-result-class]"),
+    (c) => c.textContent ?? "",
+  );
+  const rest = named.filter((code) => !timed.some((t) => t.includes(code)));
+  if (rest.length > 0)
+    expect(words.replace(/\s+/g, " ")).toContain(`with ${rest.join(" + ")}`);
+  return named;
 }
 
 describe("Generate", () => {
@@ -874,7 +893,13 @@ describe("Generate", () => {
     // How many ways give the same week is the details' to say.
     expect(list).not.toHaveTextContent(/same week/i);
     await user.click(screen.getByRole("button", { name: /^Option 1: / }));
-    expect(screen.getByText("Same week")).toBeInTheDocument();
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("the run should be done");
+    const ways = status.result.results[0]?.equivalents.count ?? 0;
+    expect(ways).toBeGreaterThan(1);
+    expect(screen.getByText("Same week").parentElement).toHaveTextContent(
+      `Same week${ways.toLocaleString("en-US")} ways`,
+    );
     const sections = screen.getByRole("list", {
       name: "Courses and sections",
     });
@@ -1124,6 +1149,51 @@ describe("Generate", () => {
     expect(courseField()).toHaveAttribute("aria-describedby", hint.id);
   });
 
+  it.each<[string, GenerateDraftItem[]]>([
+    [
+      "optional courses",
+      ["ENGL101", "MUSC130", "PHIL140"].map((courseCode) => ({
+        kind: "course",
+        courseCode,
+        required: false,
+      })),
+    ],
+    [
+      "a pick-2 group",
+      [
+        {
+          kind: "pick",
+          id: "two",
+          count: 2,
+          courses: ["ENGL101", "MUSC130", "PHIL140"].map((courseCode) => ({
+            courseCode,
+          })),
+        },
+      ],
+    ],
+  ])("names each course a plan took once: %s", async (_, choices) => {
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        items: [
+          { kind: "course", courseCode: "CMSC351", required: true },
+          ...choices,
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const list = await screen.findByRole("list", {
+      name: "Generated schedules",
+    });
+    const named = within(list)
+      .getAllByTestId("generated-plan")
+      .flatMap((row) => namedOnce(row, /ENGL101|MUSC130|PHIL140/g));
+    expect(named).not.toEqual([]);
+  });
+
   it("generates with a wildcard and shows which course each plan took", async () => {
     const { user } = await renderGenerate();
     act(() =>
@@ -1147,7 +1217,8 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    for (const row of rows) expect(row).toHaveTextContent(/CMSC4\d\d[A-Z]?/);
+    for (const row of rows)
+      expect(namedOnce(row, /CMSC4\d\d[A-Z]?/g)).toHaveLength(1);
     expect(track).toHaveBeenCalledWith(
       "generate_run",
       expect.objectContaining({ courses: 1, wildcards: ["pattern"] }),

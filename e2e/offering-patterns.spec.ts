@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
 import { raiseDrawer } from "./sidebar";
 
@@ -69,6 +69,80 @@ test("course details always say when a course is usually offered", async ({
   await expect(page.getByTestId("usually-offered")).toContainText(
     "Fall and spring",
   );
+});
+
+/**
+ * Each kind of cell the strip draws, as its mark's contrast with what's
+ * behind it: the fill where it has one, else its outline.
+ */
+const cellContrast = (strip: Locator) =>
+  strip.evaluate((el) => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) throw new Error("no canvas to read colors with");
+    /** Relative luminance of these colors painted in turn. */
+    const luminance = (...colors: string[]) => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const color of colors) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      const [r = 0, g = 0, b = 0] = Array.from(
+        ctx.getImageData(0, 0, 1, 1).data,
+        (v) => {
+          const c = v / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        },
+      );
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const clear = (color: string) => /^rgba\(.*, 0\)$/.test(color);
+    let under: Element | null = el;
+    while (under && clear(getComputedStyle(under).backgroundColor))
+      under = under.parentElement;
+    const surface = under ? getComputedStyle(under).backgroundColor : "white";
+    const found: Record<string, number> = {};
+    for (const cell of el.querySelectorAll("[data-ran]")) {
+      const { backgroundColor, borderTopColor } = getComputedStyle(cell);
+      const mark = clear(backgroundColor) ? borderTopColor : backgroundColor;
+      const [hi = 0, lo = 0] = [
+        luminance(surface, mark),
+        luminance(surface),
+      ].sort((a, b) => b - a);
+      found[cell.getAttribute("data-ran") ?? ""] = (hi + 0.05) / (lo + 0.05);
+    }
+    return found;
+  });
+
+test("the offering strip's marks read in both themes, in Schedule and Plan", async ({
+  page,
+}) => {
+  for (const path of [
+    "/schedule/course/CMSC452",
+    "/plan/course/CMSC452?demo=1",
+  ]) {
+    await page.goto(path);
+    const strip = page.getByRole("img", { name: /^Offered in 7 of the 8/ });
+    await strip.waitFor();
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const at = `${path} in ${colorScheme}`;
+      // Each cell's outline or fill at 3:1 (WCAG 1.4.11), and a term it ran
+      // well past one it didn't, over being filled.
+      await expect
+        .poll(
+          async () => Math.min(...Object.values(await cellContrast(strip))),
+          at,
+        )
+        .toBeGreaterThanOrEqual(3);
+      const marks = await cellContrast(strip);
+      expect(Object.keys(marks), at).toEqual(
+        expect.arrayContaining(["offered", "not-offered"]),
+      );
+      expect(marks.offered, at).toBeGreaterThan(
+        (marks["not-offered"] ?? Infinity) * 1.3,
+      );
+    }
+  }
 });
 
 test("searching a fall-only course while building a spring finds it, greyed, with when it runs", {

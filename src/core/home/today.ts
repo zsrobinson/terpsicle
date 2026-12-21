@@ -196,7 +196,7 @@ export function walkWords(walk: TodayWalk): [string, ...string[]] {
   return walkWarning(verdict)
     ? [
         walkPhrase({ minutes, verdict, from, gap: walk.gapMinutes }),
-        walkPhrase({ minutes, verdict, gap: walk.gapMinutes }),
+        walkPhrase({ minutes, verdict, from, gap: null }),
         walkPhrase({ minutes, verdict, gap: null }),
       ]
     : [walkPhrase({ minutes, from, gap: null })];

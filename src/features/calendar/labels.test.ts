@@ -5,6 +5,7 @@ import {
   blockLabel,
   classLabel,
   ghostName,
+  moreLabel,
   pillLabel,
 } from "./labels";
 import type { BlockEntry, ClassEntry, GhostEntry } from "./layout";
@@ -128,6 +129,47 @@ describe("calendar labels", () => {
       ]),
     ).toBe(
       "Not enough time to walk: 16 of 10 min from STAT400, ESJ to CSI; Tight walk: 8 of 10 min from STAT400, ESJ to CSI",
+    );
+  });
+});
+
+describe("moreLabel", () => {
+  const block: BlockEntry = {
+    kind: "block",
+    key: "work:M",
+    day: "M",
+    start: 660,
+    end: 720,
+    blockId: "work",
+    label: "Work",
+  };
+  const more = (items: (ClassEntry | BlockEntry)[]) =>
+    moreLabel({
+      kind: "more",
+      key: "more:M",
+      day: "M",
+      start: 660,
+      end: 720,
+      alone: true,
+      items,
+    });
+
+  it("starts with the words it shows, then when, then the rest", () => {
+    expect(
+      more([
+        lecture,
+        { ...lecture, key: "s", courseCode: "STAT400" },
+        { ...lecture, key: "p", courseCode: "PSYC100" },
+      ]),
+    ).toBe("CMSC351 +2, Monday 11am to 12pm: STAT400, PSYC100");
+  });
+
+  it("names its first class whatever comes before it, and counts blocks alone", () => {
+    expect(more([block, lecture])).toBe(
+      "CMSC351 +1, Monday 11am to 12pm: Work",
+    );
+    expect(more([block, { ...block, key: "gym", label: "Gym" }])).toBe(
+      "2 at this time, Monday 11am to 12pm: Work, Gym",
     );
   });
 });

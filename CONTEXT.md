@@ -388,7 +388,7 @@ Generate's list of courses, each a row (a Required or Optional select, and Remov
 The "Four-year plan, Spring 2027" item in Add from…, while the four-year plan's semester has courses the list doesn't: it adds them (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed in the item.
 
 **Generate result**:
-One ranked candidate plan from Generate: a row with a mini week, titled by its week's shape ("Fri off · 9am–3pm"). Under it, always in this order: when the classes meet that tell it from the others with that title ("CMSC351 MWF 11am"), Prefer's mark, and the courses it took where that varies. Pointing at it, or arrowing to it, previews it on the calendar. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
+One ranked candidate plan from Generate: a row with a mini week, titled by its week's shape ("Fri off · 9am–3pm"). Under it, always in this order: when the classes meet that tell it from the others with that title ("CMSC351 MWF 11am"), Prefer's mark, and the courses it took where that varies, less any its times have named. Pointing at it, or arrowing to it, previews it on the calendar. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
 
 **The "All:" line**:
 One line over Generate's results with what every one of them shares ("All: No gaps"), so no row repeats it.

@@ -286,17 +286,15 @@ test("a tight walk's badge is part of its class, in the warning colour, and says
   // Hovered: its words in a tooltip.
   await badge.hover();
   await expect(page.getByRole("tooltip")).toContainText(
-    "8 min walk, ESJ to CSI",
+    "Tight: about 8 min walk, 10 min between",
   );
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Tight: 8 min to get there, 10 min between classes.",
-  );
+  await expect(page.getByRole("tooltip")).toContainText("ESJ to CSI · ");
   await page.mouse.move(0, 0);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   // Focused: the same.
   await badge.focus();
   await expect(page.getByRole("tooltip")).toContainText(
-    "8 min walk, ESJ to CSI",
+    "Tight: about 8 min walk, 10 min between",
   );
   // A click opens its details, as a pill's does.
   await badge.click();
@@ -346,9 +344,9 @@ test("a tap on a walk's badge shows the walk", async ({ page, isMobile }) => {
   await badge.tap();
   const card = page
     .getByRole("dialog")
-    .filter({ hasText: "8 min walk, ESJ to CSI" });
-  await expect(card).toContainText("8 min walk, ESJ to CSI");
-  await expect(card).toContainText("Tight: 8 min to get there");
+    .filter({ hasText: "Tight: about 8 min walk" });
+  await expect(card).toContainText("Tight: about 8 min walk, 10 min between");
+  await expect(card).toContainText("ESJ to CSI · ");
   await card.getByRole("button", { name: "See the route" }).tap();
   await expect(page).toHaveURL(/\/schedule\/connection\//);
 });

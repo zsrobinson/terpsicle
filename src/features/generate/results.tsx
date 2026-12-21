@@ -33,7 +33,7 @@ import { openDrill } from "~/features/schedule/schedule-nav";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
-import { PhraseLine } from "~/ui/phrase-line";
+import { PhraseLine, WrappingPhrase } from "~/ui/phrase-line";
 import { ROW_GAP } from "~/ui/row-gap";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
@@ -112,11 +112,9 @@ export function Results({
           rank: i + 1,
           facts: {
             courses:
-              included.length > 0
-                ? included.join(" + ")
-                : hasChoices(request.items) || result.wildcards.length > 0
-                  ? NO_OPTIONAL
-                  : "",
+              hasChoices(request.items) || result.wildcards.length > 0
+                ? included
+                : null,
             shape: [
               freeDaysLabel(freeWeekdays(r, index), r.stats),
               spanLabel(r.stats),
@@ -231,10 +229,14 @@ export function Results({
         >
           <PhraseLine
             phrases={told.shared.map((kind, i) => (
-              <Fragment key={kind}>
+              <WrappingPhrase key={kind}>
                 {i === 0 ? "All: " : null}
-                <FactWords kind={kind} facts={best.facts} />
-              </Fragment>
+                <FactWords
+                  kind={kind}
+                  mark={best.facts.mark}
+                  courses={best.facts.courses ?? []}
+                />
+              </WrappingPhrase>
             ))}
           />
         </div>
@@ -258,6 +260,7 @@ export function Results({
             row={row}
             classes={told.rows[i]?.classes ?? []}
             says={told.rows[i]?.facts ?? []}
+            courses={told.rows[i]?.courses ?? []}
             request={request}
             index={index}
             colors={colors}
@@ -390,27 +393,41 @@ export function ResultsSkeleton() {
 const THUMB = "h-13 w-[60px]";
 
 /** One of a result's facts in words: "with CMSC420", "2 hr of gaps". */
-function factWords(kind: ResultFact, facts: ResultFacts): string {
-  return kind === "courses" && facts.courses !== NO_OPTIONAL
-    ? `with ${facts.courses}`
-    : facts[kind];
+function factWords({ kind, mark, courses }: Fact): string {
+  if (kind === "mark") return mark;
+  return courses.length > 0 ? `with ${courses.join(" + ")}` : NO_OPTIONAL;
 }
 
-/** `factWords`, its course codes in the code face. */
-function FactWords({ kind, facts }: { kind: ResultFact; facts: ResultFacts }) {
-  if (kind === "courses" && facts.courses !== NO_OPTIONAL)
-    return (
-      <>
-        with <span className="ident">{facts.courses}</span>
-      </>
-    );
-  return <>{factWords(kind, facts)}</>;
+type Fact = {
+  kind: ResultFact;
+  mark: string;
+  courses: readonly CourseCode[];
+};
+
+/** `factWords`, its course codes in the code face, each kept whole. */
+function FactWords(fact: Fact) {
+  const { kind, courses } = fact;
+  if (kind === "mark" || courses.length === 0) return <>{factWords(fact)}</>;
+  return (
+    <>
+      with{" "}
+      {courses.map((code, i) => (
+        <Fragment key={code}>
+          <span className="whitespace-nowrap">
+            <span className="ident">{code}</span>
+            {i < courses.length - 1 ? " +" : null}
+          </span>{" "}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 function ResultRow({
   row,
   classes,
   says,
+  courses,
   request,
   index,
   colors,
@@ -422,6 +439,8 @@ function ResultRow({
   classes: readonly ClassTime[];
   /** Its own facts after those (`tellApart`). */
   says: readonly ResultFact[];
+  /** The courses it took that `classes` doesn't name. */
+  courses: readonly CourseCode[];
   request: GenerateRequest;
   index: CatalogIndex;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
@@ -432,9 +451,10 @@ function ResultRow({
   const { result, rank, facts } = row;
   const label = optionLabel(rank);
   const preview = usePreview(plan, result, request, label);
+  const told = says.map((kind) => ({ kind, mark: facts.mark, courses }));
   const under = [
     ...classes.map((t) => `${t.courseCode} ${classWhen(t)}`),
-    ...says.map((kind) => factWords(kind, facts)),
+    ...told.map(factWords),
   ];
 
   return (
@@ -463,14 +483,17 @@ function ResultRow({
                     <span className="ident">{t.courseCode}</span> {classWhen(t)}
                   </span>
                 )),
-                ...says.map((kind) => (
-                  <span
-                    key={kind}
-                    data-testid={kind === "mark" ? "rank-marks" : undefined}
-                  >
-                    <FactWords kind={kind} facts={facts} />
-                  </span>
-                )),
+                ...told.map((fact) =>
+                  fact.kind === "mark" ? (
+                    <span key="mark" data-testid="rank-marks">
+                      <FactWords {...fact} />
+                    </span>
+                  ) : (
+                    <WrappingPhrase key="courses">
+                      <FactWords {...fact} />
+                    </WrappingPhrase>
+                  ),
+                ),
               ]}
             />
           </span>

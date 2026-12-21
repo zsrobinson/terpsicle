@@ -232,7 +232,7 @@ describe("tellApart", () => {
     facts: {
       shape: "Fri off · 9am–3pm",
       mark: "2 hr gaps",
-      courses: "",
+      courses: null,
       ...facts,
     },
   });
@@ -306,8 +306,8 @@ describe("tellApart", () => {
   it("says a fact every result shares over the list, and on no row", () => {
     expect(
       told([
-        result("0101", "0101", { mark: "1 hr gaps", courses: "PHIL140" }),
-        result("0102", "0101", { courses: "PHIL140" }),
+        result("0101", "0101", { mark: "1 hr gaps", courses: ["PHIL140"] }),
+        result("0102", "0101", { courses: ["PHIL140"] }),
       ]),
     ).toEqual({
       shared: ["courses"],
@@ -321,12 +321,39 @@ describe("tellApart", () => {
   it("lets the courses taken tell two apart, after the figure", () => {
     expect(
       told([
-        result("0101", "0101", { mark: "1 hr gaps", courses: "PHIL140" }),
-        result("0102", "0101", { courses: "MUSC130" }),
+        result("0101", "0101", { mark: "1 hr gaps", courses: ["PHIL140"] }),
+        result("0102", "0101", { courses: ["MUSC130"] }),
       ]).rows,
     ).toEqual([
       ["mark", "courses"],
       ["mark", "courses"],
+    ]);
+  });
+
+  it("doesn't say again, among the courses taken, one its times have named", () => {
+    const engl = (section: string, courses: string[]) =>
+      result(section, "0101", { mark: "", courses });
+    const { rows } = tellApart(
+      [
+        engl("0101", ["ENGL101"]),
+        engl("0102", ["ENGL101"]),
+        engl("0101", ["ENGL101", "MUSC130"]),
+        engl("0102", ["ENGL101", "MUSC130"]),
+        engl("0101", ["MUSC130"]),
+        engl("0101", []),
+      ],
+      catalog,
+    );
+    expect(
+      rows.map((r) => [...r.classes.map(said), ...r.facts, ...r.courses]),
+    ).toEqual([
+      ["ENGL101 TuTh 12:30pm"],
+      ["ENGL101 TuTh 5pm"],
+      ["ENGL101 TuTh 12:30pm", "courses", "MUSC130"],
+      ["ENGL101 TuTh 5pm", "courses", "MUSC130"],
+      ["courses", "MUSC130"],
+      // It took none of them, which is a fact of its own.
+      ["courses"],
     ]);
   });
 

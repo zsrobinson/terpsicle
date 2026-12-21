@@ -10,7 +10,7 @@ import {
 import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import type { GhostSummary, UntimedSection } from "./layout";
+import type { GhostSummary, PreviewDiffer, UntimedSection } from "./layout";
 
 import { dotStyle, tintStyle } from "./tint";
 
@@ -215,7 +215,7 @@ export function PreviewHint({
   label: string;
   planName: string;
   /** How much of it isn't in the open schedule; only "some" is outlined. */
-  differ: "none" | "some" | "most";
+  differ: PreviewDiffer;
 }) {
   return (
     <div className={HINT_CLASS}>
@@ -228,7 +228,9 @@ export function PreviewHint({
                 ? `Outlined classes are changes from ${planName}.`
                 : differ === "most"
                   ? `Most classes differ from ${planName}.`
-                  : `The same sections as ${planName}.`}
+                  : differ === "fewer"
+                    ? `The same as ${planName}, with fewer classes.`
+                    : `The same sections as ${planName}.`}
             </span>
           </>
         }

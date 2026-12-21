@@ -31,6 +31,7 @@ import {
   blockLabel,
   classLabel,
   ghostName,
+  moreLabel,
   pillLabel,
 } from "./labels";
 import {
@@ -552,7 +553,8 @@ export function BusyBlock({
  * lines tall at each size: its first class named and the rest counted,
  * "MATH240 +1", or the count on its own line under the name. Where the
  * count fits neither way, the name alone (the block's label and tooltip
- * count them); where the name doesn't fit, no words, as a class's block.
+ * count them); where the name doesn't fit one line, it takes two ("CMSC"
+ * over "351 +1"), as `codeLines` does.
  * Its words never start with "+". `code` null: no class in it (blocks
  * only), no words. `colors` is how many dots go after the count, kept only
  * where they fit beside it.
@@ -574,6 +576,7 @@ export function moreLines(
   const beside = [`${code} ${count}`];
   // Its name and count, beside each other or under, in each of a block's
   // faces, the dots after the count; then without them; then its name alone.
+  const [dept, number] = [code.slice(0, 4), code.slice(4)];
   const tries: { lines: string[]; dots: boolean }[][] =
     n > 1
       ? [
@@ -583,8 +586,13 @@ export function moreLines(
           ],
           [{ lines: beside, dots: false }],
           [{ lines: [code], dots: false }],
+          [{ lines: [dept, `${number} ${count}`], dots: false }],
+          [{ lines: [dept, number], dots: false }],
         ]
-      : [[{ lines: [code], dots: false }]];
+      : [
+          [{ lines: [code], dots: false }],
+          [{ lines: [dept, number], dots: false }],
+        ];
   for (const ways of tries)
     for (const face of FACES)
       for (const { lines, dots } of ways) {
@@ -796,7 +804,6 @@ export function MoreBlock({
   const names = entry.items.map((e) =>
     e.kind === "class" ? e.courseCode : e.label,
   );
-  const label = `${entry.alone ? n : `${n} more`} at this time: ${names.join(", ")}`;
   const { lines, face, dots } = moreBlockText(entry, width, height, badge);
   return (
     <Popover>
@@ -814,7 +821,7 @@ export function MoreBlock({
                     : e.key,
                 )
                 .join(" ")}
-              aria-label={label}
+              aria-label={moreLabel(entry)}
               {...nav}
               className={cn(
                 "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised font-medium text-fg",
@@ -1173,18 +1180,18 @@ function WalkWords({
   const math = travelMath(c, travel);
   return (
     <span className="flex flex-col">
-      {c.walkMinutes !== null ? (
-        <span className="font-medium">
-          {walkPhrase({ minutes: c.walkMinutes, gap: null })}, {c.from.building}{" "}
-          to {c.to.building}
-        </span>
-      ) : null}
-      <span>{messageToText(verdictMessage(c))}</span>
+      <span className="font-medium">
+        {c.walkMinutes === null
+          ? messageToText(verdictMessage(c))
+          : walkPhrase({
+              minutes: c.walkMinutes,
+              gap: c.gapMinutes,
+              verdict: c.verdict,
+            })}
+      </span>
       <span className="opacity-70">
-        {c.walkMinutes === null ? `${c.from.building} to ${c.to.building}` : ""}
-        {math
-          ? `${c.walkMinutes === null ? " · " : ""}${formatFeet(math.distanceFeet)} at ${math.mph} mph`
-          : ""}
+        {c.from.building} to {c.to.building}
+        {math ? ` · ${formatFeet(math.distanceFeet)} at ${math.mph} mph` : ""}
         {touch ? "" : " · click for details"}
       </span>
     </span>
