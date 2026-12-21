@@ -339,7 +339,7 @@ describe("a saved plan", () => {
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(within(spring).getByText("CMSC351")).toBeVisible();
     expect(await within(spring).findByText("Algorithms")).toBeVisible();
-    expect(courseRow("CMSC351")).toHaveTextContent(/3 credits$/);
+    expect(courseRow("CMSC351")).toHaveAccessibleName(/3 credits$/);
     const fall = column("Fall 2027");
     expect(within(fall).getByText("Any CMSC 400-level")).toBeVisible();
     const credits = await screen.findByTestId("plan-credits");
@@ -358,7 +358,7 @@ describe("a saved plan", () => {
     const user = renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     await waitFor(() =>
-      expect(courseRow("ANTH358A")).toHaveTextContent(/1–3 credits$/),
+      expect(courseRow("ANTH358A")).toHaveAccessibleName(/1–3 credits$/),
     );
     within(spring).getByRole("button", { name: "ANTH358A options" }).focus();
     await user.keyboard("{Enter}");
@@ -367,7 +367,7 @@ describe("a saved plan", () => {
     (await screen.findByRole("menuitemradio", { name: /^2/ })).focus();
     await user.keyboard("{Enter}");
     await waitFor(() =>
-      expect(courseRow("ANTH358A")).toHaveTextContent(/\D2 credits$/),
+      expect(courseRow("ANTH358A")).toHaveAccessibleName(/\D2 credits$/),
     );
   });
 
@@ -614,12 +614,16 @@ describe("a saved plan", () => {
         { timeout: 3000 },
       ),
     );
-    await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
+    await user.click(await screen.findByRole("radio", { name: "B+" }));
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
     expect(grades()).toEqual({ entry_cmsc351: "B+" });
     // A planned semester's grade is a what-if: it counts toward the
-    // projected GPA, and stays off the course's line until it's done.
-    expect(within(courseList("Spring 2027")).queryByText("B+")).toBeNull();
+    // projected GPA, and shows muted on the course's line.
+    expect(
+      within(courseList("Spring 2027")).getByRole("button", {
+        name: "Grade for CMSC351: B+",
+      }),
+    ).toHaveClass("text-muted");
     act(() => void router.navigate({ to: "/plan" } as never));
     expect(await screen.findByTestId("projected-gpa")).toHaveTextContent(
       "3.30",
@@ -642,8 +646,12 @@ describe("a saved plan", () => {
     ).toBeVisible();
     // The page under a context menu takes no pointer: the keyboard, then.
     within(menu).getByRole("menuitem", { name: "Grade" }).focus();
-    await user.keyboard("{ArrowRight}");
-    (await screen.findByRole("menuitemradio", { name: "A-" })).focus();
+    await user.keyboard("{Enter}");
+    // The row's own picker, not a second list.
+    const picker = await screen.findByRole("dialog", {
+      name: "Grade for CMSC351",
+    });
+    within(picker).getByRole("radio", { name: "A-" }).focus();
     await user.keyboard("{Enter}");
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
     expect(grades()).toEqual({ entry_cmsc351: "A-" });
@@ -1262,38 +1270,65 @@ describe("the semesters, grouped by year", () => {
     expect(screen.queryByTestId("projected-gpa")).toBeNull();
   });
 
-  it("gives each graded semester its own GPA in its menu, and the done grades on their lines", async () => {
+  it("gives each graded semester its own GPA beside its credits, and its grades on their lines", async () => {
     await seed(GRADED);
-    const user = renderPlan();
+    renderPlan();
     const summary = await screen.findByRole("region", { name: "Plan summary" });
     await waitFor(() =>
       expect(within(summary).getByTestId("plan-gpa")).toHaveTextContent("3.50"),
     );
-    /** The semester GPA its ⋯ menu gives, or null for none. */
-    const termGpa = async (term: string) => {
-      await user.click(screen.getByRole("button", { name: `${term} options` }));
-      const menu = await screen.findByRole("menu");
-      const gpa = within(menu).queryByTestId("term-gpa");
+    /** The semester GPA its header gives, or null for none. */
+    const termGpa = (term: string) => {
+      const gpa = within(column(term)).queryByTestId("term-gpa");
       if (gpa) expect(gpa).toHaveAttribute("data-private", "");
-      const text = gpa?.textContent ?? null;
-      await user.keyboard("{Escape}");
-      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-      return text;
+      return gpa?.textContent ?? null;
     };
-    expect(await termGpa("Fall 2025")).toBe("4.00");
-    expect(await termGpa("Spring 2026")).toBe("3.00");
+    await waitFor(() => expect(termGpa("Fall 2025")).toBe("4.00"));
+    expect(column("Fall 2025")).toHaveTextContent("3 credits · 4.00 GPA");
+    expect(termGpa("Spring 2026")).toBe("3.00");
     // A planned semester's what-if grade gives it one the same way.
-    expect(await termGpa("Spring 2027")).toBe("4.00");
+    expect(termGpa("Spring 2027")).toBe("4.00");
     // A semester with no grades has none.
-    expect(await termGpa("Fall 2026")).toBeNull();
-    // The header keeps to its name, tag, credits and ⋯.
-    expect(within(column("Fall 2025")).queryByText("4.00")).toBeNull();
-    expect(within(courseList("Fall 2025")).getByText("A")).toHaveAttribute(
+    expect(termGpa("Fall 2026")).toBeNull();
+    const cell = (term: string, name: string) =>
+      within(courseList(term)).getByRole("button", { name });
+    expect(cell("Fall 2025", "Grade for CMSC351: A")).toHaveAttribute(
       "data-private",
       "",
     );
-    // A what-if grade stays off a planned semester's line.
-    expect(within(courseList("Spring 2027")).queryByText("A")).toBeNull();
+    // A what-if grade is on its line too, muted.
+    expect(cell("Fall 2025", "Grade for CMSC351: A")).not.toHaveClass(
+      "text-muted",
+    );
+    expect(cell("Spring 2027", "Grade for CMSC330: A")).toHaveClass(
+      "text-muted",
+    );
+  });
+
+  it("asks for a grade where there can be one, and sets it from the row", async () => {
+    await seed({ ...GRADED, grades: {} });
+    const user = renderPlan();
+    const done = await screen.findByRole("button", {
+      name: "Set a grade for CMSC351",
+    });
+    expect(done).toHaveTextContent("—");
+    // A semester still to come has no column of dashes.
+    expect(
+      screen.queryByRole("button", { name: "Set a grade for CMSC330" }),
+    ).toBeNull();
+    await user.click(done);
+    await user.click(await screen.findByRole("radio", { name: "B+" }));
+    // At the press: the cell, its semester's GPA and the plan's.
+    const cell = screen.getByRole("button", { name: "Grade for CMSC351: B+" });
+    expect(
+      within(column("Fall 2025")).getByTestId("term-gpa"),
+    ).toHaveTextContent("3.30");
+    await waitFor(() => expect(cell).toHaveFocus());
+    await user.click(toastButton("Changed CMSC351's grade", "Undo"));
+    expect(
+      screen.getByRole("button", { name: "Set a grade for CMSC351" }),
+    ).toBeVisible();
+    expect(screen.queryByTestId("term-gpa")).toBeNull();
   });
 
   it("puts each year in a group of its own", async () => {
@@ -2125,7 +2160,7 @@ describe("the sidebar", () => {
         within(kinds)
           .getAllByRole("listitem")
           .map((row) => row.textContent),
-      ).toEqual(["Earned0", "In progress0", "Planned6"]),
+      ).toEqual(["Complete0", "In progress0", "Planned6"]),
     );
     // Every GenEd as a row; their tally is the summary line's alone.
     await within(sidebar).findByRole("region", { name: "GenEds" });

@@ -13,7 +13,13 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useRef,
+} from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
@@ -34,6 +40,7 @@ import type {
   FourYearTerm,
   FourYearTermStatus,
 } from "~/core/schema/four-year";
+import type { Grade } from "~/core/schema/transcript";
 import { crossLinkClicked } from "~/lib/cross-link";
 import {
   ActionContextMenu,
@@ -45,7 +52,7 @@ import {
   ActionMenuSub,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { ROW_COVER, ROW_GAP, ROW_REVEAL, ROW_YIELD } from "~/ui/list-row";
+import { ROW_COVER, ROW_ENTER, ROW_GAP, ROW_YIELD_FADE } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -57,33 +64,48 @@ import {
   CreditChoices,
   countsAsWords,
   GenEdChoices,
-  GradeChoices,
   useCreditChoices,
   useCreditsText,
   useOrGenEds,
   useReviewsOn,
 } from "./entry-choices";
+import { preloadGradeSheet } from "./grade-picker";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
 
 // A block: one course, placeholder or transfer credit in a semester (V3
 // §2.13), one row of its card: the code (or the words that stand for one),
 // the title cut to fit, then, against the right edge, a problem's mark, the
-// grade and the credits. The whole row opens it; its ⋯ shows over the
-// credits while the row is pointed at or has the keyboard. Touch has none:
-// what a tap opens has the same actions (./entry-controls.tsx), and a long
-// press opens the menu. A problem is a small mark, never a red outline (DESIGN §5).
+// grade and the credits. The whole row opens it, but for its grade, which
+// opens the grade picker (./grade-picker.tsx); its ⋯ shows over the credits
+// while the row is pointed at or has the keyboard. Touch has none: what a tap
+// opens has the same actions (./entry-controls.tsx), and a long press opens
+// the menu. A problem is a small mark, never a red outline (DESIGN §5).
+
+/** A block's ⋯ button; on touch, which has none, its row. */
+function rowControl(entryId: string): HTMLElement | null {
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  return document.querySelector<HTMLElement>(
+    `[data-entry-id="${CSS.escape(entryId)}"] ${touch ? "button" : "[data-block-menu]"}`,
+  );
+}
+
+/** A course's grade in its row, or, with none to press, what `rowControl` finds. */
+export function gradeControl(entryId: string): HTMLElement | null {
+  return (
+    document.querySelector<HTMLElement>(
+      `[data-entry-id="${CSS.escape(entryId)}"] [data-grade-cell]`,
+    ) ?? rowControl(entryId)
+  );
+}
 
 /**
  * Focuses a block's ⋯ button once it's drawn (after a move), for a few
  * frames; on touch, which has none, its row.
  */
 function focusBlockMenu(entryId: string, frames = 30): void {
-  const touch = window.matchMedia("(pointer: coarse)").matches;
   requestAnimationFrame(() => {
-    const button = document.querySelector<HTMLElement>(
-      `[data-entry-id="${CSS.escape(entryId)}"] ${touch ? "button" : "[data-block-menu]"}`,
-    );
+    const button = rowControl(entryId);
     if (button) {
       if (document.activeElement !== button) button.focus();
       // The menu closing may hand focus back to where it opened: once more.
@@ -174,7 +196,13 @@ export function moveTargets(
  * A block's ⋯ button, and the same items on a right click or a long press
  * on its row (`BlockContextMenu`): one list, so the two never drift.
  */
-function BlockMenu({ entry }: { entry: FourYearEntry }) {
+function BlockMenu({
+  entry,
+  onGrade,
+}: {
+  entry: FourYearEntry;
+  onGrade: () => void;
+}) {
   const name = entryName(entry);
   return (
     <ActionMenu
@@ -194,12 +222,19 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
         </Button>
       }
     >
-      <BlockMenuItems entry={entry} />
+      <BlockMenuItems entry={entry} onGrade={onGrade} />
     </ActionMenu>
   );
 }
 
-function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
+function BlockMenuItems({
+  entry,
+  onGrade,
+}: {
+  entry: FourYearEntry;
+  /** Opens the grade picker, by the row's grade. */
+  onGrade: () => void;
+}) {
   const { doc, columns, lookup, summaries } = useModel();
   const nav = usePlanNav();
   const reviewsOn = useReviewsOn();
@@ -361,13 +396,12 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         </ActionMenuSub>
       ))}
       {entry.kind === "course" ? (
-        <ActionMenuSub
-          label="Grade"
+        <ActionMenuItem
           icon={<GraduationCap aria-hidden="true" />}
-          className="w-[160px]"
+          onSelect={onGrade}
         >
-          <GradeChoices entry={entry} />
-        </ActionMenuSub>
+          Grade
+        </ActionMenuItem>
       ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
@@ -481,17 +515,71 @@ function RowCredits({ entry }: { entry: FourYearEntry }) {
   );
 }
 
+/**
+ * A course's grade, in its own column of the row: a press opens the picker.
+ * A dash where a grade is possible and there's none; on a semester still to
+ * come a what-if grade, muted, as it counts in the projected GPA only.
+ */
+function GradeCell({
+  code,
+  grade,
+  planned,
+  open,
+  onPress,
+  ref,
+}: {
+  code: string;
+  grade: Grade | undefined;
+  planned: boolean;
+  open: boolean;
+  onPress: () => void;
+  ref: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <WithTooltip label={grade ? "Change grade" : "Set a grade"}>
+      <Button
+        ref={ref}
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        aria-label={
+          grade ? `Grade for ${code}: ${grade}` : `Set a grade for ${code}`
+        }
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-grade-cell=""
+        data-private=""
+        onPointerDown={preloadGradeSheet}
+        onClick={onPress}
+        className={cn(
+          // Above the row's own press; as wide as the longest mark.
+          "relative z-10 w-9 max-md:h-9 max-md:w-10",
+          (planned || !grade) && "font-normal text-muted",
+        )}
+      >
+        {grade ?? "—"}
+      </Button>
+    </WithTooltip>
+  );
+}
+
 const ROW =
   "flex h-8 min-w-0 flex-1 items-center gap-3 px-2 text-left text-sm outline-offset-0 max-md:h-11";
 
 export function EntryBlock({
   entry,
   status,
+  grading = false,
+  onGrade,
   style,
   className,
 }: {
   entry: FourYearEntry;
   status: FourYearTermStatus;
+  /** Its semester's grade picker is open on it. */
+  grading?: boolean;
+  /** Opens that picker, or closes it, by `anchor`: the row's grade, or its credits. */
+  onGrade?: (anchor: HTMLElement | null) => void;
   /** Where the row stands while something's dragged over its semester. */
   style?: CSSProperties;
   className?: string;
@@ -503,13 +591,19 @@ export function EntryBlock({
   // A shared plan's reader has no Problems view to say what a mark means.
   const problems = readOnly ? [] : (problemsByEntry.get(entry.id) ?? []);
   const serious = problems.some((p) => p.severity !== "info");
-  // A grade once the semester's under way or over; a planned one's what-if
-  // grade is in its menu and the projected GPA, not on the row. A shared
-  // plan never carries grades; this keeps it so if one ever did.
-  const grade =
-    entry.kind === "course" && !readOnly && status !== "planned"
-      ? doc.grades[entry.id]
-      : undefined;
+  const course = entry.kind === "course" ? entry : null;
+  const planned = status === "planned";
+  // A shared plan never carries grades, and draws no cell if one ever did.
+  const grade = course && !readOnly ? doc.grades[course.id] : undefined;
+  // The dash asks for a grade only where there can be one: a semester here
+  // that's under way or over. Later ones, and Before UMD, show one that's
+  // set and nothing else, so a plan of the future isn't a column of dashes.
+  const gradable =
+    course !== null && (!!grade || (!planned && entry.term !== "before"));
+  const cell = useRef<HTMLButtonElement>(null);
+  const credits = useRef<HTMLSpanElement>(null);
+  const id = useId();
+  const pickGrade = () => onGrade?.(cell.current ?? credits.current);
   const open =
     entry.kind === "course"
       ? nav.search.course === entry.code
@@ -538,26 +632,18 @@ export function EntryBlock({
           <Info aria-hidden="true" className="size-4 shrink-0 text-muted" />
         )
       ) : null}
-      {grade ? (
-        <span data-private="" className="min-w-[2ch] shrink-0 font-medium">
-          {grade}
-        </span>
-      ) : null}
-      <span
-        className={cn(
-          "tnum min-w-6 shrink-0 text-right text-muted",
-          !readOnly && ROW_YIELD,
-        )}
-      >
-        <RowCredits entry={entry} />
-      </span>
     </>
   );
 
   if (readOnly)
     return (
       <li data-entry-id={entry.id} className={cn("flex", ROW_GAP)}>
-        <span className={ROW}>{line}</span>
+        <span className={ROW}>
+          {line}
+          <span className="tnum min-w-6 shrink-0 text-right text-muted">
+            <RowCredits entry={entry} />
+          </span>
+        </span>
       </li>
     );
 
@@ -616,6 +702,9 @@ export function EntryBlock({
           >
             <button
               type="button"
+              id={`${id}row`}
+              // Its own words, then the credits at the row's far end.
+              aria-labelledby={`${id}row ${id}credits`}
               // Which problem, for the phone and the screen reader: a
               // description outside every semester (`ProblemDescriptions`).
               aria-describedby={
@@ -632,19 +721,41 @@ export function EntryBlock({
               {line}
             </button>
           </WithTooltip>
+          {course && gradable ? (
+            <GradeCell
+              ref={cell}
+              code={course.code}
+              grade={grade}
+              planned={planned}
+              open={grading}
+              onPress={pickGrade}
+            />
+          ) : null}
+          {/* The grade is right beside it, and a button never moves under
+              the pointer: the credits fade where a slide would cover it. */}
+          <span
+            ref={credits}
+            id={`${id}credits`}
+            className={cn(
+              "tnum mr-2 min-w-7 shrink-0 text-right text-muted text-sm",
+              ROW_YIELD_FADE,
+            )}
+          >
+            <RowCredits entry={entry} />
+          </span>
           <div
             data-row-menu=""
             className={cn(
               "absolute right-1 z-10 pointer-coarse:hidden",
-              ROW_REVEAL,
+              ROW_ENTER,
             )}
           >
-            <BlockMenu entry={entry} />
+            <BlockMenu entry={entry} onGrade={pickGrade} />
           </div>
         </li>
       }
     >
-      <BlockMenuItems entry={entry} />
+      <BlockMenuItems entry={entry} onGrade={pickGrade} />
     </ActionContextMenu>
   );
 }

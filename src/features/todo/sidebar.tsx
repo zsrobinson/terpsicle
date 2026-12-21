@@ -44,8 +44,9 @@ import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
 import {
   ListRow,
   ROW_COVER,
-  ROW_REVEAL,
+  ROW_ENTER,
   ROW_YIELD,
+  ROW_YIELD_FADE,
   RowList,
 } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
@@ -248,17 +249,18 @@ function WeekRow({
         >
           {name}
         </button>
-        {/* The count gives its place to the ⋯ under a pointer; a finger sees
-            both. */}
+        {/* The count makes room for the ⋯ under a pointer; a finger sees
+            both. A code leaves it room to slide; a name can run right up to
+            it, so there the count fades instead. */}
         <span className="relative flex shrink-0 items-center gap-1">
-          <span className={cn(menu && "transition-opacity", menu && ROW_YIELD)}>
+          <span className={cn(menu && (code ? ROW_YIELD : ROW_YIELD_FADE))}>
             {count}
           </span>
           {menu ? (
             <span
               className={cn(
-                "-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:transition-opacity",
-                ROW_REVEAL,
+                "-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0",
+                ROW_ENTER,
               )}
             >
               {menu}
