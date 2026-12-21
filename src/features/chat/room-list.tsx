@@ -47,7 +47,7 @@ import {
 import type { ChatGo } from "./nav";
 import { chatLatestQuery } from "./queries";
 import { RoomContextMenu } from "./room-menu";
-import { RoomRow } from "./room-row";
+import { RoomLead, RoomRow } from "./room-row";
 import { showNote, showUndo, useNow } from "./undo";
 import { chatUnreadQuery } from "./unread-query";
 
@@ -262,12 +262,9 @@ export function RoomListSkeleton() {
           {["w-20", "w-36", "w-24"].map((width) => (
             <div
               key={width}
-              className={cn(
-                "flex h-9 items-center pr-4 max-md:h-11",
-                ROOM_EDGE,
-                ROW_GAP,
-              )}
+              className={cn("h-9 items-center max-md:h-11", ROOM_EDGE, ROW_GAP)}
             >
+              <RoomLead />
               <Skeleton className={cn("h-3", width)} />
             </div>
           ))}
@@ -278,17 +275,18 @@ export function RoomListSkeleton() {
 }
 
 /**
- * Between one class's rooms and the next class's heading: more than a row
- * is from the next, so a class reads as one thing. A phone's taller band
- * (44px) brings 12px of that with it.
+ * Between one class's rooms and the next class's heading: a section's 24px
+ * (docs/RULES.md §6), more than a row is from the next, so a class reads as
+ * one thing. A phone's taller band (44px) brings 12px of that with it.
  */
-const GROUP_GAP = "mt-5 first:mt-0 max-md:mt-3";
+const GROUP_GAP = "mt-6 first:mt-0 max-md:mt-3";
 
 /**
- * Where a room's words start without a row around them: the code's edge,
- * past the panel's 16px gutter, the heading's 8px dot and its 12px gap.
+ * What isn't a room row but sits where one would (a loading bar, a note):
+ * the panel's 16px gutter, then the dot's place and its gap (`RoomLead`),
+ * so its words start at the code's edge too.
  */
-const ROOM_EDGE = "pl-9";
+const ROOM_EDGE = "flex gap-3 px-4";
 
 function CourseGroup({
   termId,
@@ -346,8 +344,11 @@ function CourseGroup({
         }
       />
       {course === null ? (
-        <PanelNote className={cn("py-1", ROOM_EDGE)}>
-          {courseCode} isn't in this term's catalog.
+        <PanelNote className="py-1">
+          <span className="flex gap-3">
+            <RoomLead />
+            <span>{courseCode} isn't in this term's catalog.</span>
+          </span>
         </PanelNote>
       ) : (
         <div>
