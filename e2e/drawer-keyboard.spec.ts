@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { scheduleTools } from "./sidebar";
+import { raiseDrawer, scheduleTools } from "./sidebar";
 
 // The phone drawer with the on-screen keyboard up. The owner: "typing into
 // the search box makes everything on the drawer disappear". Headless
@@ -42,6 +42,8 @@ test.beforeEach(async ({ page }) => {
 test("typing a search with the keyboard up shows the results above it", async ({
   page,
 }) => {
+  // An arrival rests the drawer at its peek; the tools show from half.
+  await raiseDrawer(page);
   await searchButton(page).tap();
   const box = page.getByRole("combobox", { name: "Search courses" });
   await box.tap();
@@ -102,6 +104,7 @@ test("a tapped field is already at the top when the keyboard opens", async ({
   // the drawer carried it on up, out of the panned view (the mobile lab's
   // keyboard-at-half on Android Chrome). Now it jumps: right after the tap,
   // the drawer is at full and the field under the tab strip.
+  await raiseDrawer(page);
   await searchButton(page).tap();
   const grabber = drawer(page).getByRole("button", { name: /the panel$/ });
   for (
@@ -145,6 +148,7 @@ test("a scroll of the page is undone", async ({ page }) => {
 });
 
 test("the keyboard alone doesn't move the drawer", async ({ page }) => {
+  await raiseDrawer(page);
   await expect(drawer(page)).toHaveAttribute("data-snap", "half");
   await keyboard(page, KEYBOARD);
   await page.waitForTimeout(100);
