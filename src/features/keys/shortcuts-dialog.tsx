@@ -47,7 +47,11 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </div>
-        <DialogFooter>
+        <DialogFooter className="items-center">
+          {/* The one line here that isn't a shortcut. */}
+          <p className="mr-auto text-muted text-xs">
+            For luck on finals, rub Testudo's nose. There's no key for that.
+          </p>
           <WithTooltip label="Close" shortcut="Esc">
             <Button ref={done} variant="outline" onClick={onClose}>
               Done

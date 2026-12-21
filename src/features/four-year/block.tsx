@@ -99,9 +99,22 @@ export function gradeControl(entryId: string): HTMLElement | null {
   );
 }
 
+/** The focus `focusOnceDrawn` still owes: one at a time, the latest. */
+let owedFocus = 0;
+
+/**
+ * Lets go of a focus still owed to a row. Opening a grade picker calls it:
+ * reopened within a few frames of a pick, the picker had its focus taken
+ * back to the row's grade behind it.
+ */
+export function dropOwedFocus(): void {
+  cancelAnimationFrame(owedFocus);
+}
+
 /** Focuses what `find` finds once it's drawn, for a few frames. */
 function focusOnceDrawn(find: () => HTMLElement | null, frames = 30): void {
-  requestAnimationFrame(() => {
+  dropOwedFocus();
+  owedFocus = requestAnimationFrame(() => {
     const control = find();
     if (control) {
       if (document.activeElement !== control) control.focus();

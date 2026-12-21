@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Collapse } from "./collapse";
 import { Digits } from "./digits";
-import { SwapIcon, SwapText } from "./swap";
+import { CopiedIcon, SwapIcon, SwapText } from "./swap";
 
 describe("Collapse", () => {
   it("opens by its rows and is inert while shut", () => {
@@ -86,6 +86,23 @@ describe("SwapText and SwapIcon", () => {
     expect(container.querySelector("[data-swap]")).toHaveClass(
       "animate-swap-in",
     );
+  });
+});
+
+describe("CopiedIcon", () => {
+  it("draws a check once something's copied, then its own icon again", () => {
+    const icon = (copied: boolean) => (
+      <CopiedIcon copied={copied}>
+        <svg data-testid="own" />
+      </CopiedIcon>
+    );
+    const { container, rerender } = render(icon(false));
+    expect(container.querySelector(".animate-draw-in")).toBeNull();
+    rerender(icon(true));
+    expect(container.querySelector(".animate-draw-in")).not.toBeNull();
+    rerender(icon(false));
+    expect(container.querySelector(".animate-draw-in")).toBeNull();
+    expect(container.querySelector("[data-testid=own]")).not.toBeNull();
   });
 });
 

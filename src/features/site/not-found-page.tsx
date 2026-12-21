@@ -37,10 +37,13 @@ export function NotFoundPage({ data: given }: { data?: unknown }) {
         size="reading"
         title="Nothing's at this address"
         status={
-          data?.address ? (
-            // A long address wraps here; it never widens the page.
-            <span className="ident break-all">{data.address}</span>
-          ) : undefined
+          <>
+            {data?.address ? (
+              // A long address wraps here; it never widens the page.
+              <span className="ident block break-all">{data.address}</span>
+            ) : null}
+            We checked every floor of McKeldin.
+          </>
         }
       />
       {data?.course ? <CourseMatchRow match={data.course} /> : null}

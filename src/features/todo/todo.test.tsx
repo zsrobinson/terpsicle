@@ -947,6 +947,23 @@ describe("the week", () => {
     );
   });
 
+  it("sends you outside when this week is empty, and still says how to add a task", async () => {
+    fakeClient({ items: [] });
+    signedIn();
+    renderTodo();
+    const main = await screen.findByRole("main");
+    expect(
+      await within(main).findByRole("heading", {
+        name: "Nothing due this week",
+      }),
+    ).toBeVisible();
+    expect(
+      within(main).getByText(
+        "Go sit on McKeldin Mall, or add a task of your own.",
+      ),
+    ).toBeVisible();
+  });
+
   it("says when the week didn't load, and tries again", async () => {
     const client = fakeClient({ items });
     client.list.mockRejectedValue(new ApiCallError("bad-response"));

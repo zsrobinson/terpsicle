@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Check } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 
 // A state you set, confirmed in place (docs/PRODUCT-MODEL.md §5, row 4):
@@ -63,5 +64,28 @@ export function SwapIcon({
     <Swap swapKey={state} className={className}>
       {children}
     </Swap>
+  );
+}
+
+/**
+ * A copy control's icon: its own, then for a moment a check that draws
+ * itself left to right, the kit checkbox's stroke (`kit-check`).
+ */
+export function CopiedIcon({
+  copied,
+  children,
+}: {
+  copied: boolean;
+  /** The icon at rest. */
+  children: ReactNode;
+}) {
+  return (
+    <SwapIcon state={copied ? "copied" : "copy"}>
+      {copied ? (
+        <Check aria-hidden="true" className="animate-draw-in" />
+      ) : (
+        children
+      )}
+    </SwapIcon>
   );
 }

@@ -180,6 +180,9 @@ test("a semester's loading rows hold the column its grades fill", {
   await page.goto("/plan?demo=1");
   const fall = page.locator('[data-term="202608"]');
   await expect(fall.locator("[data-grade-cell]").first()).toBeVisible(LOAD);
+  // This browser has noted what the plan holds, which waits on /api/me:
+  // left before then, the next page draws the cards of a browser with no plan.
+  await expect(page.locator("html[data-boot-four-year]")).toBeVisible(LOAD);
   await forgetPublishedData(page);
   let answer = (): void => {};
   const held = new Promise<void>((resolve) => {
