@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { PanelFooter, SectionHeader } from "~/components/panel";
+import { PROGRESS_LABELS } from "~/core/four-year/credits";
 import { formatPlanGpa } from "~/core/four-year/gpa";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
@@ -9,10 +10,12 @@ import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { FACT_ROW, GEN_ED_GLIDE_ITEMS, GenEdPanel } from "./gen-ed-panel";
 import { useModel } from "./model";
+import { StatusDot } from "./status-mark";
 import { PlanView } from "./views";
 
 // Progress, the first tool on Plan's rail: how the plan's totals split.
-// Credits by kind, and every GenEd category with its state, one line each.
+// Credits by kind, whose dots are the key to the header's meter, and every
+// GenEd category with its state, one line each, in the same three colors.
 // The totals are the canvas header's, their one home, so they aren't said
 // again here. What Terpsicle doesn't check is at the foot.
 
@@ -36,11 +39,20 @@ function DegreeAuditNote() {
 }
 
 /** A fact of the plan: its name, and its figure against the right edge. */
-function FactRow({ label, children }: { label: string; children: ReactNode }) {
+function FactRow({
+  label,
+  lead,
+  children,
+}: {
+  label: string;
+  lead?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <ListRow
       as="li"
       className={FACT_ROW}
+      lead={lead}
       trail={<span className="text-sm">{children}</span>}
     >
       {label}
@@ -51,18 +63,22 @@ function FactRow({ label, children }: { label: string; children: ReactNode }) {
 function CreditRows() {
   const { totals, deptsLoading, coursesMissing } = useModel();
   const rows = [
-    { figure: "Credits earned", label: "Earned", n: totals.earned },
+    { figure: "Credits earned", status: "done", n: totals.earned },
     {
       figure: "Credits in progress",
-      label: "In progress",
+      status: "in-progress",
       n: totals.inProgress,
     },
-    { figure: "Credits planned", label: "Planned", n: totals.planned },
-  ];
+    { figure: "Credits planned", status: "planned", n: totals.planned },
+  ] as const;
   return (
     <ul aria-label="Credits by kind">
       {rows.map((row) => (
-        <FactRow key={row.figure} label={row.label}>
+        <FactRow
+          key={row.figure}
+          label={PROGRESS_LABELS[row.status]}
+          lead={<StatusDot status={row.status} />}
+        >
           {/* Until the plan's departments are in, their courses count 0; a
               total short of some isn't one, and the summary says why. */}
           {deptsLoading ? (

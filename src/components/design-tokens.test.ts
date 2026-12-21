@@ -1855,6 +1855,25 @@ describe("the palette", () => {
     ).toEqual([]);
   });
 
+  // The credit meter's segments and the dots beside a requirement's words
+  // (~/features/four-year/status-mark): each off the empty track, the page
+  // and a hovered row. Three can't also be 3:1 from each other (that takes
+  // 27:1 of the track), so the page shows between two segments.
+  it("keeps complete, in progress and planned at 3:1 on the page and the track", () => {
+    expect(
+      lowContrast(
+        ["status-complete", "status-in-progress", "status-planned"].flatMap(
+          (fg) =>
+            ["bg", "panel", "raised", "hover"].map((on): [string, string] => [
+              fg,
+              on,
+            ]),
+        ),
+        3,
+      ),
+    ).toEqual([]);
+  });
+
   it("keeps a filled hue apart from the page and the cards it sits on (3:1)", () => {
     expect(
       lowContrast(

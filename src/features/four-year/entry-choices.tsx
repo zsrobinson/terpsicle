@@ -1,24 +1,15 @@
 import { entryCredits } from "~/core/four-year/credits";
 import { GEN_ED_LABELS, type GenEdGroup } from "~/core/schema";
-import {
-  type FourYearCourseEntry,
-  type FourYearEntry,
-  WILDCARD_CREDITS,
-} from "~/core/schema/four-year";
-import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
+import { type FourYearEntry, WILDCARD_CREDITS } from "~/core/schema/four-year";
 import { useAccount } from "~/features/auth/account-store";
-import {
-  ActionMenuRadioGroup,
-  ActionMenuRadioItem,
-  ActionMenuSeparator,
-} from "~/ui/action-menu";
-import { setCredits, setGenEdChoice, setGrade } from "./actions";
+import { ActionMenuRadioGroup, ActionMenuRadioItem } from "~/ui/action-menu";
+import { setCredits, setGenEdChoice } from "./actions";
 import { useModel } from "./model";
 
-// What you can pick for an entry: its credits, what a GenEd with an "or"
-// counts as, and its grade. Drawn in a row's ⋯ menu (./block.tsx) and in
-// the panel the row opens (./entry-controls.tsx) from one list each, so the
-// two offer the same.
+// What you can pick for an entry: its credits, and what a GenEd with an "or"
+// counts as. Drawn in a row's ⋯ menu (./block.tsx) and in the panel the row
+// opens (./entry-controls.tsx) from one list each, so the two offer the
+// same. Its grade is ./grade-picker.tsx's.
 
 /** Our Reviews pages, rather than PlanetTerp's, while they're on. */
 export function useReviewsOn(): boolean {
@@ -128,32 +119,6 @@ export function GenEdChoices({
           hint={option.condition ?? GEN_ED_LABELS[option.code]}
         >
           <span className="ident">{option.code}</span>
-        </ActionMenuRadioItem>
-      ))}
-    </ActionMenuRadioGroup>
-  );
-}
-
-const NO_GRADE = "none";
-
-/** A planned semester's grade counts in the projected GPA only. */
-export function GradeChoices({ entry }: { entry: FourYearCourseEntry }) {
-  const { doc } = useModel();
-  const grade: Grade | null = doc.grades[entry.id] ?? null;
-  return (
-    <ActionMenuRadioGroup
-      value={grade ?? NO_GRADE}
-      onValueChange={(picked) => {
-        const next =
-          picked === NO_GRADE ? null : GradeSchema.parse(String(picked));
-        if (next !== grade) setGrade(doc, entry, next);
-      }}
-    >
-      <ActionMenuRadioItem value={NO_GRADE}>No grade</ActionMenuRadioItem>
-      <ActionMenuSeparator />
-      {GRADES.map((g) => (
-        <ActionMenuRadioItem key={g} value={g}>
-          {g}
         </ActionMenuRadioItem>
       ))}
     </ActionMenuRadioGroup>
