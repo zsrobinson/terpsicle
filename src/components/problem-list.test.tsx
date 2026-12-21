@@ -162,11 +162,11 @@ describe("ProblemRow", () => {
 describe("ProblemsClear", () => {
   it("says so calmly, with a check and nothing to press", () => {
     const { container } = render(
-      <ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>,
+      <ProblemsClear>Nothing to fix. This one's a keeper.</ProblemsClear>,
     );
     expect(screen.getByRole("heading", { name: "No problems" })).toBeVisible();
     expect(
-      screen.getByText("Nothing to fix. This schedule works."),
+      screen.getByText("Nothing to fix. This one's a keeper."),
     ).toBeVisible();
     expect(container.querySelector("svg")).toHaveClass("text-ok");
     expect(screen.queryByRole("button")).toBeNull();

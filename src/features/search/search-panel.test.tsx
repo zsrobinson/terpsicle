@@ -570,7 +570,7 @@ describe("Search tab", () => {
     await searchFor(user, box, "zzqx");
     const status = await findResultsStatus();
     expect(status).toHaveTextContent(
-      /No courses match "zzqx".*Fits my schedule.* may be why\./,
+      /No courses match "zzqx".*Fits my schedule may be hiding it\. If not, try a course code/,
     );
     await user.click(
       within(status).getByRole("button", { name: "Turn it off" }),
@@ -579,7 +579,7 @@ describe("Search tab", () => {
       screen.getByRole("button", { name: "Fits my schedule" }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(await findResultsStatus()).toHaveTextContent(
-      "Check the spelling, or try a course code",
+      "Not this term, anyway. Try a course code",
     );
   });
 

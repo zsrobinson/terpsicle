@@ -892,7 +892,7 @@ function Messages({
               you={youId}
               next={
                 writable
-                  ? "Ask the first question, or just say hi."
+                  ? "Come out of your shell: ask a question, or just say hi."
                   : reading
                     ? "Join to ask the first question."
                     : null

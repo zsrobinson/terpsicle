@@ -77,6 +77,7 @@ export function PlanSummary({ className }: { className?: string }) {
   // Until the plan's departments are in, a course counts no credits and no
   // GenEds: each number waits as a bar instead.
   const known = !deptsLoading;
+  const allPlanned = known && tally.planned === tally.of;
   if (coursesMissing)
     return (
       <section
@@ -132,17 +133,32 @@ export function PlanSummary({ className }: { className?: string }) {
           </span>
           <Figure
             label={
-              known
-                ? genEdTallyLine(tally)
-                : "Counted from the GenEd codes Testudo gives each course."
+              allPlanned ? (
+                <>
+                  {genEdTallyLine(tally)}
+                  <br />
+                  Nice planning.
+                </>
+              ) : known ? (
+                genEdTallyLine(tally)
+              ) : (
+                "Counted from the GenEd codes Testudo gives each course."
+              )
             }
             figure="GenEds"
           >
             <span data-testid="plan-gened">
+              {/* Said only once they all are. A phone under 389px leaves
+                  it to a screen reader, so a GPA still fits on the line. */}
+              {allPlanned ? (
+                <span className="max-[389px]:sr-only">All </span>
+              ) : null}
               <Counted n={known ? String(tally.planned) : null} width="w-4" />
               {/* A phone has no room for "of 11" beside a GPA. "planned"
                   stays at every width: without it the line reads as done. */}
-              <span className="max-md:sr-only">{` of ${tally.of}`}</span>
+              {allPlanned ? null : (
+                <span className="max-md:sr-only">{` of ${tally.of}`}</span>
+              )}
             </span>
             {" GenEds planned"}
           </Figure>
