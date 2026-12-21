@@ -53,7 +53,7 @@ export function GradeChart({
   const place = gpa === null ? 0 : averagePlace(groups, gpa);
 
   return (
-    <figure data-testid="grade-bars" className="m-0">
+    <figure data-testid="grade-bars" className="relative m-0">
       {/* Only a picture: the full-height boxes that carry the numbers reach
           over whatever is above the chart, so none of it takes a click. */}
       <div aria-hidden="true" className="tnum pointer-events-none select-none">
@@ -167,7 +167,7 @@ export function GradeChart({
             .map((g) => (
               <span
                 key={g.letter}
-                className="absolute bottom-0 border-hairline-strong border-t pt-0.5 text-center font-medium text-fg text-xs"
+                className="absolute bottom-0 border-hairline-strong border-t bg-bg pt-0.5 text-center font-medium text-fg text-xs"
                 style={at(g)}
               >
                 {shareNumber(g.share)}%
@@ -175,28 +175,32 @@ export function GradeChart({
             ))}
         </div>
       </div>
-      <table className="sr-only">
-        <caption>
-          {caption}
-          {gpa === null ? "" : `, ${formatGpa(gpa)} average GPA`}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Grade</th>
-            <th scope="col">Students</th>
-            <th scope="col">Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {gradeTable(counts).map((row) => (
-            <tr key={row.key}>
-              <th scope="row">{row.key}</th>
-              <td>{row.count.toLocaleString("en-US")}</td>
-              <td>{row.percent}</td>
+      {/* The box is what's hidden: a table won't shrink to 1px, and would
+          widen the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>
+            {caption}
+            {gpa === null ? "" : `, ${formatGpa(gpa)} average GPA`}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Grade</th>
+              <th scope="col">Students</th>
+              <th scope="col">Share</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {gradeTable(counts).map((row) => (
+              <tr key={row.key}>
+                <th scope="row">{row.key}</th>
+                <td>{row.count.toLocaleString("en-US")}</td>
+                <td>{row.percent}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

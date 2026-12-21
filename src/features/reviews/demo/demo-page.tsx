@@ -81,6 +81,14 @@ const sideKey = (side: Side) =>
       ? `write ${side.editing?.id ?? side.about ?? ""}`
       : "course";
 
+/** What the sheet is called, its heading's words. */
+const sideName = (side: Side) =>
+  side.kind === "instructor"
+    ? COURSE.instructors.find((i) => i.slug === side.slug)?.name
+    : side.kind === "write" && side.editing
+      ? "Edit your review"
+      : "Write a review";
+
 export function ReviewsDemoPage({
   search,
   onSearch,
@@ -216,6 +224,7 @@ export function ReviewsDemoPage({
       </ProductPage>
       <Sheet
         open={oneColumn && isOpen}
+        aria-label={sideName(isOpen ? side : last)}
         onOpenChange={(next) => {
           if (!next) close();
         }}

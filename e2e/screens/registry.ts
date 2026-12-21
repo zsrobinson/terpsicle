@@ -1855,15 +1855,25 @@ export const SCREENS: readonly ScreenState[] = [
     route: "/reviews/demo",
     state: "instructor open",
     kind: "filled",
-    path: "/reviews/demo?open=kruskal",
-    ready: heading("Clyde Kruskal", 2),
+    path: "/reviews/demo",
+    // Opened here, not by the address: a phone's sheet scales the page.
+    ready: async (page) => {
+      await page
+        .getByRole("list", { name: "Who's taught it" })
+        .getByRole("button", { name: "Clyde Kruskal" })
+        .click();
+      await heading("Clyde Kruskal", 2)(page);
+    },
   },
   {
     route: "/reviews/demo",
     state: "writing",
     kind: "filled",
-    path: "/reviews/demo?write=1",
-    ready: heading("Write a review", 2),
+    path: "/reviews/demo",
+    ready: async (page) => {
+      await page.getByRole("button", { name: "Write a review" }).click();
+      await heading("Write a review", 2)(page);
+    },
   },
   {
     route: "/reviews/demo",
