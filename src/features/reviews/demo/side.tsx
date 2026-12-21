@@ -195,7 +195,7 @@ export function InstructorSide({
         <GradeChart counts={counts} caption={`${who.name}'s grades`} />
         <GradeWords counts={counts}>
           in {who.courses.length} CMSC course
-          {who.courses.length === 1 ? "" : "s"}.
+          {who.courses.length === 1 ? "" : "s"}
         </GradeWords>
       </PageSection>
       <PageSection size="reading" headingLevel={3} title="Courses">
