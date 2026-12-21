@@ -48,7 +48,7 @@ import { useShortcut } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { StartPage } from "~/ui/start-page";
-import { dismissToast, noteToast, undoToast } from "~/ui/toast";
+import { noteToast } from "~/ui/toast";
 import {
   AgendaDay,
   AgendaSkeleton,
@@ -67,7 +67,6 @@ import {
   TodoSyncPlaceholder,
 } from "./elms";
 import { ItemSheet } from "./item-sheet";
-import { showUndoInRow } from "./just-checked";
 import { SampleWeek } from "./sample";
 import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
@@ -98,7 +97,7 @@ import {
   setTodoDone,
 } from "./todo-mutations";
 import { todoWeekQuery } from "./todo-queries";
-import { useRowUndo } from "./use-row-undo";
+import { offerCheckUndo, offerUndo } from "./todo-undo";
 import {
   useAskElms,
   useElmsSync,
@@ -107,6 +106,7 @@ import {
   useTodoList,
   weekPhase,
 } from "./use-todo";
+import { useTodoUndo } from "./use-todo-undo";
 import { openItemDetails, useTodoWorkbenchMounted } from "./workbench-store";
 
 // `/todo` (docs/V3.md §3.9): one week, done well. A workbench like
@@ -180,7 +180,7 @@ function FrontDoor({ returnTo }: { returnTo: string }) {
 /** P, N and T move the week; Q starts a task. */
 function Shortcuts({ anchor }: { anchor: IsoDate }) {
   const navigate = useNavigate();
-  useRowUndo();
+  useTodoUndo();
   useShortcut({ key: "q" }, () => {
     startTask();
     return true;
@@ -316,27 +316,29 @@ function useTodoWeek(
       const name = row.code ?? row.key;
       const send = (value: boolean) =>
         void hideTodoCourse(client, row.key, value).then((ok) => {
-          if (!ok)
-            noteToast(
-              value ? `${name} didn't hide` : `${name} didn't come back`,
-              {
-                id: HIDE_TOAST_ID,
-                description: "Check your connection and try again.",
-                retry: () => send(value),
-              },
-            );
+          if (ok) return;
+          withdraw?.();
+          noteToast(
+            value ? `${name} didn't hide` : `${name} didn't come back`,
+            {
+              id: HIDE_TOAST_ID,
+              description: "Check your connection and try again.",
+              retry: () => send(value),
+            },
+          );
         });
       send(hide);
       // Hiding takes things off the week, so it gets Undo; showing puts
       // them back where they can be seen.
-      if (hide)
-        undoToast({
-          id: HIDE_TOAST_ID,
-          message: `Hid ${name}`,
-          description: "Its items won't show here or remind you.",
-          tooltip: `Show ${name} again`,
-          onUndo: () => send(false),
-        });
+      const withdraw = hide
+        ? offerUndo({
+            id: HIDE_TOAST_ID,
+            message: `Hid ${name}`,
+            description: "Its items won't show here or remind you.",
+            tooltip: `Show ${name} again`,
+            onUndo: () => send(false),
+          })
+        : null;
     },
     [client],
   );
@@ -349,27 +351,20 @@ function useTodoWeek(
         const save = () =>
           void setTodoDone(client, item.uid, value).then((ok) => {
             // Takes Undo's place: the check is back as it was.
-            if (!ok)
-              noteToast("That didn't save", {
-                id: DONE_TOAST_ID,
-                description: "Check your connection and try again.",
-                retry: save,
-              });
+            if (ok) return;
+            withdraw();
+            noteToast("That didn't save", {
+              id: DONE_TOAST_ID,
+              description: "Check your connection and try again.",
+              retry: save,
+            });
           });
         save();
       };
       mark(next);
-      // Undo at the end of its row (10C); a toast only when it has no row here.
-      dismissToast(DONE_TOAST_ID);
-      if (
-        !showUndoInRow({ uid: item.uid, done: next, undo: () => mark(!next) })
-      )
-        undoToast({
-          id: DONE_TOAST_ID,
-          message: `Marked ${item.title} ${next ? "done" : "not done"}`,
-          tooltip: next ? "Put it back on the list" : "Mark it done again",
-          onUndo: () => mark(!next),
-        });
+      const withdraw = offerCheckUndo(DONE_TOAST_ID, item, next, () =>
+        mark(!next),
+      );
     },
     [done, client],
   );
@@ -379,15 +374,17 @@ function useTodoWeek(
       const wasDone = done.has(item.uid);
       const remove = () => {
         const deleting = deleteTodoTask(client, item.uid).then((ok) => {
-          if (!ok)
+          if (!ok) {
+            withdraw();
             noteToast("That didn't delete", {
               id: TASK_TOAST_ID,
               description: "Check your connection and try again.",
               retry: remove,
             });
+          }
           return ok;
         });
-        undoToast({
+        const withdraw = offerUndo({
           id: TASK_TOAST_ID,
           message: `Deleted ${item.title}`,
           tooltip: "Put it back on the list",

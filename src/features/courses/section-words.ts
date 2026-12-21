@@ -55,6 +55,14 @@ export function sectionTimesWords({ first, more }: SectionTimes): string {
   return [first, ...more.map((m) => m.words)].join(" + ");
 }
 
+/** Their last names, where a line has no room for the whole ones. */
+export function instructorsShort(
+  section: Pick<Section | SectionSnapshot, "instructors">,
+): string | null {
+  const last = section.instructors.map((n) => n.trim().split(/\s+/).at(-1));
+  return last.length > 0 ? last.join(", ") : null;
+}
+
 /** "A. Rivera, B. Chen", or "Instructor TBA". */
 export function instructorsLabel(
   section: Pick<Section | SectionSnapshot, "instructors">,

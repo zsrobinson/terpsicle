@@ -90,7 +90,7 @@ test("side-by-side ghosts keep their section codes readable", async ({
     const code = await ghost.getAttribute("data-ghost");
     // Under its course's code (review round 10), its section's.
     const label = ghost.locator("[data-ghost-section]");
-    // "0201", or the full label when there's room ("0201–0203 · 3 sections").
+    // "0201", or the full label when there's room ("0201–0203 3 sections").
     await expect(label).toContainText(code ?? "");
     const text = (await label.textContent()) ?? "";
     if (text === code) expect(await fullyShown(label)).toBe(true);

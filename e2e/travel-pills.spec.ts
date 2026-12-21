@@ -286,17 +286,15 @@ test("a tight walk's badge is part of its class, in the warning colour, and says
   // Hovered: its words in a tooltip.
   await badge.hover();
   await expect(page.getByRole("tooltip")).toContainText(
-    "8 min walk, ESJ to CSI",
+    "Tight: about 8 min walk, 10 min between",
   );
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Tight: 8 min to get there, 10 min between classes.",
-  );
+  await expect(page.getByRole("tooltip")).toContainText("ESJ to CSI · ");
   await page.mouse.move(0, 0);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   // Focused: the same.
   await badge.focus();
   await expect(page.getByRole("tooltip")).toContainText(
-    "8 min walk, ESJ to CSI",
+    "Tight: about 8 min walk, 10 min between",
   );
   // A click opens its details, as a pill's does.
   await badge.click();
@@ -344,9 +342,11 @@ test("a tap on a walk's badge shows the walk", async ({ page, isMobile }) => {
   const badge = mondayWalk(page);
   await expect(badge).toHaveAttribute("data-walk", "badge");
   await badge.tap();
-  const card = page.getByRole("dialog").filter({ hasText: "8 min walk" });
-  await expect(card).toContainText("8 min walk, ESJ to CSI");
-  await expect(card).toContainText("Tight: 8 min to get there");
+  const card = page
+    .getByRole("dialog")
+    .filter({ hasText: "Tight: about 8 min walk" });
+  await expect(card).toContainText("Tight: about 8 min walk, 10 min between");
+  await expect(card).toContainText("ESJ to CSI · ");
   await card.getByRole("button", { name: "See the route" }).tap();
   await expect(page).toHaveURL(/\/schedule\/connection\//);
 });
@@ -384,7 +384,10 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
           out.push(`${line.textContent} is above ${card?.dataset.at}`);
         const [aboveKey, , aboveEnd] = at(above);
         const course = fromKey?.split("-")[0] ?? "";
-        const named = line.textContent?.startsWith(`From ${course}`);
+        // "From ENGL101 · …", or "ENGL101 · …" where that's too long.
+        const named = new RegExp(`^(From )?${course} · `).test(
+          line.textContent ?? "",
+        );
         if (!named && (aboveKey !== fromKey || aboveEnd !== fromTime))
           out.push(`${line.textContent} is below ${above?.dataset.at}`);
       }
@@ -392,13 +395,15 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
     return out;
   });
   expect(faults).toEqual([]);
-  // Not enough time: the problem red Problems uses.
-  const red = await colours(
-    page,
-    '[data-walk-line][data-verdict="insufficient"]',
-    "text-error",
-  );
-  expect(red.got).toBe(red.want);
+  // Not enough time: its icon and its words in the problem red Problems
+  // uses, and nothing else on the line.
+  const line = '[data-walk-line][data-verdict="insufficient"]';
+  for (const part of [`${line} svg`, `${line} [data-walk-warning]`]) {
+    const red = await colours(page, part, "text-error");
+    expect(red.got, part).toBe(red.want);
+  }
+  const rest = await colours(page, line, "text-muted");
+  expect(rest.got).toBe(rest.want);
 });
 
 // Review round 15: a walk's badge on a narrow block's first line pushed

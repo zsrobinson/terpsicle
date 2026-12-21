@@ -1,9 +1,9 @@
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { chordWords, groupShortcuts, type Shortcut } from "~/core/keys";
 import { track } from "~/lib/analytics";
 import { isApple } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "~/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "~/ui/dialog";
 import { Kbd } from "~/ui/kbd";
 import { WithTooltip } from "~/ui/tooltip";
 import { SHORTCUTS } from "./shortcut-list";
@@ -17,6 +17,7 @@ const GROUPS = groupShortcuts(SHORTCUTS);
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => track("keys_shown", { via: "list" }), []);
+  const done = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
       open
@@ -24,7 +25,9 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         if (!open) onClose();
       }}
     >
-      <DialogContent size="wide">
+      {/* Focus starts on Done, its one control, which stays in view at the
+          foot: the list opens at its top, and the arrows scroll it. */}
+      <DialogContent initialFocus={done} size="wide">
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <div className="mt-4 gap-x-8 sm:columns-2">
           {GROUPS.map((group) => (
@@ -44,13 +47,13 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </div>
-        <div className="flex justify-end">
+        <DialogFooter>
           <WithTooltip label="Close" shortcut="Esc">
-            <Button variant="outline" onClick={onClose}>
+            <Button ref={done} variant="outline" onClick={onClose}>
               Done
             </Button>
           </WithTooltip>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -73,6 +73,9 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
     severity,
     list: problems.filter((p) => p.severity === severity),
   })).filter((g) => g.list.length > 0);
+  // The header counts problems and notes ("7 · 1 note"). A group's own count
+  // adds to that only where the problems are two groups.
+  const counted = groups.filter((g) => g.severity !== "info").length > 1;
   return (
     // One list, labels and all: hover glides from problem to problem
     // (~/ui/glide), waiting over a label.
@@ -83,7 +86,7 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
           {groups.length > 1 ? (
             <SectionHeader
               title={PROBLEM_GROUP_LABEL[severity]}
-              count={list.length}
+              count={counted ? list.length : undefined}
             />
           ) : null}
           <ul data-divided="">{list.map(row)}</ul>

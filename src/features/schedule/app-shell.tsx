@@ -27,6 +27,7 @@ import { PlansMenu } from "./plans-menu";
 import { Rail } from "./rail";
 import { preloadViews, useScheduleNavigation } from "./schedule-nav";
 import { useScheduleView } from "./schedule-view";
+import { openSearchFrom } from "./search-return";
 import { SharedPill } from "./shared-pill";
 import { SidebarContent } from "./sidebar";
 import { SidebarStackProvider } from "./sidebar-stack";
@@ -175,8 +176,10 @@ const SchedulerSidebar = memo(function SchedulerSidebar() {
 
 /** Search opened with its box focused: `/`, or ⌘K from anywhere in Schedule. */
 function searchFromKey() {
-  openTab("search", "shortcut");
-  useUi.getState().requestFocus("search", true);
+  openSearchFrom(() => {
+    openTab("search", "shortcut");
+    useUi.getState().requestFocus("search", true);
+  });
   return true;
 }
 

@@ -1,4 +1,5 @@
 import type { CourseColor } from "~/core/schema";
+import { walkPhrase } from "~/core/travel/walk-words";
 
 // Plan A for Spring 2027, the marketing page's one sample: the demo plan the
 // mock app opens with (src/fixtures/mock/plans.ts), with the sections, rooms
@@ -338,7 +339,7 @@ export function problemsOf(state: DemoState): SampleProblem[] {
     out.push({
       id: "tight-connection",
       title: "Tight connection: STAT400 to CMSC351",
-      detail: `${WALK_MINUTES} min walk, 10 min between · ${dayLetters(MWF)}`,
+      detail: `${walkPhrase({ minutes: WALK_MINUTES, gap: 10 })} · ${dayLetters(MWF)}`,
       fix: {
         kind: "switch",
         course: "STAT400",

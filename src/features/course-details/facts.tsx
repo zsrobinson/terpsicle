@@ -6,6 +6,7 @@ import { formatGpa, gradeSummary } from "~/core/grades";
 import type { CourseCode, PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
+import { TONE_TEXT } from "~/lib/emphasis";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -104,7 +105,7 @@ export function CourseFacts({
           ) : null}
           {strip && offering ? (
             <OfferingStrip
-              className="mt-1 mb-1 flex"
+              className="mt-1.5 mb-1"
               cells={offering.cells}
               label={offering.record ?? "When it was offered, fall and spring"}
             />
@@ -144,7 +145,7 @@ export function CourseFacts({
         >
           {totals ? (
             <>
-              <span className={cn("tnum", totals.open === 0 && "text-error")}>
+              <span className={cn("tnum", totals.open === 0 && TONE_TEXT.warn)}>
                 {totals.open}
               </span>{" "}
               <Sub>

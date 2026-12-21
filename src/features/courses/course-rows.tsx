@@ -12,6 +12,7 @@ import type {
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { WatchingMark } from "~/features/alerts/watching-mark";
+import { FittingLine, type LineForm } from "~/ui/fitting-line";
 import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
@@ -22,6 +23,7 @@ import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
 import {
   instructorsLabel,
+  instructorsShort,
   sectionTimes,
   sectionTimesWords,
 } from "./section-words";
@@ -75,6 +77,29 @@ export function PlacedRow({
     return words ? [{ words, severity: p.severity, kind: p.kind }] : [];
   });
 
+  const line = (name: string | null): LineForm => ({
+    words: [sectionCode, name, sectionTimesWords(times)].join(" · "),
+    show: (
+      <>
+        <span className="ident">{sectionCode}</span>
+        {name ? ` · ${name}` : null}
+        <span className="tnum">
+          {" · "}
+          {times.first}
+          {times.more.map((meeting) => (
+            <span key={meeting.id}>
+              {" + "}
+              {/* A narrow row says when it starts, and the tooltip the
+                  rest. */}
+              <span className="@max-sm:hidden">{meeting.words}</span>
+              <span className="@sm:hidden">{meeting.start}</span>
+            </span>
+          ))}
+        </span>
+      </>
+    ),
+  });
+
   const row = (
     <ListRow
       as="li"
@@ -122,26 +147,14 @@ export function PlacedRow({
           label={`${sectionCode} · ${who} · ${sectionTimesWords(times)}`}
           wordless
         >
-          {/* One line: the instructor's name gives way before the times. */}
-          <span className="relative z-10 mt-0.5 flex overflow-hidden whitespace-pre text-muted text-xs">
-            <span className="ident shrink-0">{sectionCode}</span>
-            <span className="shrink-0"> · </span>
-            <span data-course-who="" className="min-w-0 truncate">
-              {who}
-            </span>
-            <span className="tnum shrink-0">
-              {" · "}
-              {times.first}
-              {times.more.map((meeting) => (
-                <span key={meeting.id}>
-                  {" + "}
-                  {/* A narrow row says when it starts, and the tooltip the
-                      rest. */}
-                  <span className="@max-sm:hidden">{meeting.words}</span>
-                  <span className="@sm:hidden">{meeting.start}</span>
-                </span>
-              ))}
-            </span>
+          {/* One line: the instructor's name gives way before the times,
+              to a last name and then altogether, never cut mid-word. */}
+          <span className="relative z-10 mt-0.5 block text-muted text-xs">
+            <FittingLine
+              forms={[who, instructorsShort(section), null].flatMap(
+                (name, i) => (i > 0 && name === who ? [] : [line(name)]),
+              )}
+            />
           </span>
         </WithTooltip>
         <span className="mt-0.5 flex items-center gap-2">

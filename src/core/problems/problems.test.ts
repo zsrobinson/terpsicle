@@ -147,7 +147,9 @@ describe("travel problems", () => {
       { kind: "section", sectionKey: "CMSC351-0201" },
       { kind: "section", sectionKey: "CMSC330-0101" },
     ]);
-    expect(words(p?.detail ?? [])).toBe("12 min walk, 5 min between · MWF");
+    expect(words(p?.detail ?? [])).toBe(
+      "About 12 min walk, 5 min between · MWF",
+    );
     expect(p?.fix).toEqual({
       kind: "switch",
       sectionKey: "CMSC351-0401",

@@ -53,11 +53,11 @@ import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { Composer } from "./composer";
-import { useJustChecked } from "./just-checked";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { CourseDot } from "./todo-item";
 import { UndatedTask, type ViewProps } from "./todo-lists";
 import type { TodoPhase } from "./todo-queries";
+import { useJustChecked } from "./todo-undo";
 import { useTodoWorkbench } from "./workbench-store";
 
 // Todo's panel, "Your tasks" (docs/V3.md §3.9): the field that adds a task,

@@ -142,7 +142,7 @@ export function UsuallyOffered({ offering }: { offering: CourseOffering }) {
         </p>
         {strip ? (
           <OfferingStrip
-            className="mt-1 flex"
+            className="mt-1.5"
             cells={cells}
             label={record ?? "When it was offered, fall and spring"}
           />

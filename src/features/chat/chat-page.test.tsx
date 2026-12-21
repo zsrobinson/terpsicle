@@ -15,10 +15,15 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_POLICY } from "~/core/moderation";
 import {
+  CHAT_PROTOCOL_VERSION,
+  type ChatClientFrame,
   type ChatLatestMessage,
+  type ChatMessage,
+  type ChatServerFrame,
   type ChatUnreadRoom,
   COURSE_INDEX_MANIFEST_KEY,
   courseRoomId,
@@ -71,6 +76,7 @@ import {
 import { ChatPage } from "./chat-page";
 import type { ChatView } from "./nav";
 import { chatUnreadQuery } from "./unread-query";
+import { forgetUnsent } from "./unsent";
 
 const USER: MeUser = {
   id: "tstudent",
@@ -156,8 +162,9 @@ function fakeClient(
 }
 
 /** The page under a router (its header links to the products). */
-async function page(view: ChatView = {}) {
+async function page(first: ChatView = {}) {
   const go = vi.fn();
+  let show: (view: ChatView) => void = () => undefined;
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
@@ -169,7 +176,11 @@ async function page(view: ChatView = {}) {
   const chat = createRoute({
     getParentRoute: () => root,
     path: "$",
-    component: () => <ChatPage view={view} go={go} />,
+    component: function Chat() {
+      const [view, setView] = useState(first);
+      show = setView;
+      return <ChatPage view={view} go={go} />;
+    },
   });
   const router = createRouter({
     routeTree: root.addChildren([chat]),
@@ -177,7 +188,9 @@ async function page(view: ChatView = {}) {
   });
   await router.load();
   render(<RouterProvider router={router} />);
-  return { go, user: userEvent.setup() };
+  /** Another address opens, as a press in the list or Back does it. */
+  const open = (view: ChatView) => act(() => show(view));
+  return { go, open, user: userEvent.setup() };
 }
 
 beforeEach(() => {
@@ -197,6 +210,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  forgetUnsent();
   connectPublished(null);
   resetPageSource();
   setQueryStorage(null);
@@ -231,6 +245,69 @@ function quietSockets() {
     members: [],
     total: 0,
   });
+}
+
+/**
+ * Sockets that let you into every room you ask for, each with `messages` of
+ * its own; `serve` sends all of them a frame.
+ */
+function servedSockets(messages: readonly ChatMessage[]) {
+  const open = new Set<(frame: ChatServerFrame) => void>();
+  class ServedSocket {
+    readyState = 0;
+    #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
+    constructor() {
+      open.add(this.#serve);
+      queueMicrotask(() => {
+        this.readyState = 1;
+        for (const l of this.#on.open ?? []) l({});
+      });
+    }
+    #serve = (frame: ChatServerFrame) => {
+      for (const l of this.#on.message ?? [])
+        l({ data: JSON.stringify(frame) });
+    };
+    send(data: string) {
+      if (data === "ping") return;
+      const frame = JSON.parse(data) as ChatClientFrame;
+      if (frame.type === "hello")
+        this.#serve({
+          type: "welcome",
+          protocol: CHAT_PROTOCOL_VERSION,
+          you: { directoryId: USER.id, name: USER.name },
+          rooms: frame.rooms.map((room) => ({
+            room,
+            members: 3,
+            unread: 0,
+            writable: true,
+          })),
+        });
+      if (frame.type === "history")
+        this.#serve({
+          type: "page",
+          req: frame.req,
+          room: frame.room,
+          messages: messages.filter((m) => m.room === frame.room),
+          more: false,
+        });
+    }
+    close() {
+      open.delete(this.#serve);
+    }
+    addEventListener(
+      type: string,
+      listener: (event: { data?: unknown }) => void,
+    ) {
+      this.#on[type] = [...(this.#on[type] ?? []), listener];
+    }
+  }
+  vi.stubGlobal("WebSocket", ServedSocket);
+  return {
+    serve: (frame: ChatServerFrame) =>
+      act(() => {
+        for (const send of open) send(frame);
+      }),
+  };
 }
 
 const signedIn = () =>
@@ -349,6 +426,11 @@ describe("ChatPage", () => {
       }),
     ).toBeInTheDocument();
     expect(rows).toEqual(["Everyone", "Brandt's Sections", "Section 0101"]);
+    // The heading is the group's strongest line (the kit's group heading,
+    // not a section's quiet label), with the course's dot before its code.
+    const heading = within(list).getByRole("heading", { level: 3 });
+    expect(heading.querySelector(".emph-heading")).not.toBeNull();
+    expect(heading.querySelectorAll("[data-course-dot]")).toHaveLength(1);
     // One gliding fill for every class's rooms, so the hover slides across
     // a class's heading to the next class's rooms; a fill per class dropped
     // at each heading and faded in again (review round 14).
@@ -930,6 +1012,99 @@ describe("ChatPage", () => {
       await screen.findByRole("textbox", { name: /^Message/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Join this room" })).toBeNull();
+  });
+});
+
+describe("ChatPage, a message you haven't sent", () => {
+  const field = () => screen.findByRole("textbox", { name: /^Message/ });
+  const EVERYONE: ChatView = { course: "CMSC351", room: "everyone" };
+  const SECTION: ChatView = { course: "CMSC351", room: "0101" };
+
+  beforeEach(() => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    joinedRoom({ following: true });
+  });
+
+  it("is there when you come back to its room, and in no other room", async () => {
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    expect(await field()).toHaveValue("");
+    await user.type(await field(), "quiz friday?");
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    expect(await field()).toHaveValue("anyone get 3b?");
+    // Nothing of it reaches this browser's storage.
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(
+      /anyone get 3b/,
+    );
+  });
+
+  it("is there after the list on a phone", async () => {
+    onAPhone();
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    open({});
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    open(EVERYONE);
+    expect(await field()).toHaveValue("anyone get 3b?");
+  });
+
+  it("goes when it's sent", async () => {
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?{Enter}");
+    expect(await field()).toHaveValue("");
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    expect(await field()).toHaveValue("");
+  });
+
+  it("answers nothing once the message it answered is gone, and keeps its words", async () => {
+    const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+    const rooms = servedSockets([up]);
+    const { open, user } = await page(EVERYONE);
+    fireEvent.contextMenu(await screen.findByText(up.text));
+    await user.click(await screen.findByRole("menuitem", { name: "Reply" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: /^Reply to/ }),
+      "same here",
+    );
+    const leave = async () => {
+      open(SECTION);
+      await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+      open(EVERYONE);
+      await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    };
+    // Still there: so is the reply.
+    await leave();
+    await screen.findByText(up.text);
+    expect(screen.getByTestId("replying-to")).toBeVisible();
+    // Taken down while you're in another room.
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    rooms.serve({ type: "deleted", room: up.room, id: up.id });
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    await waitFor(() => expect(screen.queryByTestId("replying-to")).toBeNull());
+    expect(await field()).toHaveValue("same here");
+  });
+
+  it("goes when you sign out, for you and whoever signs in next", async () => {
+    const { user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    act(() => useAccount.setState({ status: "signed-out", user: null }));
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    act(() => signedIn());
+    expect(await field()).toHaveValue("");
   });
 });
 

@@ -174,7 +174,7 @@ test("in the term: today's classes, the next one marked, with the walk between b
   });
   await expect(classes.getByRole("listitem").first()).toBeVisible();
   await expect(classes).toContainText("CMSC351");
-  await expect(classes).toContainText(/min walk from [A-Z]+/);
+  await expect(classes).toContainText(/bout \d+ min walk/);
   // Nothing's under way at 9am: the first class is next.
   await expect(classes.locator('[data-class-status="next"]')).toHaveCount(1);
   await expect(classes.locator('[data-class-status="next"]')).toContainText(

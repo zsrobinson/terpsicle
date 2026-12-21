@@ -26,7 +26,7 @@ describe("problemWords", () => {
     expect(words(tight, "STAT400")).toBe("Tight connection to CMSC351");
     expect(words(tight, "CMSC351")).toBe("Tight connection from STAT400");
     const short = connection("not-enough-time");
-    expect(words(short, "STAT400")).toBe("Not enough time to get to CMSC351");
+    expect(words(short, "STAT400")).toBe("Not enough time before CMSC351");
     expect(words(short, "CMSC351")).toBe("Not enough time after STAT400");
   });
 
