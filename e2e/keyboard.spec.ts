@@ -178,7 +178,8 @@ test("a course opened from Plan's search gives focus back to its result", async 
   page,
 }) => {
   await page.goto("/plan/search?demo=1&q=cmsc3");
-  const result = page.getByRole("button", { name: /^CMSC330/ }).first();
+  // The result, not the plan's own CMSC330, which is there before results are.
+  const result = page.locator('[data-opens="course:CMSC330"]');
   await expect(result).toBeVisible({ timeout: 20_000 });
   await result.focus();
   await page.keyboard.press("Enter");
@@ -187,7 +188,7 @@ test("a course opened from Plan's search gives focus back to its result", async 
     page.getByRole("region", { name: "About CMSC330" }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.locator('[data-opens="course:CMSC330"]')).toBeFocused();
+  await expect(result).toBeFocused();
 });
 
 test("the color picker works from the keyboard", async ({ page }) => {
