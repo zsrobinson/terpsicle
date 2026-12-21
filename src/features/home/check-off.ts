@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { TodoItem } from "~/core/schema";
-import { showUndoInRow } from "~/features/todo/just-checked";
 import { setTodoDone } from "~/features/todo/todo-mutations";
-import { useRowUndo } from "~/features/todo/use-row-undo";
+import { offerCheckUndo } from "~/features/todo/todo-undo";
+import { useTodoUndo } from "~/features/todo/use-todo-undo";
 import { track } from "~/lib/analytics";
-import { dismissToast, noteToast, undoToast } from "~/ui/toast";
+import { noteToast } from "~/ui/toast";
 
 // Checking a deadline off from Home (docs/V3.md §1.5), as on /todo: at
 // once, with Undo, and a quiet "That didn't save" with Try again when the
@@ -19,7 +19,7 @@ export function useCheckOff(
   done: ReadonlySet<string>,
 ): (item: TodoItem) => void {
   const client = useQueryClient();
-  useRowUndo();
+  useTodoUndo();
   return useCallback(
     (item: TodoItem) => {
       const next = !done.has(item.uid);
@@ -27,26 +27,20 @@ export function useCheckOff(
       const mark = (value: boolean) => {
         const save = () =>
           void setTodoDone(client, item.uid, value).then((ok) => {
-            if (!ok)
-              noteToast("That didn't save", {
-                id: DONE_TOAST_ID,
-                description: "Check your connection and try again.",
-                retry: save,
-              });
+            if (ok) return;
+            withdraw();
+            noteToast("That didn't save", {
+              id: DONE_TOAST_ID,
+              description: "Check your connection and try again.",
+              retry: save,
+            });
           });
         save();
       };
       mark(next);
-      // Undo at the end of its row (10C); a toast only when it has no row here.
-      dismissToast(DONE_TOAST_ID);
-      if (showUndoInRow({ uid: item.uid, done: next, undo: () => mark(!next) }))
-        return;
-      undoToast({
-        id: DONE_TOAST_ID,
-        message: `Marked ${item.title} ${next ? "done" : "not done"}`,
-        tooltip: next ? "Put it back on the list" : "Mark it done again",
-        onUndo: () => mark(!next),
-      });
+      const withdraw = offerCheckUndo(DONE_TOAST_ID, item, next, () =>
+        mark(!next),
+      );
     },
     [done, client],
   );

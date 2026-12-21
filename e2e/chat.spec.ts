@@ -219,7 +219,7 @@ test("with no classes yet, find any course, read its room and join it", async ({
   expect(after).toEqual(before);
 });
 
-test("six lines of a draft show whole on a phone, and a seventh scrolls", {
+test("six lines you're writing show whole on a phone, a seventh scrolls, and they're there after a look at the list", {
   tag: "@critical",
 }, async ({ page }) => {
   // The sixth was cut by 4px: the field's height left out its phone padding.
@@ -240,6 +240,14 @@ test("six lines of a draft show whole on a phone, and a seventh scrolls", {
   expect(await hidden()).toBe(0);
   await field.fill(lines(7));
   expect(await hidden()).toBe(24);
+  // Not sent, not lost: back from the list, it's where it was left.
+  await page.getByRole("link", { name: "Back to Your classes" }).click();
+  await expect(field).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Rooms" })
+    .getByRole("button", { name: /^Everyone/ })
+    .click();
+  await expect(field).toHaveValue(lines(7));
 });
 
 test(

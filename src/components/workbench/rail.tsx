@@ -93,6 +93,7 @@ export function RailButton({
       <button
         type="button"
         aria-pressed={selected}
+        data-current={current ? "" : undefined}
         aria-controls={selected ? controls : undefined}
         onClick={onClick}
         onPointerEnter={onPreload}

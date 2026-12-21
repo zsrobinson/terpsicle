@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { KEY_HOLD_MS } from "~/core/keys";
@@ -91,9 +92,15 @@ describe("KeysLayer", () => {
   it("opens every shortcut on ?, and Esc closes it", async () => {
     render(<Page />);
     fireEvent.keyDown(document.body, { key: "?", shiftKey: true });
-    expect(
-      await screen.findByRole("dialog", { name: "Keyboard shortcuts" }, SHOWN),
-    ).toBeInTheDocument();
+    const list = await screen.findByRole(
+      "dialog",
+      { name: "Keyboard shortcuts" },
+      SHOWN,
+    );
+    // On its one control, where the focus ring shows.
+    await waitFor(() =>
+      expect(within(list).getByRole("button", { name: "Done" })).toHaveFocus(),
+    );
     expect(screen.getByRole("heading", { name: "Todo" })).toBeInTheDocument();
     expect(screen.getByText("Back a week")).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

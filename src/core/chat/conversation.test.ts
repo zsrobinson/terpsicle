@@ -19,6 +19,7 @@ import {
   listState,
   localId,
   newestInRoom,
+  stillThere,
   TYPING_SHOWS_MS,
   typingIn,
 } from "./conversation";
@@ -425,5 +426,36 @@ describe("chatMessageRef", () => {
       `${fixtureTermId}:CMSC351:01ABCDEFGH`,
     );
     expect(chatMessageRef("nope", "01ABCDEFGH")).toBeNull();
+  });
+});
+
+describe("stillThere", () => {
+  const target = { id: "message05", createdAt: at(5) };
+
+  it("knows a message in the room from one that's gone", () => {
+    const up = run(welcome(), page([msg("message05", 5), msg("message09", 9)]));
+    expect(stillThere(up, room, target)).toBe(true);
+    const deleted = conversationReducer(
+      up,
+      frame({ type: "deleted", room, id: "message05" }),
+    );
+    expect(stillThere(deleted, room, target)).toBe(false);
+    const hidden = conversationReducer(up, { type: "hide", id: "message05" });
+    expect(stillThere(hidden, room, target)).toBe(false);
+  });
+
+  it("is gone from an empty room, and from a page that starts before it", () => {
+    expect(stillThere(run(welcome(), page([])), room, target)).toBe(false);
+    const around = run(
+      welcome(),
+      page([msg("message04", 4), msg("message09", 9)], true),
+    );
+    expect(stillThere(around, room, target)).toBe(false);
+  });
+
+  it("can't tell before the room loads, or from one that's older than what has", () => {
+    expect(stillThere(run(welcome()), room, target)).toBeNull();
+    const newer = run(welcome(), page([msg("message09", 9)], true));
+    expect(stillThere(newer, room, target)).toBeNull();
   });
 });

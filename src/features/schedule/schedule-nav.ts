@@ -109,6 +109,23 @@ function currentState(): ScheduleHistoryState {
   return ScheduleHistoryStateSchema.parse(router?.history.location.state);
 }
 
+/** An entry's place in the history, from its state (the router's count). */
+export function indexOf(state: unknown): number {
+  const index = (state as { __TSR_index?: unknown } | null)?.__TSR_index;
+  return typeof index === "number" ? index : 0;
+}
+
+/** The current entry's place in the history. */
+export function historyIndex(): number {
+  return indexOf(router?.history.location.state);
+}
+
+/** The same place in the sidebar: tab and drill-in, whatever its sub-tab. */
+export function isSameView(a: ScheduleView, b: ScheduleView): boolean {
+  if (a.tab !== b.tab || !a.drill !== !b.drill) return false;
+  return !a.drill || !b.drill || sameDrillSubject(a.drill, b.drill);
+}
+
 /** Search's text and chips as last left in a term, for its tab's URL. */
 function searchParams(termId: string | null) {
   const typed = termId ? useSearchStore.getState().byTerm[termId] : undefined;
@@ -341,6 +358,9 @@ export function closeToTab(): void {
   if (view.drill) goTo({ tab: view.tab, drill: null });
 }
 
+/** A Back that hasn't landed after this long isn't going to. */
+export const BACK_LANDS_WITHIN_MS = 1000;
+
 /** Until then, a Back already sent to the browser hasn't landed yet. */
 let backLandsBy = 0;
 
@@ -351,15 +371,34 @@ let backLandsBy = 0;
  * there's nothing to go back from.
  */
 export function goBack(): boolean {
-  if (!router || !currentView().drill) return false;
-  if (!currentState().backLabel || !router.history.canGoBack())
-    return closeDrill();
+  if (!currentView().drill) return false;
+  return browserBack() !== "none" || closeDrill();
+}
+
+/**
+ * The browser's Back, when the entry before is the app's: `sent`, or
+ * `landing` when one already sent hasn't landed, so this one sends nothing.
+ */
+function browserBack(): "sent" | "landing" | "none" {
+  if (!router || !currentState().backLabel || !router.history.canGoBack())
+    return "none";
   // A second Esc before the first lands would go back twice, maybe out of
   // the app.
-  if (performance.now() < backLandsBy) return true;
-  backLandsBy = performance.now() + 1000;
+  if (performance.now() < backLandsBy) return "landing";
+  backLandsBy = performance.now() + BACK_LANDS_WITHIN_MS;
   router.history.back();
-  return true;
+  return "sent";
+}
+
+/**
+ * Leaves a view for the one it was opened from: the browser's Back where
+ * opening it `pushed` an entry, so Forward returns to it. False when that
+ * started nothing: another Back is still landing.
+ */
+export function returnTo(view: ScheduleView, pushed: boolean): boolean {
+  const back = pushed ? browserBack() : "none";
+  if (back === "none") goTo(view, { replace: !pushed });
+  return back !== "landing";
 }
 
 /** Whether the current URL names a view, rather than being plain `/schedule`. */

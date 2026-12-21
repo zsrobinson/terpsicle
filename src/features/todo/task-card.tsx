@@ -283,7 +283,7 @@ export function TaskCard({
         end={
           <>
             {justChecked ? (
-              <UndoCheck title={item.title} done={justChecked.done} />
+              <UndoCheck title={item.title} check={justChecked} />
             ) : null}
             {sheet ? null : (
               <span

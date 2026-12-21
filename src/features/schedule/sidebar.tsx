@@ -37,6 +37,7 @@ import { useTermSettled } from "~/state/hooks";
 import { goBack } from "./actions";
 import { DrillEntryProvider } from "./drill-entry";
 import { drillMono, drillName, useEntryState } from "./schedule-view";
+import { isSearchField, leaveSearchField } from "./search-return";
 import { useSidebarStack } from "./sidebar-stack";
 import { TABS, tabById } from "./tabs";
 
@@ -139,8 +140,10 @@ export function SidebarContent() {
     )
       return false;
     if (target instanceof HTMLElement && target.matches("input,textarea")) {
-      // Esc in a field leaves the field first.
-      target.blur();
+      // Esc in a field leaves the field first; Search's goes back to where
+      // its key was pressed (./search-return).
+      if (isSearchField(target)) leaveSearchField(target);
+      else target.blur();
       return true;
     }
     return goBack();
