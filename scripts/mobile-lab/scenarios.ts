@@ -90,6 +90,16 @@ async function open(lab: Lab): Promise<void> {
     "the drawer on screen",
   );
   await lab.wait(1500);
+  // The scenarios are about the week. A phone opens on Day while a term's
+  // classes are on (src/features/calendar/phone-view.ts): Week, then.
+  const day: Target = {
+    selector: `${DRAWER} [aria-label="Calendar view"] [aria-label="Week"]:not([aria-checked="true"])`,
+    visible: true,
+  };
+  if (await lab.exists(day)) {
+    await lab.tap(day);
+    await lab.wait(SETTLE);
+  }
 }
 
 /** Types a search and waits for results. */
