@@ -91,9 +91,13 @@ describe("KeysLayer", () => {
   it("opens every shortcut on ?, and Esc closes it", async () => {
     render(<Page />);
     fireEvent.keyDown(document.body, { key: "?", shiftKey: true });
-    expect(
-      await screen.findByRole("dialog", { name: "Keyboard shortcuts" }, SHOWN),
-    ).toBeInTheDocument();
+    const list = await screen.findByRole(
+      "dialog",
+      { name: "Keyboard shortcuts" },
+      SHOWN,
+    );
+    // On the list, at its top: Done is at the end of a long scroll.
+    await waitFor(() => expect(list).toHaveFocus());
     expect(screen.getByRole("heading", { name: "Todo" })).toBeInTheDocument();
     expect(screen.getByText("Back a week")).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

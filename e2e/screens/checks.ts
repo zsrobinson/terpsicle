@@ -1170,8 +1170,11 @@ export function watchFocus(): void {
       __focusStop: () => { left: FocusStop | null; done: boolean };
     }
   ).__focusStop = () => {
-    const left = settle();
     const el = document.activeElement;
+    // Round to the same stop (a dialog's only control): it's read at rest by
+    // taking focus off it, since Tab never does.
+    if (last && last.el === el && el instanceof HTMLElement) el.blur();
+    const left = settle();
     if (!el || el === document.body || seen.has(el))
       return { left, done: true };
     seen.add(el);

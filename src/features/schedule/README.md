@@ -240,7 +240,7 @@ And what's worked out once, not once per component:
 | `/` | Search, and focus its field | shell |
 | `⌘K` / `Ctrl+K` | The same, even from a field: each product's search key (`useSearchKey`, docs/PRODUCT-MODEL.md §2.4) | shell |
 | `1`–`5` | Rail tabs | shell |
-| `Esc` | Back (the same as the browser's, see "URL state"); in a field, leave the field | sidebar |
+| `Esc` | Back (the same as the browser's, see "URL state"); in a field, leave the field. In Search's field, empty: back to what had focus, in the view it was in, when `/`, `⌘K` or `2` opened Search; with nowhere to go back to, Search's rail tab (`search-return.ts`) | sidebar |
 | `⌘Z` / `Ctrl+Z`, `⇧⌘Z` / `Ctrl+Y` | Undo, redo | shell |
 | `↑` `↓` `↵` | Preview the open course's sections on the calendar, and switch to the preview (focus anywhere but the calendar) | calendar |
 | `←` `→` `↑` `↓` `Home` `End` | With focus on the calendar: move between its classes, blocks, ghosts and pills (a roving tabindex, `keyboard.ts`); focusing a ghost previews it | calendar |

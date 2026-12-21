@@ -68,6 +68,7 @@ import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
 import { dismissUndo, showNote, showUndo, useNow } from "./undo";
+import { useReplyIn } from "./unsent";
 import { useDrawn } from "./use-drawn";
 
 // A room's conversation (V2.md §8.6): messages oldest to newest, replies
@@ -262,19 +263,10 @@ export function RoomView({
   }, [newest]);
 
   // The message your next send answers ("Replying to"), in this room only.
-  const [replying, setReplying] = useState<{
-    room: string;
-    id: ChatMessageId;
-    name: string;
-  } | null>(null);
-  const replyingTo =
-    replying?.room === room.id
-      ? { id: replying.id, name: replying.name }
-      : null;
+  const replyTo = useReplyIn(room.id);
   const reply = useCallback(
-    (item: ChatItem) =>
-      setReplying({ room: room.id, id: item.id, name: item.author.name }),
-    [room.id],
+    (item: ChatItem) => replyTo({ id: item.id, name: item.author.name }),
+    [replyTo],
   );
 
   // A jump to a message (a reply's original, a link's): older pages load
@@ -463,14 +455,13 @@ export function RoomView({
             ) : (
               <Composer
                 key={room.id}
+                room={room.id}
                 focusFirst={justJoined}
                 onFocused={() => setJustJoined(false)}
                 label={`Message ${room.label}`}
                 // A phone's header names the course: the room's own name is
                 // enough, and stays one line at large text.
                 placeholder={`Message ${compact ? room.name : room.label}`}
-                replyingTo={replyingTo}
-                onCancelReply={() => setReplying(null)}
                 disabledReason={disabledReason}
                 typing={typingWords(typists.map((t) => t.name))}
                 onTyping={() => session?.typing(room.id)}
@@ -480,22 +471,18 @@ export function RoomView({
                 loadMembers={() =>
                   mentionable(queryClient, room, conversation?.you?.directoryId)
                 }
-                onSend={(text) => {
-                  // Sending clears "Replying to".
-                  setReplying(null);
-                  void session
-                    ?.send(room.id, text, replyingTo?.id ?? null)
-                    .then((result) => {
-                      if (!result.ok && result.code === "old-client")
-                        noteToast(chatErrorWords(result.code), {
-                          reload: true,
-                        });
-                      // You've posted here: the note has done its job, like "Got it".
-                      if (result.ok && rulesSeen.seen === false)
-                        rulesSeen.markSeen();
-                      if (result.ok && result.message)
-                        setAskWhenUp(result.message.id);
-                    });
+                onSend={(text, answers) => {
+                  void session?.send(room.id, text, answers).then((result) => {
+                    if (!result.ok && result.code === "old-client")
+                      noteToast(chatErrorWords(result.code), {
+                        reload: true,
+                      });
+                    // You've posted here: the note has done its job, like "Got it".
+                    if (result.ok && rulesSeen.seen === false)
+                      rulesSeen.markSeen();
+                    if (result.ok && result.message)
+                      setAskWhenUp(result.message.id);
+                  });
                 }}
               />
             )}

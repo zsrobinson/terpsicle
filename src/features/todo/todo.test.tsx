@@ -2087,6 +2087,90 @@ describe("your own tasks", () => {
   });
 });
 
+describe("⌘Z", () => {
+  const midterm = aTodoItem({
+    uid: "event-calendar-event-3",
+    title: "Midterm 1",
+  });
+  const office = anOwnTask({
+    uid: "own-office01",
+    title: "Office hours",
+    courseCode: "CMSC216",
+    dueDate: "2026-09-29",
+    dueAt: "2026-09-29T18:00:00.000Z",
+  });
+  const undoKey = (user: ReturnType<typeof userEvent.setup>) =>
+    user.keyboard("{Control>}z{/Control}");
+  const box = (title: string) =>
+    screen.findByRole("checkbox", { name: `Done: ${title}` });
+  const toastGone = (words: string) =>
+    waitFor(() => expect(screen.queryByText(words)).toBeNull());
+
+  async function open(options: Parameters<typeof fakeClient>[0]) {
+    const client = fakeClient(options);
+    signedIn();
+    renderTodo();
+    return { client, user: userEvent.setup() };
+  }
+
+  it("takes back a check on the week as its toast's Undo does, once", async () => {
+    const { client, user } = await open({ items: [midterm] });
+    await user.click(await box("Midterm 1"));
+    expect(await screen.findByText("Marked Midterm 1 done")).toBeVisible();
+    await undoKey(user);
+    expect(await box("Midterm 1")).not.toBeChecked();
+    expect(client.done).toHaveBeenLastCalledWith({
+      uid: midterm.uid,
+      done: false,
+    });
+    await toastGone("Marked Midterm 1 done");
+    // Nothing's left to take back.
+    await undoKey(user);
+    expect(client.done).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes back an uncheck, and does nothing the toast's Undo already did", async () => {
+    const { client, user } = await open({
+      items: [midterm],
+      done: [midterm.uid],
+    });
+    await user.click(await box("Midterm 1"));
+    await undoKey(user);
+    expect(await box("Midterm 1")).toBeChecked();
+    await user.click(await box("Midterm 1"));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await box("Midterm 1")).toBeChecked();
+    const asked = client.done.mock.calls.length;
+    await undoKey(user);
+    expect(client.done).toHaveBeenCalledTimes(asked);
+  });
+
+  it("puts back a deleted task and a hidden course, the latest first", async () => {
+    const { client, user } = await open({ items: [midterm, office] });
+    await user.click(
+      await screen.findByRole("button", { name: "Office hours" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Office hours options",
+      }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    expect(await screen.findByText("Deleted Office hours")).toBeVisible();
+    fireEvent.contextMenu(screen.getByText("Midterm 1"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Hide CMSC216" }),
+    );
+    expect(screen.queryByText("Midterm 1")).toBeNull();
+    await undoKey(user);
+    expect(await screen.findByText("Midterm 1")).toBeVisible();
+    expect(client.saveTask).not.toHaveBeenCalled();
+    await undoKey(user);
+    expect(await screen.findByText("Office hours")).toBeVisible();
+    expect(client.saveTask).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the connect page", () => {
   it("disconnects at once with Undo, and no dialog", async () => {
     const client = fakeClient({ items: [aTodoItem()] });

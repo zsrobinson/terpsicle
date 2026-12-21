@@ -260,6 +260,102 @@ describe("AppShell", () => {
     expect(field.selectionStart).toBe(field.selectionEnd);
   });
 
+  describe("Esc in Search's empty field, opened by its key", () => {
+    const FakeCourses = () => <button type="button">Row STAT400</button>;
+    const routes: ShellRoutes = {
+      tabs: { ...fakeRoutes.tabs, courses: FakeCourses },
+      drills: fakeRoutes.drills,
+    };
+    const field = () =>
+      screen.findByRole("textbox", { name: "Search courses" });
+    async function search(user: { keyboard: (keys: string) => Promise<void> }) {
+      await user.keyboard("{Control>}k{/Control}");
+      const box = await field();
+      await waitFor(() => expect(box).toHaveFocus());
+      return box;
+    }
+
+    it("goes back to the row it was pressed on, in its own panel", async () => {
+      const { user } = await renderShell({ routes });
+      const row = screen.getByRole("button", { name: "Row STAT400" });
+      act(() => row.focus());
+      await search(user);
+      expect(row.closest("[inert]")).not.toBeNull();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(currentView().tab).toBe("courses");
+      // It was the browser's Back: Search is ahead, not behind.
+      await settle();
+      expect(currentPath()).toBe("/schedule/courses");
+    });
+
+    it("goes back to a result it was pressed on, and Search stays", async () => {
+      const { user } = await renderShell({ routes });
+      await user.click(railTab("Search"));
+      const result = screen.getByRole("button", { name: "CMSC351" });
+      act(() => result.focus());
+      await search(user);
+      await user.keyboard("{Escape}");
+      expect(result).toHaveFocus();
+      expect(currentView().tab).toBe("search");
+    });
+
+    it("goes back to a course's details", async () => {
+      const { user } = await renderShell({ routes });
+      // Search is already drawn: its field takes focus as the details close.
+      await user.click(railTab("Search"));
+      await user.click(railTab("Courses"));
+      act(() => screen.getByRole("button", { name: "Row STAT400" }).focus());
+      act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+      await settle();
+      const details = screen.getByRole("region", { name: "CMSC351" });
+      expect(details).toHaveFocus();
+      await search(user);
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.getByRole("region", { name: "CMSC351" })).toHaveFocus(),
+      );
+      expect(screen.getByText("Details for CMSC351")).toBeVisible();
+    });
+
+    it("closes the sidebar again if it was closed", async () => {
+      const { user } = await renderShell({ routes });
+      await user.click(railTab("Courses"));
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      await search(user);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(railTab("Courses")).toHaveFocus());
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      expect(currentView().tab).toBe("courses");
+    });
+
+    it("goes to Search's tab when nothing had focus, or you've been elsewhere since", async () => {
+      const { user } = await renderShell({ routes });
+      await search(user);
+      await user.keyboard("{Escape}");
+      expect(railTab("Search")).toHaveFocus();
+      expect(currentView().tab).toBe("search");
+
+      await user.click(railTab("Courses"));
+      act(() => screen.getByRole("button", { name: "Row STAT400" }).focus());
+      await search(user);
+      await user.click(railTab("Generate"));
+      await user.click(railTab("Search"));
+      expect(await field()).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(railTab("Search")).toHaveFocus();
+    });
+
+    it("stays in Search, on its tab, with something typed", async () => {
+      const { user } = await renderShell({ routes });
+      act(() => screen.getByRole("button", { name: "Row STAT400" }).focus());
+      await search(user);
+      await user.keyboard("algo{Escape}");
+      expect(railTab("Search")).toHaveFocus();
+      expect(currentView().tab).toBe("search");
+    });
+  });
+
   it("shortcuts don't fire while typing in a field", async () => {
     const { user } = await renderShell({ routes: fakeRoutes });
     await user.click(railTab("Search"));

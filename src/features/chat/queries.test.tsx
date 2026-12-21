@@ -120,6 +120,7 @@ describe("@ in a room's composer", () => {
     return render(
       <TooltipProvider delayDuration={0}>
         <Composer
+          room="202701:CMSC351"
           label="Message CMSC351 · everyone"
           placeholder="Message CMSC351 · everyone"
           disabledReason={null}
@@ -133,6 +134,8 @@ describe("@ in a room's composer", () => {
 
   async function typeAt(name: string) {
     const user = userEvent.setup();
+    // Whatever was left unsent on the last visit is still there.
+    await user.clear(screen.getByRole("textbox"));
     await user.type(screen.getByRole("textbox"), "@han");
     expect(await screen.findByRole("option", { name })).toBeInTheDocument();
   }

@@ -15,6 +15,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_POLICY } from "~/core/moderation";
 import {
@@ -71,6 +72,7 @@ import {
 import { ChatPage } from "./chat-page";
 import type { ChatView } from "./nav";
 import { chatUnreadQuery } from "./unread-query";
+import { forgetUnsent } from "./unsent";
 
 const USER: MeUser = {
   id: "tstudent",
@@ -156,8 +158,9 @@ function fakeClient(
 }
 
 /** The page under a router (its header links to the products). */
-async function page(view: ChatView = {}) {
+async function page(first: ChatView = {}) {
   const go = vi.fn();
+  let show: (view: ChatView) => void = () => undefined;
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
@@ -169,7 +172,11 @@ async function page(view: ChatView = {}) {
   const chat = createRoute({
     getParentRoute: () => root,
     path: "$",
-    component: () => <ChatPage view={view} go={go} />,
+    component: function Chat() {
+      const [view, setView] = useState(first);
+      show = setView;
+      return <ChatPage view={view} go={go} />;
+    },
   });
   const router = createRouter({
     routeTree: root.addChildren([chat]),
@@ -177,7 +184,9 @@ async function page(view: ChatView = {}) {
   });
   await router.load();
   render(<RouterProvider router={router} />);
-  return { go, user: userEvent.setup() };
+  /** Another address opens, as a press in the list or Back does it. */
+  const open = (view: ChatView) => act(() => show(view));
+  return { go, open, user: userEvent.setup() };
 }
 
 beforeEach(() => {
@@ -197,6 +206,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  forgetUnsent();
   connectPublished(null);
   resetPageSource();
   setQueryStorage(null);
@@ -930,6 +940,69 @@ describe("ChatPage", () => {
       await screen.findByRole("textbox", { name: /^Message/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Join this room" })).toBeNull();
+  });
+});
+
+describe("ChatPage, a message you haven't sent", () => {
+  const field = () => screen.findByRole("textbox", { name: /^Message/ });
+  const EVERYONE: ChatView = { course: "CMSC351", room: "everyone" };
+  const SECTION: ChatView = { course: "CMSC351", room: "0101" };
+
+  beforeEach(() => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    joinedRoom({ following: true });
+  });
+
+  it("is there when you come back to its room, and in no other room", async () => {
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    expect(await field()).toHaveValue("");
+    await user.type(await field(), "quiz friday?");
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    expect(await field()).toHaveValue("anyone get 3b?");
+    // Nothing of it reaches this browser's storage.
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(
+      /anyone get 3b/,
+    );
+  });
+
+  it("is there after the list on a phone", async () => {
+    onAPhone();
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    open({});
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    open(EVERYONE);
+    expect(await field()).toHaveValue("anyone get 3b?");
+  });
+
+  it("goes when it's sent", async () => {
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?{Enter}");
+    expect(await field()).toHaveValue("");
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    expect(await field()).toHaveValue("");
+  });
+
+  it("goes when you sign out, for you and whoever signs in next", async () => {
+    const { user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    act(() => useAccount.setState({ status: "signed-out", user: null }));
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    act(() => signedIn());
+    expect(await field()).toHaveValue("");
   });
 });
 

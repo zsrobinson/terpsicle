@@ -109,6 +109,23 @@ function currentState(): ScheduleHistoryState {
   return ScheduleHistoryStateSchema.parse(router?.history.location.state);
 }
 
+/** An entry's place in the history, from its state (the router's count). */
+export function indexOf(state: unknown): number {
+  const index = (state as { __TSR_index?: unknown } | null)?.__TSR_index;
+  return typeof index === "number" ? index : 0;
+}
+
+/** The current entry's place in the history. */
+export function historyIndex(): number {
+  return indexOf(router?.history.location.state);
+}
+
+/** The same place in the sidebar: tab and drill-in, whatever its sub-tab. */
+export function isSameView(a: ScheduleView, b: ScheduleView): boolean {
+  if (a.tab !== b.tab || !a.drill !== !b.drill) return false;
+  return !a.drill || !b.drill || sameDrillSubject(a.drill, b.drill);
+}
+
 /** Search's text and chips as last left in a term, for its tab's URL. */
 function searchParams(termId: string | null) {
   const typed = termId ? useSearchStore.getState().byTerm[termId] : undefined;
@@ -351,15 +368,28 @@ let backLandsBy = 0;
  * there's nothing to go back from.
  */
 export function goBack(): boolean {
-  if (!router || !currentView().drill) return false;
-  if (!currentState().backLabel || !router.history.canGoBack())
-    return closeDrill();
+  if (!currentView().drill) return false;
+  return browserBack() || closeDrill();
+}
+
+/** The browser's Back, when the entry before is the app's. */
+function browserBack(): boolean {
+  if (!router || !currentState().backLabel || !router.history.canGoBack())
+    return false;
   // A second Esc before the first lands would go back twice, maybe out of
   // the app.
   if (performance.now() < backLandsBy) return true;
   backLandsBy = performance.now() + 1000;
   router.history.back();
   return true;
+}
+
+/**
+ * Leaves a view for the one it was opened from: the browser's Back where
+ * opening it `pushed` an entry, so Forward returns to it.
+ */
+export function returnTo(view: ScheduleView, pushed: boolean): void {
+  if (!pushed || !browserBack()) goTo(view, { replace: !pushed });
 }
 
 /** Whether the current URL names a view, rather than being plain `/schedule`. */

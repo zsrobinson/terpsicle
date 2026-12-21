@@ -90,6 +90,10 @@ export function useDrillFocus(
     }
     const opener = openers.current[open.length];
     openers.current.length = open.length;
+    // What closed it took focus somewhere in the view under it already (a
+    // search key, to Search's field): it stays there.
+    const at = document.activeElement;
+    if (at !== focused && at !== active && active.contains(at)) return;
     if (
       opener instanceof HTMLElement &&
       opener.isConnected &&

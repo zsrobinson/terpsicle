@@ -930,6 +930,26 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
     }),
   },
+  // `?`'s list, taller than a short window: its title at the top, Done in
+  // reach at the foot.
+  {
+    route: "/schedule",
+    state: "keyboard shortcuts",
+    kind: "filled",
+    path: "/schedule",
+    // A desktop's window is tall enough for all of it: a laptop's isn't.
+    setup: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 1024)
+        await page.setViewportSize({ width: 1024, height: 768 });
+    },
+    ready: async (page) => {
+      await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
+      await page.keyboard.press("?");
+      const list = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+      await expect(list).toBeFocused(LOAD);
+      await expect(list.getByRole("button", { name: "Done" })).toBeInViewport();
+    },
+  },
   // A shared plan with the mock catalog's longest title, in the panel's row
   // and on the week.
   {
