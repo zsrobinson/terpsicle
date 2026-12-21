@@ -31,25 +31,26 @@ const buttonVariants = cva(
         link: "text-fg underline-offset-4 hover:underline",
       },
       // Heights are minimums: a label wider than the room it has wraps
-      // instead of running off the screen (200% text, WCAG 1.4.4). On
-      // phones (below md), where a finger presses it, a page's actions are
-      // 44px tall, and the compact sizes keep their look with a 44×44 hit
-      // area around them (`hit`; docs/ACCESSIBILITY.md, "Touch targets").
-      // Pages never add their own phone heights.
+      // instead of running off the screen (200% text, WCAG 1.4.4). Where a
+      // finger presses it (`finger`: a phone, or any touch screen, a phone on
+      // its side among them), a page's actions are 44px tall, and the
+      // compact sizes keep their look with a 44×44 hit area around them
+      // (`hit`; docs/ACCESSIBILITY.md, "Touch targets"). Pages never add
+      // their own phone heights.
       size: {
-        default: "min-h-8 px-3 max-md:min-h-11",
+        default: "min-h-8 px-3 finger:min-h-11",
         // A first visit's actions (EmptyState): 36px on a desktop.
-        lg: "min-h-9 px-4 max-md:min-h-11",
-        sm: "min-h-7 gap-1 px-3 max-md:hit max-md:min-h-9",
+        lg: "min-h-9 px-4 finger:min-h-11",
+        sm: "min-h-7 gap-1 px-3 finger:hit max-md:min-h-9",
         // The one size for actions inside list rows ("Switch", "Stop
         // watching"). `row` is its older name.
-        xs: "min-h-6 gap-1 px-2.5 text-xs max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
-        row: "min-h-6 gap-1 px-2.5 text-xs max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
-        icon: "size-8 max-md:hit max-md:size-10",
+        xs: "min-h-6 gap-1 px-2.5 text-xs finger:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
+        row: "min-h-6 gap-1 px-2.5 text-xs finger:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
+        icon: "size-8 finger:hit max-md:size-10",
         "icon-xs":
-          "size-6 max-md:hit max-md:size-8 [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-7 max-md:hit max-md:size-9",
-        "icon-lg": "size-9 max-md:hit max-md:size-10",
+          "size-6 finger:hit max-md:size-8 [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-7 finger:hit max-md:size-9",
+        "icon-lg": "size-9 finger:hit max-md:size-10",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

@@ -15,6 +15,9 @@ const FIELD_LOOK =
 
 const FIELD = `h-11 w-full min-w-0 ${FIELD_LOOK} md:h-8`;
 
+/** On a touch screen at any width, as tall as on a phone. */
+const TOUCH_FIELD = "md:pointer-coarse:h-11";
+
 /** A text field. Label it: a `<label>`, or `aria-label` when there's no room. */
 function Input({
   className,
@@ -25,7 +28,7 @@ function Input({
     <input
       type={type}
       data-slot="input"
-      className={cn(FIELD, "px-2.5", className)}
+      className={cn(FIELD, TOUCH_FIELD, "px-2.5", className)}
       {...props}
     />
   );
@@ -87,7 +90,7 @@ function SearchField({
         FIELD,
         "flex items-center gap-2 pl-2.5 focus-ring-within has-disabled:opacity-50",
         large && "md:h-9 md:text-base",
-        size === "band" && "max-md:h-9",
+        size === "band" ? "max-md:h-9" : TOUCH_FIELD,
         className,
       )}
     >

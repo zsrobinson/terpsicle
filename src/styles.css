@@ -47,6 +47,22 @@
  */
 @custom-variant active (&:is(:active, [data-touch-press]));
 
+/* Where a finger presses: a phone's width, or a touch screen at any (a phone
+   on its side, a tablet), for 44px targets (docs/ACCESSIBILITY.md). */
+@custom-variant finger {
+  @media (width < 48rem), (pointer: coarse) {
+    @slot;
+  }
+}
+
+/* A canvas with no room for a whole empty state (`canvas-box`): what's not
+   the title or an action gives way (~/components/ui/empty-state). */
+@custom-variant short {
+  @container canvas (height < 17.5rem) {
+    @slot;
+  }
+}
+
 @custom-variant menu-open (
   &:is([data-menu-open], :has([aria-haspopup][aria-expanded="true"]))
 );
@@ -1212,6 +1228,11 @@
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+}
+
+/* What `short` measures: a box whose size is its place's, not its content's. */
+@utility canvas-box {
+  container: canvas / size;
 }
 
 @utility tnum {

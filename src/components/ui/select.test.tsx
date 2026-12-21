@@ -133,7 +133,7 @@ function heights(el: HTMLElement, size = "default") {
   const plain = find("");
   return {
     desktop: find("md:") ?? plain,
-    phone: find("max-md:") ?? plain,
+    phone: find("max-md:") ?? find("finger:") ?? plain,
   };
 }
 
