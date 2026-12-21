@@ -13,7 +13,7 @@ Times are a whole CI job with every scenario, setup included.
 
 **The images matter.** A browser years behind draws a page no student sees. Until 2026-12-21 the emulator was Android 14 with Chrome 113 (early 2023), where the empty schedule's card had no surface and the tab bar's resting marks were in full colour. The cause: Chrome 117 and older (119 is fine) drops a whole declaration that reads `var(--x,)`, an empty fallback, when `--x` is registered by `@property` with no initial value, and Tailwind 4 builds every `ring`, `shadow` and `filter` utility that way. To test an older phone on purpose, name its image in `android_image` or `ios_version`.
 
-Page scripts (the probe) go over each browser's debugging protocol; every touch goes through the platform's own input on `android` and `ios`. Both map page coordinates to the screen with a calibration tap at the start of each scenario, after a rotation, and whenever `innerHeight` says a toolbar slid away, because the page's origin moves with the toolbars. Both also start each scenario by clearing the site's storage, caches and service worker (from `/robots.txt`, a page with no app on it), so every scenario is a first visit.
+Page scripts (the probe) go over each browser's debugging protocol; every touch goes through the platform's own input on `android` and `ios`. Both map page coordinates to the screen with a calibration tap at the start of each scenario, after a rotation, and whenever `innerHeight` says a toolbar slid away, because the page's origin moves with the toolbars. Both also start each scenario by clearing the site's storage, caches and service worker (from `/robots.txt`, a page with no app on it), so every scenario is a first visit. A piece the browser never answers about gets three seconds and a line in the job's log ("clearing storage: done but for …").
 
 ## Running it
 
@@ -52,7 +52,7 @@ A run folder holds:
   - `activeElement`, its rect and what's on top of it (`hit: "self"` when nothing covers it);
   - the open panel's heading and scroll positions, the search results' and the calendar's;
   - `events` since the last step: `resize`, `vv-resize`/`vv-scroll`, window `scroll`, `focusin`/`focusout`, `visibility`, `pagehide`, `beforeunload`, `pointercancel`, `touchstart`/`touchend` (with the point the page felt), errors;
-  - `frames`: a per-animation-frame trace of whatever moved, as `[ms, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop, watchedTop]`. `watchedTop` is the tab bar's top, or that of whatever the scenario watches (`lab.watch`: the marketing page's sample screen, a Chat room's composer). This is how a drawer that jumps or a field that slides out of view mid-animation shows up, even between screenshots.
+  - `frames`: a per-animation-frame trace of whatever moved, as `[ms, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop, watchedTop, vvPan]`. `watchedTop` is the tab bar's top, or that of whatever the scenario watches (`lab.watch`: the marketing page's sample screen, a Chat room's composer). `vvPan` is how far the visible band is panned inside the page's layout viewport (`pageTop - scrollY`): iOS 26 adds the page's own scroll to `offsetTop`, so don't read a place on the screen from that. This is how a drawer that jumps or a field that slides out of view mid-animation shows up, even between screenshots.
 - `<scenario>/NN-<step>.jpg`: the whole screen, browser toolbar and keyboard included on `android` and `ios`.
 - `<scenario>/video.mp4` (`.webm` on `webkit`): the scenario's screen recording.
 - `RESULT`: three lines for the job summary.
@@ -76,7 +76,7 @@ Every step checks (`scripts/mobile-lab/checks.ts`):
 |---|---|---|
 | `no-reload` | fail | The page reloaded or navigated (the recorder the scenario installed in the page is gone): pull-to-refresh, a history swipe, a crash. |
 | `no-page-errors` | fail | An uncaught error or rejection. |
-| `focused-field-visible` | fail | A focused text field isn't wholly inside the visible band (`visualViewport.offsetTop` to `offsetTop + height`), or something covers it: the keyboard, or a pan that moved it out of view. |
+| `focused-field-visible` | fail | A focused text field isn't wholly inside the visible band (the visual viewport, by `vvPan` above), or something covers it: the keyboard, or a pan that moved it out of view. |
 | `drawer-on-screen` | fail | The drawer's top is off the screen. |
 | `page-process-alive` | fail | The page's process crashed (Playwright's "Target crashed"), with the last actions and page-process memory as evidence. |
 | `rail-tabs-reachable` | fail | In the desktop layout (a phone on its side is over 768px wide), a rail tab is past the bottom of the screen and the rail doesn't scroll. |
@@ -100,7 +100,7 @@ In order. Each starts with a fresh load.
 
 | Id | What it does |
 |---|---|
-| `first-load` | The first screen, then after it settles: the drawer at rest on the tab bar. |
+| `first-load` | The first screen, then after it settles: the drawer at rest on the tab bar and, on `ios`, the status bar the page's own colour (`status-bar-on-paper`, warn; read from the screenshot's corner). |
 | `empty-schedule` | The empty schedule's card with the drawer at peek, at half, and with the phone on its side. The card must stay clear of the day names (`empty-card-clear-of-the-days`, warn) and its buttons whole and on top (`empty-card-buttons-whole`, fail). |
 | `first-search` | The card's "Search for a course": the drawer comes up and the box takes typing. |
 | `keyboard-at-half`, `keyboard-at-full`, `keyboard-at-peek` | Search at that snap (at peek, by way of the resting row); tap the search box and watch the next two seconds (steps at +150, +500, +1000 and +2000 ms); type "cmsc" on the keyboard; scroll the results; put the keyboard away; open a result. |

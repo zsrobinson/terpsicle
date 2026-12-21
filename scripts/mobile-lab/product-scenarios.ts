@@ -176,20 +176,27 @@ async function testSignIn(lab: Lab, landed: string): Promise<void> {
     );
   await lab.tap(button);
   await lab.arrive(landed, "the page after signing in");
-  await lab.wait(2500);
   // The offer to put Terpsicle on the home screen comes once, over the page:
-  // Chrome's has an answer to give, the others' only an end.
-  for (const text of ["Not now", "Got it"]) {
-    const close: Target = {
-      selector: '[role="dialog"] button',
-      text,
-      visible: true,
-    };
-    if (!(await lab.exists(close))) continue;
-    await lab.tap(close);
-    await lab.wait(SETTLE);
-    break;
-  }
+  // Chrome's has an answer to give, the others' only an end. On a real phone
+  // it's waited for as long as the app waits for Chrome's word that it can
+  // install (`requestInstallPromptSoon`, 10 s): it came after 2.5 s once.
+  const real = lab.device.engine === "android" || lab.device.engine === "ios";
+  const until = Date.now() + (real ? 12_000 : 2500);
+  do {
+    await lab.wait(500);
+    for (const text of ["Not now", "Got it"]) {
+      const close: Target = {
+        selector: '[role="dialog"] button',
+        text,
+        visible: true,
+      };
+      if (!(await lab.exists(close))) continue;
+      await lab.wait(SETTLE);
+      await lab.tap(close);
+      await lab.wait(SETTLE);
+      return;
+    }
+  } while (Date.now() < until);
 }
 
 /** Where a room's parts are, in the layout viewport. */
@@ -737,7 +744,20 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       }
       await lab.tap(step);
       await lab.wait(2500);
-      await lab.step("Chat's stage", { pageScrolls: true });
+      const picked = await lab.exists({
+        selector: '.mk-stepper button[aria-pressed="true"]',
+        text: "Chat",
+      });
+      await lab.step("Chat's stage", {
+        pageScrolls: true,
+        expect: () => [
+          expectation(
+            "step-taken-on-the-first-tap",
+            picked,
+            `tapped Chat in the steps; it's ${picked ? "" : "not "}the one picked`,
+          ),
+        ],
+      });
       if (!(await lab.exists(field)))
         throw new Error("the sample room's field isn't on screen");
       await lab.tap(field);
