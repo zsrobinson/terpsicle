@@ -197,8 +197,13 @@ export function SidebarContent() {
   );
 }
 
-/** The part of an entry that decides whether it's the same view (not its sub-tab). */
+/**
+ * The part of an entry that decides whether it's the same view: not its
+ * sub-tab, and not which generated schedule, since stepping to the next one
+ * changes what the view shows and leaves you, and your place in it, there.
+ */
 function drillIdentity(entry: DrillEntry): string {
+  if (entry.kind === "generated-plan") return entry.kind;
   const { tab: _tab, ...rest } = entry as DrillEntry & { tab?: unknown };
   return JSON.stringify(rest);
 }
@@ -342,6 +347,8 @@ function BackBar({
       name={drillName(entry)}
       mono={drillMono(entry)}
       onBack={() => goBack()}
+      // Its stepper (~/features/generate/result-stepper).
+      controls={entry.kind === "generated-plan"}
     />
   );
 }

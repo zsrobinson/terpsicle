@@ -334,7 +334,7 @@ export function GeneratePanel() {
             ) : done.result.results.length > 0 ? (
               <>
                 {/* A phone's; on a desktop the canvas hint says it. */}
-                <DrawerNoteLine />
+                <DrawerNoteLine at="tool" />
                 <Results
                   request={done.request}
                   result={done.result}

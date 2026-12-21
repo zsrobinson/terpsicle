@@ -13,9 +13,11 @@ import {
 import type { CatalogIndex } from "~/core/catalog";
 import {
   type ClassTime,
+  choiceKey,
   chosenCourses,
   freeWeekdays,
   hasChoices,
+  NO_CHOICE,
   type ResultFact,
   type ResultFacts,
   tellApart,
@@ -31,6 +33,7 @@ import type {
 } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { useGenerateRun } from "~/state/generate-run-store";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
@@ -61,7 +64,6 @@ import { coursesOf } from "./save";
 // details, where it's added.
 
 const PAGE = 50;
-const NONE = "none";
 const ANY = "any";
 /** A result that took none of the courses left open. */
 const NO_OPTIONAL = "No optional courses";
@@ -70,7 +72,7 @@ type Row = {
   result: GeneratedPlan;
   rank: number;
   facts: ResultFacts;
-  /** The filter this row falls under: its chosen courses, or NONE. */
+  /** The filter this row falls under: its chosen courses, or NO_CHOICE. */
   choiceKey: string;
 };
 
@@ -96,7 +98,7 @@ export function Results({
   prefer: ReactNode;
 }) {
   const [shown, setShown] = useState(PAGE);
-  const [filter, setFilter] = useState<string | null>(null);
+  const filter = useGenerateRun((s) => s.include);
   const { results } = result;
   const eastern = useEasternLabel();
   // The ranking these came from, not Prefer's latest: the marks explain
@@ -124,7 +126,7 @@ export function Results({
             ].join(" · "),
             mark: preferenceMark(ranked, r.breakdown, r.stats).words,
           },
-          choiceKey: chosen.length ? chosen.join(" + ") : NONE,
+          choiceKey: choiceKey(r, request.items),
         };
       }),
     [results, result.wildcards, request, index, ranked, eastern],
@@ -206,7 +208,7 @@ export function Results({
             choices={choices}
             total={rows.length}
             value={filter}
-            onChange={setFilter}
+            onChange={(include) => useGenerateRun.setState({ include })}
           />
         ) : null}
       </div>
@@ -331,7 +333,7 @@ function IncludeSetting({
   onChange: (next: string | null) => void;
 }) {
   const id = useId();
-  const words = (key: string) => (key === NONE ? "None" : key);
+  const words = (key: string) => (key === NO_CHOICE ? "None" : key);
   return (
     <SettingRow label="Includes" htmlFor={id}>
       <Select
@@ -355,7 +357,9 @@ function IncludeSetting({
           </SelectItem>
           {choices.map(([key, n]) => (
             <SelectItem key={key} value={key}>
-              <span className={cn(key !== NONE && "ident")}>{words(key)}</span>{" "}
+              <span className={cn(key !== NO_CHOICE && "ident")}>
+                {words(key)}
+              </span>{" "}
               <Count n={n} />
             </SelectItem>
           ))}

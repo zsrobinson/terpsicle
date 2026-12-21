@@ -45,6 +45,11 @@ export interface GenerateRunState {
    * says (`/schedule/generate?view=results`); this remembers it.
    */
   view: GenerateView;
+  /**
+   * The results' "Includes" filter: the open courses the listed schedules
+   * take, null for any. A schedule's details step through the same list.
+   */
+  include: string | null;
   setView: (view: GenerateView) => void;
   /** Forgets the last run; one still going is stopped (run-store.ts). */
   reset: () => void;
@@ -55,6 +60,7 @@ export const INITIAL_RUN_STATE = {
   status: { kind: "idle" },
   refreshing: false,
   view: "form",
+  include: null,
 } satisfies Partial<GenerateRunState>;
 
 export const useGenerateRun = create<GenerateRunState>()((set, get) => ({

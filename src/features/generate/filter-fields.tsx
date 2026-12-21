@@ -175,7 +175,7 @@ function TimeSetting({
 
 /** The select's look (~/ui/select, `sm`) on a menu's trigger, for a choice of several. */
 const SELECT_LOOK = cn(
-  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-ring aria-expanded:bg-hover-weak max-md:hit max-md:h-9",
+  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-ring aria-expanded:bg-hover-weak finger:hit max-md:h-9",
   RADIUS.control,
   "w-36",
 );
