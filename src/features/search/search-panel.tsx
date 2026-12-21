@@ -78,7 +78,7 @@ import { ROW_GAP_PX, RowList } from "~/ui/list-row";
 import { PHRASE_LINE_PX, PhraseLine } from "~/ui/phrase-line";
 import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
-import { Skeleton } from "~/ui/skeleton";
+import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useTermSearch } from "./search-store";
 import {
@@ -994,23 +994,7 @@ function ResultsSkeleton() {
       <div className="flex h-11 items-center px-4 md:h-9">
         <Skeleton className="h-2.5 w-20" />
       </div>
-      {[0.62, 0.74, 0.55, 0.68].map((w) => (
-        <div
-          key={w}
-          className="mx-2 mb-1 flex gap-3 px-2 py-2"
-          style={{ height: ROW_HEIGHT }}
-        >
-          <div className="flex h-5 w-17 shrink-0 items-center">
-            <Skeleton className="h-3 w-full" />
-          </div>
-          <div className="flex-1">
-            <div className="flex h-5 items-center">
-              <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
-            </div>
-            <Skeleton className="mt-1 h-2.5 w-1/2" />
-          </div>
-        </div>
-      ))}
+      <RowSkeleton rows={4} label="Loading courses" />
     </div>
   );
 }
