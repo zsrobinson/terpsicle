@@ -153,7 +153,11 @@ describe("a sample answer below the fold", () => {
     renderInRouter(<AgentsPage />);
     for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
     see(false);
-    for (const a of await answers()) expect(a).toHaveClass("opacity-0");
+    for (const a of await answers()) {
+      expect(a).toHaveClass("opacity-0");
+      // Tab gets to a link in it before the scroll does: drawn at once.
+      expect(a).toHaveClass("focus-within:opacity-100");
+    }
     see(true);
     for (const a of await answers()) expect(a).not.toHaveClass("opacity-0");
     // Scrolled away again: nothing's watching, so nothing replays.

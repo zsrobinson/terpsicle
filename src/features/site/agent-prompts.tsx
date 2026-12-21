@@ -131,8 +131,10 @@ function Answer({ children }: { children: ReactNode }) {
       className={cn(
         "flex origin-top flex-col gap-3 print:scale-none print:opacity-100",
         // It goes unseen at once, below the fold, and only settling moves.
+        // Tab reaches a link in it before the scroll does: then it's simply
+        // there: focus is never on what isn't drawn.
         waiting
-          ? "scale-98 opacity-0"
+          ? "scale-98 opacity-0 focus-within:scale-100 focus-within:opacity-100"
           : "transition-[opacity,scale] duration-(--dur-slow) ease-out",
       )}
     >
