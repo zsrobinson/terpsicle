@@ -447,7 +447,14 @@ export function RoomView({
     void jumpTo(message, "Couldn't find that message").then(onMessageShown);
   }, [message, loaded, jumpTo, onMessageShown]);
 
-  const actions = useMessageActions(session, room, reply, jumpTo);
+  // The message whose tools a tap brought up (a phone's): one at a time.
+  // Acting on it, a tap elsewhere in the log or on the field puts them away.
+  const [toolsFor, setToolsFor] = useState<ChatMessageId | null>(null);
+  const roomActions = useMessageActions(session, room, reply, jumpTo);
+  const actions = useMemo(
+    () => puttingToolsAway(roomActions, () => setToolsFor(null)),
+    [roomActions],
+  );
   const rulesSeen = useRulesSeen(courseCode);
   // The room draws in one go: its messages, who joined between them, and
   // whether the posting note sits under them. Each arriving on its own moved
@@ -571,6 +578,8 @@ export function RoomView({
           writable={roomState.writable && joined === true}
           reading={joined === false}
           actions={actions}
+          toolsFor={toolsFor}
+          onTools={setToolsFor}
           onLoadOlder={() => session?.loadOlder(room.id)}
           onSeen={onSeen}
           holdBelow={(writing ? cardsHeight : 0) + footDrop}
@@ -599,7 +608,13 @@ export function RoomView({
               <PushAskCard moment="chat-post" className="mx-4 mb-2" />
             ) : null}
           </div>
-          <div ref={setFoot} className={cn("shrink-0", COLUMN)} {...field}>
+          <div
+            ref={setFoot}
+            className={cn("shrink-0", COLUMN)}
+            {...field}
+            onPointerDownCapture={() => setToolsFor(null)}
+            onFocusCapture={() => setToolsFor(null)}
+          >
             {joined === null ? (
               <ComposerSkeleton />
             ) : !joined ? (
@@ -824,6 +839,8 @@ function Messages({
   writable,
   reading,
   actions,
+  toolsFor,
+  onTools,
   onLoadOlder,
   onSeen,
   holdBelow,
@@ -847,6 +864,9 @@ function Messages({
   /** You haven't joined: you can only read. */
   reading: boolean;
   actions: MessageActions;
+  /** The message whose tools a tap brought up, if any. */
+  toolsFor: ChatMessageId | null;
+  onTools: (id: ChatMessageId | null) => void;
   onLoadOlder: () => void;
   onSeen: () => void;
   /**
@@ -990,6 +1010,19 @@ function Messages({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log needs a focus stop to scroll by keyboard
         tabIndex={0}
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain focus-visible:-outline-offset-2"
+        onPointerUp={(e) => {
+          // A tap elsewhere in the log puts a message's tools away. A
+          // message handles a tap on itself: its own tools stay to be used,
+          // and a tap on another's words brings that one's up instead.
+          if (toolsFor === null) return;
+          const target = e.target as HTMLElement;
+          if (!e.currentTarget.contains(target)) return;
+          const row = target.closest<HTMLElement>("[data-message-id]");
+          if (row?.dataset.messageId === toolsFor) return;
+          if (row && !target.closest("button, a, textarea, input, label"))
+            return;
+          onTools(null);
+        }}
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;
@@ -1100,6 +1133,8 @@ function Messages({
                     writable={writable}
                     help={item.id === helpFor}
                     actions={actions}
+                    toolsShown={item.id === toolsFor}
+                    onTools={onTools}
                   />
                 </Fragment>
               );
@@ -1257,6 +1292,29 @@ function NewDivider() {
 }
 
 /** The message menu's actions, bound to the session. */
+/** A message's actions that also put away the tools a tap brought up. */
+function puttingToolsAway(
+  actions: MessageActions,
+  putAway: () => void,
+): MessageActions {
+  const then =
+    <A extends unknown[], R>(run: (...args: A) => R) =>
+    (...args: A): R => {
+      putAway();
+      return run(...args);
+    };
+  return {
+    reply: then(actions.reply),
+    jumpTo: then(actions.jumpTo),
+    edit: then(actions.edit),
+    remove: then(actions.remove),
+    react: then(actions.react),
+    retry: then(actions.retry),
+    discard: then(actions.discard),
+    report: then(actions.report),
+  };
+}
+
 function useMessageActions(
   session: CourseChatSession | null,
   room: Room,

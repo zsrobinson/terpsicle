@@ -313,6 +313,56 @@ test("six lines you're writing show whole on a phone, a seventh scrolls, and the
   await expect(field).toHaveValue(lines(7));
 });
 
+test("on a phone, one message's tools show at a time, and acting, a tap elsewhere in the log or the field puts them away", async ({
+  page,
+  isMobile,
+}, info) => {
+  test.skip(!isMobile, "a desktop's tools come on hover, for one at a time");
+  await signInNewUser(page, "/chat/CMSC131/everyone");
+  await page.goto("/chat/CMSC131/everyone");
+  await page
+    .getByRole("region", { name: "Join this room" })
+    .getByRole("button", { name: "Join" })
+    .click({ timeout: 15_000 });
+  const tag = `${info.project.name}-${Date.now().toString(36)}`;
+  const first = message(page, `Anyone at the review? ${tag}`);
+  const second = message(page, `On my way ${tag}`);
+  await send(page, `Anyone at the review? ${tag}`);
+  await send(page, `On my way ${tag}`);
+  await expect(second).toBeVisible();
+  const tools = (item: Locator) =>
+    item.getByRole("button", { name: "Reply", exact: true });
+  // A tap on its words; a message just sent has no tools until the server
+  // has it, so it tries again until they're up.
+  const show = (item: Locator) =>
+    expect(async () => {
+      if (!(await tools(item).isVisible()))
+        await item.locator("[data-message-body]").tap();
+      await expect(tools(item)).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+
+  await show(first);
+  // Another's come up in their place.
+  await show(second);
+  await expect(tools(first)).toBeHidden();
+  // Acting on it puts them away.
+  await tools(second).tap();
+  await expect(page.getByTestId("replying-to")).toBeVisible();
+  await expect(tools(second)).toBeHidden();
+  // So does a tap elsewhere in the log.
+  await show(first);
+  await page
+    .getByRole("log", { name: "Messages" })
+    .getByText("Today", { exact: true })
+    .last()
+    .tap();
+  await expect(tools(first)).toBeHidden();
+  // And one on the field.
+  await show(first);
+  await page.getByRole("textbox", { name: /^Message|Reply/ }).tap();
+  await expect(tools(first)).toBeHidden();
+});
+
 test(
   "two classmates talk in their section's room",
   {

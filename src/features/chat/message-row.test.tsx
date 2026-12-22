@@ -7,9 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatItem } from "~/core/chat";
+import type { ChatMessageId } from "~/core/schema";
 import {
   aChatAuthor,
   aChatMessage,
@@ -50,9 +51,22 @@ const wrap = (node: ReactNode) =>
     </TooltipProvider>,
   );
 
-function row(item: ChatItem, a = actions(), writable = true, help = false) {
-  wrap(
+/** Messages in a room, which keeps the one whose tools a tap brought up. */
+function Room({
+  items,
+  a,
+  writable = true,
+  help = false,
+}: {
+  items: ChatItem[];
+  a: MessageActions;
+  writable?: boolean;
+  help?: boolean;
+}) {
+  const [toolsFor, setToolsFor] = useState<ChatMessageId | null>(null);
+  return items.map((item) => (
     <MessageRow
+      key={item.id}
       item={item}
       you={me}
       now={NOW}
@@ -61,10 +75,28 @@ function row(item: ChatItem, a = actions(), writable = true, help = false) {
       writable={writable}
       help={help}
       actions={a}
-    />,
-  );
+      toolsShown={item.id === toolsFor}
+      onTools={setToolsFor}
+    />
+  ));
+}
+
+function row(item: ChatItem, a = actions(), writable = true, help = false) {
+  wrap(<Room items={[item]} a={a} writable={writable} help={help} />);
   return { a, user: userEvent.setup() };
 }
+
+/** Pretends the window is as narrow as a phone, until restored. */
+const narrowWindow = () =>
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
 
 // "Frequently used" is per device: each test starts on a fresh one.
 beforeEach(() => localStorage.clear());
@@ -517,15 +549,7 @@ describe("MessageRow", () => {
   });
 
   it("opens its actions with a press in a window as narrow as a phone, never one on the quote", async () => {
-    const narrow = vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === MOBILE_QUERY,
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    const narrow = narrowWindow();
     const quote = aReplyPreview();
     const { a, user } = row(
       aChatMessage({ text: "me too", replyTo: quote.id, replyPreview: quote }),
@@ -536,6 +560,40 @@ describe("MessageRow", () => {
     expect(toolbar).toHaveClass("hidden");
     await user.click(screen.getByText("me too"));
     expect(toolbar).not.toHaveClass("hidden");
+    narrow.mockRestore();
+  });
+
+  it("on a phone, shows one message's tools at a time, and puts them away once its menu has done its job", async () => {
+    const narrow = narrowWindow();
+    wrap(
+      <Room
+        items={[
+          aChatMessage({ id: "m1", text: "anyone at the review?" }),
+          aChatMessage({ id: "m2", text: "on my way" }),
+        ]}
+        a={actions()}
+      />,
+    );
+    const user = userEvent.setup();
+    const [first, second] = screen
+      .getAllByRole("button", { name: "More" })
+      .map((more) => more.parentElement);
+    await user.click(screen.getByText("anyone at the review?"));
+    expect(first).not.toHaveClass("hidden");
+    expect(second).toHaveClass("hidden");
+    // Another message's tools take their place.
+    await user.click(screen.getByText("on my way"));
+    expect(first).toHaveClass("hidden");
+    expect(second).not.toHaveClass("hidden");
+    // Its menu, once something in it is picked, takes them away too.
+    await user.click(
+      within(second as HTMLElement).getByRole("button", { name: "More" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Copy text" }),
+    );
+    await waitFor(() => expect(second).toHaveClass("hidden"));
+    expect(first).toHaveClass("hidden");
     narrow.mockRestore();
   });
 });
