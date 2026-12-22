@@ -1,6 +1,5 @@
-import { chatWritableOn } from "../chat/retention";
 import type { AcademicCalendar, IsoDate, Term, TermId } from "../schema";
-import { seasonSpan, termSpan } from "./terms";
+import { chatReadOnlyDay, seasonSpan, termSpan } from "./terms";
 
 // Term tags (docs/V2.md §5.5): "Now" on the term in session and "Next" on
 // the fall or spring you're planning, everywhere a term is named, so
@@ -82,9 +81,26 @@ export function termTagOf(termId: TermId, tags: TermTags): TermTag | null {
 }
 
 /**
+ * Whether a term's chat rooms still take messages on `today`, College
+ * Park's date: before `chatReadOnlyDay`, the day the course's object turns
+ * them read-only (`chatRetention`), so the two agree to the instant. A term
+ * Testudo has archived with no published calendar is read-only already, as
+ * it is in the object; one with neither, not yet.
+ */
+export function chatWritableOn(
+  today: IsoDate,
+  calendar: AcademicCalendar | null,
+  term: Pick<Term, "status"> | null,
+): boolean {
+  const day = chatReadOnlyDay(calendar);
+  if (day !== null) return today < day;
+  return term?.status !== "archived";
+}
+
+/**
  * Chat's term (owner, 2026-09-29: Chat is a this-semester thing): of the
  * terms Testudo lists whose rooms still take messages (`chatWritableOn`,
- * the object's own read-only rule), the one in session, the one that
+ * the object's own read-only day), the one in session, the one that
  * started last when two overlap as in `termTags`; between terms, the next
  * one to start, any season, since a summer or winter class has classmates
  * too. So Chat moves on the day a term's rooms turn read-only, not when

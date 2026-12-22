@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { anUnpublishedCalendar, aPublishedCalendar, aTerm } from "~/fixtures";
+import { chatWritableOn } from "../catalog/term-tag";
 import { newYorkClock } from "../todo/list";
-import { chatRetention, chatWritableOn } from "./retention";
+import { chatRetention } from "./retention";
 
 const NOW = Date.parse("2027-06-01T12:00:00.000Z");
 
