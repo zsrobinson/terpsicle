@@ -74,7 +74,7 @@ To try it by hand against production data, point any MCP client at a preview (`h
 
 - List it in the MCP Registry as `com.terpsicle/terpsicle` (`mcp-publisher`, with DNS verification of terpsicle.com: an owner action).
 - Course and section resources (`terpsicle://course/CMSC351`) if clients start reading resources well.
-- Plan's requirement data, if Plan grows any: degree audit stays out of scope (`docs/decisions.md`).
+- Major requirements: Plan has none and won't (`docs/decisions.md`, "Major requirements stay out of Plan").
 
 ## Signing in
 
