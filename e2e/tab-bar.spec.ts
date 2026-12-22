@@ -180,10 +180,10 @@ test("Home leads to Reviews, whose pages keep the bar with no tab current", {
   await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
 });
 
-test("a missing page keeps the bar with no tab current, wherever its address is", {
-  tag: "@phone",
-}, async ({ page }) => {
-  for (const path of ["/nowhere", "/schedule/nowhere"]) {
+for (const path of ["/nowhere", "/schedule/nowhere"]) {
+  test(`a missing page keeps the bar with no tab current, at ${path}`, {
+    tag: "@phone",
+  }, async ({ page }) => {
     await page.goto(path);
     await hydrated(page);
     await expect(
@@ -192,8 +192,13 @@ test("a missing page keeps the bar with no tab current, wherever its address is"
     await expect(tabBar(page)).toBeVisible();
     await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
     await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
-  }
-  // The site's own pages keep their own bar (docs/decisions.md).
+  });
+}
+
+test("the site's own pages keep their own bar, not the tab bar", {
+  tag: "@phone",
+}, async ({ page }) => {
+  // docs/decisions.md
   await page.goto("/privacy");
   await hydrated(page);
   await expect(tabBar(page)).toHaveCount(0);
