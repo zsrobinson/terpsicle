@@ -552,7 +552,7 @@ Revisit if: people want several results at once again (the owner's "Generate fro
 ### Returning people skip marketing
 2026-09-26 · owner · one feature
 First visits to `/` see the marketing page; anyone with saved plans or a session goes to `/schedule`, and the installed app starts there.
-Revisit if: the marketing page gets something returning people need. (amended 2026-12-21 by an agent, as its reading of the line above, not a change to it: the empty "Schedule A" the app makes when Schedule first opens isn't a saved plan, so only something of someone's own counts, `docs/V2.md` §2. And Back or Forward to `/` always shows the page: opening Schedule once had marked everyone returning, so a first visitor who looked at the app could never get back to what they were reading.)
+Revisit if: the marketing page gets something returning people need. (amended 2026-12-21 by an agent, as its reading of the line above, not a change to it: the empty "Schedule A" the app makes when Schedule first opens isn't a saved plan, so only something of someone's own counts, `docs/V2.md` §2.) (changed 2026-12-22, an agent's change for the owner to confirm: Back or Forward to `/` shows the page instead of sending a returning person to `/schedule`. Opening Schedule once had marked everyone returning, so a first visitor who looked at the app could never get back to what they were reading. That's the browser's half: with a session cookie and the page not kept in the browser's back-forward cache, the Worker still sends `/` to `/schedule`, since it can't tell a history load from a typed one.)
 
 ### The marketing page: a week that gathers the products
 2026-09-28 · owner · one feature
@@ -1314,5 +1314,5 @@ Revisit if: someone who reads at large text finds the bar's words too small, whi
 
 ### A visit to a filter menu is one step back
 2026-12-22 · agent's reading of "Back and Forward undo navigation" (2026-09-26), for the owner to confirm (#494) · Search
-A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. Back with the sheet open closes the sheet and keeps the picks, as it closes any sheet.
+A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu, a phone's sheet or a desktop's, pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. A visit whose picks end where they began takes its entry back, so no Back seems to do nothing. Back with the sheet open closes the sheet and keeps the picks, as it closes any sheet.
 Revisit if: people expect Back to undo one chip at a time.

@@ -176,6 +176,8 @@ it("a page left before its saved plans were read changes nothing in the next one
   await waitFor(() => expect(openPlanNow()).toBeDefined());
   const here = useWorkspace.getState().plans;
   expect(here).toHaveLength(1);
+  // An empty Schedule A is nobody's own work: nothing marks the browser.
+  expect(returning()).toBeNull();
   await waitFor(async () => expect(await savedPlans()).toEqual(here));
 });
 

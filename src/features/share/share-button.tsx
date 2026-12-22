@@ -1,8 +1,6 @@
 import { cn } from "cn";
 import { Link2, Share2 } from "lucide-react";
 import {
-  type ComponentProps,
-  type ComponentType,
   lazy,
   type ReactNode,
   Suspense,
@@ -17,7 +15,6 @@ import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { CopyButton } from "~/ui/copy-button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
-import type { Sheet as SheetComponent } from "~/ui/sheet";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
@@ -41,8 +38,8 @@ import { openShareSheet, prefersShareSheet } from "./native-share";
 // schedules, Plan's plans), and the same things open in a sheet. Except on
 // a shared schedule, which has no such menu: its icon stays (`phone`).
 
-const LazySheet = lazy<ComponentType<ComponentProps<typeof SheetComponent>>>(
-  () => import("~/ui/sheet").then((m) => ({ default: m.Sheet })),
+const LazySheet = lazy(() =>
+  import("./share-sheet").then((m) => ({ default: m.ShareSheet })),
 );
 
 /** Share opened from a menu, on a phone. */
@@ -197,15 +194,10 @@ export function ShareButton({
         <LazySheet
           open={open}
           onOpenChange={onOpenChange}
-          aria-labelledby={titleId}
-          aria-describedby={noteId}
+          title={title}
+          describedBy={noteId}
         >
-          <div className="space-y-3 overflow-y-auto px-4 pt-2 pb-6">
-            <h2 id={titleId} className="emph-heading text-base">
-              {title}
-            </h2>
-            {body}
-          </div>
+          {body}
         </LazySheet>
       </Suspense>
     ) : null;

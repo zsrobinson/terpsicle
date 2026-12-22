@@ -102,7 +102,10 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const app = status === "signed-in" && chat !== "off";
   const fitted = app || status === "loading";
   const root = useRef<HTMLDivElement>(null);
-  useRoomViewport(root, fitted);
+  // Only a phone's open room is pinned (below): a desktop and the phone's
+  // list leave the page as it is.
+  const phone = useIsMobile();
+  useRoomViewport(root, fitted && phone && view.course !== undefined);
   return (
     <div
       ref={root}

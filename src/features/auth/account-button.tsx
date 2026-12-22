@@ -50,7 +50,8 @@ import { currentPath } from "./sign-in-panel";
 // the product's menu on a phone: ~/features/share/share-button).
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  "w-whole max-md:min-h-7",
+  // Under 340 its sides give the schedule's name 8px, still 44px wide.
+  "w-whole max-md:min-h-7 max-[340px]:px-2",
 );
 
 export function AccountButton({
@@ -129,6 +130,8 @@ function AccountPlaceholder() {
       className="flex items-center"
     >
       <span
+        // As wide as the button it stands for: a phone's 44px (styles.css).
+        data-bar-target=""
         className={cn(
           BAR_BUTTON,
           "pointer-events-none px-1.5 [:root[data-boot-account=out]_&]:hidden",

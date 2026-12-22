@@ -1561,11 +1561,12 @@
  * targets (the phone audit): every control is at least 44px wide there,
  * an icon in the middle of its box (`BAR_ICON_BUTTON`, which placeholders
  * draw too), and the bar's end puts 8px between them (~/components/app-bar).
- * By width, as the bar's phone shape is. Share is in the product's menu
- * there, which makes the room.
+ * A placeholder drawn before its control (`data-bar-target`) is as wide, so
+ * the first paint is the bar's final shape. By width, as the bar's phone
+ * shape is. Share is in the product's menu there, which makes the room.
  */
 @media (max-width: 767.98px) {
-  [data-slot="app-bar"] :is(a[href], button) {
+  [data-slot="app-bar"] :is(a[href], button, [data-bar-target]) {
     min-width: 44px;
   }
 }

@@ -84,6 +84,7 @@ import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useTermSearch } from "./search-store";
 import {
+  endFilterVisit,
   pickFilters,
   pickSort,
   typeQuery,
@@ -131,11 +132,22 @@ export function SearchPanel() {
     height: number;
     lines: number;
   } | null>(null);
-  // The menu that's open, and whether something in it was picked yet: all of
-  // a visit's picks are one step for Back (./search-url).
-  const visit = useRef<"none" | "open" | "picked">("none");
+  // The menu that's open, whether a pick in it pushed an entry yet, and the
+  // filters it opened on: all of a visit's picks are one step for Back, and a
+  // visit that ends where it began leaves none (./search-url).
+  const visit = useRef<{
+    at: "none" | "open" | "picked";
+    began: SearchFilters;
+  }>({ at: "none", began: filters });
+  const [ended, setEnded] = useState<SearchFilters | null>(null);
+  useEffect(() => {
+    if (!ended || !termId) return;
+    endFilterVisit(termId, ended);
+    setEnded(null);
+  }, [ended, termId]);
   const holdBar = (open: boolean) => {
-    visit.current = open ? "open" : "none";
+    if (!open && visit.current.at === "picked") setEnded(visit.current.began);
+    visit.current = { at: open ? "open" : "none", began: filters };
     const bar = barRef.current;
     const line = bar?.querySelector<HTMLElement>("[data-phrase-line]");
     setHeldBar(
@@ -223,8 +235,10 @@ export function SearchPanel() {
     via: "chip" | "typed",
   ) => {
     if (filter) track("search_filter_changed", { filter, via });
-    setFilters(termId, next, { more: visit.current === "picked" });
-    if (visit.current === "open") visit.current = "picked";
+    const wrote = setFilters(termId, next, {
+      more: visit.current.at === "picked",
+    });
+    if (wrote && visit.current.at === "open") visit.current.at = "picked";
   };
 
   return (

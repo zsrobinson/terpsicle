@@ -709,6 +709,29 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: /^Filters/ }).tap();
     await show.tap();
     await expect(sheet).toBeHidden();
+
+    // A visit that ends where it began leaves no step, so the next Back
+    // isn't one that seems to do nothing.
+    const at = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              navigation: { currentEntry: { index: number } };
+            }
+          ).navigation.currentEntry.index,
+      );
+    const began = await at();
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    const three = credits.getByRole("menuitemcheckbox", { name: "3 credits" });
+    await three.tap();
+    await expect(page).toHaveURL(/credits=3/);
+    await three.tap();
+    await expect(page).not.toHaveURL(/credits=/);
+    await show.tap();
+    await expect(sheet).toBeHidden();
+    await expect.poll(at).toBe(began);
+    await expect(page).toHaveURL(/q=cmsc/);
   });
 
   test("search and open a course in the drawer", { tag: "@phone" }, async ({

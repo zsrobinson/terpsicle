@@ -91,6 +91,38 @@ describe("returningCheckScript", () => {
     expect(root.hasAttribute("data-landing")).toBe(false);
   });
 
+  // The app's own database, as the scheduler leaves it.
+  const saved = async (plans: ReturnType<typeof aPlan>[]) => {
+    const db = new TerpsicleDb();
+    await db.open();
+    await Promise.all([db.plans, db.blocks, db.fourYear].map((t) => t.clear()));
+    await db.plans.bulkPut(plans);
+    db.close();
+  };
+
+  it("with no flag but their own work saved, keeps the page hidden, sets the flag and goes", async () => {
+    await saved([aPlan()]);
+    const replace = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {});
+    run();
+    await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+    expect(replace.mock.calls[0]?.[0]).toMatch(/^\/schedule/);
+    expect(root.getAttribute("data-landing")).toBe("checking");
+    expect(window.localStorage.getItem(RETURNING_FLAG_KEY)).toBe("1");
+  });
+
+  it("with only an empty Schedule A saved, shows the page", async () => {
+    await saved([aPlan({ courses: [] })]);
+    const replace = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {});
+    run();
+    await waitFor(() => expect(root.hasAttribute("data-landing")).toBe(false));
+    expect(replace).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(RETURNING_FLAG_KEY)).toBeNull();
+  });
+
   it("is one self-contained script", () => {
     expect(() => new Function(returningCheckScript)).not.toThrow();
     expect(returningCheckScript).not.toMatch(/\bimport\b|__vite|require\(/);
