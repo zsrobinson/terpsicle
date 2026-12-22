@@ -266,7 +266,7 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
         );
         const picked = chatTerm(
           today,
-          terms.map((t) => t.id),
+          terms,
           calendars.filter((c) => c !== null),
         );
         set({ terms, tags });

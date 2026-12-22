@@ -204,6 +204,71 @@ async function testSignIn(lab: Lab, landed: string): Promise<void> {
   } while (Date.now() < until);
 }
 
+/**
+ * A room in Chat's term for an account with no classes there: the test
+ * account's schedule may be in another term, so it finds a course that runs
+ * every term (Technical Writing) and opens its room, joining to write.
+ */
+async function findARoom(lab: Lab): Promise<void> {
+  await lab.tap({
+    selector: "main button",
+    text: "Find a course",
+    visible: true,
+  });
+  await lab.wait(SETTLE);
+  await lab.tap({ selector: FINDER });
+  await lab.type("ENGL393");
+  const result = (index: number): Target => ({
+    selector: FOUND,
+    index,
+  });
+  if (
+    !(await lab.waitFor(
+      `document.querySelector(${JSON.stringify(FOUND)})`,
+      15_000,
+      "the courses found",
+    ))
+  )
+    throw new Error("Find a course found nothing for ENGL393");
+  await lab.hideKeyboard();
+  await lab.wait(SETTLE);
+  // One that isn't offered in Chat's term says so and stays: the next one.
+  for (let i = 0; i < 4 && (await lab.exists(result(i))); i++) {
+    await lab.tap(result(i));
+    if (
+      await lab.waitFor(
+        `document.querySelector('[role="log"]')`,
+        8000,
+        "a room",
+      )
+    )
+      break;
+  }
+  const join: Target = {
+    selector: '[aria-label="Join this room"] button',
+    text: "Join",
+    visible: true,
+  };
+  if (
+    await lab.waitFor(
+      `document.querySelector('[aria-label="Join this room"] button, main textarea')`,
+      20_000,
+      "the room's composer or its Join",
+    )
+  ) {
+    if (await lab.exists(join)) {
+      await lab.tap(join);
+      await lab.waitFor(
+        `document.querySelector("main textarea")`,
+        15_000,
+        "the composer",
+      );
+    }
+  }
+  await lab.hideKeyboard();
+  await lab.wait(SETTLE);
+}
+
 /** Where a room's parts are, in the layout viewport. */
 interface Room {
   header: Shown | undefined;
@@ -806,21 +871,14 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       "A Chat room: open it, write with the keyboard up, put it away, and go Back",
     path: "/auth/test?return=/chat",
     async run(lab) {
-      await testSignIn(lab, `${ROOM_ROW}, ${FINDER}`);
+      await testSignIn(lab, `${ROOM_ROW}, main [data-slot="empty-state"]`);
       await lab.step("your classes", {
         pageScrolls: true,
         expect: tabBarAt("Chat"),
       });
-      // The account's own class, or any course Chat's finder has this term.
-      if (await lab.exists({ selector: ROOM_ROW, visible: true }))
-        await lab.tap({ selector: ROOM_ROW, visible: true });
-      else {
-        await lab.tap({ selector: FINDER });
-        await lab.type("CMSC");
-        await lab.hideKeyboard();
-        await lab.arrive(FOUND, "a course in the finder");
-        await lab.tap({ selector: FOUND, visible: true });
-      }
+      const row: Target = { selector: ROOM_ROW, visible: true };
+      if (await lab.exists(row)) await lab.tap(row);
+      else await findARoom(lab);
       await lab.waitFor(
         `document.querySelector('[role="log"][aria-busy="false"]')`,
         20_000,
