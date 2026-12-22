@@ -1288,6 +1288,8 @@ describe("ChatPage, a past term's rooms", () => {
       name: "Spring 2027 · read-only until Jul 20",
     });
     expect(useChatHome.getState().termId).toBe("202708");
+    // The bar says Chat's term, and the list doesn't.
+    expect(screen.getAllByText(/^Fall (2027|.27)$/)).toHaveLength(2);
     await user.click(row);
     expect(go).toHaveBeenCalledWith({ term: fixtureTermId });
   });
@@ -1325,6 +1327,8 @@ describe("ChatPage, a past term's rooms", () => {
     expect(
       await within(list).findByRole("heading", { name: "Spring 2027" }),
     ).toBeVisible();
+    // Said once: the list's title names the term, so the bar doesn't.
+    expect(screen.getAllByText(/^Spring (2027|.27)$/)).toHaveLength(1);
     // Nothing there changes your rooms: no "Rooms from", no finding courses.
     expect(
       within(list).queryByRole("button", { name: "Find a course" }),

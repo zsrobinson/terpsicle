@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, PanelNote } from "~/components/panel";
@@ -296,7 +296,14 @@ function PastTermRow({ past, go }: { past: PastChatTerm; go: ChatGo }) {
   });
   if (planned.length === 0 && !rooms?.length) return null;
   return (
-    <ListRow as="li" lead={<RoomLead />} className="relative hover:bg-hover">
+    // The list's last row, as its rooms are: the whole row a target, 44px
+    // on a phone, with the chevron of a place you go.
+    <ListRow
+      as="li"
+      lead={<RoomLead />}
+      trail={<ChevronRight aria-hidden="true" className="size-4 text-faint" />}
+      className="relative hover:bg-hover has-[.row-cover:active]:bg-hover max-md:min-h-11"
+    >
       <button
         type="button"
         onClick={() => go({ term: past.termId })}
