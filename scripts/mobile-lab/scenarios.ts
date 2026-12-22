@@ -39,6 +39,12 @@ const DRILL_BACK: Target = {
   visible: true,
 };
 
+/** Generate's own course field, a combobox. */
+const COURSE_FIELD: Target = {
+  selector: '[role="combobox"][aria-label="Add a course"]',
+  visible: true,
+};
+
 /** A course with sections of its own times, for `message-at-rest`. */
 const MESSAGE_COURSE = "/schedule/course/MATH240";
 /** A section on the week that a tap adds (a merged one opens a menu). */
@@ -201,8 +207,24 @@ interface EmptyCard {
   buttons: { label: string; bottom: number; reachable: boolean }[];
 }
 
-/** Where the card is, and whether each of its buttons can be pressed. */
+/**
+ * Where the card is once it holds still: it moves with the drawer, and
+ * with a message that makes the drawer's row taller.
+ */
 async function emptyCard(lab: Lab): Promise<EmptyCard | null> {
+  let last = "";
+  for (let i = 0; i < 12; i++) {
+    const at = await readEmptyCard(lab);
+    const now = JSON.stringify(at);
+    if (now === last) return at;
+    last = now;
+    await lab.wait(250);
+  }
+  return readEmptyCard(lab);
+}
+
+/** Where the card is, and whether each of its buttons can be pressed. */
+async function readEmptyCard(lab: Lab): Promise<EmptyCard | null> {
   return lab.device.evaluate<EmptyCard | null>(`(() => {
     const card = document.querySelector('[data-testid="first-visit"]');
     const days = document.querySelector("[data-calendar-scroll] > .sticky");
@@ -314,6 +336,7 @@ export const SCENARIOS: Scenario[] = [
       const button: Target = { ...EMPTY_CARD, text: "Search for a course" };
       if (!(await lab.exists(button)))
         throw new Skip("this browser's schedule has courses already");
+      await emptyCard(lab);
       await lab.tap(button);
       await lab.burst("tapped Search for a course", [150, 500, 1000, 2000]);
       await lab.step("search open", {
@@ -716,6 +739,154 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "generate-option",
+    title:
+      "Generate: a course typed with the keyboard up, then an option's sideways swipe to the next, and (on iOS) Safari's edge swipe over it",
+    async run(lab) {
+      await open(lab);
+      await openTool(lab, "Generate");
+      await lab.wait(SETTLE);
+      const current = await currentTool(lab);
+      await lab.step("Generate open", {
+        settled: true,
+        expect: () => [
+          expectation(
+            "tool-is-current",
+            current.some((t) => t.includes("Generate")),
+            `current: ${JSON.stringify(current)}`,
+          ),
+        ],
+      });
+      await lab.waitFor(
+        `document.querySelector('${COURSE_FIELD.selector}')`,
+        15_000,
+        "Generate's course field",
+      );
+      await tapField(lab, COURSE_FIELD);
+      const focused = await lab.device.evaluate<string | null>(
+        `(() => { const a = document.activeElement; return a && a !== document.body ? (a.matches('${COURSE_FIELD.selector}') ? "self" : (a.getAttribute("aria-label") || a.textContent.trim()).slice(0, 40)) : null; })()`,
+      );
+      await lab.step("tapped the course field", {
+        expect: (p) => [
+          // At half the tap raises the drawer as it ends; the field must
+          // still be what it focuses, not what's under the finger after.
+          expectation(
+            "field-takes-the-tap",
+            focused === "self",
+            focused === "self"
+              ? "the field has focus"
+              : `focus went to ${JSON.stringify(focused)}, at ${p.drawer?.snap}`,
+          ),
+        ],
+      });
+      // Once more, as a person would, so the rest can be seen.
+      if (focused !== "self") await tapField(lab, COURSE_FIELD);
+      await lab.type("cmsc131");
+      await lab.waitFor(
+        `document.querySelector('[role="listbox"][aria-label="Suggested courses"] [role="option"]')`,
+        20_000,
+        "suggested courses",
+      );
+      await lab.wait(SETTLE);
+      await lab.step('typed "cmsc131"', {
+        expect: (p) => [
+          ...keyboardUp(lab, true)(p),
+          expectation(
+            "suggestions-above-the-keyboard",
+            (p.activeElement?.rect?.bottom ?? Number.POSITIVE_INFINITY) + 40 <=
+              visibleBand(p).bottom,
+            `the field ends at y ${p.activeElement?.rect?.bottom}; visible to y ${Math.round(visibleBand(p).bottom)}`,
+          ),
+        ],
+      });
+      await lab.tap({
+        selector:
+          '[role="listbox"][aria-label="Suggested courses"] [role="option"]',
+        visible: true,
+      });
+      await lab.wait(SETTLE);
+      await lab.hideKeyboard();
+      await lab.wait(SETTLE);
+      await lab.tap({
+        selector: `${DRAWER} button`,
+        text: "Generate schedules",
+        exact: true,
+        visible: true,
+      });
+      await lab.waitFor(
+        "document.querySelector('[data-testid=\"generated-plan\"]')",
+        45_000,
+        "generated schedules",
+      );
+      await lab.wait(SETTLE);
+      await lab.step("schedules generated", { settled: true });
+      await lab.tap({
+        selector:
+          '[data-testid="generated-plan"] button[aria-label^="Option 1"]',
+        visible: true,
+      });
+      await lab.wait(1500);
+      const at = () =>
+        lab.device.evaluate<string | null>(
+          `[...document.querySelectorAll('${DRAWER} [role="status"]')].map((s) => s.textContent.trim()).find((t) => /^\\d+ of \\d+$/.test(t)) ?? null`,
+        );
+      const first = await at();
+      await lab.step("an option open", {
+        settled: true,
+        expect: () => [
+          expectation(
+            "option-open",
+            first?.startsWith("1 of") ?? false,
+            `the stepper says ${JSON.stringify(first)}`,
+          ),
+        ],
+      });
+      // A swipe needs a finger (pointerType "touch"), which Playwright
+      // can't send WebKit (see `grabber-drag`).
+      if (lab.device.engine === "webkit") return;
+      // Right to left across the middle of the panel: the next one.
+      const body = await lab.pointIn(PANEL_BODY, 0.75, 0.4);
+      await lab.swipe(body, { dx: -180, dy: 0 }, 300, "scroll");
+      await lab.wait(1500);
+      const second = await at();
+      await lab.step("swiped sideways", {
+        settled: true,
+        expect: (p) => [
+          expectation(
+            "swipe-steps-to-the-next",
+            second?.startsWith("2 of") ?? false,
+            `the stepper says ${JSON.stringify(second)}`,
+          ),
+          ...snapIs(["half", "full"])(p),
+        ],
+      });
+      if (lab.device.engine !== "ios") return;
+      // From the screen's edge the swipe is Safari's Back, never a step.
+      const { innerHeight } = await lab.device.evaluate<{
+        innerHeight: number;
+      }>("({ innerHeight })");
+      const drawer = await drawerTop(lab);
+      await lab.swipe(
+        { x: 1, y: Math.round((drawer + innerHeight) / 2) },
+        { dx: 280, dy: 0 },
+        350,
+        "edge",
+      );
+      await lab.wait(2000);
+      const after = await at();
+      await lab.step("swiped in from the edge", {
+        settled: true,
+        expect: () => [
+          expectation(
+            "edge-swipe-is-not-a-step",
+            after === null || after.startsWith("2 of"),
+            `the stepper says ${JSON.stringify(after)} (null: Back to the list)`,
+          ),
+        ],
+      });
+    },
+  },
+  {
     id: "scroll-list-back",
     title: "Scroll a long list down, then back up: the drawer stays",
     async run(lab) {
@@ -1011,7 +1182,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.wait(SETTLE);
       await lab.tap({ selector: '[data-course-result="CMSC131"]' });
       await lab.wait(2000);
-      await lab.step("CMSC131 open", {
+      const opened = await lab.step("CMSC131 open", {
         settled: true,
         expect: (p) => [
           expectation(
@@ -1021,6 +1192,7 @@ export const SCENARIOS: Scenario[] = [
           ),
         ],
       });
+      const openSnap = opened.probe?.drawer?.snap;
       const typed = await lab.device.evaluate<boolean>(MOTION_RECORDER);
       if (lab.device.engine === "ios") {
         // Safari's own Back gesture: a swipe in from the screen's left edge,
@@ -1063,7 +1235,7 @@ export const SCENARIOS: Scenario[] = [
             p.panel?.heading === "Search",
             `panel heading "${p.panel?.heading}"`,
           ),
-          ...movedOnce(motion, typed),
+          ...movedOnce(motion, typed, p.drawer?.snap !== openSnap),
         ],
       });
     },
@@ -1093,13 +1265,24 @@ interface Motion {
 }
 
 /** The page moved once for a Back: Safari's own swipe, or our pop, never both. */
-function movedOnce(motion: Motion | null, typed: boolean): Check[] {
+function movedOnce(
+  motion: Motion | null,
+  typed: boolean,
+  drawerMoved: boolean,
+): Check[] {
   if (!motion) return [expectation("moved-once", false, "no motion record")];
   const ua = motion.ua.some(Boolean);
-  const ours = motion.types.length;
-  const detail = `browser animated: ${ua}; our transitions: ${JSON.stringify(motion.types)}`;
+  // Where Back moves the drawer, its slide is the move, and no view
+  // transition starts (src/lib/view-transition.ts, since #491).
+  const ours = motion.types.length || (drawerMoved ? 1 : 0);
+  const detail = `browser animated: ${ua}; our transitions: ${JSON.stringify(motion.types)}; the drawer ${drawerMoved ? "moved" : "stayed"}`;
   return [
-    expectation("moved-once-not-twice", !(ua && ours > 0), detail),
+    // Safari's own slide and one of our view transitions both.
+    expectation(
+      "moved-once-not-twice",
+      !(ua && motion.types.length > 0),
+      detail,
+    ),
     // Without transition types (older engines) nothing of ours runs.
     expectation(
       "moved-once",

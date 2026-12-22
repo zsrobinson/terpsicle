@@ -70,6 +70,10 @@ export interface StepOptions {
 /** Thrown by a scenario that can't mean anything on this deployment. */
 export class Skip extends Error {}
 
+/** The scheduler is up: its drawer and its calendar. */
+const SHELL =
+  "!!document.querySelector('[data-workbench-drawer]') && !!document.querySelector('[data-calendar-scroll]')";
+
 export class Lab {
   readonly steps: Step[] = [];
   private actions: Action[] = [];
@@ -103,12 +107,21 @@ export class Lab {
   /** Waits for the app shell and the drawer, then starts recording. */
   // (A minute: Safari has sat 30 s on a page that hadn't begun to arrive.)
   async ready(timeout = 60_000): Promise<void> {
-    const ok = await this.waitFor(
-      "!!document.querySelector('[data-workbench-drawer]') && !!document.querySelector('[data-calendar-scroll]')",
-      timeout,
-      "the app shell",
-    );
-    if (!ok) throw new Error("the app didn't load");
+    const ok = await this.waitFor(SHELL, timeout, "the app shell");
+    if (!ok) {
+      // Safari has sat on the last page (the lab's /robots.txt) for over a
+      // minute after being sent here, twice in some 60 scenarios
+      // (2026-12-21), and then came. Asked once more rather than losing the
+      // scenario; the action log says so.
+      const stuck = await this.device.evaluate<boolean>(
+        "location.pathname === '/robots.txt'",
+      );
+      if (!stuck) throw new Error("the app didn't load");
+      this.log("navigated again", { after: timeout });
+      await this.device.navigate(this.url);
+      if (!(await this.waitFor(SHELL, timeout, "the app shell")))
+        throw new Error("the app didn't load, asked twice");
+    }
     await this.install();
   }
 
