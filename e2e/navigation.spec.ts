@@ -329,7 +329,23 @@ test.describe("Android's Back", () => {
     // A row's long press opens its actions in a sheet: Back closes that,
     // and nothing else, once.
     const row = page.getByTestId("course-row-STAT400");
-    await page.waitForTimeout(600);
+    // The pop is over and the row holds still, so the press lands on it.
+    await expect(page.locator("html[data-vt-type]")).toHaveCount(0);
+    await expect
+      .poll(() =>
+        row.evaluate(
+          (el) =>
+            new Promise<boolean>((done) => {
+              const top = el.getBoundingClientRect().top;
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() =>
+                  done(el.getBoundingClientRect().top === top),
+                ),
+              );
+            }),
+        ),
+      )
+      .toBe(true);
     await longPress(page, row);
     const sheet = page.getByRole("dialog", { name: "STAT400" });
     await expect(sheet).toBeVisible();
