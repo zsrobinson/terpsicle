@@ -40,6 +40,8 @@ function request<T>(
   method: "GET" | "POST" | "DELETE",
   url: string,
   body?: unknown,
+  /** Gives up after this long; none by default. */
+  limitMs?: number,
 ): Promise<{ value: T | WebDriverError }> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
@@ -66,6 +68,16 @@ function request<T>(
       },
     );
     req.on("error", reject);
+    if (limitMs !== undefined) {
+      const timer = setTimeout(
+        () =>
+          req.destroy(
+            new Error(`no answer from Appium in ${limitMs / 60_000} min`),
+          ),
+        limitMs,
+      );
+      req.on("close", () => clearTimeout(timer));
+    }
     if (payload) req.write(payload);
     req.end();
   });
@@ -94,6 +106,11 @@ class WebDriver {
       "POST",
       `${base}/session`,
       { capabilities: { alwaysMatch: capabilities } },
+      // WebDriverAgent's own launch limit (wdaLaunchTimeout) and a minute:
+      // past it the request is stuck, not slow. Run 51070033258's second
+      // attempt sat 38 min, to the job's cancel, after the first said the
+      // Simulator hadn't booted.
+      16 * 60_000,
     );
     const error = failure(value);
     if (error || !("sessionId" in value) || !value.sessionId)
@@ -132,6 +149,9 @@ export async function iosDevice(): Promise<Device> {
     // The software keyboard, as on a phone.
     "appium:connectHardwareKeyboard": false,
     "appium:newCommandTimeout": 900,
+    // A runner's first boot of the Simulator can take past Appium's two
+    // minutes (run 51070033258: "did not finish booting within 120000ms").
+    "appium:simulatorStartupTimeout": 300_000,
     // The first session builds WebDriverAgent.
     "appium:wdaLaunchTimeout": 900_000,
     "appium:wdaConnectionTimeout": 900_000,
