@@ -47,6 +47,7 @@ import {
   homeCampusQuery,
   planCatalogQuery,
 } from "./queries";
+import { readHomeSnapshot, rememberHome } from "./snapshot";
 
 // Home's shared state: the clock, what's on the device, and the published
 // files every part reads (./queries.ts). Local first: the device's plans
@@ -124,6 +125,11 @@ export interface HomeTerms {
   chatTerm: TermId | null;
   /** The calendars have been asked for (loaded, or failed to). */
   settled: boolean;
+  /**
+   * The terms are known: asked for, or remembered from the last visit
+   * (Home's snapshot), which a return visit paints from at once.
+   */
+  known: boolean;
 }
 
 /** Now and Next today, Chat's term, and the calendars they came from. */
@@ -133,9 +139,23 @@ export function useHomeTerms(today: IsoDate): HomeTerms {
     ...homeCalendarsQuery(today),
     placeholderData: keepPreviousData,
   });
-  const { terms, calendars } = query.data ?? NO_CALENDARS;
+  // The last visit's answer, until this visit's own comes.
+  const [remembered] = useState(() => readHomeSnapshot().terms ?? null);
+  const { terms, calendars } = query.data ?? remembered ?? NO_CALENDARS;
   // Asked for today: loaded, or failed to (not the day before's, shown meanwhile).
   const settled = query.isFetched && !query.isPlaceholderData;
+  const answer = settled ? query.data : undefined;
+  useEffect(() => {
+    if (!answer || answer.terms.length === 0) return;
+    rememberHome((s) => ({
+      ...s,
+      terms: {
+        terms: answer.terms.map(({ id, status }) => ({ id, status })),
+        calendars: [...answer.calendars],
+      },
+    }));
+  }, [answer]);
+  const known = settled || remembered !== null;
   return useMemo(() => {
     const tags = termTags(today, calendars);
     return {
@@ -147,8 +167,9 @@ export function useHomeTerms(today: IsoDate): HomeTerms {
           ? chatTerm(today, terms, calendars)
           : (tags.now ?? tags.next),
       settled,
+      known,
     };
-  }, [today, terms, calendars, settled]);
+  }, [today, terms, calendars, settled, known]);
 }
 const NO_CALENDARS: HomeCalendars = { terms: [], calendars: [] };
 

@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { aPublishedCalendar } from "~/fixtures";
 import {
   FIRST_VISIT_HOLD_MS,
   HOME_SNAPSHOT_KEY,
@@ -26,6 +27,15 @@ describe("Home's snapshot", () => {
     expect(reservedRows({}, "chat")).toBe(1);
     expect(reservedRows({}, "watches", 0)).toBe(0);
     expect(reservedRows({ rows: { chat: 3 } }, "chat")).toBe(3);
+  });
+
+  it("keeps the terms and calendars the last visit read", () => {
+    const terms = {
+      terms: [{ id: "202701", status: "active" as const }],
+      calendars: [aPublishedCalendar()],
+    };
+    rememberHome((s) => ({ ...s, terms }));
+    expect(readHomeSnapshot().terms).toEqual(terms);
   });
 
   it("drops what doesn't read", () => {

@@ -166,6 +166,39 @@ test("Next's problem count is the scheduler's", async ({ page }) => {
   await expect(next.getByText(words)).toHaveText(barCount ?? "");
 });
 
+test("a return visit draws Today from what the last one read, without waiting for the terms", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
+  await withDemoPlans(page);
+  await page.goto("/home");
+  const classes = section(page, "Today").getByRole("list", {
+    name: "Today's classes",
+  });
+  await expect(classes).toContainText("CMSC351");
+  // The code that reads Testudo's list and the calendars (from the disk
+  // or the network) never comes this time: Today comes from the last
+  // visit's, with the title, not after a first visit's 3-second hold.
+  await page.route("**/src/features/home/data.ts*", () => {});
+  await page.addInitScript(() => {
+    const seen: Record<string, number> = {};
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      if (!seen.title && document.querySelector("h1"))
+        seen.title = performance.now();
+      if (!seen.today && document.querySelector("[data-class-status]"))
+        seen.today = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(classes).toContainText("CMSC351");
+  const seen = await page.evaluate(
+    () =>
+      (window as unknown as { seen: { title: number; today: number } }).seen,
+  );
+  expect(seen.today - seen.title).toBeLessThan(1500);
+});
+
 test("in the term: today's classes, the next one marked, with the walk between buildings", async ({
   page,
   isMobile,

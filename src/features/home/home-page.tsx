@@ -76,9 +76,14 @@ import { WeekSection } from "./week-section";
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
-  const { tags, calendars, listed, chatTerm, settled } = useHomeTerms(
-    clock.today,
-  );
+  const {
+    tags,
+    calendars,
+    listed,
+    chatTerm,
+    settled,
+    known: termsKnown,
+  } = useHomeTerms(clock.today);
   const snapshot = useHomeSnapshot();
   const { signedIn, known, flags } = useHomeAccount();
   // Laid out from the last answer; asked for once /api/me says so.
@@ -227,8 +232,10 @@ export function HomePage() {
   );
   const holdSetup = useHoldBelow(shape.unsettled.review);
   // Today's term, and Now and Next, settle once the terms and their
-  // calendars are read: never longer than a first visit's hold.
-  const holdTerms = useHoldBelow(!settled);
+  // calendars are known. A return visit has the last visit's (Home's
+  // snapshot) and paints at once; a first visit waits for them, never
+  // longer than its hold.
+  const holdTerms = useHoldBelow(!termsKnown);
   const twoColumns = shape.columns === 2;
   const emptyPage = local !== null && empty && !signedIn;
   // In two columns, Next and beyond is beside Now on a wide screen and

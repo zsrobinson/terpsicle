@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { AcademicCalendarSchema } from "./calendar";
+import { TermSchema } from "./catalog";
 
 // Home's own snapshot (docs/PRODUCT-MODEL.md §3, "/home"), next to the
 // frame's (~/lib/boot-hints): what the last visit settled on, so this one
@@ -32,6 +34,18 @@ export const HomeSnapshotSchema = z.object({
    * and the terms are read, and the columns are kept for the visit.
    */
   columns: z.union([z.literal(1), z.literal(2)]).optional(),
+  /**
+   * The terms Testudo listed and their calendars, as the last visit read
+   * them: this visit works out Now, Next and Today's term from them at its
+   * first paint, instead of waiting for them again. Published facts, the
+   * same for everyone.
+   */
+  terms: z
+    .object({
+      terms: z.array(TermSchema.pick({ id: true, status: true })).max(40),
+      calendars: z.array(AcademicCalendarSchema).max(12),
+    })
+    .optional(),
 });
 export type HomeSnapshot = z.infer<typeof HomeSnapshotSchema>;
 
