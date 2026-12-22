@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { PlanStats, WildcardReport } from "~/core/schema";
+import type { PlanStats, Problem, WildcardReport } from "~/core/schema";
 import {
   classWhen,
   freeDaysLabel,
   nothingFitsTitle,
+  optionWarnings,
   overlapSentence,
+  problemCounts,
+  problemsAgainst,
   spanLabel,
   unfitWildcardNote,
   wildcardNote,
@@ -22,6 +25,32 @@ const stats = (patch: Partial<PlanStats> = {}): PlanStats => ({
 });
 
 describe("result labels", () => {
+  it("counts problems and full sections without treating notes as problems", () => {
+    const words = (...problems: Pick<Problem, "kind" | "severity">[]) =>
+      optionWarnings(problemCounts(problems));
+    expect(words()).toEqual([]);
+    expect(words({ kind: "instructor-tba", severity: "info" })).toEqual([]);
+    expect(words({ kind: "few-seats", severity: "warning" })).toEqual([
+      "1 problem",
+    ]);
+    expect(
+      words(
+        { kind: "full", severity: "warning" },
+        { kind: "full", severity: "warning" },
+        { kind: "overlap", severity: "warning" },
+        { kind: "instructor-tba", severity: "info" },
+      ),
+    ).toEqual(["2 full", "3 problems"]);
+  });
+
+  it("says an option's problems against the schedule it would join", () => {
+    expect(problemsAgainst(1, 5, "Schedule A")).toBe("4 fewer than Schedule A");
+    expect(problemsAgainst(0, 2, "Schedule A")).toBe("2 fewer than Schedule A");
+    expect(problemsAgainst(2, 2, "Schedule A")).toBe("same as Schedule A");
+    expect(problemsAgainst(0, 0, "Schedule A")).toBe("same as Schedule A");
+    expect(problemsAgainst(3, 1, "Schedule A")).toBe("2 more than Schedule A");
+  });
+
   it("names free days, else the days on campus, and the span", () => {
     expect(freeDaysLabel(["Tu", "F"], stats())).toBe("Tue, Fri off");
     expect(freeDaysLabel([], stats())).toBe("5 days");

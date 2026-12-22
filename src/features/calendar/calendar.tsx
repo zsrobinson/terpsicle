@@ -496,7 +496,15 @@ function scrollIntoBand(
   if (delta === 0) return;
   const still =
     now || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  scroller.scrollBy({ top: delta, behavior: still ? "instant" : "smooth" });
+  // A place, never a distance: Safari on an iPhone, asked during a touch
+  // (an option's swipe steps on its pointerup, before touchend), moves the
+  // week by the distance and then again by the same once the touch ends,
+  // twice as far (lab run 51079415952: 251 → 162, then 74 with no call).
+  // Asked for again, a place is where the week already is.
+  scroller.scrollTo({
+    top: scroller.scrollTop + delta,
+    behavior: still ? "instant" : "smooth",
+  });
 }
 
 const weekScroller = (grid: HTMLDivElement | null) =>

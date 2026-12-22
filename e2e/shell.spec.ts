@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
 import { accountArea } from "./account";
-import { scheduleTools } from "./sidebar";
+import { raiseDrawer, scheduleTools } from "./sidebar";
 
 // The M3 shell on `pnpm dev:mock`: first visit, plan tabs with undo, the
 // collapsible sidebar, the shared-link pill and the phone drawer.
@@ -509,6 +509,117 @@ test.describe("phone", () => {
   const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
   const drawerTop = async (page: Page) =>
     (await drawer(page).evaluate((el) => el.getBoundingClientRect().top)) ?? 0;
+
+  // One load per test (scripts/e2e-budgets.ts). Safari's edge swipe is its
+  // Back: the browser's Back here, and the mobile lab's on a real iPhone.
+  for (const via of [
+    "the browser's Back",
+    "the details' own Back",
+    "Back after lowering the course by hand",
+  ] as const)
+    test(`${via} leaves the same Search result under a finger, at the results' height`, {
+      tag: "@phone",
+    }, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 664 });
+      await open(page, "/schedule/search?q=CMSC&demo=1");
+      const results = page.locator("#search-results");
+      await results.locator("[data-course-result]").first().waitFor();
+      await raiseDrawer(page);
+      await page.locator("[data-drawer-grabber]").tap();
+      await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+      const row = results.locator('[data-course-result="CMSC330"]');
+      // Move the results well past the first screen and pick a row in the
+      // lower half, where the shorter course view would put it out of sight.
+      await results.evaluate((el) => {
+        el.scrollTop = el.clientHeight;
+      });
+      await expect(row).toBeInViewport({ ratio: 1 });
+      await row.tap({ trial: true });
+      const point = await row.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + 24, y: r.top + r.height / 2 };
+      });
+      await page.touchscreen.tap(point.x, point.y);
+      const back = page.getByRole("button", { name: "Back to Search" });
+      await expect(back).toBeInViewport();
+      await expect(drawer(page)).toHaveAttribute("data-snap", "half");
+      await expect(page).toHaveURL(/\/course\/CMSC330/);
+      if (via === "Back after lowering the course by hand") {
+        // The course's own height: the results keep theirs.
+        const grabber = page.locator("[data-drawer-grabber]");
+        await grabber.tap();
+        await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+        await grabber.tap();
+        await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+      }
+      if (via === "the details' own Back") await back.tap();
+      else await page.goBack();
+      await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+      await expect
+        .poll(() =>
+          row.evaluate(
+            (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+            point,
+          ),
+        )
+        .toBe(true);
+    });
+
+  test("a week pick names its conflict and brings the picked section above Undo", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.clock.setFixedTime(new Date("2026-12-21T17:00:00Z"));
+    await open(page, "/schedule/course/CMSC330?demo=1");
+    const slot = page.locator('[data-ghost][aria-label*="Friday 10am"]');
+    await expect(slot).toContainText("STAT400", { timeout: 20000 });
+    await slot.tap();
+    const picker = page.getByRole("dialog", { name: "Sections of CMSC330" });
+    const choice = picker.getByRole("button", { name: /0302/ });
+    await expect(choice).toContainText("Overlaps STAT400");
+    await expect(choice).toContainText("TuTh 3:30pm–4:45pm");
+    await choice.tap();
+    await expect(picker).toBeHidden();
+    await raiseDrawer(page);
+    const row = page.locator('[data-section="0302"][aria-current="true"]');
+    const clear = () =>
+      row.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top + 2, r.bottom - 2].every((y) =>
+          el.contains(document.elementFromPoint(r.left + r.width / 2, y)),
+        );
+      });
+    await expect.poll(clear).toBe(true);
+    await page.locator("[data-drawer-grabber]").tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+    await expect.poll(clear).toBe(true);
+  });
+
+  test("a full option shows its problems before a student adds it", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page, "/schedule/generate?demo=1");
+    await page.getByTestId("gen-course-STAT400").waitFor();
+    await raiseDrawer(page);
+    await page.locator("[data-drawer-grabber]").tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+    await page.getByRole("button", { name: "Generate schedules" }).tap();
+    const first = page.getByRole("button", { name: /^Option 1: / });
+    await expect(first).toHaveAccessibleName(/1 full · 1 problem/);
+    await first.tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
+    const facts = page.locator("[data-layer][data-active] dl").first();
+    await expect(facts.getByText("Full", { exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(facts.getByText("Problems", { exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(
+      page.getByRole("button", { name: /Add as Schedule/ }),
+    ).toBeInViewport({ ratio: 1 });
+  });
 
   test("the same shell, with the sidebar in a bottom drawer", async ({
     page,

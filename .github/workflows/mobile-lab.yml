@@ -192,6 +192,9 @@ jobs:
         run: echo "RUN_NAME=$(date -u +%Y-%m-%dT%H%M)-android-${{ github.run_id }}" >> "$GITHUB_ENV"
       - name: Run the scenarios
         id: lab
+        # Inside the job's limit, so a run that hangs still uploads what it
+        # has, and fails rather than ends cancelled.
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2
         with:
           # The image's Chrome never updates itself, so an old image tests a
@@ -224,7 +227,14 @@ jobs:
         run: |
           { echo "### Mobile lab: $RUN_NAME"; cat "mobile-lab-results/$RUN_NAME/RESULT" 2>/dev/null || true; echo; echo "Screenshots, recordings and summary.json: $ARTIFACT_URL"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Result
+        if: always()
+        env:
+          RAN: ${{ steps.lab.outcome }}
         run: |
+          if [ "$RAN" != success ]; then
+            echo "::error::The Android scenarios didn't finish ($RAN). $RUN_NAME/RESULT in the run's mobile-lab artifact says how far they got."
+            exit 1
+          fi
           if [ -e mobile-lab-failed ]; then
             echo "::error::Mobile lab checks failed on Android. See $RUN_NAME/README.md in the run's mobile-lab artifact."
             exit 1
@@ -235,7 +245,10 @@ jobs:
     needs: plan
     if: contains(needs.plan.outputs.engines, 'ios')
     runs-on: macos-15
-    timeout-minutes: 60
+    # Every scenario with recordings is ~50 minutes after ~7 of setup
+    # (run 51024137952). The step's own limit ends a hang as a failure, with
+    # its results uploaded, before the job's would cancel it.
+    timeout-minutes: 100
     env:
       URL: ${{ needs.plan.outputs.url }}
       SCENARIOS: ${{ needs.plan.outputs.scenarios }}
@@ -272,12 +285,13 @@ jobs:
         run: echo "RUN_NAME=$(date -u +%Y-%m-%dT%H%M)-ios-${{ github.run_id }}" >> "$GITHUB_ENV"
       - name: Run the scenarios
         id: lab
+        timeout-minutes: 85
         run: |
           set +e
           pnpm tsx scripts/mobile-lab/run.ts --engine ios --url "$URL" --out "mobile-lab-results/$RUN_NAME" --source "$SOURCE" ${SCENARIOS:+--only "$SCENARIOS"} --repeat "$REPEAT" "$VIDEO" "$SCREENSHOTS"
           echo "status=$?" >> "$GITHUB_OUTPUT"
           # Safari's page process: crashes, memory pressure and jetsam kills.
-          xcrun simctl spawn booted log show --last 60m --style compact \
+          xcrun simctl spawn booted log show --last 90m --style compact \
             --predicate 'process == "com.apple.WebKit.WebContent" AND (eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "memory" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "terminat")' \
             > "mobile-lab-results/$RUN_NAME/webcontent-log.txt" 2>&1 || true
       - uses: actions/upload-artifact@v7
@@ -296,7 +310,13 @@ jobs:
         run: |
           { echo "### Mobile lab: $RUN_NAME"; cat "mobile-lab-results/$RUN_NAME/RESULT" 2>/dev/null || true; echo; echo "Screenshots, recordings and summary.json: $ARTIFACT_URL"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Result
-        if: steps.lab.outputs.status != '0'
+        if: always() && steps.lab.outputs.status != '0'
+        env:
+          RAN: ${{ steps.lab.outcome }}
         run: |
-          echo "::error::Mobile lab checks failed on iOS. See $RUN_NAME/README.md in the run's mobile-lab artifact."
+          if [ "$RAN" != success ]; then
+            echo "::error::The iOS scenarios didn't finish ($RAN). $RUN_NAME/RESULT in the run's mobile-lab artifact says how far they got."
+          else
+            echo "::error::Mobile lab checks failed on iOS. See $RUN_NAME/README.md in the run's mobile-lab artifact."
+          fi
           exit 1

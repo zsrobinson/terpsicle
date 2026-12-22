@@ -44,6 +44,7 @@ const ghost: GhostEntry = {
   previewed: false,
   previewCode: null,
   when: {},
+  conflicts: { "0201": ["MATH140"] },
   color: "violet",
 };
 

@@ -47,6 +47,46 @@ const COURSE_FIELD: Target = {
   visible: true,
 };
 
+/** Generate's first option in its results. */
+const OPTION_1: Target = {
+  selector: '[data-testid="generated-plan"] button[aria-label^="Option 1"]',
+  visible: true,
+};
+
+/**
+ * With a course typed in Generate's field: its suggestion picked, the
+ * keyboard put away, and the schedules generated.
+ */
+async function generateFromSuggestion(lab: Lab): Promise<void> {
+  await lab.tap({
+    selector:
+      '[role="listbox"][aria-label="Suggested courses"] [role="option"]',
+    visible: true,
+  });
+  await lab.wait(SETTLE);
+  await lab.hideKeyboard();
+  await lab.wait(SETTLE);
+  await lab.tap({
+    selector: `${DRAWER} button`,
+    text: "Generate schedules",
+    exact: true,
+    visible: true,
+  });
+  await lab.waitFor(
+    "document.querySelector('[data-testid=\"generated-plan\"]')",
+    45_000,
+    "generated schedules",
+  );
+  await lab.wait(SETTLE);
+}
+
+/** Where a row's top is on the screen, in px (null: not there). */
+function rowTop(lab: Lab, target: Target): Promise<number | null> {
+  return lab.device.evaluate<number | null>(
+    `(() => { const el = document.querySelector(${JSON.stringify(target.selector)}); return el ? Math.round(el.getBoundingClientRect().top) : null; })()`,
+  );
+}
+
 /** A course with sections of its own times, for `message-at-rest`. */
 const MESSAGE_COURSE = "/schedule/course/MATH240";
 /** A section on the week that a tap adds (a merged one opens a menu). */
@@ -712,7 +752,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "back-restores-the-drawer",
     title:
-      "Back puts the drawer back where opening something moved it from, unless a person moved it since",
+      "Back returns each layer at the height it had, the same row under the same point, even after the layer above was lowered by hand: Search's results, then Generate's",
     async run(lab) {
       const at = (snap: Snap) => (p: Probe) => [
         expectation(
@@ -723,14 +763,30 @@ export const SCENARIOS: Scenario[] = [
       ];
       // A slow phone's Back can be a second or two coming, and the drawer
       // goes back after it.
-      const wentBack = async () => {
+      const wentBack = async (from = "/course/") => {
         await lab.waitFor(
-          "!location.pathname.includes('/course/')",
+          `!location.pathname.includes(${JSON.stringify(from)})`,
           10_000,
           "Back to land",
         );
         await lab.wait(2500);
       };
+      // The layer at the height it had, and the row it was opened from
+      // under the same point.
+      const sameAsLeft =
+        (snap: Snap | null, top: number | null, now: number | null) =>
+        (p: Probe) => [
+          expectation(
+            "back-restores-the-drawer",
+            snap !== null && p.drawer?.snap === snap,
+            `the drawer is at ${p.drawer?.snap}; it was at ${snap} before`,
+          ),
+          expectation(
+            "same-row-under-the-same-point",
+            top !== null && now !== null && Math.abs(now - top) <= 2,
+            `the row's top was at y ${top}, now ${now}`,
+          ),
+        ];
       await open(lab);
       await search(lab, "cmsc131");
       await lab.hideKeyboard();
@@ -760,7 +816,10 @@ export const SCENARIOS: Scenario[] = [
         expect: at("full"),
       });
 
-      // A person's own move is where it stays.
+      // Lowered by hand to see the week: that's the course's height, and
+      // the results come back at theirs.
+      const listed = await snapOf(lab);
+      const listedTop = await rowTop(lab, result);
       await lab.tap(result);
       await lab.wait(1500);
       await snapTo(lab, "peek");
@@ -768,13 +827,34 @@ export const SCENARIOS: Scenario[] = [
       await wentBack();
       await lab.step("Back after lowering it by hand", {
         settled: true,
-        expect: (p) => [
-          expectation(
-            "stays-where-a-person-put-it",
-            p.drawer?.snap === "peek",
-            `the drawer is at ${p.drawer?.snap}`,
-          ),
-        ],
+        expect: sameAsLeft(listed, listedTop, await rowTop(lab, result)),
+      });
+
+      // Generate's results, then an option, lowered: the same.
+      await openTool(lab, "Generate");
+      await lab.waitFor(
+        `document.querySelector('${COURSE_FIELD.selector}')`,
+        15_000,
+        "Generate's course field",
+      );
+      await tapField(lab, COURSE_FIELD);
+      await lab.type("cmsc131");
+      await lab.waitFor(
+        `document.querySelector('[role="listbox"][aria-label="Suggested courses"] [role="option"]')`,
+        20_000,
+        "suggested courses",
+      );
+      await generateFromSuggestion(lab);
+      const options = await snapOf(lab);
+      const optionTop = await rowTop(lab, OPTION_1);
+      await lab.tap(OPTION_1);
+      await lab.wait(1500);
+      await snapTo(lab, "peek");
+      await phoneBack(lab);
+      await wentBack("/result/");
+      await lab.step("Back to Generate's results after lowering an option", {
+        settled: true,
+        expect: sameAsLeft(options, optionTop, await rowTop(lab, OPTION_1)),
       });
     },
   },
@@ -839,32 +919,9 @@ export const SCENARIOS: Scenario[] = [
           ),
         ],
       });
-      await lab.tap({
-        selector:
-          '[role="listbox"][aria-label="Suggested courses"] [role="option"]',
-        visible: true,
-      });
-      await lab.wait(SETTLE);
-      await lab.hideKeyboard();
-      await lab.wait(SETTLE);
-      await lab.tap({
-        selector: `${DRAWER} button`,
-        text: "Generate schedules",
-        exact: true,
-        visible: true,
-      });
-      await lab.waitFor(
-        "document.querySelector('[data-testid=\"generated-plan\"]')",
-        45_000,
-        "generated schedules",
-      );
-      await lab.wait(SETTLE);
+      await generateFromSuggestion(lab);
       await lab.step("schedules generated", { settled: true });
-      await lab.tap({
-        selector:
-          '[data-testid="generated-plan"] button[aria-label^="Option 1"]',
-        visible: true,
-      });
+      await lab.tap(OPTION_1);
       await lab.wait(1500);
       const at = () =>
         lab.device.evaluate<string | null>(

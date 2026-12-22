@@ -1,12 +1,55 @@
 import { noMatchesMessage, wildcardFromId, wildcardNoun } from "~/core/catalog";
 import type { ClassTime } from "~/core/generate/describe";
-import type { CourseCode, Day, PlanStats, WildcardReport } from "~/core/schema";
+import type {
+  CourseCode,
+  Day,
+  PlanStats,
+  Problem,
+  WildcardReport,
+} from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { countWords } from "~/core/words";
 
 // Plain-words summaries of a generated plan (SPEC §3.13).
 
 export { optionLabel } from "~/state/generate-run-store";
+
+/** An option's problems, and how many of them are full sections. */
+export interface ProblemCounts {
+  full: number;
+  problems: number;
+}
+
+/** What a result's row says is wrong with it: a note isn't a problem. */
+export function problemCounts(
+  problems: readonly Pick<Problem, "severity" | "kind">[],
+): ProblemCounts {
+  return {
+    full: problems.filter((p) => p.kind === "full").length,
+    problems: problems.filter((p) => p.severity !== "info").length,
+  };
+}
+
+/** "1 full", "2 problems": a full section counts toward the total. Clean results need no extra line. */
+export function optionWarnings({ full, problems }: ProblemCounts): string[] {
+  return [
+    ...(full ? [`${full} full`] : []),
+    ...(problems ? [countWords(problems, "problem")] : []),
+  ];
+}
+
+/**
+ * An option's problems against the schedule it would join, after the
+ * count: "4 fewer than Schedule A", "same as Schedule A".
+ */
+export function problemsAgainst(
+  count: number,
+  before: number,
+  plan: string,
+): string {
+  if (count === before) return `same as ${plan}`;
+  return `${Math.abs(count - before)} ${count < before ? "fewer" : "more"} than ${plan}`;
+}
 
 /** "Fri off", "Tue, Thu off", or "5 days" when no weekday is free. */
 export function freeDaysLabel(free: readonly Day[], stats: PlanStats): string {

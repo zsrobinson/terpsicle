@@ -15,11 +15,18 @@ import { HeroWords } from "../hero";
 import { Pieces } from "./pieces";
 import { PLAN_A, START } from "./plan-a";
 import { Screen } from "./screen";
+import { stageLine } from "./stages";
 import { Story } from "./story";
 import { Week } from "./week";
 
 // The story's demos: they work from the keyboard, say what changed in the
 // app's own toast with Undo, and show the mock catalog's real sections.
+
+it("stages words halfway through the space below a sticky demo", () => {
+  expect(stageLine(664, 386)).toBe(525);
+  expect(stageLine(640, 320)).toBe(480);
+  expect(stageLine(900, 0)).toBe(450);
+});
 
 const toasts = vi.hoisted(
   () => [] as { message: string; onUndo: () => void }[],

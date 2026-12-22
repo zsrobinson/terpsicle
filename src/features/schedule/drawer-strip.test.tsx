@@ -204,7 +204,8 @@ describe("a phone's schedule strip", () => {
     });
     await settle();
     expect(snap()).toBe("peek");
-    // Moved meanwhile: it stays where it was put.
+    // Raised by hand meanwhile: that was the course's height, and the
+    // week comes back at its own.
     await open("CMSC351");
     await user.click(screen.getByRole("button", { name: "Raise the panel" }));
     expect(snap()).toBe("full");
@@ -213,7 +214,7 @@ describe("a phone's schedule strip", () => {
     });
     await settle();
     expect(currentView().drill).toBeNull();
-    expect(snap()).toBe("full");
+    expect(snap()).toBe("peek");
   });
 
   it("keeps Undo and Redo in the schedule's menu, naming the change", async () => {
