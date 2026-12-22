@@ -182,6 +182,7 @@ export function Story() {
               product={product}
               n={(i + 1) as Exclude<Stage, 0>}
               current={stage === i + 1}
+              past={stage > i + 1}
               onFocus={(n) => {
                 setWantPieces(true);
                 hold();
@@ -199,12 +200,15 @@ function Step({
   product,
   n,
   current,
+  past,
   onFocus,
 }: {
   product: (typeof PRODUCT_ORDER)[number];
   n: Exclude<Stage, 0>;
   /** The page is on it: its words take its color as the page does. */
   current: boolean;
+  /** The demo has moved on past it: its words leave the view below it. */
+  past: boolean;
   onFocus: (n: Exclude<Stage, 0>) => void;
 }) {
   const outside = useReviewsOutside();
@@ -219,6 +223,7 @@ function Step({
       aria-labelledby={`${product}-title`}
       data-step={n}
       data-current={current || undefined}
+      data-past={past || undefined}
       className="mk-step"
       onFocus={() => onFocus(n)}
     >

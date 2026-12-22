@@ -685,7 +685,10 @@ const ResultList = memo(function ResultList({
       id="search-results"
       role="listbox"
       aria-label={`${courses.length} ${courses.length === 1 ? "course" : "courses"}${notOffered.length > 0 ? `, ${notOffered.length} not offered this term` : ""}`}
-      className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+      // Scrolled, the rows go under the results line at a divider: a row
+      // cut at the edge reads as under it, not as a stray half-line.
+      data-scrolled={view.top > 0 || undefined}
+      className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain border-transparent border-t data-scrolled:border-hairline"
       onScroll={(e) =>
         setView({
           top: e.currentTarget.scrollTop,

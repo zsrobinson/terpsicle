@@ -83,6 +83,54 @@ for (const [width, height] of [
       await expect(stage).toHaveAttribute("data-stage", String(n));
     }
   });
+
+  test(`a "View …" link under the sticky demo is always the demo's at ${width}px`, {
+    tag: "@phone",
+  }, async ({ page }) => {
+    // No fade to wait out: what's laid out is what's checked.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    await page.goto("/?stay");
+    await ready(page);
+    // Every link a reader can see below the demo: its step, and whether the
+    // demo's edge cuts it.
+    const strays = () =>
+      page.evaluate(() => {
+        const demo = document.querySelector(".mk-screen");
+        const story = document.querySelector<HTMLElement>("[data-stage]");
+        if (!demo || !story) throw new Error("Missing sticky screen");
+        const edge = demo.getBoundingClientRect().bottom;
+        const stage = story.dataset.stage;
+        return [
+          ...document.querySelectorAll<HTMLElement>("[data-step]"),
+        ].flatMap((step) => {
+          const words = step.querySelector("[data-step-words]");
+          const link = words?.querySelector("a");
+          if (!words || !link) return [];
+          if (Number(getComputedStyle(words).opacity) < 0.05) return [];
+          const r = link.getBoundingClientRect();
+          if (r.bottom <= edge || r.top >= innerHeight) return [];
+          if (step.dataset.step !== stage)
+            return [`step ${step.dataset.step}'s link under stage ${stage}`];
+          return r.top < edge ? [`step ${stage}'s link cut by the demo`] : [];
+        });
+      });
+    const top = await page
+      .locator('[data-step="1"]')
+      .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const bottom = await page
+      .locator('[data-step="5"]')
+      .evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+    const stops: number[] = [];
+    for (let y = top - height; y <= bottom; y += 60) stops.push(y);
+    for (const y of [...stops, ...stops.toReversed()]) {
+      await page.evaluate(
+        (at) => window.scrollTo({ top: at, behavior: "instant" }),
+        y,
+      );
+      await expect.poll(strays, { message: `scrolled to ${y}` }).toEqual([]);
+    }
+  });
 }
 
 test("the hero shows the plain week, and each step puts its product on it as it scrolls by", async ({

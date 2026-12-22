@@ -292,6 +292,16 @@
   flex-direction: column;
   gap: 20px;
 }
+/* Under the sticky demo, what shows is the demo's own step: once it has
+   moved on, the step it left fades as its tail goes under the demo, so its
+   "View …" link never reads as the next product's. Beside the demo
+   (1024px up) every step stays. */
+.mk-step-words {
+  transition: opacity var(--mk-dur-fade) var(--mk-ease);
+}
+.mk-step[data-past] .mk-step-words {
+  opacity: 0;
+}
 .mk-step-words > h2 + p {
   margin-top: -8px;
 }
@@ -326,6 +336,9 @@
     grid-column: 1;
     grid-row: 2;
     padding-bottom: 20vh;
+  }
+  .mk-step[data-past] .mk-step-words {
+    opacity: 1;
   }
   .mk-step {
     min-height: 72vh;
@@ -828,7 +841,8 @@
   .mk-ink,
   .mk-ink-mark,
   .mk-piece,
-  .mk-block {
+  .mk-block,
+  .mk-step-words {
     transition: none;
   }
 }
