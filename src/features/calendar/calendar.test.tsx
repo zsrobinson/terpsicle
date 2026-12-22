@@ -363,9 +363,23 @@ describe("calendar", () => {
   });
 
   describe("a phone's week, with a course's sections on it", () => {
+    /**
+     * How many times the browser applies each scroll it's asked for: Safari
+     * on an iPhone, asked during a touch, applies it again as the touch ends.
+     */
+    let applies = 1;
     const scrolls = vi.fn(function (this: Element, to?: ScrollToOptions) {
-      this.scrollTop += to?.top ?? 0;
+      if (to?.top === undefined) return;
+      for (let i = 0; i < applies; i++) this.scrollTop = to.top;
     });
+    const scrollsBy = vi.fn(function (this: Element, by?: ScrollToOptions) {
+      for (let i = 0; i < applies; i++) this.scrollTop += by?.top ?? 0;
+    });
+    /** How often the week was asked to scroll (other lists scroll too). */
+    const weekScrolls = () =>
+      scrolls.mock.contexts.filter((el) =>
+        el.hasAttribute("data-calendar-scroll"),
+      ).length;
     const week = () => {
       const scroller = document.querySelector("[data-calendar-scroll]");
       if (!scroller) throw new Error("the week is on the canvas");
@@ -390,11 +404,15 @@ describe("calendar", () => {
         const week = this.hasAttribute("data-calendar-scroll");
         return new DOMRect(0, week ? 0 : 400, 300, week ? 200 : 0);
       });
+      applies = 1;
       scrolls.mockClear();
-      Element.prototype.scrollBy = scrolls as Element["scrollBy"];
+      scrollsBy.mockClear();
+      Element.prototype.scrollTo = scrolls as Element["scrollTo"];
+      Element.prototype.scrollBy = scrollsBy as Element["scrollBy"];
     });
     afterEach(() => {
       vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, "scrollTo");
       Reflect.deleteProperty(Element.prototype, "scrollBy");
     });
 
@@ -426,12 +444,12 @@ describe("calendar", () => {
       await openIt("0201");
       expect(placedSection("CMSC351")).toBe("0201");
       // The sections' own place, then the switched one's.
-      expect(scrolls).toHaveBeenCalledTimes(2);
+      expect(weekScrolls()).toBe(2);
     });
 
     it("leaves a section that was already in the plan where it is", async () => {
       await openIt();
-      expect(scrolls).toHaveBeenCalledTimes(1);
+      expect(weekScrolls()).toBe(1);
     });
 
     it("is on a course's sections as they show, and back where it was once it's closed", async () => {
@@ -443,6 +461,26 @@ describe("calendar", () => {
       expect(week().scrollTop).toBeGreaterThan(0);
       await close();
       await waitFor(() => expect(week().scrollTop).toBe(0));
+    });
+
+    it("lands in the same place when the browser applies the scroll twice", async () => {
+      await openIt();
+      const once = week().scrollTop;
+      expect(once).toBeGreaterThan(0);
+      await close();
+      await waitFor(() => expect(week().scrollTop).toBe(0));
+      // Safari after a swipe (an option's steps on its pointerup).
+      applies = 2;
+      await act(async () =>
+        openDrill({ kind: "course", courseCode: "CMSC351" }),
+      );
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).not.toBeNull(),
+      );
+      await act(
+        () => new Promise<void>((r) => requestAnimationFrame(() => r())),
+      );
+      expect(week().scrollTop).toBe(once);
     });
 
     it("stays where someone scrolled it while the course was open", async () => {
