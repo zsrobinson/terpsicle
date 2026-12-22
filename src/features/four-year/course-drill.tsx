@@ -32,19 +32,29 @@ export function PlanCourseDrill({ code }: { code: CourseCode }) {
           onBack={() => nav.back(CLOSE_DRILL)}
         />
         <div
-          // The drawer scrolls what a toast covers clear of it.
+          // The drawer scrolls what a toast covers clear of it. Its height
+          // decides whether Remove stays pinned (below).
           data-panel-body=""
-          className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+          className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain [container-type:size]"
         >
-          <CoursePanel code={code} />
+          <div className="flex min-h-full flex-col">
+            <CoursePanel code={code} />
+            {/* Pinned at the bottom while the panel has room. In a short
+                one (a phone's half drawer, 360×640) a pinned Remove was
+                all the panel showed under the title, with the semester and
+                the grade out of sight: there it comes after them, with
+                the details. A height rule, not a width one. */}
+            <div className="sticky bottom-0 mt-auto [@container(max-height:26rem)]:static">
+              <RemoveFooter
+                entries={doc.entries.filter(
+                  (e) => e.kind === "course" && e.code === code,
+                )}
+                onGone={() => nav.back(CLOSE_DRILL)}
+              />
+            </div>
+          </div>
         </div>
       </DrillTitleScope>
-      <RemoveFooter
-        entries={doc.entries.filter(
-          (e) => e.kind === "course" && e.code === code,
-        )}
-        onGone={() => nav.back(CLOSE_DRILL)}
-      />
     </section>
   );
 }
