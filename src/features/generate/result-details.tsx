@@ -262,7 +262,7 @@ export function ResultDetails() {
   if (!found || !catalog || !current)
     return (
       <PanelBody className="px-4 py-3 text-sm text-muted">
-        This schedule isn't in the latest results. Go back to see them.
+        Finding this schedule…
       </PanelBody>
     );
 

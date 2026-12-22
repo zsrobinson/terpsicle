@@ -2,7 +2,7 @@ import { courseName, scheduleTitle } from "~/core/seo/tab-title";
 import { useLiveTitle } from "~/hooks/use-live-title";
 import { useActiveTerm, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { planLabel } from "./plan-label";
-import { drillName, useInView, useOpenCourse } from "./schedule-view";
+import { useInView, useOpenCourse, useOpenDrillName } from "./schedule-view";
 import { tabById } from "./tabs";
 
 /**
@@ -19,9 +19,7 @@ export function ScheduleTabTitle() {
     view.tab === "courses" ? null : tabById(view.tab).label,
   );
   const code = useOpenCourse();
-  const drill = useInView((view) =>
-    view.drill ? drillName(view.drill) : null,
-  );
+  const drill = useOpenDrillName();
   const index = useTermCatalog(termId)?.index;
   const course = code ? index?.courses.get(code)?.title : null;
   useLiveTitle(

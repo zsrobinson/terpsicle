@@ -296,6 +296,17 @@ export function useGenerateView(): GenerateView {
   return usePlace((place) => generateViewAt(place) ?? remembered);
 }
 
+/** A restored option gets its rank after the URL has already landed. */
+export function useOpenDrillName(): string | null {
+  const entry = useInView(({ drill }) => drill);
+  return useGenerateRun(({ status }) => {
+    if (!entry) return null;
+    return entry.kind === "generated-plan"
+      ? resultName(entry.resultId, status)
+      : drillName(entry);
+  });
+}
+
 /** A drill-in's short name: "CMSC351", "Connection", "Option 3". */
 export function drillName(entry: DrillEntry): string {
   switch (entry.kind) {
@@ -320,8 +331,10 @@ export function drillMono(entry: DrillEntry): boolean {
 }
 
 /** A generated plan's name, while its run is here: "Option 3". */
-function resultName(resultId: string): string {
-  const { status } = useGenerateRun.getState();
+function resultName(
+  resultId: string,
+  status = useGenerateRun.getState().status,
+): string {
   if (status.kind !== "done") return "Schedule";
   const i = status.result.results.findIndex((r) => r.id === resultId);
   return i >= 0 ? optionLabel(i + 1) : "Schedule";

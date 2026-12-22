@@ -146,6 +146,27 @@ describe("Generate", () => {
     vi.restoreAllMocks();
   });
 
+  it("waits for saved inputs and respects an intentionally empty draft when restoring an option", async () => {
+    await renderGenerate();
+    act(() =>
+      goTo({
+        tab: "generate",
+        drill: { kind: "generated-plan", resultId: "CMSC351-0301" },
+      }),
+    );
+    expect(await screen.findByText("Finding this schedule…")).toBeVisible();
+    act(() => {
+      useGenerateDrafts.getState().setDraft(fixtureTermId, EMPTY_DRAFT);
+      useUi.setState({ restored: true });
+    });
+    expect(
+      await screen.findByText("That option is no longer available."),
+    ).toBeVisible();
+    expect(useGenerateRun.getState().status.kind).toBe("idle");
+    expect(courseField()).toBeVisible();
+    expect(draft()).toEqual(EMPTY_DRAFT);
+  });
+
   it("keeps its suggestions while a newer catalog's index is built", async () => {
     const { user } = await renderGenerate();
     emptyForm();
