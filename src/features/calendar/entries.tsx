@@ -127,10 +127,15 @@ const FACES: readonly BlockFace[] = [
   { pad: "tight", small: true },
 ];
 
-/** The room a block's words have in `face`, as 12px text would measure it; null before it's measured. */
+/**
+ * The room a block's words have in `face`, as 12px text would measure it;
+ * null before it's measured. Larger text takes more of the same block: at
+ * 200% a block has half the room, so a code it can't hold whole is left
+ * out rather than cut.
+ */
 function faceRoom(face: BlockFace, width: number | null): number | null {
   if (width === null) return null;
-  return (width - PAD[face.pad]) / (face.small ? SMALL.char : 1);
+  return (width / textScale() - PAD[face.pad]) / (face.small ? SMALL.char : 1);
 }
 
 /** A line of a block's text in `face`, in px, from its 12px line. */
@@ -210,11 +215,16 @@ const BLOCK_LINE_REM = 1;
 
 /** One line of a block's text in px, at the person's text size. */
 export function blockLinePx(): number {
-  if (typeof document === "undefined") return BLOCK_LINE_REM * 16;
+  return BLOCK_LINE_REM * 16 * textScale();
+}
+
+/** The person's text size against the usual 16px: 2 at 200%. */
+function textScale(): number {
+  if (typeof document === "undefined") return 1;
   const rem = Number.parseFloat(
     getComputedStyle(document.documentElement).fontSize,
   );
-  return BLOCK_LINE_REM * (rem > 0 ? rem : 16);
+  return rem > 0 ? rem / 16 : 1;
 }
 
 /**
@@ -294,7 +304,7 @@ export function RemovedSlot({
   nav?: NavProps;
 }) {
   // Too narrow for the code beside the button: the button alone.
-  const roomy = width === null || width >= 66;
+  const roomy = width === null || width / textScale() >= 66;
   return (
     <div
       data-removed={entry.courseCode}
@@ -952,7 +962,8 @@ export function Ghost({
   const setPreview = useUi((s) => s.setPreviewSection);
   const eastern = useEasternLabel();
   const merged = entry.sectionCodes.length > 1;
-  const label = ghostLabel(entry, width);
+  // In the 12px text's px, as the label measures its words.
+  const label = ghostLabel(entry, width === null ? null : width / textScale());
   const name = entry.overlapsWith;
   const words = name ? `Overlaps ${name}` : "Overlaps";
   const line = blockLinePx();
@@ -995,7 +1006,8 @@ export function Ghost({
     big.find((f) => holds(f, false)) ??
     big.find(holdsCode) ??
     small.find(holdsCode) ?? { small: true, pad: "tight" };
-  const narrow = width !== null && width < 4 * CODE_CHAR + PAD.roomy;
+  const narrow =
+    width !== null && width / textScale() < 4 * CODE_CHAR + PAD.roomy;
   const room = faceRoom(face, width);
   const whole = (text: string) =>
     room === null || text.length * CODE_CHAR <= room;

@@ -439,7 +439,17 @@ export function TermColumn({
   // A right click on the header opens the semester's menu (one on a course
   // opens the course's).
   const header = (
-    <header className={cn("group/row relative", TERM_HEADER)}>
+    // A card too narrow for its name and the rest side by side (a phone with
+    // large text): the tag and the facts go under the name, which stays whole,
+    // and the ⋯ stays at the first line's end.
+    <header
+      className={cn(
+        "group/row relative",
+        TERM_HEADER,
+        "@max-[13rem]/card:h-auto @max-[13rem]/card:min-h-11 @max-[13rem]/card:flex-wrap @max-[13rem]/card:py-1",
+        !readOnly && "@max-[13rem]/card:pr-8",
+      )}
+    >
       <Heading
         id={id}
         className="emph-heading min-w-0 truncate text-base @max-[17rem]/card:text-sm"
@@ -463,15 +473,22 @@ export function TermColumn({
         term={term}
         tagged={tag !== null}
         className={cn(
-          "ml-auto",
-          !readOnly && "pointer-coarse:pr-8",
+          "ml-auto @max-[13rem]/card:ml-0",
+          // Under the name, the header's own room keeps it clear of the ⋯.
+          !readOnly &&
+            "pointer-coarse:pr-8 @max-[13rem]/card:pointer-coarse:pr-0",
           // The slide's own 24px, held free to its left: the name is cut
           // short before the credits could reach what's beside them.
           !readOnly && cn("pointer-fine:pl-6", ROW_YIELD),
         )}
       />
       {readOnly ? null : (
-        <div className={cn("absolute right-1 z-10", ROW_ENTER)}>
+        <div
+          className={cn(
+            "absolute right-1 z-10 @max-[13rem]/card:top-1 @max-[13rem]/card:right-0",
+            ROW_ENTER,
+          )}
+        >
           <SemesterMenu term={term} links={links} />
         </div>
       )}
@@ -518,12 +535,14 @@ function GroupHeading({
   /** At its right end. */
   children?: ReactNode;
 }) {
+  // With large text on a phone, what's at its right end goes under the name
+  // rather than off the side: a year's Winter and Summer.
   return (
-    <div className={className}>
+    <div className={cn(className, "@max-[17rem]:flex-wrap")}>
       <h2 id={id} className="emph-label shrink-0 text-sm">
         {name}
       </h2>
-      <span className="emph-secondary tnum min-w-0 flex-1 truncate text-sm">
+      <span className="emph-secondary tnum min-w-0 flex-1 truncate text-sm @max-[17rem]:basis-auto">
         {detail}
       </span>
       {children}

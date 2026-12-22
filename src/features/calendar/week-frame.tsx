@@ -23,7 +23,11 @@ import { RADIUS } from "~/ui/radius";
 
 /** SPEC §2: the grid scrolls only when an hour would get shorter than this. */
 export const MIN_HOUR_HEIGHT = 36;
-export const GUTTER_WIDTH = 48;
+/**
+ * The hours' rail: 48px, wider with larger text so no hour's label is cut
+ * (styles.css).
+ */
+const GUTTER = "var(--week-gutter)";
 /**
  * The day names' row: a sidebar panel's header height, so the calendar's
  * rule and the panel's line up across the window (docs/RULES.md §2).
@@ -147,6 +151,19 @@ function useOverlayRoom(box: HTMLDivElement | null): number {
   return height > 0 ? height + 2 * OVERLAY_GAP : 0;
 }
 
+/**
+ * The hour that keeps its labels apart at the person's text size: the first
+ * hangs 4px under its line and the next is centered on its own, a 16px line
+ * each at the usual size (well under `MIN_HOUR_HEIGHT`); at 200% text, 56px.
+ */
+function labelsHourHeight(): number {
+  if (typeof document === "undefined") return 0;
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  return rem > 0 ? 1.75 * rem : 0;
+}
+
 /** Hour height that fills `available` px, never below the readable minimum. */
 export function fitHourHeight(
   available: number,
@@ -233,7 +250,7 @@ export function WeekFrame({
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
-    minHourHeight,
+    Math.max(minHourHeight, labelsHourHeight()),
   );
   // A strip that comes after the week's classes (its department a moment
   // later, in the next commit) takes its room too where it would cover the
@@ -285,7 +302,7 @@ export function WeekFrame({
     }),
     [days, start, end, hours, hourHeight],
   );
-  const columns = `${GUTTER_WIDTH}px repeat(${days.length}, minmax(0, 1fr))`;
+  const columns = `${GUTTER} repeat(${days.length}, minmax(0, 1fr))`;
   const lines = Array.from({ length: hours + 1 }, (_, i) => start + i * 60);
 
   return (
@@ -318,8 +335,10 @@ export function WeekFrame({
               would only repeat it. */}
           <div
             aria-hidden="true"
-            // Over everything on the grid, which scrolls under it.
-            className="sticky top-0 z-30 grid border-hairline border-b bg-bg"
+            // Over everything on the grid, which scrolls under it. A
+            // container: with large text a phone's columns are narrower than
+            // a day's name and its padding, and the name takes the column.
+            className="@container/days sticky top-0 z-30 grid border-hairline border-b bg-bg"
             style={{ gridTemplateColumns: columns, height: DAY_HEADER_HEIGHT }}
           >
             {/* The hours' own zone, over them, for a reader on another clock:
@@ -334,7 +353,7 @@ export function WeekFrame({
                 data-today={day === today ? "" : undefined}
                 // A day's name heads its column (Label), today's told apart
                 // by its dot alone; the hours are an axis, and stay quiet.
-                className="emph-label flex items-center gap-1.5 px-2 text-xs"
+                className="emph-label flex min-w-0 items-center gap-1.5 px-2 text-xs @max-[14rem]/days:justify-center @max-[14rem]/days:gap-0.5 @max-[14rem]/days:px-0"
               >
                 {DAY_SHORT_NAMES[day]}
                 {day === today ? (
@@ -375,7 +394,7 @@ export function WeekFrame({
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 right-0"
-              style={{ left: GUTTER_WIDTH }}
+              style={{ left: GUTTER }}
             >
               {lines.slice(1, -1).map((minute) => (
                 <div
@@ -388,7 +407,7 @@ export function WeekFrame({
             {children ? (
               <div
                 className="absolute inset-y-0 right-0"
-                style={{ left: GUTTER_WIDTH }}
+                style={{ left: GUTTER }}
               >
                 {children(layout)}
               </div>
@@ -420,7 +439,7 @@ export function WeekFrame({
             style={{
               top: DAY_HEADER_HEIGHT,
               bottom: bottomInset,
-              paddingLeft: GUTTER_WIDTH,
+              paddingLeft: GUTTER,
             }}
           >
             {center}
@@ -437,7 +456,7 @@ export function WeekFrame({
               // Over the grid's foot, above a bottom strip or a phone's
               // drawer.
               bottom: OVERLAY_GAP + bottomTaken + bottomInset,
-              paddingLeft: GUTTER_WIDTH,
+              paddingLeft: GUTTER,
             }}
           >
             {overlay}

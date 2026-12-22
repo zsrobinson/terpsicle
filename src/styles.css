@@ -70,6 +70,17 @@
   }
 }
 
+/* A panel's results with less than about two rows' room under its search
+   field (a small phone at 200% text, or one on its side): the filters and
+   the count scroll away with the list (~/features/search/search-panel). In
+   rem, so larger text reaches it sooner; normal text on a phone held upright
+   has 30rem or more. */
+@custom-variant few-rows {
+  @container results (height < 20rem) {
+    @slot;
+  }
+}
+
 @custom-variant menu-open (
   &:is([data-menu-open], :has([aria-haspopup][aria-expanded="true"]))
 );
@@ -1832,9 +1843,16 @@
  * round; the sidebar is `w-sidebar` while it's open, and while
  * its edge is dragged, the width it had (sidebar-resize.tsx). Over the
  * week, the canvas is the days: the hint leaves the hours' gutter out
- * (GUTTER_WIDTH, week-frame.tsx). Phones and reading pages have no sidebar
+ * (--week-gutter). Phones and reading pages have no sidebar
  * and keep the window's center.
  */
+/* The week's hours' rail: as wide as its widest label ("12pm", 2rem of
+   12px text) and the 8px after it, with room to spare, at any text size,
+   and never under 48px (week-frame.tsx). */
+:root {
+  --week-gutter: max(48px, 2.75rem);
+}
+
 @media (width >= 48rem) {
   :root {
     --sheet-start: 0.5rem;
@@ -1852,7 +1870,7 @@
     );
   }
   :root:has([data-week-hours]) {
-    --canvas-gutter: 48px;
+    --canvas-gutter: var(--week-gutter);
   }
   /* Clear of the week's "No set time" strip, however many lines it takes:
      the sheet's 8px and hairline under it, and 8px over it. */

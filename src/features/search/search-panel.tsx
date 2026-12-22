@@ -3,6 +3,7 @@ import { Bookmark, ChevronDown } from "lucide-react";
 import {
   memo,
   type ReactNode,
+  type SyntheticEvent,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -185,6 +186,18 @@ export function SearchPanel() {
   const waiting =
     results.status === "loading" || (rowCount === 0 && moreToCome);
 
+  // With few rows' room (`holdResults`), a new query's list starts with its
+  // first row under the field, the filters and the count scrolled away above
+  // it: a pull down brings them back. With room, the box doesn't scroll and
+  // this does nothing.
+  const roomRef = useRef<HTMLDivElement>(null);
+  const listed = results.status !== "idle" && !waiting && rowCount > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
+  useLayoutEffect(() => {
+    const room = roomRef.current;
+    if (listed && room) room.scrollTop = room.scrollHeight;
+  }, [shown.query, listed]);
+
   useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
@@ -292,98 +305,131 @@ export function SearchPanel() {
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
-      <div className="@container shrink-0 px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
-        <FilterChips
-          filters={filters}
-          show={CHIPS}
-          more={MORE}
-          onChange={(next, name) => changeFilters(next, name, "chip")}
-          onMenuOpenChange={holdBar}
-          found={results.status === "ready" ? courses.length : null}
-        />
-      </div>
-      {results.status === "idle" ? (
-        <EmptyState
-          headingLevel={3}
-          className={SEARCH_EMPTY_PLACE}
-          title="Find a course"
-          line={
-            <>
-              Type a code, title or instructor. Codes like{" "}
-              <span className="ident">CMSC4XX</span>,{" "}
-              <span className="ident">DSNS</span> and{" "}
-              <span className="ident">3cr</span> work too.
-            </>
-          }
-        />
-      ) : waiting ? (
-        <ResultsSkeleton />
-      ) : rowCount === 0 ? (
-        <NoResults
-          query={shown.query}
-          filters={shown.filters}
-          onClearFilter={(next) => setFilters(termId, next)}
-        />
-      ) : (
-        <>
-          <div
-            ref={barRef}
-            data-testid="results-bar"
-            className="flex min-h-8 shrink-0 items-start gap-x-1 px-4 py-1 text-muted text-xs"
-            style={heldBar ? { minHeight: heldBar.height } : undefined}
-          >
-            <span
-              data-testid="result-count"
-              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1"
-            >
-              <PhraseLine
-                phrases={[
-                  ...resultWords(courses.length, notOffered.length),
-                  ...filterWords(shown.filters, MORE),
-                ]}
-                lines={heldBar?.lines}
-                room={
-                  sameList && notOffered.length === 0
-                    ? notOfferedWords(NOT_OFFERED_LIMIT)
-                    : undefined
-                }
-              />
-            </span>
-            {isFiltering(shown.filters) ? (
-              <WithTooltip label="Turn every filter off">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted"
-                  aria-label="Clear filters"
-                  onClick={() => setFilters(termId, NO_FILTERS)}
-                >
-                  Clear
-                </Button>
-              </WithTooltip>
-            ) : null}
-            <SortMenu
-              termId={termId}
-              sort={sort}
-              courses={courses}
-              onSort={(next) => {
-                track("search_sorted", { sort: next });
-                pickSort(termId, next);
-              }}
-            />
-          </div>
-          <ResultList
-            courses={courses}
-            notOffered={notOffered}
-            sort={sort}
-            active={active}
-            onOpen={open}
-            onHover={setActive}
+      {/* Under the field: the filters, the count and the list. With less
+          than about two rows' room here (`few-rows`: a small phone at 200%
+          text, or one on its side) the filters and the count scroll away
+          with the list, and the list, as tall as this, takes the finger
+          once they're gone (`holdResults`). The field stays. */}
+      <div
+        ref={roomRef}
+        data-results-room=""
+        className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [container:results/size]"
+        onScroll={holdResults}
+        onTouchStartCapture={holdResults}
+        onPointerDownCapture={holdResults}
+        onWheelCapture={holdResults}
+      >
+        <div className="@container shrink-0 px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
+          <FilterChips
+            filters={filters}
+            show={CHIPS}
+            more={MORE}
+            onChange={(next, name) => changeFilters(next, name, "chip")}
+            onMenuOpenChange={holdBar}
+            found={results.status === "ready" ? courses.length : null}
           />
-        </>
-      )}
+        </div>
+        {results.status === "idle" ? (
+          <EmptyState
+            headingLevel={3}
+            className={SEARCH_EMPTY_PLACE}
+            title="Find a course"
+            line={
+              <>
+                Type a code, title or instructor. Codes like{" "}
+                <span className="ident">CMSC4XX</span>,{" "}
+                <span className="ident">DSNS</span> and{" "}
+                <span className="ident">3cr</span> work too.
+              </>
+            }
+          />
+        ) : waiting ? (
+          <ResultsSkeleton />
+        ) : rowCount === 0 ? (
+          <NoResults
+            query={shown.query}
+            filters={shown.filters}
+            onClearFilter={(next) => setFilters(termId, next)}
+          />
+        ) : (
+          <>
+            <div
+              ref={barRef}
+              data-testid="results-bar"
+              className="flex min-h-8 shrink-0 items-start gap-x-1 px-4 py-1 text-muted text-xs"
+              style={heldBar ? { minHeight: heldBar.height } : undefined}
+            >
+              <span
+                data-testid="result-count"
+                className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1"
+              >
+                <PhraseLine
+                  phrases={[
+                    ...resultWords(courses.length, notOffered.length),
+                    ...filterWords(shown.filters, MORE),
+                  ]}
+                  lines={heldBar?.lines}
+                  room={
+                    sameList && notOffered.length === 0
+                      ? notOfferedWords(NOT_OFFERED_LIMIT)
+                      : undefined
+                  }
+                />
+              </span>
+              {isFiltering(shown.filters) ? (
+                <WithTooltip label="Turn every filter off">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted"
+                    aria-label="Clear filters"
+                    onClick={() => setFilters(termId, NO_FILTERS)}
+                  >
+                    Clear
+                  </Button>
+                </WithTooltip>
+              ) : null}
+              <SortMenu
+                termId={termId}
+                sort={sort}
+                courses={courses}
+                onSort={(next) => {
+                  track("search_sorted", { sort: next });
+                  pickSort(termId, next);
+                }}
+              />
+            </div>
+            <ResultList
+              courses={courses}
+              notOffered={notOffered}
+              sort={sort}
+              active={active}
+              onOpen={open}
+              onHover={setActive}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
+}
+
+/**
+ * Where the results' room scrolls (`few-rows`), the list holds still until
+ * the filters and the count above it have scrolled away, so a finger on a
+ * row moves the room first; at the room's end the list scrolls, and pulled
+ * down at its top it hands back to the room. Set before a gesture starts,
+ * and as the room scrolls.
+ */
+function holdResults(e: SyntheticEvent<HTMLElement>) {
+  const room = e.currentTarget;
+  const list = room.querySelector<HTMLElement>("#search-results");
+  if (!list) return;
+  const left = room.scrollHeight - room.clientHeight - room.scrollTop;
+  list.toggleAttribute("data-held", left > 1);
+  // Scrolled, a pull down from the list's top brings the filters back
+  // rather than lowering the drawer: Base UI looks only at the list.
+  room.toggleAttribute("data-base-ui-swipe-ignore", room.scrollTop > 0);
 }
 
 /** The filters with a chip of their own, and those in the one menu after them. */
@@ -688,7 +734,7 @@ const ResultList = memo(function ResultList({
       // Scrolled, the rows go under the results line at a divider: a row
       // cut at the edge reads as under it, not as a stray half-line.
       data-scrolled={view.top > 0 || undefined}
-      className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain border-transparent border-t data-scrolled:border-hairline"
+      className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain border-transparent border-t data-scrolled:border-hairline few-rows:h-[100cqh] few-rows:flex-none few-rows:overscroll-y-auto few-rows:data-held:overflow-y-hidden"
       onScroll={(e) =>
         setView({
           top: e.currentTarget.scrollTop,
