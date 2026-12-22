@@ -88,13 +88,15 @@ export function AppBar({
   /** The bar holds the page's h1 (the scheduler has no page title). */
   heading?: boolean;
   /**
-   * Reviews' pages of words: on a phone the page's name joins the mark once
-   * the page's own title is out of sight.
+   * The page's title is the product's name (Reviews' front page): on a
+   * phone that name joins the mark once the page's own title is out of
+   * sight.
    */
   stays?: boolean;
   /**
-   * What a phone's bar leads with where it has no context: the thing you're
-   * in (a Reviews course's code), as a Label. Without it, the product's name.
+   * What a phone's bar says once the page's title is out of sight, where it
+   * has no context: the thing you're in (a Reviews course's code), as a
+   * Label. Until then, and without it, the product's name.
    */
   phoneTitle?: ReactNode;
 }) {
@@ -229,7 +231,10 @@ export function AppBar({
         data-bar-end=""
         className={cn(
           "flex shrink-0 items-center md:gap-3",
+          // A phone's: 44px targets, 8px apart (styles.css, "Touch targets
+          // in the family bar").
           compact ? "gap-1" : "gap-2",
+          "max-md:gap-2",
           GLIDE_GROUP,
           // Shown once its last part has arrived: the page streams, and a
           // frame painted mid-stream drew the end short, then grew it left.
@@ -385,14 +390,15 @@ function PageCrumb({ place, leads }: { place: PagePlace; leads: boolean }) {
 
 /**
  * A phone's bar with no context of its own leads with where you are, at rest
- * and scrolled, so its left side is never empty: the product's mark and name
- * (the thing you're in where the page names one: a Reviews course's code, as
- * a Label), and the wordmark off the products. The page's own title says it
- * to a screen reader.
+ * and scrolled, so its left side is never empty: the product's mark and name,
+ * and the wordmark off the products. The page's own title says it to a
+ * screen reader.
  *
- * Where the page has its title on it (`stays`), the mark leads alone and the
- * name joins it once the title has scrolled under the bar, so the two are
- * never said at once (docs/RULES.md §2).
+ * Where the page names the thing you're in (`title`: a Reviews course's
+ * code, as a Label), the product's name gives way to it once the page's
+ * title has scrolled under the bar. Where the page's title is the product's
+ * own name (`stays`: Reviews' front page), the mark leads alone until then,
+ * so the two are never said at once (docs/RULES.md §12).
  */
 function PhoneTitle({
   current,
@@ -405,6 +411,7 @@ function PhoneTitle({
 }) {
   const titleGone = usePageTitleGone();
   const product = PRODUCTS.find((p) => p.id === current);
+  const named = title !== undefined && (titleGone || !product);
   return (
     <span
       aria-hidden="true"
@@ -416,13 +423,16 @@ function PhoneTitle({
         <Wordmark />
       ) : stays && !titleGone ? null : (
         <span
+          // Anew as the words change, so they fade in.
+          key={named ? "title" : "product"}
           className={cn(
             "truncate",
-            title === undefined ? "emph-heading" : "emph-label",
-            stays && "fade-in animate-in duration-(--dur-quick)",
+            named ? "emph-label" : "emph-heading",
+            (stays || title !== undefined) &&
+              "fade-in animate-in duration-(--dur-quick)",
           )}
         >
-          {title ?? product?.label}
+          {named ? title : product?.label}
         </span>
       )}
     </span>

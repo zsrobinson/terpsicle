@@ -10,6 +10,7 @@ import {
   Plus,
   Redo2,
   RefreshCw,
+  Share2,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
+import { openShare } from "~/features/share/share-button";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { modKey } from "~/lib/shortcuts";
 import {
@@ -215,7 +217,7 @@ function UndoRedo({ className }: { className?: string }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
   return (
-    <div className={cn("flex shrink-0 items-center", className)}>
+    <div className={cn("flex shrink-0 items-center max-md:gap-2", className)}>
       <WithTooltip label="Undo" shortcut={modKey("Z")}>
         <Button
           variant="ghost"
@@ -327,7 +329,8 @@ function DocSheet({ onRename }: { onRename: () => void }) {
             RADIUS.control,
           )}
         >
-          <span className="min-w-0 truncate font-medium text-sm">
+          {/* Cut short, never gone: at 200% text it was a chevron alone. */}
+          <span className="min-w-[min(3rem,40px)] truncate font-medium text-sm">
             {doc.name}
           </span>
           <ChevronDown
@@ -373,6 +376,11 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         onSelect={() => newDoc(doc.firstTermId)}
       >
         New four-year plan
+      </ActionMenuItem>
+      {/* The bar's Share, which a phone's bar has no room for
+          (~/features/share/share-button). */}
+      <ActionMenuItem icon={<Share2 aria-hidden="true" />} onSelect={openShare}>
+        Share {doc.name}
       </ActionMenuItem>
       <ActionMenuItem
         icon={<Copy aria-hidden="true" />}
@@ -444,7 +452,7 @@ export function PlanBar({
       context={
         // At large text a phone's bar has no room for the plan's name and
         // Undo and Redo: the name keeps it (they're in the plan's sheet).
-        <div className="@container flex min-w-0 flex-1 items-center gap-1">
+        <div className="@container flex min-w-0 flex-1 items-center gap-1 max-md:gap-2">
           <PlanName />
           <UndoRedo className="max-md:@max-[12rem]:hidden" />
         </div>

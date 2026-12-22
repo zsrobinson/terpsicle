@@ -523,6 +523,7 @@ export function SearchView() {
             filters={filters}
             onChange={(next) => setFilters(next)}
             show={PLAN_FILTERS}
+            found={result ? result.total : null}
           />
         )}
         {resolving ? (

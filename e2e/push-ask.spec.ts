@@ -92,6 +92,7 @@ const askCard = (page: Page, name: string) =>
 
 test("asks after your first Chat post, above the composer, and remembers Not now", async ({
   page,
+  isMobile,
 }, info) => {
   test.slow();
   const course = courseFor(info);
@@ -111,6 +112,13 @@ test("asks after your first Chat post, above the composer, and remembers Not now
   const tag = `${info.project.name}-${Date.now().toString(36)}`;
   await field.fill(`anyone studying for the midterm? ${tag}`);
   await field.press("Enter");
+  // A phone's keyboard leaves the screen to the messages: it asks once
+  // you're done writing.
+  if (isMobile) {
+    await expect(postingHere).toHaveCount(0, { timeout: 15_000 });
+    await expect(card).toBeHidden();
+    await field.blur();
+  }
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(postingHere).toHaveCount(0);
   await expect(card).toContainText(

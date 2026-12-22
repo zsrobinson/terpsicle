@@ -89,14 +89,16 @@ function install(): void {
   if (installed) return;
   installed = true;
   // Capture, so it's known before the router's own popstate listener acts.
+  // Every pop sets it or clears it: a Back a sheet blocks (~/ui/use-back-closes)
+  // never reaches a transition to use it up, and the router's own step
+  // forward again, with no swipe, says the next move isn't Safari's.
   window.addEventListener(
     "popstate",
     (event) => {
-      if (
-        (event as PopStateEvent & { hasUAVisualTransition?: boolean })
-          .hasUAVisualTransition
-      )
-        swipedAt = performance.now();
+      swipedAt = (event as PopStateEvent & { hasUAVisualTransition?: boolean })
+        .hasUAVisualTransition
+        ? performance.now()
+        : Number.NEGATIVE_INFINITY;
     },
     { capture: true },
   );
