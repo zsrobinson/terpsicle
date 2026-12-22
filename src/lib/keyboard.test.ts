@@ -14,28 +14,28 @@ describe("keyboardCovers", () => {
   it("is up when the visual viewport is much shorter than the layout", () => {
     // Real readings (docs/MOBILE-TESTING.md): iOS 26 at 714 over 404,
     // Android 17's Chrome at 782 over 470.
-    expect(keyboardCovers({ innerHeight: 714, height: 404, scale: 1 })).toBe(
+    expect(keyboardCovers({ layoutHeight: 714, height: 404, scale: 1 })).toBe(
       true,
     );
-    expect(keyboardCovers({ innerHeight: 782, height: 470, scale: 1 })).toBe(
+    expect(keyboardCovers({ layoutHeight: 782, height: 470, scale: 1 })).toBe(
       true,
     );
   });
 
   it("is down at rest, and for a browser's toolbar coming and going", () => {
-    expect(keyboardCovers({ innerHeight: 714, height: 714, scale: 1 })).toBe(
+    expect(keyboardCovers({ layoutHeight: 714, height: 714, scale: 1 })).toBe(
       false,
     );
-    expect(keyboardCovers({ innerHeight: 754, height: 714, scale: 1 })).toBe(
+    expect(keyboardCovers({ layoutHeight: 754, height: 714, scale: 1 })).toBe(
       false,
     );
   });
 
   it("isn't fooled by a pinch zoom", () => {
-    expect(keyboardCovers({ innerHeight: 714, height: 357, scale: 2 })).toBe(
+    expect(keyboardCovers({ layoutHeight: 714, height: 357, scale: 2 })).toBe(
       false,
     );
-    expect(keyboardCovers({ innerHeight: 714, height: 202, scale: 2 })).toBe(
+    expect(keyboardCovers({ layoutHeight: 714, height: 202, scale: 2 })).toBe(
       true,
     );
   });
