@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo } from "react";
 import { placedSections } from "~/core/catalog";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
+import { useOpenOption } from "~/features/schedule/open-option";
 import {
   useOpenConnection,
   useOpenCourse,
@@ -31,7 +32,8 @@ export interface CalendarView {
   ghostsFromOpenCourse: boolean;
   /** A generated plan shown instead of the open one (read-only). */
   previewing: {
-    label: string;
+    /** "Option 3"; null while a reloaded option's run goes again. */
+    label: string | null;
     /** The sections outlined as changes (`previewChanges`). */
     changed: ReadonlySet<string>;
     differ: PreviewDiffer;
@@ -53,7 +55,12 @@ export function useCalendarModel(): CalendarView {
   const openCourse = useDeferredValue(useOpenCourse());
   const ghostCode = useDeferredValue(useUi((s) => s.hoverCourse)) ?? openCourse;
   const preview = useUi((s) => s.previewSection);
-  const planPreview = useUi((s) => s.previewPlan);
+  // An open option is the week's from the address (~/features/schedule/
+  // open-option), never from its details publishing it a render or a chunk
+  // later; a row pointed at in the list publishes its own.
+  const open = useOpenOption();
+  const published = useUi((s) => s.previewPlan);
+  const planPreview = open ?? published;
   const selectedConnection = useOpenConnection();
   const removedState = useRemovedInPlace((s) => s.removed);
   const removed =
