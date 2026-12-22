@@ -258,6 +258,17 @@ test("on a phone, a room's bar is the page's only one, and a keyboard's window g
   expect((await back.boundingBox())?.y).toBeGreaterThanOrEqual(0);
   const box = await field.boundingBox();
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(373);
+  // The composer sits on the keyboard: who's typing waits over the field,
+  // not in a line of paper under it.
+  expect(373 - ((box?.y ?? 0) + (box?.height ?? 0))).toBeLessThanOrEqual(16);
+
+  // Android's Back puts the keyboard away and leaves the field focused:
+  // the room is as it rested, the composer where it was.
+  await keyboard(page, 0);
+  await expect(rules).toBeVisible();
+  await expect.poll(async () => (await field.boundingBox())?.y).toBe(resting);
+  await keyboard(page, 664 - 373);
+  await expect(rules).toBeHidden();
 
   // Done writing, they're back; the rules were in Options all along.
   await field.blur();
