@@ -1090,6 +1090,33 @@ describe("ghostScrollDelta", () => {
       ghostScrollDelta([{ top: 500, bottom: 900 }], view, { whole: true }),
     ).toBe(500 - 100 - 8);
   });
+
+  it("shows an option from its first class unless every class is already in view", () => {
+    // 11am to 3:15pm with the week at 8am: the 11am classes sit on the
+    // band's foot, everything after noon is under the drawer.
+    const eleven = [
+      { top: 380, bottom: 430 },
+      { top: 600, bottom: 660 },
+    ];
+    expect(ghostScrollDelta(eleven, view, { every: true })).toBe(380 - 100 - 8);
+    // All of them in the band: nothing moves.
+    const fits = [
+      { top: 150, bottom: 200 },
+      { top: 300, bottom: 400 },
+    ];
+    expect(ghostScrollDelta(fits, view, { every: true })).toBe(0);
+    // Already from its first class, the rest under the drawer: nothing moves.
+    expect(
+      ghostScrollDelta(
+        [
+          { top: 108, bottom: 160 },
+          { top: 700, bottom: 760 },
+        ],
+        view,
+        { every: true },
+      ),
+    ).toBe(0);
+  });
 });
 
 // Review r11 (docs/RULES.md §1): the week painted 8am–5pm while the

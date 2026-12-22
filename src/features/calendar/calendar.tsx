@@ -460,7 +460,8 @@ function visibleBand(
 
 /**
  * Scrolls the calendar, smoothly (or `now`) and only if needed, so one of
- * the items `pick` returns is in view: the first one when none is. On a phone the
+ * the items `pick` returns is in view: the first one when none is (with
+ * `every`, unless all of them are). On a phone the
  * drawer at half covers the calendar's lower part, where a 12:30 class sits.
  */
 function scrollIntoBand(
@@ -468,7 +469,11 @@ function scrollIntoBand(
   pick: (column: CalendarModel["columns"][number]) => readonly Timed[],
   { model, layout }: { model: CalendarModel; layout: CalendarLayout },
   drawerCover: number,
-  { whole = false, now = false }: { whole?: boolean; now?: boolean } = {},
+  {
+    whole = false,
+    every = false,
+    now = false,
+  }: { whole?: boolean; every?: boolean; now?: boolean } = {},
 ): void {
   const scroller = weekScroller(grid);
   if (!grid || !scroller) return;
@@ -481,7 +486,7 @@ function scrollIntoBand(
       })),
     ),
     visibleBand(scroller, drawerCover),
-    { whole },
+    { whole, every },
   );
   if (delta === 0) return;
   const still =
@@ -668,15 +673,16 @@ function drawerCoverAt(mobile: boolean, snap: DrawerSnap): number {
 }
 
 /**
- * An open schedule from Generate (an option) has its classes in view, as an
- * open course has its sections: in the frame they're drawn in, one movement
- * with the drawer, the earliest just under the day names when none shows
+ * An open schedule from Generate (an option) is seen from its first class,
+ * in the frame its classes are drawn, one movement with the drawer: the week
+ * stays where it is only if every class is already between the day names
+ * and the drawer, and otherwise puts the earliest just under the day names
  * (on a phone the drawer at half covers the week's lower part, where a 2pm
- * class sits). Stepping to the next one moves the week only if none of its
- * classes is in view, and at once, with the classes; never a scroll after
- * them. Back to the list puts the week where it was, unless someone has
- * scrolled it since. Its own component: it follows the drawer's snap, which
- * changes none of the week.
+ * class sits). The same on a step to the next one, so options that start at
+ * the same time, or fit where the week is, move nothing; and never a scroll
+ * after the classes. Back to the list puts the week where it was, unless
+ * someone has scrolled it since. Its own component: it follows the drawer's
+ * snap, which changes none of the week.
  */
 function ScrollToOption({
   grid,
@@ -740,7 +746,7 @@ function ScrollToOption({
         (c) => c.entryItems.filter((e) => e.kind === "class"),
         latest.current,
         drawerCoverAt(mobile, snap),
-        { now: opening },
+        { every: true, now: opening },
       );
     });
     return () => {

@@ -180,8 +180,9 @@ async function drawerTop(lab: Lab): Promise<number> {
 }
 
 /**
- * Whether the week shows the open option: one of its class blocks between
- * the day names and the drawer.
+ * Whether the week shows the open option from its first class: every class
+ * block between the day names and the drawer, or the earliest just under
+ * the day names (src/features/calendar/calendar.tsx, `ScrollToOption`).
  */
 async function optionInView(lab: Lab): Promise<Check> {
   const at = await lab.device.evaluate<{
@@ -201,18 +202,18 @@ async function optionInView(lab: Lab): Promise<Check> {
       drawerTop: Math.round(drawer.getBoundingClientRect().top),
     };
   })()`);
-  if (!at) return expectation("option-in-view", false, "no week or drawer");
-  const shown = at.blocks.filter(
-    (b) => b.bottom > at.daysBottom + 8 && b.top < at.drawerTop - 8,
+  if (!at || at.blocks.length === 0)
+    return expectation("option-in-view", false, "no week, drawer or classes");
+  const inside = at.blocks.filter(
+    (b) => b.top >= at.daysBottom - 1 && b.bottom <= at.drawerTop + 1,
   );
-  const first = at.blocks.reduce<number | null>(
-    (a, b) => (a === null || b.top < a ? b.top : a),
-    null,
-  );
+  const first = Math.min(...at.blocks.map((b) => b.top));
+  // The week puts it 8px under the day names; a block is drawn 1px in.
+  const under = first - at.daysBottom;
   return expectation(
     "option-in-view",
-    shown.length > 0,
-    `${shown.length} of ${at.blocks.length} classes between the day names (y ${at.daysBottom}) and the drawer (y ${at.drawerTop}); the first starts at y ${first}`,
+    inside.length === at.blocks.length || (under >= 0 && under <= 14),
+    `${inside.length} of ${at.blocks.length} classes between the day names (y ${at.daysBottom}) and the drawer (y ${at.drawerTop}); the first starts ${under}px under the day names`,
   );
 }
 
