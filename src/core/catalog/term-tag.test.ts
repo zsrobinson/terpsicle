@@ -8,6 +8,7 @@ import {
   termTagCandidates,
   termTagOf,
   termTags,
+  todayTerm,
 } from "./term-tag";
 
 const FALL_2026 = "202608";
@@ -160,5 +161,77 @@ describe("chatTerm", () => {
     expect(chatTerm("2026-12-22", terms(FALL_2026), [fall2026])).toBe(
       FALL_2026,
     );
+  });
+});
+
+describe("todayTerm", () => {
+  const spring2027 = aPublishedCalendar({
+    termId: SPRING_2027,
+    classesStart: "2027-01-27",
+    classesEnd: "2027-05-11",
+  });
+  const winter2027 = aPublishedCalendar({
+    termId: WINTER_2027,
+    classesStart: "2027-01-04",
+    classesEnd: "2027-01-22",
+    noClasses: [],
+  });
+  const calendars = [fall2026, winter2027, spring2027];
+  const listed = [FALL_2026, WINTER_2027, SPRING_2027];
+  const none = () => false;
+  const on = (
+    today: string,
+    planned: (termId: TermId) => boolean = none,
+    list: readonly TermId[] | null = listed,
+  ) => todayTerm(today, termTags(today, calendars), calendars, list, planned);
+
+  it("is the term in session until its finals are over", () => {
+    // Fall 2026's last day of classes is 12-11; its chat rooms, like
+    // Today, move on on the 22nd, after the exams.
+    expect(on("2026-12-11")).toBe(FALL_2026);
+    expect(on("2026-12-21")).toBe(FALL_2026);
+    // Its grades window still makes it Now, but Today has moved on.
+    expect(termTags("2026-12-22", calendars).now).toBe(FALL_2026);
+    expect(on("2026-12-22")).not.toBe(FALL_2026);
+  });
+
+  it("between terms, is the next term to start that has a plan here", () => {
+    expect(on("2026-12-22", (id) => id === SPRING_2027)).toBe(SPRING_2027);
+    expect(on("2026-12-22", (id) => id === WINTER_2027)).toBe(WINTER_2027);
+    expect(on("2026-12-22", () => true)).toBe(WINTER_2027);
+  });
+
+  it("between terms with no plan, is the next fall or spring", () => {
+    expect(on("2026-12-22")).toBe(SPRING_2027);
+    // Spring's grades are in by 05-25, and its finals over by 05-22.
+    expect(
+      todayTerm(
+        "2027-05-22",
+        termTags("2027-05-22", calendars),
+        calendars,
+        [SPRING_2027, FALL_2027],
+        none,
+      ),
+    ).toBe(FALL_2027);
+  });
+
+  it("is never a term Testudo doesn't list, so the link always opens", () => {
+    // Fall 2026 is in session, but Schedule can't open it without a listing.
+    expect(on("2026-09-28", none, [SPRING_2027])).toBe(SPRING_2027);
+    // Until the list is read, the term in session.
+    expect(on("2026-09-28", none, null)).toBe(FALL_2026);
+  });
+
+  it("without a calendar, holds the term in session to its season's months", () => {
+    expect(
+      todayTerm("2026-12-28", termTags("2026-12-28", []), [], null, none),
+    ).toBe(FALL_2026);
+    expect(
+      todayTerm("2027-01-02", termTags("2027-01-02", []), [], null, none),
+    ).toBe(WINTER_2027);
+  });
+
+  it("with nothing in session or to come, is null", () => {
+    expect(on("2026-09-28", none, [])).toBeNull();
   });
 });

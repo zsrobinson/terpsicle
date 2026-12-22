@@ -1,3 +1,4 @@
+import { seasonSpan, termLabel } from "../catalog/terms";
 import { addDays, weekdayOf } from "../ics/dates";
 import {
   type AcademicCalendar,
@@ -11,6 +12,7 @@ import {
   type SectionCode,
   type SectionKey,
   sectionKey,
+  type TermId,
   type TravelSettings,
 } from "../schema";
 import { dateSpansIntersect, type MeetingItem } from "../time/week";
@@ -21,6 +23,7 @@ import {
   isStop,
 } from "../travel/connections";
 import { walkPhrase, walkWarning } from "../travel/walk-words";
+import { homeTitle } from "./header";
 
 // Home's "Today" (docs/V3.md §1.5): the classes of the term in session's
 // main plan that meet on a date, read from the plan's own snapshots, so it
@@ -224,4 +227,23 @@ export function nextClassDay(
     if (day.kind === "classes") return { date, classes: day.classes };
   }
   return null;
+}
+
+/**
+ * Today's words for a term still to start (between terms, Today is about
+ * the next one, `todayTerm`): the day its classes start, from its
+ * published calendar, or only that it's between semesters without one.
+ * Null once its first day has come.
+ */
+export function termStartNote(
+  termId: TermId,
+  calendar: AcademicCalendar | null,
+  today: IsoDate,
+): string | null {
+  const published = calendar?.status === "published" ? calendar : null;
+  if (today >= (published?.classesStart ?? seasonSpan(termId).start))
+    return null;
+  return published
+    ? `No classes today: ${termLabel(termId)} starts ${homeTitle(published.classesStart)}.`
+    : "No classes today: it's between semesters.";
 }

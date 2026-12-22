@@ -75,9 +75,16 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
     page.getByRole("heading", { level: 1, name: "Monday, September 28" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(section(page, "Today")).toContainText(
-    "No schedule for Fall 2026 on this device.",
+  // Today names one term and opens it. Fall 2026 isn't on the mock's
+  // Testudo list, so Schedule can't open it: Today is about the next term
+  // to start with a plan here, the demo's.
+  const today = section(page, "Today");
+  await expect(today).toContainText(
+    "No classes today: Spring 2027 starts Wednesday, January 27.",
   );
+  await expect(
+    today.getByRole("link", { name: "View schedule" }),
+  ).toHaveAttribute("href", /[?&]term=202701(&|$)/);
   const next = section(page, "Spring 2027 Next");
   await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);

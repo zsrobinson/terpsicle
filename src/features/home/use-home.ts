@@ -115,6 +115,8 @@ export interface HomeTerms {
   /** Now and Next: from the seasons at first, then the academic calendars. */
   tags: TermTags;
   calendars: readonly AcademicCalendar[];
+  /** The terms Testudo lists; null until its list is read (or if it can't be). */
+  listed: readonly TermId[] | null;
   /**
    * Chat's term (`chatTerm`, as Chat's list has it) once Testudo's list is
    * read; Now, else Next, from the seasons until then.
@@ -139,6 +141,7 @@ export function useHomeTerms(today: IsoDate): HomeTerms {
     return {
       tags,
       calendars,
+      listed: terms.length > 0 ? terms.map((t) => t.id) : null,
       chatTerm:
         terms.length > 0
           ? chatTerm(today, terms, calendars)

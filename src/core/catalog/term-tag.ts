@@ -131,3 +131,44 @@ export function chatTerm(
     listed.map((t) => t.id).sort((a, b) => b.localeCompare(a))[0] ?? null;
   return inSession?.termId ?? upcoming?.termId ?? newest;
 }
+
+/**
+ * The term Home's Today is about: the one its words name and its link
+ * opens, from this one rule so the two can't part (they did: the card said
+ * there was no Fall 2026 schedule and opened Spring 2027's). The term in
+ * session (`tags.now`) while its classes or finals can still be on, before
+ * the day its chat rooms turn read-only (`chatReadOnlyDay`, which covers
+ * the exams), and while Testudo lists it, since Schedule opens only a
+ * listed term. After that it's between terms, and Today is about the next
+ * term to start, as Chat's term is: the first, any season, with a plan on
+ * this device (`planned`), else the next fall or spring. `listed` is null
+ * until Testudo's list is read.
+ */
+export function todayTerm(
+  today: IsoDate,
+  tags: TermTags,
+  calendars: readonly AcademicCalendar[],
+  listed: readonly TermId[] | null,
+  planned: (termId: TermId) => boolean,
+): TermId | null {
+  const opens = (termId: TermId) => listed === null || listed.includes(termId);
+  if (tags.now !== null && opens(tags.now)) {
+    const calendar = calendars.find((c) => c.termId === tags.now) ?? null;
+    const readOnly = chatReadOnlyDay(calendar);
+    if (readOnly === null || today < readOnly) return tags.now;
+  }
+  const year = Number(today.slice(0, 4));
+  const upcoming = [...new Set([...termTagCandidates(today), `${year}12`])]
+    .filter(
+      (termId) => opens(termId) && termSpan(termId, calendars).start > today,
+    )
+    .sort((a, b) =>
+      termSpan(a, calendars).start.localeCompare(termSpan(b, calendars).start),
+    );
+  return (
+    upcoming.find(planned) ??
+    upcoming.find((id) => id.endsWith("01") || id.endsWith("08")) ??
+    upcoming[0] ??
+    null
+  );
+}

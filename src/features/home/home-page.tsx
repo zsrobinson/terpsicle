@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
+import { todayTerm } from "~/core/catalog/term-tag";
 import { termLabel } from "~/core/catalog/terms";
 import {
   homeShape,
@@ -75,7 +76,9 @@ import { WeekSection } from "./week-section";
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
-  const { tags, calendars, chatTerm, settled } = useHomeTerms(clock.today);
+  const { tags, calendars, listed, chatTerm, settled } = useHomeTerms(
+    clock.today,
+  );
   const snapshot = useHomeSnapshot();
   const { signedIn, known, flags } = useHomeAccount();
   // Laid out from the last answer; asked for once /api/me says so.
@@ -83,9 +86,22 @@ export function HomePage() {
   // Walking times are worth the routes file only with a plan for this term
   // (today's walks) or the next (its problems: a tight connection is one,
   // so Next counted without them said 14 where the bar said 18).
-  const campus = useHomeCampus(
-    local?.plans.some((p) => p.termId === tags.now || p.termId === tags.next) ??
+  // Today's term: the one its words name and its link opens. Between terms
+  // it's the next to start, so a plan for it counts as one for this term.
+  const todayId = todayTerm(
+    clock.today,
+    tags,
+    calendars,
+    listed,
+    (termId) =>
+      local?.plans.some((p) => p.termId === termId && p.courses.length > 0) ??
       false,
+  );
+  const campus = useHomeCampus(
+    local?.plans.some(
+      (p) =>
+        p.termId === todayId || p.termId === tags.now || p.termId === tags.next,
+    ) ?? false,
   );
   // Todo's weeks, Monday to Sunday (docs/decisions.md, "Todo is one week").
   const weekStart = DEFAULT_WEEK_START;
@@ -107,9 +123,9 @@ export function HomePage() {
     signedIn: live,
   });
 
-  const nowPlan =
-    local && tags.now
-      ? mainPlanFor(tags.now, local.plans, local.mainPlans)
+  const todayPlan =
+    local && todayId
+      ? mainPlanFor(todayId, local.plans, local.mainPlans)
       : null;
   const nextPlan =
     local && tags.next
@@ -120,7 +136,7 @@ export function HomePage() {
 
   // One color per course across the page: Today's classes, the week's and chat's.
   const codes: CourseCode[] = [
-    ...(nowPlan?.courses.map((c) => c.courseCode) ?? []),
+    ...(todayPlan?.courses.map((c) => c.courseCode) ?? []),
     ...(todoReady
       ? todo.items.flatMap((i) => {
           const code = todo.course(i).code;
@@ -210,6 +226,9 @@ export function HomePage() {
     shape.unsettled.week || shape.unsettled.chat,
   );
   const holdSetup = useHoldBelow(shape.unsettled.review);
+  // Today's term, and Now and Next, settle once the terms and their
+  // calendars are read: never longer than a first visit's hold.
+  const holdTerms = useHoldBelow(!settled);
   const twoColumns = shape.columns === 2;
   const emptyPage = local !== null && empty && !signedIn;
   // In two columns, Next and beyond is beside Now on a wide screen and
@@ -226,8 +245,8 @@ export function HomePage() {
         ) : (
           <TodaySection
             clock={clock}
-            plan={nowPlan}
-            now={tags.now}
+            plan={todayPlan}
+            termId={todayId}
             calendars={calendars}
             campus={campus ?? null}
             travel={local.travel}
@@ -299,9 +318,10 @@ export function HomePage() {
         title={homeTitle(clock.today)}
         status={homeStatusLine(clock.today, tags, calendars)}
       />
-      {/* The device's plans come first: until they're read, nothing is
-          drawn below the date, so nothing moves when they arrive. */}
-      {local === null ? null : emptyPage ? (
+      {/* The device's plans come first, and Testudo's terms: until
+          they're read, nothing is drawn below the date, so nothing moves
+          when they arrive (Today's term needs both). */}
+      {local === null || holdTerms ? null : emptyPage ? (
         <HomeEmpty registering={registering} plan={flags.plan}>
           {/* The phone's only way to Reviews, here too. */}
           <ReviewsSection

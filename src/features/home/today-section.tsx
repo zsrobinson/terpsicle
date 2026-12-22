@@ -13,6 +13,7 @@ import {
   startsInWords,
   type TodayClass,
   type TodayWalk,
+  termStartNote,
   walkWords,
 } from "~/core/home";
 import type {
@@ -57,7 +58,7 @@ type Titles = (code: CourseCode) => string | null;
 export function TodaySection({
   clock,
   plan,
-  now,
+  termId,
   calendars,
   campus,
   travel,
@@ -65,10 +66,13 @@ export function TodaySection({
   colors,
 }: {
   clock: HomeClock;
-  /** The Now term's main plan. */
+  /** Today's term's main plan. */
   plan: Plan | null;
-  /** The term in session; null between terms. */
-  now: TermId | null;
+  /**
+   * Today's term (`todayTerm`): the one in session, else the next to
+   * start; the card names it and its link opens it. Null with neither.
+   */
+  termId: TermId | null;
   calendars: readonly AcademicCalendar[];
   campus: CampusMap | null;
   travel: HomeLocal["travel"];
@@ -84,14 +88,24 @@ export function TodaySection({
       product="schedule"
       title="Today"
       to="/schedule"
-      search={plan ? { term: plan.termId, planId: plan.id } : undefined}
-      tooltip={plan ? `Open ${plan.name} in Schedule` : "Plan your classes"}
+      search={
+        termId
+          ? { term: termId, ...(plan ? { planId: plan.id } : {}) }
+          : undefined
+      }
+      tooltip={
+        plan
+          ? `Open ${plan.name} in Schedule`
+          : termId
+            ? `Plan your ${termLabel(termId)} classes`
+            : "Plan your classes"
+      }
     >
       <TodayBody
         clock={clock}
         plan={plan}
-        now={now}
-        calendar={calendars.find((c) => c.termId === now) ?? null}
+        termId={termId}
+        calendar={calendars.find((c) => c.termId === termId) ?? null}
         campus={campus}
         travel={travel}
         signedIn={signedIn}
@@ -105,7 +119,7 @@ export function TodaySection({
 function TodayBody({
   clock,
   plan,
-  now,
+  termId,
   calendar,
   campus,
   travel,
@@ -115,7 +129,7 @@ function TodayBody({
 }: {
   clock: HomeClock;
   plan: Plan | null;
-  now: TermId | null;
+  termId: TermId | null;
   calendar: AcademicCalendar | null;
   campus: CampusMap | null;
   travel: HomeLocal["travel"];
@@ -123,17 +137,23 @@ function TodayBody({
   colors: Colors;
   titles: Titles;
 }) {
-  if (now === null)
+  if (termId === null)
     return <HomeNote>No classes today: it's between semesters.</HomeNote>;
   if (plan === null)
     return (
       <HomeNote>
-        No schedule for {termLabel(now)} {signedIn ? "yet" : "on this device"}.
-        Add your classes in Schedule to see them here.
+        No schedule for {termLabel(termId)}{" "}
+        {signedIn ? "yet" : "on this device"}. Add your classes in Schedule to
+        see them here.
       </HomeNote>
     );
+  // Between terms Today is about the next one: no class meets before its
+  // first day, and without its calendar no day is known to have them.
+  const waiting = termStartNote(termId, calendar, clock.today);
   const map = campus ?? EMPTY_CAMPUS;
-  const day: ClassDay = classesOn(plan, clock.today, calendar, travel, map);
+  const day: ClassDay = waiting
+    ? { kind: "none" }
+    : classesOn(plan, clock.today, calendar, travel, map);
   const over =
     day.kind === "classes" && day.classes.every((c) => c.end <= clock.minutes);
   if (day.kind === "classes" && !over)
@@ -149,12 +169,16 @@ function TodayBody({
     );
 
   const note =
-    day.kind === "break"
+    waiting ??
+    (day.kind === "break"
       ? `No classes today: ${day.name}.`
       : day.kind === "none"
         ? "No classes today."
-        : "That's all for today. Your classes are done.";
-  const later = nextClassDay(plan, clock.today, calendar, travel, map);
+        : "That's all for today. Your classes are done.");
+  const later =
+    waiting && calendar?.status !== "published"
+      ? null
+      : nextClassDay(plan, clock.today, calendar, travel, map);
   return (
     <>
       <HomeNote>{note}</HomeNote>
