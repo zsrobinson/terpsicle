@@ -293,7 +293,8 @@ export function WorkbenchDrawer({
   // At full it reaches the family bar, which large text makes taller.
   // Its resting row, and the bars it reaches and rests on, grow with large
   // text: all three are measured at the root's size.
-  // A message too long for the row makes it as tall as its words.
+  // A message too long for the row makes it as tall as its words, and so
+  // does a name and status stacked at large text.
   const toast = useFrontToast();
   const [rowHeight, setRowHeight] = useState(0);
   const strip = Math.max(peekHeight(), rowHeight);
@@ -725,9 +726,9 @@ function usePageStaysPut() {
 }
 
 /** " · " between the row's name and its status. */
-function Dot() {
+function Dot({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className="text-faint">
+    <span aria-hidden="true" className={cn("text-faint", className)}>
       ·
     </span>
   );
@@ -754,7 +755,7 @@ function PeekRow({
   ref: Ref<HTMLButtonElement>;
   peek: DrawerPeek;
   toast: ToastWords | null;
-  /** The row's height with a message in it; 0 without one. */
+  /** The row's height: taller than the peek with a long message, or stacked. */
   onHeight: (px: number) => void;
   onRaise: () => void;
 }) {
@@ -763,9 +764,12 @@ function PeekRow({
   // again as it rewraps: turned on its side, two lines became one, and the
   // drawer stayed a line too tall.
   const words = toast ? `${toast.message} ${toast.description ?? ""}` : null;
+  // The name and status too: at large text on a small phone they stack.
+  const shown = words ?? `${peek.name} ${peek.status ?? ""}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again for new words
   useLayoutEffect(() => {
     const el = row.current;
-    if (words === null || !el) {
+    if (!el) {
       onHeight(0);
       return;
     }
@@ -779,7 +783,7 @@ function PeekRow({
       observer?.disconnect();
       onHeight(0);
     };
-  }, [words, onHeight]);
+  }, [shown, onHeight]);
   const says = toast
     ? [toast.message, toast.description].filter(Boolean).join(". ")
     : peek.status
@@ -793,7 +797,7 @@ function PeekRow({
       // corners are the drawer's, which can't clip (its shadow, the paper
       // under it).
       className={cn(
-        "fade-in-0 absolute inset-x-0 top-0 z-20 flex animate-in items-center bg-raised duration-(--dur-quick) motion-reduce:animate-none",
+        "@container/peek fade-in-0 absolute inset-x-0 top-0 z-20 flex animate-in items-center bg-raised duration-(--dur-quick) motion-reduce:animate-none",
         // The tool strip under it is a few pixels taller, which would show
         // as the drawer comes down.
         "after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-raised",
@@ -806,64 +810,73 @@ function PeekRow({
           "clamp(0, 1 + tan(atan2(var(--workbench-pull, 0px), 24px)), 1)",
       }}
     >
-      <WithTooltip label="Raise the panel">
-        <button
-          ref={ref}
-          type="button"
-          data-drawer-peek=""
-          // What's there, then what a press does; it starts with the words
-          // the row shows, so voice control finds it by them.
-          aria-label={`${says}. Raise the panel`}
-          onClick={onRaise}
-          className="flex min-h-14 min-w-0 flex-1 items-center self-stretch px-4 pt-2 text-left text-sm outline-offset-[-2px]"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 bg-hairline-strong",
-              RADIUS.dot,
-            )}
-          />
-          {toast ? (
+      {/* Too narrow for the words beside their button (large text on a
+          small phone), the button goes under them, at the end. */}
+      <div className="flex min-w-0 flex-1 items-center self-stretch @max-[16rem]/peek:flex-wrap">
+        <WithTooltip label="Raise the panel">
+          <button
+            ref={ref}
+            type="button"
+            data-drawer-peek=""
+            // What's there, then what a press does; it starts with the words
+            // the row shows, so voice control finds it by them.
+            aria-label={`${says}. Raise the panel`}
+            onClick={onRaise}
+            className="flex min-h-14 min-w-0 flex-1 items-center self-stretch px-4 pt-2 text-left text-sm outline-offset-[-2px] @max-[16rem]/peek:basis-full"
+          >
             <span
-              // A new message is a new line, coming in from the drawer's foot.
-              key={`${toast.id} ${words}`}
-              className="slide-in-from-bottom-2 fade-in-0 min-w-0 animate-in text-balance py-3 leading-snug duration-(--dur-base) ease-out motion-reduce:animate-none"
-            >
-              {toast.message}
-              {toast.description ? (
-                <span className="block text-muted text-xs">
-                  {toast.description}
-                </span>
-              ) : null}
-            </span>
-          ) : (
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="emph-heading min-w-0 truncate">{peek.name}</span>
-              {peek.status === null ? (
-                <>
-                  <Dot />
-                  <Skeleton className="h-3 w-32 shrink" />
-                </>
-              ) : peek.status ? (
-                <>
-                  <Dot />
-                  {/* Cut before the name is, which says whose it is. */}
-                  <span className="emph-secondary min-w-0 shrink-[999] truncate">
-                    {peek.status}
+              aria-hidden="true"
+              className={cn(
+                "-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 bg-hairline-strong",
+                RADIUS.dot,
+              )}
+            />
+            {toast ? (
+              <span
+                // A new message is a new line, coming in from the drawer's foot.
+                key={`${toast.id} ${words}`}
+                className="slide-in-from-bottom-2 fade-in-0 min-w-0 animate-in text-balance py-3 leading-snug duration-(--dur-base) ease-out motion-reduce:animate-none"
+              >
+                {toast.message}
+                {toast.description ? (
+                  <span className="block text-muted text-xs">
+                    {toast.description}
                   </span>
-                </>
-              ) : null}
-            </span>
-          )}
-        </button>
-      </WithTooltip>
-      {toast?.action || peek.action || peek.corner ? (
-        <div className="flex shrink-0 items-center gap-2 pt-2 pr-3">
-          {toast ? toast.action : peek.corner}
-          {peek.action}
-        </div>
-      ) : null}
+                ) : null}
+              </span>
+            ) : (
+              // Too narrow for both on one line (large text on a small
+              // phone), the status goes under the name, on up to two lines,
+              // rather than both being cut.
+              <span className="flex min-w-0 items-center gap-1.5 @max-[16rem]/peek:flex-col @max-[16rem]/peek:items-start @max-[16rem]/peek:gap-0 @max-[16rem]/peek:py-2">
+                <span className="emph-heading min-w-0 @max-[16rem]/peek:max-w-full truncate">
+                  {peek.name}
+                </span>
+                {peek.status === null ? (
+                  <>
+                    <Dot className="@max-[16rem]/peek:hidden" />
+                    <Skeleton className="h-3 w-32 shrink" />
+                  </>
+                ) : peek.status ? (
+                  <>
+                    <Dot className="@max-[16rem]/peek:hidden" />
+                    {/* Cut before the name is, which says whose it is. */}
+                    <span className="emph-secondary min-w-0 shrink-[999] truncate @max-[16rem]/peek:line-clamp-2 @max-[16rem]/peek:whitespace-normal">
+                      {peek.status}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+            )}
+          </button>
+        </WithTooltip>
+        {toast?.action || peek.action || peek.corner ? (
+          <div className="flex shrink-0 items-center gap-2 pt-2 pr-3 @max-[16rem]/peek:ml-auto @max-[16rem]/peek:pt-0 @max-[16rem]/peek:pb-2">
+            {toast ? toast.action : peek.corner}
+            {peek.action}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

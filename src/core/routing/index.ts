@@ -1,3 +1,4 @@
+export * from "./last-place";
 export * from "./product";
 export * from "./request-context";
 export * from "./routing";

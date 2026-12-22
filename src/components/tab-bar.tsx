@@ -1,9 +1,11 @@
+import { useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
-import { HOME_PATH, tabBarAt } from "~/core/routing";
+import { HOME_PATH, tabBarAt, topLevelOf } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import { useTabBarPath } from "~/features/site/missing";
 import { useKeyboardHidesTabBar } from "~/hooks/use-keyboard";
-import { PRODUCTS, productLink } from "~/lib/products";
+import { useLastPlaces } from "~/lib/last-places";
+import { AFRESH, PRODUCTS, productLink } from "~/lib/products";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { Mark } from "./brand/mark";
 
@@ -28,6 +30,8 @@ export function TabBar() {
   const pathname = useTabBarPath();
   const flags = useAccount((s) => s.flags);
   const keyboard = useKeyboardHidesTabBar();
+  const places = useLastPlaces((s) => s.places);
+  const router = useRouter();
   const place = tabBarAt(pathname);
   if (!place) return null;
   const here = place.current === "home" ? null : place.current;
@@ -59,7 +63,7 @@ export function TabBar() {
           />
         </li>
         {PRODUCTS.map((p) => {
-          const link = productLink(p, flags, here);
+          const link = productLink(p, flags, here, places[p.id]);
           return (
             <li
               key={p.id}
@@ -76,12 +80,24 @@ export function TabBar() {
             >
               <TabBarItem
                 to={link.href}
+                search={link.outside ? undefined : link.search}
+                state={link.outside ? undefined : link.state}
                 outside={link.outside ? "PlanetTerp" : undefined}
                 label={p.label}
                 tooltip={link.outside ? link.tooltip : p.view}
                 icon={<Mark id={p.id} size={20} />}
                 current={place.current === p.id}
-                onReselect={toTop}
+                // Its own page, then the top of it (docs/decisions.md, "A
+                // product's tab returns to where you were").
+                onReselect={() => {
+                  const { pathname, search } = router.state.location;
+                  const top = topLevelOf(p.id, pathname, search);
+                  if (!top) return toTop();
+                  void router.navigate({
+                    to: top.pathname,
+                    search: { ...AFRESH, ...top.search } as never,
+                  });
+                }}
               />
             </li>
           );

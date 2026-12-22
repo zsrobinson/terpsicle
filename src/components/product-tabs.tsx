@@ -10,6 +10,7 @@ import {
 } from "react";
 import { openNames } from "~/core/products";
 import { useAccount } from "~/features/auth/account-store";
+import { useLastPlaces } from "~/lib/last-places";
 import {
   listedProducts,
   PRODUCTS,
@@ -42,6 +43,7 @@ const NAME = "block w-max whitespace-nowrap pr-1 pl-1.5";
 const UNLISTED = "hidden [:root[data-boot-plan]_&]:flex";
 
 export function ProductTabs({ current }: { current: ProductId | null }) {
+  const places = useLastPlaces((s) => s.places);
   const flags = useAccount((s) => s.flags);
   // The server's bar has no flags, so every product is drawn and Plan hides
   // by CSS: Todo's tab mustn't jump when the account answers.
@@ -70,7 +72,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
       >
         <GlideFill />
         {PRODUCTS.map((p) => {
-          const link = productLink(p, flags, current);
+          const link = productLink(p, flags, current, places[p.id]);
           const here = p.id === current;
           const named = here || open.includes(p.id);
           const props = {
@@ -115,13 +117,19 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
               {body}
             </a>
           ) : (
-            // A tab opens its product afresh: Todo keeps the `course` of the
-            // page you're on otherwise (src/routes/todo.index.tsx).
+            // A tab opens its product's last place, or its own page: never
+            // with this page's search (Todo keeps the `course` of the page
+            // you're on otherwise, src/routes/todo.index.tsx).
             <Link
               key={p.id}
               {...props}
               to={link.href}
-              search={{ course: undefined }}
+              search={link.search as never}
+              state={
+                link.state
+                  ? (prev) => ({ ...prev, ...(link.state ?? {}) })
+                  : undefined
+              }
             >
               {body}
             </Link>

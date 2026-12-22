@@ -388,28 +388,40 @@ export function CourseResultRow({
   ].filter((phrase) => phrase !== null && phrase !== undefined);
   const lines =
     density === "compact" ? (
-      <span className="flex min-w-0 items-baseline gap-2 text-sm">
-        <span className="ident shrink-0 font-medium">{code}</span>
-        <span className="min-w-0 text-muted">{title}</span>
-        {meta ? (
-          <span className="ml-auto shrink-0 text-muted text-xs">{meta}</span>
-        ) : null}
-      </span>
-    ) : (
-      <span className="flex min-w-0 gap-3 text-sm">
-        {/* Room for the longest code ("CMSC250H"), so titles share an edge. */}
-        <span className="ident w-17 shrink-0 font-medium">{code}</span>
-        <span className="min-w-0 flex-1">
-          {/* Whole, on as many lines as it takes. */}
-          <span data-result-title="" className="block text-pretty">
-            {title}
-          </span>
-          {phrases.length > 0 ? (
-            <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs">
-              <PhraseLine phrases={phrases} />
+      // As the regular row below: the code over the title where there's
+      // no room for both on a line.
+      <span className="block @container/result">
+        <span className="flex min-w-0 items-baseline gap-2 text-sm @max-[10rem]/result:flex-col @max-[10rem]/result:gap-0">
+          <span className="ident shrink-0 font-medium">{code}</span>
+          <span className="min-w-0 text-muted">{title}</span>
+          {meta ? (
+            <span className="ml-auto shrink-0 text-muted text-xs @max-[10rem]/result:ml-0">
+              {meta}
             </span>
           ) : null}
-          {warning ? <span className="block text-xs">{warning}</span> : null}
+        </span>
+      </span>
+    ) : (
+      // A container, so a row with too little room for its code beside its
+      // title (a phone with large text) puts the code over it instead, and
+      // lets a phrase wrap: the title isn't a letter wide, and no words are
+      // cut. In rem, so normal text never gets there.
+      <span className="block @container/result">
+        <span className="flex min-w-0 gap-3 text-sm @max-[10rem]/result:flex-col @max-[10rem]/result:gap-0">
+          {/* Room for the longest code ("CMSC250H"), so titles share an edge. */}
+          <span className="ident w-17 shrink-0 font-medium">{code}</span>
+          <span className="min-w-0 flex-1">
+            {/* Whole, on as many lines as it takes. */}
+            <span data-result-title="" className="block text-pretty">
+              {title}
+            </span>
+            {phrases.length > 0 ? (
+              <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs @max-[10rem]/result:[&_[data-phrase]]:whitespace-normal">
+                <PhraseLine phrases={phrases} />
+              </span>
+            ) : null}
+            {warning ? <span className="block text-xs">{warning}</span> : null}
+          </span>
         </span>
       </span>
     );

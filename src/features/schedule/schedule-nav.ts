@@ -259,14 +259,38 @@ export function goTo(view: ScheduleView, options: GoOptions = {}): void {
 /**
  * Shows a drill-in view first put over its tab's own view: a link from
  * outside, or the view a plain `/schedule` reopens, so Back stays in the app.
+ * Where Back already does (the entry before is another of the app's pages:
+ * Chat, the landing story, a product's tab), the view takes this entry's
+ * place alone, so Back returns to where it was opened from.
  */
 function goToWithBase(view: ScheduleView): void {
   if (!router) return;
+  // The router numbers a tab's entries from 0, the page's first.
+  if (indexOf(router.history.location.state) > 0) {
+    if (onIndex(router)) goTo(view, { replace: true, arrival: true });
+    else markInApp({ arrival: view.drill ? true : undefined });
+    return;
+  }
   goTo({ tab: view.tab, drill: null }, { replace: true, arrival: true });
   if (!view.drill) return;
   // The history batches writes in one tick into one; the base must land.
   router.history.flush();
   goTo(view, { arrival: true });
+}
+
+/**
+ * Marks the entry as the app's, exactly as it is (Search hasn't read its
+ * text yet), and as its page's arrival where `arrival` says so.
+ */
+function markInApp({ arrival }: { arrival?: true }): void {
+  if (!router) return;
+  void router.navigate({
+    to: router.history.location.pathname,
+    search: (prev: object) => prev,
+    replace: true,
+    state: (prev: object) => ({ ...prev, inApp: true, arrival }),
+    resetScroll: false,
+  } as never);
 }
 
 /** The history entry was written as its page arrived (`GoOptions.arrival`). */
@@ -465,15 +489,7 @@ export function useScheduleNavigation(view: ScheduleView): void {
     // Generate restores an option in place or replaces it with its form.
     if (opened?.drill && opened.drill.kind !== "generated-plan")
       goToWithBase(opened);
-    // Marked as the app's, exactly as it is: Search hasn't read its text yet.
-    else if (opened)
-      void r.navigate({
-        to: r.history.location.pathname,
-        search: (prev: object) => prev,
-        replace: true,
-        state: (prev: object) => ({ ...prev, inApp: true }),
-        resetScroll: false,
-      } as never);
+    else if (opened) markInApp({});
     return history;
   }, [r]);
 

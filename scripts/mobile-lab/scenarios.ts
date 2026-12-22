@@ -35,6 +35,12 @@ const PANEL_BODY: Target = {
 const CALENDAR: Target = { selector: "[data-calendar-scroll]" };
 const TOOLS = ["Courses", "Search", "Generate", "Problems", "Register"];
 /** A drill-in's Back, wherever it goes: it takes the strip's place. */
+/** A product's tab in the phone's tab bar. */
+const tabTo = (label: string): Target => ({
+  selector: "[data-tab-bar] a",
+  text: label,
+});
+
 const DRILL_BACK: Target = {
   selector: `${DRAWER} [data-panel-header="drill"] button`,
   text: "Back",
@@ -752,7 +758,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "back-restores-the-drawer",
     title:
-      "Back returns each layer at the height it had, the same row under the same point, even after the layer above was lowered by hand: Search's results, then Generate's",
+      "Back returns each layer at the height it had, the same row under the same point, even after the layer above was lowered by hand: Search's results, then Generate's; and a course come back to by Schedule's tab is one step back",
     async run(lab) {
       const at = (snap: Snap) => (p: Probe) => [
         expectation(
@@ -855,6 +861,52 @@ export const SCENARIOS: Scenario[] = [
       await lab.step("Back to Generate's results after lowering an option", {
         settled: true,
         expect: sameAsLeft(options, optionTop, await rowTop(lab, OPTION_1)),
+      });
+
+      // A course left for Chat and come back to by Schedule's tab is one
+      // entry: Back goes to Chat, not to Courses under it.
+      await snapTo(lab, "half");
+      await search(lab, "cmsc131");
+      await lab.hideKeyboard();
+      await lab.wait(SETTLE);
+      await snapTo(lab, "half");
+      await lab.tap(result);
+      await lab.wait(1500);
+      await lab.tap(tabTo("Chat"));
+      await lab.waitFor(
+        `location.pathname === "/chat"`,
+        10_000,
+        "Chat to open",
+      );
+      await lab.wait(1500);
+      await lab.tap(tabTo("Schedule"));
+      await lab.waitFor(
+        `location.pathname.includes("/course/CMSC131")`,
+        10_000,
+        "the course again",
+      );
+      await lab.wait(1500);
+      await lab.step("Schedule's tab: the course again", {
+        settled: true,
+        expect: (p) => [
+          expectation(
+            "tab-returns-to-the-place",
+            new URL(p.url).pathname.includes("/course/CMSC131"),
+            `at ${new URL(p.url).pathname}`,
+          ),
+        ],
+      });
+      await phoneBack(lab);
+      await wentBack();
+      await lab.step("Back from it: Chat", {
+        settled: true,
+        expect: (p) => [
+          expectation(
+            "back-goes-where-the-tab-was-tapped",
+            new URL(p.url).pathname === "/chat",
+            `at ${new URL(p.url).pathname}, expected /chat`,
+          ),
+        ],
       });
     },
   },
