@@ -27,6 +27,7 @@ import { Skeleton } from "~/ui/skeleton";
 import { type ToastWords, useFrontToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { useClearOfToast } from "./clear-of-toast";
+import { RAISE } from "./drawer-raise";
 
 // A workbench on a phone (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the same
 // sidebar, in a bottom drawer with three detents. No bespoke mobile
@@ -358,11 +359,14 @@ export function WorkbenchDrawer({
         raiseAtOnce(el, getSnap(), setSnap);
         start.field.focus({ preventScroll: true });
       };
+      const raiseNow = () => raiseAtOnce(el, getSnap(), setSnap);
       el.addEventListener("focusin", raise);
+      el.addEventListener(RAISE, raiseNow);
       el.addEventListener("touchstart", touchStart, { passive: true });
       el.addEventListener("touchend", touchEnd, { passive: false });
       return () => {
         el.removeEventListener("focusin", raise);
+        el.removeEventListener(RAISE, raiseNow);
         el.removeEventListener("touchstart", touchStart);
         el.removeEventListener("touchend", touchEnd);
       };

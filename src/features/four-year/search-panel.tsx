@@ -14,6 +14,7 @@ import {
 } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
+import { focusInDrawer } from "~/components/workbench/drawer-raise";
 import { opensDrill } from "~/components/workbench/drill-focus";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
@@ -44,7 +45,7 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
-import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
+import { searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
 import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import {
@@ -364,12 +365,11 @@ export function SearchView() {
 
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
-    // On a phone the panel is in the drawer: focus raises it too.
+    // On a phone the panel is in the drawer, which goes up for the box.
     const { answered, replace } = useSearchFocus.getState();
     if (asked <= answered) return;
     useSearchFocus.setState({ answered: asked });
-    if (replace) focusToReplace(input.current);
-    else input.current?.focus();
+    focusInDrawer(input.current, replace);
   }, [asked]);
 
   const result = useMemo(

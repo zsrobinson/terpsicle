@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { scrollsInside, useRoomViewport } from "./room-viewport";
+import { roomHolds, scrollsInside, useRoomViewport } from "./room-viewport";
 
 // What a phone's browser reports while the keyboard comes and goes.
 class FakeViewport extends EventTarget {
@@ -51,6 +51,32 @@ describe("useRoomViewport", () => {
     act(() => vv.move(664, 0));
     expect(vars()).toEqual(["", ""]);
   });
+
+  it("puts the window back when the browser scrolls it under a pinned room", () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    const { view } = pinned(true);
+    // Safari's scroll for a field it measured under the keyboard to come.
+    vi.stubGlobal("scrollY", 310);
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    // Its own scroll back lands at the top: nothing more to do.
+    scrollTo.mockClear();
+    vi.stubGlobal("scrollY", 0);
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    // Out of the room the page scrolls as it likes.
+    view.rerender({ on: false });
+    vi.stubGlobal("scrollY", 200);
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });
 
 describe("a drag in the room", () => {
@@ -95,5 +121,57 @@ describe("a drag in the room", () => {
   it("is the room's where nothing scrolls at all", () => {
     const { root, row } = room(document.createElement("div"));
     expect(scrollsInside(row, root, 40)).toBe(false);
+  });
+});
+
+describe("which drags the room keeps", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+  // An empty room: nothing inside scrolls, so an up-and-down drag would go
+  // on to the window.
+  const empty = () => {
+    const root = document.createElement("div");
+    const row = document.createElement("p");
+    root.append(row);
+    document.body.append(root);
+    return { root, row };
+  };
+
+  it("waits out a wobble before judging", () => {
+    const { root, row } = empty();
+    expect(roomHolds(row, root, 0, 0)).toBeNull();
+    expect(roomHolds(row, root, 2, -3)).toBeNull();
+  });
+
+  it("keeps an up-and-down drag that would move the window", () => {
+    const { root, row } = empty();
+    expect(roomHolds(row, root, 0, 30)).toBe(true);
+    expect(roomHolds(row, root, 3, -30)).toBe(true);
+    expect(roomHolds(row, root, 0, 4)).toBe(true);
+  });
+
+  it("leaves a sideways drag alone, drift and all", () => {
+    const { root, row } = empty();
+    // Safari's edge swipe back, a row that swipes, selecting text.
+    expect(roomHolds(row, root, 40, 1)).toBe(false);
+    expect(roomHolds(row, root, -40, -6)).toBe(false);
+    expect(roomHolds(row, root, 5, 4)).toBe(false);
+  });
+
+  it("leaves an up-and-down drag to messages that scroll", () => {
+    const root = document.createElement("div");
+    const log = document.createElement("div");
+    log.style.overflowY = "auto";
+    Object.defineProperties(log, {
+      clientHeight: { value: 300 },
+      scrollHeight: { value: 900 },
+      scrollTop: { value: 200 },
+    });
+    const row = document.createElement("p");
+    log.append(row);
+    root.append(log);
+    document.body.append(root);
+    expect(roomHolds(row, root, 2, 30)).toBe(false);
   });
 });
