@@ -4,7 +4,7 @@
 // in a test's touch), and iOS Safari sets it only on a page that listens for
 // touches. So a touch or pen press marks what it's on, and everything around
 // that, with `data-touch-press`, as `:active` would be set, and the press styles
-// (styles.css: `active:`, `group-active:` and the hover-to-press rules) read
+// (styles.css: `active:`, `group-pressed:` and the hover-to-press rules) read
 // either. A finger that starts to scroll is a cancelled press
 // (`pointercancel`): the mark goes as the scroll begins. A mouse's `:active`
 // is already immediate.

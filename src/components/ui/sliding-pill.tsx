@@ -42,7 +42,7 @@ export function SlidingPill({
       className={cn(
         "flex h-10 items-center rounded-full px-3",
         // A finger's press shows at once; lifting it eases back.
-        "transition-colors duration-(--dur-base) group-active:bg-hover group-active:duration-0",
+        "transition-colors duration-(--dur-base) group-pressed:bg-hover group-pressed:duration-0",
         current && "bg-hover-weak",
       )}
     >
