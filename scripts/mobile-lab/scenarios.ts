@@ -179,6 +179,44 @@ async function drawerTop(lab: Lab): Promise<number> {
   );
 }
 
+/**
+ * Whether the week shows the open option from its first class: every class
+ * block between the day names and the drawer, or the earliest just under
+ * the day names (src/features/calendar/calendar.tsx, `ScrollToOption`).
+ */
+async function optionInView(lab: Lab): Promise<Check> {
+  const at = await lab.device.evaluate<{
+    blocks: { top: number; bottom: number }[];
+    daysBottom: number;
+    drawerTop: number;
+  } | null>(`(() => {
+    const days = document.querySelector("[data-calendar-scroll] > .sticky");
+    const drawer = document.querySelector('${DRAWER}');
+    if (!days || !drawer) return null;
+    return {
+      blocks: [...document.querySelectorAll("[data-calendar-scroll] [data-at]")].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
+      }),
+      daysBottom: Math.round(days.getBoundingClientRect().bottom),
+      drawerTop: Math.round(drawer.getBoundingClientRect().top),
+    };
+  })()`);
+  if (!at || at.blocks.length === 0)
+    return expectation("option-in-view", false, "no week, drawer or classes");
+  const inside = at.blocks.filter(
+    (b) => b.top >= at.daysBottom - 1 && b.bottom <= at.drawerTop + 1,
+  );
+  const first = Math.min(...at.blocks.map((b) => b.top));
+  // The week puts it 8px under the day names; a block is drawn 1px in.
+  const under = first - at.daysBottom;
+  return expectation(
+    "option-in-view",
+    inside.length === at.blocks.length || (under >= 0 && under <= 14),
+    `${inside.length} of ${at.blocks.length} classes between the day names (y ${at.daysBottom}) and the drawer (y ${at.drawerTop}); the first starts ${under}px under the day names`,
+  );
+}
+
 /** The tools the strip marks as the one you're on: its pressed buttons. */
 async function currentTool(lab: Lab): Promise<string[]> {
   return lab.device.evaluate<string[]>(
@@ -833,14 +871,16 @@ export const SCENARIOS: Scenario[] = [
           `[...document.querySelectorAll('${DRAWER} [role="status"]')].map((s) => s.textContent.trim()).find((t) => /^\\d+ of \\d+$/.test(t)) ?? null`,
         );
       const first = await at();
+      const opened = await optionInView(lab);
       await lab.step("an option open", {
         settled: true,
-        expect: () => [
+        expect: (p) => [
           expectation(
             "option-open",
             first?.startsWith("1 of") ?? false,
             `the stepper says ${JSON.stringify(first)}`,
           ),
+          ...(p.drawer?.snap === "full" ? [] : [opened]),
         ],
       });
       // A swipe needs a finger (pointerType "touch"), which Playwright
@@ -851,6 +891,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.swipe(body, { dx: -180, dy: 0 }, 300, "scroll");
       await lab.wait(1500);
       const second = await at();
+      const stepped = await optionInView(lab);
       await lab.step("swiped sideways", {
         settled: true,
         expect: (p) => [
@@ -859,6 +900,8 @@ export const SCENARIOS: Scenario[] = [
             second?.startsWith("2 of") ?? false,
             `the stepper says ${JSON.stringify(second)}`,
           ),
+          // At full the drawer covers the week: nothing to see either way.
+          ...(p.drawer?.snap === "full" ? [] : [stepped]),
           ...snapIs(["half", "full"])(p),
         ],
       });
