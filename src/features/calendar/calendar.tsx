@@ -13,7 +13,13 @@ import {
   useState,
 } from "react";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
-import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
+import type {
+  Connection,
+  CourseCode,
+  CourseColor,
+  Day,
+  DrawerSnap,
+} from "~/core/schema";
 import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import {
@@ -454,7 +460,8 @@ function visibleBand(
 
 /**
  * Scrolls the calendar, smoothly (or `now`) and only if needed, so one of
- * the items `pick` returns is in view: the first one when none is. On a phone the
+ * the items `pick` returns is in view: the first one when none is (with
+ * `every`, unless all of them are). On a phone the
  * drawer at half covers the calendar's lower part, where a 12:30 class sits.
  */
 function scrollIntoBand(
@@ -462,7 +469,11 @@ function scrollIntoBand(
   pick: (column: CalendarModel["columns"][number]) => readonly Timed[],
   { model, layout }: { model: CalendarModel; layout: CalendarLayout },
   drawerCover: number,
-  { whole = false, now = false }: { whole?: boolean; now?: boolean } = {},
+  {
+    whole = false,
+    every = false,
+    now = false,
+  }: { whole?: boolean; every?: boolean; now?: boolean } = {},
 ): void {
   const scroller = weekScroller(grid);
   if (!grid || !scroller) return;
@@ -475,7 +486,7 @@ function scrollIntoBand(
       })),
     ),
     visibleBand(scroller, drawerCover),
-    { whole },
+    { whole, every },
   );
   if (delta === 0) return;
   const still =
@@ -551,14 +562,7 @@ function ScrollToGhosts({
   const ghostCourse = model.ghost?.courseCode ?? null;
   const latest = useRef({ model, layout });
   latest.current = { model, layout };
-  const cover = () =>
-    mobile && typeof window !== "undefined"
-      ? snapHeights(window.innerHeight, {
-          tabBar: tabBarHeight(),
-          topBar: topBarHeight(),
-          peek: peekHeight(),
-        })[snap]
-      : 0;
+  const cover = () => drawerCoverAt(mobile, snap);
   // A phone's drawer at full covers the whole calendar: nothing to bring
   // into view until it comes down (a course opened from Search's page
   // lowers it to half, and this runs again then).
@@ -655,6 +659,125 @@ function ScrollToGhosts({
     });
     return () => cancelAnimationFrame(frame);
   }, [ghostCourse, placedKey, grid, shown, mobile, snap, hidden]);
+  return null;
+}
+
+/** How much of the screen a phone's drawer covers at `snap`; none on a desktop. */
+function drawerCoverAt(mobile: boolean, snap: DrawerSnap): number {
+  if (!mobile || typeof window === "undefined") return 0;
+  return snapHeights(window.innerHeight, {
+    tabBar: tabBarHeight(),
+    topBar: topBarHeight(),
+    peek: peekHeight(),
+  })[snap];
+}
+
+/**
+ * An open schedule from Generate (an option) is seen from its first class,
+ * in the frame its classes are drawn, one movement with the drawer: the week
+ * stays where it is only if every class is already between the day names
+ * and the drawer, and otherwise puts the earliest just under the day names
+ * (on a phone the drawer at half covers the week's lower part, where a 2pm
+ * class sits). The same on a step to the next one, so options that start at
+ * the same time, or fit where the week is, move nothing; and never a scroll
+ * after the classes. Back to the list puts the week where it was, unless
+ * someone has scrolled it since. Its own component: it follows the drawer's
+ * snap, which changes none of the week.
+ */
+function ScrollToOption({
+  grid,
+  model,
+  layout,
+}: {
+  grid: RefObject<HTMLDivElement | null>;
+  model: CalendarModel;
+  layout: CalendarLayout;
+}): null {
+  const mobile = useIsMobile();
+  const snap = useUi((s) => s.drawerSnap);
+  const option = useInView(({ drill }) =>
+    drill?.kind === "generated-plan" ? drill.resultId : null,
+  );
+  const latest = useRef({ model, layout, option });
+  latest.current = { model, layout, option };
+  const hidden = mobile && snap === "full";
+  /** The option shown, and when: a move then is the opening's own. */
+  const shown = useRef<{ option: string; at: number } | null>(null);
+  /**
+   * Where the week is while no option is open, as a minute: an option's
+   * hours (and so its hour height) aren't the plan's, so a pixel taken once
+   * it's drawn isn't where the week was.
+   */
+  const rest = useRef<number | null>(null);
+  /** Where the week went back to: the plan's minute when the first option opened. */
+  const back = useRef<number | null>(null);
+  /** Whether someone scrolled the week since the first option opened. */
+  const scrolled = useRef(false);
+  /** Where the last commit left the week, to tell a person's scroll from its own. */
+  const left = useRef<number | null>(null);
+  const minuteOf = (scroller: HTMLElement, at: CalendarLayout) =>
+    at.startMinute + (scroller.scrollTop / Math.max(1, at.hourHeight)) * 60;
+  useLayoutEffect(() => {
+    if (hidden) return;
+    let current = true;
+    // Before the paint, once the frame's own layout effects have run (an
+    // hour added above scrolls past itself, ./week-frame).
+    queueMicrotask(() => {
+      const scroller = weekScroller(grid.current);
+      if (!current || !scroller) return;
+      if (!option) {
+        if (shown.current && back.current !== null && !scrolled.current)
+          scroller.scrollTop = latest.current.layout.yOf(back.current);
+        shown.current = null;
+        back.current = null;
+        return;
+      }
+      if (shown.current?.option !== option) {
+        if (!shown.current) {
+          back.current = rest.current;
+          scrolled.current = false;
+        }
+        shown.current = { option, at: performance.now() };
+      }
+      // The drawer may settle its height a render after the classes show.
+      const opening = performance.now() - shown.current.at < OPENING_MS;
+      scrollIntoBand(
+        grid.current,
+        (c) => c.entryItems.filter((e) => e.kind === "class"),
+        latest.current,
+        drawerCoverAt(mobile, snap),
+        { every: true, now: opening },
+      );
+    });
+    return () => {
+      current = false;
+    };
+  }, [option, grid, mobile, snap, hidden]);
+
+  // Every commit, after the one above: where the week now is.
+  useLayoutEffect(() => {
+    queueMicrotask(() => {
+      const scroller = weekScroller(grid.current);
+      if (!scroller) return;
+      left.current = scroller.scrollTop;
+      if (!latest.current.option)
+        rest.current = minuteOf(scroller, latest.current.layout);
+    });
+  });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `minuteOf` reads only its arguments
+  useEffect(() => {
+    const scroller = weekScroller(grid.current);
+    if (!scroller) return;
+    const onScroll = () => {
+      if (Math.abs(scroller.scrollTop - (left.current ?? -2)) <= 1) return;
+      left.current = scroller.scrollTop;
+      if (latest.current.option) scrolled.current = true;
+      else rest.current = minuteOf(scroller, latest.current.layout);
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, [grid]);
   return null;
 }
 
@@ -1163,10 +1286,11 @@ const Grid = memo(function Grid({
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      {/* Its own component: it follows the drawer's snap, which changes
-          none of the week, so a raise or lower renders it and not the
-          grid's classes. */}
+      {/* Their own components: they follow the drawer's snap, which
+          changes none of the week, so a raise or lower renders them and not
+          the grid's classes. */}
       <ScrollToGhosts grid={ref} model={model} layout={layout} shown={shown} />
+      <ScrollToOption grid={ref} model={model} layout={layout} />
       <p id={KEYS_ID} className="sr-only">
         Arrow keys move around the calendar: left and right change the day, up
         and down go through the day. To block off time, use Add a block in

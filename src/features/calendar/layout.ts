@@ -931,23 +931,32 @@ export interface Span {
  * lower part of the calendar, so a course at 12:30 can open with every
  * ghost out of sight. With `whole`, a sliver doesn't count: the first one
  * comes all the way into view, by as little as that takes (a section just
- * added, whose top peeking over the drawer isn't seeing it).
+ * added, whose top peeking over the drawer isn't seeing it). With `every`,
+ * all of them must be wholly in view, or the first comes just under the top:
+ * an open option is seen from its first class.
  */
 export function ghostScrollDelta(
   ghosts: readonly Span[],
   view: Span,
-  { margin = 8, whole = false }: { margin?: number; whole?: boolean } = {},
+  {
+    margin = 8,
+    whole = false,
+    every = false,
+  }: { margin?: number; whole?: boolean; every?: boolean } = {},
 ): number {
   if (ghosts.length === 0 || view.bottom <= view.top) return 0;
   const top = view.top + margin;
   const bottom = view.bottom - margin;
+  const inside = (g: Span) => g.top >= top && g.bottom <= bottom;
+  const first = ghosts.reduce((a, g) => (g.top < a.top ? g : a));
+  if (every)
+    return ghosts.every(inside) || Math.abs(first.top - top) < 1
+      ? 0
+      : first.top - top;
   const inView = ghosts.some((g) =>
-    whole
-      ? g.top >= top && g.bottom <= bottom
-      : g.bottom > top && g.top < bottom,
+    whole ? inside(g) : g.bottom > top && g.top < bottom,
   );
   if (inView) return 0;
-  const first = ghosts.reduce((a, g) => (g.top < a.top ? g : a));
   // Below the band, and short enough to fit: just far enough to show it all.
   if (whole && first.top > top && first.bottom - first.top <= bottom - top)
     return first.bottom - bottom;
