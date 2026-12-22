@@ -2167,12 +2167,18 @@ describe("on a phone", () => {
     await open();
     await user.click(screen.getByRole("button", { name: "Back to Progress" }));
     await waitFor(() => expect(content).toHaveAttribute("data-snap", "peek"));
-    // Moved meanwhile: it stays where it was put.
+    // Raised by hand meanwhile: that was the course's height, and the
+    // semesters come back at theirs.
     await open();
     await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    await waitFor(() => expect(content).toHaveAttribute("data-snap", "full"));
     await user.click(screen.getByRole("button", { name: "Back to Progress" }));
-    await strip();
-    expect(content).toHaveAttribute("data-snap", "full");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Back to Progress" }),
+      ).toBeNull(),
+    );
+    expect(content).toHaveAttribute("data-snap", "peek");
   });
 
   it("shows every semester at once on a phone, each with its own Add", async () => {
