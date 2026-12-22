@@ -21,6 +21,7 @@ import {
   newestInRoom,
   stillThere,
   TYPING_SHOWS_MS,
+  typingEndsAt,
   typingIn,
 } from "./conversation";
 import { chatMessageRef } from "./messages";
@@ -406,6 +407,39 @@ describe("conversationReducer", () => {
     );
     expect(typingIn(state, room, NOW).map((t) => t.name)).toEqual([noor.name]);
     expect(typingIn(state, room, NOW + TYPING_SHOWS_MS)).toEqual([]);
+  });
+
+  it("stops showing someone typing when their message lands", () => {
+    const typing = (directoryId: string, name: string) =>
+      frame({ type: "typing", room, who: { directoryId, name } });
+    const state = run(
+      welcome(),
+      typing("noorh", noor.name),
+      typing("samk", "Sam Kim"),
+      frame({ type: "message", message: msg("m1", 1, { author: noor }) }),
+    );
+    expect(typingIn(state, room, NOW).map((t) => t.name)).toEqual(["Sam Kim"]);
+  });
+
+  it("says when the next typist stops showing, so the room wakes then", () => {
+    const typing = (directoryId: string, name: string, now: number) =>
+      ({
+        type: "frame",
+        frame: { type: "typing", room, who: { directoryId, name } },
+        now,
+      }) as const;
+    const state = run(
+      welcome(),
+      typing("noorh", noor.name, NOW),
+      typing("samk", "Sam Kim", NOW + 2_000),
+    );
+    const typists = state.typing[room] ?? [];
+    expect(typingEndsAt(typists, NOW)).toBe(NOW + TYPING_SHOWS_MS);
+    expect(typingEndsAt(typists, NOW + TYPING_SHOWS_MS)).toBe(
+      NOW + 2_000 + TYPING_SHOWS_MS,
+    );
+    expect(typingEndsAt(typists, NOW + 9_000)).toBeNull();
+    expect(typingEndsAt([], NOW)).toBeNull();
   });
 
   it("finds the newest message in a room, replies included", () => {

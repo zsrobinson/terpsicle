@@ -33,7 +33,8 @@ import {
   RUN_GAP_MS,
   replyQuote,
   stillThere,
-  typingIn,
+  type Typist,
+  typingEndsAt,
   typingWords,
   whenWords,
 } from "~/core/chat";
@@ -146,6 +147,31 @@ function useWriting(phone: boolean) {
  * An element's height while it shows: what it held before `hidden` took it
  * away, so what was beside it can keep its place.
  */
+/**
+ * Who's typing in a room, gone the moment their few seconds are up: one
+ * timer for the next to end, so the room isn't drawn again every second
+ * (its clock ticks every 30 s, far too late for this).
+ */
+function useTypists(typing: readonly Typist[] | undefined): readonly Typist[] {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!typing) return;
+    const ends = typingEndsAt(typing, now);
+    if (ends === null) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, ends - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [typing, now]);
+  return useMemo(
+    () => (typing ?? NO_TYPISTS).filter((t) => t.until > now),
+    [typing, now],
+  );
+}
+
+const NO_TYPISTS: readonly Typist[] = [];
+
 function useShownHeight(el: HTMLElement | null): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
@@ -321,7 +347,7 @@ export function RoomView({
   const quotes = useQuotes(conversation, items);
   const list = conversation ? listState(conversation, room.id) : null;
   const firstUnread = conversation?.firstUnread[room.id] ?? null;
-  const typists = conversation ? typingIn(conversation, room.id, now) : [];
+  const typists = useTypists(conversation?.typing[room.id]);
   const [allowedOpen, setAllowedOpen] = useState(false);
   const { writing, onKeyboard, field } = useWriting(compact);
   // The cards over the composer: toasts rise above them too (./composer).

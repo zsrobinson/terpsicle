@@ -215,6 +215,20 @@ function withdraw(state: Conversation, id: ChatMessageId): Conversation {
   return byId ? { ...next, byId } : next;
 }
 
+/** Someone's message has landed: they're done typing it. */
+function stoppedTyping(state: Conversation, m: ChatMessage): Conversation {
+  const typists = state.typing[m.room];
+  if (!typists?.some((t) => t.directoryId === m.author.directoryId))
+    return state;
+  return {
+    ...state,
+    typing: {
+      ...state.typing,
+      [m.room]: typists.filter((t) => t.directoryId !== m.author.directoryId),
+    },
+  };
+}
+
 function isYours(state: Conversation, m: ChatMessage): boolean {
   return state.you !== null && m.author.directoryId === state.you.directoryId;
 }
@@ -232,7 +246,7 @@ function applyFrame(
         rooms: Object.fromEntries(frame.rooms.map((r) => [r.room, r])),
       };
     case "message":
-      return upsert(state, frame.message);
+      return stoppedTyping(upsert(state, frame.message), frame.message);
     case "deleted":
       return withdraw(state, frame.id);
     case "reactions": {
@@ -445,6 +459,22 @@ export function typingIn(
   now: number,
 ): Typist[] {
   return (state.typing[room] ?? []).filter((t) => t.until > now);
+}
+
+/**
+ * When the next of a room's typists (`Conversation.typing`) stops showing,
+ * epoch ms, or null when nobody is still showing: the room wakes then, not
+ * on a clock ticking every second.
+ */
+export function typingEndsAt(
+  typists: readonly Typist[],
+  now: number,
+): number | null {
+  let soonest: number | null = null;
+  for (const t of typists)
+    if (t.until > now && (soonest === null || t.until < soonest))
+      soonest = t.until;
+  return soonest;
 }
 
 /**

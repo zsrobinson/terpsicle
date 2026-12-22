@@ -409,8 +409,15 @@ test(
       "Replying to",
     );
     const reply = `Me! Library at 6? ${tag}`;
-    await send(classmate.page, reply);
+    const theirField = classmate.page.getByRole("textbox", { name: /^Reply/ });
+    await theirField.fill(reply);
+    const typing = page.getByText("E2E is typing…");
+    await expect(typing).toBeVisible();
+    await theirField.press("Enter");
     await expect(classmate.page.getByTestId("replying-to")).toHaveCount(0);
+    // Their message landing ends their typing, not a clock some seconds on.
+    await expect(message(page, reply)).toBeVisible();
+    await expect(typing).toHaveCount(0, { timeout: 1_000 });
     for (const side of [page, classmate.page]) {
       await expect(
         message(side, reply).getByRole("button", {
