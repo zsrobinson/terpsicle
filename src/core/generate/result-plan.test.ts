@@ -10,7 +10,7 @@ import {
 } from "~/fixtures";
 import { buildCatalogIndex, snapshotOf } from "../catalog/catalog-index";
 import type { GeneratedPlan } from "../schema";
-import { changesFrom, resultCourses } from "./result-plan";
+import { changesFrom, optionCourses, resultCourses } from "./result-plan";
 
 const index = buildCatalogIndex(fixtureTermId, mockCourses());
 
@@ -78,6 +78,47 @@ describe("resultCourses", () => {
 
   it("skips sections the catalog no longer has", () => {
     expect(resultCourses(result(["CMSC351-9999"]), request, index)).toEqual([]);
+  });
+});
+
+describe("optionCourses", () => {
+  const request = aGenerateRequest({
+    items: [
+      { kind: "course", courseCode: "CMSC351", required: true },
+      { kind: "course", courseCode: "ENGL393", required: false },
+    ],
+  });
+  const first = result(["CMSC351-0301"], ["ENGL393"]);
+  const second = result(["CMSC351-0101", "ENGL393-0312"]);
+  const run = { results: [first, second], request };
+
+  it("is the run's own result, ranked, once the run is in", () => {
+    expect(optionCourses(second.id, run, index)).toEqual({
+      courses: resultCourses(second, request, index),
+      rank: 2,
+    });
+    // Its left-out optional course too, as its details would add it.
+    expect(optionCourses(first.id, run, index)?.courses).toContainEqual({
+      courseCode: "ENGL393",
+      sectionCode: null,
+      snapshot: null,
+    });
+  });
+
+  it("is nothing when the run is in without it", () => {
+    expect(optionCourses("CMSC351-0201", run, index)).toBeNull();
+  });
+
+  it("is its sections from its id alone before the run is in, unranked", () => {
+    expect(optionCourses(second.id, null, index)).toEqual({
+      courses: resultCourses(second, { items: [] }, index),
+      rank: null,
+    });
+  });
+
+  it("is nothing from its id while a section isn't known", () => {
+    expect(optionCourses("CMSC351-0301,CMSC351-9999", null, index)).toBeNull();
+    expect(optionCourses("not a section", null, index)).toBeNull();
   });
 });
 

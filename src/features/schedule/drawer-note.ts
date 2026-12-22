@@ -8,7 +8,7 @@ import {
 import { usePhoneView } from "~/features/calendar/phone-view";
 import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { useCurrentPlan, useTermCatalog } from "~/state/hooks";
-import { useUi } from "~/state/ui-store";
+import { useOpenOption } from "./open-option";
 import { type ScheduleView, useGenerateResults } from "./schedule-view";
 
 // What a phone's week is showing and what a tap on it does, said by the
@@ -57,7 +57,8 @@ export function pickNote(
 export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(current?.termId ?? null);
-  const preview = useUi((s) => s.previewPlan);
+  // The open option from the address, as the week has it (./open-option).
+  const preview = useOpenOption();
   const results = useGenerateResults();
   const touch = useMediaQuery(COARSE_POINTER);
   const view = usePhoneView();
