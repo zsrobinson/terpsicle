@@ -501,8 +501,12 @@ _Avoid_: FOIA request (that's federal)
 ## Chat
 
 **Chat's term**:
-The one term Chat shows: of the terms Testudo lists, the one in session, or between terms the next one to start. It isn't picked, and another term's chats can't be joined (the owner, 2026-09-29). The bar names it with its term tag. Code says `chatTerm`.
+The one term Chat shows: of the terms Testudo lists whose rooms still take messages, the one in session, or between terms the next one to start. It moves on the day a term's rooms turn read-only. It isn't picked, and another term's chats can't be joined (the owner, 2026-09-29). The bar names it with its term tag. Code says `chatTerm`.
 _Avoid_: current term, this semester (as a label); a term menu in Chat
+
+**Past term's rooms**:
+A term's rooms after Chat has moved on: read-only, and kept to read until they're deleted 60 days later. The last row of Chat's list says so, "Fall 2026 · read-only until Feb 19", for someone who had rooms that term, and opens its list (`/chat?term=202608`); a link naming the term opens its rooms the same way. Where you'd write: "This term's over. The rooms stay readable until Feb 19." Code says `pastChatTerms`.
+_Avoid_: archive, old chats
 
 **Room**:
 A chat for part of a course, derived from the catalog. Nobody creates one, and nothing's stored for it until its first message.

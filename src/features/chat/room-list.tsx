@@ -1,11 +1,17 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
-import type { ChatListCourse } from "~/core/chat";
+import {
+  type ChatListCourse,
+  chatListCourseCodes,
+  type PastChatTerm,
+  pastTermRowWords,
+} from "~/core/chat";
+import { mainPlanFor } from "~/core/plans/main-plan";
 import {
   type CourseCode,
   type CourseColor,
@@ -30,7 +36,7 @@ import {
 import { BAR_PICKER, Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { GroupHeader, ROW_GAP } from "~/ui/list-row";
+import { GroupHeader, ListRow, ROW_COVER, ROW_GAP } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -147,6 +153,7 @@ export function RoomList({
 }) {
   const status = useChatHome((s) => s.status);
   const termId = useChatHome((s) => s.termId);
+  const reading = useChatHome((s) => s.reading);
   const viewing = currentRoom
     ? (parseRoomId(currentRoom)?.courseCode ?? null)
     : null;
@@ -180,9 +187,12 @@ export function RoomList({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        title="Your classes"
+        // A past term's list says which term it is, with the way back to
+        // Chat's own; nothing in it changes your rooms or main schedule.
+        title={reading ? reading.name : "Your classes"}
+        back={reading ? { label: "Your classes", to: "/chat" } : undefined}
         actions={
-          listed ? (
+          listed && !reading ? (
             <>
               <RoomsFrom />
               <WithTooltip label="Find a course" shortcut={searchKeyWords()}>
@@ -211,7 +221,10 @@ export function RoomList({
             <ClassesFailed />
           )
         ) : list.length === 0 || termId === null ? (
-          empty
+          <>
+            {empty}
+            <PastTerms go={go} />
+          </>
         ) : (
           <>
             {finder}
@@ -231,10 +244,77 @@ export function RoomList({
                 ))}
               </ul>
             </div>
+            <PastTerms go={go} />
           </>
         )}
       </PanelBody>
     </div>
+  );
+}
+
+/**
+ * The last rows: each past term whose rooms are read-only and still kept
+ * (V2.md §8.4), "Fall 2026 · read-only until Feb 19", opening its rooms to
+ * read. Only for a term you had rooms in (its main schedule's classes,
+ * the courses you joined, or rooms of yours with messages), and never
+ * while you're reading one.
+ */
+function PastTerms({ go }: { go: ChatGo }) {
+  const pastTerms = useChatHome((s) => s.pastTerms);
+  const reading = useChatHome((s) => s.reading);
+  if (reading || pastTerms.length === 0) return null;
+  return (
+    // A section's gap from your classes (docs/RULES.md §6).
+    <ul aria-label="Past terms" className="mt-6 pb-2 first:mt-0">
+      {pastTerms.map((past) => (
+        <PastTermRow key={past.termId} past={past} go={go} />
+      ))}
+    </ul>
+  );
+}
+
+function PastTermRow({ past, go }: { past: PastChatTerm; go: ChatGo }) {
+  const synced = useChatSynced();
+  const follows = useChatHome((s) => s.follows[past.termId]);
+  const planned = chatListCourseCodes({
+    termId: past.termId,
+    mainPlan: mainPlanFor(
+      past.termId,
+      synced.plans,
+      synced.settings?.body.mainPlans ?? {},
+    ),
+    follows: follows ?? [],
+    unread: [],
+  });
+  // Rooms of yours with messages, asked once, only when your plans and
+  // joins don't already say you had rooms that term: its counts don't move.
+  const { data: rooms } = useQuery({
+    ...chatUnreadQuery(past.termId),
+    enabled: planned.length === 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchInterval: false,
+  });
+  if (planned.length === 0 && !rooms?.length) return null;
+  return (
+    // The list's last row, as its rooms are: the whole row a target, 44px
+    // on a phone, with the chevron of a place you go.
+    <ListRow
+      as="li"
+      lead={<RoomLead />}
+      trail={<ChevronRight aria-hidden="true" className="size-4 text-faint" />}
+      className="relative hover:bg-hover has-[.row-cover:active]:bg-hover max-md:min-h-11"
+    >
+      <button
+        type="button"
+        onClick={() => go({ term: past.termId })}
+        className={cn(
+          ROW_COVER,
+          "block w-full min-w-0 truncate text-left text-muted",
+        )}
+      >
+        {pastTermRowWords(past)}
+      </button>
+    </ListRow>
   );
 }
 
@@ -244,7 +324,11 @@ export function ClassesFailed() {
     <InlineError
       centered
       message="We couldn't load your classes. Check your connection and try again."
-      onRetry={() => void useChatHome.getState().load()}
+      onRetry={() =>
+        void useChatHome
+          .getState()
+          .load(useChatHome.getState().reading?.termId ?? null)
+      }
       retryTooltip="Load your classes again"
     />
   );
