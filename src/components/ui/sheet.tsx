@@ -246,7 +246,7 @@ function Grabber({
         data-slot="sheet-handle"
         onClick={onClose}
         // Down to the title's line: what's above the sheet closes it anyway.
-        className="relative mx-auto flex h-4 w-28 shrink-0 items-center justify-center pt-1 after:absolute after:inset-x-0 after:top-0 after:h-8"
+        className="relative mx-auto flex cursor-pointer h-4 w-28 shrink-0 items-center justify-center pt-1 after:absolute after:inset-x-0 after:top-0 after:h-8"
       >
         {bar}
       </div>
