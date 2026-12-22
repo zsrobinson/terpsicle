@@ -6,12 +6,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { use } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
 import { plansInTerm } from "~/core/plans";
 import type { GenerateDraftItem, GenerateResult } from "~/core/schema";
 import { createEmptyPlan, redo, undo } from "~/features/schedule/actions";
-import { currentView, goTo } from "~/features/schedule/schedule-nav";
+import { currentView, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
 import {
@@ -45,11 +46,24 @@ const panels: ShellRoutes = {
   drills: { "generated-plan": ResultDetails },
 };
 
+/** A drill-in's chunk still on its way: its view never comes. */
+const NEVER = new Promise<never>(() => undefined);
+function StillLoading(): null {
+  use(NEVER);
+  return null;
+}
+
+/** The same, with a result's details that haven't arrived. */
+const detailsLoading: ShellRoutes = {
+  ...panels,
+  drills: { "generated-plan": StillLoading },
+};
+
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
 /** The shell on the demo plans with the Generate tab open. */
-async function renderGenerate() {
-  const view = await renderShell({ routes: [panels] });
+async function renderGenerate(routes: ShellRoutes = panels) {
+  const view = await renderShell({ routes: [routes] });
   await act(async () => {
     useWorkspace.setState({
       plans: [...demoPlans],
@@ -593,6 +607,43 @@ describe("Generate", () => {
       useWorkspace.getState().undo();
     });
     expect(termPlans()).toHaveLength(before);
+  });
+
+  // The details are a drill-in whose chunk and first render can come
+  // seconds later on a slow phone; the week waited for them to publish the
+  // option, and moved as they did, with no tap near it (Screens, CLS).
+  it("draws the opened schedule on the week as it opens, before its details arrive", async () => {
+    const { user } = await renderGenerate(detailsLoading);
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByRole("list", { name: "Generated schedules" });
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("the run should be done");
+    const [first, second] = status.result.results;
+    if (!first || !second) throw new Error("expected two results");
+    const classesOf = (sections: readonly string[]) =>
+      sections.flatMap((key) =>
+        screen.queryAllByRole("button", {
+          name: new RegExp(`^${key.replace("-", " ")}[,:]`),
+        }),
+      );
+    await act(async () =>
+      openDrill({ kind: "generated-plan", resultId: first.id }),
+    );
+    // Nothing has published it: the week has it from the address.
+    expect(useUi.getState().previewPlan).toBeNull();
+    expect(screen.getByText("Previewing Option 1.")).toBeVisible();
+    for (const key of first.sections)
+      expect(classesOf([key]), key).not.toHaveLength(0);
+    // Stepping to the next one is that one at once, too.
+    await act(async () =>
+      openDrill({ kind: "generated-plan", resultId: second.id }),
+    );
+    expect(screen.getByText("Previewing Option 2.")).toBeVisible();
+    for (const key of second.sections)
+      expect(classesOf([key]), key).not.toHaveLength(0);
   });
 
   it("steps to the next schedule from the open one, Back still the list", async () => {

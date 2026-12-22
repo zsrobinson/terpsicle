@@ -307,11 +307,15 @@ export function Calendar() {
       once
     )
   ) : view.previewing ? (
-    <PreviewHint
-      label={view.previewing.label}
-      differ={view.previewing.differ}
-      planName={current.plan.name}
-    />
+    // A reloaded option has no name until its run is in again: the week is
+    // already its, and the hint comes with the name.
+    view.previewing.label === null ? null : (
+      <PreviewHint
+        label={view.previewing.label}
+        differ={view.previewing.differ}
+        planName={current.plan.name}
+      />
+    )
   ) : model.ghost && ghostColor ? (
     <GhostHint
       ghost={model.ghost}
