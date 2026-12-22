@@ -55,40 +55,60 @@ export type ReviewsDemoCourse = z.infer<typeof ReviewsDemoCourseSchema>;
 export type ReviewsDemoInstructor = ReviewsDemoCourse["instructors"][number];
 
 export type GradesPick = {
-  /** The filters as they hold: one that leaves nothing gives way. */
+  /** The filters as they hold: one the course doesn't know gives way. */
   readonly instructor: string | null;
   readonly term: string | null;
   readonly counts: GradeCounts;
   /** How many terms are in it. */
   readonly terms: number;
+  /**
+   * False for an instructor and a term they didn't teach it in: both
+   * stay, as picked, and there are no grades to show.
+   */
+  readonly taught: boolean;
 };
 
 /**
  * The course's grades for one instructor, one term, both or everyone. An
- * instructor who has no grades that term keeps the instructor and lets the
- * term go, so a filter never leads to an empty chart.
+ * instructor and a term they didn't teach it in both hold, with nothing in
+ * them (`taught` false): a filter never quietly drops the other one. Only
+ * an instructor or a term the course has no grades for at all gives way.
  */
 export function pickGrades(
   course: Pick<ReviewsDemoCourse, "grades">,
   instructor: string | null,
   term: string | null,
 ): GradesPick {
+  const who =
+    instructor !== null &&
+    course.grades.some((g) => g.instructor === instructor)
+      ? instructor
+      : null;
+  const when =
+    term !== null && course.grades.some((g) => g.termId === term) ? term : null;
   const rows = course.grades.filter(
     (g) =>
-      (instructor === null || g.instructor === instructor) &&
-      (term === null || g.termId === term),
+      (who === null || g.instructor === who) &&
+      (when === null || g.termId === when),
   );
-  if (rows.length === 0) {
-    if (instructor !== null && term !== null)
-      return pickGrades(course, instructor, null);
-    return pickGrades(course, null, null);
-  }
   return {
-    instructor,
-    term,
+    instructor: who,
+    term: when,
     counts: addGradeCounts(rows.map((g) => g.counts)),
     terms: new Set(rows.map((g) => g.termId)).size,
+    taught: rows.length > 0,
   };
+}
+
+/** Whether an instructor has grades in the course in a term: taught it then. */
+export function taughtIn(
+  course: Pick<ReviewsDemoCourse, "grades">,
+  instructor: string,
+  term: string,
+): boolean {
+  return course.grades.some(
+    (g) => g.instructor === instructor && g.termId === term,
+  );
 }
 
 /** Every term the grades have, newest first. */

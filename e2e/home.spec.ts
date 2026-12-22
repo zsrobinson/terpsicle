@@ -75,9 +75,22 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
     page.getByRole("heading", { level: 1, name: "Monday, September 28" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(section(page, "Today")).toContainText(
-    "No schedule for Fall 2026 on this device.",
+  // Today names one term and opens it. Fall 2026 isn't on the mock's
+  // Testudo list, so Schedule can't open it: Today is about the next term
+  // to start with a plan here, the demo's. The status line names the same
+  // term and says when it starts, so Today doesn't.
+  await expect(page.locator("[data-slot=page-header]")).toContainText(
+    "Spring 2027 starts Wednesday, January 27",
   );
+  await expect(page.locator("[data-slot=page-header]")).not.toContainText(
+    "Fall 2026",
+  );
+  const today = section(page, "Today");
+  await expect(today.getByText("No classes today.")).toBeVisible();
+  await expect(today).not.toContainText("starts");
+  await expect(
+    today.getByRole("link", { name: "View schedule" }),
+  ).toHaveAttribute("href", /[?&]term=202701(&|$)/);
   const next = section(page, "Spring 2027 Next");
   await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
@@ -157,6 +170,39 @@ test("Next's problem count is the scheduler's", async ({ page }) => {
   // And it stays so: no smaller number first, no change after.
   await page.waitForTimeout(1500);
   await expect(next.getByText(words)).toHaveText(barCount ?? "");
+});
+
+test("a return visit draws Today from what the last one read, without waiting for the terms", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
+  await withDemoPlans(page);
+  await page.goto("/home");
+  const classes = section(page, "Today").getByRole("list", {
+    name: "Today's classes",
+  });
+  await expect(classes).toContainText("CMSC351");
+  // The code that reads Testudo's list and the calendars (from the disk
+  // or the network) never comes this time: Today comes from the last
+  // visit's, with the title, not after a first visit's 3-second hold.
+  await page.route("**/src/features/home/data.ts*", () => {});
+  await page.addInitScript(() => {
+    const seen: Record<string, number> = {};
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      if (!seen.title && document.querySelector("h1"))
+        seen.title = performance.now();
+      if (!seen.today && document.querySelector("[data-class-status]"))
+        seen.today = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(classes).toContainText("CMSC351");
+  const seen = await page.evaluate(
+    () =>
+      (window as unknown as { seen: { title: number; today: number } }).seen,
+  );
+  expect(seen.today - seen.title).toBeLessThan(1500);
 });
 
 test("in the term: today's classes, the next one marked, with the walk between buildings", async ({
@@ -280,6 +326,14 @@ test("an empty device: what Terpsicle is, one way in, and the other products und
   // button the page's one filled button.
   const empty = page.locator('[data-slot="empty-state"]');
   await expect(empty).toContainText("Build your Spring 2027 schedule");
+  // The line under the date names the same term, not the one Testudo
+  // doesn't list.
+  await expect(page.locator("[data-slot=page-header]")).toContainText(
+    "Spring 2027 starts Wednesday, January 27",
+  );
+  await expect(page.locator("[data-slot=page-header]")).not.toContainText(
+    "Fall 2026",
+  );
   await expect(section(page, "Today")).toHaveCount(0);
   await expect(column(page, "now")).toHaveCount(0);
   await expect(

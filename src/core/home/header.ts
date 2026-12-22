@@ -33,21 +33,25 @@ export function homeTitle(today: IsoDate): string {
 }
 
 /**
- * The line under the title: "Week 15 of Fall 2026" while the term's
- * classes meet (from its published calendar), the term's name around them
- * (finals, or before the calendar loads), and "Between semesters" when no
- * term is in session.
+ * The line under the title, about Today's term (`todayTerm`), so the page
+ * names one term: "Week 15 of Fall 2026" while its classes meet (from its
+ * published calendar), "Spring 2027 starts Wednesday, January 27" before
+ * they do (Today's card doesn't repeat the day), the term's name around
+ * them (finals, or without a calendar), and "Between semesters" with no
+ * term to name.
  */
 export function homeStatusLine(
   today: IsoDate,
-  tags: TermTags,
+  termId: TermId | null,
   calendars: readonly AcademicCalendar[],
 ): string {
-  if (tags.now === null) return "Between semesters";
-  const week = termWeek(today, tags.now, calendars);
-  return week === null
-    ? termLabel(tags.now)
-    : `Week ${week} of ${termLabel(tags.now)}`;
+  if (termId === null) return "Between semesters";
+  const week = termWeek(today, termId, calendars);
+  if (week !== null) return `Week ${week} of ${termLabel(termId)}`;
+  const calendar = calendars.find((c) => c.termId === termId);
+  return calendar?.status === "published" && today < calendar.classesStart
+    ? `${termLabel(termId)} starts ${homeTitle(calendar.classesStart)}`
+    : termLabel(termId);
 }
 
 /**

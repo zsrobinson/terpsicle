@@ -1,3 +1,4 @@
+import { seasonSpan } from "../catalog/terms";
 import { addDays, weekdayOf } from "../ics/dates";
 import {
   type AcademicCalendar,
@@ -11,6 +12,7 @@ import {
   type SectionCode,
   type SectionKey,
   sectionKey,
+  type TermId,
   type TravelSettings,
 } from "../schema";
 import { dateSpansIntersect, type MeetingItem } from "../time/week";
@@ -224,4 +226,24 @@ export function nextClassDay(
     if (day.kind === "classes") return { date, classes: day.classes };
   }
   return null;
+}
+
+/**
+ * Today's words for a term still to start (between terms, Today is about
+ * the next one, `todayTerm`): no classes, with the day they start left to
+ * the status line above (`homeStatusLine`) when its calendar is
+ * published, or that it's between semesters without one. Null once its
+ * first day has come.
+ */
+export function termStartNote(
+  termId: TermId,
+  calendar: AcademicCalendar | null,
+  today: IsoDate,
+): string | null {
+  const published = calendar?.status === "published" ? calendar : null;
+  if (today >= (published?.classesStart ?? seasonSpan(termId).start))
+    return null;
+  return published
+    ? "No classes today."
+    : "No classes today: it's between semesters.";
 }

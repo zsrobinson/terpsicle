@@ -21,6 +21,8 @@ export interface Step {
   facts: readonly string[];
   /** What to try on the screen beside it. */
   tryIt: string;
+  /** `tryIt` for a finger, where it says to hover (a phone has no hover). */
+  tryItTouch?: string;
 }
 
 // Each step's heading is the product's name: the sentence under it says
@@ -39,11 +41,12 @@ export const STEPS: Record<MarketingProduct, Step> = {
   reviews: {
     one: "Read what UMD students said about a course and whoever's teaching it, next to the grades they got.",
     facts: [
-      "One rating that counts Terpsicle's reviews and PlanetTerp's, with the math on hover.",
+      "One rating that counts Terpsicle's reviews and PlanetTerp's, and shows how it adds them up.",
       "PlanetTerp's grade distributions by instructor, with pluses, minuses and Ws.",
       "Reviews are anonymous to readers, moderators and the admin, and written from verified UMD accounts.",
     ],
     tryIt: "Try it: hover the 4.4 to see where it comes from.",
+    tryItTouch: "Try it: tap the 4.4 to see where it comes from.",
   },
   chat: {
     one: "Every course and section has a chat room. Add the section to your schedule and you're in.",
@@ -88,6 +91,7 @@ export const REVIEWS_OUTSIDE: Step = {
     "Grade distributions by instructor, with pluses, minuses and Ws.",
   ],
   tryIt: "Try it: hover the 4.4 to see where it comes from.",
+  tryItTouch: "Try it: tap the 4.4 to see where it comes from.",
 };
 
 /**

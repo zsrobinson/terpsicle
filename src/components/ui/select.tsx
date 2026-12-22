@@ -196,8 +196,17 @@ function SelectPositioner({
 function SelectItem({
   className,
   children,
+  note,
   ...props
-}: SelectPrimitive.Item.Props & { value: string }) {
+}: SelectPrimitive.Item.Props & {
+  value: string;
+  /**
+   * Muted words after the option's own, in the list only (the trigger
+   * shows the option alone): "didn't teach" beside a term an instructor
+   * has no grades in. Words, so it never rests on a look alone.
+   */
+  note?: React.ReactNode;
+}) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -213,6 +222,11 @@ function SelectItem({
       {...props}
     >
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      {note ? (
+        <span className="ml-auto whitespace-nowrap text-muted text-xs">
+          {note}
+        </span>
+      ) : null}
       <span className={MENU_CHECK}>
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="size-4" />

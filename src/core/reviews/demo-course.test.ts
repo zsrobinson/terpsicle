@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { someGrades } from "~/fixtures";
-import { filterReviews, gradeTerms, pickGrades } from "./demo-course";
+import { filterReviews, gradeTerms, pickGrades, taughtIn } from "./demo-course";
 
 const row = (termId: string, instructor: string) => ({
   termId,
@@ -31,12 +31,16 @@ describe("pickGrades", () => {
     expect(students(pickGrades(course, "brandt", "202508").counts)).toBe(EACH);
   });
 
-  it("lets the term go when the instructor has no grades in it", () => {
-    expect(pickGrades(course, "okafor", "202508")).toMatchObject({
+  it("keeps an instructor and a term they didn't teach, with no grades", () => {
+    const pick = pickGrades(course, "okafor", "202508");
+    expect(pick).toMatchObject({
       instructor: "okafor",
-      term: null,
-      terms: 1,
+      term: "202508",
+      terms: 0,
+      taught: false,
     });
+    expect(students(pick.counts)).toBe(0);
+    expect(pickGrades(course, "brandt", "202508").taught).toBe(true);
   });
 
   it("shows everyone for someone or some term it doesn't know", () => {
@@ -44,6 +48,11 @@ describe("pickGrades", () => {
     expect(pickGrades(course, "nobody", null)).toEqual(everyone);
     expect(pickGrades(course, null, "199908")).toEqual(everyone);
   });
+});
+
+it("taughtIn is whether an instructor has grades in a term", () => {
+  expect(taughtIn(course, "brandt", "202508")).toBe(true);
+  expect(taughtIn(course, "okafor", "202508")).toBe(false);
 });
 
 it("gradeTerms is each term once, newest first", () => {

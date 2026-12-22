@@ -6,7 +6,12 @@ import {
 } from "~/components/brand/integration-label";
 import { CourseCode } from "~/components/course-code";
 import { termLabel } from "~/core/catalog/terms";
-import { filterReviews, gradeTerms, pickGrades } from "~/core/reviews";
+import {
+  filterReviews,
+  gradeTerms,
+  pickGrades,
+  taughtIn,
+} from "~/core/reviews";
 import {
   type MyReview,
   type ReviewsDemoRating,
@@ -17,6 +22,7 @@ import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { initAnalytics } from "~/lib/analytics";
 import { crossLinkClicked } from "~/lib/cross-link";
+import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { BackLink, PAGE_EYEBROW, PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
@@ -263,6 +269,9 @@ function CourseHeader() {
   );
 }
 
+/** A menu's note beside who didn't teach it when, or when they didn't. */
+const DIDNT_TEACH = "didn't teach";
+
 /** Whose grades, and when: the same two filters narrow the reviews below. */
 function Grades({
   search,
@@ -292,15 +301,18 @@ function Grades({
           options={COURSE.instructors.map((i) => ({
             value: i.slug,
             label: i.name,
+            note:
+              pick.term && !taughtIn(COURSE, i.slug, pick.term)
+                ? DIDNT_TEACH
+                : undefined,
           }))}
-          onPick={(slug) => {
-            // A term they have no grades in gives way to all of theirs.
-            const next = pickGrades(COURSE, slug, pick.term);
+          // The term stays: one they didn't teach in says so below.
+          onPick={(slug) =>
             onSearch({
               instructor: slug ?? undefined,
-              term: next.term ?? undefined,
-            });
-          }}
+              term: pick.term ?? undefined,
+            })
+          }
         />
         <ReviewFilter
           label="Term"
@@ -309,23 +321,40 @@ function Grades({
           options={gradeTerms(COURSE).map((id) => ({
             value: id,
             label: termLabel(id),
+            note:
+              pick.instructor && !taughtIn(COURSE, pick.instructor, id)
+                ? DIDNT_TEACH
+                : undefined,
           }))}
-          onPick={(term) => {
-            // As above, the other way: the term you just picked stays.
-            const taught =
-              pick.instructor !== null &&
-              pickGrades(COURSE, pick.instructor, term).term === term;
+          // As above, the other way: the instructor stays.
+          onPick={(term) =>
             onSearch({
               term: term ?? undefined,
-              instructor: taught ? (pick.instructor ?? undefined) : undefined,
-            });
-          }}
+              instructor: pick.instructor ?? undefined,
+            })
+          }
         />
       </div>
       <GradeChart
         counts={pick.counts}
         everyone={narrowed ? all.counts : null}
         caption={`Grades in ${COURSE.code}${what ? `, ${what}` : ""}`}
+        empty={
+          !pick.taught && who && pick.term ? (
+            <>
+              <p className="text-pretty text-sm">
+                {who.name} didn't teach this in {termLabel(pick.term)}.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSearch({ term: undefined })}
+              >
+                All terms
+              </Button>
+            </>
+          ) : null
+        }
       />
       <GradeWords
         counts={pick.counts}

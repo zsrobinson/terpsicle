@@ -323,6 +323,7 @@ function ReviewsPiece() {
       meta="Kemi Adeyemi"
       right={
         <WithTooltip
+          tap
           label={
             outside
               ? "4.4 from 72 reviews on PlanetTerp"

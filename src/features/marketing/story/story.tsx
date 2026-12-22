@@ -249,7 +249,20 @@ function Step({
             </li>
           ))}
         </ul>
-        <p className="mk-try text-muted text-sm">{step.tryIt}</p>
+        <p className="mk-try text-muted text-sm">
+          {step.tryItTouch ? (
+            // Both are in the page from the first paint, which can't know
+            // the pointer: the one for this pointer shows.
+            <>
+              <span className="pointer-coarse:hidden">{step.tryIt}</span>
+              <span className="hidden pointer-coarse:inline">
+                {step.tryItTouch}
+              </span>
+            </>
+          ) : (
+            step.tryIt
+          )}
+        </p>
         <div>
           <LazyTooltip label={view.tooltip}>
             {view.outside ? (

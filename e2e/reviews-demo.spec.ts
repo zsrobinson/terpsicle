@@ -122,3 +122,61 @@ test("the demo: filter the grades, open an instructor, post a review nowhere, an
   await expect(page).toHaveURL(/\/reviews$/);
   expect(errors).toEqual([]);
 });
+
+test("the rating's math opens to a tap as to a hover", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  await page.route("**/api/me", (route) => route.fulfill({ json: SIGNED_OUT }));
+  await page.goto("/reviews/demo");
+  await pageHydrated(page);
+  const rating = page
+    .getByRole("button", { name: /from [\d,]+ reviews/ })
+    .first();
+  const math = page.getByRole("tooltip").filter({ hasText: /reviews/ });
+  if (isMobile) await rating.tap();
+  else await rating.hover();
+  await expect(math).toBeVisible();
+});
+
+test("a term the instructor didn't teach keeps them, says so and leads back", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.route("**/api/me", (route) => route.fulfill({ json: SIGNED_OUT }));
+  await page.goto("/reviews/demo?instructor=kruskal");
+  await pageHydrated(page);
+  const instructor = page.getByRole("combobox", { name: "Instructor" });
+  const term = page.getByRole("combobox", { name: "Term" });
+  await expect(instructor).toHaveText("Clyde Kruskal");
+  // The menu says which terms he didn't teach, in words.
+  await term.click();
+  const missed = page
+    .getByRole("option")
+    .filter({ hasText: "didn't teach" })
+    .first();
+  const name = (await missed.textContent())?.replace("didn't teach", "").trim();
+  if (!name) throw new Error("No term he didn't teach");
+  await missed.click();
+  // Both stay, and the chart says why it's empty.
+  await expect(instructor).toHaveText("Clyde Kruskal");
+  await expect(term).toHaveText(name);
+  const empty = page.getByTestId("grades-empty");
+  await expect(empty).toHaveText(
+    new RegExp(`Clyde Kruskal didn't teach this in ${name}\\.`),
+  );
+  await empty.getByRole("button", { name: "All terms" }).click();
+  await expect(term).toHaveText("All terms");
+  await expect(instructor).toHaveText("Clyde Kruskal");
+  await expect(empty).toHaveCount(0);
+
+  // The other way: a term first, then someone who didn't teach then.
+  await term.click();
+  await page.getByRole("option", { name }).click();
+  await instructor.click();
+  const other = page.getByRole("option").filter({ hasText: "didn't teach" });
+  await expect(other.first()).toBeVisible();
+  await other.first().click();
+  await expect(term).toHaveText(name);
+  await expect(page.getByTestId("grades-empty")).toContainText(
+    `didn't teach this in ${name}.`,
+  );
+});
