@@ -177,6 +177,57 @@ describe("with transition types", () => {
     expect(document.documentElement.dataset.vtType).toBeUndefined();
   });
 
+  /** The window's scroll, which Safari may move on its own. */
+  function windowScroll() {
+    const at = { y: 0 };
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => at.y);
+    vi.spyOn(window, "scrollX", "get").mockReturnValue(0);
+    vi.spyOn(window, "scrollTo").mockImplementation(((
+      options: ScrollToOptions,
+    ) => {
+      at.y = options.top ?? at.y;
+    }) as typeof window.scrollTo);
+    const scroll = (y: number) => {
+      at.y = y;
+      window.dispatchEvent(new Event("scroll"));
+    };
+    return { at, scroll };
+  }
+
+  it("keeps the window where the router put it while the new page shows", async () => {
+    const { at: place, scroll } = windowScroll();
+    // The router scrolled the new page to its top inside the update.
+    navigate(at("/reviews", 16), at("/reviews/demo", 17));
+    await vi.waitFor(() => expect(started).toHaveLength(1));
+    await Promise.resolve();
+    // Safari puts back where the old page was as it shows the new one.
+    scroll(50);
+    expect(place.y).toBe(0);
+    started.at(-1)?.finish();
+    await vi.waitFor(() =>
+      expect(document.documentElement.dataset.vtType).toBeUndefined(),
+    );
+    // Then the page scrolls as it's scrolled.
+    scroll(80);
+    expect(place.y).toBe(80);
+  });
+
+  it("leaves the window to a newer navigation's transition", async () => {
+    const { at: place, scroll } = windowScroll();
+    navigate(at("/reviews", 18), at("/reviews/demo", 19));
+    await Promise.resolve();
+    await Promise.resolve();
+    // Back, to where the router put the window on /reviews.
+    place.y = 300;
+    navigate(at("/reviews/demo", 19), at("/reviews", 18));
+    await Promise.resolve();
+    await Promise.resolve();
+    started[0]?.finish();
+    scroll(320);
+    expect(place.y).toBe(300);
+    started[1]?.finish();
+  });
+
   it("forgets a render step when the router's next navigation has none", () => {
     const router = {
       resolved: new Set<() => void>(),
