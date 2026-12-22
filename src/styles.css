@@ -43,7 +43,7 @@
 /*
  * Pressed: `:active`, or a finger's press the page marked on the frame it
  * touched (`data-touch-press`, ~/lib/press-state), since browsers hold
- * `:active` back from a touch (docs/RULES.md). `group-active:` follows.
+ * `:active` back from a touch (docs/RULES.md). `group-pressed:` follows.
  */
 @custom-variant active (&:is(:active, [data-touch-press]));
 
@@ -80,6 +80,16 @@
 @custom-variant group-focus-visible-in (:where(.group):has(:focus-visible) &);
 @custom-variant row-focus-visible (:where(.group\/row):has(:focus-visible) &);
 @custom-variant row-popup-open (:where(.group\/row):has([data-popup-open]) &);
+/*
+ * A group pressed, for a part inside it. Tailwind's `group-active:` is
+ * `.part:is(.group:active *)`, which a browser can't narrow to the part:
+ * a press marks the target and every element around it up to the body
+ * (~/lib/press-state), so each tap restyled the whole page, 850 elements
+ * twice over, 40ms a tap on a phone slowed four times. This ends in the part.
+ */
+@custom-variant group-pressed (
+  :where(.group):is(:active, [data-touch-press]) &
+);
 
 @theme inline {
   --font-sans:
@@ -1930,12 +1940,14 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* The row has the button: this one is out of reach, Tab's too. */
+  /* The row has the button: this one is out of reach, Tab's too. Named
+     (~/ui/toast), never a bare `button`: that restyled every button on the
+     page each time the drawer moved. */
   & [data-sonner-toast],
-  & [data-sonner-toast] button {
+  & [data-sonner-toast] [data-toast-action] {
     pointer-events: none;
   }
-  & [data-sonner-toast] button {
+  & [data-sonner-toast] [data-toast-action] {
     visibility: hidden;
   }
 }
