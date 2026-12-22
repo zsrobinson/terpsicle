@@ -261,9 +261,10 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
       const to = planDrawerReturn.back(closed ? index - 1 : index);
       if (to) ui.setDrawerSnap(to);
     } else if (snap === "peek") {
-      // As the view changed: focus moving in may have raised it since.
       if (index > from) planDrawerReturn.leaving(from, snap);
-      ui.setDrawerSnap("half");
+      // Remember where Back should go, but let the drawer's focus
+      // handler keep full if Search already raised it in this commit.
+      if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
     }
   }, [place, drill, snap, router]);
   // On a phone, where this moves the drawer, that's the one thing that moves.

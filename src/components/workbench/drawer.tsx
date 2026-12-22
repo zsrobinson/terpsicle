@@ -103,7 +103,7 @@ const NON_TEXT_INPUTS = new Set([
   "submit",
 ]);
 
-function isTextEntry(el: EventTarget | null): boolean {
+function isTextEntry(el: EventTarget | null): el is HTMLElement {
   if (el instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(el.type);
   return (
     el instanceof HTMLTextAreaElement ||
@@ -341,12 +341,9 @@ export function WorkbenchDrawer({
           raiseAtOnce(el, getSnap(), setSnap);
         else if (getSnap() === "peek") onSnap("half", "focus");
       };
-      // A tap on a field: raise first, then focus. iOS Safari measures the
-      // field for the keyboard as it takes focus, before focusin. This runs
-      // on the tap's end before Base UI's keyboard provider (at the root)
-      // focuses the field in the same tap, so the field is already where
-      // it will stay.
-      let tap: { x: number; y: number } | null = null;
+      // Safari measures the field before focusin. Raise it synchronously
+      // in the gesture, then focus the field the finger actually touched.
+      let tap: { field: HTMLElement; x: number; y: number } | null = null;
       const touchStart = (event: TouchEvent) => {
         const touch = event.touches[0];
         tap =
@@ -355,22 +352,27 @@ export function WorkbenchDrawer({
           isTextEntry(event.target) &&
           event.target !== document.activeElement &&
           getSnap() !== "full"
-            ? { x: touch.clientX, y: touch.clientY }
+            ? { field: event.target, x: touch.clientX, y: touch.clientY }
             : null;
       };
       const touchEnd = (event: TouchEvent) => {
         const start = tap;
         tap = null;
         const touch = event.changedTouches[0];
-        if (!start || !touch) return;
+        if (!start || !touch || event.defaultPrevented) return;
         // A drag that started on the field isn't a tap.
         if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10)
           return;
+        // Both the browser's compatibility click and Base UI's keyboard
+        // provider hit-test the lift point, now over a different control.
+        event.preventDefault();
+        event.stopPropagation();
         raiseAtOnce(el, getSnap(), setSnap);
+        start.field.focus({ preventScroll: true });
       };
       el.addEventListener("focusin", raise);
       el.addEventListener("touchstart", touchStart, { passive: true });
-      el.addEventListener("touchend", touchEnd, { passive: true });
+      el.addEventListener("touchend", touchEnd, { passive: false });
       return () => {
         el.removeEventListener("focusin", raise);
         el.removeEventListener("touchstart", touchStart);
