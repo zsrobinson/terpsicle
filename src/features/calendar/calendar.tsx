@@ -426,14 +426,19 @@ function useWeekFits(): boolean {
 
 /**
  * On a phone, how much of the calendar the drawer covers beyond its peek
- * (the calendar's own bottom padding). The grid gets that much room below
- * it, so anything under the drawer at half can scroll into view.
+ * (the calendar ends on the drawer's resting row and the tab bar under it).
+ * The grid gets that much room below it, so anything under the drawer at
+ * half can scroll into view, and the empty plan's card fits above it. Read
+ * for the snap the drawer is going to, in the render that starts it moving.
  */
 function useDrawerInset(): number {
   const mobile = useIsMobile();
   const snap = useUi((s) => s.drawerSnap);
-  if (!mobile || snap !== "half" || typeof window === "undefined") return 0;
-  return Math.max(0, snapHeights(window.innerHeight).half - peekHeight());
+  if (snap !== "half") return 0;
+  return Math.max(
+    0,
+    drawerCoverAt(mobile, "half") - drawerCoverAt(mobile, "peek"),
+  );
 }
 
 /**

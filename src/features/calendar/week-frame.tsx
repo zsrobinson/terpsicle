@@ -412,12 +412,15 @@ export function WeekFrame({
         {center ? (
           <div
             // Its height decides what fits (`short`), and what still doesn't
-            // runs past the bottom, never up over the day names.
-            className="canvas-box pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center-safe justify-center p-4"
+            // runs past the bottom, never up over the day names. It ends
+            // where the drawer does: a padding there kept its height, and
+            // WebKit only asks a container's question again when that
+            // changes, so at half an iPhone kept the whole card, cut off.
+            className="canvas-box pointer-events-none absolute inset-x-0 z-10 flex items-center-safe justify-center p-4"
             style={{
               top: DAY_HEADER_HEIGHT,
+              bottom: bottomInset,
               paddingLeft: GUTTER_WIDTH,
-              paddingBottom: bottomInset + 16,
             }}
           >
             {center}

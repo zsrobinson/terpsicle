@@ -64,7 +64,7 @@ export function FirstVisit({ plan }: { plan: Plan }) {
       data-testid="first-visit"
       data-ready={ready ? "" : undefined}
       className={cn(
-        "pointer-events-auto max-w-md short:[--card-spacing:--spacing(3)]",
+        "pointer-events-auto max-w-md short:[--card-spacing:--spacing(3)] shorter:[--card-spacing:--spacing(2)]",
         !ready && "invisible",
       )}
     >
