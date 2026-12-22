@@ -20,6 +20,7 @@ import type { DrillTarget } from "~/core/schema";
 import {
   type CourseDetailsTab,
   CourseDetailsTabSchema,
+  parseSectionKey,
 } from "~/core/schema/primitives";
 import {
   GenerateTabSearchSchema,
@@ -87,6 +88,12 @@ export function currentView(): ScheduleView {
   const location = router ? latest(router) : undefined;
   const view = router && location ? viewAt(router, location) : null;
   return view ?? { tab: useUi.getState().lastTab, drill: null };
+}
+
+/** A stale option should never look like the person's original schedule. */
+export function showMissingOption(): void {
+  useGenerateRun.setState({ view: "form", missingOption: true });
+  goTo({ tab: "generate", drill: null }, { replace: true });
 }
 
 /** The term on screen, once the term list is in (the shared plan's aside). */
@@ -427,7 +434,7 @@ export function useScheduleNavigation(view: ScheduleView): void {
     const shared = ScheduleSearchSchema.parse(location.search);
     if (shared.term) setDeepLink(shared.term);
     const opened = withJump(viewAt(r, location), location.hash);
-    // A generated plan's results aren't saved: it's dropped below instead.
+    // Generate restores an option in place or replaces it with its form.
     if (opened?.drill && opened.drill.kind !== "generated-plan")
       goToWithBase(opened);
     // Marked as the app's, exactly as it is: Search hasn't read its text yet.
@@ -460,15 +467,24 @@ export function useScheduleNavigation(view: ScheduleView): void {
 
   const drill = view.drill;
   const run = useGenerateRun((s) => s.status);
+  const termsFailed = useCatalog((s) => s.termsState === "error");
   useEffect(() => {
     if (drill?.kind !== "generated-plan") return;
     if (run.kind === "loading" || run.kind === "running") return;
+    // Generate mounts under its details. On a fresh page let it read the
+    // saved draft and rerun it before deciding whether the option is gone.
+    if (
+      run.kind === "idle" &&
+      view.tab === "generate" &&
+      drill.resultId.split(",").every(parseSectionKey) &&
+      !termsFailed
+    )
+      return;
     const here =
       run.kind === "done" &&
       run.result.results.some((x) => x.id === drill.resultId);
-    // After a reload: results aren't saved, so the details are gone.
-    if (!here) goTo({ tab: view.tab, drill: null }, { replace: true });
-  }, [drill, run, view.tab]);
+    if (!here) showMissingOption();
+  }, [drill, run, view.tab, termsFailed]);
 
   // Generate's results after a reload: gone too, so the form shows.
   const generate = useTabSearch("generate");

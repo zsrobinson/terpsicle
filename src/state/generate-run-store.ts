@@ -40,6 +40,8 @@ export interface GenerateRunState {
    * results").
    */
   refreshing: boolean;
+  /** The option in a link didn't survive a rerun. Keep the form usable. */
+  missingOption: boolean;
   /**
    * Which one the tab shows when next opened. While it's on screen the URL
    * says (`/schedule/generate?view=results`); this remembers it.
@@ -59,6 +61,7 @@ export const INITIAL_RUN_STATE = {
   termId: null,
   status: { kind: "idle" },
   refreshing: false,
+  missingOption: false,
   view: "form",
   include: null,
 } satisfies Partial<GenerateRunState>;

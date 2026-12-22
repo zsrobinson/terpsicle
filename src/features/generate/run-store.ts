@@ -181,6 +181,7 @@ export async function runGenerate(
       : {
           termId,
           status: { kind: "loading" },
+          missingOption: false,
           refreshing: false,
           include: null,
         },
