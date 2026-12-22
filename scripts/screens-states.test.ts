@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   ACROSS_PRODUCTS_PROPS,
+  type BarFrame,
   FRAME_REGIONS,
   frameChanges,
   repeatedFigures,
+  shiftFrames,
   undersizedFields,
   wrongCursors,
   wrongFocus,
@@ -259,5 +261,47 @@ describe("undersizedFields", () => {
         types.map((type) => ({ tag: "input", type, name: type, size: 12 })),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("shiftFrames", () => {
+  const bar = (at: number, context: string): BarFrame => ({
+    at,
+    parts: [
+      "header[data-slot=app-bar] 0,0 1440×48",
+      `  data-bar-context ${context}`,
+    ],
+    html: `<header data-slot="app-bar">${at}</header>`,
+  });
+  const loading = bar(120, "343,14 1085×20");
+  const page = bar(383, "343,10 862×28");
+  const later = bar(900, '343,10 862×28 "Spring 2027"');
+
+  it("keeps the first frame, the one it left and the one that moved", () => {
+    const early = bar(40, "343,14 1085×20");
+    expect(
+      shiftFrames([early, loading, page, later], 383, "<div>Chat</div>"),
+    ).toEqual({
+      element: "<div>Chat</div>",
+      first: early,
+      before: loading,
+      moved: page,
+    });
+  });
+
+  it("says the first frame once when it's the one the bar left", () => {
+    expect(shiftFrames([loading, page, later], 383, "")).toEqual({
+      element: "",
+      first: loading,
+      moved: page,
+    });
+  });
+
+  it("has no frames where the bar was never measured", () => {
+    expect(shiftFrames([], 383, "<div></div>")).toEqual({
+      element: "<div></div>",
+      first: null,
+      moved: null,
+    });
   });
 });
