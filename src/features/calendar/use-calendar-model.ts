@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { placedSections } from "~/core/catalog";
 import type { SeatsMap } from "~/core/seats";
 import { planConnections } from "~/core/travel";
@@ -43,16 +43,30 @@ export interface CalendarView {
   openCourse: string | null;
 }
 
+/**
+ * The course open in the sidebar, a render after its details' title. An
+ * ordinary update, not a `useDeferredValue`: that shared one render with the
+ * rest of the details, which started over each time something loaded for the
+ * course, so a slow phone's drawer settled over a week still without the
+ * course's sections. (A transition would wait for the router's own.)
+ */
+function useOpenCourseOnWeek(): string | null {
+  const open = useOpenCourse();
+  const [drawn, setDrawn] = useState(open);
+  useEffect(() => setDrawn(open), [open]);
+  return drawn;
+}
+
 /** The calendar model for what's on screen, rebuilt only when an input changes. */
 export function useCalendarModel(): CalendarView {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(current?.termId ?? null);
   const connections = usePlanConnections();
   const fit = useFitContext();
-  // Ghosts follow in the next frame, and give way to whatever comes next: a
-  // course's details, a result's hover and a key typed over the results all
-  // paint first, and passing over ten results draws only the last one's.
-  const openCourse = useDeferredValue(useOpenCourse());
+  const openCourse = useOpenCourseOnWeek();
+  // A pointed-at result's ghosts give way to whatever comes next: its hover
+  // and a key typed over the results paint first, and passing over ten
+  // results draws only the last one's.
   const ghostCode = useDeferredValue(useUi((s) => s.hoverCourse)) ?? openCourse;
   const preview = useUi((s) => s.previewSection);
   // An open option is the week's from the address (~/features/schedule/
