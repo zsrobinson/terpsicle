@@ -5,8 +5,8 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chatTerm, type TermTags, termTags } from "~/core/catalog/term-tag";
-import { takingClassesIn } from "~/core/chat/members";
 import { type ItemCourse, planDepts } from "~/core/home";
+import { takingClassesIn } from "~/core/plans/main-plan";
 import type {
   AcademicCalendar,
   CourseCode,

@@ -15,7 +15,6 @@ import {
   termTagCandidates,
   termTags,
 } from "~/core/catalog/term-tag";
-import { takingClassesIn } from "~/core/chat/members";
 import { planCourseColors } from "~/core/color";
 import { buildFitContext, type FitContext } from "~/core/fit";
 import {
@@ -23,6 +22,7 @@ import {
   hasDrafts,
   mainPlanFor,
   planCredits,
+  takingClassesIn,
 } from "~/core/plans";
 import { countBySeverity, planProblems, withWatches } from "~/core/problems";
 import type {

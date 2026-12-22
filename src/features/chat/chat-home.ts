@@ -14,9 +14,12 @@ import {
   chatPreview,
   type PastChatTerm,
   pastChatTerms,
-  takingClassesIn,
 } from "~/core/chat";
-import { mainPlanFor, tabsInTerm } from "~/core/plans/main-plan";
+import {
+  mainPlanFor,
+  tabsInTerm,
+  takingClassesIn,
+} from "~/core/plans/main-plan";
 import {
   ChatJoinedStoreSchema,
   type ChatLatestMessage,

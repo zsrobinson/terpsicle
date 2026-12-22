@@ -144,10 +144,6 @@ function useWriting(phone: boolean) {
 }
 
 /**
- * An element's height while it shows: what it held before `hidden` took it
- * away, so what was beside it can keep its place.
- */
-/**
  * Who's typing in a room, gone the moment their few seconds are up: one
  * timer for the next to end, so the room isn't drawn again every second
  * (its clock ticks every 30 s, far too late for this).
@@ -172,6 +168,10 @@ function useTypists(typing: readonly Typist[] | undefined): readonly Typist[] {
 
 const NO_TYPISTS: readonly Typist[] = [];
 
+/**
+ * An element's height while it shows: what it held before `hidden` took it
+ * away, so what was beside it can keep its place.
+ */
 function useShownHeight(el: HTMLElement | null): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
@@ -1291,7 +1291,6 @@ function NewDivider() {
   );
 }
 
-/** The message menu's actions, bound to the session. */
 /** A message's actions that also put away the tools a tap brought up. */
 function puttingToolsAway(
   actions: MessageActions,
@@ -1315,6 +1314,7 @@ function puttingToolsAway(
   };
 }
 
+/** The message menu's actions, bound to the session. */
 function useMessageActions(
   session: CourseChatSession | null,
   room: Room,

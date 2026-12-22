@@ -3,12 +3,8 @@
 // and mutes, and the profiles messages are shown with. Messages themselves
 // live in the CourseChat object's own SQLite (./object-store.ts).
 import { z } from "zod";
-import {
-  type ChatMember,
-  chatMembersFor,
-  sectionsInPlans,
-  takingClassesIn,
-} from "~/core/chat";
+import { type ChatMember, chatMembersFor, sectionsInPlans } from "~/core/chat";
+import { takingClassesIn } from "~/core/plans/main-plan";
 import {
   type ChatAuthor,
   type ChatMembersResult,
