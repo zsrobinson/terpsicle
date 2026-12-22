@@ -423,7 +423,13 @@ export function ReviewFilter({
   all: string;
   /** The picked option's value; null for `all`. */
   value: string | null;
-  options: readonly { value: string; label: string; ident?: boolean }[];
+  options: readonly {
+    value: string;
+    label: string;
+    ident?: boolean;
+    /** Muted words after it in the list: "didn't teach". */
+    note?: string;
+  }[];
   onPick: (value: string | null) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -454,6 +460,7 @@ export function ReviewFilter({
               key={o.value}
               value={o.value}
               className={o.ident ? "ident" : undefined}
+              note={o.note}
             >
               {o.label}
             </SelectItem>
