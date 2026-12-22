@@ -9,7 +9,7 @@ import { SheetIndent } from "~/ui/sheet-indent";
 import { Toaster } from "~/ui/sonner";
 import { noteToast, undoToast } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
-import { type SnapBy, WorkbenchDrawer } from "./drawer";
+import { focusInDrawer, type SnapBy, WorkbenchDrawer } from "./drawer";
 
 function Harness({
   start = "half",
@@ -231,6 +231,36 @@ describe("WorkbenchDrawer", () => {
     expect(onMove).toHaveBeenLastCalledWith("half", "focus");
     await user.click(screen.getByRole("button", { name: "Raise the panel" }));
     expect(onMove).toHaveBeenLastCalledWith("full", "person");
+  });
+
+  it("is all the way up when code focuses a field in it on a phone", async () => {
+    // Safari measures the field as it's focused, for its keyboard's pan.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(pointer: coarse)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      render(<Harness start="half" />);
+      const el = await drawer();
+      const field = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Search courses",
+      });
+      let atFocus = "";
+      field.addEventListener("focus", () => {
+        atFocus = el.style.transform;
+      });
+      act(() => focusInDrawer(field));
+      expect(atFocus).toBe("translateY(0px)");
+      expect(field).toHaveFocus();
+      await waitFor(() => expect(el).toHaveAttribute("data-snap", "full"));
+    } finally {
+      media.mockRestore();
+    }
   });
 });
 

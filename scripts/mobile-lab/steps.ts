@@ -116,6 +116,33 @@ export async function phoneBack(lab: Lab): Promise<void> {
   await lab.back();
 }
 
+/**
+ * Safari's own Back gesture: a swipe in from the screen's left edge at `y`,
+ * `dy` its drift. Safari hands some of the lab's swipes to the page instead
+ * (the lab's touch, not the app), and then there's no Back: up to four
+ * tries, each while the address is still where it was. Whether it left.
+ */
+export async function edgeSwipeBack(
+  lab: Lab,
+  y: number,
+  dy = 0,
+): Promise<boolean> {
+  const from = await lab.device.evaluate<string>("location.href");
+  const left = async () => {
+    for (let waited = 0; waited < 1000; waited += 100) {
+      if ((await lab.device.evaluate<string>("location.href")) !== from)
+        return true;
+      await lab.wait(100);
+    }
+    return false;
+  };
+  for (let tries = 0; tries < 4; tries++) {
+    await lab.swipe({ x: 1, y }, { dx: 280, dy }, 350, "edge");
+    if (await left()) return true;
+  }
+  return false;
+}
+
 /** Taps a field and waits out the keyboard: a slow phone can take seconds. */
 export async function tapField(lab: Lab, field: Target): Promise<void> {
   await lab.tap(field);
