@@ -161,11 +161,14 @@ test("a step the demo has left takes no tap and no focus until it's back", {
     .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   let at: { x: number; y: number } | null = null;
   for (let y = top; y < top + 2000 && !at; y += 40) {
-    await page.evaluate(
-      (to) => window.scrollTo({ top: to, behavior: "instant" }),
-      y,
-    );
-    await expect(page.locator("[data-past]").first()).toBeAttached();
+    // The story measures a frame after the scroll and draws after that:
+    // read sooner, this looks at the stop before, and can pass the one
+    // short stretch where a faded link is in view.
+    await page.evaluate(async (to) => {
+      window.scrollTo({ top: to, behavior: "instant" });
+      for (let i = 0; i < 4; i += 1)
+        await new Promise((done) => requestAnimationFrame(done));
+    }, y);
     at = await ghost();
   }
   if (!at) throw new Error("No faded link in view below the demo");
