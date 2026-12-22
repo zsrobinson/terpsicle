@@ -11,6 +11,7 @@ import {
   currentView,
   goBack,
   goTo,
+  isArrival,
   openDrill,
 } from "./schedule-nav";
 import {
@@ -174,6 +175,26 @@ describe("plain /schedule", () => {
     expect(currentPath()).toMatch(/^\/schedule\/search\?term=/);
   });
 
+  it("marks what it opens as the arrival's, and a move from there as a move", async () => {
+    const { router } = await renderShell({ routes, path: "/schedule" });
+    await restore({
+      lastTab: "search",
+      lastDrill: { kind: "course", courseCode: "CMSC351" },
+    });
+    expect(isArrival(router.history.location.state)).toBe(true);
+    act(() => openDrill({ kind: "connection", connectionId: "M:a>b" }));
+    expect(isArrival(router.history.location.state)).toBe(false);
+    // Back to the saved course: still where the page arrived.
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(isArrival(router.history.location.state)).toBe(true);
+    // A move in place there is a move.
+    act(() => openDrill({ kind: "course", courseCode: "CMSC330" }));
+    expect(isArrival(router.history.location.state)).toBe(false);
+  });
+
   it("gives way to the first view opened from it, so Back doesn't stop there", async () => {
     const { router, user } = await renderShell({ routes, path: "/schedule" });
     await user.click(railTab("Problems"));
@@ -191,6 +212,20 @@ describe("plain /schedule", () => {
 });
 
 describe("drill-ins under the tool they belong to", () => {
+  it("marks a link's view and the tab under it as the arrival's", async () => {
+    const { router } = await renderShell({
+      routes,
+      path: "/schedule/course/CMSC351",
+    });
+    expect(currentView().drill?.kind).toBe("course");
+    expect(isArrival(router.history.location.state)).toBe(true);
+    act(() => {
+      goBack();
+    });
+    await settle();
+    expect(isArrival(router.history.location.state)).toBe(true);
+  });
+
   it("opens a block's link over Courses, and the form that adds one", async () => {
     await renderShell({ routes, path: "/schedule/block/block-work" });
     expect(screen.getByText("Block block-work")).toBeVisible();

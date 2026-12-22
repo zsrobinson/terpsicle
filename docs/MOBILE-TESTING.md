@@ -51,7 +51,7 @@ A run folder holds:
   - the tab bar: its rect, whether it's hidden, and the tabs marked as current; the page's `h1`; text fields drawn under 16px;
   - `activeElement`, its rect and what's on top of it (`hit: "self"` when nothing covers it);
   - the open panel's heading and scroll positions, the search results' and the calendar's;
-  - `events` since the last step: `resize`, `vv-resize`/`vv-scroll`, window `scroll`, `focusin`/`focusout`, `visibility`, `pagehide`, `beforeunload`, `pointercancel`, `touchstart`/`touchend` (with the point the page felt), errors;
+  - `events` since the last step: `resize`, `vv-resize`/`vv-scroll`, window `scroll`, `focusin`/`focusout`, `visibility`, `pagehide`, `beforeunload`, `pointercancel`, `touchstart`/`touchend` (with the point the page felt), `vt` (one of the app's view transitions starting, with its type, and `null` once it's over), errors;
   - `frames`: a per-animation-frame trace of whatever moved, as `[ms, drawerTop, snap, innerHeight, vvHeight, vvOffsetTop, vvScale, scrollY, focusedTop, watchedTop, vvPan]`. `watchedTop` is the tab bar's top, or that of whatever the scenario watches (`lab.watch`: the marketing page's sample screen, a Chat room's composer). `vvPan` is how far the visible band is panned inside the page's layout viewport (`pageTop - scrollY`): iOS 26 adds the page's own scroll to `offsetTop`, so don't read a place on the screen from that. This is how a drawer that jumps or a field that slides out of view mid-animation shows up, even between screenshots.
 - `<scenario>/NN-<step>.jpg`: the whole screen, browser toolbar and keyboard included on `android` and `ios`.
 - `<scenario>/video.mp4` (`.webm` on `webkit`): the scenario's screen recording.
@@ -76,6 +76,7 @@ Every step checks (`scripts/mobile-lab/checks.ts`):
 |---|---|---|
 | `no-reload` | fail | The page reloaded or navigated (the recorder the scenario installed in the page is gone): pull-to-refresh, a history swipe, a crash. |
 | `no-page-errors` | fail | An uncaught error or rejection. |
+| `no-update-on-a-first-visit` | fail | "Update ready" is on the page. Every scenario starts from a cleared browser, so its service worker is a first install; only a deploy landing mid-scenario would make a real one. |
 | `focused-field-visible` | fail | A focused text field isn't wholly inside the visible band (the visual viewport, by `vvPan` above), or something covers it: the keyboard, or a pan that moved it out of view. |
 | `drawer-on-screen` | fail | The drawer's top is off the screen. |
 | `page-process-alive` | fail | The page's process crashed (Playwright's "Target crashed"), with the last actions and page-process memory as evidence. |
@@ -100,7 +101,7 @@ In order. Each starts with a fresh load.
 
 | Id | What it does |
 |---|---|
-| `first-load` | The first screen, then after it settles: the drawer at rest on the tab bar and, on `ios`, the status bar the page's own colour (`status-bar-on-paper`, warn; read from the screenshot's corner). |
+| `first-load` | The first screen, then after it settles: the drawer at rest on the tab bar and, on `ios`, the status bar the page's own colour (`status-bar-on-paper`, fail; read from the screenshot's corner). |
 | `empty-schedule` | The empty schedule's card with the drawer at peek, at half, and with the phone on its side. The card must stay clear of the day names (`empty-card-clear-of-the-days`, warn) and its buttons whole and on top (`empty-card-buttons-whole`, fail). |
 | `first-search` | The card's "Search for a course": the drawer comes up and the box takes typing. |
 | `keyboard-at-half`, `keyboard-at-full`, `keyboard-at-peek` | Search at that snap (at peek, by way of the resting row); tap the search box and watch the next two seconds (steps at +150, +500, +1000 and +2000 ms); type "cmsc" on the keyboard; scroll the results; put the keyboard away; open a result. |
@@ -118,13 +119,13 @@ In order. Each starts with a fresh load.
 | `long-course` | Search "engl101", open ENGL101 (90+ sections), raise the drawer and scroll to the bottom; the list's end must be on screen. |
 | `open-results` | Six times: back in the search box, scroll the results, put the keyboard away, tap a result. Each must open on the first tap. |
 | `add-sections` | Open CMSC131, tap Add on a section, then Switch three times. Each tap must take effect the first time. |
-| `swipe-back` | Open CMSC131, then go Back: on `ios` Safari's own swipe in from the screen's left edge, elsewhere `history.back()`. The swipe is W3C touch actions that move from the instant they land: sent as XCUITest's drag (a press, then the move), Safari took it as Back in 1 of 4 runs. It still hands one to the page now and then, so a swipe the page felt is made again, up to four times. The page must move once: Safari's animation (`hasUAVisualTransition`), our pop view transition, or, where Back moves the drawer, the drawer's slide (no view transition starts then); never Safari's and a view transition both (`moved-once-not-twice`, fail; `moved-once`, warn). |
+| `swipe-back` | Open CMSC131, then go Back: on `ios` Safari's own swipe in from the screen's left edge, elsewhere `history.back()`. The swipe is W3C touch actions that move from the instant they land: sent as XCUITest's drag (a press, then the move), Safari took it as Back in 1 of 4 runs. It still hands one to the page now and then, so a swipe the page felt is made again, up to four times. The page must move once: Safari's animation (`hasUAVisualTransition`), our pop view transition, or, where Back moves the drawer, the drawer's slide (no view transition starts then); never Safari's and a view transition both (`moved-once-not-twice`, fail; `moved-once`, warn). After Safari's own slide the drawer lands at once where it showed it, never slides after it (`drawer-moves-with-back`, fail: the drawer's top passed through places between, in a per-frame record of it). |
 
 **The other products and what they share** (`scripts/mobile-lab/product-scenarios.ts`):
 
 | Id | What it does |
 |---|---|
-| `tab-bar` | Through every tab, then Back through them: the right page, only its tab marked, the bar whole on the screen's foot and never drifting. |
+| `tab-bar` | Through every tab, then Back through them: the right page, only its tab marked, the bar whole on the screen's foot and never drifting, and on `ios` each product's status bar on paper (`status-bar-on-paper`). |
 | `tab-bar-scroll` | Leave Reviews scrolled down, come Back to the same place, and tap the tab you're on for the top. |
 | `reviews-search` | Reviews' search with the keyboard up, its list above the keyboard, then the keyboard away. |
 | `reviews-demo` | Open the sample course from a scrolled page, read to its end, and come Back to the same place. Real courses open on PlanetTerp. |
@@ -132,7 +133,7 @@ In order. Each starts with a fresh load.
 | `plan-drawer` | Start a plan signed out, then Plan's drawer at each snap and its search with the keyboard up. |
 | `marketing` | Down the marketing page through every product's stage, with a sideways push first: nothing scrolls sideways, and the stuck sample screen holds still, toolbar or no toolbar. Then "View schedule". |
 | `marketing-chat` | A tap on Chat in the steps, which must take the first time (`step-taken-on-the-first-tap`), then the sample room's field with the keyboard up. |
-| `chat-room` | On a test copy: open a class's room, write with the keyboard up (the header stays, the composer sits on the keyboard, the last message shows), put it away, go Back. The draft is never sent. |
+| `chat-room` | On a test copy: open a class's room (the account's own, or the first course Chat's finder has for "CMSC"), write with the keyboard up (the header stays, the composer sits on the keyboard, the last message shows), put it away, go Back. The draft is never sent. Chat is on one term, and its rooms stop taking messages 10 days after its last day of classes, days before Chat moves on (14 days after): then every room is read-only and the scenario fails with "the room is read-only". |
 | `todo-drawer` | On a test copy: Todo's drawer at rest, + for a new task with the keyboard up, then each snap. The task is never saved. |
 
 To add one, append to `SCENARIOS` or `PRODUCT_SCENARIOS` (what they share is in `steps.ts`): use `lab.tap`, `lab.swipe`, `lab.type`, `lab.hideKeyboard` and `lab.rotate` on `Target`s (a selector, optionally a label), and `lab.step(name, { expect })` after each action.

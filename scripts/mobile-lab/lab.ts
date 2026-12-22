@@ -329,7 +329,6 @@ export class Lab {
         "status-bar-on-paper",
         got.every((v, i) => Math.abs(v - (want[i] ?? 0)) <= 12),
         `the status bar is rgb(${got.join(", ")}), the page ${paper}`,
-        "warn",
       ),
     ];
   }

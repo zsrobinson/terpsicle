@@ -61,6 +61,52 @@ describe("LazyTooltip", () => {
     expect(kitTriggers()).toHaveLength(0);
   });
 
+  it("never loads for a finger's tap, focus and all", async () => {
+    render(<Links />);
+    const link = screen.getByRole("link", { name: "Privacy" });
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    fireEvent.pointerUp(link, { pointerType: "touch" });
+    // The tap's compatibility mousedown focuses it, a task later.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    fireEvent.mouseDown(link);
+    act(() => link.focus());
+    fireEvent.mouseUp(link);
+    fireEvent.click(link);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(kitTriggers()).toHaveLength(0);
+  });
+
+  it("waits for a press's click, which a touch sends tasks after it lifts", async () => {
+    render(<Links />);
+    const link = screen.getByRole("link", { name: "View schedule" });
+    const clicked = vi.fn((event: MouseEvent) => event.preventDefault());
+    link.addEventListener("click", clicked);
+    // The code is on its way when the press starts, and here before it ends.
+    fireEvent.pointerMove(document.body, { pointerType: "mouse" });
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fireEvent.pointerUp(link, { pointerType: "touch" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // Not yet remade: the click is still to come, on this control.
+    expect(link.isConnected).toBe(true);
+    expect(kitTriggers()).toHaveLength(0);
+    fireEvent.click(link);
+    expect(clicked).toHaveBeenCalledOnce();
+    await waitFor(() => expect(kitTriggers()).toHaveLength(2));
+  });
+
+  it("lets go of a press that never clicks", async () => {
+    render(<Links />);
+    const link = screen.getByRole("link", { name: "View schedule" });
+    fireEvent.pointerMove(document.body, { pointerType: "mouse" });
+    fireEvent.pointerDown(link, { pointerType: "mouse" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fireEvent.pointerUp(document.body, { pointerType: "mouse" });
+    await waitFor(() => expect(kitTriggers()).toHaveLength(2), {
+      timeout: 2000,
+    });
+  });
+
   it("keeps focus on the control that had it, and shows its tooltip", async () => {
     render(<Links />);
     await userEvent.setup().tab();
