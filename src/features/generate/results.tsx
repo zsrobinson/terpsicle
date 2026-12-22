@@ -50,6 +50,7 @@ import {
   freeDaysLabel,
   optionLabel,
   optionWarnings,
+  problemCounts,
   spanLabel,
   unfitWildcardNote,
   wildcardNote,
@@ -182,11 +183,11 @@ export function Results({
     [visible, index],
   );
   const check = useOptionProblems(request.termId);
-  const warnings = useMemo(
+  const counts = useMemo(
     () =>
       visible
         .slice(0, shown)
-        .map(({ result }) => optionWarnings(check(coursesOf(result, request)))),
+        .map(({ result }) => problemCounts(check(coursesOf(result, request)))),
     [visible, shown, check, request],
   );
   const [best] = visible;
@@ -274,7 +275,8 @@ export function Results({
           <ResultRow
             key={row.result.id}
             row={row}
-            warnings={warnings[i] ?? []}
+            full={counts[i]?.full ?? 0}
+            problems={counts[i]?.problems ?? 0}
             classes={told.rows[i]?.classes ?? []}
             says={told.rows[i]?.facts ?? []}
             courses={told.rows[i]?.courses ?? []}
@@ -449,7 +451,8 @@ function FactWords(fact: Fact) {
  */
 const ResultRow = memo(function ResultRow({
   row,
-  warnings,
+  full,
+  problems,
   classes,
   says,
   courses,
@@ -460,7 +463,9 @@ const ResultRow = memo(function ResultRow({
   arrowing,
 }: {
   row: Row;
-  warnings: readonly string[];
+  /** Its full sections, and its problems with them (`problemCounts`): numbers, so the memo holds. */
+  full: number;
+  problems: number;
   /** When the classes meet that tell it from the rows with its title. */
   classes: readonly ClassTime[];
   /** Its own facts after those (`tellApart`). */
@@ -476,6 +481,7 @@ const ResultRow = memo(function ResultRow({
 }) {
   const { result, rank, facts } = row;
   const label = optionLabel(rank);
+  const warnings = optionWarnings({ full, problems });
   const preview = usePreview(plan, result, request, label);
   const told = says.map((kind) => ({ kind, mark: facts.mark, courses }));
   // "CMSC351 Tu 12:30pm, STAT400 F 9am ET": once on its line.

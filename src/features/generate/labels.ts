@@ -14,16 +14,41 @@ import { countWords } from "~/core/words";
 
 export { optionLabel } from "~/state/generate-run-store";
 
-/** A full section counts toward the total. Clean results need no extra line. */
-export function optionWarnings(
+/** An option's problems, and how many of them are full sections. */
+export interface ProblemCounts {
+  full: number;
+  problems: number;
+}
+
+/** What a result's row says is wrong with it: a note isn't a problem. */
+export function problemCounts(
   problems: readonly Pick<Problem, "severity" | "kind">[],
-): string[] {
-  const count = problems.filter((p) => p.severity !== "info").length;
-  const full = problems.filter((p) => p.kind === "full").length;
+): ProblemCounts {
+  return {
+    full: problems.filter((p) => p.kind === "full").length,
+    problems: problems.filter((p) => p.severity !== "info").length,
+  };
+}
+
+/** "1 full", "2 problems": a full section counts toward the total. Clean results need no extra line. */
+export function optionWarnings({ full, problems }: ProblemCounts): string[] {
   return [
     ...(full ? [`${full} full`] : []),
-    ...(count ? [countWords(count, "problem")] : []),
+    ...(problems ? [countWords(problems, "problem")] : []),
   ];
+}
+
+/**
+ * An option's problems against the schedule it would join, after the
+ * count: "4 fewer than Schedule A", "same as Schedule A".
+ */
+export function problemsAgainst(
+  count: number,
+  before: number,
+  plan: string,
+): string {
+  if (count === before) return `same as ${plan}`;
+  return `${Math.abs(count - before)} ${count < before ? "fewer" : "more"} than ${plan}`;
 }
 
 /** "Fri off", "Tue, Thu off", or "5 days" when no weekday is free. */

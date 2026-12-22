@@ -40,7 +40,7 @@ import { ListRow, RowList } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
-import { optionLabel } from "./labels";
+import { optionLabel, problemsAgainst } from "./labels";
 import { useOptionProblems } from "./option-problems";
 import { ResultStepper, stepTo, useResultStep } from "./result-stepper";
 import { useGenerateRun } from "./run-store";
@@ -289,7 +289,8 @@ export function ResultDetails() {
             <Fact label="Problems">
               {problems.length === 0 ? "None" : problems.length}{" "}
               <Sub>
-                {planName} has {before === 0 ? "none" : before}
+                <span aria-hidden="true">· </span>
+                {problemsAgainst(problems.length, before, planName)}
               </Sub>
             </Fact>
             <Fact label="Week">
