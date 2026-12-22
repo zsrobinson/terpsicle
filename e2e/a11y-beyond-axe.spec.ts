@@ -381,6 +381,51 @@ test.describe("reflow", () => {
     expect(await noSidewaysScroll(page)).toBe(true);
   });
 
+  // 200% text (WCAG 1.4.4): the type scale is in rem, so a doubled root is
+  // what a phone's largest text setting does to it. The page grows in full
+  // and never scrolls sideways (docs/ACCESSIBILITY.md); the grade chart,
+  // wider than a phone then, scrolls in its own frame, all of it inside.
+  for (const [name, path] of [
+    ["Reviews", "/reviews"],
+    ["a course's reviews", "/reviews/courses/CMSC351"],
+    ["an instructor's reviews", "/reviews/instructors/ashdown_keiko"],
+  ] as const) {
+    test(`${name} at 200% text, 320 and 360 wide, never scrolls sideways`, {
+      tag: "@phone",
+    }, async ({ page }) => {
+      await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.style.fontSize = "200%";
+        });
+      });
+      await open(page, path);
+      const chart = page.getByTestId("grade-bars").first();
+      await expect(chart).toBeVisible({ timeout: 20_000 });
+      for (const width of [320, 360]) {
+        await page.setViewportSize({ width, height: 640 });
+        expect(await noSidewaysScroll(page), `${width} wide`).toBe(true);
+        const frame = await chart.evaluate((figure) => {
+          const box = figure.getBoundingClientRect();
+          const scroller = figure.firstElementChild as HTMLElement;
+          return {
+            inside: box.left >= 0 && box.right <= window.innerWidth,
+            fits: scroller.scrollWidth <= scroller.clientWidth,
+            scrolls: getComputedStyle(scroller).overflowX === "auto",
+            clipped: scroller.scrollHeight > scroller.clientHeight,
+          };
+        });
+        expect(frame.inside, `the chart is on the page at ${width}`).toBe(true);
+        expect(
+          frame.fits || frame.scrolls,
+          `the chart fits, or scrolls in its frame, at ${width}`,
+        ).toBe(true);
+        expect(frame.clipped, `nothing cut off the chart at ${width}`).toBe(
+          false,
+        );
+      }
+    });
+  }
+
   test("at 320×256, raising the drawer shows the panel and its list", async ({
     page,
   }) => {

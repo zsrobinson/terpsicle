@@ -243,16 +243,21 @@ export function PageHeader({
           ) : null}
           {eyebrow ? <div className={PAGE_EYEBROW}>{eyebrow}</div> : null}
           {/* The actions on the title's own line, centred on it, at the
-              frame's right edge. */}
-          <div className="flex min-w-0 items-center gap-4">
+              frame's right edge, while the title keeps 8rem beside them;
+              past that (a 320px phone at 200% text) they go under it, rather
+              than off the page's edge, and a button wider than the page
+              wraps its words. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
             <h1
               ref={watchPageTitle}
-              className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}
+              className={cn(PAGE_TITLE.reading, "min-w-0 flex-1 basis-32")}
             >
               {title}
             </h1>
             {actions ? (
-              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+              <div className="flex min-w-0 max-w-full shrink-0 items-center gap-2">
+                {actions}
+              </div>
             ) : null}
           </div>
           {status ? (

@@ -72,145 +72,155 @@ export function GradeChart({
   return (
     <figure data-testid="grade-bars" className="relative m-0">
       {/* Only a picture: the full-height boxes that carry the numbers reach
-          over whatever is above the chart, so none of it takes a click. */}
-      <div aria-hidden="true" className="tnum pointer-events-none select-none">
-        <div className="relative h-54 overflow-x-clip">
-          {/* The average: its words over the chart, its line down from
+          over whatever is above the chart, so none of it takes a click. It's
+          never narrower than a 320px phone's column at 100% text (18rem), the
+          narrowest its labels clear each other at; with larger text that's
+          wider than the page, so the chart scrolls in its own frame, an edge
+          with more past it fading, and the page never scrolls sideways. */}
+      <div aria-hidden="true" className="scroll-fade-x">
+        <div className="tnum pointer-events-none min-w-72 select-none">
+          <div className="relative h-54 overflow-x-clip">
+            {/* The average: its words over the chart, its line down from
               them to the column it falls on, stopping clear of its number.
               The full-width box carries both to the place, and the words are
               pulled back by the same share of their own width, so they never
               run off either end. */}
-          {gpa === null ? null : (
-            <div
-              className={cn("absolute inset-0 translate-x-(--place)", MOVES)}
-              style={{ "--place": percent(place) } as CSSProperties}
-            >
-              <span
-                className={cn(
-                  "absolute top-0 left-0 -translate-x-(--place) whitespace-nowrap text-muted text-sm",
-                  MOVES,
-                )}
+            {gpa === null ? null : (
+              <div
+                className={cn("absolute inset-0 translate-x-(--place)", MOVES)}
+                style={{ "--place": percent(place) } as CSSProperties}
               >
-                <span className="font-semibold text-fg">{formatGpa(gpa)}</span>{" "}
-                average GPA
-              </span>
-              <div className="absolute top-6 bottom-0 left-0 w-px overflow-hidden">
-                {/* As tall as the plot, so a share of it is a column's
-                    height, and 24px more is the number over it. */}
-                <div
+                <span
                   className={cn(
-                    "absolute inset-x-0 top-8 bottom-0 -translate-y-(--up)",
+                    "absolute top-0 left-0 -translate-x-(--place) whitespace-nowrap text-muted text-sm",
                     MOVES,
                   )}
-                  style={
-                    {
-                      "--up":
-                        clear === null
-                          ? "0%"
-                          : `calc(${percent(clear)} + var(--spacing) * 6)`,
-                    } as CSSProperties
-                  }
                 >
-                  <span className="absolute inset-x-0 -top-full bottom-0 bg-muted" />
-                </div>
-              </div>
-            </div>
-          )}
-          {/* The plot: 56px under the box's top, for the words and the
-              tallest column's number. */}
-          <div className="absolute inset-x-0 top-14 bottom-0 border-hairline-strong border-b">
-            <div className="absolute inset-0 overflow-hidden">
-              {columns.map((c) => (
-                <div
-                  key={c.key}
-                  className="absolute inset-y-0 px-px"
-                  style={at(c)}
-                >
-                  <div
-                    data-grade={c.key}
-                    className={cn(
-                      "h-full translate-y-(--rest)",
-                      MOVES,
-                      RADIUS.markTop,
-                      c.apart
-                        ? "border border-fg/60 border-b-0 bg-bg"
-                        : c.key.length === 1
-                          ? "forced-fill bg-fg/75"
-                          : "forced-fill bg-fg/50",
-                    )}
-                    style={
-                      { "--rest": percent(1 - c.share / top) } as CSSProperties
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-            {columns.map((c, i) => {
-              const tick = ticks?.[i]?.share ?? null;
-              return (
-                <div key={c.key} className="absolute inset-y-0" style={at(c)}>
-                  {tick === null ? null : (
-                    <div
-                      className={cn(
-                        "absolute inset-0 -translate-y-(--up)",
-                        MOVES,
-                      )}
-                      style={{ "--up": percent(tick / top) } as CSSProperties}
-                    >
-                      <span className="forced-fill absolute inset-x-0 bottom-0 h-0.5 bg-fg ring-1 ring-bg" />
-                    </div>
-                  )}
+                  <span className="font-semibold text-fg">
+                    {formatGpa(gpa)}
+                  </span>{" "}
+                  average GPA
+                </span>
+                <div className="absolute top-6 bottom-0 left-0 w-px overflow-hidden">
+                  {/* As tall as the plot, so a share of it is a column's
+                    height, and 24px more is the number over it. */}
                   <div
                     className={cn(
-                      "absolute inset-0 flex -translate-y-(--up) items-end justify-center",
+                      "absolute inset-x-0 top-8 bottom-0 -translate-y-(--up)",
                       MOVES,
                     )}
                     style={
-                      { "--up": percent(heights[i] ?? 0) } as CSSProperties
+                      {
+                        "--up":
+                          clear === null
+                            ? "0%"
+                            : `calc(${percent(clear)} + var(--spacing) * 6)`,
+                      } as CSSProperties
                     }
                   >
-                    <span
-                      className={cn(
-                        "bg-bg px-px text-xs",
-                        // Clear of the bar, or of the tick where that's higher.
-                        tick !== null && tick >= c.share ? "mb-1" : "mb-0.5",
-                        c.count === 0 ? "text-muted" : "text-fg",
-                      )}
-                    >
-                      {percentWords(c)}
-                    </span>
+                    <span className="absolute inset-x-0 -top-full bottom-0 bg-muted" />
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            )}
+            {/* The plot: 56px under the box's top, for the words and the
+              tallest column's number. */}
+            <div className="absolute inset-x-0 top-14 bottom-0 border-hairline-strong border-b">
+              <div className="absolute inset-0 overflow-hidden">
+                {columns.map((c) => (
+                  <div
+                    key={c.key}
+                    className="absolute inset-y-0 px-px"
+                    style={at(c)}
+                  >
+                    <div
+                      data-grade={c.key}
+                      className={cn(
+                        "h-full translate-y-(--rest)",
+                        MOVES,
+                        RADIUS.markTop,
+                        c.apart
+                          ? "border border-fg/60 border-b-0 bg-bg"
+                          : c.key.length === 1
+                            ? "forced-fill bg-fg/75"
+                            : "forced-fill bg-fg/50",
+                      )}
+                      style={
+                        {
+                          "--rest": percent(1 - c.share / top),
+                        } as CSSProperties
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              {columns.map((c, i) => {
+                const tick = ticks?.[i]?.share ?? null;
+                return (
+                  <div key={c.key} className="absolute inset-y-0" style={at(c)}>
+                    {tick === null ? null : (
+                      <div
+                        className={cn(
+                          "absolute inset-0 -translate-y-(--up)",
+                          MOVES,
+                        )}
+                        style={{ "--up": percent(tick / top) } as CSSProperties}
+                      >
+                        <span className="forced-fill absolute inset-x-0 bottom-0 h-0.5 bg-fg ring-1 ring-bg" />
+                      </div>
+                    )}
+                    <div
+                      className={cn(
+                        "absolute inset-0 flex -translate-y-(--up) items-end justify-center",
+                        MOVES,
+                      )}
+                      style={
+                        { "--up": percent(heights[i] ?? 0) } as CSSProperties
+                      }
+                    >
+                      <span
+                        className={cn(
+                          "bg-bg px-px text-xs",
+                          // Clear of the bar, or of the tick where that's higher.
+                          tick !== null && tick >= c.share ? "mb-1" : "mb-0.5",
+                          c.count === 0 ? "text-muted" : "text-fg",
+                        )}
+                      >
+                        {percentWords(c)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-        <div className="relative mt-1 h-10">
-          {columns.map((c, i) => (
-            <span
-              key={c.key}
-              className={cn(
-                "ident absolute top-0 text-center text-xs",
-                c.mark === c.letter ? "font-medium text-fg" : "text-muted",
-              )}
-              style={i === columns.length - 1 ? atEnd(c) : at(c)}
-            >
-              {c.mark}
-            </span>
-          ))}
-          {/* A letter's own total, + and − in it. The rest are one column,
-              whose number is already over it. */}
-          {groups
-            .filter((g) => g.columns.length > 1)
-            .map((g) => (
+          <div className="relative mt-1 h-10">
+            {columns.map((c, i) => (
               <span
-                key={g.letter}
-                className="absolute bottom-0 border-hairline-strong border-t bg-bg pt-0.5 text-center font-medium text-fg text-xs"
-                style={at(g)}
+                key={c.key}
+                className={cn(
+                  "ident absolute top-0 text-center text-xs",
+                  c.mark === c.letter ? "font-medium text-fg" : "text-muted",
+                )}
+                style={i === columns.length - 1 ? atEnd(c) : at(c)}
               >
-                {percentWords(g)}%
+                {c.mark}
               </span>
             ))}
+            {/* A letter's own total, + and − in it. The rest are one column,
+              whose number is already over it. */}
+            {groups
+              .filter((g) => g.columns.length > 1)
+              .map((g) => (
+                <span
+                  key={g.letter}
+                  className="absolute bottom-0 border-hairline-strong border-t bg-bg pt-0.5 text-center font-medium text-fg text-xs"
+                  style={at(g)}
+                >
+                  {percentWords(g)}%
+                </span>
+              ))}
+          </div>
         </div>
       </div>
       {/* The box is what's hidden: a table won't shrink to 1px, and would
