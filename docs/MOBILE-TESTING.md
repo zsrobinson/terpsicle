@@ -86,7 +86,7 @@ Every step checks (`scripts/mobile-lab/checks.ts`):
 | `never-zoomed` | fail | In any frame, it wasn't 1. |
 | `fields-16px` | fail | A text field on the page, tapped or not, has text under 16px, which Safari zooms into. |
 | `no-horizontal-overflow` | warn | The document is wider than the screen. |
-| `drawer-rests-at-snap` | warn | At rest, the drawer's top isn't where its snap puts it. The heights are restated in `expectedDrawerTop` (peek 56px on the tab bar, or as tall as a message in it; half 50%, full to 48px from the top): change them with `src/lib/drawer-heights.ts`. |
+| `drawer-rests-at-snap` | fail | At rest, the drawer's top isn't where its snap puts it, so its content is laid out for one height and shown at another. The heights are restated in `expectedDrawerTop` (peek 56px on the tab bar, or as tall as a message in it; half 50%, full to 48px from the top): change them with `src/lib/drawer-heights.ts`. |
 | `resting-row-clear` | warn | At peek, a tap on the middle of the drawer's row would reach something else. |
 | `drawer-moves-one-way` | warn | Within one step the drawer reversed direction more than once (a flash or jump). |
 | `focused-field-never-above-view` | fail | In any frame the focused field was above the visible band. |

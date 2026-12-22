@@ -1,4 +1,5 @@
 import { act, screen, within } from "@testing-library/react";
+import { useEffect, useRef } from "react";
 import {
   afterEach,
   beforeAll,
@@ -14,7 +15,8 @@ import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { openTab, switchSection } from "./actions";
 import { closeToTab, currentView, goBack, openDrill } from "./schedule-nav";
-import { renderShell, settle } from "./test-utils";
+import { useInView } from "./schedule-view";
+import { renderShell, settle, showTab } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -28,13 +30,17 @@ vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 beforeAll(() => import("./mobile-drawer"));
 
 let media: ReturnType<typeof vi.spyOn>;
+/** A finger's phone, not a phone-sized window with a mouse. */
+let coarse = false;
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  coarse = false;
   media = vi.spyOn(window, "matchMedia").mockImplementation(
     (query) =>
       ({
-        matches: query === MOBILE_QUERY,
+        matches:
+          query === MOBILE_QUERY || (coarse && query === "(pointer: coarse)"),
         media: query,
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
@@ -42,6 +48,19 @@ beforeEach(() => {
   );
 });
 afterEach(() => media.mockRestore());
+
+/**
+ * Search's field, focused in the commit that opens its tool: the order a
+ * slow phone sees when the real panel answers the card's focus request.
+ */
+function FieldThatFocusesAsItOpens() {
+  const tab = useInView((view) => view.tab);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (tab === "search") ref.current?.focus();
+  }, [tab]);
+  return <input ref={ref} type="search" aria-label="Search courses" />;
+}
 
 const tools = () => screen.findByRole("navigation", { name: "Tools" });
 const snap = () => useUi.getState().drawerSnap;
@@ -235,5 +254,41 @@ describe("a phone's schedule strip", () => {
     open = await menu();
     await user.click(within(open).getByRole("menuitem", { name: /^Redo/ }));
     expect(placed()).toBe("0101");
+  });
+
+  it("lands where it says when Search's field raises it as the tool opens", async () => {
+    // The empty card's "Search for a course" opens the tab and asks for its
+    // field. On a slow phone the field takes focus in the commit that opens
+    // the tab, before the drawer's own effect sees the move: the focus
+    // raises it to full at once (a finger's keyboard is coming), and the
+    // move mustn't then bring it back to half under that raise. Its
+    // position, its snap and the store agree, at full.
+    coarse = true;
+    await renderShell({
+      path: "/schedule/search",
+      routes: { tabs: { search: FieldThatFocusesAsItOpens } },
+    });
+    await settle();
+    showTab("courses");
+    await settle();
+    act(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      useUi.getState().setDrawerSnap("peek");
+    });
+    await settle();
+    const button = await screen.findByRole("button", {
+      name: "Search for a course",
+    });
+    act(() => button.click());
+    await settle();
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    const popup = document.querySelector<HTMLElement>(
+      "[data-workbench-drawer]",
+    );
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(snap()).toBe("full");
+    expect(popup).toHaveAttribute("data-snap", "full");
+    // A raise's inline position is gone once the snap has landed.
+    expect(popup?.style.transform).toBe("");
   });
 });

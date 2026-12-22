@@ -261,11 +261,13 @@ export function stepChecks(p: Probe, ctx: StepContext): Check[] {
       `drawer top ${d.rect.y} in a ${p.innerHeight}px viewport`,
     );
     const expected = expectedDrawerTop(p);
+    // Settled, the drawer is where its snap says: anywhere else, its
+    // content is laid out for one height and shown at another.
     if (ctx.settled && expected !== null)
       add(
         "drawer-rests-at-snap",
         Math.abs(d.rect.y - expected) <= 4,
-        "warn",
+        "fail",
         `${d.snap}: top ${d.rect.y}, expected ${expected}`,
       );
     if (ctx.settled && d.rowHit)

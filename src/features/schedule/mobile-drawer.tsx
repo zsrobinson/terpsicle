@@ -110,7 +110,12 @@ export function MobileDrawer() {
       READ_ON_THE_CALENDAR.has(top);
     // The layer left keeps its height for Back, moved or not.
     if (index > was.index) drawer.leaving(was.index, snap);
-    if (raises || lowers) setSnap("half");
+    if (!raises && !lowers) return;
+    // The tool's field may have taken focus in this same commit (a slow
+    // phone mounts the panel with the move) and raised the drawer to full:
+    // that raise stands, as a tap on the field would.
+    if (raises && getSnap() === "full") return;
+    setSnap("half");
   }, [tab, depth, index, arriving, top, snap, drawer, setSnap]);
 
   // Known before the page changes: where this moves the drawer, that's the
