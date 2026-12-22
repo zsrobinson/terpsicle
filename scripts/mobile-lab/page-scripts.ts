@@ -60,8 +60,9 @@ export const INSTALL = `(() => {
   }
   addEventListener("scroll", () => push("scroll", { y: Math.round(scrollY) }));
   // The app's view transitions (<html data-vt-type>, ~/lib/view-transition):
-  // which one starts, and when it's over (null).
-  new MutationObserver(() => push("vt", { type: document.documentElement.dataset.vtType || null }))
+  // which one starts, and when it's over (null). "vt", since "type" is the
+  // event's own.
+  new MutationObserver(() => push("vt", { vt: document.documentElement.dataset.vtType || null }))
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-vt-type"] });
   document.addEventListener("focusin", (e) => push("focusin", { target: describe(e.target) }));
   document.addEventListener("focusout", (e) => push("focusout", { target: describe(e.target) }));

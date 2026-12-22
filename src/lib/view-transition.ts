@@ -302,8 +302,49 @@ export function viewTransitionTypes({
   if (type === "enter" && !sampleOnScreen()) return false;
   const begun = begin(type);
   afterRender = () => begun.rendered();
-  void nextTransition().then((transition) => begun.attach(transition));
+  void nextTransition().then((transition) => {
+    begun.attach(transition);
+    if (transition) keepRoutersScroll(transition);
+  });
   return [type];
+}
+
+/** The router's transition whose window place is kept now. */
+let keeping = 0;
+
+/**
+ * Keeps the window where the router put it, inside the transition's
+ * update, until the transition ends. Safari on an iPhone scrolls the
+ * window itself, and as a transition's new page shows it puts its own
+ * place back over the router's: a push from a scrolled page opened as far
+ * down as that page was. Nothing in the router or the platform orders the
+ * two, so a scroll during the transition is undone here; a newer
+ * navigation's transition takes over.
+ */
+function keepRoutersScroll(transition: ViewTransition): void {
+  const id = ++keeping;
+  let place: { left: number; top: number } | null = null;
+  const putBack = () => {
+    if (keeping !== id || !place) return;
+    const { left, top } = place;
+    if (scrollX !== left || scrollY !== top)
+      scrollTo({ left, top, behavior: "instant" });
+  };
+  transition.updateCallbackDone.then(
+    () => {
+      if (keeping !== id) return;
+      place = { left: scrollX, top: scrollY };
+      addEventListener("scroll", putBack, { passive: true });
+    },
+    () => undefined,
+  );
+  void transition.finished
+    .catch(() => undefined)
+    .then(() => {
+      removeEventListener("scroll", putBack);
+      putBack();
+      if (keeping === id) keeping = 0;
+    });
 }
 
 /**

@@ -75,6 +75,7 @@ export function Composer({
   allowedOpen,
   onAllowedOpenChange,
   writing = false,
+  onKeyboard = false,
   toastsAbove = null,
   typing = "",
   focusFirst = false,
@@ -100,6 +101,12 @@ export function Composer({
    * line under it (it's in the room's Options too).
    */
   writing?: boolean;
+  /**
+   * On a phone, the keyboard is up under the field: the field sits on it,
+   * and the line under the field (who's typing, what's left) waits just
+   * over the field instead, where words coming and going move nothing.
+   */
+  onKeyboard?: boolean;
   /**
    * What sits right over the composer and toasts shouldn't cover either
    * (the room's Posting here and reminder cards), while it shows.
@@ -224,10 +231,15 @@ export function Composer({
   const optionId = (i: number) => `${id}-mention-${i}`;
   return (
     // The page's bottom edge on a phone: clear of the home indicator, until
-    // the keyboard comes up over it.
+    // the keyboard comes up over it. The keyboard, not the field's focus: a
+    // field can keep focus with its keyboard put away (Android's Back), and
+    // the composer then rests where it did before.
     <div
       ref={setBox}
-      className="relative shrink-0 px-4 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+      className={cn(
+        "relative shrink-0 px-4",
+        onKeyboard ? "pb-2" : "pb-[max(--spacing(3),var(--safe-bottom))]",
+      )}
     >
       {mentions.open ? (
         <div
@@ -342,7 +354,14 @@ export function Composer({
           </WithTooltip>
         </div>
       </div>
-      <div className="mt-1.5 flex min-h-4 items-center gap-3 px-3 text-muted text-xs max-md:min-h-8">
+      <div
+        className={cn(
+          "flex min-h-4 items-center gap-3 px-3 text-muted text-xs",
+          onKeyboard
+            ? "pointer-events-none absolute inset-x-4 bottom-full bg-bg"
+            : "mt-1.5 max-md:min-h-8",
+        )}
+      >
         <Allowed
           open={allowedOpen}
           onOpenChange={onAllowedOpenChange}

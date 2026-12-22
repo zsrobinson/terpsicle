@@ -141,7 +141,7 @@ Revisit if: never on its own.
 
 ### Base UI for every primitive, styled in Ink
 2026-09-28 · owner · app-wide
-Every kit primitive (menus, popovers, dialogs, selects, tooltips, switches, sheets and drawers) is built on Base UI (`@base-ui/react`). Radix, vaul and the shadcn CLI go away. Our look stays: Ink's soft gray highlights and our padding ("i do prefer our soft gray instead of the inverted color"). For a component we don't have yet, the styling on Base UI's docs site is the default to start from.
+Every kit primitive (menus, popovers, dialogs, selects, tooltips, switches, sheets and drawers) is built on Base UI (`@base-ui/react`). Radix, vaul and the shadcn CLI go away. Our look stays: Ink's soft gray highlights and our padding ("i do prefer our soft gray instead of the inverted color"). For a component we don't have yet, the styling on Base UI's docs site is the default to start from. (changed 2026-12-22, agent: `patches/@base-ui__react@1.8.0.patch` lets a drawer opt out of the close watcher Base UI gives every open drawer on Android, with `data-no-close-watcher`. The workbench drawer is always open and refuses to close, so its watcher ate the first Back after a page loaded. Base UI 1.10 has no option for it; drop the patch when it does.)
 Revisit if: Base UI lacks a primitive we need; wrap it in the kit and say why.
 
 ### One chip, selected in the soft gray

@@ -13,6 +13,7 @@ import {
   dropFrames,
   GRABBER,
   keyboardUp,
+  phoneBack,
   type Scenario,
   SETTLE,
   type Snap,
@@ -707,7 +708,7 @@ export const SCENARIOS: Scenario[] = [
         settled: true,
         expect: snapIs(["half"]),
       });
-      await lab.back();
+      await phoneBack(lab);
       await wentBack();
       await lab.step("the phone's Back", { settled: true, expect: at("full") });
 
@@ -724,7 +725,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.tap(result);
       await lab.wait(1500);
       await snapTo(lab, "peek");
-      await lab.back();
+      await phoneBack(lab);
       await wentBack();
       await lab.step("Back after lowering it by hand", {
         settled: true,
@@ -1201,21 +1202,26 @@ export const SCENARIOS: Scenario[] = [
           innerHeight: number;
         }>("({ innerHeight })");
         // Safari hands some of these to the page instead (the lab's touch,
-        // not the app: a page that felt a finger wasn't swiped back). Then
-        // again, so the step says what a Back does.
-        const felt =
-          "(window.__lab?.events ?? []).some((e) => e.type === 'touchend' && e.x > 100 && e.t > window.__labEdge)";
+        // not the app), and then there's no Back: again, while still on the
+        // course, so the step says what a Back does. Not by what the page
+        // felt: Safari hands the page the finger even on a swipe it took.
+        const course = await lab.device.evaluate<string>("location.href");
+        const stillOnCourse = async () => {
+          for (let waited = 0; waited < 1000; waited += 100) {
+            if ((await lab.device.evaluate<string>("location.href")) !== course)
+              return false;
+            await lab.wait(100);
+          }
+          return true;
+        };
         for (let tries = 0; tries < 4; tries++) {
-          await lab.device.evaluate(
-            "(window.__labEdge = performance.now(), true)",
-          );
           await lab.swipe(
             { x: 1, y: innerHeight * 0.3 },
             { dx: 280, dy: 0 },
             350,
             "edge",
           );
-          if (!(await lab.device.evaluate<boolean>(felt))) break;
+          if (!(await stillOnCourse())) break;
         }
       } else {
         // No edge gesture to send here: the browser's Back, which it doesn't

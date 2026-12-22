@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  '@base-ui/react@1.8.0':
+    hash: 36e5bb967e8760527e11d747469f11fba04775b96fb7808be19b1137690b4ccc
+    path: patches/@base-ui__react@1.8.0.patch
   posthog-js@1.434.13:
     hash: 6eed504cc5041d426e2ca71c76abc0187f429edea19e7fd3c712daf4c2a87a64
     path: patches/posthog-js@1.434.13.patch
@@ -15,7 +18,7 @@ importers:
     dependencies:
       '@base-ui/react':
         specifier: ~1.8.0
-        version: 1.8.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 1.8.0(patch_hash=36e5bb967e8760527e11d747469f11fba04775b96fb7808be19b1137690b4ccc)(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@cloudflare/workers-oauth-provider':
         specifier: ^1.4.0
         version: 1.4.0
@@ -2844,7 +2847,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@base-ui/react@1.8.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@base-ui/react@1.8.0(patch_hash=36e5bb967e8760527e11d747469f11fba04775b96fb7808be19b1137690b4ccc)(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@base-ui/utils': 0.4.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
