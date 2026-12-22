@@ -81,10 +81,15 @@ test.describe("on a phone", () => {
     page,
   }) => {
     const behind = page.locator("[data-sheet-indent]");
+    // The ink behind the page is there only for a sheet: iOS Safari tints
+    // its status bar from a fixed layer at the top.
+    const ink = page.locator("[data-sheet-ink]");
+    await expect(ink).toBeHidden();
     await page.getByRole("button", { name: "Open the sheet at medium" }).tap();
     const sheet = page.getByRole("dialog", { name: "Notifications" });
     await expect(sheet).toHaveAttribute("data-detent", "medium");
     await expect(behind).toHaveAttribute("data-active");
+    await expect(ink).toBeVisible();
     await settle(page);
     // Half the screen, give or take the grabber.
     const medium = await sheet.boundingBox();
@@ -110,6 +115,7 @@ test.describe("on a phone", () => {
     await drag(page, at, { x: at.x, y: at.y + 160 }, true);
     await expect(sheet).toBeHidden();
     await expect(behind).not.toHaveAttribute("data-active");
+    await expect(ink).toBeHidden();
 
     // A tap above it closes it too; the grabber's tap steps a detent.
     await page.getByRole("button", { name: "Open the sheet at medium" }).tap();

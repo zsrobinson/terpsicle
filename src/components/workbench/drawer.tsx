@@ -13,12 +13,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { DrawerSnap } from "~/core/schema";
+import { useKeyboardUp } from "~/hooks/use-keyboard";
 import {
   peekHeight,
   type SafeInsets,
   snapHeights,
   topBarHeight,
 } from "~/lib/drawer-heights";
+import { isTextEntry } from "~/lib/keyboard";
 import { RADIUS } from "~/ui/radius";
 import { SHEET_SURFACE } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
@@ -64,53 +66,6 @@ function useViewportHeight(): number {
   );
 }
 
-/**
- * Whether the on-screen keyboard is up. Phones shrink the visual viewport
- * for it and leave the layout (`innerHeight`) alone. Small differences are
- * the browser's toolbars, not a keyboard. (How much it covers is Base UI's
- * `--drawer-keyboard-inset`, from `Drawer.VirtualKeyboardProvider`.)
- */
-function useKeyboardUp(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const vv = window.visualViewport;
-      vv?.addEventListener("resize", onChange);
-      vv?.addEventListener("scroll", onChange);
-      return () => {
-        vv?.removeEventListener("resize", onChange);
-        vv?.removeEventListener("scroll", onChange);
-      };
-    },
-    () => {
-      const vv = window.visualViewport;
-      if (!vv) return false;
-      return window.innerHeight - vv.height - vv.offsetTop > 80;
-    },
-    () => false,
-  );
-}
-
-/** Fields that bring up the on-screen keyboard. */
-const NON_TEXT_INPUTS = new Set([
-  "button",
-  "checkbox",
-  "color",
-  "file",
-  "image",
-  "radio",
-  "range",
-  "reset",
-  "submit",
-]);
-
-function isTextEntry(el: EventTarget | null): el is HTMLElement {
-  if (el instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(el.type);
-  return (
-    el instanceof HTMLTextAreaElement ||
-    (el instanceof HTMLElement && el.isContentEditable)
-  );
-}
-
 /** The drawer's own element: the one that moves. */
 const POPUP = "[data-workbench-drawer]";
 
@@ -133,6 +88,38 @@ function raiseAtOnce(
     drawer.getBoundingClientRect();
   }
   setSnap("full");
+}
+
+/** The next snap lands at once, with no slide (`snapNextAtOnce`). */
+let nextAtOnce = false;
+
+/**
+ * The drawer's next move lands at once: the browser has already shown where
+ * it goes (Safari's edge swipe Back slides in a picture of the page as it
+ * was), so a slide after it would move it twice.
+ */
+export function snapNextAtOnce(): void {
+  nextAtOnce = true;
+}
+
+/** Takes the slide off a move `snapNextAtOnce` asked for, for one frame. */
+function useSnapAtOnce(
+  popup: RefObject<HTMLDivElement | null>,
+  snap: DrawerSnap,
+) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs as each new snap renders, before the browser styles its place
+  useLayoutEffect(() => {
+    if (!nextAtOnce) return;
+    nextAtOnce = false;
+    const el = popup.current;
+    if (!el) return;
+    // Before the browser styles the new snap's place, so nothing animates.
+    el.style.transition = "none";
+    const frame = requestAnimationFrame(() =>
+      requestAnimationFrame(() => el.style.removeProperty("transition")),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [popup, snap]);
 }
 
 /** Hands the drawer's place back to its classes once full has rendered. */
@@ -307,6 +294,7 @@ export function WorkbenchDrawer({
   usePageStaysPut();
   useSnapOnRoot(snap);
   useInstantRaiseCleanup(popup, snap);
+  useSnapAtOnce(popup, snap);
 
   // Base UI's snap points, as heights: pixels for peek and half, and 1 (all
   // of the viewport under the top bar) for full, which is `data-expanded`.
@@ -738,11 +726,26 @@ function PeekRow({
   onRaise: () => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  // Before it paints, so a long message never starts under the tab bar.
+  // Before it paints, so a long message never starts under the tab bar, and
+  // again as it rewraps: turned on its side, two lines became one, and the
+  // drawer stayed a line too tall.
   const words = toast ? `${toast.message} ${toast.description ?? ""}` : null;
   useLayoutEffect(() => {
-    onHeight(words !== null && row.current ? row.current.offsetHeight : 0);
-    return () => onHeight(0);
+    const el = row.current;
+    if (words === null || !el) {
+      onHeight(0);
+      return;
+    }
+    onHeight(el.offsetHeight);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => onHeight(el.offsetHeight));
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      onHeight(0);
+    };
   }, [words, onHeight]);
   const says = toast
     ? [toast.message, toast.description].filter(Boolean).join(". ")

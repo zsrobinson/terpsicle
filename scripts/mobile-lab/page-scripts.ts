@@ -59,6 +59,10 @@ export const INSTALL = `(() => {
     vv.addEventListener("scroll", () => push("vv-scroll", vvState()));
   }
   addEventListener("scroll", () => push("scroll", { y: Math.round(scrollY) }));
+  // The app's view transitions (<html data-vt-type>, ~/lib/view-transition):
+  // which one starts, and when it's over (null).
+  new MutationObserver(() => push("vt", { type: document.documentElement.dataset.vtType || null }))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-vt-type"] });
   document.addEventListener("focusin", (e) => push("focusin", { target: describe(e.target) }));
   document.addEventListener("focusout", (e) => push("focusout", { target: describe(e.target) }));
   document.addEventListener("visibilitychange", () => push("visibility", { state: document.visibilityState }));
@@ -194,6 +198,7 @@ export const PROBE = `(() => {
     timeOrigin: performance.timeOrigin,
     installed: !!lab,
     labId: lab ? lab.id : null,
+    updateOffered: (document.body.textContent || "").includes("Update ready"),
     innerWidth, innerHeight, outerWidth, outerHeight,
     devicePixelRatio,
     screen: { width: screen.width, height: screen.height, orientation: screen.orientation ? screen.orientation.type : null },

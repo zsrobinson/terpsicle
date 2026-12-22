@@ -1,11 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { keyboard } from "./phone-keyboard";
 import { raiseDrawer, scheduleTools } from "./sidebar";
 
 // The phone drawer with the on-screen keyboard up. The owner: "typing into
-// the search box makes everything on the drawer disappear". Headless
-// Chromium has no on-screen keyboard, so these fake one the way a phone
-// reports it: the visual viewport gets shorter and fires `resize`, while the
-// layout viewport (`innerHeight`) stays put.
+// the search box makes everything on the drawer disappear". The keyboard is
+// faked (./keyboard).
 
 test.skip(({ isMobile }) => !isMobile, "phone layout");
 
@@ -13,19 +12,6 @@ const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
 /** The strip's Search: the tool, where the drawer is. */
 const searchButton = (page: Page) =>
   scheduleTools(page).getByRole("button", { name: "Search", exact: true });
-
-/** Shows (px > 0) or hides (0) a keyboard `px` tall. */
-async function keyboard(page: Page, px: number): Promise<void> {
-  await page.evaluate((height) => {
-    const vv = window.visualViewport;
-    if (!vv) throw new Error("no visualViewport");
-    Object.defineProperty(vv, "height", {
-      configurable: true,
-      get: () => window.innerHeight - height,
-    });
-    vv.dispatchEvent(new Event("resize"));
-  }, px);
-}
 
 const KEYBOARD = 300;
 

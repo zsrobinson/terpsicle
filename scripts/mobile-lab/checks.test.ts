@@ -3,6 +3,7 @@ import {
   attemptBroke,
   barDrift,
   biggestStep,
+  drawerSlid,
   expectedDrawerTop,
   type Frame,
   isWebkitCompositorCrash,
@@ -102,6 +103,13 @@ describe("stepChecks", () => {
     );
     // timeOrigin drifts within one load in the iOS Simulator: not a reload.
     expect(failed(aProbe({ timeOrigin: 1020 }))).not.toContain("no-reload");
+  });
+
+  it("fails a first visit that offers an update", () => {
+    expect(failed(aProbe({ updateOffered: true }))).toContain(
+      "no-update-on-a-first-visit",
+    );
+    expect(failed(aProbe())).not.toContain("no-update-on-a-first-visit");
   });
 
   it("catches a focused field the keyboard or a pan hid", () => {
@@ -398,5 +406,17 @@ describe("mappingHolds", () => {
       [200, null, null, 714, 404, 310, 1, 310, 180, null, 0],
     ];
     expect(traceChecks(frames).filter((c) => !c.ok)).toEqual([]);
+  });
+});
+
+describe("drawerSlid", () => {
+  it("is a slide when the drawer passed through places on its way", () => {
+    expect(drawerSlid([357, 300, 180, 90, 48])).toBe(true);
+  });
+
+  it("isn't when it landed at once, or didn't move", () => {
+    expect(drawerSlid([357, 48])).toBe(false);
+    expect(drawerSlid([357])).toBe(false);
+    expect(drawerSlid([])).toBe(false);
   });
 });
