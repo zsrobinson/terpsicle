@@ -75,13 +75,17 @@ const POPUP = "[data-workbench-drawer]";
  * inline transform is where full rests (no offset), laid out before the
  * snap's render, so the render's move to the same place has nothing to
  * animate; `useInstantRaiseCleanup` takes it off once that has landed.
+ * Whatever sets another snap after this wins, and takes the inline place
+ * with it: in the same task here (the snap it set may never render), and
+ * in the render otherwise. The drawer never rests at full's place while
+ * it says, and lays out, another snap.
  */
 function raiseAtOnce(
   inside: HTMLElement,
-  snap: DrawerSnap,
+  getSnap: () => DrawerSnap,
   setSnap: (snap: DrawerSnap) => void,
 ) {
-  if (snap === "full") return;
+  if (getSnap() === "full") return;
   const drawer = inside.closest<HTMLElement>(POPUP);
   if (drawer) {
     drawer.style.transition = "none";
@@ -89,6 +93,21 @@ function raiseAtOnce(
     drawer.getBoundingClientRect();
   }
   setSnap("full");
+  if (drawer)
+    queueMicrotask(() => {
+      if (getSnap() !== "full") dropRaise(drawer);
+    });
+}
+
+/**
+ * Takes a raise's inline place off a drawer whose snap is no longer full,
+ * with no slide: the snap's own place is where it already says it is.
+ */
+function dropRaise(drawer: HTMLElement) {
+  if (!drawer.style.transform) return;
+  drawer.style.removeProperty("transform");
+  drawer.getBoundingClientRect();
+  requestAnimationFrame(() => drawer.style.removeProperty("transition"));
 }
 
 /** The next snap lands at once, with no slide (`snapNextAtOnce`). */
@@ -130,7 +149,9 @@ function useInstantRaiseCleanup(
 ) {
   useLayoutEffect(() => {
     const el = popup.current;
-    if (!el || snap !== "full" || !el.style.transform) return;
+    if (!el?.style.transform) return;
+    // Another snap after the raise: it won.
+    if (snap !== "full") return dropRaise(el);
     // A frame on, so the transition that comes back has nothing to catch.
     const frame = requestAnimationFrame(() => {
       el.style.removeProperty("transform");
@@ -327,7 +348,7 @@ export function WorkbenchDrawer({
           isTextEntry(event.target) &&
           matchMedia("(pointer: coarse)").matches
         )
-          raiseAtOnce(el, getSnap(), setSnap);
+          raiseAtOnce(el, getSnap, setSnap);
         else if (getSnap() === "peek") onSnap("half", "focus");
       };
       // Safari measures the field before focusin. Raise it synchronously
@@ -356,10 +377,10 @@ export function WorkbenchDrawer({
         // provider hit-test the lift point, now over a different control.
         event.preventDefault();
         event.stopPropagation();
-        raiseAtOnce(el, getSnap(), setSnap);
+        raiseAtOnce(el, getSnap, setSnap);
         start.field.focus({ preventScroll: true });
       };
-      const raiseNow = () => raiseAtOnce(el, getSnap(), setSnap);
+      const raiseNow = () => raiseAtOnce(el, getSnap, setSnap);
       el.addEventListener("focusin", raise);
       el.addEventListener(RAISE, raiseNow);
       el.addEventListener("touchstart", touchStart, { passive: true });
@@ -410,7 +431,7 @@ export function WorkbenchDrawer({
       isTextEntry(focused) &&
       content.current?.contains(focused)
     )
-      raiseAtOnce(content.current, getSnap(), setSnap);
+      raiseAtOnce(content.current, getSnap, setSnap);
   }, [keyboardUp, getSnap, setSnap]);
   useClearOfToast(content, toast, snap);
 
