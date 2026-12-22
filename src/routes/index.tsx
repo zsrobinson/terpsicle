@@ -1,7 +1,6 @@
 import { INLINE_SCRIPTS } from "virtual:terpsicle/inline-scripts";
 import geistMono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { SCHEDULE_PATH } from "~/core/routing";
+import { createFileRoute } from "@tanstack/react-router";
 import marketingCss from "~/features/marketing/marketing.css?url";
 import { MarketingPage } from "~/features/marketing/marketing-page";
 import {
@@ -11,13 +10,13 @@ import {
   OG_IMAGE,
   SITE_ORIGIN,
 } from "~/features/marketing/meta";
-import { skipMarketingInBrowser } from "~/features/marketing/returning";
 
 // The marketing page, server-rendered so it shows without the app's code.
 // Returning visitors skip it (docs/V2.md §2): a session cookie at the Worker
-// (src/server/routing.ts); the returning flag or saved plans in the head
-// script on a full load, or in `beforeLoad` when the router navigates here.
-// `/?stay` always shows it. The head script's text is the build's
+// (src/server/routing.ts); the returning flag or something of their own in
+// the head script on a full load. `/?stay` always shows it, and so do Back
+// and Forward, which is all that brings the router here
+// (~/features/marketing/returning), so the route has no redirect. The head script's text is the build's
 // (src/lib/inline-scripts.ts), so the CSP's hash matches it.
 //
 // The head also carries what search engines and link previews read: the
@@ -59,9 +58,5 @@ export const Route = createFileRoute("/")({
       { type: "application/ld+json", children: JSON.stringify(JSON_LD) },
     ],
   }),
-  beforeLoad: async ({ location }) => {
-    if (await skipMarketingInBrowser(location.searchStr))
-      throw redirect({ to: SCHEDULE_PATH, replace: true });
-  },
   component: MarketingPage,
 });

@@ -115,13 +115,18 @@ describe("Sheet", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("fits what's in it, with a grabber that's only a sign", async () => {
+  it("fits what's in it, and a tap on its handle closes it", async () => {
+    const user = userEvent.setup();
     render(<Harness />);
     const sheet = await screen.findByRole("dialog");
     expect(sheet).not.toHaveAttribute("data-detent");
     expect(
       screen.queryByRole("button", { name: /the sheet$/ }),
     ).not.toBeInTheDocument();
+    const handle = sheet.querySelector('[data-slot="sheet-handle"]');
+    if (!handle) throw new Error("no handle");
+    await user.click(handle);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("with detents, opens at medium, and the grabber steps to large and back", async () => {

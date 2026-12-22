@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { SavedWork } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import { markReturning } from "~/features/marketing/returning";
 import {
@@ -74,10 +75,13 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
             { id: "storage-write" },
           );
         });
-        // `/` skips the marketing page once this browser holds a plan.
-        markReturning(useWorkspace.getState().plans.length);
+        // `/` skips the marketing page once something here is someone's own.
+        const mark = ({ plans, blocks }: Pick<SavedWork, "plans" | "blocks">) =>
+          markReturning({ plans, blocks, fourYear: [] });
+        mark(useWorkspace.getState());
         stopReturning = useWorkspace.subscribe((next, prev) => {
-          if (next.plans !== prev.plans) markReturning(next.plans.length);
+          if (next.plans !== prev.plans || next.blocks !== prev.blocks)
+            mark(next);
         });
         if (!demo) useWorkspace.setState({ hydrated: true });
         // Plan sync loads only with a session, so signed-out visitors

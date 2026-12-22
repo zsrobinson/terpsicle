@@ -33,12 +33,17 @@ export async function signInNewUser(
   await page.goto(next ?? path);
   // The account menu appears after /api/me (from md, at the sidebar's
   // foot); the page's own links are hydrated once its bar has one too.
-  await expect(
-    accountArea(page).getByRole("button", {
-      name: `Account: E2E ${userId.slice(3)}`,
-      exact: true,
-    }),
-  ).toBeVisible();
+  const account = { name: `Account: E2E ${userId.slice(3)}`, exact: true };
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  if (phone && /^\/chat\/[^/?]+/.test(path))
+    // A chat room on a phone has its own bar: the frame's is there, hidden.
+    await expect(
+      page
+        .locator('[data-slot="account-cluster"]')
+        .getByRole("button", { ...account, includeHidden: true }),
+    ).toBeAttached();
+  else
+    await expect(accountArea(page).getByRole("button", account)).toBeVisible();
   await pageHydrated(page);
   return userId;
 }

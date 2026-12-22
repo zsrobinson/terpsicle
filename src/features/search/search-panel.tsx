@@ -84,6 +84,7 @@ import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useTermSearch } from "./search-store";
 import {
+  endFilterVisit,
   pickFilters,
   pickSort,
   typeQuery,
@@ -131,7 +132,22 @@ export function SearchPanel() {
     height: number;
     lines: number;
   } | null>(null);
+  // The menu that's open, whether a pick in it pushed an entry yet, and the
+  // filters it opened on: all of a visit's picks are one step for Back, and a
+  // visit that ends where it began leaves none (./search-url).
+  const visit = useRef<{
+    at: "none" | "open" | "picked";
+    began: SearchFilters;
+  }>({ at: "none", began: filters });
+  const [ended, setEnded] = useState<SearchFilters | null>(null);
+  useEffect(() => {
+    if (!ended || !termId) return;
+    endFilterVisit(termId, ended);
+    setEnded(null);
+  }, [ended, termId]);
   const holdBar = (open: boolean) => {
+    if (!open && visit.current.at === "picked") setEnded(visit.current.began);
+    visit.current = { at: open ? "open" : "none", began: filters };
     const bar = barRef.current;
     const line = bar?.querySelector<HTMLElement>("[data-phrase-line]");
     setHeldBar(
@@ -219,7 +235,10 @@ export function SearchPanel() {
     via: "chip" | "typed",
   ) => {
     if (filter) track("search_filter_changed", { filter, via });
-    setFilters(termId, next);
+    const wrote = setFilters(termId, next, {
+      more: visit.current.at === "picked",
+    });
+    if (wrote && visit.current.at === "open") visit.current.at = "picked";
   };
 
   return (
@@ -280,6 +299,7 @@ export function SearchPanel() {
           more={MORE}
           onChange={(next, name) => changeFilters(next, name, "chip")}
           onMenuOpenChange={holdBar}
+          found={results.status === "ready" ? courses.length : null}
         />
       </div>
       {results.status === "idle" ? (

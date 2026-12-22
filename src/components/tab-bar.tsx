@@ -1,7 +1,7 @@
-import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
+import { useTabBarPath } from "~/features/site/missing";
 import { PRODUCTS, productLink } from "~/lib/products";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { Mark } from "./brand/mark";
@@ -26,7 +26,7 @@ import { Mark } from "./brand/mark";
 // everything anchored to the bottom (the drawer's peek, toasts, pages).
 
 export function TabBar() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useTabBarPath();
   const flags = useAccount((s) => s.flags);
   const place = tabBarAt(pathname);
   if (!place) return null;
@@ -47,7 +47,7 @@ export function TabBar() {
       className="fixed inset-x-0 bottom-0 z-40 bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-hairline md:hidden [&:not(:has([data-tab-bar-end]))_ul]:invisible"
     >
       <ul className="flex h-12.5 items-center justify-around px-1">
-        <li className="flex">
+        <li className="flex min-w-0">
           <TabBarItem
             to={HOME_PATH}
             label="Home"

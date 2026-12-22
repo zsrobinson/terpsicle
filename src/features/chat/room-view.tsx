@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ArrowDown, WifiOff } from "lucide-react";
 import {
+  type FocusEvent,
   Fragment,
   type ReactNode,
   useCallback,
@@ -54,7 +55,7 @@ import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
 import { type EmptyAction, EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
-import { type BackTo, PageHeader } from "~/ui/page-header";
+import type { BackTo } from "~/ui/page-header";
 import { PAGE_WIDTH } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -66,6 +67,7 @@ import { announceHelpLineOnce } from "./help-line";
 import { JoinBar, useJoined } from "./join-bar";
 import { type MessageActions, MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
+import { ROOM_OPENING, RoomBar } from "./room-bar";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
 import { dismissUndo, showNote, showUndo, useNow } from "./undo";
@@ -81,6 +83,9 @@ import { useDrawn } from "./use-drawn";
 // jump): the header, the messages' pane and the composer are there while
 // the room connects, with message-shaped bars at the bottom where the
 // latest messages will land.
+//
+// On a phone the room's header is the page's one bar (`RoomBar`): the frame's
+// steps aside for it, and so do the notes while the keyboard is up.
 
 const NO_JOINS: readonly Join[] = [];
 
@@ -93,6 +98,35 @@ export const everyoneRoom = (course: CourseCode): EmptyAction => ({
   to: "/chat/$course/$room",
   params: { course, room: "everyone" },
 });
+
+/** How long a phone's keyboard takes to go, roughly. */
+const KEYBOARD_GONE_MS = 250;
+
+/**
+ * Whether someone is writing on a phone, whose keyboard leaves room for the
+ * messages and the field and nothing else. It ends once the keyboard has
+ * gone rather than on the blur itself: what comes back then would move a
+ * message out from under the tap that ended it.
+ */
+function useWriting(phone: boolean) {
+  const [writing, setWriting] = useState(false);
+  const ending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(ending.current), []);
+  return {
+    writing,
+    field: {
+      onFocus: (e: FocusEvent) => {
+        if (!phone || !(e.target instanceof HTMLTextAreaElement)) return;
+        clearTimeout(ending.current);
+        setWriting(true);
+      },
+      onBlur: () => {
+        clearTimeout(ending.current);
+        ending.current = setTimeout(() => setWriting(false), KEYBOARD_GONE_MS);
+      },
+    },
+  };
+}
 
 /** What a room's pane says when there's no room in it to read. */
 export function RoomMoment({
@@ -224,6 +258,7 @@ export function RoomView({
   const firstUnread = conversation?.firstUnread[room.id] ?? null;
   const typists = conversation ? typingIn(conversation, room.id, now) : [];
   const [allowedOpen, setAllowedOpen] = useState(false);
+  const { writing, field } = useWriting(compact);
   // The cards over the composer: toasts rise above them too (./composer).
   const [cards, setCards] = useState<HTMLDivElement | null>(null);
   // Who joined, as grouped lines between the messages (the owner, 2026-09-29).
@@ -385,8 +420,7 @@ export function RoomView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader
-        size="panel"
+      <RoomBar
         back={compact ? back : undefined}
         title={room.name}
         status={
@@ -447,9 +481,11 @@ export function RoomView({
           {/* The cards over the composer, which can't push it or the
               messages off a phone at large text: past three tenths of the
               screen, they scroll in their own box. Beside the composer's
-              box, not in it, so a card coming in moves nothing. */}
+              box, not in it, so a card coming in moves nothing. They wait
+              while a phone's keyboard is up. */}
           <div
             ref={setCards}
+            hidden={writing}
             className={cn(
               "max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden",
               COLUMN,
@@ -462,7 +498,7 @@ export function RoomView({
               <PushAskCard moment="chat-post" className="mx-4 mb-2" />
             ) : null}
           </div>
-          <div className={cn("shrink-0", COLUMN)}>
+          <div className={cn("shrink-0", COLUMN)} {...field}>
             {joined === null ? (
               <ComposerSkeleton />
             ) : !joined ? (
@@ -488,6 +524,7 @@ export function RoomView({
                 onTyping={() => session?.typing(room.id)}
                 allowedOpen={allowedOpen}
                 onAllowedOpenChange={setAllowedOpen}
+                writing={writing}
                 toastsAbove={cards}
                 loadMembers={() =>
                   mentionable(queryClient, room, conversation?.you?.directoryId)
@@ -624,16 +661,7 @@ function MessagesSkeleton() {
 export function RoomSkeleton({ back }: { back?: BackTo }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader
-        size="panel"
-        back={back}
-        title={
-          <>
-            <span className="sr-only">Opening the room</span>
-            <Skeleton className="my-0.5 h-4 w-40" />
-          </>
-        }
-      />
+      <RoomBar back={back} title={ROOM_OPENING} />
       <MessagesSkeleton />
       <ComposerSkeleton className={COLUMN} />
     </div>

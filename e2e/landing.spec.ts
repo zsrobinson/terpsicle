@@ -1,11 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openFeedback, pageHydrated } from "./account";
+import { withDemoPlans } from "./demo-plans";
 import { settledOnSchedule } from "./schedule-calendar";
 
 // `/` and the pages around the scheduler (docs/V2.md §1–§2): first visits
-// see the marketing page; anyone with a saved plan or a session goes straight
-// to /schedule without the marketing page showing first; `/?stay` always
-// shows it.
+// see the marketing page, and Back from the app returns to it; anyone with
+// something of their own saved, or a session, goes straight to /schedule
+// without the marketing page showing first; `/?stay` always shows it.
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -25,19 +26,16 @@ const marketingHeading = (page: Page) =>
 const scheduler = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
-/**
- * Resolves once the scheduler has saved its first plan and set the flag. The
- * flag's five seconds start with the plan on screen: a cold dev server on a
- * busy CI runner takes that long to send the page's code, before any of it
- * has run.
- */
+/** The scheduler's own schedule, on screen: what a first visit to it makes. */
+const firstSchedule = (page: Page) =>
+  page
+    .getByText("Schedule A", { exact: true })
+    .filter({ visible: true })
+    .first();
+
+/** Resolves once this browser holds courses and the scheduler has set the flag. */
 async function returning(page: Page): Promise<void> {
-  await expect(
-    page
-      .getByText("Schedule A", { exact: true })
-      .filter({ visible: true })
-      .first(),
-  ).toBeVisible({ timeout: 20_000 });
+  await withDemoPlans(page);
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("terpsicle:returning")),
@@ -68,29 +66,58 @@ async function sawMarketing(page: Page): Promise<boolean> {
   return page.evaluate(() => sessionStorage.getItem("saw-marketing") === "1");
 }
 
-test("a first visit sees the marketing page; after that, / opens the scheduler", {
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a first visit reads the marketing page, looks at the scheduler, and Back returns to the page (motion: ${reducedMotion})`, {
+    tag: "@critical",
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await expect(marketingHeading(page)).toBeVisible();
+    await expect(page).toHaveTitle(
+      "Terpsicle: the UMD class scheduler, with reviews, chats and more",
+    );
+    // Still shown once the app has hydrated: the check never runs twice.
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("html")).not.toHaveAttribute("data-landing");
+    await expect(marketingHeading(page)).toBeVisible();
+
+    // The facts section's button, so there's a place on the page to return to.
+    const entries = await page.evaluate(() => history.length);
+    const view = page.getByRole("link", { name: "View schedule" }).last();
+    await view.scrollIntoViewIfNeeded();
+    await expect(view).toBeInViewport();
+    const read = await page.evaluate(() => scrollY);
+    expect(read).toBeGreaterThan(500);
+    await view.click();
+    await settledOnSchedule(page);
+    // One step on, however many addresses it settled through.
+    expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+    await expect(scheduler(page)).toBeVisible();
+    // The empty schedule the scheduler makes isn't theirs.
+    await expect(firstSchedule(page)).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(view).toBeInViewport();
+    await expect
+      .poll(() => page.evaluate((y) => Math.abs(scrollY - y), read))
+      .toBeLessThan(80);
+    // Forward and Back again: neither is ever sent on.
+    await page.goForward();
+    await expect(scheduler(page)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(marketingHeading(page)).toBeAttached();
+    // And one more leaves the site.
+    await page.goBack();
+    await expect(page).toHaveURL("about:blank");
+  });
+}
+
+test("with a schedule of their own, / opens the scheduler", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/");
-  await expect(marketingHeading(page)).toBeVisible();
-  await expect(page).toHaveTitle(
-    "Terpsicle: the UMD class scheduler, with reviews, chats and more",
-  );
-  // Still shown once the app has hydrated: the check never runs twice.
-  await page.waitForLoadState("networkidle");
-  await expect(page.locator("html")).not.toHaveAttribute("data-landing");
-  await expect(marketingHeading(page)).toBeVisible();
-
-  // The hero's button (the facts section repeats it).
-  const entries = await page.evaluate(() => history.length);
-  await page.getByRole("link", { name: "View schedule" }).first().click();
-  await settledOnSchedule(page);
-  // One step on, however many addresses it settled through.
-  expect(await page.evaluate(() => history.length)).toBe(entries + 1);
-  await expect(scheduler(page)).toBeVisible();
-  // The scheduler saved a plan and set the returning flag.
   await returning(page);
-
   await page.addInitScript(watchForMarketing);
   // The redirect carries the query along; the scheduler's own address, once
   // settled, doesn't.
@@ -106,10 +133,21 @@ test("a first visit sees the marketing page; after that, / opens the scheduler",
   expect(await sawMarketing(page)).toBe(false);
 });
 
+test("a page loaded by Back shows the marketing page, whatever's saved", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(marketingHeading(page)).toBeVisible();
+  // Opened as its own page, so Back loads `/` anew.
+  await returning(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(marketingHeading(page)).toBeVisible();
+});
+
 test("without the returning flag, saved plans still skip the marketing page", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/schedule");
   await returning(page);
   await page.evaluate(() => localStorage.removeItem("terpsicle:returning"));
 
@@ -118,7 +156,7 @@ test("without the returning flag, saved plans still skip the marketing page", {
   await settledOnSchedule(page);
   await expect(scheduler(page)).toBeVisible();
   expect(await sawMarketing(page)).toBe(false);
-  // Counting plans put the flag back for next time.
+  // Finding them put the flag back for next time.
   expect(
     await page.evaluate(() => localStorage.getItem("terpsicle:returning")),
   ).toBe("1");
@@ -145,7 +183,6 @@ test("a session cookie goes straight to the scheduler", {
 test("/?stay shows the marketing page, even to someone returning", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/schedule");
   await returning(page);
   await signIn(page);
   await page.goto("/?stay");

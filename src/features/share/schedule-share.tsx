@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { track } from "~/lib/analytics";
 import { useCurrentPlan } from "~/state/hooks";
+import { useShare } from "~/state/share-store";
 import { scheduleLink } from "./schedule-link";
 import { ShareButton, SharePlaceholder } from "./share-button";
 
@@ -17,6 +18,9 @@ const WeekShare = lazy(() =>
 
 export function ScheduleShare() {
   const current = useCurrentPlan();
+  // A shared schedule's bar has its pill, not the schedules menu with
+  // "Share …" in it: a phone keeps the icon there.
+  const shared = useShare((s) => s.shared !== null);
   // Share before the plan is read, drawn as it will be, so the bar is its
   // final shape from the first frame (docs/PRODUCT-MODEL.md §2.2).
   if (!current) return <SharePlaceholder />;
@@ -28,6 +32,7 @@ export function ScheduleShare() {
       note="The link holds a copy of this schedule in the URL itself, so it won't change when you edit the schedule later."
       onCopied={() => track("share_link_copied", { product: "schedule" })}
       onShared={() => track("share_link_shared", { product: "schedule" })}
+      phone={shared}
     >
       {/* Its height held while it loads, so the popover doesn't jump. */}
       <Suspense

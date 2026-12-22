@@ -204,6 +204,7 @@ function Sheet({
                 steps={steps !== null}
                 large={large}
                 onStep={() => setSnap(large ? first : SNAP.large)}
+                onClose={() => onOpenChange(false)}
               />
               <Drawer.Content className="flex min-h-0 flex-1 flex-col">
                 <RowSize size="panel">{children}</RowSize>
@@ -219,16 +220,18 @@ function Sheet({
 /**
  * The bar at the top. On a sheet with detents it's a button too: a tap steps
  * medium ↔ large (a drag anywhere on the sheet does the same). On one that
- * fits its content it's only a sign that the sheet drags.
+ * fits its content there's one place to go from here, so a tap closes it.
  */
 function Grabber({
   steps,
   large,
   onStep,
+  onClose,
 }: {
   steps: boolean;
   large: boolean;
   onStep: () => void;
+  onClose: () => void;
 }) {
   const bar = (
     // The workbench drawer's grabber, so every sheet has the one.
@@ -236,9 +239,14 @@ function Grabber({
   );
   if (!steps)
     return (
+      // The pointer's alone, as the tap above the sheet is: Esc closes it
+      // from the keyboard, and a screen reader's own way out from there.
       <div
         aria-hidden="true"
-        className="flex h-4 shrink-0 items-center justify-center pt-1"
+        data-slot="sheet-handle"
+        onClick={onClose}
+        // Down to the title's line: what's above the sheet closes it anyway.
+        className="relative mx-auto flex cursor-pointer h-4 w-28 shrink-0 items-center justify-center pt-1 after:absolute after:inset-x-0 after:top-0 after:h-8"
       >
         {bar}
       </div>

@@ -393,6 +393,15 @@ function browserBack(): "sent" | "landing" | "none" {
 }
 
 /**
+ * Takes back an entry this page just pushed that turned out to say nothing
+ * new (a filter menu's visit that ended where it began): the browser's Back,
+ * when the entry before is the app's. False when it sent nothing.
+ */
+export function dropLastEntry(): boolean {
+  return browserBack() === "sent";
+}
+
+/**
  * Leaves a view for the one it was opened from: the browser's Back where
  * opening it `pushed` an entry, so Forward returns to it. False when that
  * started nothing: another Back is still landing.

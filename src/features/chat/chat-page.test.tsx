@@ -693,6 +693,33 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("on a phone, leaves the screen to the messages while you write, and brings the rest back after", async () => {
+    onAPhone();
+    quietSockets();
+    signedIn();
+    fakeClient();
+    const { user } = await page({ course: "CMSC351", room: "0101" });
+    const field = await screen.findByRole("textbox", { name: /^Message/ });
+    const allowed = () =>
+      screen.queryByRole("button", { name: "What's allowed" });
+    expect(allowed()).toBeVisible();
+    await user.click(field);
+    expect(allowed()).toBeNull();
+    // Still a tap away, with the term and feedback the frame's bar would hold.
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    const menu = await screen.findByRole("menu");
+    expect(menu).toHaveTextContent(aTerm().name);
+    expect(
+      within(menu).getByRole("menuitem", { name: /^What's allowed/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Send feedback" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    act(() => field.blur());
+    await waitFor(() => expect(allowed()).toBeVisible());
+  });
+
   it("opens a room beside the list, which stays the one sidebar and lists only your rooms", async () => {
     quietSockets();
     signedIn();
