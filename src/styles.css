@@ -1668,8 +1668,10 @@
  * It steps down out of the way (--dur-base, on the sheets' curve) while the
  * workbench drawer is pulled all the way up (the owner: "when the sheet is
  * all the way expanded … hide the tab/component switcher"), in a Chat room,
- * and while a finger's text field has the keyboard up: iOS lays the
- * keyboard over it anyway, and Android would push it up above the keyboard.
+ * and while the keyboard is up or on its way (`data-keyboard`,
+ * ~/lib/keyboard): the keyboard lays over it anyway, and a page panned
+ * above the keyboard would show it there. It's back once the keyboard has
+ * gone, whether or not the field kept focus.
  * Hidden, it's out of reach: no taps, no focus, nothing read.
  */
 [data-tab-bar] {
@@ -1691,45 +1693,10 @@
    * (the keyboard's own lift is the browser's). Not on a workbench, whose
    * drawer rests on --tab-bar-height and would jump if it changed.
    */
-  :root:not(:has([data-workbench-drawer])):has(
-    :is(
-        input:not(
-          [type="button"],
-          [type="checkbox"],
-          [type="color"],
-          [type="file"],
-          [type="image"],
-          [type="radio"],
-          [type="range"],
-          [type="reset"],
-          [type="submit"]
-        ),
-        textarea,
-        [contenteditable=""],
-        [contenteditable="true"]
-      ):not([readonly]):focus
-  ) {
+  :root:not(:has([data-workbench-drawer])):has([data-tab-bar][data-keyboard]) {
     --toast-lift: calc(var(--safe-bottom) + 16px);
   }
-  :root:has(
-      :is(
-          input:not(
-            [type="button"],
-            [type="checkbox"],
-            [type="color"],
-            [type="file"],
-            [type="image"],
-            [type="radio"],
-            [type="range"],
-            [type="reset"],
-            [type="submit"]
-          ),
-          textarea,
-          [contenteditable=""],
-          [contenteditable="true"]
-        ):not([readonly]):focus
-    )
-    [data-tab-bar] {
+  [data-tab-bar][data-keyboard] {
     transform: translateY(100%);
     visibility: hidden;
     transition:

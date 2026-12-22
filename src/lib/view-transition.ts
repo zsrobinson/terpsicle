@@ -61,6 +61,8 @@ export interface PageMove {
 
 let installed = false;
 let swipedAt = Number.NEGATIVE_INFINITY;
+/** The last pop the browser animated itself, for what moves with it. */
+let browserPopAt = Number.NEGATIVE_INFINITY;
 /** Whether something else is about to move for this push or pop. */
 let held: ((move: PageMove) => boolean) | null = null;
 /** The transition running now; a newer one takes over its cleanup. */
@@ -96,7 +98,7 @@ function install(): void {
         (event as PopStateEvent & { hasUAVisualTransition?: boolean })
           .hasUAVisualTransition
       )
-        swipedAt = performance.now();
+        swipedAt = browserPopAt = performance.now();
     },
     { capture: true },
   );
@@ -122,6 +124,18 @@ function claim(key: string): void {
     const oldest = claimed.values().next().value;
     if (oldest !== undefined) claimed.delete(oldest);
   }
+}
+
+/**
+ * Whether the move through history now is one the browser animated itself
+ * (Safari's edge swipe Back), once: its slide brought in a picture of the
+ * page as it was, so what Back moves (a phone's drawer) lands there at
+ * once rather than sliding again after it.
+ */
+export function takeBrowserAnimatedPop(): boolean {
+  const animated = performance.now() - browserPopAt < SWIPE_WINDOW_MS;
+  browserPopAt = Number.NEGATIVE_INFINITY;
+  return animated;
 }
 
 /**

@@ -2,6 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
+import { useKeyboardHidesTabBar } from "~/hooks/use-keyboard";
 import { PRODUCTS, productLink } from "~/lib/products";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { Mark } from "./brand/mark";
@@ -20,14 +21,15 @@ import { Mark } from "./brand/mark";
 // root layout), so a page scaling back under a sheet leaves it where it is
 // (the sheet's backdrop dims it), and a fixed bar in a scrolling page never
 // moves. styles.css steps it aside while the workbench drawer is pulled all
-// the way up (`<html data-drawer-snap="full">`), while a text field has the
-// keyboard up, and where a page says so (`data-hides-tab-bar`, a Chat
+// the way up (`<html data-drawer-snap="full">`), while the keyboard is up or
+// on its way (`data-keyboard`, from ~/lib/keyboard), and where a page says so (`data-hides-tab-bar`, a Chat
 // room); and it sets `--tab-bar-height` and `--tab-bar-space` for
 // everything anchored to the bottom (the drawer's peek, toasts, pages).
 
 export function TabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const flags = useAccount((s) => s.flags);
+  const keyboard = useKeyboardHidesTabBar();
   const place = tabBarAt(pathname);
   if (!place) return null;
   const here = place.current === "home" ? null : place.current;
@@ -35,6 +37,7 @@ export function TabBar() {
     <nav
       aria-label="Tab bar"
       data-tab-bar=""
+      data-keyboard={keyboard ? "" : undefined}
       // Its hairline is drawn over the bar's top, not as a border on it:
       // a border made the bar 1px taller than `--tab-bar-height`, which
       // everything resting on it (the drawer's panel, pages) ends above, so

@@ -2,14 +2,15 @@ import { expect, type Page, test } from "@playwright/test";
 import { accountArea, frameHydrated } from "./account";
 import { scan } from "./axe";
 import { withDemoPlans } from "./demo-plans";
+import { keyboard } from "./phone-keyboard";
 import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
 // "Tab bar"; docs/design/hybrid.md §2): Home, Schedule, Chat, Plan and
 // Todo, five tabs from 320 points up, each a 44px link; the one you're on is
 // current, a pill in its product's tint with its name. Reviews' pages keep the bar with
-// no tab current; Home leads to them. The workbench drawer rests on it and covers it at full; a text
-// field's keyboard and a Chat room take its place; toasts sit above it and
+// no tab current; Home leads to them. The workbench drawer rests on it and covers it at full; the
+// keyboard, while it's up, and a Chat room take its place; toasts sit above it and
 // sheets cover it, wherever they open from. The
 // phone's term and plan are one control in the family bar, opening one sheet.
 
@@ -271,15 +272,33 @@ test("a sheet covers it, even one opened from inside the drawer", {
   await expect(page).toHaveURL(/\/reviews\/[^/?]+\?course=CMSC351$/);
 });
 
-test("a text field with the keyboard up hides it", async ({ page }) => {
+test("it steps aside for the keyboard and is back once it goes, focus or no", async ({
+  page,
+}) => {
   await page.goto("/reviews");
   await hydrated(page);
   const field = page.getByPlaceholder(/^Search instructors and courses/);
+  // From the tap: the keyboard is on its way.
   await field.tap();
   await expect(field).toBeFocused();
   await expect(tabBar(page)).toBeHidden();
-  await field.blur();
+  await keyboard(page, 300);
+  await expect(tabBar(page)).toBeHidden();
+  // Android's Back puts the keyboard away and leaves the field focused.
+  await keyboard(page, 0);
   await expect(tabBar(page)).toBeVisible();
+  await expect(field).toBeFocused();
+  // A tap on the field brings it back; iOS's ✓ lets go of the field.
+  await keyboard(page, 300);
+  await expect(tabBar(page)).toBeHidden();
+  await field.blur();
+  await keyboard(page, 0);
+  await expect(tabBar(page)).toBeVisible();
+  // A field whose keyboard never comes (a hardware keyboard) gives it back.
+  await field.tap();
+  await expect(tabBar(page)).toBeHidden();
+  await expect(tabBar(page)).toBeVisible();
+  await expect(field).toBeFocused();
 });
 
 test("a Chat room takes the bottom for its composer", async ({ page }) => {

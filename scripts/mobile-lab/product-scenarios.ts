@@ -159,6 +159,11 @@ async function scrollToEnd(lab: Lab, most = 8): Promise<void> {
  * Signs in on a test copy of Terpsicle, or skips the scenario where there's
  * no test sign-in (production, always). The scenario's page is `/auth/test`.
  */
+/** A class's room in Chat's list, and the finder for any course's. */
+const ROOM_ROW = "[data-room-row]";
+const FINDER = `input[aria-label="Find a course's chat"]`;
+const FOUND = 'ul[aria-label="Courses"] button';
+
 async function testSignIn(lab: Lab, landed: string): Promise<void> {
   const button: Target = {
     selector: "main button",
@@ -276,7 +281,11 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
     async run(lab) {
       await lab.arrive(`${TAB_BAR} a[aria-current="page"]`, "the tab bar");
       await lab.wait(1500);
-      await lab.step("Home", { pageScrolls: true, expect: tabBarAt("Home") });
+      await lab.step("Home", {
+        pageScrolls: true,
+        statusBar: true,
+        expect: tabBarAt("Home"),
+      });
       const stops: [string, string][] = [
         ["Schedule", "/schedule"],
         ["Chat", "/chat"],
@@ -297,6 +306,8 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         await lab.step(label, {
           pageScrolls: true,
           settled: true,
+          // Every product's root, on paper up to the status bar.
+          statusBar: true,
           expect: (p) => [
             ...tabBarAt(label)(p),
             ...onPage(path)(p),
@@ -793,18 +804,37 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       "A Chat room: open it, write with the keyboard up, put it away, and go Back",
     path: "/auth/test?return=/chat",
     async run(lab) {
-      await testSignIn(lab, "[data-room-row]");
+      await testSignIn(lab, `${ROOM_ROW}, ${FINDER}`);
       await lab.step("your classes", {
         pageScrolls: true,
         expect: tabBarAt("Chat"),
       });
-      await lab.tap({ selector: "[data-room-row]", visible: true });
+      // The account's own class, or any course Chat's finder has this term.
+      if (await lab.exists({ selector: ROOM_ROW, visible: true }))
+        await lab.tap({ selector: ROOM_ROW, visible: true });
+      else {
+        await lab.tap({ selector: FINDER });
+        await lab.type("CMSC");
+        await lab.hideKeyboard();
+        await lab.arrive(FOUND, "a course in the finder");
+        await lab.tap({ selector: FOUND, visible: true });
+      }
       await lab.waitFor(
         `document.querySelector('[role="log"][aria-busy="false"]')`,
         20_000,
         "the room's messages",
       );
       await lab.wait(1200);
+      // Chat is on one term only, and its rooms stop taking messages 10 days
+      // after the term's last day of classes (~/core/chat/retention), days
+      // before Chat moves on to the next term: then no room takes one.
+      if (
+        !(await lab.exists({ selector: "main textarea" })) &&
+        (await lab.exists({ selector: "main", text: "read-only" }))
+      )
+        throw new Error(
+          "the room is read-only: Chat's term has closed its rooms, so there's no composer to type in until Chat moves on to the next term",
+        );
       const quiet = await room(lab);
       await lab.step("room open", {
         expect: (p) => [
