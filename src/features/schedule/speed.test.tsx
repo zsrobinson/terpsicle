@@ -43,6 +43,11 @@ const firstFrame = vi.hoisted(() => ({
   },
 }));
 
+/** What the details had as the course's first ghost was committed. */
+const firstGhost = vi.hoisted(() => ({
+  seen: null as null | { rows: number; grades: boolean },
+}));
+
 const counting = vi.hoisted(
   () =>
     <P extends object>(name: string, Part: ComponentType<P>) =>
@@ -54,10 +59,19 @@ const counting = vi.hoisted(
 
 vi.mock("~/features/calendar/entries", async (original) => {
   const real = await original<typeof import("~/features/calendar/entries")>();
+  const Counted = counting("a ghost", real.Ghost);
   return {
     ...real,
     ClassBlock: counting("a class on the week", real.ClassBlock),
-    Ghost: counting("a ghost", real.Ghost),
+    Ghost(props: Parameters<typeof real.Ghost>[0]) {
+      useLayoutEffect(() => {
+        firstGhost.seen ??= {
+          rows: document.querySelectorAll("[data-section]").length,
+          grades: document.querySelector("[data-testid=grades]") !== null,
+        };
+      }, []);
+      return <Counted {...props} />;
+    },
   };
 });
 vi.mock("~/features/calendar/week-frame", async (original) => {
@@ -165,6 +179,7 @@ describe("Schedule draws what changed", () => {
     localStorage.clear();
     renders.clear();
     firstFrame.seen = null;
+    firstGhost.seen = null;
     useSearchStore.setState({ byTerm: {} });
   });
 
@@ -209,7 +224,7 @@ describe("Schedule draws what changed", () => {
     expect(live()).toBeGreaterThan(0);
   });
 
-  it("a course opens with its title and first sections; the rest and its ghosts follow", async () => {
+  it("a course opens with its title and first sections, then its ghosts, then the rest", async () => {
     await renderSchedule();
     const rendered = await counted(() => {
       act(() => openDrill({ kind: "course", courseCode: "ENGL101" }));
@@ -221,6 +236,9 @@ describe("Schedule draws what changed", () => {
       grades: false,
       ghosts: 0,
     });
+    // The week has the ghosts before the details have the rest: in one
+    // render with it, whatever loads for the course holds both back.
+    expect(firstGhost.seen).toEqual({ rows: 5, grades: false });
     // And then they're all there.
     const details = within(screen.getByTestId("sections"));
     expect(details.getAllByRole("listitem").length).toBeGreaterThan(5);
