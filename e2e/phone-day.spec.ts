@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { showDay } from "./schedule-calendar";
 
 // A phone's day picker fits its row with room to spare, down to 320: never
 // a sideways scroll (review round 6: 216px of days in 212 at 375). The
@@ -10,8 +11,7 @@ for (const width of [320, 360, 375, 390, 414])
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/schedule?demo=1");
-    const days = page.getByRole("radiogroup", { name: "Day" });
-    await expect(days).toBeVisible({ timeout: 20_000 });
+    const days = await showDay(page);
     const fit = await days.evaluate((group) => {
       const row = group.parentElement as HTMLElement;
       const box = row.getBoundingClientRect();
@@ -53,8 +53,7 @@ test("a phone's day says which classes overlap, in words", {
   // clash. The demo's ENGL393 0101 overlaps CMSC330's TuTh 9:30am lecture.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/schedule?demo=1");
-  const days = page.getByRole("radiogroup", { name: "Day" });
-  await expect(days).toBeVisible({ timeout: 20_000 });
+  const days = await showDay(page);
   await days.getByRole("radio", { name: /^Tuesday/ }).click();
   const day = page.getByRole("region", { name: "Tuesday's classes" });
   const card = (code: string) =>

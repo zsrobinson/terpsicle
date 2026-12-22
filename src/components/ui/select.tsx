@@ -116,7 +116,7 @@ function SelectTrigger({
         // On phones, 44px, and small is 36px with a 44px hit area, like the
         // Button sizes beside it. Scoped by size like the heights above, so
         // it outranks them.
-        "max-md:data-[size=default]:h-11 max-md:data-[size=sm]:hit max-md:data-[size=sm]:h-9",
+        "finger:data-[size=default]:h-11 finger:data-[size=sm]:hit max-md:data-[size=sm]:h-9",
         "*:data-[slot=select-value]:truncate",
         className,
       )}
@@ -204,7 +204,7 @@ function SelectItem({
       className={cn(
         // Its highlight is the list's gliding fill
         // (`GlideFill`); a finger, which the fill skips, gets its own.
-        "relative flex min-h-8 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
+        "relative flex min-h-8 finger:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
         MENU_CHECK_ROOM,
         // The chosen option is medium beside its check (docs/RULES.md).
         "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-selected:font-medium data-disabled:opacity-50",

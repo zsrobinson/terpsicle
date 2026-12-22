@@ -214,7 +214,10 @@ for (const width of [390, 320])
     expect(await whole(resting)).toBe(true);
     await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);
     await row.tap();
-    const raised = page.getByText("Tap a section above to add it");
+    // Beside Back; the resting row's own copy is out of sight.
+    const raised = page
+      .locator('[data-panel-header="drill"]')
+      .getByText("Tap a section to add it");
     await expect(raised).toBeVisible();
     expect(await whole(raised)).toBe(true);
     await expect(page.locator("[data-canvas-hint]")).toHaveCount(0);

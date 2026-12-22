@@ -733,9 +733,7 @@ test.describe("phone", () => {
     await expect(drawer.getByTestId("sections")).toBeVisible();
     // A phone says tap (QA S12), in the drawer: nothing floats over the days
     // it's about.
-    await expect(
-      drawer.getByText("Tap a section above to switch"),
-    ).toBeVisible();
+    await expect(drawer.getByText("Tap a section to switch")).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );

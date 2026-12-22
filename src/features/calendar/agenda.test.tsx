@@ -22,13 +22,12 @@ import type { BlockEntry, ClassEntry, Pill } from "./layout";
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
 // A phone's calendar (docs/design/hybrid.md §2): the day's classes in order,
-// with the walk between, by default; the week a tap away; and the week
-// whenever a course's sections are showing, since ghosts are the grid's.
+// with the walk between, while its term's classes are on or once someone
+// picks it (./phone-view); the week is a tap away.
 
 let media: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   localStorage.clear();
-  useUi.setState({ calendarView: "day" });
   media = vi.spyOn(window, "matchMedia").mockImplementation(
     (query) =>
       ({
@@ -57,7 +56,7 @@ async function renderDemoPhone(day: Day | null = "M") {
     await loadCampus(view.queryClient);
     // After the render, which resets the stores: the tests read Monday,
     // whatever day they run on.
-    useUi.setState({ agendaDay: day });
+    useUi.setState({ agendaDay: day, calendarView: "day" });
   });
   return view;
 }
@@ -125,18 +124,19 @@ describe("a phone's day", () => {
     ).toBeVisible();
   });
 
-  it("shows the week while a course's sections are on it", async () => {
+  it("stays the day while a course is open, with the week a tap away", async () => {
     await renderDemoPhone();
     await screen.findByRole("region", { name: "Monday's classes" });
     act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    await screen.findByRole("button", { name: /Back to Courses/ });
+    expect(
+      screen.getByRole("region", { name: "Monday's classes" }),
+    ).toBeVisible();
+    act(() => useUi.getState().setCalendarView("week"));
     const week = await screen.findByRole("region", { name: "Week calendar" });
     expect(
       within(week).getAllByRole("button", { name: /^Switch to 0201/ }).length,
     ).toBeGreaterThan(0);
-    // No Day | Week while ghosts are showing: they're the grid's alone.
-    expect(
-      screen.queryByRole("radiogroup", { name: "Calendar view" }),
-    ).toBeNull();
   });
 });
 

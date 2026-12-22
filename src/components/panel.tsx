@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Fragment, type ReactNode } from "react";
+import { type ComponentProps, Fragment, type ReactNode } from "react";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
@@ -151,6 +151,7 @@ export function PanelBody({
   labelledBy,
   className,
   children,
+  ...handlers
 }: {
   /**
    * A stop for Tab, so the keyboard can scroll it: for a panel that may
@@ -161,9 +162,13 @@ export function PanelBody({
   labelledBy?: string;
   className?: string;
   children: ReactNode;
-}) {
+} & Pick<
+  ComponentProps<"div">,
+  "onPointerDown" | "onPointerUp" | "onPointerCancel"
+>) {
   return (
     <div
+      {...handlers}
       // The phone drawer measures this to pick a height that shows it.
       data-panel-body=""
       tabIndex={focusable ? 0 : undefined}

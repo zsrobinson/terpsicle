@@ -109,6 +109,7 @@ export async function hydrate(
     lastTermId: ui.lastTermId,
     collapsedGroups: ui.collapsedGroups,
     sidebarWidth: ui.sidebarWidth,
+    calendarView: ui.calendarView,
   });
 }
 

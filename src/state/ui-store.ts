@@ -24,6 +24,9 @@ import {
 
 export type { DrawerSnap };
 
+/** What a phone's calendar shows: one day's classes, or the week's grid. */
+export type PhoneView = "day" | "week";
+
 /** A request for a panel to focus something, e.g. `/` focusing the search box. */
 export interface FocusRequest {
   tab: RailTab;
@@ -48,11 +51,12 @@ export interface UiState {
   sidebarWidth: number;
   focusRequest: FocusRequest | null;
   /**
-   * A phone's calendar: the day's agenda (the default) or the week's grid,
-   * and the day the agenda shows (null: today, or Monday on a weekend).
-   * Not persisted.
+   * A phone's calendar as someone picked it, the day's agenda or the week's
+   * grid; null until they have, for the term's own default
+   * (~/features/calendar/phone-view).
    */
-  calendarView: "day" | "week";
+  calendarView: PhoneView | null;
+  /** The day the agenda shows (null: today, or Monday on a weekend). Not persisted. */
   agendaDay: Day | null;
   /**
    * Whether a phone's Day and Week switch is offered: set by the calendar,
@@ -98,7 +102,7 @@ export interface UiState {
   setSidebarWidth: (px: number) => void;
   requestFocus: (tab: RailTab, replace?: boolean) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
-  setCalendarView: (view: "day" | "week") => void;
+  setCalendarView: (view: PhoneView) => void;
   setCalendarSwitchable: (switchable: boolean | null) => void;
   setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
@@ -126,7 +130,7 @@ export const INITIAL_UI_STATE = {
   sidebarWidth: DEFAULT_UI_PREFS.sidebarWidth,
   focusRequest: null,
   drawerSnap: "peek",
-  calendarView: "day",
+  calendarView: DEFAULT_UI_PREFS.calendarView,
   agendaDay: null,
   calendarSwitchable: null,
   restored: false,
@@ -188,5 +192,6 @@ export function uiPrefsOf(s: UiState): Omit<UiPrefs, "activePlanByTerm"> {
     lastTermId: s.lastTermId,
     collapsedGroups: [...s.collapsedGroups],
     sidebarWidth: s.sidebarWidth,
+    calendarView: s.calendarView,
   };
 }

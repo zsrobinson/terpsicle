@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
+import { showDay } from "./schedule-calendar";
 
 // Only a tight or not-enough walk is drawn on the week: its pill in the gap
 // between the two classes it joins, across the part of the column both of
@@ -360,7 +361,8 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
   // "Not enough time" was amber. The dense plan's Friday has two classes
   // at 9 and four at 10.
   await page.goto(`/schedule?plan=${DENSE}`);
-  await page.getByRole("radio", { name: /^Friday/ }).click({ timeout: 30_000 });
+  const days = await showDay(page);
+  await days.getByRole("radio", { name: /^Friday/ }).click();
   const day = page.getByRole("region", { name: "Friday's classes" });
   await expect(day.locator("[data-walk-line]").first()).toBeVisible({
     timeout: 30_000,
@@ -514,9 +516,8 @@ for (const width of [320, 360, 390, 430])
     test.skip(!isMobile, "a phone's day");
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/schedule?plan=${DENSE}`);
-    await page
-      .getByRole("radio", { name: /^Friday/ })
-      .click({ timeout: 30_000 });
+    const days = await showDay(page);
+    await days.getByRole("radio", { name: /^Friday/ }).click();
     const day = page.getByRole("region", { name: "Friday's classes" });
     await expect(day.locator("[data-walk-line]").first()).toBeVisible({
       timeout: 30_000,
@@ -592,7 +593,8 @@ test("a phone's day never moves for a walk that comes late: it's a badge on its 
   })()`);
   // The document only: the page's load waits on the held map.
   await page.goto(`/schedule?plan=${DENSE}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("radio", { name: /^Friday/ }).click({ timeout: 30_000 });
+  const days = await showDay(page);
+  await days.getByRole("radio", { name: /^Friday/ }).click();
   const day = page.getByRole("region", { name: "Friday's classes" });
   await expect(day.locator("[data-at]").first()).toBeVisible({
     timeout: 30_000,

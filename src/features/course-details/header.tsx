@@ -85,8 +85,7 @@ export function DetailsHeader({
   const titleRef = useDrillTitle(course.code, course.title);
   return (
     <header className="px-4 pt-4 pb-2">
-      {/* The row you opened it from grows into this (~/lib/view-transition). */}
-      <div ref={titleRef} data-vt-course={course.code}>
+      <div ref={titleRef}>
         <div className="flex items-center gap-2 text-sm">
           {mark}
           <span className="ident font-medium">{course.code}</span>

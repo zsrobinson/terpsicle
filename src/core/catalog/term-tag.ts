@@ -1,5 +1,5 @@
 import type { AcademicCalendar, IsoDate, TermId } from "../schema";
-import { termSpan } from "./terms";
+import { seasonSpan, termSpan } from "./terms";
 
 // Term tags (docs/V2.md §5.5): "Now" on the term in session and "Next" on
 // the fall or spring you're planning, everywhere a term is named, so
@@ -54,6 +54,23 @@ export function termTags(
         termSpan(termId, calendars).start > today,
     ) ?? null;
   return { now: now?.termId ?? null, next };
+}
+
+/**
+ * Whether classes meet on `today` in a term: its published first to last
+ * day of classes, without the exams and grades after them that `termTags`
+ * counts as Now, else its season's usual months.
+ */
+export function classesUnderWay(
+  termId: TermId,
+  today: IsoDate,
+  calendar: AcademicCalendar | null,
+): boolean {
+  const { start, end } =
+    calendar?.status === "published"
+      ? { start: calendar.classesStart, end: calendar.classesEnd }
+      : seasonSpan(termId);
+  return today >= start && today <= end;
 }
 
 /** A term's tag, if it has one. */

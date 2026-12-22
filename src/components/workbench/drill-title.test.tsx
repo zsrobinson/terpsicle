@@ -79,7 +79,7 @@ it("a drill-in's header names the course once its title has scrolled away", () =
   expect(named()).toBeNull();
 });
 
-it("ends in the drawer's note beside the code, or the strip's control", () => {
+it("ends in the drawer's note, until its title takes its place, then the strip's control", () => {
   watchTheTitle();
   const view = (text: string | null, of: "drill" | "tool") => (
     <TooltipProvider>
@@ -88,7 +88,7 @@ it("ends in the drawer's note beside the code, or the strip's control", () => {
         of={of}
         end={<button type="button">Week</button>}
       >
-        <DrawerNoteLine />
+        <DrawerNoteLine at="tool" />
         <DrillTitleScope>
           <DrillBackBar
             back={{ label: "Courses", mono: false }}
@@ -102,13 +102,14 @@ it("ends in the drawer's note beside the code, or the strip's control", () => {
     </TooltipProvider>
   );
   const { container, rerender } = render(view("Tap a section", "drill"));
-  see({ isIntersecting: false, bottom: -10, height: 40 });
-  // Once, both of them: the code names the course.
+  // Once: the row's, not the line a tool draws.
   expect(screen.getByText("Tap a section")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Week" })).toBeVisible();
+  see({ isIntersecting: false, bottom: -10, height: 40 });
+  expect(screen.queryByText("Tap a section")).toBeNull();
   expect(container.querySelector("[data-scrolled-title]")).toHaveTextContent(
-    /^CMSC351$/,
+    "CMSC351 Algorithms",
   );
-  expect(screen.queryByRole("button", { name: "Week" })).toBeNull();
 
   rerender(view(null, "drill"));
   expect(screen.getByRole("button", { name: "Week" })).toBeVisible();

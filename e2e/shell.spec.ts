@@ -583,22 +583,47 @@ test.describe("phone", () => {
       await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
     });
 
-  test("a phone's calendar opens on the day's agenda once there are classes", {
-    tag: "@phone",
-  }, async ({ page }) => {
-    await open(page, "/schedule?demo=1");
-    // The day keeps its skeleton until the plan's departments are in (it
-    // would say "Nothing on Thursday." of a day with classes). The mock
-    // builds them on the main thread: past 5s on a cold, busy CI runner
-    // (8.4s at 4x CPU throttling, against 2.3s unthrottled).
-    await expect(
-      page.getByRole("region", { name: /^\w+day's classes$/ }),
-    ).toBeVisible({ timeout: 20_000 });
-    await expect(
-      page.getByRole("radiogroup", { name: "Calendar view" }),
-    ).toBeVisible();
-    await expect(page.getByTestId("first-visit")).toHaveCount(0);
-  });
+  // The demo's term is Spring 2027, its classes January 27 to May 12.
+  for (const [when, now, view] of [
+    ["while the term is being planned", "2026-12-21T17:00:00Z", "Week"],
+    ["while its classes are on", "2027-02-10T17:00:00Z", "Day"],
+  ] as const)
+    test(`a phone's calendar opens on the ${view.toLowerCase()} ${when}, and keeps the one you pick`, {
+      tag: "@phone",
+    }, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(now));
+      await open(page, "/schedule?demo=1");
+      const views = page.getByRole("radiogroup", { name: "Calendar view" });
+      const shown = {
+        Week: page.getByRole("region", { name: "Week calendar" }),
+        Day: page.getByRole("region", { name: /^\w+day's classes$/ }),
+      };
+      // It keeps its skeleton until the plan's departments are in. The mock
+      // builds them on the main thread: past 5s on a cold, busy CI runner
+      // (8.4s at 4x CPU throttling, against 2.3s unthrottled).
+      await expect(shown[view]).toBeVisible({ timeout: 20_000 });
+      await expect(views.getByRole("radio", { name: view })).toBeChecked();
+      await expect(page.getByTestId("first-visit")).toHaveCount(0);
+
+      // A course opening and closing leaves the view alone.
+      await shown[view]
+        .getByRole("button", { name: /^CMSC351/ })
+        .first()
+        .tap();
+      const back = page.getByRole("button", { name: "Back to Courses" });
+      await expect(back).toBeInViewport();
+      await expect(shown[view]).toBeVisible();
+      await back.tap();
+      await expect(back).toBeHidden();
+      await expect(shown[view]).toBeVisible();
+
+      const other = view === "Week" ? "Day" : "Week";
+      await views.getByRole("radio", { name: other }).tap();
+      await expect(shown[other]).toBeVisible();
+      await page.reload();
+      await expect(shown[other]).toBeVisible({ timeout: 20_000 });
+      await expect(views.getByRole("radio", { name: other })).toBeChecked();
+    });
 
   test("a link rests the drawer at peek; a tool is a tab, and the handle moves it", {
     tag: "@phone",

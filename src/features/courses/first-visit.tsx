@@ -63,7 +63,10 @@ export function FirstVisit({ plan }: { plan: Plan }) {
     <Card
       data-testid="first-visit"
       data-ready={ready ? "" : undefined}
-      className={cn("pointer-events-auto max-w-md", !ready && "invisible")}
+      className={cn(
+        "pointer-events-auto max-w-md short:[--card-spacing:--spacing(3)]",
+        !ready && "invisible",
+      )}
     >
       <EmptyState
         headingLevel={2}

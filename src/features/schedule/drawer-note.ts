@@ -5,6 +5,7 @@ import {
   previewChanges,
   previewWords,
 } from "~/features/calendar/layout";
+import { usePhoneView } from "~/features/calendar/phone-view";
 import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
@@ -16,7 +17,7 @@ import { type ScheduleView, useGenerateResults } from "./schedule-view";
 // canvas hint (~/features/calendar/strips), where the days have room for one.
 
 export type DrawerNote = {
-  /** Under the week it's about: "Tap a section above to add it". */
+  /** Beside the open panel's Back, or its first line. */
   raised: string | null;
   /** After the tool's or the course's name, on the resting row. */
   resting: string | null;
@@ -27,33 +28,29 @@ const NOTHING: DrawerNote = { raised: null, resting: null };
 const both = (words: string): DrawerNote => ({ raised: words, resting: words });
 
 /**
- * An open course's: what tapping one of its sections does, or why the week
- * has none of them. Null once it has nothing else to show.
+ * An open course's: what tapping one of its sections on the week does, or
+ * why the week has none of them. Null once it has nothing else to show.
  */
 export function pickNote(
   course: Pick<Course, "sections">,
   placedCode: SectionCode | null,
   readOnly: boolean,
-): DrawerNote | null {
+): string | null {
   switch (courseNoTimes(course)) {
     // Testudo's own sentence is on the section's row, right under this.
     case "contact-department":
-      return both("No set times");
+      return "No set times";
     case "online":
-      return both("Online, no set times");
+      return "Online, no set times";
     case "times-tba":
-      return both("No set times yet");
+      return "No set times yet";
     case null:
       break;
   }
   if (!course.sections.some((s) => s.code !== placedCode && hasSetTimes(s)))
     return null;
   const does = placedCode ? "to switch" : "to add it";
-  if (readOnly) return both(`Save a copy ${does}`);
-  return {
-    raised: `Tap a section above ${does}`,
-    resting: `Tap a section ${does}`,
-  };
+  return readOnly ? `Save a copy ${does}` : `Tap a section ${does}`;
 }
 
 /** The note for what's open, on a phone. */
@@ -63,6 +60,7 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
   const preview = useUi((s) => s.previewPlan);
   const results = useGenerateResults();
   const touch = useMediaQuery(COARSE_POINTER);
+  const view = usePhoneView();
   if (!current) return NOTHING;
   if (drill?.kind === "course") {
     const course = catalog?.index.courses.get(drill.courseCode);
@@ -70,9 +68,14 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
     const placed = current.plan.courses.find(
       (c) => c.courseCode === drill.courseCode,
     );
-    return (
-      pickNote(course, placed?.sectionCode ?? null, current.readOnly) ?? NOTHING
+    // On its day, a phone shows none of the sections to tap.
+    if (view === "day" && !courseNoTimes(course)) return NOTHING;
+    const note = pickNote(
+      course,
+      placed?.sectionCode ?? null,
+      current.readOnly,
     );
+    return note ? both(note) : NOTHING;
   }
   if (drill?.kind === "generated-plan" && preview) {
     const { differ } = previewChanges(

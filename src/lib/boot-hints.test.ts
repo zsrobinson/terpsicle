@@ -146,6 +146,16 @@ describe("the head script", () => {
     expect(bootSidebarOpen()).toBe(false);
   });
 
+  it("says a phone's calendar was on the day, and nothing for the week", () => {
+    rememberFrame({ phoneView: "day" });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.phoneView)).toBe("day");
+    root().removeAttribute(BOOT_ATTRS.phoneView);
+    rememberFrame({ phoneView: undefined });
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.phoneView)).toBe(false);
+  });
+
   it("marks a browser with a four-year plan, and only while it has one", () => {
     rememberFourYear({ before: 0, courses: [], grades: [] });
     expect(readFrame().fourYear).toBe(true);

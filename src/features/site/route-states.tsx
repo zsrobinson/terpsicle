@@ -12,6 +12,7 @@ import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import { PendingSheet } from "~/components/workbench/pending-sheet";
 import { PlanPending } from "~/components/workbench/semesters-skeleton";
 import { ProblemsSlot } from "~/components/workbench/status";
+import { WeekSkeleton } from "~/components/workbench/week-skeleton";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { tabTitle } from "~/core/seo/tab-title";
 import { BACK_TO_LIST, ROOM_OPENING } from "~/features/chat/room-bar";
@@ -251,14 +252,19 @@ export function RoutePending() {
   if (pending === "schedule")
     return (
       <Frame placeholder bar={<ScheduleBarPlaceholder />}>
-        {/* A phone opens on its day: the day's skeleton from the first
-            frame, where the calendar will draw it, never a blank page
+        {/* A phone's week or its day, whichever it last showed, from the
+            first frame, where the calendar will draw it, never a blank page
             under the bar (review round 6). */}
         <div
           aria-hidden="true"
           className="flex min-h-0 flex-1 flex-col md:hidden"
         >
-          <DayAgendaSkeleton />
+          <div className="hidden min-h-0 flex-1 flex-col [:root[data-boot-phone-view=day]_&]:flex">
+            <DayAgendaSkeleton />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col [:root[data-boot-phone-view=day]_&]:hidden">
+            <WeekSkeleton />
+          </div>
         </div>
         <PendingSheet rail />
         {/* The frame's end: the page is drawn once this is parsed. */}
