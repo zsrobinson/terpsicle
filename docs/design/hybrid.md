@@ -28,7 +28,7 @@ The source is the mockup app and its report (the Rhea mockup critique, 2026-12-0
 
 ## 2. The phone frame
 
-One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's order). It replaces today's three systems on a phone: the six-tab bar, the product menu and the workbench drawers' rails. Reviews leaves the bar: in production our Reviews pages are off and its tab already links out to PlanetTerp, and a course's reviews now live in the course itself.
+One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's order). It replaces today's three systems on a phone: the six-tab bar, the product menu and the workbench drawers' rails. Reviews leaves the bar: in production our Reviews pages are off and its tab already links out to PlanetTerp, and a course's reviews now live in the course itself. (Since 2026-12-22 it's back, six tabs: `/reviews` is the app's own page again; docs/decisions.md, "Phones get a tab bar".)
 
 - **Headers** are the page's title and context (the term and plan, a room), with at most two controls at the end. On Home the end is the account; elsewhere the account sheet is one tap further, in ⋯.
 - **Pushed pages** (a course, a chat room or thread, a Schedule or Plan tool, a Plan course) hide the tab bar and lead with Back.
