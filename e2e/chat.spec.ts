@@ -18,6 +18,7 @@ import { signInNewUser } from "./test-user";
 // they will from the sync engine.
 
 const TERM = "202701";
+const SUMMER_2026 = "202605";
 
 /** Each project gets its own course, so parallel runs never share a room. */
 function courseFor(info: TestInfo) {
@@ -853,11 +854,10 @@ test("a course from a term that isn't Chat's has no Join, and the server won't j
 }, info) => {
   test.slow();
   const { course } = courseFor(info);
-  // On 2026-07-01 Summer 2026 is in session, so it's Chat's term and the
-  // mock's Spring 2027 is still to come.
-  await page.clock.setFixedTime(new Date("2026-07-01T16:00:00Z"));
+  // The mock's Summer 2026 is archived: its rooms are read-only, so it's
+  // never Chat's term (Spring 2027 is), in the browser or on the server.
   await signInNewUser(page, "/schedule");
-  await page.goto(`/schedule?term=${TERM}&course=${course}`);
+  await page.goto(`/schedule?term=${SUMMER_2026}&course=${course}`);
   await expect(page.getByTestId("course-facts")).toBeVisible({
     timeout: 15_000,
   });
@@ -865,12 +865,10 @@ test("a course from a term that isn't Chat's has no Join, and the server won't j
     page.getByRole("link", { name: new RegExp(`^Join ${course} chat`) }),
   ).toHaveCount(0);
 
-  // The server keeps its own time: Spring 2027 is its Chat's term, and
-  // Summer 2026, long over, isn't one to join.
   const origin = new URL(page.url()).origin;
   const response = await page.request.post("/api/chat/follow", {
     headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
-    data: { termId: "202605", courseCode: course },
+    data: { termId: SUMMER_2026, courseCode: course },
   });
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ status: "other-term" });

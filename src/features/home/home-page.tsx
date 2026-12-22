@@ -75,7 +75,7 @@ import { WeekSection } from "./week-section";
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
-  const { tags, calendars, settled } = useHomeTerms(clock.today);
+  const { tags, calendars, chatTerm, settled } = useHomeTerms(clock.today);
   const snapshot = useHomeSnapshot();
   const { signedIn, known, flags } = useHomeAccount();
   // Laid out from the last answer; asked for once /api/me says so.
@@ -91,7 +91,6 @@ export function HomePage() {
   const weekStart = DEFAULT_WEEK_START;
 
   const todo = useHomeTodo(clock.today, live && flags.todo);
-  const chatTerm = tags.now ?? tags.next;
   const chatShown = signedIn && flags.chat !== "off" && chatTerm !== null;
   // Chat's own copy of the counts, asked for every minute while Home is on
   // screen; a Chat page earlier in this visit already has it.

@@ -71,10 +71,10 @@ export async function loadChatTerm(
   }).format(now);
   const read = memoJson(bucket);
   const terms = await readPublished(read, TERMS_KEY, TermsFileSchema);
-  const listed = terms?.terms.map((t) => t.id) ?? [];
+  const listed = terms?.terms ?? [];
   const calendars = await Promise.all(
     termTagCandidates(today)
-      .filter((id) => listed.includes(id))
+      .filter((id) => listed.some((t) => t.id === id))
       .map((id) => readCalendar(read, id)),
   );
   return chatTerm(

@@ -98,7 +98,10 @@ describe("Home's published reads", () => {
     const server = aServer();
     connectPublished(server.source);
     const client = createTestQueryClient();
-    const calendars = await client.fetchQuery(homeCalendarsQuery(today));
+    const { terms, calendars } = await client.fetchQuery(
+      homeCalendarsQuery(today),
+    );
+    expect(terms).toEqual(mockTermsFile.terms);
     const listed = new Set(mockTermsFile.terms.map((t) => t.id));
     const wanted = termTagCandidates(today).filter((id) => listed.has(id));
     expect(calendars.map((c) => c.termId).sort()).toEqual(

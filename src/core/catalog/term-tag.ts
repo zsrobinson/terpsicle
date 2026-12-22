@@ -1,4 +1,5 @@
-import type { AcademicCalendar, IsoDate, TermId } from "../schema";
+import { chatWritableOn } from "../chat/retention";
+import type { AcademicCalendar, IsoDate, Term, TermId } from "../schema";
 import { seasonSpan, termSpan } from "./terms";
 
 // Term tags (docs/V2.md §5.5): "Now" on the term in session and "Next" on
@@ -82,28 +83,35 @@ export function termTagOf(termId: TermId, tags: TermTags): TermTag | null {
 
 /**
  * Chat's term (owner, 2026-09-29: Chat is a this-semester thing): of the
- * terms Testudo lists, the one in session, the one that started last when
- * two overlap as in `termTags`; between terms, the next one to start, any
- * season, since a summer or winter class has classmates too. Only listed
- * terms, since rooms come from a term's catalog. Testudo lists the next
- * term months ahead, so a list with nothing in session or to come (a
- * catalog that stopped moving, like the mock's) gives its newest term.
- * Null only for an empty list.
+ * terms Testudo lists whose rooms still take messages (`chatWritableOn`,
+ * the object's own read-only rule), the one in session, the one that
+ * started last when two overlap as in `termTags`; between terms, the next
+ * one to start, any season, since a summer or winter class has classmates
+ * too. So Chat moves on the day a term's rooms turn read-only, not when
+ * its grades are in. Only listed terms, since rooms come from a term's
+ * catalog. Testudo lists the next term months ahead, so a list with
+ * nothing in session or to come (a catalog that stopped moving, like the
+ * mock's) gives its newest term, read-only or not. Null only for an empty
+ * list.
  */
 export function chatTerm(
   today: IsoDate,
-  listed: readonly TermId[],
+  listed: readonly Pick<Term, "id" | "status">[],
   calendars: readonly AcademicCalendar[],
 ): TermId | null {
   let inSession: { termId: TermId; start: IsoDate } | null = null;
   let upcoming: { termId: TermId; start: IsoDate } | null = null;
-  for (const termId of listed) {
+  for (const term of listed) {
+    const termId = term.id;
+    const calendar = calendars.find((c) => c.termId === termId) ?? null;
+    if (!chatWritableOn(today, calendar, term)) continue;
     const { start, end } = termSpan(termId, calendars);
     if (today >= start && today <= end) {
       if (!inSession || start > inSession.start) inSession = { termId, start };
     } else if (start > today && (!upcoming || start < upcoming.start))
       upcoming = { termId, start };
   }
-  const newest = [...listed].sort((a, b) => b.localeCompare(a))[0] ?? null;
+  const newest =
+    listed.map((t) => t.id).sort((a, b) => b.localeCompare(a))[0] ?? null;
   return inSession?.termId ?? upcoming?.termId ?? newest;
 }
