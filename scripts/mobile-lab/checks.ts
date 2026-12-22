@@ -438,6 +438,21 @@ export function isWebkitCompositorCrash(kernel: string): boolean {
   );
 }
 
+/**
+ * An iOS attempt the Simulator lost, not the page, from the error it ended
+ * with: Safari's remote debugger stopped answering for 120 s (twice in
+ * three repeat=3 runs on 2026-12-22, on `/robots.txt` and mid-scenario), or
+ * the app shell never came, asked twice. run.ts runs such a scenario once
+ * more; a page that does it every time still fails.
+ */
+export function simulatorLoss(engine: string, error: string | null): boolean {
+  if (engine !== "ios" || error === null) return false;
+  return (
+    /remote Safari debugger did not respond/.test(error) ||
+    /^the app didn't load/.test(error)
+  );
+}
+
 /** The drawer slid: it passed through places between its first and last. */
 export function drawerSlid(tops: readonly number[]): boolean {
   const first = tops[0];

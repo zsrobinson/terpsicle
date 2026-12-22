@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { attemptBroke, isWebkitCompositorCrash } from "./checks";
+import { attemptBroke, isWebkitCompositorCrash, simulatorLoss } from "./checks";
 import type { Device, Engine } from "./device";
 import { Lab, Skip } from "./lab";
 import { shrinkVideo } from "./media";
@@ -136,7 +136,7 @@ function save(): void {
     : `Incomplete (${run.scenarios.length} of ${scenarios.length} scenarios)`;
   writeFileSync(
     path.join(out, "RESULT"),
-    `${verdict}: ${t.failed} failed, ${t.warnings} warnings, ${t.errors} errors\n${engine}: ${run.device}\n${url}\n`,
+    `${verdict}: ${t.failed} failed, ${t.warnings} warnings, ${t.errors} errors${t.labErrors ? `, ${t.labErrors} lab errors (run again)` : ""}\n${engine}: ${run.device}\n${url}\n`,
   );
 }
 
@@ -222,6 +222,17 @@ function asCompositorCrash(
   }
 }
 
+/** Keeps an attempt the Simulator lost as evidence, apart from the app's failures. */
+function asLabError(result: ScenarioResult): void {
+  const oldId = result.id;
+  result.id = `${oldId}-lab-error`;
+  renameSync(path.join(out, oldId), path.join(out, result.id));
+  if (result.video) result.video = result.video.replace(oldId, result.id);
+  result.labError = result.error;
+  result.note = `The Simulator lost this attempt, not the page; the scenario ran again as ${oldId}.`;
+  result.error = null;
+}
+
 for (const scenario of scenarios) {
   let { result, broke } = await attempt(scenario, scenario.id, values.video);
   // WPE's compositor crash, up to twice: a page that sets it off every
@@ -236,6 +247,16 @@ for (const scenario of scenarios) {
       `  ${scenario.id}: WebKit compositor crash; running it again`,
     );
     ({ result, broke } = await attempt(scenario, scenario.id, values.video));
+  }
+  // Once: Safari's debugger gone quiet, or the app shell never come.
+  if (simulatorLoss(engine, result.error)) {
+    asLabError(result);
+    run.scenarios.push(result);
+    save();
+    console.error(
+      `  ${scenario.id}: the Simulator lost it (${result.labError?.slice(0, 80)}); running it again`,
+    );
+    ({ result } = await attempt(scenario, scenario.id, values.video));
   }
   run.scenarios.push(result);
   if (result.skipped)
@@ -257,7 +278,7 @@ finished = true;
 save();
 const t = tally(run.scenarios);
 console.log(
-  `\n${passed(run) ? "PASSED" : "FAILED"}: ${t.failed} failed checks, ${t.warnings} warnings, ${t.errors} errors in ${Math.round(run.ms / 1000)} s\n${path.join(out, "README.md")}`,
+  `\n${passed(run) ? "PASSED" : "FAILED"}: ${t.failed} failed checks, ${t.warnings} warnings, ${t.errors} errors${t.labErrors ? `, ${t.labErrors} lab errors (run again)` : ""} in ${Math.round(run.ms / 1000)} s\n${path.join(out, "README.md")}`,
 );
 // Out now, report written: nothing a device left open (a recorder, a
 // socket) may hold the job until its time runs out.
