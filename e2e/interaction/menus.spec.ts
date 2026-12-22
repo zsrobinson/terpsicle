@@ -30,65 +30,65 @@ const ACTION_ICONS: Record<string, string> = {
 /** In the open menu: each item's words' x, height, icon; and its scroll. */
 function measure(page: Page) {
   // A sheet also has a hidden menu for the next level.
-  return page
-    .getByRole("menu")
-    .last()
-    .evaluate((menu) => {
-      const items = [
-        ...menu.querySelectorAll<HTMLElement>(
-          "[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]",
-        ),
-      ].filter(
-        // Segments and the phone's filter chips form groups, not menu rows.
-        (el) =>
-          !el.closest("[data-menu-segments], [data-chip]") &&
-          el.offsetHeight > 0,
-      );
-      const firstWords = (el: HTMLElement) => {
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.textContent?.trim()) continue;
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          const r = range.getBoundingClientRect();
-          if (r.width > 0) return Math.round(r.left);
-        }
-        return null;
-      };
-      const rows = items
-        .map((el) => ({
-          name: (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 30),
-          x: firstWords(el),
-          // Untransformed: the menu scales in as it opens.
-          height: el.offsetHeight,
-          // An item with a hint under its words is two lines by design.
-          lines: el.querySelectorAll("[data-item-hint]").length > 0 ? 2 : 1,
-          // Lucide's classes for it ("lucide-trash-2 lucide-trash"…).
-          icon: [...(el.querySelector("svg")?.classList ?? [])]
-            .filter((c) => c.startsWith("lucide-"))
-            .join(" "),
-        }))
-        .filter((i) => i.x !== null);
-      // The Theme row's label lines up too, and it's an item's height.
-      const theme = menu.querySelector<HTMLElement>("[data-menu-segments]");
-      if (theme)
-        rows.push({
-          name: "Theme row",
-          x: firstWords(theme.querySelector("span") as HTMLElement),
-          height: theme.offsetHeight,
-          lines: 1,
-          icon: "",
-        });
-      // A screen-reader label is clipped on purpose, including a sheet group's name.
-      const sideways = [
-        menu,
-        ...menu.querySelectorAll<HTMLElement>("*:not(.sr-only)"),
-      ]
-        .filter((el) => el.scrollWidth > el.clientWidth + 1)
-        .filter((el) => getComputedStyle(el).overflowX !== "visible")
-        .map((el) => `${el.tagName} ${el.scrollWidth}>${el.clientWidth}`);
-      return { rows, sideways };
-    });
+  const active = page.getByRole("menu").last();
+  return active.evaluate((menu) => {
+    const items = [
+      ...menu.querySelectorAll<HTMLElement>(
+        "[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]",
+      ),
+    ].filter(
+      // Segments and the phone's filter chips form groups, not menu rows.
+      (el) =>
+        !el.closest("[data-menu-segments], [data-chip]") && el.offsetHeight > 0,
+    );
+    const firstWords = (el: HTMLElement) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const r = range.getBoundingClientRect();
+        if (r.width > 0) return Math.round(r.left);
+      }
+      return null;
+    };
+    const rows = items
+      .map((el) => ({
+        name: (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 30),
+        x: firstWords(el),
+        // Untransformed: the menu scales in as it opens.
+        height: el.offsetHeight,
+        // An item with a hint under its words is two lines by design.
+        lines: el.querySelectorAll("[data-item-hint]").length > 0 ? 2 : 1,
+        // Lucide's classes for it ("lucide-trash-2 lucide-trash"…).
+        icon: [...(el.querySelector("svg")?.classList ?? [])]
+          .filter((c) => c.startsWith("lucide-"))
+          .join(" "),
+      }))
+      .filter((i) => i.x !== null);
+    // The Theme row's label lines up too, and it's an item's height.
+    const theme = menu.querySelector<HTMLElement>("[data-menu-segments]");
+    if (theme)
+      rows.push({
+        name: "Theme row",
+        x: firstWords(theme.querySelector("span") as HTMLElement),
+        height: theme.offsetHeight,
+        lines: 1,
+        icon: "",
+      });
+    // Screen-reader labels and the check inside an unselected chip
+    // are clipped on purpose. The chip itself must still fit.
+    const sideways = [
+      menu,
+      ...menu.querySelectorAll<HTMLElement>(
+        "*:not(.sr-only, [data-chip-check=off] *)",
+      ),
+    ]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .filter((el) => getComputedStyle(el).overflowX !== "visible")
+      .map((el) => `${el.tagName} ${el.scrollWidth}>${el.clientWidth}`);
+    return { rows, sideways };
+  });
 }
 
 async function expectOneColumn(page: Page, menu: string) {
