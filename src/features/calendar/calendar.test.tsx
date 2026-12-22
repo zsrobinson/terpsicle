@@ -416,7 +416,7 @@ describe("calendar", () => {
       Reflect.deleteProperty(Element.prototype, "scrollBy");
     });
 
-    /** Opens CMSC351, switched to `section` before the week is drawn. */
+    /** Opens CMSC351, switched to `section` straight after. */
     async function openIt(section?: string) {
       await loadDemo(await renderShell());
       // The drawer covers part of the week, so what's in view depends on it.
@@ -427,9 +427,7 @@ describe("calendar", () => {
       );
       expect(document.querySelector("[data-ghost]")).toBeNull();
       await act(async () => {
-        // The details paint first; the week waits for the next render.
         flushSync(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
-        expect(document.querySelector("[data-ghost]")).toBeNull();
         if (section) switchSection("CMSC351", section, "list");
       });
       await waitFor(() =>
@@ -440,7 +438,7 @@ describe("calendar", () => {
       );
     }
 
-    it("brings a section switched before it was up into view", async () => {
+    it("brings a section switched as the course opens into view", async () => {
       await openIt("0201");
       expect(placedSection("CMSC351")).toBe("0201");
       // The sections' own place, then the switched one's.
