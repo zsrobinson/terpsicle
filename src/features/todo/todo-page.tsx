@@ -59,7 +59,11 @@ import {
   weekHasItems,
 } from "./calendar";
 import { startTask } from "./composer";
-import { shownCourseColors, useSchedulerCourses } from "./course-colors";
+import {
+  shownCourseColors,
+  todoColorCodes,
+  useSchedulerCourses,
+} from "./course-colors";
 import {
   SyncLine,
   SyncSheet,
@@ -254,9 +258,7 @@ function useTodoWeek(
   const { look, taskCourses, colors } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
       itemCourse(item, scheduler.planCourses);
-    const codes = new Set(
-      items.map(courseOf).filter((c): c is string => c !== null),
-    );
+    const codes = todoColorCodes(items, scheduler.planCourses);
     const colors = shownCourseColors(codes, scheduler);
     const look = (item: TodoItem) => {
       const course = courseOf(item);

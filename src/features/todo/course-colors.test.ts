@@ -14,7 +14,9 @@ import {
   NO_SCHEDULER_COURSES,
   readSchedulerCourses,
   shownCourseColors,
+  todoColorCodes,
   todoCourseColors,
+  todoCourseColorsWith,
   useSchedulerCourses,
 } from "./course-colors";
 
@@ -98,6 +100,40 @@ describe("todoCourseColors", () => {
     });
     expect(colors.CMSC216).toBe("pink");
     expect(new Set(Object.values(colors)).size).toBe(3);
+  });
+});
+
+describe("todoCourseColorsWith", () => {
+  it("gives Todo's courses exactly Todo's colors, whatever else the page shows", () => {
+    // Todo has three ELMS courses, none of them in a plan; Home also shows
+    // a planned class (stored) and a chat room's course (not stored).
+    const todo = ["CMSC216", "ENGL101", "MATH240"];
+    const stored = { CMSC131: "green" } as const;
+    const inTodo = todoCourseColors(todo, stored);
+    const onHome = todoCourseColorsWith(
+      todo,
+      ["CMSC131", "ASTR100", "MATH240"],
+      stored,
+    );
+    for (const code of todo) expect(onHome[code]).toBe(inTodo[code]);
+    expect(onHome.CMSC131).toBe("green");
+    expect(onHome.ASTR100).toBeDefined();
+  });
+});
+
+describe("todoColorCodes", () => {
+  it("is every item's course as Todo files it, once each", () => {
+    expect(
+      todoColorCodes(
+        [
+          { courseCode: "MATH240", courseLabel: "MATH240" },
+          { courseCode: "MATH240", courseLabel: "MATH240" },
+          { courseCode: null, courseLabel: null },
+          { courseCode: "ENGL101", courseLabel: "ENGL101" },
+        ],
+        new Set(),
+      ),
+    ).toEqual(new Set(["MATH240", "ENGL101"]));
   });
 });
 

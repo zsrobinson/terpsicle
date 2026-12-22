@@ -73,6 +73,9 @@ import { WeekSection } from "./week-section";
 // Chat's) moves nothing either. To review is always there: a way into
 // Reviews beside its tab.
 
+/** No courses: Todo's list isn't in yet. */
+const NO_CODES: ReadonlySet<CourseCode> = new Set();
+
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
@@ -150,7 +153,11 @@ export function HomePage() {
       : []),
     ...(rooms.data?.map((r) => r.courseCode) ?? []),
   ];
-  const colors = useHomeColors(codes, todo.scheduler);
+  const colors = useHomeColors(
+    codes,
+    todoReady ? todo.colorCodes : NO_CODES,
+    todo.scheduler,
+  );
 
   // The page's shape (~/core/home's `homeShape`): which parts show, Set
   // up's rows, and the columns, chosen at the first paint and kept for the
