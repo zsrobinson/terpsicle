@@ -299,7 +299,7 @@ test.describe("on a phone", { tag: "@phone" }, () => {
     await page.goto("/home");
     await expect(
       page.getByRole("navigation", { name: "Tab bar" }).getByRole("link"),
-    ).toHaveCount(5);
+    ).toHaveCount(6);
     // The first visit's whole load first, its frame included: a reload
     // that cuts its module graph short makes WebKit report the dev
     // client's import as failed ("Importing a module script failed",

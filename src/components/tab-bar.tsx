@@ -8,14 +8,12 @@ import { TabBarItem } from "~/ui/tab-bar-item";
 import { Mark } from "./brand/mark";
 
 // The phone's tab bar (CONTEXT.md, "Tab bar"; docs/decisions.md, "Phones get
-// a tab bar"; docs/design/hybrid.md §2): below `md`, Home, Schedule, Chat,
-// Plan and Todo along the bottom edge, five labeled tabs edge to edge. The
-// one you're on shows its mark in color and its name in ink, medium, on
-// the hover's own fill (docs/RULES.md); the
-// others' marks rest in gray. Reviews lives in a course's details, Home and
-// Plan's course menu on a phone. It replaces the family bar's product menu
-// there; desktops keep the family bar's tabs. `tabBarAt` says which pages
-// have it.
+// a tab bar"): below `md`, Home and the five products in color order along
+// the bottom edge, six labeled tabs edge to edge from 320 points. The one
+// you're on shows its mark in color and its name in ink, medium, on the
+// hover's own fill (docs/RULES.md); the others' marks rest in gray. It
+// replaces the family bar's product menu there; desktops keep the family
+// bar's tabs. `tabBarAt` says which pages have it.
 //
 // It's mounted once, beside the sheet indent rather than inside it (the
 // root layout), so a page scaling back under a sheet leaves it where it is
@@ -49,7 +47,7 @@ export function TabBar() {
       // place, its tabs unseen; nothing moves.
       className="fixed inset-x-0 bottom-0 z-40 bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-hairline md:hidden [&:not(:has([data-tab-bar-end]))_ul]:invisible"
     >
-      <ul className="flex h-12.5 items-center justify-around px-1">
+      <ul className="flex h-12.5 items-center justify-around px-1 max-[22.5rem]:px-0">
         <li className="flex min-w-0">
           <TabBarItem
             to={HOME_PATH}
@@ -60,7 +58,7 @@ export function TabBar() {
             onReselect={toTop}
           />
         </li>
-        {PRODUCTS.filter((p) => p.id !== "reviews").map((p) => {
+        {PRODUCTS.map((p) => {
           const link = productLink(p, flags, here);
           return (
             <li

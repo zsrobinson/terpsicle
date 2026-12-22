@@ -7,7 +7,7 @@ import { SlidingPill } from "./sliding-pill";
 import { WithTooltip } from "./tooltip";
 
 // One tab of the phone's tab bar (CONTEXT.md, "Tab bar"; the shell's
-// ~/components/tab-bar puts five in a row; docs/decisions.md, "The tab bar's
+// ~/components/tab-bar puts six in a row; docs/decisions.md, "The tab bar's
 // pill"): a real link the router preloads on intent, at least 44px square,
 // pressing to the soft gray at once and ticking on an iPhone. The tab you're
 // on is `aria-current`, drawn as the kit's `SlidingPill` (~/ui/sliding-pill)
@@ -43,6 +43,15 @@ export function TabBarItem({
     "group relative flex min-h-11 min-w-11 select-none items-center justify-center rounded-full text-muted outline-offset-[-2px]",
     "[-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]",
     current && "text-fg",
+    // Six tabs from 320 points (docs/decisions.md, "Phones get a tab bar"):
+    // under 360, and sooner with large text, the pills' sides are 8px, the
+    // tabs at rest 36px wide (still 44px tall), and the current one's name
+    // stops at 64px (whole at normal text, cut short at 200%), so no two
+    // overlap.
+    "max-[22.5rem]:[&_[data-tab-pill]]:px-2",
+    current
+      ? "max-[22.5rem]:[&_[data-tab-label]]:max-w-16"
+      : "max-[22.5rem]:min-w-9",
   );
   const body = (
     <>

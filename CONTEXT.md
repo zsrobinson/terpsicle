@@ -41,7 +41,7 @@ From `md`, the one bar across the top of every page: the wordmark (Home), the pr
 _Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:
-The phone's bottom bar: Home, Schedule, Chat, Plan and Todo, five tabs; the one you're on is a capsule on the hover fill with its mark and name, the others their marks alone, in gray; Reviews is reached through Home and a course's reviews. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
+The phone's bottom bar: Home, Schedule, Reviews, Chat, Plan and Todo, six tabs; the one you're on is a capsule on the hover fill with its mark and name, the others their marks alone, in gray. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
 _Avoid_: bottom nav, dock
 
 **View link**:
