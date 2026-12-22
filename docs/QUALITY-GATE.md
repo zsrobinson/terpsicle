@@ -108,7 +108,10 @@ on.
 - **Pictures:** the `screens-1` … `screens-4` artifacts (one per shard).
   Each has `phone/` and `desktop/` PNGs named
   `<route>--<state>--<size>--<theme>.png`, and `findings/` with the same
-  name in JSON.
+  name in JSON. A `frame-shift` there also has `frames`: the moved
+  element's HTML, and the bar part by part at its first frame, the frame it
+  left and the frame that moved, marked where the bar was a loading
+  state's.
 - **A failed test** names the route, state, size and theme, and each
   finding as `[check] element: what`.
 

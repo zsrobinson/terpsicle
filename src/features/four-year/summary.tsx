@@ -65,7 +65,10 @@ function Counted({ n, width }: { n: string | null; width: string }) {
 }
 
 const DOT = (
-  <span aria-hidden="true" className="px-1.5 max-md:px-1">
+  <span
+    aria-hidden="true"
+    className="px-1.5 max-md:px-1 @max-[16rem]/summary:hidden"
+  >
     ·
   </span>
 );
@@ -94,14 +97,17 @@ export function PlanSummary({ className }: { className?: string }) {
     <section
       aria-label="Plan summary"
       className={cn(
-        "flex items-center text-muted text-sm max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-1.5",
+        // A phone's summary is a container: with large text its facts no
+        // longer fit on one line and go one under another, without dots.
+        // Not a desktop's, whose width is its content's.
+        "flex items-center text-muted text-sm max-md:@container/summary max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-1.5 @max-[16rem]/summary:py-2",
         className,
       )}
     >
       {/* One line on a desktop, the meter between its credits and the rest;
           a phone's meter is as wide as the page, under them. A div, as a
           loading figure's skeleton can't sit in a paragraph. */}
-      <div className="flex min-w-0 items-baseline md:contents">
+      <div className="flex min-w-0 items-baseline @max-[16rem]/summary:flex-col md:contents">
         <Figure
           label={
             <>
@@ -125,7 +131,7 @@ export function PlanSummary({ className }: { className?: string }) {
           </span>
           {" credits"}
         </Figure>
-        <span className="flex shrink-0 items-baseline md:order-2">
+        <span className="flex shrink-0 items-baseline @max-[16rem]/summary:contents md:order-2">
           {/* Only between two facts: on a desktop the meter comes before
               this one, and the dot leaves its room. */}
           <span data-gen-eds-dot="" className="md:invisible">

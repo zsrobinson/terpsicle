@@ -394,7 +394,9 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               <div
                 className={cn(
                   PANEL_HEADER_ROW,
-                  "z-20 bg-bg md:sticky md:top-0",
+                  // A phone's grows when large text stacks the summary's
+                  // facts; at its own size it stays one row.
+                  "z-20 bg-bg max-md:grid max-md:h-auto max-md:min-h-12 md:sticky md:top-0",
                 )}
               >
                 <PlanSummary className={cn(PLAN_COLUMN, "h-full")} />

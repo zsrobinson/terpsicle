@@ -8,6 +8,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -389,6 +390,25 @@ export function SearchView() {
   const unlisted =
     resolving || offer || !rows ? null : unlistedCode(shown.query, rows);
   const targetName = fourYearTermLabel(target);
+  // A whole first row under the field: with less than about two rows' room
+  // (a small phone at 200% text, as Schedule's `few-rows`), the filters and
+  // the semester above the results leave it none, so a new query's list
+  // scrolls just far enough to show it. With room, nothing moves.
+  const listed = (result?.total ?? 0) > 0 || offer !== null || !!unlisted;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
+  useLayoutEffect(() => {
+    const row = listed ? document.getElementById(rowId(0)) : null;
+    const body = row?.closest<HTMLElement>("[data-panel-body]");
+    if (!row || !body) return;
+    const rem = Number.parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+    if (body.clientHeight >= 20 * rem) return;
+    const at = row.getBoundingClientRect();
+    const room = body.getBoundingClientRect();
+    const over = at.bottom - room.bottom;
+    if (over > 0) body.scrollTop += Math.min(over, at.top - room.top);
+  }, [shown.query, listed]);
   const inTarget = useMemo(
     () =>
       new Set(
@@ -796,7 +816,8 @@ function TargetMenu() {
   const nav = usePlanNav();
   const terms = columns.includes(target) ? columns : [...columns, target];
   return (
-    <span className="flex items-center gap-2">
+    // The semester goes under the words when large text leaves no room.
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       Adding to
       <ActionMenu
         title="Add courses to"

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { clearGenerateCourses } from "./generate-form";
+import { showPlanBoard } from "./plan-drawer";
 import {
   demoPlanOnScreen,
   ghostsDrawn,
@@ -20,7 +21,7 @@ async function open(page: Page, path = "/schedule?demo=1") {
   await expect(page.locator('[data-slot="app-bar"]')).toBeVisible({
     timeout: 20_000,
   });
-  if (path.includes("demo")) {
+  if (path.startsWith("/schedule") && path.includes("demo")) {
     await demoPlanOnScreen(page);
   }
 }
@@ -425,6 +426,177 @@ test.describe("reflow", () => {
       }
     });
   }
+
+  // The same 200% text on a small phone's Schedule, week and Plan: one test
+  // a page, each at 320 and 360 wide.
+  const largeText = (page: Page) =>
+    page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        document.documentElement.style.fontSize = "200%";
+      });
+    });
+
+  test("Schedule's search at 200% text shows a whole result under the field", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await largeText(page);
+    await open(page);
+    const field = page.getByRole("combobox", { name: "Search courses" });
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.keyboard.press("/");
+      // A new query each time: the list starts at its first row.
+      await field.fill("");
+      await field.fill("cmsc");
+      const first = page
+        .locator("#search-results [data-course-result]")
+        .first();
+      await expect(first).toBeVisible({ timeout: 20_000 });
+      // Still, with nothing scrolled by hand: whole, and under the field.
+      await expect(first).toBeInViewport({ ratio: 1 });
+      const [row, box] = await Promise.all([
+        first.boundingBox(),
+        field.boundingBox(),
+      ]);
+      expect(row && box && row.y >= box.y + box.height, `${width} wide`).toBe(
+        true,
+      );
+      expect(await noSidewaysScroll(page), `${width} wide`).toBe(true);
+      // The count whole, on a line of its own if Sort leaves it no room.
+      const count = page.getByTestId("result-count");
+      expect(
+        await count.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        `the count isn't cut at ${width} wide`,
+      ).toBe(true);
+    }
+  });
+
+  test("Schedule's search from an address at 200% text starts at its first row once the drawer is up", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await largeText(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, "/schedule/search?q=CMSC&demo=1");
+    const drawer = page.locator("[data-workbench-drawer]");
+    const first = page.locator("#search-results [data-course-result]").first();
+    await first.waitFor({ state: "attached", timeout: 20_000 });
+    // Raised as a person does: the resting row, then the handle.
+    await page.locator("[data-drawer-peek]").tap();
+    await expect(drawer).toHaveAttribute("data-snap", "half");
+    await page.locator("[data-drawer-grabber]").tap();
+    await expect(drawer).toHaveAttribute("data-snap", "full");
+    await expect(first).toBeInViewport({ ratio: 1 });
+  });
+
+  test("the drawer's resting line at 200% text cuts no word", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await largeText(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    // A course's code and the week's hint: the longest resting line.
+    await open(page, "/schedule/course/CMSC330?demo=1");
+    const words = page.locator("[data-drawer-peek] .truncate");
+    await expect(words).toHaveCount(2, { timeout: 20_000 });
+    await expect(words.last()).toHaveText(/Tap a section/);
+    for (const el of await words.all())
+      expect(
+        await el.evaluate(
+          (s) =>
+            s.scrollWidth <= s.clientWidth + 1 &&
+            s.scrollHeight <= s.clientHeight + 1,
+        ),
+        `${await el.textContent()} is whole`,
+      ).toBe(true);
+  });
+
+  test("the week at 200% text cuts no hour and no course code", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await largeText(page);
+    // A course's sections: the week, which a phone's day stands in for
+    // otherwise at this size.
+    await open(page, "/schedule/course/CMSC330?demo=1");
+    await expect(page.locator("[data-ghost]").first()).toBeVisible({
+      timeout: 20_000,
+    });
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      const { labels, cut } = await page.evaluate(() => {
+        const grid = document.querySelector("[data-hour-height]");
+        const rail = grid?.firstElementChild;
+        if (!grid || !rail) return { labels: ["no week"], cut: [] };
+        const edge = rail.getBoundingClientRect();
+        // Every hour's label inside the rail.
+        const labels = [...rail.querySelectorAll("span")]
+          .filter((label) => {
+            const box = label.getBoundingClientRect();
+            return box.left < edge.left - 0.5 || box.right > edge.right + 0.5;
+          })
+          .map((label) => label.textContent ?? "");
+        // Every word on a block inside what clips it: whole, or not there.
+        const cut: string[] = [];
+        const walker = document.createTreeWalker(grid, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent?.trim();
+          const parent = node.parentElement;
+          if (!text || !parent || rail.contains(parent)) continue;
+          if (getComputedStyle(parent).visibility === "hidden") continue;
+          let clip: HTMLElement | null = parent;
+          while (clip && getComputedStyle(clip).overflowX === "visible")
+            clip = clip.parentElement;
+          const frame = clip?.getBoundingClientRect();
+          // Words for a screen reader only, drawn nowhere.
+          if (!frame || frame.width <= 1) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const box = range.getBoundingClientRect();
+          if (box.width === 0) continue;
+          if (box.left < frame.left - 0.5 || box.right > frame.right + 0.5)
+            cut.push(text);
+        }
+        return { labels, cut };
+      });
+      expect(labels, `hours cut at ${width}`).toEqual([]);
+      expect(cut, `words cut at ${width}`).toEqual([]);
+      expect(await noSidewaysScroll(page), `${width} wide`).toBe(true);
+    }
+  });
+
+  test("Plan at 200% text keeps its summary and semesters on the page", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
+    await largeText(page);
+    await open(page, "/plan?demo=1");
+    await showPlanBoard(page);
+    const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
+    await expect(fall).toContainText("14 credits", { timeout: 20_000 });
+    // A grade, for a GPA: the last of the summary's facts.
+    await fall.getByRole("button", { name: "Set a grade for MATH140" }).click();
+    await page
+      .getByRole("dialog", { name: "Grade for MATH140" })
+      .getByRole("radio", { name: "B+", exact: true })
+      .click();
+    const gpa = page.getByTestId("plan-gpa");
+    await expect(gpa).toHaveText("3.30");
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.locator("main").evaluate((board) => board.scrollTo(0, 0));
+      const sideways = await page.evaluate(() =>
+        [document.documentElement, ...document.querySelectorAll("main")].some(
+          (el) => el.scrollWidth > el.clientWidth,
+        ),
+      );
+      expect(sideways, `${width} wide`).toBe(false);
+      await expect(gpa).toBeInViewport({ ratio: 1 });
+      // A semester's name whole beside its tag and credits, or over them.
+      const name = fall.getByRole("heading", { name: "Fall 2026" });
+      expect(
+        await name.evaluate((h) => h.scrollWidth <= h.clientWidth),
+        `Fall 2026's name at ${width}`,
+      ).toBe(true);
+    }
+  });
 
   test("at 320×256, raising the drawer shows the panel and its list", async ({
     page,

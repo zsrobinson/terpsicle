@@ -21,6 +21,30 @@ export type Finding = {
   element: string;
   /** What's wrong, with the numbers. */
   detail: string;
+  /** A frame shift's frames, so it says where the frame it left came from. */
+  frames?: ShiftFrames;
+};
+
+/** The bar, part by part, in one frame while the page loaded. */
+export type BarFrame = {
+  /** ms since the page started loading. */
+  at: number;
+  /** Each frame root, then its `[data-bar-*]` parts: box and first words. */
+  parts: string[];
+  /** The app bar's HTML, without classes or icons' paths, trimmed. */
+  html: string;
+};
+
+/** A frame shift's evidence: what moved, and the bar before and after. */
+export type ShiftFrames = {
+  /** The element that moved, as it is once moved (trimmed HTML). */
+  element: string;
+  /** The bar at the first frame that drew it. */
+  first: BarFrame | null;
+  /** The bar in the last frame before the move, where that isn't the first. */
+  before?: BarFrame;
+  /** The bar in the frame that moved. */
+  moved: BarFrame | null;
 };
 
 /** One capture's record, under test-results/screens/findings/. */
@@ -62,6 +86,7 @@ export function recordLayoutShifts(frame: string): void {
       barEnd: boolean;
       from: string;
       to: string;
+      html: string;
     }[];
   };
   const store: Shift[] = [];
@@ -85,6 +110,61 @@ export function recordLayoutShifts(frame: string): void {
       .slice(0, 32);
     return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}${said ? ` "${said}"` : ""}`;
   };
+  // Markup to read, not to render: no classes, no icons' drawing, trimmed.
+  const html = (el: Element | null | undefined, max: number): string =>
+    el
+      ? el.outerHTML
+          .replace(/ class="[^"]*"/g, "")
+          .replace(/(<svg[^>]*>)[\s\S]*?(<\/svg>)/g, "$1$2")
+          .slice(0, max)
+      : "";
+  // The bar, part by part, each frame it changes while loading: a shift in
+  // it then shows the frame it left, and whose bar that was (a loading
+  // state's, inside `bar-placeholder`, or the page's own). On #510, Chat's
+  // context ran to the bar's last pixel in a first frame with no end at
+  // all, and nothing said where that frame came from.
+  const bars: {
+    at: number;
+    parts: string[];
+    html: string;
+  }[] = [];
+  (window as unknown as { __screensBars: typeof bars }).__screensBars = bars;
+  const barParts = (): string[] => {
+    const parts: string[] = [];
+    for (const root of new Set(document.querySelectorAll(frame))) {
+      const r = root.getBoundingClientRect();
+      const loading = root.closest('[data-slot="bar-placeholder"]')
+        ? " (a loading state's)"
+        : "";
+      parts.push(`${name(root)} ${box(r)}${loading}`);
+      for (const part of root.querySelectorAll(
+        "[data-bar-start], [data-bar-menu], [data-bar-context], [data-bar-end]",
+      )) {
+        const which = [...part.attributes]
+          .map((a) => a.name)
+          .find((a) => a.startsWith("data-bar-"));
+        const words = (part.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 40);
+        parts.push(
+          `  ${which} ${box(part.getBoundingClientRect())}${words ? ` "${words}"` : ""}`,
+        );
+      }
+    }
+    return parts;
+  };
+  const watchBar = () => {
+    const parts = barParts();
+    if (parts.length > 0 && bars.at(-1)?.parts.join("\n") !== parts.join("\n"))
+      bars.push({
+        at: Math.round(performance.now()),
+        parts,
+        html: html(document.querySelector('[data-slot="app-bar"]'), 2_000),
+      });
+    if (performance.now() < 8_000) requestAnimationFrame(watchBar);
+  };
+  requestAnimationFrame(watchBar);
   // A phone zooming out while the page loads, if only for a frame: its
   // browser fits a page wider than the screen, and everything fixed, the
   // tab bar first, jumps. The viewport tag's minimum-scale=1 rules it out
@@ -241,13 +321,15 @@ export function recordLayoutShifts(frame: string): void {
           sources: (shift.sources ?? []).map((s) => {
             const el =
               s.node instanceof Element ? s.node : s.node?.parentElement;
+            const inFrame = Boolean(el?.closest(frame));
             return {
               node: name(s.node),
-              frame: Boolean(el?.closest(frame)),
+              frame: inFrame,
               tabBar: Boolean(el?.closest("[data-tab-bar]")),
               barEnd: Boolean(el?.closest("[data-bar-end]")),
               from: box(s.previousRect),
               to: box(s.currentRect),
+              html: inFrame ? html(el, 600) : "",
             };
           }),
         });
@@ -256,6 +338,28 @@ export function recordLayoutShifts(frame: string): void {
   } catch {
     // A browser without the Layout Instability API: nothing to record.
   }
+}
+
+/**
+ * A frame shift's evidence from the bar's frames: the frame that moved (the
+ * last change up to the shift, as each frame is measured before it paints),
+ * the one before it, and the first, each once.
+ */
+export function shiftFrames(
+  bars: readonly BarFrame[],
+  at: number,
+  element: string,
+): ShiftFrames {
+  const upTo = bars.filter((b) => b.at <= at);
+  const moved = upTo.at(-1) ?? null;
+  const before = upTo.at(-2);
+  const first = bars[0] ?? null;
+  return {
+    element,
+    first,
+    ...(before && before !== first ? { before } : {}),
+    moved,
+  };
 }
 
 /** Frame shifts and a total over MAX_CLS, as findings. */
@@ -275,10 +379,15 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
               barEnd: boolean;
               from: string;
               to: string;
+              html: string;
             }[];
           }[];
         }
       ).__screensShifts ?? [],
+  );
+  const bars = await page.evaluate(
+    () =>
+      (window as unknown as { __screensBars?: BarFrame[] }).__screensBars ?? [],
   );
   const findings: Finding[] = [];
   const sideways = await page.evaluate(
@@ -335,6 +444,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
           check: "frame-shift",
           element: source.node,
           detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}${source.barEnd ? endAround(shift.startTime) : ""}`,
+          frames: shiftFrames(bars, shift.startTime, source.html),
         });
   const counted = shifts.filter((s) => !s.hadRecentInput);
   const total = counted.reduce((sum, s) => sum + s.value, 0);
