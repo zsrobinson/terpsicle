@@ -782,7 +782,8 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       });
 
       // Scrolled down the semesters and left for Reviews, Plan's tab comes
-      // back to the same place; tapped again, to the top.
+      // back to the same place; tapped again, on one of Plan's views with
+      // nothing open over it, to the top.
       const boardTop = () =>
         lab.device.evaluate<number>(
           `document.querySelector("main")?.scrollTop ?? 0`,
@@ -794,7 +795,12 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.waitFor(`location.pathname === "/reviews"`, 10_000, "Reviews");
       await lab.wait(1500);
       await lab.tap(tabTo("Plan"));
-      await lab.waitFor(`location.pathname === "/plan"`, 10_000, "Plan");
+      // Back to Plan's last place: its Search, as left.
+      await lab.waitFor(
+        `location.pathname.startsWith("/plan")`,
+        10_000,
+        "Plan",
+      );
       await lab.wait(2000);
       const back = await boardTop();
       await lab.step("Plan's tab: the semesters where they were", {

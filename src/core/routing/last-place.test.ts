@@ -36,6 +36,24 @@ describe("scrollKeyOf", () => {
 });
 
 describe("topLevelOf", () => {
+  it("is Plan's view you're over, with nothing open over it and its filters kept", () => {
+    expect(topLevelOf("plan", "/plan/search", { q: "cmsc" })).toBeNull();
+    expect(topLevelOf("plan", "/plan", {})).toBeNull();
+    expect(
+      topLevelOf("plan", "/plan/course/CMSC351", { tab: "search", q: "cmsc" }),
+    ).toEqual({ pathname: "/plan/search", search: { q: "cmsc" } });
+    expect(topLevelOf("plan", "/plan/course/CMSC351", {})).toEqual({
+      pathname: "/plan",
+      search: {},
+    });
+    expect(
+      topLevelOf("plan", "/plan/problems", {
+        credit: "c1",
+        semester: "202608",
+      }),
+    ).toEqual({ pathname: "/plan/problems", search: { semester: "202608" } });
+  });
+
   it("is a product's own page, without its filters", () => {
     expect(topLevelOf("reviews", "/reviews/demo", { term: "202601" })).toEqual({
       pathname: "/reviews",

@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { PlanTabSchema } from "~/core/schema/plan-url";
 import { RailTabSchema } from "~/core/schema/primitives";
+import { PLAN_VIEW_PATHS } from "./plan-location";
 import type { HuedProduct } from "./product";
 import { SCHEDULE_PATH } from "./routing";
 import { TAB_PATHS } from "./schedule-location";
@@ -52,17 +54,22 @@ export function placeState(place: Place): { place: string; placeAt: string } {
 /** The params every scheduler view keeps (`ScheduleSearchSchema`). */
 const SCHEDULE_SHARED = ["term", "planId", "plan", "demo"] as const;
 
+/** What Plan opens over one of its views: a course, or a credit. */
+const PLAN_OVER_VIEW = ["tab", "course", "credit"] as const;
+
 /**
  * A product's own page, for its tab tapped while you're in it: the product's
- * root, or in Schedule the rail tab you're over with no drill-in open, its
- * term and plan kept. Null when you're there already: the tab scrolls to the
- * top instead.
+ * root; in Schedule the rail tab you're over with no drill-in open, its term
+ * and plan kept; in Plan the view you're over (Progress, Search, …) with no
+ * course or credit open over it, its filters kept. Null when you're there
+ * already: the tab scrolls to the top instead.
  */
 export function topLevelOf(
   product: HuedProduct,
   pathname: string,
   search: Readonly<Record<string, unknown>>,
 ): { pathname: string; search: Record<string, unknown> } | null {
+  if (product === "plan") return planTopLevel(pathname, search);
   if (product !== "schedule") {
     const root = `/${product}`;
     return pathname === root && Object.keys(search).length === 0
@@ -76,4 +83,20 @@ export function topLevelOf(
   for (const name of SCHEDULE_SHARED)
     if (search[name] !== undefined) kept[name] = search[name];
   return { pathname: TAB_PATHS[tab], search: kept };
+}
+
+function planTopLevel(
+  pathname: string,
+  search: Readonly<Record<string, unknown>>,
+): { pathname: string; search: Record<string, unknown> } | null {
+  const views: readonly string[] = Object.values(PLAN_VIEW_PATHS);
+  const open = PLAN_OVER_VIEW.some((name) => search[name] !== undefined);
+  const onView = views.includes(pathname);
+  if (onView && !open) return null;
+  const kept: Record<string, unknown> = { ...search };
+  for (const name of PLAN_OVER_VIEW) delete kept[name];
+  if (onView) return { pathname, search: kept };
+  // A course's drill-in (`/plan/course/CMSC351?tab=search`): the view under it.
+  const tab = PlanTabSchema.catch("progress").parse(search.tab);
+  return { pathname: PLAN_VIEW_PATHS[tab], search: kept };
 }

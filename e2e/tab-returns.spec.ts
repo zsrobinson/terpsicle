@@ -72,6 +72,18 @@ test("Plan returns to the semesters it was scrolled to", {
   await expect.poll(() => boardScroll(page)).toBe(0);
 });
 
+test("Plan's tab closes a course to the view under it", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await visit(page, "/plan/course/CMSC131?demo=1&tab=search");
+  await expect(page).toHaveURL(/\/plan\/course\/CMSC131/);
+  await tab(page, "Plan").click();
+  await expect(page).toHaveURL(/\/plan\/search/);
+  // On Plan's own page already: the tab stays, scrolling to the top.
+  await tab(page, "Plan").click();
+  await expect(page).toHaveURL(/\/plan\/search/);
+});
+
 test("Reviews returns to its page and its filter, scrolled where it was", {
   tag: "@phone",
 }, async ({ page }) => {
