@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DrawerSnap } from "~/core/schema";
 import type { PageMove } from "~/lib/view-transition";
 import { createDrawerReturn, movesDrawer } from "./drawer-return";
 
@@ -34,23 +35,63 @@ describe("createDrawerReturn", () => {
     expect(twice().back(0)).toBe("peek");
   });
 
-  it("keeps a drawer the person moved where they put it", () => {
+  // Each layer keeps its own height. `snap` is where the drawer is on the
+  // layer above when Back is pressed; a drag there changes only that.
+  const backTo = (
+    drawer: ReturnType<typeof createDrawerReturn>,
+    from: number,
+    to: number,
+    snap: DrawerSnap,
+  ) => {
+    const pop: PageMove = {
+      type: "pop",
+      from: { pathname: "/b", search: {}, index: from },
+      to: { pathname: "/a", search: {}, index: to },
+    };
+    return { moves: movesDrawer(pop, snap, drawer), to: drawer.back(to) };
+  };
+
+  it("brings back a layer that wasn't moved at the height it had", () => {
     const drawer = createDrawerReturn();
-    drawer.leaving(3, "peek");
-    drawer.forget();
-    expect(drawer.back(3)).toBeNull();
+    // Search's results at half; the course opened from them, still at half.
+    drawer.leaving(2, "half");
+    expect(backTo(drawer, 3, 2, "half")).toEqual({ moves: false, to: "half" });
   });
 
-  it("keeps the results height separate from drags in the course", () => {
-    for (const snap of ["half", "full"] as const) {
+  it("brings it back after a drag down on the layer above", () => {
+    const drawer = createDrawerReturn();
+    drawer.leaving(2, "full");
+    // The course lowered by hand to see the week.
+    expect(backTo(drawer, 3, 2, "peek")).toEqual({ moves: true, to: "full" });
+  });
+
+  it("brings it back after a drag up on the layer above", () => {
+    const drawer = createDrawerReturn();
+    drawer.leaving(2, "peek");
+    expect(backTo(drawer, 3, 2, "full")).toEqual({ moves: true, to: "peek" });
+  });
+
+  it("brings each layer back at its own height, two deep", () => {
+    const deep = () => {
       const drawer = createDrawerReturn();
-      drawer.leaving(2, snap, { preserve: true });
-      drawer.leaving(3, "peek");
-      drawer.forget();
-      expect(drawer.back(3)).toBeNull();
-      expect(drawer.back(2)).toBe(snap);
-      expect(drawer.back(2)).toBeNull();
-    }
+      // Generate's results at half; an option raised to full, then a
+      // course from it, lowered to peek.
+      drawer.leaving(1, "half");
+      drawer.leaving(2, "full");
+      return drawer;
+    };
+    const drawer = deep();
+    expect(backTo(drawer, 3, 2, "peek")).toEqual({ moves: true, to: "full" });
+    expect(backTo(drawer, 2, 1, "full")).toEqual({ moves: true, to: "half" });
+    // Two entries back at once: the results, at theirs.
+    expect(backTo(deep(), 3, 1, "peek")).toEqual({ moves: true, to: "half" });
+  });
+
+  it("starts over for a new visit", () => {
+    const drawer = createDrawerReturn();
+    drawer.leaving(3, "peek");
+    drawer.reset();
+    expect(drawer.back(3)).toBeNull();
   });
 
   it("forgets the entries a new way forward replaced", () => {

@@ -510,42 +510,49 @@ test.describe("phone", () => {
   const drawerTop = async (page: Page) =>
     (await drawer(page).evaluate((el) => el.getBoundingClientRect().top)) ?? 0;
 
-  test("each way back from a course leaves the same Search result under a finger", {
-    tag: "@phone",
-  }, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
-    await open(page, "/schedule/search?q=CMSC&demo=1");
-    const results = page.locator("#search-results");
-    await results.locator("[data-course-result]").first().waitFor();
-    await raiseDrawer(page);
-    await page.locator("[data-drawer-grabber]").tap();
-    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
-    const row = results.locator('[data-course-result="CMSC330"]');
-    // Move the results well past the first screen and pick a row in the
-    // lower half, where the shorter course view would put it out of sight.
-    await results.evaluate((el) => {
-      el.scrollTop = el.clientHeight;
-    });
-    await expect(row).toBeInViewport({ ratio: 1 });
-    await row.tap({ trial: true });
-    const point = await row.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + 24, y: r.top + r.height / 2 };
-    });
-    for (const via of ["browser", "arrow", "lower"]) {
+  // One load per test (scripts/e2e-budgets.ts). Safari's edge swipe is its
+  // Back: the browser's Back here, and the mobile lab's on a real iPhone.
+  for (const via of [
+    "the browser's Back",
+    "the details' own Back",
+    "Back after lowering the course by hand",
+  ] as const)
+    test(`${via} leaves the same Search result under a finger, at the results' height`, {
+      tag: "@phone",
+    }, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 664 });
+      await open(page, "/schedule/search?q=CMSC&demo=1");
+      const results = page.locator("#search-results");
+      await results.locator("[data-course-result]").first().waitFor();
+      await raiseDrawer(page);
+      await page.locator("[data-drawer-grabber]").tap();
+      await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+      const row = results.locator('[data-course-result="CMSC330"]');
+      // Move the results well past the first screen and pick a row in the
+      // lower half, where the shorter course view would put it out of sight.
+      await results.evaluate((el) => {
+        el.scrollTop = el.clientHeight;
+      });
+      await expect(row).toBeInViewport({ ratio: 1 });
+      await row.tap({ trial: true });
+      const point = await row.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + 24, y: r.top + r.height / 2 };
+      });
       await page.touchscreen.tap(point.x, point.y);
       const back = page.getByRole("button", { name: "Back to Search" });
       await expect(back).toBeInViewport();
       await expect(drawer(page)).toHaveAttribute("data-snap", "half");
       await expect(page).toHaveURL(/\/course\/CMSC330/);
-      if (via === "lower") {
+      if (via === "Back after lowering the course by hand") {
+        // The course's own height: the results keep theirs.
         const grabber = page.locator("[data-drawer-grabber]");
         await grabber.tap();
         await expect(drawer(page)).toHaveAttribute("data-snap", "full");
         await grabber.tap();
         await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
       }
-      if (via === "arrow") await back.tap();
+      if (via === "the details' own Back") await back.tap();
       else await page.goBack();
       await expect(drawer(page)).toHaveAttribute("data-snap", "full");
       await expect
@@ -556,8 +563,7 @@ test.describe("phone", () => {
           ),
         )
         .toBe(true);
-    }
-  });
+    });
 
   test("a week pick names its conflict and brings the picked section above Undo", {
     tag: "@phone",

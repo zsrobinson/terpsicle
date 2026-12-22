@@ -213,8 +213,8 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
  * another view or a course opens a collapsed sidebar and raises a resting
  * drawer to half. Arriving isn't a move: on a phone the drawer rests at
  * peek, whatever the address, so the semesters are what you see and nothing
- * moves as the page loads (docs/PRODUCT-MODEL.md §2.3). Back lowers a drawer
- * the move raised, unless someone has moved it since.
+ * moves as the page loads (docs/PRODUCT-MODEL.md §2.3). Back returns each
+ * view at the height it had, even after a drag (drawer-return.ts).
  */
 function useWorkbenchFollowsUrl(nav: PlanNav) {
   const router = useRouter();
@@ -237,7 +237,7 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     const closed = index === from && wasDrill.current && !drill;
     wasDrill.current = drill;
     if (first) {
-      planDrawerReturn.forget();
+      planDrawerReturn.reset();
       // Each visit starts with the sidebar open, and the drawer at peek
       // unless the first visit's way in asked for its view
       // (`arriveWithDrawerUp`).
@@ -255,16 +255,17 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     const ui = usePlanWorkbench.getState();
     if (!ui.sidebarOpen) ui.setSidebarOpen(true);
     if (ui.keepDrawer) {
-      planDrawerReturn.forget();
+      planDrawerReturn.reset();
       usePlanWorkbench.setState({ keepDrawer: false });
     } else if (index < from || closed) {
       const to = planDrawerReturn.back(closed ? index - 1 : index);
       if (to) ui.setDrawerSnap(to);
-    } else if (snap === "peek") {
+    } else {
+      // The layer left keeps its height for Back, moved or not.
       if (index > from) planDrawerReturn.leaving(from, snap);
-      // Remember where Back should go, but let the drawer's focus
-      // handler keep full if Search already raised it in this commit.
-      if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+      // Let the drawer's focus handler keep full if Search already raised
+      // it in this commit.
+      if (snap === "peek" && ui.drawerSnap === "peek") ui.setDrawerSnap("half");
     }
   }, [place, drill, snap, router]);
   // On a phone, where this moves the drawer, that's the one thing that moves.
