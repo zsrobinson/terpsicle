@@ -958,11 +958,13 @@ export function Ghost({
   const line = blockLinePx();
   // In a phone column the proposal occupies the class's lane. Keep both
   // codes whole and the count that says there's a choice behind this tap.
-  const codesFit = (available: number) =>
-    label.count
+  const codesFit = (available: number, counted: boolean) =>
+    counted && label.count
       ? ghostCountFits(label.text, label.count, available)
       : label.text.length * CODE_CHAR <= available;
-  const holdsAll = (candidate: BlockFace) => {
+  // Whether a face draws its code whole with the class it overlaps (and the
+  // count, when `counted`).
+  const holds = (candidate: BlockFace, counted: boolean) => {
     const room = faceRoom(candidate, width);
     if (room === null) return true;
     let available = room;
@@ -977,20 +979,22 @@ export function Ghost({
       )
         available -= candidate.small ? 12 / SMALL.char : 16;
     }
-    return codesFit(available);
+    return codesFit(available, counted);
   };
   const holdsCode = (candidate: BlockFace) => {
     const room = faceRoom(candidate, width);
     return room === null || label.text.length * CODE_CHAR <= room;
   };
-  // Its own code at 12px wherever it fits (10px only where it can't,
-  // docs/RULES.md §4): the class it overlaps gives way first, to the mark
-  // and then to nothing, and the count after it; both are in its label,
-  // its tooltip and the picker.
-  const face: BlockFace = [false, true]
-    .map((small) => FACES.filter((f) => f.small === small))
-    .map((faces) => faces.find(holdsAll) ?? faces.find(holdsCode))
-    .find((f) => f !== undefined) ?? { small: true, pad: "tight" };
+  // Its own code at 12px wherever it fits (10px only for a block too small
+  // for that, docs/RULES.md §4). The count gives way first, then the class
+  // it overlaps, to the mark and then to nothing: all of them are in its
+  // label, its tooltip and the picker.
+  const big = FACES.filter((f) => !f.small);
+  const small = FACES.filter((f) => f.small);
+  const face: BlockFace = big.find((f) => holds(f, true)) ??
+    big.find((f) => holds(f, false)) ??
+    big.find(holdsCode) ??
+    small.find(holdsCode) ?? { small: true, pad: "tight" };
   const narrow = width !== null && width < 4 * CODE_CHAR + PAD.roomy;
   const room = faceRoom(face, width);
   const whole = (text: string) =>
@@ -1029,6 +1033,15 @@ export function Ghost({
     ],
     rows,
   );
+  // Neither the class nor the word fits, and the mark has no room beside
+  // the code: it says "overlaps" alone, under it.
+  const markAlone =
+    entry.overlaps &&
+    !mark &&
+    !stacked &&
+    text !== null &&
+    !detail &&
+    rows >= 2;
   const more =
     codes === label.text ? label.count : `+${entry.sectionCodes.length - 1}`;
   const count =
@@ -1066,6 +1079,12 @@ export function Ghost({
         </div>
       ) : null}
       {stacked ? <div className="opacity-80">Overlaps</div> : null}
+      {markAlone ? (
+        <OverlapIcon
+          aria-hidden="true"
+          className={cn("mt-0.5 size-3 shrink-0", face.small && "size-2.5")}
+        />
+      ) : null}
       {detail ? (
         <div
           className={cn(
