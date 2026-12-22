@@ -110,7 +110,7 @@ One 48px bar, as merged in #364 and #373. Left to right:
 
 ### 2.3 Phones (below `md`)
 
-- **Bottom tab bar**, 17B's form (icons, the current tab a named pill, its animation kept; #398): Home, Schedule, Four-year, Todo, Chat. Reviews is reached from Home, as today.
+- **Bottom tab bar**, 17B's form (icons, the current tab a named pill, its animation kept; #398): Home, Schedule, Reviews, Chat, Plan, Todo, in color order (docs/decisions.md, "Phones get a tab bar", amended 2026-12-22).
 - **Top bar**: the context slot only (the left is never empty), then Share where there is one, then the account. No magnifier.
 - **A workbench on a phone** is the canvas with the panel as a bottom **drawer**, only where you need to see the canvas while using the panel (Schedule, Four-year, Todo). The drawer has three detents and rules for each:
   - **Peek** (56px above the tab bar): one row, the tool's name and its one-line status ("Courses · 4 courses, 14 credits"). The drawer rests here whenever its tool is empty or you've just navigated. It never covers an empty state.

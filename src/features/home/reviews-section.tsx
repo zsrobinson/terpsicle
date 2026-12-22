@@ -49,9 +49,8 @@ import { reservedRows, useRememberRows } from "./snapshot";
 // "encourage reviews of professors based on the information we know about
 // the user like the courses they're signed up for"), the same list /reviews
 // shows (`instructorsToReview`), from each term's main plan: the classes
-// you finished. It's always there, since a phone's tab bar has no Reviews
-// tab and this is the way in: with nobody left, its title, its link and
-// one quiet line. It holds the last visit's rows while it works out who's
+// you finished. It's always there, a way in beside the tab bar's Reviews:
+// with nobody left, its title, its link and one quiet line. It holds the last visit's rows while it works out who's
 // left.
 //
 // While reviews live on PlanetTerp (docs/decisions.md, "Reviews link out
