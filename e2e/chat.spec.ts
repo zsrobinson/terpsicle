@@ -707,6 +707,10 @@ test("a class's heading outweighs its rooms, whose names start at its code", asy
   await syncPlan(page, "tstudent");
   await page.reload();
   const list = page.getByRole("list", { name: "Your classes" });
+  await expectClassHierarchy(list);
+});
+
+async function expectClassHierarchy(list: Locator) {
   await expect(list.locator("[data-room-row]").first()).toBeVisible({
     timeout: 15_000,
   });
@@ -753,7 +757,7 @@ test("a class's heading outweighs its rooms, whose names start at its code", asy
       expect(room.size).toBeLessThanOrEqual(group.codeSize);
     }
   }
-});
+}
 
 // Review round 15: a room's tooltip sat beside its name, over the right
 // 14px of its own row, at 768 and 1280. A tooltip never lies over its own
@@ -899,6 +903,9 @@ test("the list updates live for rooms other than the open one, in this course an
     });
     await expect(row(room).locator("[data-unread-mark]")).toBeVisible();
   }
+  // Unread names must also stay lighter than their class, regardless of
+  // which rooms happened to have messages when the other test ran.
+  await expectClassHierarchy(page.getByRole("list", { name: "Your classes" }));
   await classmate.context.close();
 });
 

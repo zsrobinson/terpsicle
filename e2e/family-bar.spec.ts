@@ -130,7 +130,7 @@ test("a page's name joins the bar once its title has scrolled out of sight", asy
   await expect(title).toHaveText("Travel times");
 });
 
-test("Sign in says what it is in a tooltip where its words don't fit", async ({
+test("Sign in fits without a repeating tooltip, even at a phone's width", async ({
   page,
 }) => {
   // A desktop at 400% zoom has a pointer and a phone's width.
@@ -138,17 +138,19 @@ test("Sign in says what it is in a tooltip where its words don't fit", async ({
   const tooltip = page.getByRole("tooltip", { name: "Sign in" });
   await page.goto("/privacy");
   await hydrated(page);
-  for (const [width, said] of [
-    [400, 1],
-    [1280, 0],
-  ] as const) {
+  for (const width of [400, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.mouse.move(5, 400);
     await expect(tooltip).toHaveCount(0);
+    await expect(signIn).toHaveText("Sign in", { useInnerText: true });
+    await expect(signIn).toBeInViewport({ ratio: 1 });
+    expect(
+      await signIn.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
     await signIn.hover();
     // Past the tooltip's own wait.
     await page.waitForTimeout(900);
-    await expect(tooltip, `${width}px`).toHaveCount(said);
+    await expect(tooltip, `${width}px`).toHaveCount(0);
   }
 });
 

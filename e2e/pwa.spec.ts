@@ -10,6 +10,7 @@ import {
   test,
 } from "@playwright/test";
 import { scan } from "./axe";
+import { liveToasts } from "./toasts";
 
 // The installable app on `pnpm dev:mock`: the manifest, icons and head tags,
 // /sw.js and what it does once registered, Chrome's own installability
@@ -114,7 +115,8 @@ async function pendingWatchThenApp(page: Page) {
   await page.goto("/schedule");
 }
 
-const watchingToast = (page: Page) => page.getByText("Watching CMSC351 0101");
+const watchingToast = (page: Page) =>
+  liveToasts(page).filter({ hasText: "Watching CMSC351 0101" });
 
 /** Chrome's `beforeinstallprompt`, recording whether our dialog replays it. */
 async function browserOffersInstall(page: Page) {
@@ -285,7 +287,9 @@ test.describe("install prompt", () => {
       // The new account's first sync has its own toast, about a second
       // after the watch's: let it come first, or a scan reads it entering.
       await expect(
-        page.getByText("Your schedule is saved to your account"),
+        liveToasts(page).filter({
+          hasText: "Your schedule is saved to your account",
+        }),
       ).toBeVisible();
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
