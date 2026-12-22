@@ -1,3 +1,5 @@
+import { isTextEntry } from "./keyboard";
+
 // A finger's press shows on the first frame it touches.
 // Browsers hold `:active` back from a touch: Chrome on Android waits to see
 // whether the finger scrolls (no fill for the first ~100ms, and none at all
@@ -43,7 +45,9 @@ function onPointerDown(event: PointerEvent): void {
 // (Base UI marks one `data-swiping` from the finger's touch-down). This
 // was `select-none` while it swiped, but `user-select` is inherited, so
 // each touch-down restyled everything inside: some 420 elements in the
-// phone's drawer, a frame at 4x CPU.
+// phone's drawer, a frame at 4x CPU. A field's text is left alone, as
+// `select-none` left it: a swipe begins at every touch-down, so a long press
+// in the drawer's Search or a tap to place the caret would be one too.
 function onSelectStart(event: Event): void {
   const { target } = event;
   const element =
@@ -52,6 +56,7 @@ function onSelectStart(event: Event): void {
       : target instanceof Node
         ? target.parentElement
         : null;
+  if (isTextEntry(element)) return;
   if (element?.closest("[data-swiping]")) event.preventDefault();
 }
 

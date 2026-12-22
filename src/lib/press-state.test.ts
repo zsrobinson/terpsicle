@@ -27,3 +27,22 @@ it("selects no text under a finger that's moving a drawer, and leaves it alone o
   expect(selectStartOn(label).defaultPrevented).toBe(true);
   expect(selectStartOn(document.body).defaultPrevented).toBe(false);
 });
+
+it("leaves a field's text alone in a drawer that's swiping: a long press or a tap there is one", () => {
+  installPressState();
+  const drawer = document.createElement("div");
+  drawer.setAttribute("data-swiping", "");
+  const search = document.createElement("input");
+  search.value = "CMSC131";
+  const notes = document.createElement("textarea");
+  const editable = document.createElement("div");
+  editable.contentEditable = "true";
+  const text = document.createTextNode("Office hours");
+  editable.append(text);
+  drawer.append(search, notes, editable);
+  document.body.append(drawer);
+
+  expect(selectStartOn(search).defaultPrevented).toBe(false);
+  expect(selectStartOn(notes).defaultPrevented).toBe(false);
+  expect(selectStartOn(text).defaultPrevented).toBe(false);
+});
