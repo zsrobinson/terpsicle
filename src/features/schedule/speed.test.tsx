@@ -1,6 +1,14 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { type ComponentType, useLayoutEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { ScheduleCourseDetails } from "~/features/course-details/schedule-course";
 import { CoursesPanel } from "~/features/courses/courses-panel";
 import { renderPlanTab } from "~/features/courses/testing";
@@ -8,7 +16,9 @@ import { GeneratePanel } from "~/features/generate/generate-panel";
 import { ProblemsPanel } from "~/features/problems/problems-panel";
 import { SearchPanel } from "~/features/search/search-panel";
 import { useSearchStore } from "~/features/search/search-store";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { TEST_TERM_ID } from "~/state/testing";
+import { useUi } from "~/state/ui-store";
 import { openDrill } from "./schedule-nav";
 import { type ShellRoutes, settle, showTab } from "./test-utils";
 
@@ -78,6 +88,14 @@ vi.mock("~/components/problem-list", async (original) => {
 vi.mock("./top-bar", async (original) => {
   const real = await original<typeof import("./top-bar")>();
   return { ...real, TopBar: counting("the bar", real.TopBar) };
+});
+vi.mock("~/components/workbench/tool-strip", async (original) => {
+  const real =
+    await original<typeof import("~/components/workbench/tool-strip")>();
+  return {
+    ...real,
+    ToolStripItem: counting("a tool in the strip", real.ToolStripItem),
+  };
 });
 vi.mock("~/components/workbench/rail", async (original) => {
   const real = await original<typeof import("~/components/workbench/rail")>();
@@ -224,5 +242,54 @@ describe("Schedule draws what changed", () => {
       screen.getByRole("option", { name: /^CMSC351/ }),
     ).toBeInTheDocument();
     expect(rendered).toEqual({ "a result in Search": expect.any(Number) });
+  });
+});
+
+describe("a phone's drawer moves by itself", () => {
+  // The shell loads the drawer when a phone needs it: here it's in by then.
+  beforeAll(() => import("./mobile-drawer"));
+
+  let media: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    renders.clear();
+    useSearchStore.setState({ byTerm: {} });
+    media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === MOBILE_QUERY,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+  });
+  afterEach(() => media.mockRestore());
+
+  it("a raise or lower renders the drawer, not the week's classes, the tools' strip or a tool's rows", async () => {
+    // The week, not the day: its classes are what a move drew again.
+    act(() => useUi.setState({ calendarView: "week" }));
+    await renderSchedule();
+    act(() => useSearchStore.getState().setQuery(TEST_TERM_ID, "cmsc"));
+    const move = (snap: "peek" | "half" | "full") =>
+      counted(() => act(() => useUi.getState().setDrawerSnap(snap)));
+    // Raised once first, so the strip and the panel are drawn to stay.
+    await move("half");
+    for (const snap of ["full", "half", "peek", "half"] as const) {
+      const rendered = await move(snap);
+      expect(rendered, `moving to ${snap}`).not.toHaveProperty(
+        "a class on the week",
+      );
+      expect(rendered, `moving to ${snap}`).not.toHaveProperty(
+        "a tool in the strip",
+      );
+      expect(rendered, `moving to ${snap}`).not.toHaveProperty(
+        "a course's row",
+      );
+      expect(rendered, `moving to ${snap}`).not.toHaveProperty(
+        "a result in Search",
+      );
+    }
   });
 });

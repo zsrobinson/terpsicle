@@ -1971,12 +1971,14 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* The row has the button: this one is out of reach, Tab's too. */
+  /* The row has the button: this one is out of reach, Tab's too. Named
+     (~/ui/toast), never a bare `button`: that restyled every button on the
+     page each time the drawer moved. */
   & [data-sonner-toast],
-  & [data-sonner-toast] button {
+  & [data-sonner-toast] [data-toast-action] {
     pointer-events: none;
   }
-  & [data-sonner-toast] button {
+  & [data-sonner-toast] [data-toast-action] {
     visibility: hidden;
   }
 }

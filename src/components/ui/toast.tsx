@@ -99,6 +99,9 @@ export function ToastAction({
     <WithTooltip label={tooltip} shortcut={shortcut}>
       <button
         type="button"
+        // What a resting drawer hides (styles.css): named, since a rule on
+        // a toast's every `button` restyled all of the page's on each move.
+        data-toast-action=""
         onClick={onClick}
         onFocus={onFocus}
         onBlur={onBlur}

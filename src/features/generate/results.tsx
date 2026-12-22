@@ -3,6 +3,7 @@ import {
   Fragment,
   type KeyboardEvent,
   type ReactNode,
+  memo,
   type RefObject,
   useEffect,
   useId,
@@ -430,7 +431,12 @@ function FactWords(fact: Fact) {
   );
 }
 
-function ResultRow({
+/**
+ * Memoized: the panel reads the view, so opening a result or coming Back to
+ * the list draws it again, and its 50 rows with it, though none changed.
+ * Every prop is the list's own memo (or a ref), so a row draws when it does.
+ */
+const ResultRow = memo(function ResultRow({
   row,
   classes,
   says,
@@ -539,7 +545,7 @@ function ResultRow({
       </button>
     </ListRow>
   );
-}
+});
 
 /**
  * A result on the calendar while the mouse is over it or the keyboard is
