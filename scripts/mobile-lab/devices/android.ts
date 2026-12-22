@@ -22,6 +22,7 @@ import {
   toScreen,
 } from "../device";
 import { ARM_CALIBRATION, READ_CALIBRATION } from "../page-scripts";
+import { INSET_PAGE, systemUiProblem } from "./system-ui";
 
 const run = promisify(execFile);
 const CHROME = "com.android.chrome";
@@ -79,6 +80,35 @@ class AndroidChrome implements Device {
       `pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`,
     ).catch(() => "");
     await this.launch();
+    await this.systemUiReady();
+  }
+
+  /**
+   * Waits for SystemUI to be up and drawing (devices/system-ui.ts), then
+   * gives up with what's wrong: scenarios on a half-started emulator measure
+   * the emulator, not the page.
+   */
+  private async systemUiReady(): Promise<void> {
+    const deadline = Date.now() + 90_000;
+    for (;;) {
+      await this.p.goto(INSET_PAGE);
+      const problem = systemUiProblem({
+        bootCompleted: await this.shell("getprop sys.boot_completed"),
+        systemUiPid: await this.shell("pidof com.android.systemui").catch(
+          () => "",
+        ),
+        insetTop: await this.p.evaluate(
+          () => document.getElementById("inset")?.offsetHeight ?? 0,
+        ),
+      });
+      if (!problem) return;
+      if (Date.now() > deadline)
+        throw new Error(
+          `The emulator didn't finish starting: ${problem}. Not running scenarios on it; run the job again.`,
+        );
+      console.error(`  waiting for the emulator: ${problem}`);
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
   }
 
   private async launch(): Promise<void> {

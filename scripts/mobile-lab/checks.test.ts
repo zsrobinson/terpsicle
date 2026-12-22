@@ -9,6 +9,7 @@ import {
   isWebkitCompositorCrash,
   type Probe,
   reversals,
+  simulatorLoss,
   stepChecks,
   traceChecks,
   visibleBand,
@@ -366,6 +367,24 @@ describe("isWebkitCompositorCrash", () => {
         "Out of memory: Killed process 7001 (WPEWebProcess)",
       ),
     ).toBe(false);
+  });
+});
+
+describe("simulatorLoss", () => {
+  const quiet =
+    "POST /execute/sync: timeout: The remote Safari debugger did not respond to the requested command after 120007.74875ms. However, the debugger still responds to JavaScript commands";
+  it("is Safari's debugger gone quiet, or no app shell, on iOS", () => {
+    expect(simulatorLoss("ios", quiet)).toBe(true);
+    expect(simulatorLoss("ios", "the app didn't load")).toBe(true);
+    expect(simulatorLoss("ios", "the app didn't load, asked twice")).toBe(true);
+  });
+  it("is never the page's own error, nor another engine's", () => {
+    expect(simulatorLoss("ios", null)).toBe(false);
+    expect(
+      simulatorLoss("ios", "no element matches [data-workbench-drawer]"),
+    ).toBe(false);
+    expect(simulatorLoss("android", "the app didn't load")).toBe(false);
+    expect(simulatorLoss("webkit", quiet)).toBe(false);
   });
 });
 
