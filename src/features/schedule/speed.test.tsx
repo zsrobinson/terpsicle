@@ -17,10 +17,16 @@ import { ProblemsPanel } from "~/features/problems/problems-panel";
 import { SearchPanel } from "~/features/search/search-panel";
 import { useSearchStore } from "~/features/search/search-store";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
-import { TEST_TERM_ID } from "~/state/testing";
+import { useCatalog } from "~/state/catalog-store";
+import { seedDemoWorkspace, TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { openDrill } from "./schedule-nav";
-import { type ShellRoutes, settle, showTab } from "./test-utils";
+import {
+  renderShell,
+  type ShellRoutes,
+  settle,
+  showTab,
+} from "./test-utils";
 
 // What must not render again (README.md, "Speed"): a click on the rail, a
 // course opening and a letter in Search each draw what changed and nothing
@@ -270,7 +276,19 @@ describe("a phone's drawer moves by itself", () => {
   it("a raise or lower renders the drawer, not the week's classes, the tools' strip or a tool's rows", async () => {
     // The week, not the day: its classes are what a move drew again.
     act(() => useUi.setState({ calendarView: "week" }));
-    await renderSchedule();
+    // `renderSchedule`'s shell, without its desktop sidebar to find.
+    await renderShell({ routes: [routes] });
+    await act(async () => {
+      seedDemoWorkspace();
+      await useCatalog.getState().ensureTerm(TEST_TERM_ID);
+    });
+    showTab("courses");
+    await waitFor(
+      () => expect(renders.get("a course's row") ?? 0).toBeGreaterThan(0),
+      { timeout: 3_000 },
+    );
+    expect(renders.get("a class on the week")).toBeGreaterThan(0);
+    await settle();
     act(() => useSearchStore.getState().setQuery(TEST_TERM_ID, "cmsc"));
     const move = (snap: "peek" | "half" | "full") =>
       counted(() => act(() => useUi.getState().setDrawerSnap(snap)));
