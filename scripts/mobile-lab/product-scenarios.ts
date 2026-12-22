@@ -21,6 +21,7 @@ import {
   SETTLE,
   snapIs,
   snapTo,
+  tabBarStepsAside,
   tool,
 } from "./steps";
 
@@ -484,11 +485,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         expect: (p) => [
           ...keyboardUp(lab, true)(p),
           ...rowsShow("results-above-the-keyboard", rows)(p),
-          expectation(
-            "tab-bar-steps-aside",
-            p.tabBar?.hidden !== false,
-            `tab bar ${p.tabBar?.hidden ? "hidden" : "showing"} while typing`,
-          ),
+          ...tabBarStepsAside(lab, "while typing")(p),
         ],
       });
       // Reaching the results the keyboard covers: the list scrolls in its

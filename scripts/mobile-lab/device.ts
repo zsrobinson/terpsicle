@@ -67,6 +67,17 @@ export interface Device {
    * lines: a segfault, an OOM kill), if the engine runs on this machine.
    */
   crashEvidence?(): Promise<string | null>;
+  /**
+   * What the phone shows over the page instead of it, if anything (null:
+   * the page): the browser's launch screen, say, which leaves every picture
+   * a picture of that while taps still reach the page.
+   */
+  screenCovered?(): Promise<string | null>;
+  /**
+   * Where a key such as Back goes now, for the report: the focused window
+   * and whether the keyboard is up.
+   */
+  whereKeysGo?(): Promise<Record<string, unknown>>;
 }
 
 /**

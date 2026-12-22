@@ -479,23 +479,28 @@ class SimulatorSafari implements Device {
         `the keyboard didn't come up to type "${text}" (nothing took focus?)`,
       );
     for (const char of text) {
-      // A tap on the software keyboard's key, switching between its letters
-      // and numbers planes (the "123"/"ABC" key) when the key isn't showing.
-      // A sentence's first letter has the keys in capitals.
-      let key =
-        (await this.awaitElement(
-          "accessibility id",
-          char === " " ? "space" : char,
-          1000,
-        )) ?? (await this.element("accessibility id", char.toUpperCase()));
-      for (let i = 0; !key && i < 2; i++) {
-        const plane = await this.element(
-          "-ios predicate string",
-          'type == "XCUIElementTypeKey" AND (name == "more" OR name CONTAINS[c] "numbers" OR name CONTAINS[c] "letters")',
-        );
+      // A tap on the software keyboard's key. When it isn't showing: shift,
+      // for a letter showing in the other case (a sentence's first letter
+      // has the keys in capitals, and after it they're small again), or
+      // the "123"/"ABC" key, between the letters and numbers planes.
+      const name = char === " " ? "space" : char;
+      const other =
+        char === char.toUpperCase() ? char.toLowerCase() : char.toUpperCase();
+      let key = await this.awaitElement("accessibility id", name, 1000);
+      for (let i = 0; !key && i < 3; i++) {
+        const shift =
+          other !== char && (await this.element("accessibility id", other))
+            ? await this.element("accessibility id", "shift")
+            : null;
+        const plane =
+          shift ??
+          (await this.element(
+            "-ios predicate string",
+            'type == "XCUIElementTypeKey" AND (name == "more" OR name CONTAINS[c] "numbers" OR name CONTAINS[c] "letters")',
+          ));
         if (!plane) break;
         await this.click(plane);
-        key = await this.awaitElement("accessibility id", char, 3000);
+        key = await this.awaitElement("accessibility id", name, 3000);
       }
       if (!key) throw new Error(`no "${char}" key on the keyboard`);
       await this.click(key);

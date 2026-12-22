@@ -149,7 +149,10 @@ export class Lab {
 
   /** The phone's own Back. */
   async back(): Promise<void> {
-    this.log("back");
+    this.log(
+      "back",
+      (await this.device.whereKeysGo?.().catch(() => null)) ?? {},
+    );
     await this.device.back();
   }
 
@@ -304,6 +307,7 @@ export class Lab {
         ...(png && options.statusBar && this.device.engine === "ios"
           ? await this.statusBar(png)
           : []),
+        ...(png ? await this.screenShowsPage() : []),
       ];
       if (!probe.installed) await this.install();
     } catch (error) {
@@ -329,6 +333,20 @@ export class Lab {
         "status-bar-on-paper",
         got.every((v, i) => Math.abs(v - (want[i] ?? 0)) <= 12),
         `the status bar is rgb(${got.join(", ")}), the page ${paper}`,
+      ),
+    ];
+  }
+
+  /** The step's picture is of the page, not something the phone put over it. */
+  private async screenShowsPage(): Promise<Check[]> {
+    if (!this.device.screenCovered) return [];
+    const cover = await this.device.screenCovered().catch(() => null);
+    return [
+      expectation(
+        "screen-shows-the-page",
+        cover === null,
+        cover ? `the screen shows ${cover}` : "it does",
+        "warn",
       ),
     ];
   }

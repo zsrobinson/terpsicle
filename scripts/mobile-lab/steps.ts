@@ -73,6 +73,24 @@ export function keyboardUp(lab: Lab, up: boolean): (p: Probe) => Check[] {
   };
 }
 
+/**
+ * The tab bar steps aside for the keyboard: where one came up, since it's
+ * the keyboard that moves it (~/lib/keyboard), not the field's focus. An
+ * engine with no keyboard (or one that can't tell) keeps its bar.
+ */
+export function tabBarStepsAside(lab: Lab, what: string) {
+  return (p: Probe): Check[] =>
+    lab.steps.at(-1)?.keyboard === true
+      ? [
+          expectation(
+            "tab-bar-steps-aside",
+            p.tabBar?.hidden !== false,
+            `tab bar ${p.tabBar?.hidden ? "hidden" : "showing"} ${what}`,
+          ),
+        ]
+      : [];
+}
+
 /** Taps a field and waits out the keyboard: a slow phone can take seconds. */
 export async function tapField(lab: Lab, field: Target): Promise<void> {
   await lab.tap(field);
