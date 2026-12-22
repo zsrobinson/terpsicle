@@ -922,10 +922,10 @@ Revisit if: busy rooms bury answers so that people ask for threads back.
 
 ## Plan and Todo
 
-### Plan and Todo, requirements later
+### Major requirements stay out of Plan
 2026-09-26 · owner · one feature
-Both are approved. Plan's first release has no degree requirements and no major quirks.
-Revisit if: the owner starts the requirements work.
+Plan and Todo are both approved. Plan never lists, checks or models a major's requirements: they could drift from the official degree audit. It keeps credits, GenEds and prerequisites, and links to UAchieve for the rest. (changed 2026-12-22, the owner: was "Plan and Todo, requirements later", which left them out of the first release only. They're out of scope for good, and `docs/V3.md` §9.1's sketch of reading them from the catalog is dropped.)
+Revisit if: never on its own.
 
 ### Transcripts stay in the browser
 2026-09-28 · owner · one feature
