@@ -219,6 +219,56 @@ test("with no classes yet, find any course, read its room and join it", async ({
   expect(after).toEqual(before);
 });
 
+test("on a phone, a room's bar is the page's only one, and a keyboard's window goes to the messages", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a desktop's room sits beside the list, under the bar");
+  await page.setViewportSize({ width: 390, height: 664 });
+  await signInNewUser(page, "/chat/CMSC131/everyone");
+  await page.goto("/chat/CMSC131/everyone");
+  await page
+    .getByRole("region", { name: "Join this room" })
+    .getByRole("button", { name: "Join" })
+    .click({ timeout: 15_000 });
+  const field = page.getByRole("textbox", { name: /^Message/ });
+  const log = page.getByRole("log", { name: "Messages" });
+  const rules = page.getByRole("region", { name: "Posting here" });
+  const allowed = page.getByRole("button", { name: "What's allowed" });
+  await expect(log).toBeVisible();
+  // One 48px bar, from the top of the screen.
+  await expect(page.locator('[data-slot="app-bar"]')).toBeHidden();
+  expect((await log.boundingBox())?.y).toBe(48);
+  const back = page.getByRole("link", { name: "Back to Your classes" });
+  const resting = (await field.boundingBox())?.y;
+
+  // What a keyboard leaves of that window. Joining put you in the field.
+  await field.focus();
+  await page.setViewportSize({ width: 390, height: 373 });
+  await expect(rules).toBeHidden();
+  await expect(allowed).toBeHidden();
+  await expect
+    .poll(async () => (await log.boundingBox())?.height)
+    .toBeGreaterThanOrEqual(220);
+  // The room is pinned to what's visible: no page for a phone's browser to
+  // scroll to the field, which on iOS took the bar and Back off the top.
+  await page.evaluate(() => window.scrollTo(0, 310));
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect((await back.boundingBox())?.y).toBeGreaterThanOrEqual(0);
+  const box = await field.boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(373);
+
+  // Done writing, they're back; the rules were in Options all along.
+  await field.blur();
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(rules).toBeVisible();
+  await expect(allowed).toBeVisible();
+  // And the composer is back exactly where it rested.
+  expect((await field.boundingBox())?.y).toBe(resting);
+  // Back at the list, so is the frame's bar.
+  await back.click();
+  await expect(page.locator('[data-slot="app-bar"]')).toBeVisible();
+});
+
 test("six lines you're writing show whole on a phone, a seventh scrolls, and they're there after a look at the list", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -592,6 +642,12 @@ test("the help line: said once, politely, with focus left where it was; the Life
   // order, the one before has been handled by then.
   await field.fill(`see you at office hours ${tag}`);
   await field.press("Enter");
+  // A phone's keyboard leaves no room for it: once you're done writing.
+  if (isMobile) {
+    await expect(askCard).toBeAttached({ timeout: 15_000 });
+    await expect(askCard).toBeHidden();
+    await field.blur();
+  }
   await expect(askCard).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("help-line")).toHaveCount(1);
 

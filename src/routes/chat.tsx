@@ -22,6 +22,7 @@ import { initAnalytics } from "~/lib/analytics";
 // sync/pull), so it renders only there.
 export const Route = createFileRoute("/chat")({
   ssr: false,
+  staticData: { pending: "chat" },
   head: () => ({ meta: [{ title: chatTabTitle(null) }] }),
   component: ChatRoute,
 });

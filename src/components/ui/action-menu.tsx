@@ -22,6 +22,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "./button";
 import { MenuPositioner } from "./dropdown-menu";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
@@ -38,6 +39,7 @@ import { RADIUS } from "./radius";
 import { SEGMENT, SEGMENTS } from "./segmented-control";
 import type { Sheet as SheetComponent } from "./sheet";
 import { quietTooltips, WithTooltip } from "./tooltip";
+import { useBackCloses } from "./use-back-closes";
 
 // One menu, two shapes (docs/COHESION.md): from `md` up it's a Base UI Menu
 // under its trigger; below, on phones, the same items fill a sheet from the
@@ -122,6 +124,7 @@ function ActionMenu({
   open: controlledOpen,
   onOpenChange,
   finalFocus,
+  done,
   className,
   children,
 }: {
@@ -147,6 +150,13 @@ function ActionMenu({
    * where an item sent it.
    */
   finalFocus?: () => HTMLElement | false | null;
+  /**
+   * For a menu you pick many things in: the words of the sheet's one action
+   * on a phone, always in reach at its foot, which closes it ("Show 214
+   * courses"). Back closes it too, with what's picked kept. A desktop's menu
+   * leaves the page beside it to say so.
+   */
+  done?: ReactNode;
   /** Classes for the desktop menu's card (a width, say). */
   className?: string;
   children: ReactNode;
@@ -252,6 +262,7 @@ function ActionMenu({
         onOpenChange={setOpen}
         title={title}
         description={description}
+        done={done}
         // Back to the trigger, which a finger's tap didn't focus.
         finalFocus={() => {
           quietTooltips();
@@ -303,6 +314,7 @@ function MenuSheet({
   onOpenChange,
   title,
   description,
+  done,
   finalFocus,
   children,
 }: {
@@ -310,9 +322,12 @@ function MenuSheet({
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
+  /** As `ActionMenu`'s. */
+  done?: ReactNode;
   finalFocus: () => HTMLElement | boolean | null;
   children: ReactNode;
 }) {
+  useBackCloses(open && done !== undefined, () => onOpenChange(false));
   const headingId = useId();
   const list = useRef<HTMLDivElement>(null);
   const [pane, setPane] = useState<HTMLDivElement | null>(null);
@@ -377,6 +392,13 @@ function MenuSheet({
           onKeyDown={moveFocus}
           className={listClass}
         />
+        {done === undefined ? null : (
+          <div className="shrink-0 border-hairline border-t px-4 pt-3 pb-4">
+            <Button className="w-full" onClick={() => onOpenChange(false)}>
+              {done}
+            </Button>
+          </div>
+        )}
       </LazySheet>
     </Suspense>
   );

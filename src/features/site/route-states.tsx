@@ -15,6 +15,7 @@ import { ProblemsSlot } from "~/components/workbench/status";
 import { WeekSkeleton } from "~/components/workbench/week-skeleton";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { tabTitle } from "~/core/seo/tab-title";
+import { BACK_TO_LIST, ROOM_OPENING } from "~/features/chat/room-bar";
 import {
   PlanTabsPlaceholder,
   TermPlaceholder,
@@ -56,10 +57,13 @@ declare module "@tanstack/react-router" {
      *   their way, so a straight load doesn't change the bar's shape.
      * - `plan`: the bar over Plan's sheet and its semesters, loading, where
      *   this browser has a four-year plan; an empty page where it doesn't.
+     * - `chat`: the bar over an empty page. On a phone, a room's address has
+     *   the room's own bar instead, where this browser was last signed in:
+     *   a room there has no other.
      * - `none`: nothing, for a page with a frame of its own (none today:
      *   admin had one until it moved under the family bar).
      */
-    pending?: "bar" | "reading" | "schedule" | "plan" | "none";
+    pending?: "bar" | "reading" | "schedule" | "plan" | "chat" | "none";
     /**
      * A page of words' column (~/ui/product-page): its loading skeleton
      * and its error stand in that column, so nothing moves sideways or
@@ -197,6 +201,30 @@ function ScheduleBarPlaceholder() {
   );
 }
 
+/**
+ * Chat's bar before its code: the list's, or on a phone in a room the room's
+ * (~/features/chat/room-bar), so the bar is its final shape from the first
+ * frame. Both are drawn, and CSS picks, as the Worker knows neither the
+ * width nor who's asking. An older link names its room in search params,
+ * which only the browser turns into the room's address: there the server's
+ * choice stands until the page comes.
+ */
+function ChatBarPlaceholder() {
+  const room = useRouterState({
+    select: (s) => /^\/chat\/[^/]/.test(s.location.pathname),
+  });
+  return (
+    <div data-room={room ? "" : undefined} suppressHydrationWarning>
+      <div className="max-md:[:root[data-boot-account=in]_[data-room]_&]:hidden">
+        <SiteHeader />
+      </div>
+      <div className="hidden pt-(--safe-top) max-md:[:root[data-boot-account=in]_[data-room]_&]:block">
+        <PageHeader size="panel" back={BACK_TO_LIST} title={ROOM_OPENING} />
+      </div>
+    </div>
+  );
+}
+
 /** Loading: the bar, and a skeleton where the route asks for one. */
 export function RoutePending() {
   const { id, pending, column } = useRouteMatch();
@@ -206,6 +234,12 @@ export function RoutePending() {
   if (pending === "bar")
     return (
       <Frame placeholder>
+        <PendingSheet />
+      </Frame>
+    );
+  if (pending === "chat")
+    return (
+      <Frame placeholder bar={<ChatBarPlaceholder />}>
         <PendingSheet />
       </Frame>
     );

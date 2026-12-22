@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NOT_FOUND_PATH } from "./routing";
 import { TAB_IDS, tabBarAt } from "./tab-bar";
 
 describe("tabBarAt", () => {
@@ -22,6 +23,10 @@ describe("tabBarAt", () => {
   it("shows the bar with no tab current on Settings", () => {
     expect(tabBarAt("/settings")).toEqual({ current: null });
     expect(tabBarAt("/settings/notifications")).toEqual({ current: null });
+  });
+
+  it("keeps it on a missing page, with no tab current", () => {
+    expect(tabBarAt(NOT_FOUND_PATH)).toEqual({ current: null });
   });
 
   it("leaves it off the marketing page, sign-in, admin and the site's own pages", () => {

@@ -326,6 +326,18 @@ describe("historyFollower", () => {
     expect(view.path()).toBe("/schedule/search");
   });
 
+  it("forgets a swipe that a sheet blocked, so the next move still animates", () => {
+    const view = follow(search);
+    // Safari's swipe Back, which an open sheet blocks; the router steps
+    // forward again, with no swipe.
+    const swipe = new PopStateEvent("popstate");
+    Object.defineProperty(swipe, "hasUAVisualTransition", { value: true });
+    window.dispatchEvent(swipe);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    view.go(course("CMSC131"));
+    expect(started.map((s) => s.types)).toEqual([["push"]]);
+  });
+
   it("gives a waiting move up to a later one, which starts from where the view is", async () => {
     const view = follow(search);
     view.go(course("CMSC131"));

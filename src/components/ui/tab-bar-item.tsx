@@ -90,6 +90,9 @@ export function TabBarItem({
         search={{ course: undefined }}
         preload="intent"
         aria-current={current ? "page" : undefined}
+        // The router marks a link current under its address too: a 404 at
+        // `/schedule/nowhere` said Schedule was the page you're on.
+        activeOptions={current ? undefined : { exact: true }}
         onClick={(event) => {
           if (!current) return;
           event.preventDefault();

@@ -9,6 +9,7 @@ import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
+import { useMissingShown } from "./missing";
 import type { MissingPageData } from "./missing-page-data";
 import { SitePage } from "./site-page";
 
@@ -31,6 +32,7 @@ export function NotFoundPage({ data: given }: { data?: unknown }) {
   // A 404 thrown under another route, or the root's own, keeps that route's
   // head, and the tab should say what happened (WCAG 2.4.2).
   useLiveTitle(tabTitle("Page not found"));
+  useMissingShown();
   return (
     <SitePage notFound layout="text">
       <PageHeader

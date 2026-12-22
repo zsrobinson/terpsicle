@@ -51,6 +51,12 @@ export function GradeChart({
     left: percent(c.left),
     width: percent(c.width),
   });
+  // The last column's name grows to its left when it's wider than the
+  // column, rather than past the chart's edge (and a phone's, at 200% text).
+  const atEnd = (c: { left: number; width: number }): CSSProperties => ({
+    right: percent(1 - c.left - c.width),
+    minWidth: percent(c.width),
+  });
   const place = gpa === null ? 0 : averagePlace(groups, gpa);
   /** Each column's top, or its tick's where that's higher, 0–1 of the plot. */
   const heights = columns.map(
@@ -180,14 +186,14 @@ export function GradeChart({
           </div>
         </div>
         <div className="relative mt-1 h-10">
-          {columns.map((c) => (
+          {columns.map((c, i) => (
             <span
               key={c.key}
               className={cn(
                 "ident absolute top-0 text-center text-xs",
                 c.mark === c.letter ? "font-medium text-fg" : "text-muted",
               )}
-              style={at(c)}
+              style={i === columns.length - 1 ? atEnd(c) : at(c)}
             >
               {c.mark}
             </span>

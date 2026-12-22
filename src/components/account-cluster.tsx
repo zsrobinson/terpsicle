@@ -69,7 +69,7 @@ export function AccountCluster({
   return (
     <div
       data-slot="account-cluster"
-      className={cn("flex shrink-0 items-center gap-1", className)}
+      className={cn("flex shrink-0 items-center gap-1 max-md:gap-2", className)}
     >
       <FeedbackButton
         product={product}

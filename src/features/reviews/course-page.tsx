@@ -560,14 +560,15 @@ function TermGroup({
     <div className="flex flex-col gap-1">
       {/* The term over its names, a rule filling the rest of its line, so
           one term reads apart from the next (owner, 2026-09-29). */}
-      <h3 className="emph-heading flex items-center gap-3 text-sm">
+      {/* Wraps where large text needs it, never past a phone's edge. */}
+      <h3 className="emph-heading flex flex-wrap items-center gap-x-3 text-sm">
         <span className="shrink-0">{label}</span>
         {now ? (
           <span className="shrink-0 font-normal text-muted text-xs">
             Teaching now
           </span>
         ) : null}
-        <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
+        <span aria-hidden="true" className="h-px min-w-6 flex-1 bg-hairline" />
       </h3>
       <RowList as="ul" aria-label={`Taught ${code} in ${label}`} edge="column">
         {group.rows.map((row) => (

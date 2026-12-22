@@ -116,7 +116,12 @@ export function PageSection({
         </Heading>
         {aside ? (
           <div
-            className={size === "page" ? "emph-meta" : "emph-secondary text-sm"}
+            className={cn(
+              size === "page" ? "emph-meta" : "emph-secondary text-sm",
+              // Under the title, never wider than the section: at 200% text
+              // a Reviews list's two pickers ran 150px past a phone's edge.
+              "@max-[19rem]/section:max-w-full",
+            )}
           >
             {aside}
           </div>

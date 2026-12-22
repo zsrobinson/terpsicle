@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AppBar } from "~/components/app-bar";
 import { feedbackProduct } from "~/core/feedback/path";
 import { courseFromSlug } from "~/core/reviews/slugs";
-import { isAdminPath } from "~/core/routing";
+import { isAdminPath, NOT_FOUND_PATH } from "~/core/routing";
 import { PRODUCTS } from "~/lib/products";
 import { type PageWidth, ProductPage } from "~/ui/product-page";
 
@@ -102,7 +102,8 @@ export function SiteHeader({
     <AppBar
       current={current}
       feedback={notFound ? "site" : feedbackProduct(path)}
-      pathname={path}
+      // A 404's own, which keeps the phone's tab bar (./missing).
+      pathname={notFound ? NOT_FOUND_PATH : path}
       context={notFound ? null : (context ?? pageContext(path))}
       wideContext={notFound ? undefined : wideContext}
       // A page that says it has none (`null`) gets none.
@@ -112,17 +113,18 @@ export function SiteHeader({
       save={save}
       status={status}
       heading={heading}
-      // Reviews' pages have their name as a title; a phone's bar waits for it.
-      stays={current === "reviews"}
+      // Reviews' front page has the product's name as its title; a phone's
+      // bar waits for it to scroll away.
+      stays={current === "reviews" && /^\/reviews\/?$/.test(path)}
       phoneTitle={notFound ? undefined : phoneTitle(path)}
     />
   );
 }
 
 /**
- * What a phone's bar leads with on a Reviews course's page: its code (the
- * page's own title is the code and name, too long for the bar). Elsewhere
- * the bar names the product.
+ * What a phone's bar says on a Reviews course's page once its title has
+ * scrolled away: its code (the page's own title is the code and name, too
+ * long for the bar). Before, and elsewhere, the bar names the product.
  */
 function phoneTitle(path: string): ReactNode | undefined {
   const slug = /^\/reviews\/([^/]+)\/?$/.exec(path)?.[1];

@@ -1,9 +1,11 @@
 // Where the phone's tab bar shows (docs/decisions.md, "Phones get a tab
 // bar"): Home, then the five products in color order. The bar is on every
-// page of the app, with the tab you're on current, and on Settings with
-// none current, so a phone never loses its way back. It stays off the
-// marketing page, sign-in, the owner's admin pages and the site's own pages
-// (`/privacy`), whose bars keep the product menu instead.
+// page of the app, with the tab you're on current, and on Settings and a
+// missing page with none current, so a phone never loses its way back. It
+// stays off the marketing page, sign-in, the owner's admin pages and the
+// site's own pages (`/privacy`), whose bars keep the product menu instead.
+
+import { NOT_FOUND_PATH } from "./routing";
 
 export const TAB_IDS = [
   "home",
@@ -16,8 +18,11 @@ export const TAB_IDS = [
 
 export type TabId = (typeof TAB_IDS)[number];
 
-/** Pages in the app that belong to no tab. */
-const UNTABBED = ["/settings"] as const;
+/**
+ * Pages in the app that belong to no tab, and the missing page's, which
+ * keeps the bar so a phone has its way back.
+ */
+const UNTABBED = ["/settings", NOT_FOUND_PATH] as const;
 
 /** Whether `pathname` is `root` or a page under it. */
 function under(pathname: string, root: string): boolean {

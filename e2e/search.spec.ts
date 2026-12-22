@@ -672,6 +672,68 @@ test.describe("phone", () => {
     expect(line.overflows, line.text).toBe(false);
   });
 
+  test("Filters is a sheet of chips that says what it'll show, and Back or its handle closes it", async ({
+    page,
+  }) => {
+    await searchTab(page).tap();
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    const before = await page.evaluate(() => history.length);
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    const credits = sheet.getByRole("group", { name: "Credits" });
+    await credits.getByRole("menuitemcheckbox", { name: "3 credits" }).tap();
+    await credits.getByRole("menuitemcheckbox", { name: "4 credits" }).tap();
+    await expect(page).toHaveURL(/credits=3%2C4/);
+    // Two picks in one visit, one step back.
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    const show = sheet.getByRole("button", { name: /^Show \d+ courses$/ });
+    await expect(show).toBeVisible();
+    // In reach of a thumb: the sheet's last thing, at the screen's foot.
+    const box = await show.boundingBox();
+    const height = page.viewportSize()?.height ?? 0;
+    expect(box && box.y + box.height).toBeGreaterThan(height - 80);
+
+    // Back closes the sheet, and keeps what was picked.
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/credits=3%2C4/);
+    // The next Back undoes the picks.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/credits=/);
+
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    await expect(sheet).toBeVisible();
+    await sheet.locator('[data-slot="sheet-handle"]').tap();
+    await expect(sheet).toBeHidden();
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    await show.tap();
+    await expect(sheet).toBeHidden();
+
+    // A visit that ends where it began leaves no step, so the next Back
+    // isn't one that seems to do nothing.
+    const at = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              navigation: { currentEntry: { index: number } };
+            }
+          ).navigation.currentEntry.index,
+      );
+    const began = await at();
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    const three = credits.getByRole("menuitemcheckbox", { name: "3 credits" });
+    await three.tap();
+    await expect(page).toHaveURL(/credits=3/);
+    await three.tap();
+    await expect(page).not.toHaveURL(/credits=/);
+    await show.tap();
+    await expect(sheet).toBeHidden();
+    await expect.poll(at).toBe(began);
+    await expect(page).toHaveURL(/q=cmsc/);
+  });
+
   test("search and open a course in the drawer", { tag: "@phone" }, async ({
     page,
   }) => {

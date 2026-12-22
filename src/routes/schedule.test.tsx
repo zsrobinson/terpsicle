@@ -137,16 +137,21 @@ it("Plan's View schedule opens the semester's schedule, and drops ?from=", async
   );
 });
 
-it("saves the plan a first visit makes, and marks the browser returning, when the term list is in before the saved plans are", async () => {
+it("saves the plan a first visit makes, and marks the browser returning only once something's in it, when the term list is in before the saved plans are", async () => {
   const reads = holdReads();
   openSchedule("/schedule/courses");
   await reads.waiting(1);
   await waitFor(() => expect(useCatalog.getState().termsState).toBe("ready"));
   await reads.letGo(0);
   await waitFor(() => expect(openPlanNow()).toBeDefined());
-  expect(returning()).toBe("1");
+  expect(returning()).toBeNull();
   const here = useWorkspace.getState().plans;
   await waitFor(async () => expect(await savedPlans()).toEqual(here));
+
+  useWorkspace.setState({
+    plans: here.map((plan) => ({ ...plan, courses: [aSavedCourse()] })),
+  });
+  expect(returning()).toBe("1");
 });
 
 it("a page left before its saved plans were read changes nothing in the next one", async () => {
@@ -171,7 +176,8 @@ it("a page left before its saved plans were read changes nothing in the next one
   await waitFor(() => expect(openPlanNow()).toBeDefined());
   const here = useWorkspace.getState().plans;
   expect(here).toHaveLength(1);
-  expect(returning()).toBe("1");
+  // An empty Schedule A is nobody's own work: nothing marks the browser.
+  expect(returning()).toBeNull();
   await waitFor(async () => expect(await savedPlans()).toEqual(here));
 });
 

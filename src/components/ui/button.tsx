@@ -123,7 +123,9 @@ function Button({
  */
 const BAR_ICON_BUTTON = cn(
   buttonVariants({ variant: "ghost", size: "icon-sm" }),
-  "text-muted max-md:size-7",
+  // A phone's: 44px across, the target a finger needs, the icon in its
+  // middle (styles.css, "Touch targets in the family bar").
+  "text-muted max-md:h-7 max-md:w-11",
 );
 
 /**

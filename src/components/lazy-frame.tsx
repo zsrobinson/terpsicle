@@ -1,6 +1,6 @@
-import { useRouterState } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { tabBarAt } from "~/core/routing/tab-bar";
+import { useTabBarPath } from "~/features/site/missing";
 
 // The app's frame around a page: the phone's tab bar (./tab-bar), in its own
 // chunk, asked for only on a page that has it: `/` (the marketing page),
@@ -62,7 +62,7 @@ function Drawn({ onDrawn }: { onDrawn: (drawn: true) => void }) {
 }
 
 export function LazyFrame() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useTabBarPath();
   // This component hydrates with the root, so its first render is the
   // server's page: the one the frame's HTML was drawn for.
   const place = tabBarAt(pathname);
