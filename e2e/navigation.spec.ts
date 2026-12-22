@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { longPress } from "./plan-drawer";
 import { OPEN_VIEW } from "./sidebar";
 
 // Back, Forward and reload on `pnpm dev:mock?demo=1` (src/features/schedule/README.md,
@@ -251,5 +252,91 @@ test.describe("phone", () => {
     await expect(openView(page)).toHaveCount(0);
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
     await expect(page).toHaveURL(tabUrl("courses"));
+  });
+});
+
+// Chrome on Android gives Back to the newest close watcher before history.
+// Only what a person sees and can dismiss may hold one: a watcher on
+// something that refuses to close (the workbench drawer, always open) eats
+// a press and leaves the page where it was. Android's Back here is that
+// order: the newest live watcher's close request, else history's Back.
+/** Chrome's CloseWatcher, which TypeScript's DOM types don't have yet. */
+interface Watcher extends EventTarget {
+  requestClose(): void;
+  destroy(): void;
+}
+type WatcherWindow = Window & {
+  CloseWatcher?: new () => Watcher;
+  /** The watchers live now, oldest first (the spec's own record). */
+  __closeWatchers?: Watcher[];
+};
+
+test.describe("Android's Back", () => {
+  test.skip(({ isMobile }) => !isMobile, "phone layout");
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as WatcherWindow;
+      const live: Watcher[] = [];
+      w.__closeWatchers = live;
+      const Real = w.CloseWatcher;
+      if (!Real) return;
+      w.CloseWatcher = class extends Real {
+        constructor() {
+          super();
+          live.push(this);
+          const gone = () => {
+            const at = live.indexOf(this);
+            if (at >= 0) live.splice(at, 1);
+          };
+          this.addEventListener("close", gone);
+          const destroy = this.destroy.bind(this);
+          this.destroy = () => {
+            gone();
+            destroy();
+          };
+        }
+      };
+    });
+  });
+  const watchers = (page: Page) =>
+    page.evaluate(() => (window as WatcherWindow).__closeWatchers?.length ?? 0);
+  const androidBack = (page: Page) =>
+    page.evaluate(() => {
+      const newest = (window as WatcherWindow).__closeWatchers?.at(-1);
+      if (newest) newest.requestClose();
+      else history.back();
+    });
+
+  test("one press leaves a course; a sheet it closes first", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await open(page, undefined, (p) =>
+      p.getByTestId("course-row-CMSC351").waitFor({ state: "attached" }),
+    );
+    expect(await watchers(page)).toBe(0);
+    await page.getByRole("button", { name: "Raise the panel" }).click();
+    await page.getByTestId("course-row-CMSC351").click();
+    await expect(openView(page)).toHaveText("CMSC351");
+    expect(await watchers(page)).toBe(0);
+    await androidBack(page);
+    await expect(openView(page)).toHaveCount(0);
+    await expect(page).toHaveURL(tabUrl("courses"));
+
+    // A row's long press opens its actions in a sheet: Back closes that,
+    // and nothing else, once.
+    const row = page.getByTestId("course-row-STAT400");
+    await page.waitForTimeout(600);
+    await longPress(page, row);
+    const sheet = page.getByRole("dialog", { name: "STAT400" });
+    await expect(sheet).toBeVisible();
+    const url = page.url();
+    await androidBack(page);
+    await expect(sheet).toBeHidden();
+    expect(page.url()).toBe(url);
+    await expect.poll(() => watchers(page)).toBe(0);
   });
 });

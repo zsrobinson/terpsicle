@@ -429,9 +429,9 @@ export function WorkbenchDrawer({
       <Drawer.Provider>
         <Drawer.Root
           open
-          // Never closed: a flick down past peek, Esc or the Android back
-          // gesture are refused. A flick that would close it from higher up
-          // rests it at peek. Esc goes on to whatever else wants it.
+          // Never closed: a flick down past peek and Esc are refused. A
+          // flick that would close it from higher up rests it at peek. Esc
+          // goes on to whatever else wants it.
           onOpenChange={(open, details) => {
             if (open) return;
             details.cancel();
@@ -467,6 +467,11 @@ export function WorkbenchDrawer({
                   // styles.css lifts toasts above the strip while this is
                   // on the page.
                   data-workbench-drawer=""
+                  // Android's Back is the page's (patches/@base-ui__react):
+                  // Base UI would hand it to a close watcher on any open
+                  // drawer, and this one refuses to close, so the first Back
+                  // after the page loads would do nothing at all.
+                  data-no-close-watcher=""
                   className={cn(
                     "group/drawer",
                     // Its edge is a ring, as a sheet's is, not a border: a

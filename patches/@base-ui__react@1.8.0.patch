@@ -1,0 +1,30 @@
+diff --git a/drawer/root/DrawerRoot.js b/drawer/root/DrawerRoot.js
+index 1809cc4808c09f73ce221825ffb5b70d89f1073a..cbd3aac9d00eb82c7744247cabc1630942b1e0ac 100644
+--- a/drawer/root/DrawerRoot.js
++++ b/drawer/root/DrawerRoot.js
+@@ -215,7 +215,9 @@ function DrawerProviderReporter() {
+   React.useEffect(() => {
+     // CloseWatcher enables the Android back gesture (Chromium-only).
+     // Keep this Android-only for now to avoid interfering with Escape/nesting semantics on desktop due to `useDismiss`.
+-    if (!open || !isTopmost || !_platform.platform.os.android) {
++    // Patched: a drawer that never closes (data-no-close-watcher) takes no
++    // Back from Android: a watcher it refuses would eat one press.
++    if (!open || !isTopmost || !_platform.platform.os.android || popupElement?.hasAttribute('data-no-close-watcher')) {
+       return undefined;
+     }
+     const win = (0, _owner.ownerWindow)(popupElement);
+diff --git a/drawer/root/DrawerRoot.mjs b/drawer/root/DrawerRoot.mjs
+index 4ffbea97c607d334e5e1cb71251f94abb30f1b4c..3100f0c8e0886a9c0ea7bf995632318ab789b6e1 100644
+--- a/drawer/root/DrawerRoot.mjs
++++ b/drawer/root/DrawerRoot.mjs
+@@ -209,7 +209,9 @@ function DrawerProviderReporter() {
+   React.useEffect(() => {
+     // CloseWatcher enables the Android back gesture (Chromium-only).
+     // Keep this Android-only for now to avoid interfering with Escape/nesting semantics on desktop due to `useDismiss`.
+-    if (!open || !isTopmost || !platform.os.android) {
++    // Patched: a drawer that never closes (data-no-close-watcher) takes no
++    // Back from Android: a watcher it refuses would eat one press.
++    if (!open || !isTopmost || !platform.os.android || popupElement?.hasAttribute('data-no-close-watcher')) {
+       return undefined;
+     }
+     const win = ownerWindow(popupElement);
