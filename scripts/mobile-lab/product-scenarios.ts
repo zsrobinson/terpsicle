@@ -393,14 +393,14 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.wait(1500);
       await lab.step("Reviews", {
         pageScrolls: true,
-        expect: (p) => [...tabBarAt(null)(p), ...atTop(p)],
+        expect: (p) => [...tabBarAt("Reviews")(p), ...atTop(p)],
       });
       await lab.swipe({ x: 190, y: 420 }, { dy: -200 }, 400, "scroll");
       await lab.wait(1500);
       const left = await lab.step("scrolled down", {
         pageScrolls: true,
         expect: (p) => [
-          ...tabBarAt(null)(p),
+          ...tabBarAt("Reviews")(p),
           expectation(
             "page-scrolled",
             p.scrollY > 50,
@@ -424,7 +424,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.step("Back to Reviews", {
         pageScrolls: true,
         expect: (p) => [
-          ...tabBarAt(null)(p),
+          ...tabBarAt("Reviews")(p),
           ...onPage("/reviews")(p),
           expectation(
             "back-to-the-same-place",
@@ -513,7 +513,9 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         pageScrolls: true,
         expect: (p) => [
           ...keyboardUp(lab, false)(p),
-          ...tabBarAt(null)(p).filter((c) => c.id !== "tab-bar-never-jumps"),
+          ...tabBarAt("Reviews")(p).filter(
+            (c) => c.id !== "tab-bar-never-jumps",
+          ),
         ],
       });
     },
@@ -541,13 +543,13 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         expect: (p) => [
           ...onPage("/reviews/demo")(p),
           ...atTop(p),
-          ...tabBarAt(null)(p),
+          ...tabBarAt("Reviews")(p),
         ],
       });
       await scrollToEnd(lab, 6);
       await lab.step("read down", {
         pageScrolls: true,
-        expect: tabBarAt(null),
+        expect: tabBarAt("Reviews"),
       });
       await lab.back();
       await lab.wait(2000);

@@ -100,9 +100,14 @@ test("a phone reaches Reviews from Home, and its rows lead to PlanetTerp", {
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "Home's Reviews part is a phone's");
   await page.goto("/home");
-  // The tab bar has no Reviews tab: Home, then four products, none outside.
+  // The tab bar's Reviews is our page too: Home and five products, none
+  // outside.
   const bar = page.getByRole("navigation", { name: "Tab bar" });
-  await expect(bar.getByRole("link")).toHaveCount(5);
+  await expect(bar.getByRole("link")).toHaveCount(6);
+  await expect(bar.getByRole("link", { name: "Reviews" })).toHaveAttribute(
+    "href",
+    "/reviews",
+  );
   await expect(bar.locator(`a[href="${PLANETTERP}"]`)).toHaveCount(0);
   // The section's own link is the way to our page, as the bar's is from
   // `md`: same tab, no arrow.

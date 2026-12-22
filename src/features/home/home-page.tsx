@@ -69,8 +69,8 @@ import { WeekSection } from "./week-section";
 // for the visit; whatever loads after fills rows already held for it, and
 // what's under a part that could still grow waits until it answers. What
 // isn't set up comes last, so a row that only an answer can add (Todo's,
-// Chat's) moves nothing either. To review is always there: a phone's tab
-// bar has no Reviews tab, so it's the way in.
+// Chat's) moves nothing either. To review is always there: a way into
+// Reviews beside its tab.
 
 export function HomePage() {
   const clock = useHomeClock();
