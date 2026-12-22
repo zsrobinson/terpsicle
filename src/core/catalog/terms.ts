@@ -54,6 +54,25 @@ function datePlusDays(date: IsoDate, days: number): IsoDate {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+/** Days after the last day of classes that a course's chat rooms stay writable (V2.md §8.4). */
+export const CHAT_WRITABLE_DAYS_AFTER_CLASSES = 10;
+
+/**
+ * The day a term's chat rooms turn read-only, from midnight starting it in
+ * College Park: the 11th after the last day of classes, from the published
+ * calendar; null without one. Chat's term (`chatTerm`) and the course's
+ * object (`chatRetention`) both read it. Here, with the term's other
+ * dates, so Schedule's first load can ask which term is Chat's without
+ * loading Chat.
+ */
+export function chatReadOnlyDay(
+  calendar: AcademicCalendar | null | undefined,
+): IsoDate | null {
+  return calendar?.status === "published"
+    ? datePlusDays(calendar.classesEnd, CHAT_WRITABLE_DAYS_AFTER_CLASSES + 1)
+    : null;
+}
+
 /**
  * A term's span: first day of classes through the end of the grace period,
  * from its published calendar, else its season's usual months. Plan's term

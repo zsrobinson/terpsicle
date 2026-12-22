@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type TermTags, termTags } from "~/core/catalog/term-tag";
+import { chatTerm, type TermTags, termTags } from "~/core/catalog/term-tag";
 import { type ItemCourse, planDepts } from "~/core/home";
 import type {
   AcademicCalendar,
@@ -14,6 +14,7 @@ import type {
   IsoDate,
   Minutes,
   Plan,
+  TermId,
   TodoItem,
 } from "~/core/schema";
 import { campusMinutesOn, userClock } from "~/core/time";
@@ -39,7 +40,7 @@ import {
   weekPhase,
 } from "~/features/todo/use-todo";
 import { FLAGS_KEY } from "~/lib/boot-hints";
-import type { PlanCatalog } from "./data";
+import type { HomeCalendars, PlanCatalog } from "./data";
 import { type HomeLocal, readHomeLocal } from "./local";
 import {
   homeCalendarsQuery,
@@ -114,26 +115,39 @@ export interface HomeTerms {
   /** Now and Next: from the seasons at first, then the academic calendars. */
   tags: TermTags;
   calendars: readonly AcademicCalendar[];
+  /**
+   * Chat's term (`chatTerm`, as Chat's list has it) once Testudo's list is
+   * read; Now, else Next, from the seasons until then.
+   */
+  chatTerm: TermId | null;
   /** The calendars have been asked for (loaded, or failed to). */
   settled: boolean;
 }
 
-/** Now and Next today, and the calendars they came from. */
+/** Now and Next today, Chat's term, and the calendars they came from. */
 export function useHomeTerms(today: IsoDate): HomeTerms {
   // A new day keeps the day before's calendars on screen until its own load.
   const query = useQuery({
     ...homeCalendarsQuery(today),
     placeholderData: keepPreviousData,
   });
-  const list = query.data ?? NO_CALENDARS;
+  const { terms, calendars } = query.data ?? NO_CALENDARS;
   // Asked for today: loaded, or failed to (not the day before's, shown meanwhile).
   const settled = query.isFetched && !query.isPlaceholderData;
-  return useMemo(
-    () => ({ tags: termTags(today, list), calendars: list, settled }),
-    [today, list, settled],
-  );
+  return useMemo(() => {
+    const tags = termTags(today, calendars);
+    return {
+      tags,
+      calendars,
+      chatTerm:
+        terms.length > 0
+          ? chatTerm(today, terms, calendars)
+          : (tags.now ?? tags.next),
+      settled,
+    };
+  }, [today, terms, calendars, settled]);
 }
-const NO_CALENDARS: readonly AcademicCalendar[] = [];
+const NO_CALENDARS: HomeCalendars = { terms: [], calendars: [] };
 
 /**
  * Walking distances: undefined until they load (or while they aren't

@@ -69,19 +69,29 @@ describe("registerServiceWorker", () => {
 });
 
 /** A registration and container with just enough to drive `watchForUpdates`. */
-function fakeRegistration({ controlled = true } = {}) {
+function fakeRegistration({
+  controlled = true,
+  active,
+}: {
+  controlled?: boolean;
+  /** This registration has a version running (it's what controls the page). */
+  active?: boolean;
+} = {}) {
   const registration = new EventTarget() as EventTarget & {
+    active: ServiceWorker | null;
     waiting: ServiceWorker | null;
     installing: ServiceWorker | null;
     update: () => Promise<void>;
   };
+  const running = {} as ServiceWorker;
+  registration.active = (active ?? controlled) ? running : null;
   registration.waiting = null;
   registration.installing = null;
   registration.update = vi.fn(async () => {});
   const container = new EventTarget() as EventTarget & {
     controller: ServiceWorker | null;
   };
-  container.controller = controlled ? ({} as ServiceWorker) : null;
+  container.controller = controlled ? running : null;
   const worker = () => {
     const w = new EventTarget() as EventTarget & {
       state: string;
@@ -133,6 +143,22 @@ describe("watchForUpdates", () => {
     sw.registration.waiting = sw.worker() as unknown as ServiceWorker;
     const onReady = vi.fn();
     sw.watch(onReady);
+    expect(onReady).not.toHaveBeenCalled();
+  });
+
+  it("doesn't offer a new registration's first install to a page another still controls", () => {
+    // Site data cleared, or the worker unregistered, while a tab it
+    // controlled stayed open: the page is the old worker's, and the one
+    // this page registered is the same version, installing first.
+    const sw = fakeRegistration({ controlled: true, active: false });
+    sw.container.controller = {} as ServiceWorker;
+    const onReady = vi.fn();
+    sw.watch(onReady);
+    const first = sw.worker();
+    sw.registration.installing = first as unknown as ServiceWorker;
+    sw.registration.dispatchEvent(new Event("updatefound"));
+    first.state = "installed";
+    first.dispatchEvent(new Event("statechange"));
     expect(onReady).not.toHaveBeenCalled();
   });
 

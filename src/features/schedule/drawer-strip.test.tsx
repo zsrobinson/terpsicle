@@ -65,6 +65,39 @@ describe("a phone's schedule strip", () => {
     ).toBeVisible();
   });
 
+  it("arrives at peek on a plain /schedule that reopens the saved course", async () => {
+    const { router } = await renderShell({ path: "/schedule" });
+    await settle();
+    expect(snap()).toBe("peek");
+    // The saved course comes once local state has loaded, after the drawer.
+    act(() =>
+      useUi.setState({
+        restored: true,
+        lastTab: "search",
+        lastDrill: { kind: "course", courseCode: "CMSC351" },
+      }),
+    );
+    await settle();
+    expect(currentView().drill).toMatchObject({ courseCode: "CMSC351" });
+    expect(snap()).toBe("peek");
+    // A move from there still raises it, and Back puts it back.
+    act(() => openTab("generate", "shortcut"));
+    await settle();
+    expect(snap()).toBe("half");
+    act(() => router.history.back());
+    await settle();
+    expect(currentView().drill).toMatchObject({ courseCode: "CMSC351" });
+    expect(snap()).toBe("peek");
+  });
+
+  it("arrives at peek on a link straight to a course", async () => {
+    act(() => useUi.getState().setDrawerSnap("full"));
+    await renderShell({ path: "/schedule/course/CMSC351" });
+    await settle();
+    expect(currentView().drill).toMatchObject({ courseCode: "CMSC351" });
+    expect(snap()).toBe("peek");
+  });
+
   it("shows the tools, the one you're on pressed", async () => {
     await renderShell();
     // The first visit rests at peek: raise it to see the strip.

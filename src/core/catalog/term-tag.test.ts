@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { aPublishedCalendar } from "~/fixtures";
+import { aPublishedCalendar, aTerm } from "~/fixtures";
 import { termStatus } from "../four-year/status";
+import type { TermId } from "../schema";
 import {
   chatTerm,
   classesUnderWay,
@@ -96,7 +97,9 @@ describe("termTagOf", () => {
 });
 
 describe("chatTerm", () => {
-  const listed = [SUMMER_2027, SPRING_2027, WINTER_2027, FALL_2026];
+  // Testudo's list, as Chat reads it: ids and whether a term is archived.
+  const terms = (...ids: TermId[]) => ids.map((id) => aTerm({ id }));
+  const listed = terms(SUMMER_2027, SPRING_2027, WINTER_2027, FALL_2026);
 
   it("is the listed term in session", () => {
     expect(chatTerm("2026-09-28", listed, [fall2026])).toBe(FALL_2026);
@@ -118,20 +121,44 @@ describe("chatTerm", () => {
     // Spring's grades are in by 05-25; summer's classes start on 06-07.
     expect(chatTerm("2027-06-01", listed, [spring, summer])).toBe(SUMMER_2027);
     // Before Fall 2026's first day, with nothing in session: fall.
-    expect(chatTerm("2026-08-25", [SPRING_2027, FALL_2026], [fall2026])).toBe(
-      FALL_2026,
-    );
+    expect(
+      chatTerm("2026-08-25", terms(SPRING_2027, FALL_2026), [fall2026]),
+    ).toBe(FALL_2026);
   });
 
   it("counts only the terms Testudo lists", () => {
     // Fall 2026 is in session, but without its catalog it has no rooms.
-    expect(chatTerm("2026-09-28", [SPRING_2027], [])).toBe(SPRING_2027);
+    expect(chatTerm("2026-09-28", terms(SPRING_2027), [])).toBe(SPRING_2027);
   });
 
   it("with nothing in session or to come, is the newest listed term", () => {
-    expect(chatTerm("2027-09-01", [FALL_2026, SPRING_2027], [])).toBe(
+    expect(chatTerm("2027-09-01", terms(FALL_2026, SPRING_2027), [])).toBe(
       SPRING_2027,
     );
     expect(chatTerm("2027-09-01", [], [])).toBeNull();
+  });
+
+  it("moves on the day the term's rooms turn read-only, not when its grades are in", () => {
+    // Fall 2026's classes end 12-11: rooms take messages through 12-21.
+    const fallAndSpring = terms(SPRING_2027, FALL_2026);
+    expect(chatTerm("2026-12-21", fallAndSpring, [fall2026])).toBe(FALL_2026);
+    expect(chatTerm("2026-12-22", fallAndSpring, [fall2026])).toBe(SPRING_2027);
+    // Grades' grace ends 12-25; Chat left days before.
+    expect(chatTerm("2026-12-25", fallAndSpring, [fall2026])).toBe(SPRING_2027);
+    // Winter starts first, so it's next when Testudo lists it.
+    expect(chatTerm("2026-12-22", listed, [fall2026])).toBe(WINTER_2027);
+  });
+
+  it("passes over an archived term with no calendar, whose rooms are read-only", () => {
+    const summer = aTerm({ id: SUMMER_2027, status: "archived" });
+    expect(chatTerm("2027-07-01", [summer, aTerm({ id: FALL_2027 })], [])).toBe(
+      FALL_2027,
+    );
+  });
+
+  it("keeps a read-only term when nothing later is listed", () => {
+    expect(chatTerm("2026-12-22", terms(FALL_2026), [fall2026])).toBe(
+      FALL_2026,
+    );
   });
 });

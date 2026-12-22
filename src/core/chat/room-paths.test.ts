@@ -115,6 +115,23 @@ describe("room paths", () => {
     expect(parseChatPath("/chat", new URLSearchParams())).toEqual({});
   });
 
+  it("names a past term's list and rooms with the term, to read them", () => {
+    expect(chatPath({ term: "202608" })).toBe("/chat?term=202608");
+    expect(chatPath({ course: "CMSC351", room: "0101", term: "202608" })).toBe(
+      "/chat/CMSC351/0101?term=202608",
+    );
+    const term = new URLSearchParams({ term: "202608" });
+    expect(parseChatPath("/chat", term)).toEqual({ term: "202608" });
+    expect(parseChatPath("/chat/CMSC351", term)).toEqual({
+      course: "CMSC351",
+      room: "everyone",
+      term: "202608",
+    });
+    expect(
+      parseChatPath("/chat", new URLSearchParams({ term: "fall" })),
+    ).toEqual({});
+  });
+
   it("reads a thread's link, from before replies, as its first message", () => {
     expect(
       parseChatPath(
