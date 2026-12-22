@@ -297,10 +297,19 @@
    "View …" link never reads as the next product's. Beside the demo
    (1024px up) every step stays. */
 .mk-step-words {
-  transition: opacity var(--mk-dur-fade) var(--mk-ease);
+  transition:
+    opacity var(--mk-dur-fade) var(--mk-ease),
+    visibility 0s;
 }
+/* Faded is gone, not only unseen: no tap lands on it from the moment it
+   starts to fade, and once it has, it's out of the tab order and what a
+   screen reader reads too (hidden after the fade, shown at once on the way
+   back). */
 .mk-step[data-past] .mk-step-words {
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, var(--mk-dur-fade);
 }
 .mk-step-words > h2 + p {
   margin-top: -8px;
@@ -339,6 +348,8 @@
   }
   .mk-step[data-past] .mk-step-words {
     opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
   .mk-step {
     min-height: 72vh;
