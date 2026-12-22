@@ -16,6 +16,7 @@ import { expectation, type Lab, Skip, type Target } from "./lab";
 import { FRAME_COLUMNS } from "./page-scripts";
 import {
   DRAWER,
+  edgeSwipeBack,
   GRABBER,
   keyboardUp,
   phoneBack,
@@ -342,28 +343,32 @@ function roomWithKeyboard(lab: Lab, at: Room) {
 
 /**
  * A phone's room is pinned to what's visible: in every frame of the step,
- * its bar's top is the visual viewport's top. Safari may scroll the window
- * to the field (its own pan, which the room follows in the same frame); a
- * room that slides under a drag and catches up frames later isn't pinned.
+ * its bar's top is the visible top (`vvPan`, which is right on iOS too,
+ * where client coordinates move with the window), and the window hasn't
+ * moved under it. Safari reports a scroll of its window a third of a second
+ * before its visual viewport catches up, so a frame in between can look
+ * lined up from the stale viewport alone: the room keeps the window at the
+ * top, and any frame where it isn't counts as off. A room that slides under
+ * a drag and catches up frames later isn't pinned either.
  */
 function roomPinned(p: Probe): Check[] {
   const at = (column: (typeof FRAME_COLUMNS)[number]) =>
     FRAME_COLUMNS.indexOf(column) + 1;
   const off = p.frames.flatMap((f) => {
     const bar = f[at("watchedTop")];
-    const top = f[at("vvOffsetTop")];
+    const top = f[at("vvPan")];
+    const scrolled = f[at("scrollY")];
     return typeof bar === "number" && typeof top === "number"
-      ? [Math.abs(bar - top)]
+      ? [Math.max(Math.abs(bar - top), Math.abs(Number(scrolled) || 0))]
       : [];
   });
   if (off.length === 0) return [];
-  // A frame's reading can fall between the viewport's move and the room's.
   const late = off.filter((d) => d > 2).length;
   return [
     expectation(
       "room-pinned",
-      late <= 1,
-      `the room's bar was off the visible top in ${late} of ${off.length} frames, by up to ${Math.max(...off)}px`,
+      late === 0,
+      `the room's bar was off the visible top, or the window moved under it, in ${late} of ${off.length} frames, by up to ${Math.max(...off)}px`,
     ),
   ];
 }
@@ -895,7 +900,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
   {
     id: "chat-room",
     title:
-      "A Chat room: open it, write with the keyboard up, put it away, and go Back",
+      "A Chat room: open it, write with the keyboard up, put it away, and go Back (on iOS, by Safari's edge swipe)",
     path: "/auth/test?return=/chat",
     async run(lab) {
       await testSignIn(lab, `${ROOM_ROW}, main [data-slot="empty-state"]`);
@@ -934,16 +939,14 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         ],
       });
       const field: Target = { selector: "main textarea" };
-      // Safari pans the window to a field over its keyboard: its own move,
-      // which the room follows (roomPinned). Android's Chrome pans nothing.
-      const safariPans = lab.device.engine === "ios";
+      // Safari scrolls the window to a field it measured under its keyboard;
+      // the room puts it back (roomPinned), so no step lets the page scroll.
       await lab.watch("[data-room-bar]");
       await lab.tap(field);
       for (const delay of [150, 350, 500, 1000]) {
         await lab.wait(delay);
         const now = await room(lab);
         await lab.step(`tapped the composer (+${delay} ms)`, {
-          pageScrolls: safariPans,
           expect: (p) => [
             ...(delay === 1000 ? roomWithKeyboard(lab, now)(p) : []),
             ...roomPinned(p),
@@ -955,7 +958,6 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.wait(SETTLE);
       const typed = await room(lab);
       await lab.step('typed "hello"', {
-        pageScrolls: safariPans,
         expect: (p) => [
           ...keyboardUp(lab, true)(p),
           ...roomWithKeyboard(lab, typed)(p),
@@ -972,7 +974,6 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.wait(SETTLE);
       const reading = await room(lab);
       await lab.step("scrolled the messages", {
-        pageScrolls: safariPans,
         expect: (p) => [
           ...roomWithKeyboard(
             lab,
@@ -1018,7 +1019,25 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         await lab.hideKeyboard();
         await lab.wait(1200);
       }
-      await phoneBack(lab);
+      if (lab.device.engine === "ios") {
+        // Safari's edge swipe back, over the messages, with a thumb's drift
+        // down: the room holds only drags more up and down than sideways.
+        const { innerHeight } = await lab.device.evaluate<{
+          innerHeight: number;
+        }>("({ innerHeight })");
+        if (!(await edgeSwipeBack(lab, innerHeight * 0.5, 8))) {
+          await lab.step("the edge swipe left the room where it was", {
+            expect: () => [
+              expectation(
+                "edge-swipe-back",
+                false,
+                "four swipes in from the left edge, and still in the room",
+              ),
+            ],
+          });
+          await lab.back();
+        }
+      } else await phoneBack(lab);
       await lab.wait(1500);
       await lab.step("Back to your classes", {
         pageScrolls: true,

@@ -174,6 +174,13 @@ export function MobileDrawer() {
       ) : null,
     [switchable, setSnap],
   );
+  // The same elements while the view stands, so a move of the drawer (its
+  // snap) renders the drawer and not the tools' strip or the panel's rows.
+  const strip = useMemo(
+    () => (depth > 0 ? null : <ScheduleDrawerStrip end={viewSwitch} />),
+    [depth, viewSwitch],
+  );
+  const panel = useMemo(() => <SidebarContent />, []);
   return (
     <WorkbenchDrawer
       snap={snap}
@@ -182,7 +189,7 @@ export function MobileDrawer() {
       title="Sidebar"
       peek={{ ...useSchedulePeek(note.resting), corner: viewSwitch }}
       // A drill-in's Back and name are its header: one row, not two.
-      header={depth > 0 ? null : <ScheduleDrawerStrip end={viewSwitch} />}
+      header={strip}
     >
       {/* At full a course covers the week its note is about. */}
       <DrawerNoteProvider
@@ -190,7 +197,7 @@ export function MobileDrawer() {
         of={depth > 0 ? "drill" : "tool"}
         end={viewSwitch}
       >
-        <SidebarContent />
+        {panel}
       </DrawerNoteProvider>
     </WorkbenchDrawer>
   );

@@ -500,7 +500,7 @@ interface ShownCourse {
 
 /**
  * The open course and its section in the plan as it opened, for
- * `useScrollToGhosts` to tell an added section from one already there. Kept
+ * `ScrollToGhosts` to tell an added section from one already there. Kept
  * above the grid, from the details' own open course: the ghosts follow a
  * beat later, so a section added in between was already there at the grid's
  * first look.
@@ -541,18 +541,23 @@ const OPENING_MS = 500;
  * someone has scrolled it since or changed the course's section, which is
  * then what the week is on.
  */
-function useScrollToGhosts(
-  grid: RefObject<HTMLDivElement | null>,
-  model: CalendarModel,
-  layout: CalendarLayout,
-  shown: RefObject<ShownCourse>,
-) {
+function ScrollToGhosts({
+  grid,
+  model,
+  layout,
+  shown,
+}: {
+  grid: RefObject<HTMLDivElement | null>;
+  model: CalendarModel;
+  layout: CalendarLayout;
+  shown: RefObject<ShownCourse>;
+}): null {
   const mobile = useIsMobile();
   const snap = useUi((s) => s.drawerSnap);
   const ghostCourse = model.ghost?.courseCode ?? null;
   const latest = useRef({ model, layout });
   latest.current = { model, layout };
-  const cover = () => drawerCover(mobile, snap);
+  const cover = () => drawerCoverAt(mobile, snap);
   // A phone's drawer at full covers the whole calendar: nothing to bring
   // into view until it comes down (a course opened from Search's page
   // lowers it to half, and this runs again then).
@@ -649,10 +654,11 @@ function useScrollToGhosts(
     });
     return () => cancelAnimationFrame(frame);
   }, [ghostCourse, placedKey, grid, shown, mobile, snap, hidden]);
+  return null;
 }
 
 /** How much of the screen a phone's drawer covers at `snap`; none on a desktop. */
-function drawerCover(mobile: boolean, snap: DrawerSnap): number {
+function drawerCoverAt(mobile: boolean, snap: DrawerSnap): number {
   if (!mobile || typeof window === "undefined") return 0;
   return snapHeights(window.innerHeight, {
     tabBar: tabBarHeight(),
@@ -733,7 +739,7 @@ function ScrollToOption({
         grid.current,
         (c) => c.entryItems.filter((e) => e.kind === "class"),
         latest.current,
-        drawerCover(mobile, snap),
+        drawerCoverAt(mobile, snap),
         { now: opening },
       );
     });
@@ -892,7 +898,7 @@ const Grid = memo(function Grid({
   registered: ReadonlySet<string>;
   /** The course open in the sidebar. */
   openCode: string | null;
-  /** What `useScrollToGhosts` last brought into view, kept by `useOpenedWith`. */
+  /** What `ScrollToGhosts` last brought into view, kept by `useOpenedWith`. */
   shown: RefObject<ShownCourse>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -989,7 +995,6 @@ const Grid = memo(function Grid({
     return () => observer.disconnect();
   }, []);
   useEffect(() => () => clearTimeout(hintTimer.current), []);
-  useScrollToGhosts(ref, model, layout, shown);
   const n = model.columns.length;
   const colWidth = n > 0 ? width / n : 0;
   // Narrow days (a phone, a wide sidebar on a small laptop) fit fewer
@@ -1275,6 +1280,10 @@ const Grid = memo(function Grid({
       onFocus={onFocus}
       onBlur={onBlur}
     >
+      {/* Their own components: they follow the drawer's snap, which
+          changes none of the week, so a raise or lower renders them and not
+          the grid's classes. */}
+      <ScrollToGhosts grid={ref} model={model} layout={layout} shown={shown} />
       <ScrollToOption grid={ref} model={model} layout={layout} />
       <p id={KEYS_ID} className="sr-only">
         Arrow keys move around the calendar: left and right change the day, up

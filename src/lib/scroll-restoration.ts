@@ -5,7 +5,7 @@ import { SCHEDULE_PATH } from "~/core/routing";
  * at an entry, for its `scrollRestoration`. Yes, except between the
  * scheduler's own views: its week and its panels stay on screen and keep
  * their own place, and the week decides for itself what Back does to it
- * (~/features/calendar/calendar, `useScrollToGhosts`): the router would
+ * (~/features/calendar/calendar, `ScrollToGhosts`): the router would
  * put it back over a scroll someone made since.
  */
 export function restoresScroll(): (opts: {

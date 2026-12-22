@@ -181,7 +181,7 @@ function Sheet({
                   : "max-h-[calc(100dvh-var(--sheet-gap))]",
                 // Under the finger, then back on the sheet's curve.
                 "[transform:translateY(calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)))]",
-                "transition-transform duration-(--dur-sheet) ease-sheet data-swiping:select-none",
+                "transition-transform duration-(--dur-sheet) ease-sheet",
                 "data-starting-style:[transform:translateY(calc(100%+2px))] data-ending-style:[transform:translateY(calc(100%+2px))]",
                 "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]",
                 // What's below the screen's edge at medium becomes padding, so

@@ -11,6 +11,7 @@ import { PRODUCT_SCENARIOS } from "./product-scenarios";
 import {
   DRAWER,
   dropFrames,
+  edgeSwipeBack,
   GRABBER,
   keyboardUp,
   phoneBack,
@@ -1243,28 +1244,10 @@ export const SCENARIOS: Scenario[] = [
         const { innerHeight } = await lab.device.evaluate<{
           innerHeight: number;
         }>("({ innerHeight })");
-        // Safari hands some of these to the page instead (the lab's touch,
-        // not the app), and then there's no Back: again, while still on the
-        // course, so the step says what a Back does. Not by what the page
-        // felt: Safari hands the page the finger even on a swipe it took.
-        const course = await lab.device.evaluate<string>("location.href");
-        const stillOnCourse = async () => {
-          for (let waited = 0; waited < 1000; waited += 100) {
-            if ((await lab.device.evaluate<string>("location.href")) !== course)
-              return false;
-            await lab.wait(100);
-          }
-          return true;
-        };
-        for (let tries = 0; tries < 4; tries++) {
-          await lab.swipe(
-            { x: 1, y: innerHeight * 0.3 },
-            { dx: 280, dy: 0 },
-            350,
-            "edge",
-          );
-          if (!(await stillOnCourse())) break;
-        }
+        // Retried while still on the course, so the step says what a Back
+        // does. Not by what the page felt: Safari hands the page the finger
+        // even on a swipe it took.
+        await edgeSwipeBack(lab, innerHeight * 0.3);
       } else {
         // No edge gesture to send here: the browser's Back, which it doesn't
         // animate, so our pop is the one move.
