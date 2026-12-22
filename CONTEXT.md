@@ -136,7 +136,7 @@ Terpsicle's first place at `/home`, where the installed app opens and the family
 _Avoid_: dashboard, greeting
 
 **Today's term**:
-The term Home's Today names and its link opens, one rule for both: the term in session until its finals are over (the day its chat rooms turn read-only) and while Testudo lists it; between terms, the next term to start that has a plan on this device, else the next fall or spring. Code says `todayTerm`.
+The term Home's Today and the line under its date name and Today's link opens, one rule for all three: the term in session until its finals are over (the day its chat rooms turn read-only) and while Testudo lists it; between terms, the next term to start that has a plan on this device, else the next fall or spring. Code says `todayTerm`.
 _Avoid_: current term
 
 **Setup callout**:

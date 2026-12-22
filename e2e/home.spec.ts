@@ -77,11 +77,17 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   // Today names one term and opens it. Fall 2026 isn't on the mock's
   // Testudo list, so Schedule can't open it: Today is about the next term
-  // to start with a plan here, the demo's.
-  const today = section(page, "Today");
-  await expect(today).toContainText(
-    "No classes today: Spring 2027 starts Wednesday, January 27.",
+  // to start with a plan here, the demo's. The status line names the same
+  // term and says when it starts, so Today doesn't.
+  await expect(page.locator("[data-slot=page-header]")).toContainText(
+    "Spring 2027 starts Wednesday, January 27",
   );
+  await expect(page.locator("[data-slot=page-header]")).not.toContainText(
+    "Fall 2026",
+  );
+  const today = section(page, "Today");
+  await expect(today.getByText("No classes today.")).toBeVisible();
+  await expect(today).not.toContainText("starts");
   await expect(
     today.getByRole("link", { name: "View schedule" }),
   ).toHaveAttribute("href", /[?&]term=202701(&|$)/);
@@ -320,6 +326,14 @@ test("an empty device: what Terpsicle is, one way in, and the other products und
   // button the page's one filled button.
   const empty = page.locator('[data-slot="empty-state"]');
   await expect(empty).toContainText("Build your Spring 2027 schedule");
+  // The line under the date names the same term, not the one Testudo
+  // doesn't list.
+  await expect(page.locator("[data-slot=page-header]")).toContainText(
+    "Spring 2027 starts Wednesday, January 27",
+  );
+  await expect(page.locator("[data-slot=page-header]")).not.toContainText(
+    "Fall 2026",
+  );
   await expect(section(page, "Today")).toHaveCount(0);
   await expect(column(page, "now")).toHaveCount(0);
   await expect(

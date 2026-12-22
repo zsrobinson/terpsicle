@@ -172,9 +172,9 @@ describe("termStartNote", () => {
     classesEnd: "2027-05-11",
   });
 
-  it("names the day a term still to start begins", () => {
+  it("says no classes, leaving the day they start to the status line", () => {
     expect(termStartNote("202701", spring, "2026-12-22")).toBe(
-      "No classes today: Spring 2027 starts Wednesday, January 27.",
+      "No classes today.",
     );
     expect(termStartNote("202701", spring, "2027-01-26")).not.toBeNull();
   });

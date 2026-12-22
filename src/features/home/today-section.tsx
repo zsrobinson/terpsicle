@@ -137,8 +137,8 @@ function TodayBody({
   colors: Colors;
   titles: Titles;
 }) {
-  if (termId === null)
-    return <HomeNote>No classes today: it's between semesters.</HomeNote>;
+  // The status line above says it's between semesters.
+  if (termId === null) return <HomeNote>No classes today.</HomeNote>;
   if (plan === null)
     return (
       <HomeNote>

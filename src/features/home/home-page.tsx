@@ -323,7 +323,13 @@ export function HomePage() {
       <PageHeader
         size="reading"
         title={homeTitle(clock.today)}
-        status={homeStatusLine(clock.today, tags, calendars)}
+        status={
+          // About Today's term, so it waits with Today for the plans and
+          // the terms; a blank line keeps its height meanwhile.
+          local === null || holdTerms
+            ? "\u00a0"
+            : homeStatusLine(clock.today, todayId, calendars)
+        }
       />
       {/* The device's plans come first, and Testudo's terms: until
           they're read, nothing is drawn below the date, so nothing moves
