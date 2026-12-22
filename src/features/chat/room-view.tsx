@@ -26,6 +26,8 @@ import {
   joinWords,
   listed,
   listState,
+  type PastChatTerm,
+  pastTermRoomWords,
   peopleWords,
   type Room,
   RUN_GAP_MS,
@@ -227,6 +229,7 @@ export function RoomView({
   roomState,
   compact,
   back,
+  pastTerm = null,
   onMessageShown,
   onSeen,
   onReconnect,
@@ -243,6 +246,11 @@ export function RoomView({
   compact: boolean;
   /** On a phone, back from the room to the list. */
   back: BackTo;
+  /**
+   * A past term's room, read after Chat moved on: it's read-only, so
+   * there's nothing to join and nothing to be told about.
+   */
+  pastTerm?: PastChatTerm | null;
   /** The link's message was shown (or couldn't be): it can leave the address. */
   onMessageShown: () => void;
   /** You've seen the room's newest message. */
@@ -290,7 +298,9 @@ export function RoomView({
     ...roomJoinsQuery(room),
     enabled: readable || room.kind === "course",
   });
-  const joined = useJoined(room, joins);
+  const joinedNow = useJoined(room, joins);
+  // A past term's room takes nobody new: its composer's place says why.
+  const joined = pastTerm ? true : joinedNow;
   // Joining puts you in the field, where the bar was.
   const [justJoined, setJustJoined] = useState(false);
   const queryClient = useQueryClient();
@@ -410,9 +420,13 @@ export function RoomView({
     ? null
     : !readable
       ? null
-      : !roomState.writable
-        ? "This room is read-only now. You can still read everything in it."
-        : null;
+      : // A past term's rooms are read-only by the object's own day
+        // (`pastChatTerms`): the page never offers to write in one.
+        pastTerm
+        ? pastTermRoomWords(pastTerm)
+        : !roomState.writable
+          ? "This room is read-only now. You can still read everything in it."
+          : null;
   // While the room connects, the composer is already there: a send waits in
   // the session and goes once the room's open.
   const connecting =
@@ -518,7 +532,7 @@ export function RoomView({
             {drawn && rulesSeen.seen === false && !disabledReason ? (
               <PostingHere onClose={rulesSeen.markSeen} />
             ) : null}
-            {joined ? (
+            {joined && !pastTerm ? (
               <PushAskCard moment="chat-post" className="mx-4 mb-2" />
             ) : null}
           </div>

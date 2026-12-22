@@ -9,6 +9,7 @@ export * from "./members";
 export * from "./mentions";
 export * from "./messages";
 export * from "./notify";
+export * from "./past-terms";
 export * from "./replies";
 export * from "./retention";
 export * from "./room-paths";

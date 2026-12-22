@@ -375,7 +375,9 @@ test("without typed transitions, Chat's panes slide themselves on a phone, but n
   const linked = await context.newPage();
   linked.on("pageerror", (error) => errors.push(error.message));
   await linked.goto(link);
-  await expect(roomIn(linked)).toBeVisible();
+  // A page of its own loads all of Chat's modules from the dev server,
+  // one request each: about 2 s here, over 5 s on CI's runners.
+  await expect(roomIn(linked)).toBeVisible({ timeout: 20_000 });
   expect(await slidesItself(roomIn(linked))).toBe(false);
   // A poll still on its way as the test ends isn't its failure.
   await context.unrouteAll({ behavior: "ignoreErrors" });

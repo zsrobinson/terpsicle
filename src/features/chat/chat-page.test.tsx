@@ -26,6 +26,7 @@ import {
   type ChatServerFrame,
   type ChatUnreadRoom,
   COURSE_INDEX_MANIFEST_KEY,
+  calendarKey,
   courseRoomId,
   courseSearchKey,
   deptChunkKey,
@@ -46,6 +47,7 @@ import {
   aManifestDepartment,
   aPlan,
   aPlanCourse,
+  aPublishedCalendar,
   aSection,
   aSettingsDoc,
   aTerm,
@@ -201,6 +203,9 @@ beforeEach(() => {
     status: "idle",
     terms: [],
     termId: null,
+    chatTermId: null,
+    pastTerms: [],
+    reading: null,
     courses: new Map(),
     live: {},
     viewing: null,
@@ -1247,5 +1252,110 @@ describe("ChatPage, live", () => {
     expect(await within(list).findByText("Alex: it's on ELMS")).toBeVisible();
     await poll();
     expect(client.chat.latest).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ChatPage, a past term's rooms", () => {
+  // June 1, 2027: Spring 2027's classes ended May 11, so its rooms turned
+  // read-only on May 22 and are kept through July 20. Chat has moved on to
+  // Fall 2027, where you have no classes yet.
+  const fall2027 = aTerm({
+    id: "202708",
+    name: "Fall 2027",
+    season: "fall",
+    year: 2027,
+  });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-06-01T16:00:00Z"));
+    connectPublished(
+      createMemoryDataSource({
+        ...files,
+        [TERMS_KEY]: aTermsFile({ terms: [fall2027, aTerm()] }),
+        [calendarKey(fixtureTermId)]: aPublishedCalendar(),
+      }),
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ends Chat's list with the term just over, until its rooms are deleted", async () => {
+    signedIn();
+    fakeClient();
+    const { go, user } = await page();
+    const row = await screen.findByRole("button", {
+      name: "Spring 2027 · read-only until Jul 20",
+    });
+    expect(useChatHome.getState().termId).toBe("202708");
+    // The bar says Chat's term, and the list doesn't.
+    expect(screen.getAllByText(/^Fall (2027|.27)$/)).toHaveLength(2);
+    await user.click(row);
+    expect(go).toHaveBeenCalledWith({ term: fixtureTermId });
+  });
+
+  it("offers no past term to someone who had no rooms in it", async () => {
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok" as const,
+      cursor: 1,
+      more: false,
+      docs: [],
+    });
+    await page();
+    expect(
+      await screen.findByText("Your rooms come from your schedule"),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(client.chat.unread).toHaveBeenCalledWith(
+        { termId: fixtureTermId },
+        expect.anything(),
+      ),
+    );
+    expect(
+      screen.queryByRole("button", { name: /read-only until/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens a link naming the term to read its rooms, and keeps the term in every move", async () => {
+    signedIn();
+    fakeClient();
+    quietSockets();
+    const { go, user } = await page({ term: fixtureTermId });
+    const list = await screen.findByRole("navigation", { name: "Rooms" });
+    expect(
+      await within(list).findByRole("heading", { name: "Spring 2027" }),
+    ).toBeVisible();
+    // Said once: the list's title names the term, so the bar doesn't.
+    expect(screen.getAllByText(/^Spring (2027|.27)$/)).toHaveLength(1);
+    // Nothing there changes your rooms: no "Rooms from", no finding courses.
+    expect(
+      within(list).queryByRole("button", { name: "Find a course" }),
+    ).not.toBeInTheDocument();
+    expect(useChatHome.getState().reading?.termId).toBe(fixtureTermId);
+    await user.click(
+      await within(list).findByRole("button", { name: "Section 0101" }),
+    );
+    expect(go).toHaveBeenLastCalledWith({
+      course: "CMSC351",
+      room: section0101,
+      term: fixtureTermId,
+    });
+  });
+
+  it("shows a past term's room read-only, saying until when, with nothing to join", async () => {
+    signedIn();
+    fakeClient();
+    servedSockets([]);
+    await page({ course: "CMSC351", room: "everyone", term: fixtureTermId });
+    expect(
+      await screen.findByText(
+        "This term's over. The rooms stay readable until Jul 20.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Join" }),
+    ).not.toBeInTheDocument();
   });
 });

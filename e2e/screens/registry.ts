@@ -436,6 +436,44 @@ async function roomJoined(page: Page, path?: string) {
 }
 
 /**
+ * June 1, 2027: Spring 2027's classes ended May 11, so its rooms are
+ * read-only and kept through July 20 (V2.md §8.4).
+ */
+const PAST_TERM_CLOCK = "2027-06-01T16:00:00Z";
+
+/**
+ * Chat after a term: the mock's terms with Fall 2027 listed too, so Chat
+ * has moved on from Spring 2027, whose rooms (a synced Spring plan's) are
+ * kept to read. The terms file comes over HTTP, with Fall 2027 added.
+ */
+async function pastTermKept(page: Page) {
+  await forgetSavedData(page);
+  await dataOverHttp(page);
+  await page.route("**/data/catalog/terms.json*", async (route) => {
+    const response = await route.fetch();
+    const file = (await response.json()) as { terms: { id: string }[] };
+    const [spring] = file.terms;
+    await route.fulfill({
+      response,
+      json: {
+        ...file,
+        terms: [
+          {
+            ...spring,
+            id: "202708",
+            name: "Fall 2027",
+            season: "fall",
+            year: 2027,
+          },
+          ...file.terms,
+        ],
+      },
+    });
+  });
+  await syncedPlan(page);
+}
+
+/**
  * Mock mode's data over HTTP (`MOCK_DATA_OVER_HTTP_KEY`,
  * src/state/data-source.ts), so a state's `hold` or `fail` reaches it.
  */
@@ -2079,6 +2117,38 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/chat",
+    state: "a past term kept",
+    kind: "empty",
+    path: "/chat",
+    signedIn: true,
+    clock: PAST_TERM_CLOCK,
+    setup: pastTermKept,
+    ready: text("Spring 2027 · read-only until Jul 20"),
+  },
+  {
+    route: "/chat",
+    state: "a past term's rooms",
+    kind: "filled",
+    path: "/chat?term=202701",
+    signedIn: true,
+    clock: PAST_TERM_CLOCK,
+    setup: pastTermKept,
+    ready: async (page) => {
+      await expect(
+        page
+          .getByRole("navigation", { name: "Rooms" })
+          .getByRole("heading", { name: "Spring 2027" }),
+      ).toBeVisible(LOAD);
+      await expect(
+        page
+          .getByRole("navigation", { name: "Rooms" })
+          .getByRole("listitem")
+          .first(),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/chat",
     state: "long course title",
     kind: "long names",
     path: "/chat",
@@ -2118,6 +2188,18 @@ export const SCREENS: readonly ScreenState[] = [
         page.getByRole("heading", { name: "No messages yet" }),
       ).toBeVisible(LOAD);
     },
+  },
+  // A past term's room, read after Chat moved on: where you'd write says
+  // the term's over, and until when it can be read.
+  {
+    route: "/chat/$course/$room",
+    state: "a past term's room",
+    kind: "filled",
+    path: "/chat/CMSC351/everyone?term=202701",
+    signedIn: true,
+    clock: PAST_TERM_CLOCK,
+    setup: pastTermKept,
+    ready: text("This term's over. The rooms stay readable until Jul 20."),
   },
   // Writing on a phone: the messages have the room the keyboard leaves.
   {
