@@ -13,6 +13,7 @@ import {
   visibleBand,
 } from "./checks";
 import { expectation, type Lab, Skip, type Target } from "./lab";
+import { FRAME_COLUMNS } from "./page-scripts";
 import {
   DRAWER,
   GRABBER,
@@ -337,6 +338,34 @@ function roomWithKeyboard(lab: Lab, at: Room) {
       );
     return checks;
   };
+}
+
+/**
+ * A phone's room is pinned to what's visible: in every frame of the step,
+ * its bar's top is the visual viewport's top. Safari may scroll the window
+ * to the field (its own pan, which the room follows in the same frame); a
+ * room that slides under a drag and catches up frames later isn't pinned.
+ */
+function roomPinned(p: Probe): Check[] {
+  const at = (column: (typeof FRAME_COLUMNS)[number]) =>
+    FRAME_COLUMNS.indexOf(column) + 1;
+  const off = p.frames.flatMap((f) => {
+    const bar = f[at("watchedTop")];
+    const top = f[at("vvOffsetTop")];
+    return typeof bar === "number" && typeof top === "number"
+      ? [Math.abs(bar - top)]
+      : [];
+  });
+  if (off.length === 0) return [];
+  // A frame's reading can fall between the viewport's move and the room's.
+  const late = off.filter((d) => d > 2).length;
+  return [
+    expectation(
+      "room-pinned",
+      late <= 1,
+      `the room's bar was off the visible top in ${late} of ${off.length} frames, by up to ${Math.max(...off)}px`,
+    ),
+  ];
 }
 
 export const PRODUCT_SCENARIOS: Scenario[] = [
@@ -905,13 +934,20 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         ],
       });
       const field: Target = { selector: "main textarea" };
-      await lab.watch(field.selector);
+      // Safari pans the window to a field over its keyboard: its own move,
+      // which the room follows (roomPinned). Android's Chrome pans nothing.
+      const safariPans = lab.device.engine === "ios";
+      await lab.watch("[data-room-bar]");
       await lab.tap(field);
       for (const delay of [150, 350, 500, 1000]) {
         await lab.wait(delay);
         const now = await room(lab);
         await lab.step(`tapped the composer (+${delay} ms)`, {
-          expect: delay === 1000 ? roomWithKeyboard(lab, now) : undefined,
+          pageScrolls: safariPans,
+          expect: (p) => [
+            ...(delay === 1000 ? roomWithKeyboard(lab, now)(p) : []),
+            ...roomPinned(p),
+          ],
         });
       }
       // Never sent: typed, and left as a draft.
@@ -919,9 +955,11 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.wait(SETTLE);
       const typed = await room(lab);
       await lab.step('typed "hello"', {
+        pageScrolls: safariPans,
         expect: (p) => [
           ...keyboardUp(lab, true)(p),
           ...roomWithKeyboard(lab, typed)(p),
+          ...roomPinned(p),
         ],
       });
       // Reading back while writing: the messages scroll, not the page.
@@ -934,11 +972,14 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.wait(SETTLE);
       const reading = await room(lab);
       await lab.step("scrolled the messages", {
-        expect: (p) =>
-          roomWithKeyboard(
+        pageScrolls: safariPans,
+        expect: (p) => [
+          ...roomWithKeyboard(
             lab,
             reading,
           )(p).filter((c) => c.id !== "last-message-visible"),
+          ...roomPinned(p),
+        ],
       });
       await lab.hideKeyboard();
       await lab.wait(1200);
