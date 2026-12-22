@@ -30,6 +30,11 @@
 [data-family-bar] {
   view-transition-name: family-bar;
 }
+/* A Chat room on a phone, whose own bar takes the frame's place: one bar,
+   which stays put while what's in it changes. */
+[data-room-bar] {
+  view-transition-name: family-bar;
+}
 [data-tab-bar] {
   view-transition-name: tab-bar;
 }

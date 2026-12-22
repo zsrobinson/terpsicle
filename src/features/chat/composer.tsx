@@ -74,6 +74,7 @@ export function Composer({
   loadMembers,
   allowedOpen,
   onAllowedOpenChange,
+  writing = false,
   toastsAbove = null,
   typing = "",
   focusFirst = false,
@@ -94,6 +95,11 @@ export function Composer({
   /** "What's allowed", opened from the room's Options too. */
   allowedOpen?: boolean;
   onAllowedOpenChange?: (open: boolean) => void;
+  /**
+   * On a phone, the field has the keyboard: "What's allowed" is off the
+   * line under it (it's in the room's Options too).
+   */
+  writing?: boolean;
   /**
    * What sits right over the composer and toasts shouldn't cover either
    * (the room's Posting here and reminder cards), while it shows.
@@ -337,7 +343,11 @@ export function Composer({
         </div>
       </div>
       <div className="mt-1.5 flex min-h-4 items-center gap-3 px-3 text-muted text-xs max-md:min-h-8">
-        <Allowed open={allowedOpen} onOpenChange={onAllowedOpenChange} />
+        <Allowed
+          open={allowedOpen}
+          onOpenChange={onAllowedOpenChange}
+          triggerHidden={writing}
+        />
         {hint ? (
           <span role="status" className="min-w-0">
             {ANSWERS_HINT}
@@ -460,10 +470,13 @@ const ALLOWED_TRIGGER =
 export function Allowed({
   open: opened,
   onOpenChange,
+  triggerHidden = false,
 }: {
   /** Leave both out and it keeps its own. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Its words are off the page; a phone's Options still opens it. */
+  triggerHidden?: boolean;
 }) {
   const [own, setOwn] = useState(false);
   const open = opened ?? own;
@@ -484,6 +497,7 @@ export function Allowed({
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
+          hidden={triggerHidden}
           className={ALLOWED_TRIGGER}
           onPointerDown={() => void AllowedSheet.preload()}
           onClick={() => change(true)}

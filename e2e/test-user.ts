@@ -4,7 +4,7 @@ import {
   expect,
   type Page,
 } from "@playwright/test";
-import { accountArea, pageHydrated } from "./account";
+import { pageHydrated } from "./account";
 
 /** A separate server-side identity for every test, including retries. */
 export const newTestUserId = () =>
@@ -32,13 +32,15 @@ export async function signInNewUser(
   expect(next).toBeTruthy();
   await page.goto(next ?? path);
   // The account menu appears after /api/me (from md, at the sidebar's
-  // foot); the page's own links are hydrated once its bar has one too.
+  // foot); the page's own links are hydrated once its bar has one too. In a
+  // chat room on a phone the bar is there, out of sight: the room has its own.
   await expect(
-    accountArea(page).getByRole("button", {
+    page.locator('[data-slot="account-cluster"]').getByRole("button", {
       name: `Account: E2E ${userId.slice(3)}`,
       exact: true,
+      includeHidden: true,
     }),
-  ).toBeVisible();
+  ).toBeAttached();
   await pageHydrated(page);
   return userId;
 }
