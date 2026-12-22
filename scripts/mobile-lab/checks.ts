@@ -61,6 +61,10 @@ export interface Probe {
   drawer: {
     snap: string | null;
     rect: Rect | null;
+    /** At peek, what a tap on the resting row's middle reaches ("self"). */
+    rowHit?: string | null;
+    /** At peek, a message in the row's place (a toast's words and Undo). */
+    message?: { text: string; height: number } | null;
     transform: string;
     contentHeight: number | null;
     /** The status bar's inset (`--safe-top`), which full stops under. */
@@ -73,6 +77,8 @@ export interface Probe {
   activeElement: {
     describe: string;
     textEntry: boolean;
+    /** Computed, in px. */
+    fontSize?: number;
     rect: Rect | null;
     hit: string | null;
     value: string | null;
@@ -85,6 +91,12 @@ export interface Probe {
   searchResults: Scroller | null;
   resultCount: number;
   calendar: Scroller | null;
+  /** The page's own `<h1>`. */
+  pageHeading?: string | null;
+  /** The phone's tab bar, and the tabs marked as the current page. */
+  tabBar?: { rect: Rect | null; hidden: boolean; current: string[] } | null;
+  /** Text fields on the page drawn under 16px, which iOS zooms into. */
+  smallFields?: string[];
   /** The desktop layout's rail: tabs past the bottom, and whether it scrolls. */
   rail?: { cut: string[]; scrolls: boolean } | null;
   events: LabEvent[];
@@ -105,16 +117,25 @@ export interface StepContext {
   labId: string;
   /** The drawer should be resting (no gesture or animation in flight). */
   settled: boolean;
+  /** The page is one that scrolls (Reviews, the marketing page), not a
+   * workbench, whose window never moves. */
+  pageScrolls?: boolean;
 }
 
 /** Allowance for subpixel layout and rounding. */
 const SLACK = 2;
 
+/** iOS Safari zooms the page into a focused field whose text is under this. */
+const NO_ZOOM_PX = 16;
+
 /** The visible band of the layout viewport: what isn't under a keyboard. */
 export function visibleBand(p: Probe): { top: number; bottom: number } {
   const vv = p.visualViewport;
   if (!vv) return { top: 0, bottom: p.innerHeight };
-  return { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+  // Not `offsetTop`, which iOS 26 adds the page's own scroll to (PAN in
+  // page-scripts.ts).
+  const top = vv.pageTop - p.scrollY;
+  return { top, bottom: top + vv.height };
 }
 
 /**
@@ -126,7 +147,12 @@ export function expectedDrawerTop(p: Probe): number | null {
   const h = p.innerHeight;
   const full = h - 48 - (p.drawer?.safeTop ?? 0);
   const heights: Record<string, number> = {
-    peek: 124 + (p.drawer?.tabBar ?? 0) + (p.drawer?.safeBottom ?? 0),
+    // One row, the tool's name and its status (PEEK_HEIGHT), or a message in
+    // its place, which makes it as tall as its words.
+    peek:
+      Math.max(56, p.drawer?.message?.height ?? 0) +
+      (p.drawer?.tabBar ?? 0) +
+      (p.drawer?.safeBottom ?? 0),
     half: h < 480 ? full : Math.round(h * 0.5),
     full,
   };
@@ -172,10 +198,20 @@ export function stepChecks(p: Probe, ctx: StepContext): Check[] {
       `${a.describe} at y ${a.rect.y}–${a.rect.bottom}; visible y ${round(band.top)}–${round(band.bottom)}; on top there: ${a.hit ?? "nothing"}`,
     );
   }
+  add(
+    "fields-16px",
+    (p.smallFields ?? []).length === 0,
+    "fail",
+    p.smallFields?.length
+      ? `under ${NO_ZOOM_PX}px, so iOS zooms in: ${p.smallFields.join(", ")}`
+      : a?.textEntry
+        ? `${a.describe} at ${a.fontSize}px`
+        : "none under 16px",
+  );
 
   add(
     "page-not-scrolled",
-    Math.abs(p.scrollY) < 1 && Math.abs(p.scrollX) < 1,
+    (ctx.pageScrolls || Math.abs(p.scrollY) < 1) && Math.abs(p.scrollX) < 1,
     "warn",
     `window scroll ${p.scrollX},${p.scrollY}`,
   );
@@ -183,7 +219,8 @@ export function stepChecks(p: Probe, ctx: StepContext): Check[] {
   add(
     "not-zoomed",
     Math.abs(scale - 1) < 0.01,
-    "warn",
+    // Nothing here pinches: any zoom is the browser's own, into a field.
+    "fail",
     `visual viewport scale ${scale}`,
   );
   add(
@@ -218,6 +255,15 @@ export function stepChecks(p: Probe, ctx: StepContext): Check[] {
         Math.abs(d.rect.y - expected) <= 4,
         "warn",
         `${d.snap}: top ${d.rect.y}, expected ${expected}`,
+      );
+    if (ctx.settled && d.rowHit)
+      add(
+        "resting-row-clear",
+        d.rowHit === "self",
+        "warn",
+        d.rowHit === "self"
+          ? "a tap on the resting row reaches it"
+          : `a tap on the resting row reaches ${d.rowHit}`,
       );
   }
   return checks;
@@ -274,7 +320,7 @@ export function traceChecks(frames: Frame[]): Check[] {
   // up out of a view the phone had panned down for the keyboard).
   const i = {
     top: FRAME_COLUMNS.indexOf("focusedTop") + 1,
-    vvTop: FRAME_COLUMNS.indexOf("vvOffsetTop") + 1,
+    vvTop: FRAME_COLUMNS.indexOf("vvPan") + 1,
   };
   const hidden = frames.filter((f) => {
     const top = f[i.top];
@@ -290,7 +336,54 @@ export function traceChecks(frames: Frame[]): Check[] {
       severity: "fail",
       detail: `in ${hidden.length} frame(s) the focused field was above the visible area`,
     });
+  const zoom = frameSeries(frames, "vvScale").filter(
+    (s) => Math.abs(s.v - 1) >= 0.01,
+  );
+  if (zoom.length > 0)
+    checks.push({
+      id: "never-zoomed",
+      ok: false,
+      severity: "fail",
+      detail: `the page was zoomed in ${zoom.length} frame(s), to ×${Math.max(...zoom.map((s) => s.v))}`,
+    });
   return checks;
+}
+
+/**
+ * How far the tab bar's top strayed from the screen's bottom during a step,
+ * in px: 0 for a bar that never moved. Measured from the bottom, since the
+ * browser's toolbar changes how tall the page is.
+ */
+export function barDrift(frames: Frame[]): number {
+  const top = FRAME_COLUMNS.indexOf("watchedTop") + 1;
+  const height = FRAME_COLUMNS.indexOf("innerHeight") + 1;
+  const pan = FRAME_COLUMNS.indexOf("vvOffsetTop") + 1;
+  const fromBottom = frames.flatMap((f) => {
+    const t = f[top];
+    const h = f[height];
+    // While Safari's page rubber-bands past its end, a fixed element's rect
+    // goes up by what the visual viewport's offset goes down: on the screen
+    // it holds still (the recordings of 2026-12-21, iOS 26.2).
+    const over = Number(f[pan] ?? 0);
+    return typeof t === "number" && typeof h === "number" ? [h - t - over] : [];
+  });
+  return fromBottom.length === 0
+    ? 0
+    : Math.max(...fromBottom) - Math.min(...fromBottom);
+}
+
+/** The biggest move of the watched element from one frame to the next, px. */
+export function biggestStep(frames: Frame[]): { t: number; px: number } {
+  const series = frameSeries(frames, "watchedTop");
+  let worst = { t: 0, px: 0 };
+  for (let i = 1; i < series.length; i++) {
+    const a = series[i - 1];
+    const b = series[i];
+    if (!a || !b) continue;
+    if (Math.abs(b.v - a.v) > worst.px)
+      worst = { t: b.t, px: Math.abs(b.v - a.v) };
+  }
+  return worst;
 }
 
 function round(n: number): number {

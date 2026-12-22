@@ -15,6 +15,8 @@ import {
 import {
   calibrate,
   type Device,
+  forget,
+  mappingHolds,
   type Point,
   type ScreenMapping,
   toScreen,
@@ -41,6 +43,8 @@ class AndroidChrome implements Device {
   private context: BrowserContext | null = null;
   private page: Page | null = null;
   private mapping: ScreenMapping | null = null;
+  /** The page's `innerHeight` when `mapping` was measured. */
+  private measuredAt = 0;
   private recorder: ChildProcess | null = null;
   private video: string | null = null;
 
@@ -111,9 +115,11 @@ class AndroidChrome implements Device {
     if (!this.page || this.page.isClosed()) await this.launch();
     await this.p.bringToFront();
     try {
+      await forget(this, url);
       await this.p.goto(url);
     } catch {
       await this.launch();
+      await forget(this, url);
       await this.p.goto(url);
     }
     await this.dismissDialogs();
@@ -210,6 +216,12 @@ class AndroidChrome implements Device {
     await this.p.goto(url);
   }
 
+  async back(): Promise<void> {
+    // The system's Back. With the keyboard up it would only put that away.
+    await this.hideKeyboard();
+    await this.shell("input keyevent 4");
+  }
+
   private async screenSize(): Promise<{ width: number; height: number }> {
     // `wm size` is the upright size; the rotation swaps it.
     const [w = 1080, h = 2400] = (
@@ -258,6 +270,11 @@ class AndroidChrome implements Device {
   }
 
   private async screenPoint(at: Point): Promise<Point> {
+    const tall = await this.evaluate<number>("innerHeight");
+    if (!this.mapping || !mappingHolds(this.measuredAt, tall)) {
+      await this.calibrate();
+      this.measuredAt = tall;
+    }
     return toScreen(at, this.mapping ?? (await this.calibrate()));
   }
 

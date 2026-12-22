@@ -162,7 +162,7 @@ export function markdown(run: RunResult): string {
     out.push(`\`${s.id}\`${s.video ? ` · [recording](${s.video})` : ""}`);
     if (s.skipped) {
       out.push("");
-      out.push(`Skipped on this engine: ${cell(s.skipped)}.`);
+      out.push(`Skipped: ${cell(s.skipped)}.`);
       continue;
     }
     if (s.note) {
