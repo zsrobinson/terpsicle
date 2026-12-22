@@ -3,7 +3,7 @@ import { Bookmark, ChevronDown } from "lucide-react";
 import {
   memo,
   type ReactNode,
-  type SyntheticEvent,
+  type RefObject,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -186,16 +186,19 @@ export function SearchPanel() {
   const waiting =
     results.status === "loading" || (rowCount === 0 && moreToCome);
 
-  // With few rows' room (`holdResults`), a new query's list starts with its
-  // first row under the field, the filters and the count scrolled away above
-  // it: a pull down brings them back. With room, the box doesn't scroll and
-  // this does nothing.
+  // With few rows' room (`few-rows`), a new query's list starts with its
+  // first row under the field, the filters and the count scrolled away
+  // above it: a pull down brings them back. With room, they're pinned, and
+  // the list stays where it was.
   const roomRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   const listed = results.status !== "idle" && !waiting && rowCount > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
   useLayoutEffect(() => {
     const room = roomRef.current;
-    if (listed && room) room.scrollTop = room.scrollHeight;
+    const list = room?.querySelector<HTMLElement>("[role='listbox']");
+    if (!listed || !room || !list || pinnedHeight(room) > 0) return;
+    room.scrollTop = list.offsetTop;
   }, [shown.query, listed]);
 
   useSearchAnalytics(shown.query, shown.filters, results);
@@ -291,7 +294,7 @@ export function SearchPanel() {
           }}
           onPick={open}
           combobox={{
-            listId: "search-results",
+            listId: "search-results-list",
             optionId: (i) => `search-result-${i}`,
           }}
           placeholder="Course, title, instructor or GenEd"
@@ -305,58 +308,41 @@ export function SearchPanel() {
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
-      {/* Under the field: the filters, the count and the list. With less
-          than about two rows' room here (`few-rows`: a small phone at 200%
-          text, or one on its side) the filters and the count scroll away
-          with the list, and the list, as tall as this, takes the finger
-          once they're gone (`holdResults`). The field stays. */}
+      {/* Under the field, one scroller (`#search-results`): the filters and
+          the count pinned at its top, the list under them. With less than
+          about two rows' room here (`few-rows`: a small phone at 200% text,
+          or one on its side) nothing is pinned: the filters and the count
+          scroll away with the rows, and a new query's list starts under the
+          field. The field stays. */}
       <div
         ref={roomRef}
-        data-results-room=""
-        className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [container:results/size]"
-        onScroll={holdResults}
-        onTouchStartCapture={holdResults}
-        onPointerDownCapture={holdResults}
-        onWheelCapture={holdResults}
+        id="search-results"
+        className="scroll-thin relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [container:results/size]"
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
       >
-        <div className="@container shrink-0 px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
-          <FilterChips
-            filters={filters}
-            show={CHIPS}
-            more={MORE}
-            onChange={(next, name) => changeFilters(next, name, "chip")}
-            onMenuOpenChange={holdBar}
-            found={results.status === "ready" ? courses.length : null}
-          />
-        </div>
-        {results.status === "idle" ? (
-          <EmptyState
-            headingLevel={3}
-            className={SEARCH_EMPTY_PLACE}
-            title="Find a course"
-            line={
-              <>
-                Type a code, title or instructor. Codes like{" "}
-                <span className="ident">CMSC4XX</span>,{" "}
-                <span className="ident">DSNS</span> and{" "}
-                <span className="ident">3cr</span> work too.
-              </>
-            }
-          />
-        ) : waiting ? (
-          <ResultsSkeleton />
-        ) : rowCount === 0 ? (
-          <NoResults
-            query={shown.query}
-            filters={shown.filters}
-            onClearFilter={(next) => setFilters(termId, next)}
-          />
-        ) : (
-          <>
+        <div
+          data-results-head=""
+          className="sticky top-0 z-10 shrink-0 bg-bg few-rows:static"
+        >
+          <div className="@container px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
+            <FilterChips
+              filters={filters}
+              show={CHIPS}
+              more={MORE}
+              onChange={(next, name) => changeFilters(next, name, "chip")}
+              onMenuOpenChange={holdBar}
+              found={results.status === "ready" ? courses.length : null}
+            />
+          </div>
+          {listed ? (
             <div
               ref={barRef}
               data-testid="results-bar"
-              className="flex min-h-8 shrink-0 items-start gap-x-1 px-4 py-1 text-muted text-xs"
+              // Scrolled, the rows go under the results line at a divider: a
+              // row cut at the edge reads as under it, not as a stray
+              // half-line.
+              data-scrolled={scrolled || undefined}
+              className="flex min-h-8 items-start gap-x-1 border-transparent border-b px-4 py-1 text-muted text-xs data-scrolled:border-hairline"
               style={heldBar ? { minHeight: heldBar.height } : undefined}
             >
               <span
@@ -399,15 +385,40 @@ export function SearchPanel() {
                 }}
               />
             </div>
-            <ResultList
-              courses={courses}
-              notOffered={notOffered}
-              sort={sort}
-              active={active}
-              onOpen={open}
-              onHover={setActive}
-            />
-          </>
+          ) : null}
+        </div>
+        {results.status === "idle" ? (
+          <EmptyState
+            headingLevel={3}
+            className={SEARCH_EMPTY_PLACE}
+            title="Find a course"
+            line={
+              <>
+                Type a code, title or instructor. Codes like{" "}
+                <span className="ident">CMSC4XX</span>,{" "}
+                <span className="ident">DSNS</span> and{" "}
+                <span className="ident">3cr</span> work too.
+              </>
+            }
+          />
+        ) : waiting ? (
+          <ResultsSkeleton />
+        ) : rowCount === 0 ? (
+          <NoResults
+            query={shown.query}
+            filters={shown.filters}
+            onClearFilter={(next) => setFilters(termId, next)}
+          />
+        ) : (
+          <ResultList
+            scroller={roomRef}
+            courses={courses}
+            notOffered={notOffered}
+            sort={sort}
+            active={active}
+            onOpen={open}
+            onHover={setActive}
+          />
         )}
       </div>
     </div>
@@ -415,21 +426,14 @@ export function SearchPanel() {
 }
 
 /**
- * Where the results' room scrolls (`few-rows`), the list holds still until
- * the filters and the count above it have scrolled away, so a finger on a
- * row moves the room first; at the room's end the list scrolls, and pulled
- * down at its top it hands back to the room. Set before a gesture starts,
- * and as the room scrolls.
+ * Where the results' scroller ends what it pins at its top: rows above it
+ * are under the filters and the count. 0 under `few-rows`, where nothing is
+ * pinned.
  */
-function holdResults(e: SyntheticEvent<HTMLElement>) {
-  const room = e.currentTarget;
-  const list = room.querySelector<HTMLElement>("#search-results");
-  if (!list) return;
-  const left = room.scrollHeight - room.clientHeight - room.scrollTop;
-  list.toggleAttribute("data-held", left > 1);
-  // Scrolled, a pull down from the list's top brings the filters back
-  // rather than lowering the drawer: Base UI looks only at the list.
-  room.toggleAttribute("data-base-ui-swipe-ignore", room.scrollTop > 0);
+function pinnedHeight(scroller: HTMLElement): number {
+  const head = scroller.querySelector<HTMLElement>("[data-results-head]");
+  if (!head || getComputedStyle(head).position !== "sticky") return 0;
+  return head.offsetHeight;
 }
 
 /** The filters with a chip of their own, and those in the one menu after them. */
@@ -583,6 +587,7 @@ function useSearchAnalytics(
 
 /** Memoized: typing renders the box over it, and it waits for its own results. */
 const ResultList = memo(function ResultList({
+  scroller,
   courses,
   notOffered,
   sort,
@@ -590,6 +595,8 @@ const ResultList = memo(function ResultList({
   onOpen,
   onHover,
 }: {
+  /** What scrolls the list: the results' one scroller, with the filters. */
+  scroller: RefObject<HTMLDivElement | null>;
   courses: readonly Course[];
   /** After the term's own, greyed: courses it doesn't have. */
   notOffered: readonly NotOfferedMatch[];
@@ -654,14 +661,20 @@ const ResultList = memo(function ResultList({
       ),
     [keys, measured],
   );
+  // Where the list is in its scroller, and so how much of it is in view.
+  const viewOf = (room: HTMLElement, list: HTMLElement) => ({
+    top: Math.max(0, room.scrollTop - list.offsetTop),
+    height: room.clientHeight || 800,
+  });
   // Rows above the view that turned out taller or shorter: the list scrolls
   // by as much, so what's in view stays where it was.
   const shift = useRef(0);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const room = scroller.current;
+    if (!el || !room) return;
     if (shift.current !== 0) {
-      el.scrollTop += shift.current;
+      room.scrollTop += shift.current;
       shift.current = 0;
     }
     const width = el.clientWidth;
@@ -669,6 +682,7 @@ const ResultList = memo(function ResultList({
     const heights = new Map(fresh ? [] : measured.heights);
     let changed = fresh;
     let above = 0;
+    const top = viewOf(room, el).top;
     for (const row of el.querySelectorAll<HTMLElement>("[data-row-key]")) {
       const key = row.dataset.rowKey ?? "";
       const height = row.offsetHeight;
@@ -677,23 +691,29 @@ const ResultList = memo(function ResultList({
       if (height === was) continue;
       changed = true;
       const index = Number(row.dataset.rowIndex);
-      if ((tops[index] ?? 0) + was <= el.scrollTop) above += height - was;
+      if ((tops[index] ?? 0) + was <= top) above += height - was;
     }
     if (!changed) return;
     shift.current = above;
     setMeasured({ width, heights });
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller is the panel's, there from the start
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const measure = () =>
-      setView({ top: el.scrollTop, height: el.clientHeight || 800 });
+    const room = scroller.current;
+    if (!el || !room) return;
+    const measure = () => setView(viewOf(room, el));
     measure();
-    if (typeof ResizeObserver === "undefined") return;
+    room.addEventListener("scroll", measure, { passive: true });
+    if (typeof ResizeObserver === "undefined")
+      return () => room.removeEventListener("scroll", measure);
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    observer.observe(room);
+    return () => {
+      room.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
   }, []);
 
   // A row the pointer made active is already under it: it never scrolls
@@ -710,16 +730,21 @@ const ResultList = memo(function ResultList({
   // biome-ignore lint/correctness/useExhaustiveDependencies: tops read, not watched
   useEffect(() => {
     const el = ref.current;
+    const room = scroller.current;
     if (fromPointer.current) {
       fromPointer.current = false;
       return;
     }
-    if (!el || active < 0) return;
-    const top = tops[active] ?? 0;
-    const bottom = (tops[active + 1] ?? top + ROW_HEIGHT) - ROW_GAP_PX;
-    if (top < el.scrollTop) el.scrollTop = top;
-    else if (bottom > el.scrollTop + el.clientHeight)
-      el.scrollTop = bottom - el.clientHeight;
+    if (!el || !room || active < 0) return;
+    // In the scroller's terms, and clear of what it pins at its top.
+    const rowTop = tops[active] ?? 0;
+    const rowBottom = (tops[active + 1] ?? rowTop + ROW_HEIGHT) - ROW_GAP_PX;
+    const top = el.offsetTop + rowTop;
+    const bottom = el.offsetTop + rowBottom;
+    const pinned = pinnedHeight(room);
+    if (top < room.scrollTop + pinned) room.scrollTop = top - pinned;
+    else if (bottom > room.scrollTop + room.clientHeight)
+      room.scrollTop = bottom - room.clientHeight;
   }, [active]);
 
   const total = keys.length;
@@ -728,19 +753,10 @@ const ResultList = memo(function ResultList({
   return (
     <div
       ref={ref}
-      id="search-results"
+      id="search-results-list"
       role="listbox"
       aria-label={`${courses.length} ${courses.length === 1 ? "course" : "courses"}${notOffered.length > 0 ? `, ${notOffered.length} not offered this term` : ""}`}
-      // Scrolled, the rows go under the results line at a divider: a row
-      // cut at the edge reads as under it, not as a stray half-line.
-      data-scrolled={view.top > 0 || undefined}
-      className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain border-transparent border-t data-scrolled:border-hairline few-rows:h-[100cqh] few-rows:flex-none few-rows:overscroll-y-auto few-rows:data-held:overflow-y-hidden"
-      onScroll={(e) =>
-        setView({
-          top: e.currentTarget.scrollTop,
-          height: e.currentTarget.clientHeight || 800,
-        })
-      }
+      className="relative shrink-0 grow"
       onPointerLeave={() => setHoverCourse(null)}
     >
       <RowList divided style={{ height: tops[total] }}>

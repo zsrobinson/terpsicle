@@ -71,13 +71,17 @@
 }
 
 /* A panel's results with less than about two rows' room under its search
-   field (a small phone at 200% text, or one on its side): the filters and
-   the count scroll away with the list (~/features/search/search-panel). In
-   rem, so larger text reaches it sooner; normal text on a phone held upright
-   has 30rem or more. */
+   field even at their tallest (a small phone at 200% text, or one on its
+   side): the filters and the count scroll away with the list
+   (~/features/search/search-panel). In rem, so larger text reaches it
+   sooner; normal text on a phone held upright has 26rem or more. Only in a
+   drawer raised all the way, or out of one: at peek or half the room is
+   short by design, and raising the drawer makes more. */
 @custom-variant few-rows {
   @container results (height < 20rem) {
-    @slot;
+    &:not([data-workbench-drawer]:not([data-snap="full"]) *) {
+      @slot;
+    }
   }
 }
 
