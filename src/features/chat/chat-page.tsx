@@ -54,6 +54,7 @@ import {
   useChatList,
 } from "./room-list";
 import { everyoneRoom, RoomMoment, RoomSkeleton, RoomView } from "./room-view";
+import { useRoomViewport } from "./room-viewport";
 import { useCourseChat } from "./session";
 import { ChatClosed, SignInMoment } from "./sign-in-moment";
 import { ChatTermLabel } from "./term-label";
@@ -100,8 +101,11 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const app = status === "signed-in" && chat !== "off";
   const fitted = app || status === "loading";
+  const root = useRef<HTMLDivElement>(null);
+  useRoomViewport(root, fitted);
   return (
     <div
+      ref={root}
       // The app fits the screen, like the workbench: its page never scrolls
       // or rubber-bands, only its panes do (styles.css).
       data-app-shell={fitted ? "" : undefined}
@@ -111,6 +115,9 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
         "max-md:has-[[data-room-bar]]:[&>[data-slot=app-bar]]:hidden",
         // The app's panes scroll inside; the front door scrolls as a page.
         fitted ? "h-dvh" : "min-h-dvh",
+        // And a phone's room is pinned to what the keyboard leaves visible,
+        // so the browser has no page to scroll to the field (./room-viewport).
+        "max-md:has-[[data-room-bar]]:fixed max-md:has-[[data-room-bar]]:inset-x-0 max-md:has-[[data-room-bar]]:top-[var(--room-top,0px)] max-md:has-[[data-room-bar]]:h-[var(--room-height,100dvh)]",
       )}
     >
       <AppBar
