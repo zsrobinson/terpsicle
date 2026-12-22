@@ -1308,11 +1308,11 @@ Revisit if: our Reviews pages turn on, which makes the demo redundant, or its nu
 Revisit if: students ask for a starting plan for their major, with more than one major to offer.
 
 ### The bars stop growing with large text
-2026-12-22 · agent's reading, for the owner to confirm (PR for the phone's frame) · Frame
+2026-12-22 · agent's reading, for the owner to confirm (#494) · Frame
 At 200% text the family bar had room for nothing but its own words: "Sign in" took 150px of 390, and the schedule's, the plan's and the site's names folded away. On a phone the bars now stop growing at about 115% (their words and spaces, `src/styles.css`), as iOS's and Android's own bars do, and everything under them grows in full and never scrolls sideways. The type scale's steps stay in rem; `src/components/design-tokens.test.ts` allows the cap in the family bar and the tab bar only, and never below 110%. A name that still doesn't fit is cut short, not dropped.
 Revisit if: someone who reads at large text finds the bar's words too small, which would mean folding more of the bar into its menus instead.
 
 ### A visit to a filter menu is one step back
-2026-12-22 · agent's reading of "Back and Forward undo navigation" (2026-09-26), for the owner to confirm · Search
+2026-12-22 · agent's reading of "Back and Forward undo navigation" (2026-09-26), for the owner to confirm (#494) · Search
 A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. Back with the sheet open closes the sheet and keeps the picks, as it closes any sheet.
 Revisit if: people expect Back to undo one chip at a time.
