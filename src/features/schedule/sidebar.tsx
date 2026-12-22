@@ -36,7 +36,12 @@ import type { DrillEntry, DrillKind } from "~/state/drill";
 import { useTermSettled } from "~/state/hooks";
 import { goBack } from "./actions";
 import { DrillEntryProvider } from "./drill-entry";
-import { drillMono, drillName, useEntryState } from "./schedule-view";
+import {
+  drillMono,
+  drillName,
+  useEntryState,
+  useOpenDrillName,
+} from "./schedule-view";
 import { isSearchField, leaveSearchField } from "./search-return";
 import { useSidebarStack } from "./sidebar-stack";
 import { TABS, tabById } from "./tabs";
@@ -125,6 +130,7 @@ export function SidebarContent() {
     view: { tab },
     stack,
   } = useSidebarStack();
+  const openName = useOpenDrillName();
   const [visited, setVisited] = useState<readonly RailTab[]>([tab]);
 
   useEffect(() => {
@@ -188,7 +194,11 @@ export function SidebarContent() {
             .join("/")}
           active={depth === stack.length - 1}
           animate
-          label={drillName(entry)}
+          label={
+            depth === stack.length - 1
+              ? (openName ?? undefined)
+              : drillName(entry)
+          }
         >
           <DrillLayer tab={tab} stack={stack} depth={depth} />
         </Layer>

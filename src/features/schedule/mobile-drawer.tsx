@@ -14,6 +14,7 @@ import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { indexOf } from "~/lib/history-index";
 import { holdTransitions } from "~/lib/view-transition";
 import { useCatalog } from "~/state/catalog-store";
+import { useGenerateRun } from "~/state/generate-run-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { useDrawerNote } from "./drawer-note";
@@ -197,9 +198,12 @@ function useSchedulePeek(note: string | null): DrawerPeek {
   const catalog = useTermCatalog(current?.termId ?? null);
   const termsFailed = useCatalog((s) => s.termsState === "error");
   const failed = termsFailed || catalog?.manifestState === "error";
+  const missing = useGenerateRun((s) => s.missingOption);
   const top = stack.at(-1);
   if (top) return { name: drillName(top), ...(note ? { status: note } : null) };
   const name = tabById(view.tab).label;
+  if (view.tab === "generate" && missing)
+    return { name, status: "Option unavailable" };
   if (view.tab !== "courses") return { name };
   // Until the plan and its courses' departments are in, the credits would
   // count only what's loaded ("0 credits", then "16"): a skeleton instead.

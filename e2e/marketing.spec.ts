@@ -525,7 +525,7 @@ test.describe("with reduced motion", () => {
     await page.keyboard.press("Space");
     await expect(hw).toBeChecked();
 
-    // Start over puts the sample back (under the screen on a desktop; a
+    // Start over puts the sample back (over the screen on a desktop; a
     // phone's screen has no room for it, and Undo is there).
     const schedule = steps.getByRole("button", { name: "Schedule" });
     await schedule.focus();
@@ -553,6 +553,31 @@ test.describe("with reduced motion", () => {
       ),
     ).toBe(0);
   });
+});
+
+test("Start over takes a click with a toast still up, on a short laptop", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's screen has no room for Start over");
+  // Under the screen, the toast's Undo covered it at this size.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?stay");
+  await ready(page);
+  await page
+    .getByRole("navigation", { name: "Steps" })
+    .getByRole("button", { name: "Schedule" })
+    .click();
+  await page.getByRole("button", { name: "Switch STAT400 to 0201" }).click();
+  await expect(page.getByText("Switched STAT400 to 0201")).toBeVisible();
+  // Sooner than the toast goes: waiting it out would hide it in the way.
+  await page
+    .getByRole("button", { name: "Start over" })
+    .click({ timeout: 2_000 });
+  await expect(
+    page.getByRole("button", { name: "Schedule A has 3 problems" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);
 });
 
 test("View schedule goes to the scheduler; sign-in is a plain link", async ({

@@ -24,7 +24,8 @@ import type {
   Relaxation,
 } from "~/core/schema";
 import { useFocusRequest } from "~/features/schedule/focus-request";
-import { useGenerateView } from "~/features/schedule/schedule-view";
+import { showMissingOption } from "~/features/schedule/schedule-nav";
+import { useGenerateView, useInView } from "~/features/schedule/schedule-view";
 import { useOnline } from "~/hooks/use-online";
 import { track } from "~/lib/analytics";
 import { useCatalogFreshness } from "~/state/data-hooks";
@@ -44,6 +45,7 @@ import {
   useCurrentPlan,
   useTermCatalog,
 } from "~/state/hooks";
+import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
@@ -119,7 +121,7 @@ export function GeneratePanel() {
   // The four-year plan's semester for this term, live: Plan in another tab.
   const column = useLiveQuery(termId, () =>
     termId
-      ? readFourYearColumn(fourYearLinkDb(), termId)
+      ? readFourYearColumn(fourYearLinkDb(), termId).catch(() => null)
       : Promise.resolve(null),
   );
   const semester: FourYearSemester | null = column?.hasDoc ? column : null;
@@ -147,6 +149,26 @@ export function GeneratePanel() {
   const formReady = useCoursesKnown(termId, formCodes) && current !== null;
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
+  const missingOption = useGenerateRun((s) => s.missingOption);
+  const restored = useUi((s) => s.restored);
+  const restoring =
+    useInView(({ drill }) => drill?.kind === "generated-plan") &&
+    status.kind === "idle" &&
+    restored &&
+    current !== null &&
+    column !== undefined;
+  useEffect(() => {
+    // The id identifies sections, not a rank. Use the ordinary run so
+    // ratings, conflicts, wildcards and the stepper all agree with the list.
+    if (
+      !restoring ||
+      !termId ||
+      useGenerateRun.getState().status.kind !== "idle"
+    )
+      return;
+    if (shared || !runnable) showMissingOption();
+    else void runGenerate(termId, draft, client);
+  }, [restoring, termId, shared, runnable, draft, client]);
   const busy = mine.kind === "loading" || mine.kind === "running";
   const done = mine.kind === "done" ? mine : null;
   const showResults = !shared && view === "results" && (busy || done !== null);
@@ -180,6 +202,7 @@ export function GeneratePanel() {
     }
     // The same courses and filters: those results are still right.
     if (
+      !missingOption &&
       done &&
       sameItems(done.request, draft) &&
       sameChips(done.request, draft)
@@ -320,6 +343,9 @@ export function GeneratePanel() {
           one starts at its top, and neither moves as the other comes. */}
       <PanelBody key={showResults ? "results" : "form"}>
         <div className="flex min-h-full flex-col">
+          {missingOption && !showResults ? (
+            <PanelNote>That option is no longer available.</PanelNote>
+          ) : null}
           {shared ? (
             <PanelNote className="pt-4">
               You're looking at a shared schedule. Close it to generate

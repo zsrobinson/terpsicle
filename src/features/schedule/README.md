@@ -189,7 +189,7 @@ Every piece of scheduler UI state, and where it lives:
 | Connection details | the path (`/schedule/connection/<id>?tab=`) | push | |
 | A block's form | the path (`/schedule/block/<id>?tab=`, `new` to add one) | push; saving, adding or removing goes Back | Dropped (replace) when the block is gone. |
 | Walk settings | the path (`/schedule/walk-settings?tab=`) | push | Back returns to Problems, or to the connection it was opened from. |
-| A generated plan's details | the path (`/schedule/result/<id>?tab=generate`) | push | Dropped (replace) after a reload: results aren't saved. |
+| A generated plan's details | the path (`/schedule/result/<id>?tab=generate`) | push | Reload reruns the saved inputs and finds the same section keys by id. If absent, Generate explains why the form replaced it. |
 | Generate's results vs its form | `view=results` on `/schedule/generate` | push | A run (from its start, while it counts), and Edit, are places. Stop replaces it: Back doesn't return to a stopped run. |
 | Generate's filters and Prefer | `prefer` (one factor), `start`, `end`, `off`, `seats`, `walk`, `blocks`, `minCredits`, `maxCredits` on `/schedule/generate`, each absent at its default | push | Each is a choice Back undoes; the results re-rank to match. An old `prefer` list reads as its heaviest factor. |
 | Search's text | `q` on `/schedule/search` | replace | Back skips every keystroke. |

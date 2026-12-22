@@ -136,10 +136,6 @@ export const STATE_WAIVERS: StateWaivers = {
     "signed out": NO_ACCOUNT,
     empty:
       "a generated plan always has its sections: one with none is never a result",
-    loading:
-      "its details come from the run in memory, so there's nothing to load: the run's own loading is Generate's",
-    error:
-      "it loads nothing, so nothing can fail: a result gone after a reload opens Generate's form",
   },
   "/plan": { "signed out": NO_ACCOUNT },
   "/reviews/demo": {
@@ -1364,6 +1360,31 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "long names",
     path: "/schedule/generate?demo=1",
     ready: longTitleForm,
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "restoring an option",
+    kind: "loading",
+    path: "/schedule/result/CMSC351-9999?demo=1&tab=generate",
+    setup: async (page) => {
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    hold: "**/data/catalog/*/dept/**",
+    ready: async (page, viewport) => {
+      await raiseDrawer(page, viewport);
+      await text("Finding this schedule…")(page);
+    },
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "option no longer available",
+    kind: "error",
+    path: "/schedule/result/CMSC351-9999?demo=1&tab=generate",
+    ready: async (page, viewport) => {
+      await text("That option is no longer available.")(page);
+      await scheduleView(page, viewport);
+    },
   },
   {
     route: "/schedule/result/$resultId",

@@ -10,7 +10,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { attemptBroke, isWebkitCompositorCrash } from "./checks";
 import type { Device, Engine } from "./device";
-import { Lab } from "./lab";
+import { Lab, Skip } from "./lab";
 import { shrinkVideo } from "./media";
 import {
   markdown,
@@ -20,7 +20,7 @@ import {
   tally,
 } from "./report";
 import { SCENARIOS } from "./scenarios";
-import { schedulerUrl } from "./url";
+import { pageUrl, schedulerUrl } from "./url";
 
 const ENGINES: Engine[] = ["webkit", "chromium", "android", "ios"];
 
@@ -140,7 +140,8 @@ async function attempt(
   const dir = path.join(out, id);
   mkdirSync(dir, { recursive: true });
   const t0 = Date.now();
-  const lab = new Lab(phone, url, dir, values.screenshots);
+  const start = scenario.path ? pageUrl(values.url, scenario.path) : url;
+  const lab = new Lab(phone, start, dir, values.screenshots);
   const result: ScenarioResult = {
     id,
     title: scenario.title,
@@ -152,15 +153,18 @@ async function attempt(
   };
   if (result.skipped) return { result, broke: false };
   try {
-    await phone.begin(url, record ? path.join(dir, "video") : null);
+    await phone.begin(start, record ? path.join(dir, "video") : null);
     await scenario.run(lab);
   } catch (error) {
-    result.error = error instanceof Error ? error.message : String(error);
-    console.error(`  ${id}: ${result.error}`);
-    try {
-      await lab.failure(error);
-    } catch {
-      // The device may be gone; the error above says why.
+    if (error instanceof Skip) result.skipped = error.message;
+    else result.error = error instanceof Error ? error.message : String(error);
+    if (result.error !== null) {
+      console.error(`  ${id}: ${result.error}`);
+      try {
+        await lab.failure(error);
+      } catch {
+        // The device may be gone; the error above says why.
+      }
     }
   }
   try {
