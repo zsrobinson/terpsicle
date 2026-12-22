@@ -39,7 +39,21 @@ async function lookAt(hint: Locator) {
     };
     // Every box that clips its words (`truncate`, a line clamp): the words
     // past it by any fraction of a pixel show "…", which the box's
-    // whole-pixel scrollWidth misses.
+    // whole-pixel scrollWidth misses. Only shown words count: the words box
+    // clips the other forms it measures, unseen (`HintWords`).
+    const shownText = (root: Element) => {
+      const rects: DOMRect[] = [];
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        const parent = node.parentElement;
+        if (!parent || getComputedStyle(parent).visibility === "hidden")
+          continue;
+        const r = document.createRange();
+        r.selectNodeContents(node);
+        rects.push(...[...r.getClientRects()].filter((b) => b.width > 0));
+      }
+      return rects;
+    };
     const cut = [...el.querySelectorAll<HTMLElement>("*")]
       .filter(
         (e) =>
@@ -50,12 +64,12 @@ async function lookAt(hint: Locator) {
           e.innerText.trim() !== "",
       )
       .filter((e) => {
-        const range = document.createRange();
-        range.selectNodeContents(e);
-        const text = range.getBoundingClientRect();
         const box = e.getBoundingClientRect();
-        return (
-          text.width > box.width + 0.01 || e.scrollHeight > e.clientHeight + 1
+        return shownText(e).some(
+          (t) =>
+            t.left < box.left - 0.01 ||
+            t.right > box.right + 0.01 ||
+            t.bottom > box.bottom + 1,
         );
       })
       .map((e) => e.innerText.slice(0, 50));
@@ -245,6 +259,13 @@ test("a course with no times opens on its Add, and says why the week is empty", 
   await expect(
     page.getByTestId("sections").getByText(NO_TIMES).filter({ visible: true }),
   ).toBeVisible();
+  // A phone's Back row has the course's code and title once its own have
+  // scrolled away, as they have to bring Add up, in place of the note
+  // (DrillBackBar, #491): the note is there with the course's top in view.
+  if (isMobile)
+    await page
+      .getByRole("heading", { name: "Honors Thesis Research" })
+      .scrollIntoViewIfNeeded();
   await expect(
     page.locator(isMobile ? "[data-drawer-note]" : "[data-canvas-hint]"),
   ).toContainText(isMobile ? "No set times" : `Testudo says “${NO_TIMES}”`);
