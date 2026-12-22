@@ -958,7 +958,11 @@ export function Ghost({
   const line = blockLinePx();
   // In a phone column the proposal occupies the class's lane. Keep both
   // codes whole and the count that says there's a choice behind this tap.
-  const face: BlockFace = FACES.find((candidate) => {
+  const codesFit = (available: number) =>
+    label.count
+      ? ghostCountFits(label.text, label.count, available)
+      : label.text.length * CODE_CHAR <= available;
+  const holdsAll = (candidate: BlockFace) => {
     const room = faceRoom(candidate, width);
     if (room === null) return true;
     let available = room;
@@ -973,10 +977,20 @@ export function Ghost({
       )
         available -= candidate.small ? 12 / SMALL.char : 16;
     }
-    return label.count
-      ? ghostCountFits(label.text, label.count, available)
-      : label.text.length * CODE_CHAR <= available;
-  }) ?? { small: true, pad: "tight" };
+    return codesFit(available);
+  };
+  const holdsCode = (candidate: BlockFace) => {
+    const room = faceRoom(candidate, width);
+    return room === null || label.text.length * CODE_CHAR <= room;
+  };
+  // Its own code at 12px wherever it fits (10px only where it can't,
+  // docs/RULES.md §4): the class it overlaps gives way first, to the mark
+  // and then to nothing, and the count after it; both are in its label,
+  // its tooltip and the picker.
+  const face: BlockFace = [false, true]
+    .map((small) => FACES.filter((f) => f.small === small))
+    .map((faces) => faces.find(holdsAll) ?? faces.find(holdsCode))
+    .find((f) => f !== undefined) ?? { small: true, pad: "tight" };
   const narrow = width !== null && width < 4 * CODE_CHAR + PAD.roomy;
   const room = faceRoom(face, width);
   const whole = (text: string) =>
