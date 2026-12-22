@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { Check } from "lucide-react";
 import { useMemo } from "react";
 import { type ClassWeek, weekByClass, weekOf } from "~/core/home";
@@ -162,9 +163,22 @@ function ClassWeekRow({
             />
           </span>
         ) : (
-          <span className="flex min-w-0 max-w-[40%] items-start gap-2">
+          <span
+            className={cn(
+              "flex items-start gap-2",
+              // Your own tasks say so whole; an ELMS course's name, which
+              // can run long, gives way to the item.
+              row.label ? "min-w-0 max-w-[40%]" : "shrink-0",
+            )}
+          >
             <CourseDot color={null} className="mt-2" />
-            <span data-private="" className="truncate font-semibold text-fg">
+            <span
+              data-private=""
+              className={cn(
+                "font-semibold text-fg",
+                row.label ? "truncate" : "whitespace-nowrap",
+              )}
+            >
               {name}
             </span>
           </span>

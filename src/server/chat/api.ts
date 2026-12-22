@@ -34,6 +34,7 @@ import {
 import { loadChatCourse, loadChatTerm } from "./catalog";
 import type { CourseChatNamespace } from "./course-chat";
 import {
+  classesInFor,
   followsCourse,
   hasOpenedChat,
   membershipFor,
@@ -93,8 +94,10 @@ export async function follow(
   // Only Chat's term: a room for a term that's over or still to come isn't
   // one to join. Rows from before the rule stay; the list shows them once
   // their term is Chat's.
-  if ((await loadChatTerm(env.DATA, ctx.now)) !== input.termId)
-    return { status: "other-term" };
+  const term = await loadChatTerm(env.DATA, ctx.now, (termIds) =>
+    classesInFor(userDataForRequest(env, ctx.request), user.id, termIds),
+  );
+  if (term !== input.termId) return { status: "other-term" };
   // Under the cap, or already following (a repeat is fine).
   const saved = await env.DB.prepare(
     `INSERT INTO chat_follows (user_id, term_id, course_code, created_at)

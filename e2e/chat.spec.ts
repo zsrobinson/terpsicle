@@ -313,6 +313,56 @@ test("six lines you're writing show whole on a phone, a seventh scrolls, and the
   await expect(field).toHaveValue(lines(7));
 });
 
+test("on a phone, one message's tools show at a time, and acting, a tap elsewhere in the log or the field puts them away", async ({
+  page,
+  isMobile,
+}, info) => {
+  test.skip(!isMobile, "a desktop's tools come on hover, for one at a time");
+  await signInNewUser(page, "/chat/CMSC131/everyone");
+  await page.goto("/chat/CMSC131/everyone");
+  await page
+    .getByRole("region", { name: "Join this room" })
+    .getByRole("button", { name: "Join" })
+    .click({ timeout: 15_000 });
+  const tag = `${info.project.name}-${Date.now().toString(36)}`;
+  const first = message(page, `Anyone at the review? ${tag}`);
+  const second = message(page, `On my way ${tag}`);
+  await send(page, `Anyone at the review? ${tag}`);
+  await send(page, `On my way ${tag}`);
+  await expect(second).toBeVisible();
+  const tools = (item: Locator) =>
+    item.getByRole("button", { name: "Reply", exact: true });
+  // A tap on its words; a message just sent has no tools until the server
+  // has it, so it tries again until they're up.
+  const show = (item: Locator) =>
+    expect(async () => {
+      if (!(await tools(item).isVisible()))
+        await item.locator("[data-message-body]").tap();
+      await expect(tools(item)).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+
+  await show(first);
+  // Another's come up in their place.
+  await show(second);
+  await expect(tools(first)).toBeHidden();
+  // Acting on it puts them away.
+  await tools(second).tap();
+  await expect(page.getByTestId("replying-to")).toBeVisible();
+  await expect(tools(second)).toBeHidden();
+  // So does a tap elsewhere in the log.
+  await show(first);
+  await page
+    .getByRole("log", { name: "Messages" })
+    .getByText("Today", { exact: true })
+    .last()
+    .tap();
+  await expect(tools(first)).toBeHidden();
+  // And one on the field.
+  await show(first);
+  await page.getByRole("textbox", { name: /^Message|Reply/ }).tap();
+  await expect(tools(first)).toBeHidden();
+});
+
 test(
   "two classmates talk in their section's room",
   {
@@ -409,8 +459,15 @@ test(
       "Replying to",
     );
     const reply = `Me! Library at 6? ${tag}`;
-    await send(classmate.page, reply);
+    const theirField = classmate.page.getByRole("textbox", { name: /^Reply/ });
+    await theirField.fill(reply);
+    const typing = page.getByText("E2E is typing…");
+    await expect(typing).toBeVisible();
+    await theirField.press("Enter");
     await expect(classmate.page.getByTestId("replying-to")).toHaveCount(0);
+    // Their message landing ends their typing, not a clock some seconds on.
+    await expect(message(page, reply)).toBeVisible();
+    await expect(typing).toHaveCount(0, { timeout: 1_000 });
     for (const side of [page, classmate.page]) {
       await expect(
         message(side, reply).getByRole("button", {
@@ -708,6 +765,38 @@ test("a class's heading outweighs its rooms, whose names start at its code", asy
   await page.reload();
   const list = page.getByRole("list", { name: "Your classes" });
   await expectClassHierarchy(list);
+});
+
+test("between fall and spring, someone with only a Spring class has its rooms, not a winter's", async ({
+  page,
+}, info) => {
+  const { course } = courseFor(info);
+  // December 22: Fall's rooms are read-only, and Testudo lists Winter 2027
+  // too, which starts first. They have no winter class.
+  await page.clock.setFixedTime(new Date("2026-12-22T17:00:00Z"));
+  // Published data over HTTP, so the list of terms can be changed.
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  await page.route("**/data/catalog/terms.json*", async (route) => {
+    const response = await route.fetch();
+    const file = await response.json();
+    file.terms.unshift({
+      ...file.terms[0],
+      id: "202612",
+      name: "Winter 2027",
+      season: "winter",
+    });
+    await route.fulfill({ response, json: file });
+  });
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.reload();
+  const list = page.getByRole("list", { name: "Your classes" });
+  await expect(
+    list.getByRole("heading", { name: new RegExp(`^${course}`) }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(list.locator("[data-room-row]").first()).toBeVisible();
 });
 
 async function expectClassHierarchy(list: Locator) {

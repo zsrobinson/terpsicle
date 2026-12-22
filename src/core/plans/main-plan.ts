@@ -41,6 +41,20 @@ export function mainPlanFor<P extends TabbedPlan>(
   return tabs.find((p) => p.id === chosen) ?? tabs[0] ?? null;
 }
 
+/**
+ * Whether you have a class in a term: its main plan holds a course. A
+ * winter or summer is Chat's term only for someone with one (`chatTerm`);
+ * page and server read it from the same synced plans, so they agree. Here,
+ * not with Chat's code, which Schedule loads only when it's wanted.
+ */
+export function takingClassesIn(
+  plans: readonly Plan[],
+  mainPlans: Readonly<MainPlans>,
+): (termId: TermId) => boolean {
+  return (termId) =>
+    (mainPlanFor(termId, plans, mainPlans)?.courses.length ?? 0) > 0;
+}
+
 /** Whether `plan` is its term's main plan. */
 export function isMainPlan(
   plan: Pick<Plan, "id" | "termId">,

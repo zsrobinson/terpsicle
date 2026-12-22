@@ -22,6 +22,7 @@ import {
   hasDrafts,
   mainPlanFor,
   planCredits,
+  takingClassesIn,
 } from "~/core/plans";
 import { countBySeverity, planProblems, withWatches } from "~/core/problems";
 import type {
@@ -152,12 +153,20 @@ export function useClassesUnderWay(termId: TermId | null): boolean | null {
   return classesUnderWay(termId, today, calendar);
 }
 
-/** Chat's term today (`chatTerm`): the only term whose chats you can join. */
+/**
+ * Chat's term today (`chatTerm`): the only term whose chats you can join,
+ * from the terms your plans have a class in.
+ */
 export function useChatTerm(): TermId | null {
   const { terms, today, calendars } = useTagCalendars();
+  const plans = useWorkspace((s) => s.plans);
+  const mainPlans = useWorkspace((s) => s.mainPlans);
   return useMemo(
-    () => (terms ? chatTerm(today, terms, calendars) : null),
-    [terms, today, calendars],
+    () =>
+      terms
+        ? chatTerm(today, terms, calendars, takingClassesIn(plans, mainPlans))
+        : null,
+    [terms, today, calendars, plans, mainPlans],
   );
 }
 

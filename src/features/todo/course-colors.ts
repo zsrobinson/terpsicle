@@ -14,7 +14,9 @@ import {
   LocalSyncMetaSchema,
   MainPlansSchema,
   TermIdSchema,
+  type TodoItem,
 } from "~/core/schema";
+import { itemCourse } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
 import {
   followAccountPrefs,
@@ -240,6 +242,38 @@ export function shownCourseColors(
       : [...codes].filter((code) => scheduler.colors[code] !== undefined),
     scheduler.colors,
   );
+}
+
+/**
+ * The courses Todo colors: every item's, hidden courses' included, filed as
+ * Todo files them. Its defaults go by this list, so a page that shows Todo's
+ * classes starts from it too (`todoCourseColorsWith`).
+ */
+export function todoColorCodes(
+  items: readonly Pick<TodoItem, "courseLabel" | "courseCode">[],
+  planCourses: ReadonlySet<CourseCode>,
+): Set<CourseCode> {
+  const codes = new Set<CourseCode>();
+  for (const item of items) {
+    const code = itemCourse(item, planCourses);
+    if (code !== null) codes.add(code);
+  }
+  return codes;
+}
+
+/**
+ * Todo's colors for its courses, exactly as Todo has them, and colors for
+ * other courses on the page (a class today, a chat room), which never
+ * change Todo's: a class wears one color on Home and in Todo.
+ */
+export function todoCourseColorsWith(
+  todoCodes: Iterable<CourseCode>,
+  others: Iterable<CourseCode>,
+  stored: SchedulerCourses["colors"],
+): Record<CourseCode, CourseColor> {
+  const todo = todoCourseColors(todoCodes, stored);
+  const rest = [...others].filter((code) => todo[code] === undefined);
+  return { ...todoCourseColors(rest, stored), ...todo };
 }
 
 /** A color for every course on the list: the scheduler's, else a distinct default. */

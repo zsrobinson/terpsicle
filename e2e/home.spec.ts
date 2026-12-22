@@ -578,6 +578,35 @@ test("signed in: this week by class, checked off with Undo", async ({
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(meter).toHaveText(before);
 
+  // A task of your own is under "Your tasks", said whole beside its title.
+  const saved = await page.evaluate(async () => {
+    const dueDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/New_York",
+    }).format(new Date());
+    const response = await fetch("/api/todo/save-task", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: `own-${crypto.randomUUID()}`,
+        title: "Buy a calculator",
+        courseCode: null,
+        dueDate,
+        dueTime: 23 * 60,
+      }),
+    });
+    return ((await response.json()) as { status: string }).status;
+  });
+  expect(saved).toBe("saved");
+  await page.goto("/home");
+  const yours = week
+    .locator("li[data-home-class]")
+    .filter({ hasText: "Buy a calculator" })
+    .getByText("Your tasks", { exact: true });
+  await expect(yours).toBeVisible();
+  expect(await yours.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+
   // No plan anywhere: Today is one row that starts your schedule, on the
   // column's edge, saying so once, and there's no sign-in row.
   const today = section(page, "Today");

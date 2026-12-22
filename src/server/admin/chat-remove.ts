@@ -5,7 +5,7 @@
 // and Undo puts it back in the queue, held.
 import { courseRoomId, type ResolveResult } from "~/core/schema";
 import type { AdminChatRemoveInput } from "~/core/schema/admin";
-import { loadChatTerm } from "../chat/catalog";
+import { loadChatTerm, NO_CLASSES } from "../chat/catalog";
 import { chatTargetId } from "../chat/moderation-handler";
 import { type AdminDeps, resolveQueueItem } from "../moderation/admin";
 import type { ModerationHandlerEnv } from "../moderation/handlers";
@@ -22,8 +22,10 @@ export async function removeChatMessage(
 ): Promise<ResolveResult> {
   if (!env.COURSE_CHAT) return { status: "not-found" };
   const { courseCode, messageId } = input;
-  // A Chat link names no term: it's Chat's (~/core/chat/room-paths).
-  const termId = input.termId ?? (await loadChatTerm(env.DATA, deps.now));
+  // A Chat link names no term: it's Chat's (~/core/chat/room-paths), as
+  // someone with no winter or summer class has it.
+  const termId =
+    input.termId ?? (await loadChatTerm(env.DATA, deps.now, NO_CLASSES));
   if (!termId) return { status: "not-found" };
   const found = await env.COURSE_CHAT.get(
     env.COURSE_CHAT.idFromName(courseRoomId(termId, courseCode)),
