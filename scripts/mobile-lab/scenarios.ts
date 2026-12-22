@@ -13,6 +13,7 @@ import {
   dropFrames,
   GRABBER,
   keyboardUp,
+  phoneBack,
   type Scenario,
   SETTLE,
   type Snap,
@@ -691,26 +692,6 @@ export const SCENARIOS: Scenario[] = [
         );
         await lab.wait(2500);
       };
-      // A Back that leaves a person on the course is a broken Back, and the
-      // rest can't be seen: say so, with where the key went (the step's
-      // actions), and press it again.
-      const phoneBack = async () => {
-        await lab.back();
-        const landed = await lab.device.evaluate<boolean>(
-          "new Promise((done) => { const t0 = performance.now(); (function check() { if (!location.pathname.includes('/course/')) return done(true); if (performance.now() - t0 > 3000) return done(false); setTimeout(check, 100); })(); })",
-        );
-        if (landed) return;
-        await lab.step("Back left the course open", {
-          expect: () => [
-            expectation(
-              "back-lands",
-              false,
-              "still on the course 3 s after the phone's Back; pressed it again",
-            ),
-          ],
-        });
-        await lab.back();
-      };
       await open(lab);
       await search(lab, "cmsc131");
       await lab.hideKeyboard();
@@ -727,7 +708,7 @@ export const SCENARIOS: Scenario[] = [
         settled: true,
         expect: snapIs(["half"]),
       });
-      await phoneBack();
+      await phoneBack(lab);
       await wentBack();
       await lab.step("the phone's Back", { settled: true, expect: at("full") });
 
@@ -744,7 +725,7 @@ export const SCENARIOS: Scenario[] = [
       await lab.tap(result);
       await lab.wait(1500);
       await snapTo(lab, "peek");
-      await phoneBack();
+      await phoneBack(lab);
       await wentBack();
       await lab.step("Back after lowering it by hand", {
         settled: true,

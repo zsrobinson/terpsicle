@@ -17,6 +17,7 @@ import {
   DRAWER,
   GRABBER,
   keyboardUp,
+  phoneBack,
   type Scenario,
   SETTLE,
   snapIs,
@@ -385,7 +386,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         ["Todo", "/todo"],
         ["Plan", "/plan"],
       ] as const) {
-        await lab.back();
+        await phoneBack(lab);
         await lab.wait(1500);
         await lab.step(`Back to ${label}`, {
           pageScrolls: true,
@@ -431,7 +432,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
           ...atTop(p),
         ],
       });
-      await lab.back();
+      await phoneBack(lab);
       await lab.wait(2000);
       await lab.step("Back to Reviews", {
         pageScrolls: true,
@@ -559,7 +560,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         pageScrolls: true,
         expect: tabBarAt("Reviews"),
       });
-      await lab.back();
+      await phoneBack(lab);
       await lab.wait(2000);
       await lab.step("Back to Reviews", {
         pageScrolls: true,
@@ -976,7 +977,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         await lab.hideKeyboard();
         await lab.wait(1200);
       }
-      await lab.back();
+      await phoneBack(lab);
       await lab.wait(1500);
       await lab.step("Back to your classes", {
         pageScrolls: true,
