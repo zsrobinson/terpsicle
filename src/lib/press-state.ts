@@ -39,6 +39,17 @@ function onPointerDown(event: PointerEvent): void {
   markPressed(event.target);
 }
 
+// Text doesn't select under a finger that's moving a drawer or a sheet
+// (Base UI marks one `data-swiping` from the finger's touch-down). This
+// was `select-none` while it swiped, but `user-select` is inherited, so
+// each touch-down restyled everything inside: some 420 elements in the
+// phone's drawer, a frame at 4x CPU.
+function onSelectStart(event: Event): void {
+  const { target } = event;
+  const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+  if (element?.closest("[data-swiping]")) event.preventDefault();
+}
+
 let installed = false;
 
 /** Listens for presses, once (the root layout's first effect). */
@@ -52,6 +63,7 @@ export function installPressState(): void {
   // The page hidden mid-press (a tab that opened another site) never sees
   // the finger lift.
   window.addEventListener("pagehide", endPress, options);
+  window.addEventListener("selectstart", onSelectStart, { capture: true });
   // iOS Safari applies `:active` only on a page that listens for touches.
   window.addEventListener("touchstart", () => {}, options);
 }

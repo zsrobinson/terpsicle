@@ -483,7 +483,6 @@ export function WorkbenchDrawer({
                     "[transform:translateY(calc(var(--workbench-offset)+var(--drawer-swipe-movement-y,0px)))]",
                     painted &&
                       "transition-transform duration-(--dur-sheet) ease-sheet motion-reduce:transition-none",
-                    "data-swiping:select-none",
                     // Paper under it when a drag lifts it past full.
                     "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-bg",
                   )}
@@ -512,9 +511,13 @@ export function WorkbenchDrawer({
                     // it. Never less than the resting row.
                     className={cn(
                       "relative flex flex-col",
+                      // Keyed to the drawer's swipe by a rule on this element,
+                      // not Tailwind's group variant, whose `:is(.group *)`
+                      // form restyled everything in the drawer at each
+                      // touch-down (Base UI marks a swipe from there).
                       painted &&
                         snap !== "full" &&
-                        "transition-[height] duration-(--dur-sheet) ease-sheet group-data-swiping/drawer:transition-none motion-reduce:transition-none",
+                        "transition-[height] duration-(--dur-sheet) ease-sheet [[data-workbench-drawer][data-swiping]_&]:transition-none motion-reduce:transition-none",
                     )}
                     style={{
                       height: `max(calc(${pulled} - max(var(--drawer-keyboard-inset, 0px), ${cover}px)), ${strip}px)`,
@@ -548,7 +551,7 @@ export function WorkbenchDrawer({
                       className={cn(
                         "flex min-h-0 flex-1 flex-col overflow-clip bg-raised",
                         resting &&
-                          "transition-opacity delay-(--dur-sheet) duration-0 group-data-swiping/drawer:transition-none motion-reduce:transition-none",
+                          "transition-opacity delay-(--dur-sheet) duration-0 [[data-workbench-drawer][data-swiping]_&]:transition-none motion-reduce:transition-none",
                       )}
                       style={
                         resting

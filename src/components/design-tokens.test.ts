@@ -1007,7 +1007,7 @@ describe("the rules", () => {
     }
     for (const line of [
       'className="duration-(--dur-base) ease-out"',
-      'className="group-active:duration-0"',
+      'className="group-pressed:duration-0"',
       'className="duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]"',
       'className="transition-[opacity,scale]"',
     ]) {
@@ -1976,10 +1976,14 @@ describe("what the browser looks at again when the page changes", () => {
   // whole document, three times a keystroke (styles.css, `@custom-variant`).
   // And `.part:is(.group:active *)` the same: a press marks every element
   // around it, so each tap restyled the page (`group-pressed:`).
-  it("reads a group's state with the app's variants, never Tailwind's `group-has-*` or `group-active:`", () => {
+  // A swipe starts at the finger's touch-down: `user-select` is inherited, so
+  // switching it then restyled all that the drawer holds, as a group variant did.
+  it("reads a group's state with the app's variants, never Tailwind's `group-has-*`, `group-active:` or `group-data-swiping`, and selects no differently while swiping", () => {
     const found = Object.entries(SOURCES).flatMap(([file, source]) =>
       (
-        source.match(/\b(?:group|peer)-(?:has-[[\w-]+|active(?=[:/]))/g) ?? []
+        source.match(
+          /\b(?:group|peer)-(?:has-[[\w-]+|active(?=[:/])|data-swiping)|\bdata-swiping:(?:[\w-]+:)*select-/g,
+        ) ?? []
       ).map(
         (name) => `${file}: ${name}`,
       ),
