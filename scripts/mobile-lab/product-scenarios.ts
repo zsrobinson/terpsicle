@@ -199,6 +199,71 @@ async function testSignIn(lab: Lab, landed: string): Promise<void> {
   } while (Date.now() < until);
 }
 
+/**
+ * A room in Chat's term for an account with no classes there: the test
+ * account's schedule may be in another term, so it finds a course that runs
+ * every term (Technical Writing) and opens its room, joining to write.
+ */
+async function findARoom(lab: Lab): Promise<void> {
+  await lab.tap({
+    selector: "main button",
+    text: "Find a course",
+    visible: true,
+  });
+  await lab.wait(SETTLE);
+  await lab.tap({ selector: 'input[aria-label="Find a course\'s chat"]' });
+  await lab.type("ENGL393");
+  const result = (index: number): Target => ({
+    selector: 'ul[aria-label="Courses"] button',
+    index,
+  });
+  if (
+    !(await lab.waitFor(
+      `document.querySelector('ul[aria-label="Courses"] button')`,
+      15_000,
+      "the courses found",
+    ))
+  )
+    throw new Error("Find a course found nothing for ENGL393");
+  await lab.hideKeyboard();
+  await lab.wait(SETTLE);
+  // One that isn't offered in Chat's term says so and stays: the next one.
+  for (let i = 0; i < 4 && (await lab.exists(result(i))); i++) {
+    await lab.tap(result(i));
+    if (
+      await lab.waitFor(
+        `document.querySelector('[role="log"]')`,
+        8000,
+        "a room",
+      )
+    )
+      break;
+  }
+  const join: Target = {
+    selector: '[aria-label="Join this room"] button',
+    text: "Join",
+    visible: true,
+  };
+  if (
+    await lab.waitFor(
+      `document.querySelector('[aria-label="Join this room"] button, main textarea')`,
+      20_000,
+      "the room's composer or its Join",
+    )
+  ) {
+    if (await lab.exists(join)) {
+      await lab.tap(join);
+      await lab.waitFor(
+        `document.querySelector("main textarea")`,
+        15_000,
+        "the composer",
+      );
+    }
+  }
+  await lab.hideKeyboard();
+  await lab.wait(SETTLE);
+}
+
 /** Where a room's parts are, in the layout viewport. */
 interface Room {
   header: Shown | undefined;
@@ -793,12 +858,14 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       "A Chat room: open it, write with the keyboard up, put it away, and go Back",
     path: "/auth/test?return=/chat",
     async run(lab) {
-      await testSignIn(lab, "[data-room-row]");
+      await testSignIn(lab, `[data-room-row], main [data-slot="empty-state"]`);
       await lab.step("your classes", {
         pageScrolls: true,
         expect: tabBarAt("Chat"),
       });
-      await lab.tap({ selector: "[data-room-row]", visible: true });
+      const row: Target = { selector: "[data-room-row]", visible: true };
+      if (await lab.exists(row)) await lab.tap(row);
+      else await findARoom(lab);
       await lab.waitFor(
         `document.querySelector('[role="log"][aria-busy="false"]')`,
         20_000,
