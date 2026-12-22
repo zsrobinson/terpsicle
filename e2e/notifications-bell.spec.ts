@@ -214,13 +214,21 @@ test("a mention lights the bell, and its row opens the room and reads it", async
       theirs.getByRole("region", { name: `${course} · Everyone` }),
     ).toBeVisible();
     await expect(list).toBeHidden();
-    // Read, here and on the server: the count drops.
+    // The phone's room has its own bar. Check the read before leaving
+    // the room, then return to the list to see the account count.
+    await expect
+      .poll(async () =>
+        (await courseItems(theirs, course)).filter((i) => i.readAt === null),
+      )
+      .toEqual([]);
+    if (isMobile) {
+      await expect(bar).toBeHidden();
+      await theirs.getByRole("link", { name: "Back to Your classes" }).tap();
+      await expect(bar).toBeVisible();
+    }
     await expect
       .poll(() => shownUnread(bar, isMobile), { timeout: 10_000 })
       .toBeLessThan(before);
-    expect(
-      (await courseItems(theirs, course)).filter((i) => i.readAt === null),
-    ).toEqual([]);
   } finally {
     await readers.close();
   }

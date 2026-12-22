@@ -47,6 +47,8 @@ test("A missing option explains the return to Generate and can be run again", as
   isMobile,
 }) => {
   await page.goto("/schedule/result/CMSC351-9999?demo=1&tab=generate");
+  // Restoring by section runs the generator before it can rule out a match.
+  await page.waitForURL(/\/schedule\/generate\b/);
   // Closing the unavailable details returns focus to Generate and raises
   // a phone's drawer. Its explanation must be visible without another tap.
   if (isMobile)
@@ -55,7 +57,7 @@ test("A missing option explains the return to Generate and can be run again", as
       "half",
     );
   await expect(
-    page.getByText("That option is no longer available."),
+    page.getByText("That option is no longer available.", { exact: true }),
   ).toBeInViewport();
   await page.getByRole("button", { name: "Generate schedules" }).click();
   await expect(

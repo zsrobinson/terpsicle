@@ -119,7 +119,7 @@ export function RoomRow({
   current?: boolean;
   onOpen: () => void;
 }) {
-  const bold = unread > 0 && !muted;
+  const showUnread = unread > 0 && !muted;
   // From the newest message alone: the unread counts' time is the room
   // index's, which can outlive the messages.
   const at = latest?.createdAt ?? null;
@@ -148,7 +148,7 @@ export function RoomRow({
               dateTime={at}
               className={cn(
                 "tnum text-xs leading-5",
-                bold ? "text-fg" : "text-faint",
+                showUnread ? "text-fg" : "text-faint",
               )}
             >
               {listTimeWords(at, now)}
@@ -179,7 +179,7 @@ export function RoomRow({
           className={cn(
             ROW_COVER,
             "block w-full min-w-0 truncate text-left",
-            bold && "font-semibold",
+            showUnread && "emph-label",
           )}
         >
           {room.name}

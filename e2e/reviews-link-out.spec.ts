@@ -222,9 +222,17 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
   await page.clock.setFixedTime(new Date("2027-05-10T13:00:00Z"));
   await page.goto("/schedule/courses?demo=1");
   // The demo's plans load from the mock catalog, slowly on a busy machine.
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Share" }),
-  ).toBeVisible({ timeout: 15_000 });
+  const bar = page.getByRole("banner");
+  const share = bar.getByRole("button", { name: "Share" });
+  if (isMobile) {
+    await bar.getByRole("button", { name: /^Spring 2027, Schedule A/ }).tap();
+    await expect(share).toBeHidden();
+    await expect(
+      page.getByRole("menuitem", { name: /^Share Schedule A/ }),
+    ).toBeVisible();
+  } else {
+    await expect(share).toBeVisible({ timeout: 15_000 });
+  }
   // Saved to IndexedDB, which Home reads.
   await page.waitForTimeout(1000);
   await page.goto("/home");
