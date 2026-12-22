@@ -133,6 +133,127 @@ for (const [width, height] of [
   });
 }
 
+test("a step the demo has left takes no tap and no focus until it's back", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/?stay");
+  await ready(page);
+  // Where a faded step's link still lies in view below the demo: the
+  // place a thumb resting on blank space would land.
+  const ghost = () =>
+    page.evaluate(() => {
+      const demo = document.querySelector(".mk-screen");
+      if (!demo) throw new Error("Missing sticky screen");
+      const edge = demo.getBoundingClientRect().bottom;
+      for (const link of document.querySelectorAll<HTMLElement>(
+        "[data-past] [data-step-words] a",
+      )) {
+        const r = link.getBoundingClientRect();
+        if (r.top >= edge && r.bottom <= innerHeight)
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return null;
+    });
+  const top = await page
+    .locator('[data-step="2"]')
+    .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  let at: { x: number; y: number } | null = null;
+  for (let y = top; y < top + 2000 && !at; y += 40) {
+    // The story measures a frame after the scroll and draws after that:
+    // read sooner, this looks at the stop before, and can pass the one
+    // short stretch where a faded link is in view.
+    await page.evaluate(async (to) => {
+      window.scrollTo({ top: to, behavior: "instant" });
+      for (let i = 0; i < 4; i += 1)
+        await new Promise((done) => requestAnimationFrame(done));
+    }, y);
+    at = await ghost();
+  }
+  if (!at) throw new Error("No faded link in view below the demo");
+  // What a tap there lands on: never the link it can't be seen to be.
+  expect(
+    await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("a") != null,
+      at,
+    ),
+  ).toBe(false);
+  await page.mouse.click(at.x, at.y);
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  expect(new URL(page.url()).pathname).toBe("/");
+  // From the step on screen, Shift+Tab never lands in one it has left.
+  const stage = await stageOf(page).getAttribute("data-stage");
+  await page.locator(`[data-step="${stage}"] [data-step-words] a`).focus();
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press("Shift+Tab");
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest("[data-past]") !== null,
+      ),
+    ).toBe(false);
+  }
+  // Back above it, the step is live again (once the focus's hold on the
+  // stage is over, the next scroll moves it).
+  await expect(async () => {
+    await page.evaluate(() =>
+      window.scrollBy({ top: -1, behavior: "instant" }),
+    );
+    await scrollToStep(page, 1);
+    await expect(stageOf(page)).toHaveAttribute("data-stage", "1", {
+      timeout: 500,
+    });
+  }).toPass();
+  await expect(
+    page.locator('[data-step="1"] [data-step-words] a'),
+  ).toBeVisible();
+});
+
+test("a finger taps the rating for its math, and the step says to tap it", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  await page.goto("/?stay");
+  await ready(page);
+  await scrollToStep(page, 2);
+  await expect(stageOf(page)).toHaveAttribute("data-stage", "2");
+  await expect(
+    page
+      .locator('[data-step="2"]')
+      .getByText(
+        isMobile
+          ? "Try it: tap the 4.4 to see where it comes from."
+          : "Try it: hover the 4.4 to see where it comes from.",
+      ),
+  ).toBeVisible();
+  const rating = page.getByRole("button", {
+    name: "Rated 4.4 from 72 reviews",
+  });
+  const math = page.getByRole("tooltip").filter({ hasText: "from 72 reviews" });
+  // Where it is, without scrolling to it: a scroll would move the stage.
+  await expect(page.locator('[data-piece="reviews"]')).toHaveAttribute(
+    "data-current",
+    "",
+  );
+  const box = await rating.boundingBox();
+  if (!box) throw new Error("No rating on the screen");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (isMobile) {
+    await page.touchscreen.tap(x, y);
+    await expect(math).toBeVisible();
+    await page.touchscreen.tap(x, y);
+    await expect(math).toBeHidden();
+  } else {
+    await page.mouse.move(x, y);
+    await expect(math).toBeVisible();
+  }
+});
+
 test("the hero shows the plain week, and each step puts its product on it as it scrolls by", async ({
   page,
 }) => {

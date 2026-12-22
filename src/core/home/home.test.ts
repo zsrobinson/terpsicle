@@ -33,6 +33,7 @@ import {
   classPlaceWords,
   isUnderWay,
   type TodayWalk,
+  termStartNote,
   walkWords,
 } from "./today";
 
@@ -161,6 +162,34 @@ describe("classesOn", () => {
     expect(classesOn(half, WEDNESDAY, null, travel, campus)).toEqual({
       kind: "none",
     });
+  });
+});
+
+describe("termStartNote", () => {
+  const spring = aPublishedCalendar({
+    termId: "202701",
+    classesStart: "2027-01-27",
+    classesEnd: "2027-05-11",
+  });
+
+  it("says no classes, leaving the day they start to the status line", () => {
+    expect(termStartNote("202701", spring, "2026-12-22")).toBe(
+      "No classes today.",
+    );
+    expect(termStartNote("202701", spring, "2027-01-26")).not.toBeNull();
+  });
+
+  it("is null from the term's first day of classes", () => {
+    expect(termStartNote("202701", spring, "2027-01-27")).toBeNull();
+    expect(termStartNote("202701", spring, "2027-03-01")).toBeNull();
+  });
+
+  it("without a calendar, says only that it's between semesters", () => {
+    // Spring's usual months start 01-25.
+    expect(termStartNote("202701", null, "2026-12-22")).toBe(
+      "No classes today: it's between semesters.",
+    );
+    expect(termStartNote("202701", null, "2027-01-25")).toBeNull();
   });
 });
 

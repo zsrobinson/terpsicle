@@ -89,7 +89,8 @@ export function CombinedRatingBadge({
  * The number, its stars filled to it, and how many reviews it's from, level
  * with the name: the page's one figure, set large in ink, with no panel
  * behind it. Where the reviews come from is on each review, and the math
- * is in the tooltip (owner, 2026-09-29: no notice or source here).
+ * is in the tooltip, which a tap opens too (owner, 2026-09-29: no notice or
+ * source here).
  */
 export function RatingSummary({
   combined,
@@ -115,10 +116,19 @@ export function RatingSummary({
         <p className="emph-secondary text-sm">No reviews yet.</p>
       ) : (
         <>
-          <WithTooltip label={words}>
-            <span className="tnum font-semibold text-fg text-xl">
+          {/* A button, so a finger's tap and the keyboard reach its math
+              as a pointer's hover does: nothing is readable only on hover. */}
+          <WithTooltip label={words} tap>
+            <button
+              type="button"
+              aria-label={words}
+              className={cn(
+                "hit tnum font-semibold text-fg text-xl",
+                RADIUS.control,
+              )}
+            >
               {formatStars(combined.rating)}
-            </span>
+            </button>
           </WithTooltip>
           <div className="flex min-w-0 flex-col gap-1">
             <Stars rating={combined.rating} size={14} />

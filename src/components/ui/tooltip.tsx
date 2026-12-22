@@ -531,6 +531,7 @@ function WithTooltip({
   anchor,
   wordless = false,
   under = false,
+  tap = false,
   children,
 }: {
   label: React.ReactNode;
@@ -574,6 +575,13 @@ function WithTooltip({
     TooltipPrimitive.Positioner.Props,
     "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
   >;
+  /**
+   * Its words are what the control is for (a rating's math), so a finger,
+   * which has no hover, opens them with a tap, and a second tap or one
+   * elsewhere closes them: no text is readable only on hover. A mouse
+   * still hovers and a keyboard still focuses.
+   */
+  tap?: boolean;
   /**
    * More than words: a chart or a few numbers under the label, in a
    * popover's card. A finger opens it by pressing and holding the control.
@@ -646,6 +654,29 @@ function WithTooltip({
     return () => cancelAnimationFrame(frame);
   }, [placing, region, preferred, placement?.align, anchor, under]);
   const hold = useLongPress(card ? () => setOpen(true) : null);
+  // The pointer of the press now under way: a tap opens a `tap` tooltip
+  // only for a finger (or a pen), which can't hover it open.
+  const pressedWith = React.useRef<string | null>(null);
+  const tapProps = tap
+    ? {
+        onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+          pressedWith.current = e.pointerType;
+          hold.onPointerDown?.(e);
+        },
+        onClick: () => {
+          const finger =
+            pressedWith.current === "touch" || pressedWith.current === "pen";
+          pressedWith.current = null;
+          if (!finger) return;
+          if (!open) {
+            const trigger = triggerRef.current;
+            setRegion(trigger ? regionOf(trigger) : null);
+            setPlace(null);
+          }
+          setOpen(!open);
+        },
+      }
+    : {};
   // A hover turned away by the quiet moment. Base UI asks once, as the
   // pointer comes in, so a pointer that reached a control just after a menu
   // closed and stayed there never saw its tooltip. It's asked again when
@@ -745,6 +776,9 @@ function WithTooltip({
           if (isTyping(e)) setOpen(false);
         }}
         {...hold}
+        {...tapProps}
+        // A tap of its own opens and closes it, not Base UI's press.
+        closeOnClick={tap ? false : undefined}
         // Whatever the trigger renders (a button, a link, a row), it's the
         // element the tooltip places itself against.
         ref={(el: HTMLElement | null) => {

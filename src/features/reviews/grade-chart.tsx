@@ -32,12 +32,18 @@ export function GradeChart({
   counts,
   everyone = null,
   caption,
+  empty = null,
 }: {
   counts: GradeCounts;
   /** The whole course's grades, to hold these up against. */
   everyone?: GradeCounts | null;
   /** What the table is of, for a screen reader: "CMSC351's grades". */
   caption: string;
+  /**
+   * Why there's nothing to draw, and the way back ("… didn't teach this in
+   * Spring 2026"): in the plot's place, at its height, so nothing moves.
+   */
+  empty?: ReactNode;
 }) {
   const groups = gradeGroups(counts);
   const against = everyone ? gradeGroups(everyone) : null;
@@ -223,6 +229,14 @@ export function GradeChart({
           </div>
         </div>
       </div>
+      {empty ? (
+        <div
+          data-testid="grades-empty"
+          className="absolute inset-x-0 top-0 flex h-54 flex-col items-center justify-center gap-3 bg-bg px-4 text-center"
+        >
+          {empty}
+        </div>
+      ) : null}
       {/* The box is what's hidden: a table won't shrink to 1px, and would
           widen the page. */}
       <div className="sr-only">
