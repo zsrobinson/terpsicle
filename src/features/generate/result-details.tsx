@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { EasternMark } from "~/components/eastern-mark";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelFooter, SectionHeader } from "~/components/panel";
@@ -238,9 +238,10 @@ export function ResultDetails() {
   );
   const before = currentProblems.filter((p) => p.severity !== "info").length;
 
-  // Preview on the calendar while this is open.
+  // The preview sets both the week's scale and the note above these
+  // details. Publish it before paint so neither jumps a frame later.
   const label = found ? optionLabel(found.rank) : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!preview || !label) return;
     const shown = { plan: preview, label };
     useUi.getState().setPreviewPlan(shown);
