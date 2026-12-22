@@ -9,7 +9,8 @@ import { SheetIndent } from "~/ui/sheet-indent";
 import { Toaster } from "~/ui/sonner";
 import { noteToast, undoToast } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
-import { focusInDrawer, type SnapBy, WorkbenchDrawer } from "./drawer";
+import { type SnapBy, WorkbenchDrawer } from "./drawer";
+import { focusInDrawer } from "./drawer-raise";
 
 function Harness({
   start = "half",

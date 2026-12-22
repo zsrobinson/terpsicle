@@ -14,7 +14,7 @@ import {
 } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
-import { focusInDrawer } from "~/components/workbench/drawer";
+import { focusInDrawer } from "~/components/workbench/drawer-raise";
 import { opensDrill } from "~/components/workbench/drill-focus";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
