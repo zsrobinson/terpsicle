@@ -50,6 +50,41 @@ async function scrollToStep(page: Page, n: number): Promise<void> {
   }, n);
 }
 
+for (const [width, height] of [
+  [390, 664],
+  [360, 640],
+] as const) {
+  test(`the sticky demo follows the words below it both ways at ${width}px`, {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?stay");
+    await ready(page);
+    const stage = stageOf(page);
+    for (const n of [1, 2, 3, 4, 5, 4, 3, 2, 1]) {
+      // Put the heading a little above the middle of the visible words,
+      // leaving the previous step completely under the sample.
+      await page
+        .locator(`[data-step="${n}"] [data-step-words]`)
+        .evaluate((words) => {
+          const title = words.querySelector("h2");
+          const demo = document.querySelector(".mk-screen");
+          if (!demo || !title) throw new Error("Missing sticky screen");
+          const middle =
+            (innerHeight + demo.getBoundingClientRect().height) / 2;
+          window.scrollBy({
+            top:
+              words.getBoundingClientRect().top -
+              middle +
+              title.getBoundingClientRect().height,
+            behavior: "instant",
+          });
+        });
+      await expect(stage).toHaveAttribute("data-stage", String(n));
+    }
+  });
+}
+
 test("the hero shows the plain week, and each step puts its product on it as it scrolls by", async ({
   page,
 }) => {

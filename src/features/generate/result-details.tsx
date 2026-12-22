@@ -10,7 +10,6 @@ import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
-import { planProblems } from "~/core/problems";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
@@ -42,6 +41,7 @@ import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
 import { optionLabel } from "./labels";
+import { useOptionProblems } from "./option-problems";
 import { ResultStepper, stepTo, useResultStep } from "./result-stepper";
 import { useGenerateRun } from "./run-store";
 import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
@@ -221,21 +221,8 @@ export function ResultDetails() {
       ),
     [refs, travel, campus],
   );
-  const problems = useMemo(
-    () =>
-      preview && catalog && current
-        ? planProblems({
-            plan: preview,
-            index: catalog.index,
-            blocks: current.blocks,
-            travel,
-            campus,
-            seats: catalog.seats?.seats ?? null,
-            changes: catalog.changes?.changes ?? [],
-          }).filter((p) => p.severity !== "info")
-        : [],
-    [preview, catalog, current, travel, campus],
-  );
+  const check = useOptionProblems(found?.request.termId ?? null);
+  const problems = useMemo(() => check(courses), [check, courses]);
   const before = currentProblems.filter((p) => p.severity !== "info").length;
 
   // The preview sets both the week's scale and the note above these
@@ -290,6 +277,21 @@ export function ResultDetails() {
           {/* The header beside Back says which option this is. */}
           <h2 className="sr-only">{optionLabel(found.rank)}</h2>
           <dl>
+            {s.fewestOpenSeats !== null ? (
+              <Fact label="Fewest seats">
+                {s.fewestOpenSeats === 0 ? (
+                  <span className="text-warn">Full</span>
+                ) : (
+                  `${s.fewestOpenSeats} open`
+                )}
+              </Fact>
+            ) : null}
+            <Fact label="Problems">
+              {problems.length === 0 ? "None" : problems.length}{" "}
+              <Sub>
+                {planName} has {before === 0 ? "none" : before}
+              </Sub>
+            </Fact>
             <Fact label="Week">
               {countWords(s.daysOnCampus, "day")} on campus
               {s.firstClass !== null && s.lastClass !== null ? (
@@ -302,9 +304,11 @@ export function ResultDetails() {
                 </>
               ) : null}
             </Fact>
-            <Fact label={PREFERENCE_LABELS[why]}>
-              {preferenceMark(why, result.breakdown, s).words}
-            </Fact>
+            {why !== "safest-seats" || s.fewestOpenSeats === null ? (
+              <Fact label={PREFERENCE_LABELS[why]}>
+                {preferenceMark(why, result.breakdown, s).words}
+              </Fact>
+            ) : null}
             {result.equivalents.count > 1 ? (
               <Fact label="Same week">
                 {result.equivalents.count.toLocaleString("en-US")} ways{" "}
@@ -318,17 +322,6 @@ export function ResultDetails() {
             {s.avgGpa !== null && why !== "higher-gpa" ? (
               <Fact label="Average GPA">{s.avgGpa.toFixed(2)}</Fact>
             ) : null}
-            {s.fewestOpenSeats !== null && why !== "safest-seats" ? (
-              <Fact label="Fewest seats">
-                {s.fewestOpenSeats === 0 ? "Full" : `${s.fewestOpenSeats} open`}
-              </Fact>
-            ) : null}
-            <Fact label="Problems">
-              {problems.length === 0 ? "None" : problems.length}{" "}
-              <Sub>
-                {planName} has {before === 0 ? "none" : before}
-              </Sub>
-            </Fact>
           </dl>
         </div>
 

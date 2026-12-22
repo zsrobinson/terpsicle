@@ -4,6 +4,7 @@ import {
   classWhen,
   freeDaysLabel,
   nothingFitsTitle,
+  optionWarnings,
   overlapSentence,
   spanLabel,
   unfitWildcardNote,
@@ -22,6 +23,24 @@ const stats = (patch: Partial<PlanStats> = {}): PlanStats => ({
 });
 
 describe("result labels", () => {
+  it("counts problems and full sections without treating notes as problems", () => {
+    expect(optionWarnings([])).toEqual([]);
+    expect(
+      optionWarnings([{ kind: "instructor-tba", severity: "info" }]),
+    ).toEqual([]);
+    expect(
+      optionWarnings([{ kind: "few-seats", severity: "warning" }]),
+    ).toEqual(["1 problem"]);
+    expect(
+      optionWarnings([
+        { kind: "full", severity: "warning" },
+        { kind: "full", severity: "warning" },
+        { kind: "overlap", severity: "warning" },
+        { kind: "instructor-tba", severity: "info" },
+      ]),
+    ).toEqual(["2 full", "3 problems"]);
+  });
+
   it("names free days, else the days on campus, and the span", () => {
     expect(freeDaysLabel(["Tu", "F"], stats())).toBe("Tue, Fri off");
     expect(freeDaysLabel([], stats())).toBe("5 days");

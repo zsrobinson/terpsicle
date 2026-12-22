@@ -34,8 +34,8 @@ import { tabById } from "./tabs";
 // takes the strip's place. What moves it on its own is the scheduler's: a
 // tool or a drill-in opened from elsewhere (a shortcut, the calendar)
 // raises a resting drawer to half; reading a course on the calendar keeps
-// the calendar in view; Back undoes both, unless someone has moved the drawer
-// since; and a plan of bookmarks alone shows them. A first
+// the calendar in view. Back restores the results even after a drag.
+// A plan of bookmarks alone shows them. A first
 // visit rests at peek: an empty plan's way in is on the canvas (the
 // calendar's empty state).
 
@@ -108,9 +108,17 @@ export function MobileDrawer() {
       deeper &&
       top !== undefined &&
       READ_ON_THE_CALENDAR.has(top);
-    if (!raises && !lowers) return;
-    if (index > was.index) drawer.leaving(was.index, snap);
-    setSnap("half");
+    // The results and the course have independent heights, even when
+    // opening the course didn't have to move the drawer.
+    const preserve =
+      deeper &&
+      was.depth === 0 &&
+      was.tab === "search" &&
+      top === "course" &&
+      snap !== "peek";
+    if (index > was.index && (raises || lowers || preserve))
+      drawer.leaving(was.index, snap, { preserve });
+    if (raises || lowers) setSnap("half");
   }, [tab, depth, index, arriving, top, snap, drawer, setSnap]);
 
   // Known before the page changes: where this moves the drawer, that's the

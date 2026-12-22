@@ -41,6 +41,18 @@ describe("createDrawerReturn", () => {
     expect(drawer.back(3)).toBeNull();
   });
 
+  it("keeps the results height separate from drags in the course", () => {
+    for (const snap of ["half", "full"] as const) {
+      const drawer = createDrawerReturn();
+      drawer.leaving(2, snap, { preserve: true });
+      drawer.leaving(3, "peek");
+      drawer.forget();
+      expect(drawer.back(3)).toBeNull();
+      expect(drawer.back(2)).toBe(snap);
+      expect(drawer.back(2)).toBeNull();
+    }
+  });
+
   it("forgets the entries a new way forward replaced", () => {
     const drawer = createDrawerReturn();
     drawer.leaving(1, "peek");

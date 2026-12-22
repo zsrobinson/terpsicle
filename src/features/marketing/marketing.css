@@ -374,6 +374,19 @@
 .mk-start-over {
   display: none;
 }
+/* A short phone leaves room for the heading and its sentence below the
+   demo. Two stacked codes still fit a 75-minute block. */
+@media (max-width: 639px) and (max-height: 740px) {
+  .mk-screen {
+    --mk-hour: 24px;
+  }
+  .mk-step {
+    scroll-margin-top: 324px;
+  }
+  .mk-screen .mk-block {
+    padding-block: 0;
+  }
+}
 @media (min-width: 640px) {
   .mk-screen {
     --mk-hour: 28px;

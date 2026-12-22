@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Bell, CircleCheck, Undo2 } from "lucide-react";
 import { type CSSProperties, useRef, useState } from "react";
 import { messageToText } from "~/components/message-text";
+import { PROBLEM_ICON } from "~/components/problem-icons";
 import {
   type Connection,
   parseSectionKey,
@@ -16,14 +17,19 @@ import {
   verdictMessage,
   walkPhrase,
 } from "~/core/travel";
+import { listWords } from "~/core/words";
 import { openBlock } from "~/features/blocks/actions";
 import { SeatWords } from "~/features/course-details/seat-words";
 import { meetingKindWords } from "~/features/course-details/words";
 import { switchSection } from "~/features/schedule/actions";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
+import { PhraseLine } from "~/ui/phrase-line";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { POPUP_SCROLL } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -908,6 +914,8 @@ export function MoreBlock({
   );
 }
 
+const OverlapIcon = PROBLEM_ICON.overlap;
+
 function ghostWords(entry: GhostEntry): string {
   const words = [entry.instructors || "Instructor TBA"];
   if (entry.full) words.push("full");
@@ -920,8 +928,7 @@ function ghostWords(entry: GhostEntry): string {
  * Another section of the open course (SPEC §3.3): a dashed outline on
  * paper, with its section number and the one thing that matters about it:
  * Full, what it overlaps, or who teaches it. Under the pointer it takes the
- * course's fill: this is what you'd get. Overlaps is words only: it's a
- * choice being weighed, so no red (DESIGN §5).
+ * course's fill. The overlap mark stays in ink while weighing a choice.
  */
 export function Ghost({
   entry,
@@ -943,40 +950,94 @@ export function Ghost({
   nav?: NavProps | null;
 }) {
   const setPreview = useUi((s) => s.setPreviewSection);
+  const eastern = useEasternLabel();
   const merged = entry.sectionCodes.length > 1;
   const label = ghostLabel(entry, width);
-  // Its code whole before its padding: "0301" cut by the edge reads as
-  // another section.
+  const name = entry.overlapsWith;
+  const words = name ? `Overlaps ${name}` : "Overlaps";
+  const line = blockLinePx();
+  // In a phone column the proposal occupies the class's lane. Keep both
+  // codes whole and the count that says there's a choice behind this tap.
+  const face: BlockFace = FACES.find((candidate) => {
+    const room = faceRoom(candidate, width);
+    if (room === null) return true;
+    let available = room;
+    if (entry.overlaps) {
+      if (name && name.length * CODE_CHAR > room) return false;
+      const { rows } = blockFit(height, faceLine(candidate, line));
+      if (rows < 2) return false;
+      // Allow for the Problems mark when the word won't fit.
+      if (
+        !fitsPlace(words, room) &&
+        !(rows >= 3 && fitsPlace("Overlaps", room))
+      )
+        available -= candidate.small ? 12 / SMALL.char : 16;
+    }
+    return label.count
+      ? ghostCountFits(label.text, label.count, available)
+      : label.text.length * CODE_CHAR <= available;
+  }) ?? { small: true, pad: "tight" };
   const narrow = width !== null && width < 4 * CODE_CHAR + PAD.roomy;
-  const room = width === null ? null : width - (narrow ? 2 : PAD.roomy);
+  const room = faceRoom(face, width);
   const whole = (text: string) =>
     room === null || text.length * CODE_CHAR <= room;
-  const overlaps = `Overlaps ${entry.overlapsWith ?? ""}`.trim();
-  const about = entry.full
-    ? "Full"
-    : entry.overlaps
-      ? fitsPlace(overlaps, room)
-        ? overlaps
+  const written = fitsPlace(words, room);
+  const about = entry.overlaps
+    ? written
+      ? words
+      : name && whole(name)
+        ? name
         : "Overlaps"
+    : entry.full
+      ? "Full"
       : label.instructor
         ? entry.instructors || "Instructor TBA"
         : null;
-  const { rows, pad } = blockFit(height, blockLinePx());
+  const { rows, pad } = blockFit(height, faceLine(face, line));
+  // At the smaller face the mark and its gap shrink with the type.
+  const markWidth = face.small ? 12 / SMALL.char : 16;
+  const stacked =
+    rows >= 3 && name && about === name && fitsPlace("Overlaps", room);
+  const mark =
+    entry.overlaps &&
+    !stacked &&
+    (!written || rows < 2) &&
+    (room === null || room >= 4 * CODE_CHAR + markWidth);
+  const first = entry.previewCode ?? entry.sectionCodes[0] ?? "";
+  const codes =
+    mark && room !== null && label.text.length * CODE_CHAR + markWidth > room
+      ? first
+      : label.text;
   const [text = null, detail = null] = wholeLines(
     [
-      whole(label.text) ? label.text : null,
-      about && fitsPlace(about, room) ? about : null,
+      whole(codes) ? codes : null,
+      about && (about === name || fitsPlace(about, room)) ? about : null,
     ],
     rows,
   );
+  const more =
+    codes === label.text ? label.count : `+${entry.sectionCodes.length - 1}`;
   const count =
-    text && label.count && ghostCountFits(text, label.count, room)
-      ? label.count
+    text &&
+    more &&
+    ghostCountFits(text, more, mark && room !== null ? room - markWidth : room)
+      ? more
       : null;
   const body = (
     <>
       {text ? (
-        <div className="flex items-baseline gap-1">
+        <div
+          className={cn("flex items-baseline gap-1", face.small && "gap-0.5")}
+        >
+          {mark ? (
+            <OverlapIcon
+              aria-hidden="true"
+              className={cn(
+                "size-3 shrink-0 self-center",
+                face.small && "size-2.5",
+              )}
+            />
+          ) : null}
           {/* The code must read: it never gives way to "×3". */}
           <span
             data-code-line=""
@@ -990,15 +1051,24 @@ export function Ghost({
           ) : null}
         </div>
       ) : null}
+      {stacked ? <div className="opacity-80">Overlaps</div> : null}
       {detail ? (
-        <div className="whitespace-nowrap opacity-80">{detail}</div>
+        <div
+          className={cn(
+            "whitespace-nowrap",
+            detail === name ? "ident font-medium" : "opacity-80",
+          )}
+        >
+          {detail}
+        </div>
       ) : null}
     </>
   );
   const className = cn(
     "absolute z-10 flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
     RADIUS.block,
-    narrow ? "px-0" : "px-1.5",
+    narrow ? "px-0" : PAD_CLASS[face.pad],
+    face.small && "text-2xs",
     "fade-in-0 animate-in duration-(--dur-base) ease-out",
     entry.previewed ? "z-20 border-solid" : "border-dashed",
   );
@@ -1109,59 +1179,62 @@ export function Ghost({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent
-        className="w-64 p-1"
-        side="right"
+        className={cn("w-80 max-w-(--available-width) py-1", POPUP_SCROLL)}
+        side="bottom"
         aria-label={`Sections of ${parsed.courseCode}`}
       >
-        <div className="px-2 pt-1 pb-1.5 text-muted text-xs">
-          {entry.sameTimes
-            ? "Same times · pick a section"
-            : "Pick a section · each one's times"}
-        </div>
-        <div className={GLIDE_GROUP}>
-          <GlideFill />
+        <div className="px-4 py-1 text-muted text-xs">Pick a section</div>
+        <RowList divided>
           {entry.sectionCodes.map((sectionCode) => {
             const key = sectionKey(parsed.courseCode, sectionCode);
-            const when = entry.sameTimes ? null : entry.when[sectionCode];
+            const times = entry.when[sectionCode] ?? [];
+            const clashes = entry.conflicts[sectionCode] ?? [];
             return (
-              <button
+              <ListRow
                 key={sectionCode}
-                type="button"
-                onClick={() =>
-                  switchSection(parsed.courseCode, sectionCode, "ghost")
-                }
-                // The calendar shows the row's section while it's pointed
-                // at, by a pointer that moved there (see `show`, above).
                 onPointerMove={() => {
                   if (useUi.getState().previewSection !== key) setPreview(key);
                 }}
                 onPointerLeave={() => {
                   if (useUi.getState().previewSection === key) setPreview(null);
                 }}
-                className={cn(
-                  "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
-                  RADIUS.rowMulti,
-                )}
               >
-                <span className="flex w-full items-baseline gap-2">
-                  <span className="ident font-medium text-sm">
-                    {sectionCode}
+                <button
+                  type="button"
+                  className={cn("block w-full text-left", ROW_COVER)}
+                  onClick={() =>
+                    switchSection(parsed.courseCode, sectionCode, "ghost")
+                  }
+                >
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="ident font-medium text-sm">
+                      {sectionCode}
+                    </span>
+                    <SeatWords seats={seats} sectionKey={key} />
                   </span>
-                  <SeatWords
-                    seats={seats}
-                    sectionKey={key}
-                    className="ml-auto"
-                  />
-                </span>
-                {when ? (
-                  <span className="tnum w-full truncate text-muted text-xs">
-                    {when}
+                  <span className="tnum block overflow-hidden text-muted text-xs">
+                    <PhraseLine
+                      phrases={times.map((time, i) =>
+                        eastern && i === times.length - 1
+                          ? `${time}\u00a0ET`
+                          : time,
+                      )}
+                    />
                   </span>
-                ) : null}
-              </button>
+                  {clashes.length ? (
+                    <span className="flex items-center gap-1 text-warn text-xs">
+                      <OverlapIcon
+                        aria-hidden="true"
+                        className="size-3 shrink-0"
+                      />
+                      Overlaps {listWords(clashes)}
+                    </span>
+                  ) : null}
+                </button>
+              </ListRow>
             );
           })}
-        </div>
+        </RowList>
       </PopoverContent>
     </Popover>
   );

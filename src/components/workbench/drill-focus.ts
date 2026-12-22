@@ -105,7 +105,9 @@ export function useDrillFocus(
       opener.isConnected &&
       !opener.closest("[inert]")
     ) {
-      opener.focus({ preventScroll: false });
+      // A kept layer already has its place. Refocusing before the drawer
+      // finishes rising would center the row in the shorter details view.
+      opener.focus({ preventScroll: active.contains(opener) });
       // One that's there but not drawn takes no focus, so the layer does.
       if (document.activeElement === opener) return;
     }

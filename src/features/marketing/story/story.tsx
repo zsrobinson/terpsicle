@@ -24,7 +24,7 @@ import {
 } from "../products";
 import { type DemoState, START } from "./plan-a";
 import { Screen } from "./screen";
-import { STEP_PRODUCT, type Stage, toStage } from "./stages";
+import { STEP_PRODUCT, type Stage, stageLine, toStage } from "./stages";
 
 // The page's story (docs/DESIGN.md §8): the hero's words, then one step per
 // product, beside one product screen that stays in view (sticky, never
@@ -68,13 +68,14 @@ export function Story() {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    const demo = wide ? null : el.querySelector<HTMLElement>(".mk-screen");
     let frame = 0;
     const measure = () => {
       frame = 0;
       if (performance.now() < sentUntil.current) return;
       // Nothing laid out yet (or a test's DOM): nothing to measure.
       if (el.getBoundingClientRect().height === 0) return;
-      const line = window.innerHeight * (wide ? 0.5 : 0.6);
+      const line = stageLine(window.innerHeight, demo?.offsetHeight ?? 0);
       let next: Stage = 0;
       for (const step of el.querySelectorAll<HTMLElement>("[data-step]")) {
         const words = step.querySelector("[data-step-words]") ?? step;

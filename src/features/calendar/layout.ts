@@ -16,7 +16,7 @@ import {
   courseMeetings,
   planCourseMeetings,
 } from "~/core/color";
-import { type FitContext, fitLabel } from "~/core/fit";
+import type { FitContext } from "~/core/fit";
 import type {
   Block,
   BuildingCode,
@@ -46,6 +46,7 @@ import {
   formatTime,
   formatTimeRange,
   type HourRange,
+  itemsOverlap,
   type Lane,
   type MeetingItem,
   type NoTimesReason,
@@ -108,11 +109,10 @@ export interface GhostEntry extends Timed {
   full: boolean;
   /** It overlaps a class or block in the plan. */
   overlaps: boolean;
-  /**
-   * What it overlaps ("ENGL101", "Lunch"), since the ghost is drawn over it
-   * and hides its label. Null when it overlaps several things.
-   */
+  /** Prefer the class under this meeting. A merged label only names a shared clash. */
   overlapsWith: string | null;
+  /** All the clashes for each section, including its other meetings. */
+  conflicts: Readonly<Record<SectionCode, readonly string[]>>;
   /** Drawn solid: it's being previewed. */
   previewed: boolean;
   /** Which of its sections is previewed, so the label can name it. */
@@ -122,8 +122,8 @@ export interface GhostEntry extends Timed {
    * own time, so a preview is never lost inside a merge. Not a target.
    */
   overlay?: boolean;
-  /** Each section's meetings, "MWF 10am–10:50am · Tu 2pm–2:50pm", for the popover. */
-  when: Readonly<Record<SectionCode, string>>;
+  /** One phrase per meeting so the picker wraps only between them. */
+  when: Readonly<Record<SectionCode, readonly string[]>>;
   color: CourseColor;
 }
 
@@ -290,6 +290,7 @@ function ghostEntries(input: CalendarInput): {
     ? (parseSectionKey(input.preview)?.sectionCode ?? null)
     : null;
   const entries: GhostEntry[] = [];
+  const busy = input.fit?.busyExcept(course.code).itemsByDay;
   for (const group of drawn) {
     const rep = group.sections[0];
     if (!rep) continue;
@@ -304,15 +305,22 @@ function ghostEntries(input: CalendarInput): {
             seatCounts(input.seats, sectionKey(course.code, s.code)),
           ) === "full",
       );
-    const fitNow = input.fit ? fitLabel(input.fit, course, rep) : null;
-    const overlaps = fitNow?.kind === "overlaps";
-    const overlapsWith =
-      fitNow?.kind === "overlaps"
-        ? fitNow.with.kind === "course"
-          ? fitNow.with.courseCode
-          : fitNow.with.label
-        : null;
-    for (const item of sectionWeekItems(course.code, rep)) {
+    // A shared discussion may collide with a different class from each
+    // lecture. Name what's in this slot first, and keep all the clashes
+    // for the picker, even after equal times merge.
+    const items = sectionWeekItems(course.code, rep);
+    const clashes = items.map((item) =>
+      (busy?.get(item.day) ?? [])
+        .filter((other) => itemsOverlap(item, other))
+        .map(({ source }) =>
+          source.kind === "meeting" ? source.courseCode : source.label,
+        ),
+    );
+    const names = [...new Set(clashes.flat())];
+    const conflicts = Object.fromEntries(
+      group.sections.map((s) => [s.code, names]),
+    );
+    for (const [i, item] of items.entries()) {
       if (
         group === previewGroup
           ? placedMeetings.has(meetingPlaceKey(item))
@@ -331,8 +339,9 @@ function ghostEntries(input: CalendarInput): {
         instructors: rep.instructors.join(", "),
         meetingKind: rep.meetings[item.source.meetingIndex]?.kind ?? "lecture",
         full,
-        overlaps,
-        overlapsWith,
+        overlaps: names.length > 0,
+        overlapsWith: clashes[i]?.[0] ?? names[0] ?? null,
+        conflicts,
         previewed: group === previewGroup,
         previewCode: group === previewGroup ? previewCode : null,
         when,
@@ -354,15 +363,10 @@ function ghostEntries(input: CalendarInput): {
   };
 }
 
-/** "MWF 10am–10:50am · Tu 2pm–2:50pm": a section's timed meetings, no rooms. */
-function meetingTimes(section: Section): string {
-  return section.meetings
-    .flatMap((m) =>
-      m.timed
-        ? [`${formatDays(m.days)} ${formatTimeRange(m.start, m.end)}`]
-        : [],
-    )
-    .join(" · ");
+function meetingTimes(section: Section): string[] {
+  return section.meetings.flatMap((m) =>
+    m.timed ? [`${formatDays(m.days)} ${formatTimeRange(m.start, m.end)}`] : [],
+  );
 }
 
 /** When, on which dates and where a meeting happens: the same meeting. */
@@ -432,6 +436,7 @@ function mergeGhosts(
       : null,
     previewed: exact && previewed !== undefined,
     previewCode: exact ? (previewed?.previewCode ?? null) : null,
+    conflicts: Object.assign({}, ...ghosts.map((g) => g.conflicts)),
     when: Object.assign({}, ...ghosts.map((g) => g.when)),
   };
 }

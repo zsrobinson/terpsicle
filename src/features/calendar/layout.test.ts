@@ -589,6 +589,37 @@ describe("ghosts at one time", () => {
   const column = (model: ReturnType<typeof buildCalendarModel>, day: string) =>
     model.columns.find((c) => c.day === day);
 
+  it("names the clash at this time and keeps each choice's other clashes", () => {
+    const atTen = aCourse({
+      code: "STAT400",
+      sections: [aSection({ meetings: [lecture(600)] })],
+    });
+    const atTwo = aCourse({
+      code: "CMSC330",
+      sections: [aSection({ meetings: [discussion(840)] })],
+    });
+    const plan = input([atTen, atTwo]);
+    const model = buildCalendarModel({
+      ...plan,
+      ghostCourse: math141,
+      fit: buildFitContext({
+        ...plan,
+        travel: DEFAULT_TRAVEL_SETTINGS,
+        campus: EMPTY_CAMPUS,
+      }),
+    });
+    const shared = column(model, "Tu")?.ghosts.find((g) => g.start === 840);
+    expect(shared?.overlapsWith).toBe("CMSC330");
+    expect(shared?.conflicts).toMatchObject({
+      "0111": ["CMSC330"],
+      "0121": ["STAT400", "CMSC330"],
+      "0131": ["CMSC330"],
+    });
+    expect(
+      column(model, "M")?.ghosts.find((g) => g.start === 600)?.overlapsWith,
+    ).toBe("STAT400");
+  });
+
   it("always merge into one ghost, whose popover lists each one's times", () => {
     const tuesday = column(buildCalendarModel(base), "Tu")?.ghosts ?? [];
     expect(tuesday).toHaveLength(1);
@@ -598,8 +629,8 @@ describe("ghosts at one time", () => {
       lanes: 1,
     });
     expect(tuesday[0]?.when).toMatchObject({
-      "0111": "MWF 9am–9:50am · TuTh 2pm–2:50pm",
-      "0131": "MWF 11am–11:50am · TuTh 2pm–2:50pm",
+      "0111": ["MWF 9am–9:50am", "TuTh 2pm–2:50pm"],
+      "0131": ["MWF 11am–11:50am", "TuTh 2pm–2:50pm"],
     });
   });
 

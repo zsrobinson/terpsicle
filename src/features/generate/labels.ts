@@ -1,12 +1,30 @@
 import { noMatchesMessage, wildcardFromId, wildcardNoun } from "~/core/catalog";
 import type { ClassTime } from "~/core/generate/describe";
-import type { CourseCode, Day, PlanStats, WildcardReport } from "~/core/schema";
+import type {
+  CourseCode,
+  Day,
+  PlanStats,
+  Problem,
+  WildcardReport,
+} from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { countWords } from "~/core/words";
 
 // Plain-words summaries of a generated plan (SPEC §3.13).
 
 export { optionLabel } from "~/state/generate-run-store";
+
+/** A full section counts toward the total. Clean results need no extra line. */
+export function optionWarnings(
+  problems: readonly Pick<Problem, "severity" | "kind">[],
+): string[] {
+  const count = problems.filter((p) => p.severity !== "info").length;
+  const full = problems.filter((p) => p.kind === "full").length;
+  return [
+    ...(full ? [`${full} full`] : []),
+    ...(count ? [countWords(count, "problem")] : []),
+  ];
+}
 
 /** "Fri off", "Tue, Thu off", or "5 days" when no weekday is free. */
 export function freeDaysLabel(free: readonly Day[], stats: PlanStats): string {
