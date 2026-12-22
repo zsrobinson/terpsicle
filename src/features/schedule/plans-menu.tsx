@@ -1,5 +1,13 @@
 import { cn } from "cn";
-import { ChevronDown, Copy, Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  Copy,
+  Layers,
+  Pencil,
+  Plus,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import {
   type RefObject,
   useEffect,
@@ -11,6 +19,8 @@ import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import type { Plan, TermId } from "~/core/schema";
+import { openShare } from "~/features/share/share-button";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { rememberWidth } from "~/lib/boot-hints";
 import {
   useActivePlanId,
@@ -74,6 +84,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   // An item that sends focus somewhere else (the rename field, Generate's
   // course field): the sheet leaves it there as it closes.
   const sentFocus = useRef(false);
+  const mobile = useIsMobile();
 
   if (!term || !terms) return <Skeleton className="h-4 w-32" />;
   if (renaming && active)
@@ -135,7 +146,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           {hydrated ? (
             <span
               data-plan-name-part=""
-              className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden [[data-fold~='5']_&]:min-w-12 [[data-fold~='5']_&]:shrink max-[400px]:[[data-fold~='5']_&]:mr-1"
+              className="flex shrink-0 items-center gap-1 [[data-fold~='5']_&]:min-w-[min(3rem,34px)] [[data-fold~='5']_&]:shrink max-[400px]:[[data-fold~='5']_&]:mr-1"
             >
               {active && active.id === marked ? (
                 <MainPlanMark className="[[data-fold~='3']_&]:hidden" />
@@ -224,6 +235,17 @@ export function PlansMenu({ termId }: { termId: TermId }) {
       {active ? (
         <>
           <ActionMenuSeparator />
+          {mobile ? (
+            // The bar's Share, which a phone's bar has no room for
+            // (~/features/share/share-button).
+            <ActionMenuItem
+              icon={<Share2 aria-hidden="true" />}
+              hint="A link, a picture or a calendar file"
+              onSelect={openShare}
+            >
+              Share {active.name}
+            </ActionMenuItem>
+          ) : null}
           <ActionMenuItem
             icon={<Copy aria-hidden="true" />}
             onSelect={() => copyPlan(active.id)}
@@ -295,7 +317,7 @@ function NameHold() {
     <span
       data-plan-name-hold=""
       aria-hidden="true"
-      className="grid shrink-0 items-center [[data-fold~='4']_&]:hidden"
+      className="grid shrink-0 items-center"
     >
       <span className="invisible overflow-hidden whitespace-nowrap text-sm [grid-area:1/1] emph-label [:root[data-boot-plan-name]_&]:w-(--boot-w-plan-name)">
         Schedule A
@@ -325,10 +347,11 @@ function useRememberedNameWidth(
 /**
  * What the plans control gives up as its room shrinks, each step with the
  * ones before it: the term's tag (1), a shorter term (2), the main
- * schedule's mark (3), the name cut short to fit, never below 3rem (5),
- * then the name (4).
+ * schedule's mark (3), then the name cut short to fit (5). Never the name
+ * whole: at 200% text it went, leaving a term and a chevron (the phone
+ * audit).
  */
-export const PLANS_FOLDS = ["", "1", "1 2", "1 2 3", "1 2 3 5", "1 2 4"];
+export const PLANS_FOLDS = ["", "1", "1 2", "1 2 3", "1 2 3 5"];
 
 /** Puts the first of `PLANS_FOLDS` that fits on the control, before the paint. */
 function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {

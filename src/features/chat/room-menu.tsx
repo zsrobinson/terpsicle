@@ -6,11 +6,17 @@ import {
   Ellipsis,
   Info,
   LogOut,
+  MessageSquareText,
 } from "lucide-react";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 import { CourseCode as CourseCodeLink } from "~/components/course-code";
+import { termLabel } from "~/core/catalog/terms";
 import type { Room } from "~/core/chat";
 import type { CourseCode } from "~/core/schema";
+import {
+  openFeedbackSheet,
+  warmFeedbackSheet,
+} from "~/features/feedback/feedback-button";
 import { useIsMobile } from "~/hooks/use-media-query";
 import {
   ActionContextMenu,
@@ -118,6 +124,10 @@ export function RoomMenu({
     >
       {/* Who's in it, and when a section meets: what the header leaves out. */}
       <ActionMenuText>
+        {/* A phone's room has no other bar to say the term. */}
+        {phone && termId ? (
+          <span className="block">{termLabel(termId)}</span>
+        ) : null}
         {room.description}
         {room.detail ? <span className="block">{room.detail}</span> : null}
       </ActionMenuText>
@@ -165,7 +175,25 @@ export function RoomMenu({
       >
         What's allowed
       </ActionMenuItem>
+      {phone ? <FeedbackItem /> : null}
     </ActionMenu>
+  );
+}
+
+/**
+ * Feedback about the room you're in: a phone's room has no account menu to
+ * send it from, and a step back is another page to be about.
+ */
+function FeedbackItem() {
+  // Rendered as the menu opens: the sheet is ready by the time it's picked.
+  useEffect(() => warmFeedbackSheet(), []);
+  return (
+    <ActionMenuItem
+      icon={<MessageSquareText />}
+      onSelect={() => openFeedbackSheet()}
+    >
+      Send feedback
+    </ActionMenuItem>
   );
 }
 

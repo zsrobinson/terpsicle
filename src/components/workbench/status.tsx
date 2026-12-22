@@ -60,6 +60,12 @@ export function ProblemsSlot({ children }: { children?: ReactNode }) {
   );
 }
 
+/**
+ * A phone's bar makes every control 44px across (styles.css, "Touch targets
+ * in the family bar"): a lone icon in the middle of it.
+ */
+const PHONE_TARGET = "max-md:justify-center";
+
 /** The bar's words show from 1280px; below it, a count is its number. */
 const WORDS = "max-xl:hidden";
 const NUMBER = "xl:hidden";
@@ -106,6 +112,7 @@ export function ProblemsStatus({
           aria-label="Problems not checked"
           className={cn(
             PROBLEMS_CHIP_CLASS,
+            PHONE_TARGET,
             "text-muted hover:bg-hover hover:text-fg",
           )}
         >
@@ -128,6 +135,7 @@ export function ProblemsStatus({
         aria-label={problemCountWords(counts)}
         className={cn(
           PROBLEMS_CHIP_CLASS,
+          PHONE_TARGET,
           PROBLEMS_TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}

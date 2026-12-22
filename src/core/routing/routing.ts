@@ -1,6 +1,7 @@
 // The site's paths, and who skips the marketing page at `/` (docs/V2.md §2):
-// anyone with a session, or with plans saved in this browser, goes straight
-// to the scheduler; `/?stay` always shows the marketing page.
+// anyone with a session, or with something of their own saved in this
+// browser, goes straight to the scheduler; `/?stay` and the browser's own
+// Back and Forward always show the marketing page.
 
 /** The scheduler. Share links, deep links and emails all point here. */
 export const SCHEDULE_PATH = "/schedule";
@@ -16,8 +17,8 @@ export const HOME_PATH = "/home";
 export const SESSION_COOKIE = "__Host-session";
 
 /**
- * localStorage key the scheduler sets to "1" once this browser holds a plan,
- * so `/` can skip the marketing page before first paint.
+ * localStorage key the scheduler sets to "1" once this browser holds
+ * something of someone's own (`hasOwnWork`), so `/` can skip the marketing page before first paint.
  */
 export const RETURNING_FLAG_KEY = "terpsicle:returning";
 
@@ -46,20 +47,56 @@ export function wantsToStay(search: string): boolean {
   return new URLSearchParams(search).has(STAY_PARAM);
 }
 
+/** The saved rows `hasOwnWork` looks at: as stored, so nothing is certain. */
+export interface SavedWork {
+  plans: readonly { termId?: unknown; courses?: readonly unknown[] }[];
+  blocks: readonly unknown[];
+  fourYear: readonly {
+    entries?: readonly unknown[];
+    template?: unknown;
+  }[];
+}
+
 /**
- * The rule for `/`: any one signal skips the marketing page. `planCount` is
- * null when it hasn't been read (the flag or the cookie already decided).
+ * Whether what's saved in this browser holds something a person made: a
+ * schedule with a course in it (placed or saved for later), a time block, a
+ * second schedule in a term, or a four-year plan with anything in it.
+ * Opening Schedule makes an empty "Schedule A", and opening Plan an empty
+ * "My plan": those are the app's, and someone who only looked around hasn't
+ * read the marketing page yet.
+ *
+ * Stringified into the head of `/` (features/marketing/returning.ts), so it
+ * must be self-contained: no imports, no references outside itself.
+ */
+export function hasOwnWork({ plans, blocks, fourYear }: SavedWork): boolean {
+  const terms = plans.map((plan) => plan.termId);
+  return (
+    blocks.length > 0 ||
+    plans.some((plan) => (plan.courses?.length ?? 0) > 0) ||
+    new Set(terms).size < terms.length ||
+    fourYear.some((doc) => (doc.entries?.length ?? 0) > 0 || !!doc.template)
+  );
+}
+
+/**
+ * The rule for `/`: any one signal skips the marketing page, unless the
+ * browser's Back or Forward led there, which always shows the page it left.
+ * `ownWork` is null when it hasn't been read (the flag or the cookie already
+ * decided). Self-contained, like `hasOwnWork`.
  */
 export function shouldSkipMarketing({
+  byHistory,
   hasSessionCookie,
   returningFlag,
-  planCount,
+  ownWork,
 }: {
+  byHistory: boolean;
   hasSessionCookie: boolean;
   returningFlag: boolean;
-  planCount: number | null;
+  ownWork: boolean | null;
 }): boolean {
-  return hasSessionCookie || returningFlag || (planCount ?? 0) > 0;
+  if (byHistory) return false;
+  return hasSessionCookie || returningFlag || ownWork === true;
 }
 
 /**

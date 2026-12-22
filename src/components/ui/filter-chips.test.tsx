@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_FILTERS, type SearchFilters } from "~/core/search/filters";
 import { FilterChips } from "./filter-chips";
 
@@ -82,5 +83,52 @@ describe("FilterChips' chips", () => {
       expect(lead?.querySelectorAll("svg"), name).toHaveLength(2);
       unmount();
     }
+  });
+});
+
+describe("on a phone", () => {
+  // The kit's phone query (./action-menu).
+  function onAPhone() {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("max-width: 767.98px"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it("gives credits and levels as chips, and a way back that counts what's found", async () => {
+    onAPhone();
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const chips = (filters: SearchFilters, found: number | null) => (
+      <FilterChips
+        filters={filters}
+        found={found}
+        onChange={onChange}
+        show={[]}
+        more={["open-seats", "credits", "level"]}
+      />
+    );
+    const { rerender } = render(chips(NO_FILTERS, null));
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    const credits = await screen.findByRole("group", { name: "Credits" });
+    expect(credits.querySelectorAll("[data-chip]")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    await user.click(
+      within(credits).getByRole("menuitemcheckbox", { name: "3 credits" }),
+    );
+    const picked = { ...NO_FILTERS, credits: [3] };
+    expect(onChange).toHaveBeenLastCalledWith(picked, "credits");
+    rerender(chips(picked, 214));
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: "3 credits" }),
+    ).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "Show 214 courses" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

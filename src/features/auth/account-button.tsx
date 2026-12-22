@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import {
   Ellipsis,
-  LogIn,
   LogOut,
   MonitorX,
   Settings,
@@ -13,7 +12,6 @@ import { ThemeMenuItems } from "~/components/theme-toggle";
 import type { MeUser } from "~/core/schema";
 import { InstallAppMenuItem } from "~/features/pwa/install-entry";
 import { SaveLine } from "~/features/sync/save-dot";
-import { useMediaQuery } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import {
   ActionMenu,
@@ -24,7 +22,6 @@ import {
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
 import {
   REMOVE_NOTE,
   SIGN_OUT_NOTE,
@@ -48,15 +45,14 @@ import { currentPath } from "./sign-in-panel";
 // the answer comes.
 
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
+// Its words at every width: an arrow alone below 430px wasn't read as
+// "Sign in" (the phone audit), and the bar makes room for them (Share is in
+// the product's menu on a phone: ~/features/share/share-button).
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  // On a phone too narrow for its words, its icon alone, as quiet as the
-  // bar's other icon buttons (`BAR_ICON_BUTTON`).
-  "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:border-transparent max-[430px]:bg-transparent max-[430px]:px-0 max-[430px]:text-muted",
+  // Under 340 its sides give the schedule's name 8px, still 44px wide.
+  "w-whole max-md:min-h-7 max-[340px]:px-2",
 );
-
-/** Where `SIGN_IN_CLASS` and `SignInFace` draw the icon alone. */
-const SIGN_IN_ICON_ALONE = "(max-width: 430px)";
 
 export function AccountButton({
   phoneItems = null,
@@ -101,7 +97,10 @@ export function AccountButton({
       />
     );
   return (
-    <span data-account-entry="" className="flex items-center gap-1">
+    <span
+      data-account-entry=""
+      className="flex items-center gap-1 max-md:gap-2"
+    >
       {/* While /api/me answers after a signed-out visit, the flags are
           this browser's last: sign-in's place follows the head script's
           mark, so nothing moves if it was turned off. */}
@@ -131,6 +130,8 @@ function AccountPlaceholder() {
       className="flex items-center"
     >
       <span
+        // As wide as the button it stands for: a phone's 44px (styles.css).
+        data-bar-target=""
         className={cn(
           BAR_BUTTON,
           "pointer-events-none px-1.5 [:root[data-boot-account=out]_&]:hidden",
@@ -147,14 +148,14 @@ function AccountPlaceholder() {
       </span>
       {/* Drawn, as they'll be: the bar's end is its final shape from the
           first frame, not filled in after the rest (review round 9). */}
-      <span className="pointer-events-none hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
+      <span className="pointer-events-none hidden items-center gap-1 max-md:gap-2 [:root[data-boot-account=out]_&]:flex">
         <span
           className={cn(
             SIGN_IN_CLASS,
             "[:root[data-boot-signin=off]_&]:hidden",
           )}
         >
-          <SignInFace />
+          Sign in
         </span>
         <span className={BAR_ICON_BUTTON}>
           <Ellipsis size={16} strokeWidth={1.75} />
@@ -179,7 +180,6 @@ function SignInLink({
   here: boolean;
   className?: string;
 }) {
-  const iconAlone = useMediaQuery(SIGN_IN_ICON_ALONE);
   if (here)
     return (
       // biome-ignore lint/a11y/useValidAnchor: the page you're on, so nowhere to go
@@ -189,24 +189,20 @@ function SignInLink({
         aria-current="page"
         className={cn(SIGN_IN_CLASS, "pointer-events-none", className)}
       >
-        <SignInFace />
+        Sign in
       </a>
     );
   return (
-    // Its words say it where they fit; its icon alone needs the tooltip (a
-    // narrow window, or a desktop zoomed in, has a pointer too).
-    <WithTooltip label="Sign in" disabled={!iconAlone}>
-      <a
-        href="/signin"
-        onClick={(event) => {
-          // Back to this very page, search and all, as it is when pressed.
-          event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
-        }}
-        className={cn(SIGN_IN_CLASS, className)}
-      >
-        <SignInFace />
-      </a>
-    </WithTooltip>
+    <a
+      href="/signin"
+      onClick={(event) => {
+        // Back to this very page, search and all, as it is when pressed.
+        event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
+      }}
+      className={cn(SIGN_IN_CLASS, className)}
+    >
+      Sign in
+    </a>
   );
 }
 
@@ -398,20 +394,6 @@ function AccountItems({
           <p role="status">{failed}</p>
         </ActionMenuText>
       ) : null}
-    </>
-  );
-}
-
-/** "Sign in": its words, or where they don't fit its icon with the words unseen. */
-function SignInFace() {
-  return (
-    <>
-      <LogIn
-        strokeWidth={1.75}
-        aria-hidden="true"
-        className="hidden max-[430px]:block"
-      />
-      <span className="max-[430px]:sr-only">Sign in</span>
     </>
   );
 }

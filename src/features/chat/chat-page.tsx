@@ -32,7 +32,7 @@ import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { bootSignedIn } from "~/lib/boot-hints";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
-import { type BackTo, PageHeader } from "~/ui/page-header";
+import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
 import {
   connectChatData,
@@ -46,6 +46,7 @@ import { followCourse } from "./chat-mutations";
 import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
 import { useLiveList } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
+import { BACK_TO_LIST, RoomBar } from "./room-bar";
 import {
   ClassesFailed,
   RoomList,
@@ -53,6 +54,7 @@ import {
   useChatList,
 } from "./room-list";
 import { everyoneRoom, RoomMoment, RoomSkeleton, RoomView } from "./room-view";
+import { useRoomViewport } from "./room-viewport";
 import { useCourseChat } from "./session";
 import { ChatClosed, SignInMoment } from "./sign-in-moment";
 import { ChatTermLabel } from "./term-label";
@@ -99,15 +101,26 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const app = status === "signed-in" && chat !== "off";
   const fitted = app || status === "loading";
+  const root = useRef<HTMLDivElement>(null);
+  // Only a phone's open room is pinned (below): a desktop and the phone's
+  // list leave the page as it is.
+  const phone = useIsMobile();
+  useRoomViewport(root, fitted && phone && view.course !== undefined);
   return (
     <div
+      ref={root}
       // The app fits the screen, like the workbench: its page never scrolls
       // or rubber-bands, only its panes do (styles.css).
       data-app-shell={fitted ? "" : undefined}
       className={cn(
         "flex flex-col bg-bg text-fg md:bg-chrome",
+        // On a phone an open room's header is the page's one bar (RoomBar).
+        "max-md:has-[[data-room-bar]]:[&>[data-slot=app-bar]]:hidden",
         // The app's panes scroll inside; the front door scrolls as a page.
         fitted ? "h-dvh" : "min-h-dvh",
+        // And a phone's room is pinned to what the keyboard leaves visible,
+        // so the browser has no page to scroll to the field (./room-viewport).
+        "max-md:has-[[data-room-bar]]:fixed max-md:has-[[data-room-bar]]:inset-x-0 max-md:has-[[data-room-bar]]:top-[var(--room-top,0px)] max-md:has-[[data-room-bar]]:h-[var(--room-height,100dvh)]",
       )}
     >
       <AppBar
@@ -129,7 +142,18 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
               next is the front door, not a list of rooms. */}
           {bootSignedIn() ? (
             <>
-              <div className="flex min-w-0 flex-col max-md:flex-1 md:w-sidebar md:shrink-0 md:border-hairline md:border-r">
+              {/* A phone opening a room's link: the room, never the list. */}
+              {view.course ? (
+                <div className="flex min-w-0 flex-1 flex-col md:hidden">
+                  <RoomSkeleton back={BACK_TO_LIST} />
+                </div>
+              ) : null}
+              <div
+                className={cn(
+                  "flex min-w-0 flex-col md:w-sidebar md:shrink-0 md:border-hairline md:border-r",
+                  view.course ? "max-md:hidden" : "max-md:flex-1",
+                )}
+              >
                 <PageHeader size="panel" title="Your classes" />
                 <RoomListSkeleton />
               </div>
@@ -296,9 +320,15 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     <CourseFinder go={go} focus={finding} />
   );
 
+  // A room's link before the term is known, which says what room it names.
+  const opening =
+    view.course !== undefined &&
+    !view.join &&
+    termId === null &&
+    homeStatus !== "error";
   // On a phone the open room covers the list, which stays mounted (hidden)
   // so its scroll and loaded rooms are there when you come back.
-  const listHidden = mobile && room !== null;
+  const listHidden = mobile && (room !== null || opening);
   // Nothing slides as the page first paints, list or room: only once you've
   // gone from one to the other.
   const [firstRoom, setFirstRoom] = useState<RoomId | null>();
@@ -397,7 +427,13 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
           slides={moved}
           onReconnect={() => setAttempt((n) => n + 1)}
         />
-      ) : mobile ? null : (
+      ) : mobile ? (
+        opening ? (
+          <div className="flex min-w-0 flex-1 flex-col">
+            <RoomSkeleton back={BACK_TO_LIST} />
+          </div>
+        ) : null
+      ) : (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           {noClasses ? (
             <div className="m-auto px-4 py-8">
@@ -516,9 +552,7 @@ function CourseRoom({
   // A phone pushes the room in over the list and pops it back off, with the
   // router's view transitions (src/styles/transitions.css); a desktop fills
   // the pane. Browsers without typed view transitions keep a small slide of
-  // its own, which data-vt-fallback turns off everywhere else. The room's
-  // composer takes the phone's bottom edge, so the tab bar steps aside while
-  // it's open (`data-hides-tab-bar`, styles.css).
+  // its own, which data-vt-fallback turns off everywhere else.
   const pane = cn(
     "flex min-w-0 flex-1 flex-col",
     mobile &&
@@ -526,23 +560,17 @@ function CourseRoom({
       "slide-in-from-right-8 animate-in duration-(--dur-push) ease-sheet",
   );
   const fallback = mobile ? "" : undefined;
-  const backToList: BackTo = { label: "Your classes", to: "/chat" };
 
   if (!tree || !room)
     return (
-      <section
-        data-hides-tab-bar=""
-        className={pane}
-        data-vt-fallback={fallback}
-      >
+      <section className={pane} data-vt-fallback={fallback}>
         {course === null && !missing ? (
           // The room's own shape, so nothing moves when it arrives.
-          <RoomSkeleton back={mobile ? backToList : undefined} />
+          <RoomSkeleton back={mobile ? BACK_TO_LIST : undefined} />
         ) : (
           <>
-            <PageHeader
-              size="panel"
-              back={mobile ? backToList : undefined}
+            <RoomBar
+              back={mobile ? BACK_TO_LIST : undefined}
               title={<span className="ident">{courseCode}</span>}
             />
             {course === null ? (
@@ -566,7 +594,6 @@ function CourseRoom({
 
   return (
     <section
-      data-hides-tab-bar=""
       className={pane}
       data-vt-fallback={fallback}
       aria-label={room.label}
@@ -579,7 +606,7 @@ function CourseRoom({
         snapshot={snapshot}
         roomState={roomState}
         compact={mobile}
-        back={backToList}
+        back={BACK_TO_LIST}
         onMessageShown={onMessageShown}
         onSeen={onSeen}
         onReconnect={onReconnect}
