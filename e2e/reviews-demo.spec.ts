@@ -122,3 +122,18 @@ test("the demo: filter the grades, open an instructor, post a review nowhere, an
   await expect(page).toHaveURL(/\/reviews$/);
   expect(errors).toEqual([]);
 });
+
+test("the rating's math opens to a tap as to a hover", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  await page.route("**/api/me", (route) => route.fulfill({ json: SIGNED_OUT }));
+  await page.goto("/reviews/demo");
+  await pageHydrated(page);
+  const rating = page
+    .getByRole("button", { name: /from [\d,]+ reviews/ })
+    .first();
+  const math = page.getByRole("tooltip").filter({ hasText: /reviews/ });
+  if (isMobile) await rating.tap();
+  else await rating.hover();
+  await expect(math).toBeVisible();
+});

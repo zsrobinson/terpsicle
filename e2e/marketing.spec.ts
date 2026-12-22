@@ -211,6 +211,46 @@ test("a step the demo has left takes no tap and no focus until it's back", {
   ).toBeVisible();
 });
 
+test("a finger taps the rating for its math, and the step says to tap it", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  await page.goto("/?stay");
+  await ready(page);
+  await scrollToStep(page, 2);
+  await expect(stageOf(page)).toHaveAttribute("data-stage", "2");
+  await expect(
+    page
+      .locator('[data-step="2"]')
+      .getByText(
+        isMobile
+          ? "Try it: tap the 4.4 to see where it comes from."
+          : "Try it: hover the 4.4 to see where it comes from.",
+      ),
+  ).toBeVisible();
+  const rating = page.getByRole("button", {
+    name: "Rated 4.4 from 72 reviews",
+  });
+  const math = page.getByRole("tooltip").filter({ hasText: "from 72 reviews" });
+  // Where it is, without scrolling to it: a scroll would move the stage.
+  await expect(page.locator('[data-piece="reviews"]')).toHaveAttribute(
+    "data-current",
+    "",
+  );
+  const box = await rating.boundingBox();
+  if (!box) throw new Error("No rating on the screen");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (isMobile) {
+    await page.touchscreen.tap(x, y);
+    await expect(math).toBeVisible();
+    await page.touchscreen.tap(x, y);
+    await expect(math).toBeHidden();
+  } else {
+    await page.mouse.move(x, y);
+    await expect(math).toBeVisible();
+  }
+});
+
 test("the hero shows the plain week, and each step puts its product on it as it scrolls by", async ({
   page,
 }) => {
