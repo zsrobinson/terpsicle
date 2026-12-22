@@ -131,7 +131,11 @@ export function SearchPanel() {
     height: number;
     lines: number;
   } | null>(null);
+  // The menu that's open, and whether something in it was picked yet: all of
+  // a visit's picks are one step for Back (./search-url).
+  const visit = useRef<"none" | "open" | "picked">("none");
   const holdBar = (open: boolean) => {
+    visit.current = open ? "open" : "none";
     const bar = barRef.current;
     const line = bar?.querySelector<HTMLElement>("[data-phrase-line]");
     setHeldBar(
@@ -219,7 +223,8 @@ export function SearchPanel() {
     via: "chip" | "typed",
   ) => {
     if (filter) track("search_filter_changed", { filter, via });
-    setFilters(termId, next);
+    setFilters(termId, next, { more: visit.current === "picked" });
+    if (visit.current === "open") visit.current = "picked";
   };
 
   return (
@@ -280,6 +285,7 @@ export function SearchPanel() {
           more={MORE}
           onChange={(next, name) => changeFilters(next, name, "chip")}
           onMenuOpenChange={holdBar}
+          found={results.status === "ready" ? courses.length : null}
         />
       </div>
       {results.status === "idle" ? (

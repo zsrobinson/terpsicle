@@ -17,7 +17,8 @@ import { useSearchStore } from "./search-store";
 // Search's text and chips in its URL (`/schedule/search?q=cmsc&openSeats=1`),
 // so a reload, a copied link and Back land on the same search. Typing
 // replaces the entry, so Back skips every keystroke; a chip pushes one, so
-// Back undoes it (src/features/schedule/README.md, "URL state").
+// Back undoes it, and a menu's picks are one entry, however many
+// (src/features/schedule/README.md, "URL state").
 
 /** Writes the open term's search to the URL, while Search is on screen. */
 function write(termId: TermId, replace: boolean): void {
@@ -33,12 +34,19 @@ export function typeQuery(termId: TermId, query: string): void {
   write(termId, true);
 }
 
-/** A filter chip, or clearing them: a place Back returns from. */
-export function pickFilters(termId: TermId, filters: SearchFilters): void {
+/**
+ * A filter chip, or clearing them: a place Back returns from. `more` is
+ * another pick in the same visit to a menu, which Back undoes with the first.
+ */
+export function pickFilters(
+  termId: TermId,
+  filters: SearchFilters,
+  { more = false }: { more?: boolean } = {},
+): void {
   const before = useSearchStore.getState().byTerm[termId]?.filters;
   if (before && sameFilters(before, filters)) return;
   useSearchStore.getState().setFilters(termId, filters);
-  write(termId, false);
+  write(termId, more);
 }
 
 /** The results' order: a place Back returns from, like a chip. */

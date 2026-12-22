@@ -20,8 +20,9 @@ import {
   ActionMenu,
   ActionMenuCheckboxItem,
   ActionMenuGroup,
+  usePhoneMenus,
 } from "./action-menu";
-import { CHIP_ROWS, Chip, chipClass } from "./chip";
+import { CHIP_COLUMN, CHIP_ROWS, Chip, chipClass } from "./chip";
 import { WithTooltip } from "./tooltip";
 
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
@@ -89,6 +90,7 @@ export function FilterChips({
   show = ALL_FILTERS,
   more = NONE,
   onMenuOpenChange,
+  found = null,
 }: {
   filters: SearchFilters;
   /** A chip changed: the new filters, and which chip. */
@@ -104,7 +106,16 @@ export function FilterChips({
    * layout while one is open (docs/RULES.md).
    */
   onMenuOpenChange?: (open: boolean) => void;
+  /**
+   * How many courses these filters leave, for a phone's sheet to say on the
+   * way back to them; null while there's no list to count.
+   */
+  found?: number | null;
 }) {
+  const done =
+    found === null
+      ? "Done"
+      : `Show ${found} ${found === 1 ? "course" : "courses"}`;
   const change = (name: FilterName, next: SearchFilters) =>
     onChange(next, name);
   return (
@@ -154,6 +165,7 @@ export function FilterChips({
             })
           }
           heading="Counts for all of"
+          done={done}
           onOpenChange={onMenuOpenChange}
         />
       ) : null}
@@ -169,7 +181,9 @@ export function FilterChips({
           options={CREDIT_OPTIONS.map((n) => ({
             value: n,
             label: creditOptionWords(n),
+            chip: creditWords(n),
           }))}
+          done={done}
           onToggle={(n) =>
             change("credits", {
               ...filters,
@@ -205,7 +219,9 @@ export function FilterChips({
           options={LEVEL_OPTIONS.map((n) => ({
             value: n,
             label: `${n}-level`,
+            chip: levelWords(n),
           }))}
+          done={done}
           onToggle={(n) =>
             change("level", { ...filters, levels: toggle(filters.levels, n) })
           }
@@ -216,6 +232,7 @@ export function FilterChips({
         <MoreFilters
           filters={filters}
           names={more}
+          done={done}
           onChange={change}
           onOpenChange={onMenuOpenChange}
         />
@@ -230,11 +247,13 @@ const NONE: readonly FilterName[] = [];
 function MoreFilters({
   filters,
   names,
+  done,
   onChange,
   onOpenChange,
 }: {
   filters: SearchFilters;
   names: readonly FilterName[];
+  done: string;
   onChange: (name: FilterName, next: SearchFilters) => void;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -245,6 +264,7 @@ function MoreFilters({
       tooltip="More filters"
       align="end"
       className="min-w-[200px]"
+      done={done}
       onOpenChange={onOpenChange}
       trigger={
         <button
@@ -276,42 +296,106 @@ function MoreFilters({
         </ActionMenuCheckboxItem>
       ) : null}
       {names.includes("credits") ? (
-        <ActionMenuGroup label="Credits">
-          {CREDIT_OPTIONS.map((n) => (
-            <ActionMenuCheckboxItem
-              key={n}
-              checked={filters.credits.includes(n)}
-              onCheckedChange={() =>
-                onChange("credits", {
-                  ...filters,
-                  credits: toggle(filters.credits, n),
-                })
-              }
-            >
-              {creditOptionWords(n)}
-            </ActionMenuCheckboxItem>
-          ))}
-        </ActionMenuGroup>
+        <Picks
+          heading="Credits"
+          options={CREDIT_OPTIONS.map((n) => ({
+            value: n,
+            label: creditOptionWords(n),
+            chip: creditWords(n),
+          }))}
+          picked={filters.credits}
+          onToggle={(n) =>
+            onChange("credits", {
+              ...filters,
+              credits: toggle(filters.credits, n),
+            })
+          }
+        />
       ) : null}
       {names.includes("level") ? (
-        <ActionMenuGroup label="Level">
-          {LEVEL_OPTIONS.map((n) => (
-            <ActionMenuCheckboxItem
-              key={n}
-              checked={filters.levels.includes(n)}
-              onCheckedChange={() =>
-                onChange("level", {
-                  ...filters,
-                  levels: toggle(filters.levels, n),
-                })
-              }
-            >
-              {`${n}-level`}
-            </ActionMenuCheckboxItem>
-          ))}
-        </ActionMenuGroup>
+        <Picks
+          heading="Level"
+          options={LEVEL_OPTIONS.map((n) => ({
+            value: n,
+            label: `${n}-level`,
+            chip: levelWords(n),
+          }))}
+          picked={filters.levels}
+          onToggle={(n) =>
+            onChange("level", { ...filters, levels: toggle(filters.levels, n) })
+          }
+        />
       ) : null}
     </ActionMenu>
+  );
+}
+
+interface PickOption<T> {
+  value: T;
+  label: ReactNode;
+  /** Its words on a chip, where they're short enough for one ("3", "400s"). */
+  chip?: string;
+}
+
+/**
+ * What a pick-many filter offers: rows with a check in a desktop's menu, and
+ * in a phone's sheet chips in columns where the words are short, so credits
+ * and levels are in one thumb's reach rather than a list to scroll.
+ */
+function Picks<T extends string | number>({
+  heading,
+  options,
+  picked,
+  onToggle,
+}: {
+  heading?: string;
+  options: readonly PickOption<T>[];
+  picked: readonly T[];
+  onToggle: (value: T) => void;
+}) {
+  const phone = usePhoneMenus();
+  if (!phone || options.some((o) => o.chip === undefined))
+    return (
+      <ActionMenuGroup label={heading}>
+        {options.map((o) => (
+          <ActionMenuCheckboxItem
+            key={String(o.value)}
+            checked={picked.includes(o.value)}
+            onCheckedChange={() => onToggle(o.value)}
+          >
+            {o.label}
+          </ActionMenuCheckboxItem>
+        ))}
+      </ActionMenuGroup>
+    );
+  return (
+    <ActionMenuGroup label={heading}>
+      <div
+        className={cn(
+          "grid gap-x-2 px-4 py-1.5",
+          CHIP_ROWS,
+          options.length > 5 ? "grid-cols-4" : "grid-cols-5",
+        )}
+      >
+        {options.map((o) => {
+          const on = picked.includes(o.value);
+          return (
+            <Chip
+              key={String(o.value)}
+              role="menuitemcheckbox"
+              on={on}
+              aria-checked={on}
+              className={CHIP_COLUMN}
+              onClick={() => onToggle(o.value)}
+            >
+              {/* Its words in full to a screen reader: "3 credits". */}
+              <span aria-hidden="true">{o.chip}</span>
+              <span className="sr-only">{o.label}</span>
+            </Chip>
+          );
+        })}
+      </div>
+    </ActionMenuGroup>
   );
 }
 
@@ -367,13 +451,14 @@ function MultiChip<T extends string | number>({
   shown,
   many,
   heading,
+  done,
   onOpenChange,
 }: {
   label: string;
   icon: ReactNode;
   tooltip: string;
   picked: readonly T[];
-  options: readonly { value: T; label: ReactNode }[];
+  options: readonly PickOption<T>[];
   onToggle: (value: T) => void;
   /** A pick as its accessible name says it ("400s", "5+"). */
   format?: (value: T) => string;
@@ -382,6 +467,7 @@ function MultiChip<T extends string | number>({
   /** Three picks or more, counted: "3 levels". */
   many: string;
   heading?: string;
+  done: string;
   onOpenChange?: (open: boolean) => void;
 }) {
   const active = picked.length > 0;
@@ -412,6 +498,7 @@ function MultiChip<T extends string | number>({
       title={label}
       tooltip={tooltip}
       className="min-w-[200px]"
+      done={done}
       onOpenChange={(open) => {
         const width = chip.current?.getBoundingClientRect().width;
         setHeld(open && width !== undefined ? { words, width } : null);
@@ -432,17 +519,12 @@ function MultiChip<T extends string | number>({
         </Chip>
       }
     >
-      <ActionMenuGroup label={heading}>
-        {options.map((o) => (
-          <ActionMenuCheckboxItem
-            key={String(o.value)}
-            checked={picked.includes(o.value)}
-            onCheckedChange={() => onToggle(o.value)}
-          >
-            {o.label}
-          </ActionMenuCheckboxItem>
-        ))}
-      </ActionMenuGroup>
+      <Picks
+        heading={heading}
+        options={options}
+        picked={picked}
+        onToggle={onToggle}
+      />
     </ActionMenu>
   );
 }
