@@ -225,7 +225,7 @@ Six pixel marks, drawn by the owner (2026-09-28), each a 9×9 tile (`src/lib/bra
 
 ### 7.6 The product menu
 
-Every page has the family bar (docs/COHESION.md §4): from 1100px, the five products are labeled tabs beside the wordmark. Narrower, the umbrella and the product you're in open the product menu (`src/components/product-menu.tsx`, docs/V2.md §1.1): Home, then each product, with its mark and a one-line description. Below `md` the phone's tab bar takes its place (`src/components/tab-bar.tsx`): Home, Schedule, Chat, Plan and Todo, labeled; the current tab's mark in color and its name in ink and bold, the others' marks resting in gray. Reviews leads from Home and a course's details there (docs/design/hybrid.md §2).
+Every page has the family bar (docs/COHESION.md §4): from 1100px, the five products are labeled tabs beside the wordmark. Narrower, the umbrella and the product you're in open the product menu (`src/components/product-menu.tsx`, docs/V2.md §1.1): Home, then each product, with its mark and a one-line description. Below `md` the phone's tab bar takes its place (`src/components/tab-bar.tsx`): Home, Schedule, Reviews, Chat, Plan and Todo; the current tab's mark in color and its name in ink, the others' marks resting in gray.
 - The product you're in wears its soft color and a check. There are no paths, counts or badges: nothing here pulls you into another product.
 - Links between products say what you'll see: "View schedule", "View reviews", "View chat".
 

@@ -36,6 +36,8 @@ export interface Probe {
   installed: boolean;
   /** The recorder's id for this page load (null: not installed). */
   labId: string | null;
+  /** "Update ready" is on the page: a toast, or the drawer's resting row. */
+  updateOffered?: boolean;
   innerWidth: number;
   innerHeight: number;
   outerWidth: number;
@@ -178,6 +180,16 @@ export function stepChecks(p: Probe, ctx: StepContext): Check[] {
     sameLoad
       ? "same page load"
       : "the page reloaded or navigated (the recorder installed at the start is gone)",
+  );
+  // Every scenario starts from a browser with nothing of ours in it, so its
+  // service worker is a first install, never an update to offer.
+  add(
+    "no-update-on-a-first-visit",
+    p.updateOffered !== true,
+    "fail",
+    p.updateOffered === true
+      ? `"Update ready" on a browser the lab had cleared (a deploy landing mid-scenario would be a real one)`
+      : "none",
   );
   add(
     "no-page-errors",
@@ -422,4 +434,13 @@ export function isWebkitCompositorCrash(kernel: string): boolean {
   return /Compositor\[\d+\]: segfault at 0 .* in libWPEWebKit/.test(
     kernel.replace(/\s*\n\s*/g, " "),
   );
+}
+
+/** The drawer slid: it passed through places between its first and last. */
+export function drawerSlid(tops: readonly number[]): boolean {
+  const first = tops[0];
+  const last = tops.at(-1);
+  if (first === undefined || last === undefined || first === last) return false;
+  const [low, high] = first < last ? [first, last] : [last, first];
+  return tops.some((top) => top > low && top < high);
 }

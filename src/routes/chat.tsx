@@ -48,7 +48,9 @@ function ChatRoute() {
             ...(query.join ? { join: query.join } : {}),
             ...(query.term ? { term: query.term } : {}),
           }
-        : {},
+        : query.term
+          ? { term: query.term }
+          : {},
     [course.success, course.data, room, message, query.join, query.term],
   );
   const go: ChatGo = useCallback(

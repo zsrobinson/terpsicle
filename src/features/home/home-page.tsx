@@ -69,13 +69,13 @@ import { WeekSection } from "./week-section";
 // for the visit; whatever loads after fills rows already held for it, and
 // what's under a part that could still grow waits until it answers. What
 // isn't set up comes last, so a row that only an answer can add (Todo's,
-// Chat's) moves nothing either. To review is always there: a phone's tab
-// bar has no Reviews tab, so it's the way in.
+// Chat's) moves nothing either. To review is always there: a way into
+// Reviews beside its tab.
 
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
-  const { tags, calendars, settled } = useHomeTerms(clock.today);
+  const { tags, calendars, chatTerm, settled } = useHomeTerms(clock.today);
   const snapshot = useHomeSnapshot();
   const { signedIn, known, flags } = useHomeAccount();
   // Laid out from the last answer; asked for once /api/me says so.
@@ -91,7 +91,6 @@ export function HomePage() {
   const weekStart = DEFAULT_WEEK_START;
 
   const todo = useHomeTodo(clock.today, live && flags.todo);
-  const chatTerm = tags.now ?? tags.next;
   const chatShown = signedIn && flags.chat !== "off" && chatTerm !== null;
   // Chat's own copy of the counts, asked for every minute while Home is on
   // screen; a Chat page earlier in this visit already has it.
@@ -203,7 +202,10 @@ export function HomePage() {
   useRememberRows("week", todoReady && !todo.connected ? 0 : null);
   useRememberRows("setup", shape.remember.setup);
   useRememberColumns(shape.remember.columns);
-  const holdChat = useHoldBelow(shape.unsettled.week);
+  // On a first visit This week waits too, not only what's under it: its
+  // placeholder would leave if Todo isn't connected, and what waited under
+  // it would then land in the space it left.
+  const holdWeek = useHoldBelow(shape.unsettled.week);
   const holdBelowNow = useHoldBelow(
     shape.unsettled.week || shape.unsettled.chat,
   );
@@ -233,7 +235,7 @@ export function HomePage() {
             colors={colors}
           />
         )}
-        {shape.now.week ? (
+        {shape.now.week && !holdWeek ? (
           <WeekSection
             clock={clock}
             todo={todo}
@@ -243,7 +245,7 @@ export function HomePage() {
             snapshot={snapshot}
           />
         ) : null}
-        {shape.now.chat && chatTerm && !holdChat ? (
+        {shape.now.chat && chatTerm && !holdWeek ? (
           <ChatSection
             termId={chatTerm}
             rooms={rooms}

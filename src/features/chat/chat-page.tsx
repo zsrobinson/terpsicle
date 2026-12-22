@@ -12,6 +12,7 @@ import {
   chatListUnread,
   chatPath,
   latestRoom,
+  type PastChatTerm,
   roomIdFromSlug,
   roomsForCourse,
   sectionsInPlans,
@@ -32,7 +33,7 @@ import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { bootSignedIn } from "~/lib/boot-hints";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
-import { PageHeader } from "~/ui/page-header";
+import { type BackTo, PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
 import {
   connectChatData,
@@ -174,42 +175,70 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   );
 }
 
-function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
+function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
   const mobile = useIsMobile();
   const termId = useChatHome((s) => s.termId);
   const homeStatus = useChatHome((s) => s.status);
+  const reading = useChatHome((s) => s.reading);
+  const pastTerms = useChatHome((s) => s.pastTerms);
   // Each "Find a course" focuses the finder (and, on a phone, shows it).
   const [finding, setFinding] = useState(NOT_ASKED);
   // Try again on a room whose socket gave up opens a new one.
   const [attempt, setAttempt] = useState(0);
 
-  // Load once: Chat's term is today's, whatever the link says. Published
-  // files go through the page's query client, shared with the other products.
+  // Chat's term is today's, whatever the link says, unless the link names
+  // a past term whose rooms are still kept: that one's read. Loaded once,
+  // and again only to go between the two. Published files go through the
+  // page's query client, shared with the other products.
   const queryClient = useQueryClient();
   const loaded = useRef(false);
+  const asked = view.term ?? null;
+  const askedPast = asked !== null && pastTerms.some((t) => t.termId === asked);
   useEffect(() => {
-    if (loaded.current) return;
-    loaded.current = true;
-    connectChatData(queryClient);
-    void useChatHome.getState().load();
-  }, [queryClient]);
+    if (!loaded.current) {
+      loaded.current = true;
+      connectChatData(queryClient);
+      void useChatHome.getState().load(asked);
+      return;
+    }
+    if (homeStatus === "loading") return;
+    const wanted = askedPast ? asked : null;
+    if (wanted !== (reading?.termId ?? null))
+      void useChatHome.getState().load(wanted);
+  }, [queryClient, asked, askedPast, homeStatus, reading]);
+  // On the way between Chat's term and a past one: nothing opens until
+  // the term on screen is the one the link names.
+  const switching = askedPast ? termId !== asked : reading !== null;
+  // In a past term every link keeps naming it, so you stay there to read.
+  const readingTerm = reading?.termId;
+  const go: ChatGo = useCallback(
+    (next, ...options) =>
+      goTo(readingTerm ? { ...next, term: readingTerm } : next, ...options),
+    [goTo, readingTerm],
+  );
   // Your plans as the page opens, and the unread counts every minute while
   // it's on screen (V2 §8.3: one D1 query that wakes no room), which the
   // course sockets keep current in between.
   useChatReads();
 
-  // A link to another term's chat (an older one, or for a term that's over
-  // or still to come) opens the list: nothing joins or opens there.
+  // A link to another term's chat (an older one, a term still to come, or
+  // one whose rooms are gone) opens the list: nothing joins or opens there.
+  // A past term whose rooms are still kept opens, to read.
   const otherTerm =
-    view.term !== undefined && termId !== null && view.term !== termId;
+    view.term !== undefined &&
+    homeStatus === "ready" &&
+    termId !== null &&
+    view.term !== termId &&
+    !askedPast;
   // One naming Chat's own term needn't say so: the link drops it.
-  const sameTerm = view.term !== undefined && view.term === termId;
+  const sameTerm =
+    view.term !== undefined && view.term === termId && reading === null;
   const viewCourse = view.course;
   const viewRoom = view.room;
   const viewMessage = view.message;
   const viewJoin = view.join;
   useEffect(() => {
-    if (otherTerm) go({}, { replace: true });
+    if (otherTerm) goTo({}, { replace: true });
     else if (sameTerm && termId && viewCourse && !viewJoin) {
       const id = roomIdFromSlug(termId, viewCourse, viewRoom ?? "everyone");
       if (id)
@@ -227,13 +256,14 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     viewMessage,
     viewJoin,
     go,
+    goTo,
   ]);
 
   // "Join CMSC351 chat" from the scheduler: follow once signed in, then open its course room.
   const joined = useRef(false);
   useEffect(() => {
     if (!view.join || !view.course || homeStatus !== "ready" || !termId) return;
-    if (otherTerm || joined.current) return;
+    if (otherTerm || reading || joined.current) return;
     joined.current = true;
     const course = view.course;
     void (async () => {
@@ -241,11 +271,11 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
       if (!inList) await followCourse(course);
       go({ room: `${termId}:${course}` }, { replace: true });
     })();
-  }, [view.join, view.course, homeStatus, termId, otherTerm, go]);
+  }, [view.join, view.course, homeStatus, termId, otherTerm, reading, go]);
 
-  // The room the path names in Chat's term.
+  // The room the path names in the term on screen.
   const room =
-    view.course && termId && !otherTerm && !view.join
+    view.course && termId && !otherTerm && !switching && !view.join
       ? roomIdFromSlug(termId, view.course, view.room ?? "everyone")
       : null;
   const course: CourseCode | null = room
@@ -272,10 +302,11 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [room, go, mobile]);
 
-  // The room you're in is the one `/chat` opens next time.
+  // The room you're in is the one `/chat` opens next time (a past term's
+  // isn't: `/chat` is Chat's term).
   useEffect(() => {
-    if (room) writeLastRoom(room);
-  }, [room]);
+    if (room && !reading) writeLastRoom(room);
+  }, [room, reading]);
 
   const list = useChatList();
   const unread = chatListUnread(list);
@@ -346,7 +377,8 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     focus: FinderFocus;
   } | null>(null);
   useSearchKey(() => {
-    if (homeStatus !== "ready" || listHidden) return false;
+    // A past term's list is for reading what's there: no finding courses.
+    if (homeStatus !== "ready" || listHidden || reading) return false;
     if (noClasses) findCourse(true);
     else
       setTopFinder((was) => ({
@@ -425,6 +457,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
           go={go}
           mobile={mobile}
           slides={moved}
+          reading={reading}
           onReconnect={() => setAttempt((n) => n + 1)}
         />
       ) : mobile ? (
@@ -489,6 +522,7 @@ function CourseRoom({
   go,
   mobile,
   slides,
+  reading,
   onReconnect,
 }: {
   termId: string;
@@ -499,6 +533,8 @@ function CourseRoom({
   mobile: boolean;
   /** You came to it from the list, rather than by its link. */
   slides: boolean;
+  /** The past term on screen, read-only; null on Chat's term. */
+  reading: PastChatTerm | null;
   onReconnect: () => void;
 }) {
   const course = useChatHome((s) => s.courses.get(courseCode) ?? null);
@@ -560,17 +596,21 @@ function CourseRoom({
       "slide-in-from-right-8 animate-in duration-(--dur-push) ease-sheet",
   );
   const fallback = mobile ? "" : undefined;
+  // A past term's room goes back to that term's list.
+  const backToList: BackTo = reading
+    ? { label: reading.name, to: "/chat", search: { term: reading.termId } }
+    : BACK_TO_LIST;
 
   if (!tree || !room)
     return (
       <section className={pane} data-vt-fallback={fallback}>
         {course === null && !missing ? (
           // The room's own shape, so nothing moves when it arrives.
-          <RoomSkeleton back={mobile ? BACK_TO_LIST : undefined} />
+          <RoomSkeleton back={mobile ? backToList : undefined} />
         ) : (
           <>
             <RoomBar
-              back={mobile ? BACK_TO_LIST : undefined}
+              back={mobile ? backToList : undefined}
               title={<span className="ident">{courseCode}</span>}
             />
             {course === null ? (
@@ -606,7 +646,8 @@ function CourseRoom({
         snapshot={snapshot}
         roomState={roomState}
         compact={mobile}
-        back={BACK_TO_LIST}
+        back={backToList}
+        pastTerm={reading}
         onMessageShown={onMessageShown}
         onSeen={onSeen}
         onReconnect={onReconnect}

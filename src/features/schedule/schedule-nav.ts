@@ -212,6 +212,8 @@ export interface GoOptions {
   replace?: boolean;
   /** Params to change on the way (a term, a plan). */
   shared?: Partial<ScheduleSearch>;
+  /** Part of the page arriving, not a move: the drawer stays at rest. */
+  arrival?: boolean;
 }
 
 /**
@@ -236,9 +238,16 @@ export function goTo(view: ScheduleView, options: GoOptions = {}): void {
   // to: the first move from it (a tab tapped before saved state loaded)
   // takes its place.
   const replace = options.replace || same || onIndex(router);
+  const arrival = options.arrival ? true : undefined;
   const state: ScheduleHistoryState = replace
-    ? { ...here, inApp: true, detailsTab }
-    : { inApp: true, backLabel: from.label, backMono: from.mono, detailsTab };
+    ? { ...here, inApp: true, detailsTab, arrival }
+    : {
+        inApp: true,
+        backLabel: from.label,
+        backMono: from.mono,
+        detailsTab,
+        arrival,
+      };
   void router.navigate({
     ...(location as object),
     replace,
@@ -253,11 +262,21 @@ export function goTo(view: ScheduleView, options: GoOptions = {}): void {
  */
 function goToWithBase(view: ScheduleView): void {
   if (!router) return;
-  goTo({ tab: view.tab, drill: null }, { replace: true });
+  goTo({ tab: view.tab, drill: null }, { replace: true, arrival: true });
   if (!view.drill) return;
   // The history batches writes in one tick into one; the base must land.
   router.history.flush();
-  goTo(view);
+  goTo(view, { arrival: true });
+}
+
+/** The history entry was written as its page arrived (`GoOptions.arrival`). */
+export function isArrival(state: unknown): boolean {
+  return ScheduleHistoryStateSchema.parse(state).arrival === true;
+}
+
+/** The entry being moved to now is an arrival's. */
+export function arrivingNow(): boolean {
+  return router ? isArrival(router.history.location.state) : false;
 }
 
 /**

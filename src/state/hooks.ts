@@ -156,14 +156,7 @@ export function useClassesUnderWay(termId: TermId | null): boolean | null {
 export function useChatTerm(): TermId | null {
   const { terms, today, calendars } = useTagCalendars();
   return useMemo(
-    () =>
-      terms
-        ? chatTerm(
-            today,
-            terms.map((t) => t.id),
-            calendars,
-          )
-        : null,
+    () => (terms ? chatTerm(today, terms, calendars) : null),
     [terms, today, calendars],
   );
 }

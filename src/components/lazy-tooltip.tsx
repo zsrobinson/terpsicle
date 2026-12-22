@@ -22,8 +22,10 @@ import type { WithTooltip } from "~/ui/tooltip";
 // up front and uses `WithTooltip`.
 //
 // Wrapping a control in its tooltip makes the control anew, so the swap
-// waits until no key or pointer is held (a press that started on the old
-// control ends on it) and no text is selected across a control, and gives
+// waits until no key or pointer is held and a press's click has come (a
+// press that started on the old control ends on it: a touch sends its click
+// tasks after it lifts, its compatibility mouse events between), and no
+// text is selected across a control, and gives
 // focus back to the control that had it, only when focus was lost. The first
 // hover after the code arrives may need one more move of the mouse; a
 // person's mouse keeps moving, so they don't notice.
@@ -35,6 +37,10 @@ let loaded: Kit | null = null;
 let loading = false;
 let listening = false;
 let pointerHeld = false;
+/** The press held now is a finger's. */
+let touchPress = false;
+/** Lets go of a lifted press whose click never came. */
+let clickWait: ReturnType<typeof setTimeout> | undefined;
 const keysHeld = new Set<string>();
 const subscribers = new Set<() => void>();
 
@@ -42,6 +48,8 @@ const subscribers = new Set<() => void>();
 const TRIGGERS = "[data-tooltip]";
 const MARKED: Record<string, string> = { "data-tooltip": "" };
 const OPTIONS = { capture: true, passive: true } as const;
+/** How long after a press lifts its click may come. */
+const CLICK_WAIT_MS = 1000;
 
 const held = () => pointerHeld || keysHeld.size > 0;
 
@@ -51,13 +59,24 @@ function subscribe(subscriber: () => void): () => void {
 }
 
 function onFirstUse(event: Event): void {
-  // A finger's touch never opens a tooltip.
+  // A finger's touch never opens a tooltip, nor the focus its tap gives.
   if (event instanceof PointerEvent && event.pointerType === "touch") return;
+  if (event.type === "focusin" && pointerHeld && touchPress) return;
   load();
 }
 
-function onPointerDown(): void {
+function onPointerDown(event: Event): void {
+  clearTimeout(clickWait);
   pointerHeld = true;
+  touchPress = event instanceof PointerEvent && event.pointerType === "touch";
+}
+
+/** The press is over: its click has come, or won't. */
+function letGoOfPress(): void {
+  clearTimeout(clickWait);
+  pointerHeld = false;
+  touchPress = false;
+  trySwapSoon();
 }
 
 function onKeyDown(event: Event): void {
@@ -70,16 +89,24 @@ function onRelease(event: Event): void {
     // C "held"), so letting go of Cmd lets go of them all.
     if (event.key === "Meta") keysHeld.clear();
     else keysHeld.delete(event.code);
-  } else pointerHeld = false;
-  // After the click this release makes, which comes next in the same task.
-  trySwapSoon();
+    // After the click a key's release makes, in the same task.
+    trySwapSoon();
+  } else if (event.type === "pointerup" && pointerHeld) {
+    // Held until its click: a mouse's comes in the same task, a touch's
+    // tasks later.
+    clearTimeout(clickWait);
+    clickWait = setTimeout(letGoOfPress, CLICK_WAIT_MS);
+  } else letGoOfPress();
+}
+
+function onClick(): void {
+  if (pointerHeld) letGoOfPress();
 }
 
 /** The window lost focus or the tab was hidden: no key or press can end here. */
 function onLetGo(): void {
-  pointerHeld = false;
   keysHeld.clear();
-  trySwapSoon();
+  letGoOfPress();
 }
 
 function onVisibility(): void {
@@ -107,6 +134,7 @@ const LISTENERS = [
   ["keydown", onKeyDown],
   ["pointerup", onRelease],
   ["pointercancel", onRelease],
+  ["click", onClick],
   ["keyup", onRelease],
   ["selectionchange", trySwapSoon],
   ["visibilitychange", onVisibility],

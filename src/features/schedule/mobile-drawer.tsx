@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   type DrawerPeek,
   type SnapBy,
+  snapNextAtOnce,
   WorkbenchDrawer,
 } from "~/components/workbench/drawer";
 import { DrawerNoteProvider } from "~/components/workbench/drawer-note";
@@ -12,15 +13,15 @@ import {
 import { COURSE_PATH, RESULT_PATH } from "~/core/routing/schedule-location";
 import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { indexOf } from "~/lib/history-index";
-import { holdTransitions } from "~/lib/view-transition";
+import { holdTransitions, takeBrowserAnimatedPop } from "~/lib/view-transition";
 import { useCatalog } from "~/state/catalog-store";
 import { useGenerateRun } from "~/state/generate-run-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { useDrawerNote } from "./drawer-note";
 import { ScheduleDrawerStrip } from "./drawer-strip";
-import { currentView } from "./schedule-nav";
-import { drillName, useEntryState } from "./schedule-view";
+import { arrivingNow, currentView, isArrival } from "./schedule-nav";
+import { drillName, useEntryState, useViewInUrl } from "./schedule-view";
 import { SidebarContent } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
 import { CALENDAR_MAIN_ID } from "./skip-links";
@@ -77,18 +78,26 @@ export function MobileDrawer() {
   // drawer to half, so what it opened shows; one read on the calendar brings
   // a full drawer down to half. The strip's own taps happen at half or full,
   // and leave it there: a tool is a tab, not a push. Back puts it back.
-  // Arriving isn't a move: the first view is where `last` starts. `snap` is
-  // where the drawer was as the view changed: focus moving into the details
-  // may have raised it since.
+  // Arriving isn't a move: the first view is where `last` starts, and what
+  // the app writes as the page arrives (a link's course over its tab, the
+  // saved course a plain `/schedule` opens, shown before the URL names it)
+  // is the arrival still, however much deeper it is. `snap` is where the
+  // drawer was as the view changed: focus moving into the details may have
+  // raised it since.
+  const arrivalEntry = useEntryState(isArrival);
+  const named = useViewInUrl();
+  const arriving = arrivalEntry || !named;
   const last = useRef({ tab, depth, index });
   useEffect(() => {
     const was = last.current;
     last.current = { tab, depth, index };
+    if (arriving && index >= was.index) return;
     // The details' own Back closes them in place where there's no entry to
     // go back to (plain `/schedule` names no view).
     const closed = index === was.index && depth < was.depth;
     if (index < was.index || closed) {
       const to = drawer.back(closed ? index - 1 : index);
+      if (to && takeBrowserAnimatedPop()) snapNextAtOnce();
       if (to) setSnap(to);
       return;
     }
@@ -102,14 +111,17 @@ export function MobileDrawer() {
     if (!raises && !lowers) return;
     if (index > was.index) drawer.leaving(was.index, snap);
     setSnap("half");
-  }, [tab, depth, index, top, snap, drawer, setSnap]);
+  }, [tab, depth, index, arriving, top, snap, drawer, setSnap]);
 
   // Known before the page changes: where this moves the drawer, that's the
   // one thing that moves.
   useEffect(
     () =>
-      holdTransitions((move) =>
-        movesDrawer(move, getSnap(), drawer, readOnTheCalendar),
+      holdTransitions(
+        (move) =>
+          // An arrival's own entries come in still, as the page does.
+          (move.type === "push" && arrivingNow()) ||
+          movesDrawer(move, getSnap(), drawer, readOnTheCalendar),
       ),
     [drawer],
   );

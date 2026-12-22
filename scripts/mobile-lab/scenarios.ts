@@ -4,7 +4,7 @@
 // (src/features/schedule/mobile-drawer.tsx). docs/MOBILE-TESTING.md lists
 // what each covers.
 
-import { type Check, type Probe, visibleBand } from "./checks";
+import { type Check, drawerSlid, type Probe, visibleBand } from "./checks";
 import { expectation, type Lab, Skip, type Target } from "./lab";
 import { call } from "./page-scripts";
 import { PRODUCT_SCENARIOS } from "./product-scenarios";
@@ -1236,6 +1236,11 @@ export const SCENARIOS: Scenario[] = [
             `panel heading "${p.panel?.heading}"`,
           ),
           ...movedOnce(motion, typed, p.drawer?.snap !== openSnap),
+          expectation(
+            "drawer-moves-with-back",
+            !(motion?.ua.some(Boolean) && drawerSlid(motion.tops)),
+            `the drawer's tops: ${JSON.stringify(motion?.tops.slice(0, 12))}`,
+          ),
         ],
       });
     },
@@ -1249,8 +1254,18 @@ export const SCENARIOS: Scenario[] = [
  * animated a Back itself (`hasUAVisualTransition` on the popstate).
  */
 const MOTION_RECORDER = `(() => {
-  const r = { types: [], ua: [] };
+  const r = { types: [], ua: [], tops: [] };
   window.__labMotion = r;
+  // The drawer's top each frame it changes, for 5 s: a slide passes through
+  // places between where it was and where it rests; a move at once doesn't.
+  const until = performance.now() + 5000;
+  const sample = () => {
+    const d = document.querySelector("[data-workbench-drawer]");
+    const top = d ? Math.round(d.getBoundingClientRect().top) : null;
+    if (top !== null && top !== r.tops[r.tops.length - 1]) r.tops.push(top);
+    if (performance.now() < until) requestAnimationFrame(sample);
+  };
+  requestAnimationFrame(sample);
   new MutationObserver(() => {
     const t = document.documentElement.dataset.vtType;
     if (t) r.types.push(t);
@@ -1262,6 +1277,8 @@ const MOTION_RECORDER = `(() => {
 interface Motion {
   types: string[];
   ua: boolean[];
+  /** The drawer's top, each time it changed. */
+  tops: number[];
 }
 
 /** The page moved once for a Back: Safari's own swipe, or our pop, never both. */
@@ -1273,9 +1290,12 @@ function movedOnce(
   if (!motion) return [expectation("moved-once", false, "no motion record")];
   const ua = motion.ua.some(Boolean);
   // Where Back moves the drawer, its slide is the move, and no view
-  // transition starts (src/lib/view-transition.ts, since #491).
-  const ours = motion.types.length || (drawerMoved ? 1 : 0);
-  const detail = `browser animated: ${ua}; our transitions: ${JSON.stringify(motion.types)}; the drawer ${drawerMoved ? "moved" : "stayed"}`;
+  // transition starts (src/lib/view-transition.ts, since #491). After
+  // Safari's own slide it lands at once, where the slide showed it: not a
+  // second move.
+  const slid = drawerMoved && drawerSlid(motion.tops);
+  const ours = motion.types.length || (slid ? 1 : 0);
+  const detail = `browser animated: ${ua}; our transitions: ${JSON.stringify(motion.types)}; the drawer ${slid ? "slid" : drawerMoved ? "landed at once" : "stayed"}`;
   return [
     // Safari's own slide and one of our view transitions both.
     expectation(

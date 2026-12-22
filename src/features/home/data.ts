@@ -13,6 +13,7 @@ import type {
   InstructorSlug,
   IsoDate,
   SeatsFile,
+  Term,
   TermId,
 } from "~/core/schema";
 import { instructorNameKey } from "~/core/schema";
@@ -56,17 +57,23 @@ async function orNull<T>(read: Promise<T>): Promise<T | null> {
   }
 }
 
+/** The terms Testudo lists, and the calendars Home reads of them. */
+export interface HomeCalendars {
+  readonly terms: readonly Term[];
+  readonly calendars: readonly AcademicCalendar[];
+}
+
 /**
  * The calendars of the terms that can be Now or Next on `today`, among
- * the terms Testudo lists. Missing ones are left out (their seasons stand
- * in, as everywhere).
+ * the terms Testudo lists, with that list (Chat's term is one of them).
+ * Missing calendars are left out (their seasons stand in, as everywhere).
  */
 export async function loadCalendars(
   client: QueryClient,
   today: IsoDate,
-): Promise<AcademicCalendar[]> {
+): Promise<HomeCalendars> {
   const source = await orNull(pageSource());
-  if (!source) return [];
+  if (!source) return { terms: [], calendars: [] };
   const terms = await orNull(
     client.ensureQueryData({ ...termsQuery(source), revalidateIfStale: true }),
   );
@@ -82,7 +89,10 @@ export async function loadCalendars(
       ),
     ),
   );
-  return calendars.filter((c) => c !== null);
+  return {
+    terms: terms?.terms ?? [],
+    calendars: calendars.filter((c) => c !== null),
+  };
 }
 
 /** Walking distances, or null when the geo files can't be read. */

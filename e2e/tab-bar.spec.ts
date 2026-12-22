@@ -2,14 +2,14 @@ import { expect, type Page, test } from "@playwright/test";
 import { accountArea, frameHydrated } from "./account";
 import { scan } from "./axe";
 import { withDemoPlans } from "./demo-plans";
+import { keyboard } from "./phone-keyboard";
 import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
-// "Tab bar"; docs/design/hybrid.md §2): Home, Schedule, Chat, Plan and
-// Todo, five tabs from 320 points up, each a 44px link; the one you're on is
-// current, a pill in its product's tint with its name. Reviews' pages keep the bar with
-// no tab current; Home leads to them. The workbench drawer rests on it and covers it at full; a text
-// field's keyboard and a Chat room take its place; toasts sit above it and
+// "Tab bar"): Home and the five products, six tabs from 320 points up, each a
+// link 44px tall and, from 360, 44px wide; the one you're on is current, a
+// pill with its name. The workbench drawer rests on it and covers it at full; the
+// keyboard, while it's up, and a Chat room take its place; toasts sit above it and
 // sheets cover it, wherever they open from. The
 // phone's term and plan are one control in the family bar, opening one sheet.
 
@@ -24,7 +24,7 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-const TABS = ["Home", "Schedule", "Chat", "Plan", "Todo"];
+const TABS = ["Home", "Schedule", "Reviews", "Chat", "Plan", "Todo"];
 
 const tabBar = (page: Page) =>
   page.getByRole("navigation", { name: "Tab bar" });
@@ -44,37 +44,44 @@ async function box(page: Page, selector: string) {
   return found;
 }
 
-for (const width of [320, 375, 393])
-  test(`five tabs at ${width}pt, 44px each, where you are a pill with its name`, async ({
+// The widest current tab at the narrowest width: Schedule's name at 320.
+for (const [width, path, name] of [
+  [320, "/schedule/courses?demo=1", "Schedule"],
+  [375, "/chat", "Chat"],
+  [393, "/reviews", "Reviews"],
+] as const)
+  test(`six tabs at ${width}pt, none overlapping, where you are a pill with its name`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 812 });
-    await page.goto("/chat");
+    await page.goto(path);
     await hydrated(page);
     const links = tabBar(page).getByRole("link");
     // Every tab keeps its name for screen readers; only the current one
     // shows it.
     await expect(links).toHaveText(TABS);
-    const chat = tabBar(page).getByRole("link", { name: "Chat" });
-    await expect(chat).toHaveAttribute("aria-current", "page");
+    const here = tabBar(page).getByRole("link", { name });
+    await expect(here).toHaveAttribute("aria-current", "page");
     await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
+    // Under 360 the tabs at rest give up a little width, never height.
+    const least = width < 360 ? 36 : 44;
 
     const bar = await box(page, "[data-tab-bar]");
     expect(Math.round(bar.x)).toBe(0);
     expect(Math.round(bar.width)).toBe(width);
     let right = 0;
-    for (const name of TABS) {
-      const link = tabBar(page).getByRole("link", { name });
+    for (const tab of TABS) {
+      const link = tabBar(page).getByRole("link", { name: tab });
       const size = await link.boundingBox();
-      expect(size?.height, name).toBeGreaterThanOrEqual(44);
-      expect(size?.width, name).toBeGreaterThanOrEqual(44);
+      expect(size?.height, tab).toBeGreaterThanOrEqual(44);
+      expect(size?.width, tab).toBeGreaterThanOrEqual(least);
       // In order, side by side, all inside the screen.
-      expect(size?.x ?? 0, name).toBeGreaterThanOrEqual(right);
+      expect(size?.x ?? 0, tab).toBeGreaterThanOrEqual(right);
       right = (size?.x ?? 0) + (size?.width ?? 0);
-      expect(right, name).toBeLessThanOrEqual(width);
+      expect(right, tab).toBeLessThanOrEqual(width);
     }
-    // The current tab's name shows whole, not "Ch…"; the others' don't show.
-    const label = chat.locator("[data-tab-label]");
+    // The current tab's name shows whole, not "Sch…"; the others' don't show.
+    const label = here.locator("[data-tab-label]");
     await expect
       .poll(() => label.evaluate((el) => el.scrollWidth <= el.clientWidth))
       .toBe(true);
@@ -163,7 +170,7 @@ test("the tab you're on scrolls a workbench's own scroller back to the top", {
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test("Home leads to Reviews, whose pages keep the bar with no tab current", {
+test("Home leads to Reviews, whose tab is current on its pages", {
   tag: "@phone",
 }, async ({ page }) => {
   await page.goto("/home");
@@ -177,7 +184,9 @@ test("Home leads to Reviews, whose pages keep the bar with no tab current", {
   ).toBeVisible();
   await expect(tabBar(page)).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
-  await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
+  await expect(
+    tabBar(page).getByRole("link", { name: "Reviews" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 for (const path of ["/nowhere", "/schedule/nowhere"]) {
@@ -295,15 +304,33 @@ test("a sheet covers it, even one opened from inside the drawer", {
   await expect(page).toHaveURL(/\/reviews\/[^/?]+\?course=CMSC351$/);
 });
 
-test("a text field with the keyboard up hides it", async ({ page }) => {
+test("it steps aside for the keyboard and is back once it goes, focus or no", async ({
+  page,
+}) => {
   await page.goto("/reviews");
   await hydrated(page);
   const field = page.getByPlaceholder(/^Search instructors and courses/);
+  // From the tap: the keyboard is on its way.
   await field.tap();
   await expect(field).toBeFocused();
   await expect(tabBar(page)).toBeHidden();
-  await field.blur();
+  await keyboard(page, 300);
+  await expect(tabBar(page)).toBeHidden();
+  // Android's Back puts the keyboard away and leaves the field focused.
+  await keyboard(page, 0);
   await expect(tabBar(page)).toBeVisible();
+  await expect(field).toBeFocused();
+  // A tap on the field brings it back; iOS's ✓ lets go of the field.
+  await keyboard(page, 300);
+  await expect(tabBar(page)).toBeHidden();
+  await field.blur();
+  await keyboard(page, 0);
+  await expect(tabBar(page)).toBeVisible();
+  // A field whose keyboard never comes (a hardware keyboard) gives it back.
+  await field.tap();
+  await expect(tabBar(page)).toBeHidden();
+  await expect(tabBar(page)).toBeVisible();
+  await expect(field).toBeFocused();
 });
 
 test("a Chat room takes the bottom for its composer", async ({ page }) => {

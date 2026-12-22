@@ -62,7 +62,16 @@ export function SheetIndent({ children }: { children: ReactNode }) {
       <Drawer.Provider>
         <Drawer.IndentBackground
           aria-hidden="true"
-          className="fixed inset-0 bg-indent"
+          data-sheet-ink=""
+          data-held={held > 0 ? "" : undefined}
+          className={cn(
+            "fixed inset-0 bg-indent",
+            // Only while a sheet is open, and as the page eases back after
+            // it: iOS 26 Safari tints its status bar from a fixed layer at
+            // the top, and drew this ink over the paper on every page (and
+            // in the gap a pull past the top opens).
+            "hidden transition-discrete delay-(--dur-indent) data-active:block data-held:block data-active:delay-0 data-held:delay-0",
+          )}
         />
         <Drawer.Indent
           data-sheet-indent=""
