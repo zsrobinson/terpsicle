@@ -307,7 +307,7 @@ function headerLines(page: Page) {
         "[data-panel-header], [data-tool-strip]",
       ),
     ].flatMap((header) => {
-      const title = header.querySelector(
+      const title = header.querySelector<HTMLElement>(
         "h2, [aria-pressed=true] [data-tab-label]",
       );
       if (!title || header.closest("[inert]") || !title.checkVisibility())
