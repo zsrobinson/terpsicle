@@ -20,6 +20,10 @@ import { WithTooltip } from "./tooltip";
 
 export function TabBarItem({
   to,
+  // Afresh: Todo keeps the `course` of the page you're on through a link
+  // that doesn't name it (src/routes/todo.index.tsx).
+  search = { course: undefined },
+  state,
   label,
   icon,
   tooltip,
@@ -28,6 +32,10 @@ export function TabBarItem({
   outside,
 }: {
   to: string;
+  /** Its search params: none, unless it returns to a place with some. */
+  search?: Record<string, unknown>;
+  /** The entry's state: the key a returned-to place's scroll was saved under. */
+  state?: Record<string, string>;
   /** One word, beside the mark while current. */
   label: string;
   /** A 20px mark, drawn as decoration: the label names the tab. */
@@ -85,9 +93,10 @@ export function TabBarItem({
     <WithTooltip label={tooltip} side="top" disabled={current}>
       <Link
         to={to}
-        // Afresh, with nothing of this page's: Todo keeps the `course` of
-        // the page you're on otherwise (src/routes/todo.index.tsx).
-        search={{ course: undefined }}
+        // Its own, never this page's: Todo keeps the `course` of the page
+        // you're on otherwise (src/routes/todo.index.tsx).
+        search={search as never}
+        state={state ? (prev) => ({ ...prev, ...state }) : undefined}
         preload="intent"
         aria-current={current ? "page" : undefined}
         // The router marks a link current under its address too: a 404 at

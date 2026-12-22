@@ -607,6 +607,48 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
           ),
         ],
       });
+
+      // Left for Todo from down the sample, Reviews' tab comes back to it,
+      // at the same place; tapped again, to Reviews' own page.
+      await lab.tap(demo);
+      await lab.wait(2500);
+      await lab.swipe({ x: 190, y: 520 }, { dy: -240 }, 400, "scroll");
+      await lab.wait(1200);
+      const read = await lab.device.evaluate<number>("scrollY");
+      await lab.tap(tabTo("Todo"));
+      await lab.waitFor(`location.pathname === "/todo"`, 10_000, "Todo");
+      await lab.wait(1500);
+      await lab.tap(tabTo("Reviews"));
+      await lab.waitFor(
+        `location.pathname === "/reviews/demo"`,
+        10_000,
+        "the sample again",
+      );
+      await lab.wait(1500);
+      await lab.step("Reviews' tab: the sample, where it was", {
+        pageScrolls: true,
+        expect: (p) => [
+          ...onPage("/reviews/demo")(p),
+          expectation(
+            "tab-returns-to-the-place",
+            read > 20 && Math.abs(p.scrollY - read) <= 4,
+            `left at ${Math.round(read)}, back at ${p.scrollY}`,
+          ),
+        ],
+      });
+      await lab.tap(tabTo("Reviews"));
+      await lab.waitFor(`location.pathname === "/reviews"`, 10_000, "Reviews");
+      await lab.wait(1500);
+      await lab.step("tapped again: Reviews' own page", {
+        pageScrolls: true,
+        expect: (p) => [
+          expectation(
+            "tab-again-goes-to-the-top-level",
+            new URL(p.url).pathname === "/reviews",
+            `at ${new URL(p.url).pathname}`,
+          ),
+        ],
+      });
     },
   },
   ...(
@@ -736,6 +778,52 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         expect: (p) => [
           ...snapIs(["peek"])(p),
           ...tabBarAt("Plan")(p).filter((c) => c.id !== "tab-bar-never-jumps"),
+        ],
+      });
+
+      // Scrolled down the semesters and left for Reviews, Plan's tab comes
+      // back to the same place; tapped again, on one of Plan's views with
+      // nothing open over it, to the top.
+      const boardTop = () =>
+        lab.device.evaluate<number>(
+          `document.querySelector("main")?.scrollTop ?? 0`,
+        );
+      await lab.swipe({ x: 190, y: 420 }, { dy: -240 }, 400, "scroll");
+      await lab.wait(1200);
+      const scrolled = await boardTop();
+      await lab.tap(tabTo("Reviews"));
+      await lab.waitFor(`location.pathname === "/reviews"`, 10_000, "Reviews");
+      await lab.wait(1500);
+      await lab.tap(tabTo("Plan"));
+      // Back to Plan's last place: its Search, as left.
+      await lab.waitFor(
+        `location.pathname.startsWith("/plan")`,
+        10_000,
+        "Plan",
+      );
+      await lab.wait(2000);
+      const back = await boardTop();
+      await lab.step("Plan's tab: the semesters where they were", {
+        settled: true,
+        expect: () => [
+          expectation(
+            "tab-returns-to-the-place",
+            scrolled > 20 && Math.abs(back - scrolled) <= 4,
+            `left at ${Math.round(scrolled)}, back at ${Math.round(back)}`,
+          ),
+        ],
+      });
+      await lab.tap(tabTo("Plan"));
+      await lab.wait(1500);
+      const top = await boardTop();
+      await lab.step("tapped again: the top", {
+        settled: true,
+        expect: () => [
+          expectation(
+            "tab-again-goes-to-the-top",
+            top < 1,
+            `scrolled to ${Math.round(top)}`,
+          ),
         ],
       });
     },

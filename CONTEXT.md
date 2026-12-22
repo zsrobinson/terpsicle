@@ -44,6 +44,10 @@ _Avoid_: header, nav bar, app sidebar
 The phone's bottom bar: Home, Schedule, Reviews, Chat, Plan and Todo, six tabs; the one you're on is a capsule on the hover fill with its mark and name, the others their marks alone, in gray. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
 _Avoid_: bottom nav, dock
 
+**Last place**:
+Where you were last in a product during this visit: its page, its search params that are state and its scroll. The product's tab returns to it, from the tab bar or the top bar; tapped where you already are, the tab goes to the product's own page, then to its top. Code says `Place` (`~/core/routing`) and `useLastPlaces`.
+_Avoid_: last location, history
+
 **View link**:
 A link from one product into another, worded "View schedule", "View reviews", "View chat", "View four-year plan" or "View todos" (`PRODUCTS`' `view`). Each wears the product's mark (an integration) and is counted as `cross_link_clicked`. Plan's says "four-year" because in Schedule "plan" alone is Plan A or B.
 _Avoid_: Open in Reviews, Go to Chat, Open the scheduler
