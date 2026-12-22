@@ -120,7 +120,7 @@ export type ChatLocation = {
 
 /**
  * `/chat`, `/chat/CMSC351/everyone?join=1`, `/chat/CMSC351/0101?message=…`,
- * and a past term's `/chat?term=202608`.
+ * and a past term's `/chat?term=<term id>`.
  */
 export function chatPath(at: ChatLocation = {}): string {
   if (!at.course) return at.term ? `/chat?term=${at.term}` : "/chat";
