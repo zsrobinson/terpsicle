@@ -273,6 +273,12 @@ type WatcherWindow = Window & {
 
 test.describe("Android's Back", () => {
   test.skip(({ isMobile }) => !isMobile, "phone layout");
+  // Close watchers and Android are Chrome's (the long press is a CDP touch):
+  // the Chromium phone project, not WebKit's.
+  test.skip(
+    ({ browserName }) => browserName !== "chromium",
+    "Android's Back is Chrome's",
+  );
   test.use({
     userAgent:
       "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
