@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DrawerSnap } from "~/core/schema";
@@ -19,7 +19,10 @@ function Harness({
   corner,
   action,
   onMove,
+  control,
 }: {
+  /** Filled with a way to set the snap from outside, as a product's store does. */
+  control?: { set?: (snap: DrawerSnap) => void };
   start?: DrawerSnap;
   drawer?: boolean;
   status?: string | null;
@@ -27,7 +30,14 @@ function Harness({
   action?: ReactNode;
   onMove?: (snap: DrawerSnap, by: SnapBy) => void;
 }) {
-  const [snap, setSnap] = useState<DrawerSnap>(start);
+  const [snap, setSnapState] = useState<DrawerSnap>(start);
+  // Read as a store is, so a snap set in this task is the one read.
+  const current = useRef(start);
+  const setSnap = (next: DrawerSnap) => {
+    current.current = next;
+    setSnapState(next);
+  };
+  if (control) control.set = setSnap;
   const [sheet, setSheet] = useState(false);
   return (
     <TooltipProvider delayDuration={0}>
@@ -41,7 +51,7 @@ function Harness({
         {drawer ? (
           <WorkbenchDrawer
             snap={snap}
-            getSnap={() => snap}
+            getSnap={() => current.current}
             onSnap={(next, by) => {
               onMove?.(next, by);
               setSnap(next);
@@ -259,6 +269,53 @@ describe("WorkbenchDrawer", () => {
       expect(atFocus).toBe("translateY(0px)");
       expect(field).toHaveFocus();
       await waitFor(() => expect(el).toHaveAttribute("data-snap", "full"));
+    } finally {
+      media.mockRestore();
+    }
+  });
+
+  it("never rests at full's place under another snap set after its raise", async () => {
+    // A field's focus raises the drawer to full at once, with its place set
+    // inline. Something else may set the snap right after: a product's move
+    // as the same commit lands (Schedule's empty card), or a raise that
+    // lands back where it was. That snap wins, and the place goes with it.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(pointer: coarse)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const frame = () =>
+      act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    try {
+      for (const [after, when] of [
+        ["half", "in the same task"],
+        ["peek", "in the same task"],
+        ["half", "after full has rendered"],
+      ] as const) {
+        const control: { set?: (snap: DrawerSnap) => void } = {};
+        const { unmount } = render(<Harness start="half" control={control} />);
+        const el = await drawer();
+        const field = screen.getByRole("textbox", { name: "Search courses" });
+        if (when === "in the same task")
+          act(() => {
+            field.focus();
+            control.set?.(after);
+          });
+        else {
+          act(() => field.focus());
+          expect(el).toHaveAttribute("data-snap", "full");
+          act(() => control.set?.(after));
+        }
+        await frame();
+        expect(el, `${after} ${when}`).toHaveAttribute("data-snap", after);
+        expect(el.style.transform, `${after} ${when}`).toBe("");
+        expect(el.style.transition, `${after} ${when}`).toBe("");
+        unmount();
+      }
     } finally {
       media.mockRestore();
     }

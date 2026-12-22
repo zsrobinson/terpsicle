@@ -202,6 +202,11 @@ describe("stepChecks", () => {
     const moved = aProbe();
     if (moved.drawer?.rect) moved.drawer.rect.y = 300;
     expect(failed(moved)).toContain("drawer-rests-at-snap");
+    expect(
+      stepChecks(moved, { labId: "a", settled: true }).find(
+        (c) => c.id === "drawer-rests-at-snap",
+      )?.severity,
+    ).toBe("fail");
     expect(failed(moved, false)).not.toContain("drawer-rests-at-snap");
   });
 });
