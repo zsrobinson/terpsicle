@@ -25,6 +25,11 @@ export const STEP_PRODUCT: Record<Exclude<Stage, 0>, MarketingProduct> = {
   5: "todo",
 };
 
+/** The middle of the words' viewport. On desktop the demo sits beside them. */
+export function stageLine(height: number, covered: number): number {
+  return (height + covered) / 2;
+}
+
 /** A number read from the page (a data attribute) as a stage, or null. */
 export function toStage(value: unknown): Stage | null {
   const n = Number(value);

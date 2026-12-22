@@ -49,11 +49,14 @@ import {
   classWhen,
   freeDaysLabel,
   optionLabel,
+  optionWarnings,
+  problemCounts,
   spanLabel,
   unfitWildcardNote,
   wildcardNote,
 } from "./labels";
 import { MiniWeek } from "./mini-week";
+import { useOptionProblems } from "./option-problems";
 import { coursesOf } from "./save";
 
 // The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
@@ -179,6 +182,14 @@ export function Results({
       ),
     [visible, index],
   );
+  const check = useOptionProblems(request.termId);
+  const counts = useMemo(
+    () =>
+      visible
+        .slice(0, shown)
+        .map(({ result }) => problemCounts(check(coursesOf(result, request)))),
+    [visible, shown, check, request],
+  );
   const [best] = visible;
   const more = visible.length - shown;
   // Arrowing (or Tab) moves between rows and previews each one; a plain focus
@@ -264,6 +275,8 @@ export function Results({
           <ResultRow
             key={row.result.id}
             row={row}
+            full={counts[i]?.full ?? 0}
+            problems={counts[i]?.problems ?? 0}
             classes={told.rows[i]?.classes ?? []}
             says={told.rows[i]?.facts ?? []}
             courses={told.rows[i]?.courses ?? []}
@@ -438,6 +451,8 @@ function FactWords(fact: Fact) {
  */
 const ResultRow = memo(function ResultRow({
   row,
+  full,
+  problems,
   classes,
   says,
   courses,
@@ -448,6 +463,9 @@ const ResultRow = memo(function ResultRow({
   arrowing,
 }: {
   row: Row;
+  /** Its full sections, and its problems with them (`problemCounts`): numbers, so the memo holds. */
+  full: number;
+  problems: number;
   /** When the classes meet that tell it from the rows with its title. */
   classes: readonly ClassTime[];
   /** Its own facts after those (`tellApart`). */
@@ -463,6 +481,7 @@ const ResultRow = memo(function ResultRow({
 }) {
   const { result, rank, facts } = row;
   const label = optionLabel(rank);
+  const warnings = optionWarnings({ full, problems });
   const preview = usePreview(plan, result, request, label);
   const told = says.map((kind) => ({ kind, mark: facts.mark, courses }));
   // "CMSC351 Tu 12:30pm, STAT400 F 9am ET": once on its line.
@@ -470,6 +489,7 @@ const ResultRow = memo(function ResultRow({
   const lastTimed = classes.findLast((t) => t.start !== null);
   const whenOf = (t: ClassTime) => classWhen(t, eastern && t === lastTimed);
   const under = [
+    ...warnings,
     ...classes.map((t) => `${t.courseCode} ${whenOf(t)}`),
     ...told.map(factWords),
   ];
@@ -496,6 +516,11 @@ const ResultRow = memo(function ResultRow({
           <span className="tnum block overflow-hidden">
             <PhraseLine
               phrases={[
+                ...warnings.map((warning) => (
+                  <span key={warning} className="text-warn">
+                    {warning}
+                  </span>
+                )),
                 ...classes.map((t) => (
                   <span key={t.courseCode} data-result-class="">
                     <span className="ident">{t.courseCode}</span> {whenOf(t)}

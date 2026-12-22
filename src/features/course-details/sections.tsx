@@ -27,6 +27,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { pinnedTop } from "~/components/workbench/clear-of-toast";
 import {
   bySectionCode,
   collapsedGroupKey,
@@ -64,6 +65,7 @@ import { SeatMeter } from "~/features/courses/seat-meter";
 import { switchSection } from "~/features/schedule/actions";
 import {
   COARSE_POINTER,
+  MOBILE_QUERY,
   useIsMobile,
   useMediaQuery,
 } from "~/hooks/use-media-query";
@@ -216,6 +218,40 @@ function SectionList(props: SectionsProps) {
   const groups = groupSectionsByInstructor(course);
   const headed = hasGroupHeaders(groups);
   const [meetings, kindsFit] = useMeetingsLayout();
+  // With Undo at the foot of a short drawer, pinning both bands leaves
+  // less than a row. Keep the instructor, let the controls scroll away.
+  const short = useMediaQuery(`${MOBILE_QUERY} and (max-height: 740px)`);
+  const snap = useUi((s) => s.drawerSnap);
+  const list = useRef<HTMLElement>(null);
+  const last = useRef(placedCode);
+  const pending = useRef(false);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (last.current !== placedCode) {
+      last.current = placedCode;
+      pending.current =
+        !!placedCode &&
+        !!el?.closest("[data-workbench-drawer]") &&
+        (snap === "peek" || !el.contains(document.activeElement));
+    }
+    // The week can pick a section long before the drawer rises or a long
+    // course has drawn that instructor. The message may have expired by then.
+    if (!el || !pending.current || snap === "peek" || !placed) return;
+    const group = groups.find((g) => g.sections.includes(placed));
+    if (group) {
+      const key = collapsedGroupKey(course.code, group);
+      if (collapsed.includes(key)) {
+        toggleGroup(key);
+        return;
+      }
+    }
+    const row = el.querySelector('[data-section][aria-current="true"]');
+    const scroller = el.closest<HTMLElement>("[data-panel-body]");
+    if (!row || !scroller) return;
+    scroller.scrollTop +=
+      row.getBoundingClientRect().top - pinnedTop(scroller, row);
+    pending.current = false;
+  });
   const [only] = groups;
   // Rows left to draw, group by group down the list. A closed group's cost
   // nothing, and its header comes once everything over it is there.
@@ -233,13 +269,14 @@ function SectionList(props: SectionsProps) {
   return (
     <KindsFit.Provider value={kindsFit}>
       <section
+        ref={list}
         aria-label="Sections"
         aria-busy={more || undefined}
         data-testid="sections"
         className="@container/sections"
       >
         <SectionHeader
-          sticky
+          sticky={!short}
           level={props.level}
           title="Sections"
           count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
@@ -293,6 +330,7 @@ function SectionList(props: SectionsProps) {
                   <InstructorGroupRows
                     key={g.name}
                     {...props}
+                    short={short}
                     group={g}
                     {...take(g, closed)}
                     closed={closed}
@@ -352,6 +390,7 @@ function sectionRows(
 }
 
 function InstructorGroupRows({
+  short,
   group,
   count: n,
   rows,
@@ -361,6 +400,7 @@ function InstructorGroupRows({
   ...props
 }: SectionsProps &
   DrawnRows & {
+    short: boolean;
     group: InstructorGroup;
     /** How many sections "Only fits" leaves. */
     count: number;
@@ -379,7 +419,7 @@ function InstructorGroupRows({
         nested
         sticky
         // Its words are the toggle, so its tooltip has room beside them.
-        className="[&>[data-group-toggle]]:flex-initial"
+        className={cn("[&>[data-group-toggle]]:flex-initial", short && "top-0")}
         open={!closed}
         onToggle={onToggle}
         toggleLabel={`${closed ? "Show" : "Hide"} ${group.name ? `${group.name}'s sections` : "the TBA sections"}`}

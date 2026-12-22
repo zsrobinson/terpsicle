@@ -292,6 +292,16 @@
   flex-direction: column;
   gap: 20px;
 }
+/* Under the sticky demo, what shows is the demo's own step: once it has
+   moved on, the step it left fades as its tail goes under the demo, so its
+   "View …" link never reads as the next product's. Beside the demo
+   (1024px up) every step stays. */
+.mk-step-words {
+  transition: opacity var(--mk-dur-fade) var(--mk-ease);
+}
+.mk-step[data-past] .mk-step-words {
+  opacity: 0;
+}
 .mk-step-words > h2 + p {
   margin-top: -8px;
 }
@@ -326,6 +336,9 @@
     grid-column: 1;
     grid-row: 2;
     padding-bottom: 20vh;
+  }
+  .mk-step[data-past] .mk-step-words {
+    opacity: 1;
   }
   .mk-step {
     min-height: 72vh;
@@ -373,6 +386,19 @@
 .mk-caption,
 .mk-start-over {
   display: none;
+}
+/* A short phone leaves room for the heading and its sentence below the
+   demo. Two stacked codes still fit a 75-minute block. */
+@media (max-width: 639px) and (max-height: 740px) {
+  .mk-screen {
+    --mk-hour: 24px;
+  }
+  .mk-step {
+    scroll-margin-top: 324px;
+  }
+  .mk-screen .mk-block {
+    padding-block: 0;
+  }
 }
 @media (min-width: 640px) {
   .mk-screen {
@@ -815,7 +841,8 @@
   .mk-ink,
   .mk-ink-mark,
   .mk-piece,
-  .mk-block {
+  .mk-block,
+  .mk-step-words {
     transition: none;
   }
 }

@@ -1578,6 +1578,21 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
     },
   },
+  {
+    route: "/schedule/course/$code",
+    state: "picking among overlapping sections",
+    clock: "2026-12-21T17:00:00Z",
+    kind: "filled",
+    path: "/schedule/course/CMSC330?demo=1",
+    ready: async (page) => {
+      await page.locator('[data-ghost][aria-label*="Friday 10am"]').click(LOAD);
+      await expect(
+        page
+          .getByRole("dialog", { name: "Sections of CMSC330" })
+          .getByRole("button", { name: /0302/ }),
+      ).toContainText("Overlaps STAT400", LOAD);
+    },
+  },
   // A message at rest is the drawer's own row, Undo and all.
   {
     route: "/schedule/course/$code",

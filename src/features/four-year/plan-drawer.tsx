@@ -1,19 +1,17 @@
-import { type ReactNode, useCallback } from "react";
+import type { ReactNode } from "react";
 import {
   type DrawerPeek,
-  type SnapBy,
   WorkbenchDrawer,
 } from "~/components/workbench/drawer";
 import { ToolStrip, ToolStripItem } from "~/components/workbench/tool-strip";
 import { displayTitle } from "~/core/four-year/display-title";
-import type { DrawerSnap, PlanTab } from "~/core/schema";
+import type { PlanTab } from "~/core/schema";
 import { isDrilled, useModel, usePlanNav } from "./model";
 import { PlanSidebarContent } from "./plan-sidebar";
 import { chooseView } from "./view-nav";
 import { PLAN_VIEWS, ProblemsBadge, planView } from "./views";
 import {
   PLAN_SIDEBAR_ID,
-  planDrawerReturn,
   planDrawerSnap,
   usePlanWorkbench,
 } from "./workbench-store";
@@ -36,20 +34,13 @@ export function PlanDrawer({
   const snap = usePlanWorkbench((s) => s.drawerSnap);
   const setSnap = usePlanWorkbench((s) => s.setDrawerSnap);
   const nav = usePlanNav();
-  const onSnap = useCallback(
-    (next: DrawerSnap, by: SnapBy) => {
-      if (by === "person") planDrawerReturn.forget();
-      setSnap(next);
-    },
-    [setSnap],
-  );
   // What raises it on its own (a view or a course opened from elsewhere) is
   // the page's, which is there before this chunk (plan-page.tsx).
   return (
     <WorkbenchDrawer
       snap={snap}
       getSnap={planDrawerSnap}
-      onSnap={onSnap}
+      onSnap={setSnap}
       title="Sidebar"
       peek={usePlanPeek()}
       // A drill-in's Back and name are its header: one row, not two.

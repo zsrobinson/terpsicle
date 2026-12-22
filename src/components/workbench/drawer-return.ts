@@ -1,30 +1,31 @@
 import type { DrawerSnap } from "~/core/schema";
 import type { PageMove } from "~/lib/view-transition";
 
-// Back puts a phone's drawer back. Opening something moves it (a class
-// tapped on the week raises a resting drawer; a course opened from a full one
-// lowers it, so the week shows), and Back undoes that move with the rest, as
-// long as nobody has moved the drawer themselves meanwhile. Each workbench
-// has its own, shared by what opens things and the drawer that comes back.
+// Back puts a phone's drawer back. Each layer of a workbench (a tool, a
+// course opened from it, an option opened from Generate's results) keeps its
+// own height, as a maps app's cards each keep their detent: going on from a
+// layer records the height it had, and Back to it puts that height back,
+// whether or not the drawer was dragged while the layer above was open. A
+// drag decides where the layer it's on sits, and nothing more
+// (docs/decisions.md, "Back returns each layer at its own height"). Each
+// workbench has its own, shared by what opens things and the drawer that
+// comes back.
 
 export interface DrawerReturn {
-  /**
-   * Going on from history entry `index` is about to move the drawer, which
-   * is at `snap`.
-   */
+  /** Going on from history entry `index`, whose layer had the drawer at `snap`. */
   leaving: (index: number, snap: DrawerSnap) => void;
-  /** Back at entry `index`: where the drawer was there, if it was moved since. */
+  /** Back at entry `index`: the height its layer had, if it was left. */
   back: (index: number) => DrawerSnap | null;
   /** What `back` would say, without taking it. */
   at: (index: number) => DrawerSnap | null;
-  /** A person moved the drawer: where they put it is where it stays. */
-  forget: () => void;
+  /** A new visit: nothing behind it to go back to. */
+  reset: () => void;
 }
 
 export function createDrawerReturn(): DrawerReturn {
-  /** Where the drawer was at each entry it was moved from, oldest first. */
+  /** The height at each entry that was left, oldest first. */
   let left: readonly { index: number; snap: DrawerSnap }[] = [];
-  // Two entries back at once undoes both moves: the earlier one's place.
+  // Two entries back at once lands on the earlier layer, at its height.
   const at = (index: number) =>
     left.find((was) => was.index >= index)?.snap ?? null;
   return {
@@ -38,7 +39,7 @@ export function createDrawerReturn(): DrawerReturn {
       left = left.filter((was) => was.index < index);
       return to;
     },
-    forget() {
+    reset() {
       left = [];
     },
   };

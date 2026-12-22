@@ -24,7 +24,7 @@ import {
 } from "../products";
 import { type DemoState, START } from "./plan-a";
 import { Screen } from "./screen";
-import { STEP_PRODUCT, type Stage, toStage } from "./stages";
+import { STEP_PRODUCT, type Stage, stageLine, toStage } from "./stages";
 
 // The page's story (docs/DESIGN.md §8): the hero's words, then one step per
 // product, beside one product screen that stays in view (sticky, never
@@ -68,13 +68,14 @@ export function Story() {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    const demo = wide ? null : el.querySelector<HTMLElement>(".mk-screen");
     let frame = 0;
     const measure = () => {
       frame = 0;
       if (performance.now() < sentUntil.current) return;
       // Nothing laid out yet (or a test's DOM): nothing to measure.
       if (el.getBoundingClientRect().height === 0) return;
-      const line = window.innerHeight * (wide ? 0.5 : 0.6);
+      const line = stageLine(window.innerHeight, demo?.offsetHeight ?? 0);
       let next: Stage = 0;
       for (const step of el.querySelectorAll<HTMLElement>("[data-step]")) {
         const words = step.querySelector("[data-step-words]") ?? step;
@@ -181,6 +182,7 @@ export function Story() {
               product={product}
               n={(i + 1) as Exclude<Stage, 0>}
               current={stage === i + 1}
+              past={stage > i + 1}
               onFocus={(n) => {
                 setWantPieces(true);
                 hold();
@@ -198,12 +200,15 @@ function Step({
   product,
   n,
   current,
+  past,
   onFocus,
 }: {
   product: (typeof PRODUCT_ORDER)[number];
   n: Exclude<Stage, 0>;
   /** The page is on it: its words take its color as the page does. */
   current: boolean;
+  /** The demo has moved on past it: its words leave the view below it. */
+  past: boolean;
   onFocus: (n: Exclude<Stage, 0>) => void;
 }) {
   const outside = useReviewsOutside();
@@ -218,6 +223,7 @@ function Step({
       aria-labelledby={`${product}-title`}
       data-step={n}
       data-current={current || undefined}
+      data-past={past || undefined}
       className="mk-step"
       onFocus={() => onFocus(n)}
     >
