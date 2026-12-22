@@ -112,6 +112,9 @@ const run: RunResult = {
   scenarios: [],
 };
 
+/** Every scenario has run: until then the result says how far it got. */
+let finished = false;
+
 function save(): void {
   run.ms = Date.now() - started;
   writeFileSync(path.join(out, "summary.json"), JSON.stringify(run, null, 1));
@@ -125,9 +128,15 @@ function save(): void {
   }
   // Three lines for the job summary (.github/workflows/mobile-lab.yml).
   const t = tally(run.scenarios);
+  // A run stopped part way (out of time) says so, never "Passed".
+  const verdict = finished
+    ? passed(run)
+      ? "Passed"
+      : "Failed"
+    : `Incomplete (${run.scenarios.length} of ${scenarios.length} scenarios)`;
   writeFileSync(
     path.join(out, "RESULT"),
-    `${passed(run) ? "Passed" : "Failed"}: ${t.failed} failed, ${t.warnings} warnings, ${t.errors} errors\n${engine}: ${run.device}\n${url}\n`,
+    `${verdict}: ${t.failed} failed, ${t.warnings} warnings, ${t.errors} errors\n${engine}: ${run.device}\n${url}\n`,
   );
 }
 
@@ -239,10 +248,17 @@ for (const scenario of scenarios) {
   }
   save();
 }
-await phone.close().catch(() => undefined);
+// Closing is bounded: the report is what matters, and it's written next.
+await Promise.race([
+  phone.close().catch(() => undefined),
+  new Promise((resolve) => setTimeout(resolve, 60_000)),
+]);
+finished = true;
 save();
 const t = tally(run.scenarios);
 console.log(
   `\n${passed(run) ? "PASSED" : "FAILED"}: ${t.failed} failed checks, ${t.warnings} warnings, ${t.errors} errors in ${Math.round(run.ms / 1000)} s\n${path.join(out, "README.md")}`,
 );
-process.exitCode = passed(run) ? 0 : 1;
+// Out now, report written: nothing a device left open (a recorder, a
+// socket) may hold the job until its time runs out.
+process.exit(passed(run) ? 0 : 1);

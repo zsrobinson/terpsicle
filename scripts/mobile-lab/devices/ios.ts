@@ -239,14 +239,21 @@ class SimulatorSafari implements Device {
     this.video = null;
     if (!recorder || !video) return null;
     recorder.kill("SIGINT");
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 10_000);
+    const exited = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 10_000);
       recorder.once("exit", () => {
         clearTimeout(timer);
-        resolve();
+        resolve(true);
       });
     });
-    return video;
+    if (exited) return video;
+    // `simctl io recordVideo` can hang finalizing: a recorder left running
+    // holds the Simulator's screen, so no later scenario records, and keeps
+    // the run's process alive after its report (run 51024137952 sat until
+    // the job's time ran out). Its file is empty: there's no recording.
+    recorder.kill("SIGKILL");
+    console.error("  the recording didn't finish; it was stopped");
+    return null;
   }
 
   async evaluate<T>(expression: string): Promise<T> {
