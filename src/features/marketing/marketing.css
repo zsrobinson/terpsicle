@@ -370,7 +370,8 @@
 }
 .mk-bar-wide,
 .mk-rail,
-.mk-caption {
+.mk-caption,
+.mk-start-over {
   display: none;
 }
 @media (min-width: 640px) {
@@ -413,15 +414,20 @@
     display: flex;
     width: var(--mk-rail);
   }
+  .mk-start-over {
+    display: inline-flex;
+    /* The steps' size, beside it. */
+    font-size: 13px;
+  }
   .mk-caption {
-    display: flex;
+    display: block;
     /* Clear the cards that hang off the screen's right edge. */
     max-width: calc(100% - 320px);
     margin-top: 16px;
     transition: opacity var(--mk-dur-fade) var(--mk-ease);
   }
   /* Todo's card tucks under the screen's left edge, where this sits. */
-  .mk-screen[data-stage="5"] .mk-caption {
+  .mk-screen[data-stage="5"] :is(.mk-caption, .mk-start-over) {
     opacity: 0;
     visibility: hidden;
   }
