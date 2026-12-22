@@ -266,7 +266,8 @@ function ReviewBoxPlaceholder() {
         <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-5 w-full max-w-md" />
       </div>
-      <Skeleton className="h-8 w-36 shrink-0 max-md:h-11" />
+      {/* The button's room, never past the box's edge (a phone at 200% text). */}
+      <Skeleton className="h-8 w-36 max-w-full shrink-0 max-md:h-11" />
     </div>
   );
 }
