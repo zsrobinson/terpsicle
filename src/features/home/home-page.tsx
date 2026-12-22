@@ -202,7 +202,10 @@ export function HomePage() {
   useRememberRows("week", todoReady && !todo.connected ? 0 : null);
   useRememberRows("setup", shape.remember.setup);
   useRememberColumns(shape.remember.columns);
-  const holdChat = useHoldBelow(shape.unsettled.week);
+  // On a first visit This week waits too, not only what's under it: its
+  // placeholder would leave if Todo isn't connected, and what waited under
+  // it would then land in the space it left.
+  const holdWeek = useHoldBelow(shape.unsettled.week);
   const holdBelowNow = useHoldBelow(
     shape.unsettled.week || shape.unsettled.chat,
   );
@@ -232,7 +235,7 @@ export function HomePage() {
             colors={colors}
           />
         )}
-        {shape.now.week ? (
+        {shape.now.week && !holdWeek ? (
           <WeekSection
             clock={clock}
             todo={todo}
@@ -242,7 +245,7 @@ export function HomePage() {
             snapshot={snapshot}
           />
         ) : null}
-        {shape.now.chat && chatTerm && !holdChat ? (
+        {shape.now.chat && chatTerm && !holdWeek ? (
           <ChatSection
             termId={chatTerm}
             rooms={rooms}
