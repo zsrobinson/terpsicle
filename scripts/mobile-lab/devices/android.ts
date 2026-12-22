@@ -122,7 +122,35 @@ class AndroidChrome implements Device {
       await forget(this, url);
       await this.p.goto(url);
     }
+    // Chrome's launch screen can stay over the page on a busy emulator:
+    // the page loads and takes taps under it, and every picture and the
+    // recording show the launch screen. Started again, Chrome draws.
+    if (await this.splashStays()) {
+      await this.launch();
+      await forget(this, url);
+      await this.p.goto(url);
+      await this.splashStays();
+    }
     await this.dismissDialogs();
+  }
+
+  /** Android's window for Chrome's launch screen, while it's up. */
+  private async splash(): Promise<boolean> {
+    const windows = await this.shell("dumpsys window windows").catch(() => "");
+    return /(Splash Screen|Starting) com\.android\.chrome\b/.test(windows);
+  }
+
+  /** Waits a while for the launch screen to go; whether it stayed. */
+  private async splashStays(): Promise<boolean> {
+    for (let i = 0; i < 10; i++) {
+      if (!(await this.splash())) return false;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    return true;
+  }
+
+  async screenCovered(): Promise<string | null> {
+    return (await this.splash()) ? "Chrome's launch screen" : null;
   }
 
   /**
@@ -214,6 +242,17 @@ class AndroidChrome implements Device {
 
   async navigate(url: string): Promise<void> {
     await this.p.goto(url);
+  }
+
+  async whereKeysGo(): Promise<Record<string, unknown>> {
+    const windows = await this.shell("dumpsys window").catch(() => "");
+    const line = (name: string) =>
+      windows.match(new RegExp(`${name}=(.*)`))?.[1]?.trim() ?? null;
+    return {
+      focus: line("mCurrentFocus"),
+      app: line("mFocusedApp"),
+      keyboard: await this.keyboardShown(),
+    };
   }
 
   async back(): Promise<void> {

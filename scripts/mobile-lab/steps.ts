@@ -73,6 +73,49 @@ export function keyboardUp(lab: Lab, up: boolean): (p: Probe) => Check[] {
   };
 }
 
+/**
+ * The tab bar steps aside for the keyboard: where one came up, since it's
+ * the keyboard that moves it (~/lib/keyboard), not the field's focus. An
+ * engine with no keyboard (or one that can't tell) keeps its bar.
+ */
+export function tabBarStepsAside(lab: Lab, what: string) {
+  return (p: Probe): Check[] =>
+    lab.steps.at(-1)?.keyboard === true
+      ? [
+          expectation(
+            "tab-bar-steps-aside",
+            p.tabBar?.hidden !== false,
+            `tab bar ${p.tabBar?.hidden ? "hidden" : "showing"} ${what}`,
+          ),
+        ]
+      : [];
+}
+
+/**
+ * The phone's own Back, from a page it should leave. A press that leaves
+ * the address where it was is a broken Back (on Android, something
+ * invisible took it), and the rest can't be seen: the step says so, with
+ * where the key went in its actions, and Back is pressed again.
+ */
+export async function phoneBack(lab: Lab): Promise<void> {
+  const from = await lab.device.evaluate<string>("location.href");
+  await lab.back();
+  const moved = await lab.device.evaluate<boolean>(
+    `new Promise((done) => { const t0 = performance.now(); (function check() { if (location.href !== ${JSON.stringify(from)}) return done(true); if (performance.now() - t0 > 3000) return done(false); setTimeout(check, 100); })(); })`,
+  );
+  if (moved) return;
+  await lab.step("Back left the page where it was", {
+    expect: () => [
+      expectation(
+        "back-lands",
+        false,
+        "the address hadn't changed 3 s after the phone's Back; pressed it again",
+      ),
+    ],
+  });
+  await lab.back();
+}
+
 /** Taps a field and waits out the keyboard: a slow phone can take seconds. */
 export async function tapField(lab: Lab, field: Target): Promise<void> {
   await lab.tap(field);

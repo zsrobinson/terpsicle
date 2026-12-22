@@ -9,6 +9,7 @@ import {
 } from "@playwright/test";
 import { SLURS } from "../src/core/moderation/words";
 import { scan } from "./axe";
+import { keyboard } from "./phone-keyboard";
 import { signInNewUser } from "./test-user";
 
 // Terpsicle Chat end to end (V2.md §8): two fresh test-mode people
@@ -244,7 +245,7 @@ test("on a phone, a room's bar is the page's only one, and a keyboard's window g
 
   // What a keyboard leaves of that window. Joining put you in the field.
   await field.focus();
-  await page.setViewportSize({ width: 390, height: 373 });
+  await keyboard(page, 664 - 373);
   await expect(rules).toBeHidden();
   await expect(allowed).toBeHidden();
   await expect
@@ -257,10 +258,21 @@ test("on a phone, a room's bar is the page's only one, and a keyboard's window g
   expect((await back.boundingBox())?.y).toBeGreaterThanOrEqual(0);
   const box = await field.boundingBox();
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(373);
+  // The composer sits on the keyboard: who's typing waits over the field,
+  // not in a line of paper under it.
+  expect(373 - ((box?.y ?? 0) + (box?.height ?? 0))).toBeLessThanOrEqual(16);
+
+  // Android's Back puts the keyboard away and leaves the field focused:
+  // the room is as it rested, the composer where it was.
+  await keyboard(page, 0);
+  await expect(rules).toBeVisible();
+  await expect.poll(async () => (await field.boundingBox())?.y).toBe(resting);
+  await keyboard(page, 664 - 373);
+  await expect(rules).toBeHidden();
 
   // Done writing, they're back; the rules were in Options all along.
   await field.blur();
-  await page.setViewportSize({ width: 390, height: 664 });
+  await keyboard(page, 0);
   await expect(rules).toBeVisible();
   await expect(allowed).toBeVisible();
   // And the composer is back exactly where it rested.
@@ -641,13 +653,15 @@ test("the help line: said once, politely, with focus left where it was; the Life
   await expect(message(page, again)).toBeVisible();
   // An ordinary post after it asks as usual, and since frames arrive in
   // order, the one before has been handled by then.
+  // A phone's keyboard leaves no room for it: once you're done writing.
+  if (isMobile) await keyboard(page, 300);
   await field.fill(`see you at office hours ${tag}`);
   await field.press("Enter");
-  // A phone's keyboard leaves no room for it: once you're done writing.
   if (isMobile) {
     await expect(askCard).toBeAttached({ timeout: 15_000 });
     await expect(askCard).toBeHidden();
     await field.blur();
+    await keyboard(page, 0);
   }
   await expect(askCard).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("help-line")).toHaveCount(1);

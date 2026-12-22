@@ -4,6 +4,7 @@ import { encodeShare } from "../../src/core/share/share";
 import { newYorkClock } from "../../src/core/todo/list";
 import { TEST_FEED_TOKENS, testFeedLink } from "../../src/core/todo/test-feed";
 import { clearGenerateCourses } from "../generate-form";
+import { keyboardFromTheStart } from "../phone-keyboard";
 import { demoPlanOnScreen } from "../schedule-calendar";
 
 // Every screen Terpsicle has, in each state a person can meet it, for the
@@ -2208,7 +2209,12 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/chat/CMSC351/everyone",
     signedIn: true,
     only: "phone",
-    setup: (page) => roomJoined(page, "/chat/CMSC351/everyone"),
+    // The keyboard is what writing is: up from the first paint, so the
+    // picture is the room it leaves and nothing moves as it arrives.
+    setup: async (page) => {
+      await keyboardFromTheStart(page, 300);
+      await roomJoined(page, "/chat/CMSC351/everyone");
+    },
     ready: async (page) => {
       const field = page.getByRole("textbox", { name: /^Message CMSC351/ });
       await expect(field).toBeVisible(LOAD);

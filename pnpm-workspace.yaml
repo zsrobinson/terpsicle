@@ -10,4 +10,5 @@ allowBuilds:
   sharp: true
   workerd: true
 patchedDependencies:
+  '@base-ui/react@1.8.0': patches/@base-ui__react@1.8.0.patch
   posthog-js@1.434.13: patches/posthog-js@1.434.13.patch

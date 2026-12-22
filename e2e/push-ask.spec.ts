@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
 import { scan } from "./axe";
+import { keyboard } from "./phone-keyboard";
 import { liveToasts } from "./toasts";
 
 // Asking to turn on notifications at the moment (V2.md §6.7, "Asking") on
@@ -110,14 +111,16 @@ test("asks after your first Chat post, above the composer, and remembers Not now
   await expect(card).toHaveCount(0);
   const field = page.getByRole("textbox", { name: /^Message/ });
   const tag = `${info.project.name}-${Date.now().toString(36)}`;
-  await field.fill(`anyone studying for the midterm? ${tag}`);
-  await field.press("Enter");
   // A phone's keyboard leaves the screen to the messages: it asks once
   // you're done writing.
+  if (isMobile) await keyboard(page, 300);
+  await field.fill(`anyone studying for the midterm? ${tag}`);
+  await field.press("Enter");
   if (isMobile) {
     await expect(postingHere).toHaveCount(0, { timeout: 15_000 });
     await expect(card).toBeHidden();
     await field.blur();
+    await keyboard(page, 0);
   }
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(postingHere).toHaveCount(0);
