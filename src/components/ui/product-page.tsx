@@ -148,13 +148,15 @@ export function ProductPage(props: ProductPageProps) {
 /**
  * A 40px muted line (44px on a phone): Privacy, Terms of use and About
  * Terpsicle, each a tap target the line's height. Feedback is in the bar.
+ * With large text it takes two lines rather than run past the screen.
  */
 export function PageFooter({ className }: { className?: string }) {
   return (
     <footer
       data-page-footer
       className={cn(
-        "mx-auto flex h-10 w-full shrink-0 items-stretch gap-4 px-4 text-muted text-xs max-[359px]:gap-2 max-md:h-11 *:flex *:items-center",
+        // Wraps where large text needs it (200%): never wider than the page.
+        "mx-auto flex w-full shrink-0 flex-wrap items-stretch gap-x-4 px-4 text-muted text-xs max-[359px]:gap-x-2 *:flex *:min-h-10 *:items-center max-md:*:min-h-11",
         className,
       )}
     >

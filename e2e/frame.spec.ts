@@ -304,15 +304,30 @@ test.describe("Share", { tag: "@critical" }, () => {
       ),
     );
 
-  /** An icon in the family bar, at every width (docs/decisions.md, "One bar at the top"). */
+  /**
+   * An icon in the family bar (docs/decisions.md, "One bar at the top"); a
+   * phone's bar has no room for it, and its schedules' menu has "Share …".
+   */
   const shareButton = (page: Page) =>
     page.getByRole("banner").getByRole("button", { name: "Share" });
 
-  async function openSchedule(page: Page) {
+  /** Opens the schedule's Share: its icon, or a phone's menu row. */
+  async function openShare(page: Page, isMobile: boolean) {
     await page.goto("/schedule/courses?demo=1");
     // Share comes with the demo's plan: a whole first load, slower on a
     // slow runner, not the 5s a control already on screen gets.
-    await expect(shareButton(page)).toBeVisible({ timeout: 20_000 });
+    if (!isMobile) {
+      await expect(shareButton(page)).toBeVisible({ timeout: 20_000 });
+      await shareButton(page).click();
+      return;
+    }
+    const plans = page
+      .getByRole("banner")
+      .getByRole("button", { name: /^Spring 2027, Schedule A/ });
+    await expect(plans).toBeVisible({ timeout: 20_000 });
+    await expect(shareButton(page)).toBeHidden();
+    await plans.tap();
+    await page.getByRole("menuitem", { name: /^Share Schedule A/ }).tap();
   }
 
   test("a phone's popover hands the link to the share sheet; a desktop's copies it", async ({
@@ -320,9 +335,9 @@ test.describe("Share", { tag: "@critical" }, () => {
     isMobile,
   }) => {
     await shareSheet(page, true);
-    await openSchedule(page);
-    await shareButton(page).click();
-    // The popover opens either way, so they see what they're sending.
+    await openShare(page, isMobile);
+    // The popover (a phone's sheet) opens either way, so they see what
+    // they're sending.
     const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toBeVisible();
     await expect(
@@ -351,10 +366,10 @@ test.describe("Share", { tag: "@critical" }, () => {
 
   test("without a share sheet, a phone gets the popover and Copy link", async ({
     page,
+    isMobile,
   }) => {
     await shareSheet(page, false);
-    await openSchedule(page);
-    await shareButton(page).click();
+    await openShare(page, isMobile);
     const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toBeVisible();
     await expect(

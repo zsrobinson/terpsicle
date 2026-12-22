@@ -180,6 +180,25 @@ test("Home leads to Reviews, whose pages keep the bar with no tab current", {
   await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
 });
 
+test("a missing page keeps the bar with no tab current, wherever its address is", {
+  tag: "@phone",
+}, async ({ page }) => {
+  for (const path of ["/nowhere", "/schedule/nowhere"]) {
+    await page.goto(path);
+    await hydrated(page);
+    await expect(
+      page.getByRole("heading", { name: "Nothing's at this address" }),
+    ).toBeVisible();
+    await expect(tabBar(page)).toBeVisible();
+    await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
+    await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
+  }
+  // The site's own pages keep their own bar (docs/decisions.md).
+  await page.goto("/privacy");
+  await hydrated(page);
+  await expect(tabBar(page)).toHaveCount(0);
+});
+
 test("the drawer rests on the tab bar, and pulled all the way up covers it", async ({
   page,
 }) => {

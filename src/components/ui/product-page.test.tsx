@@ -19,7 +19,8 @@ describe("ProductPage", () => {
       expect(main).toHaveClass(cls, "mx-auto", "px-4", "pt-4");
       expect(main).toHaveTextContent("Body");
       const footer = screen.getByRole("contentinfo");
-      expect(footer).toHaveClass(cls, "h-10");
+      // A 40px line of links, which wraps rather than run past the page.
+      expect(footer).toHaveClass(cls, "flex-wrap", "*:min-h-10");
       expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute(
         "href",
         "/privacy",

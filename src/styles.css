@@ -1523,8 +1523,8 @@
  * Touch targets in the family bar (docs/ACCESSIBILITY.md, "Touch targets").
  * The bar is 48px tall and full of small icons; drawing them all at 44px
  * would push the scheduler's term and plans off a phone. On a touch screen
- * each control's hit area fills the bar's height instead, and nothing is
- * narrower than 32px, while the icons keep their size.
+ * each control's hit area fills the bar's height instead, while the icons
+ * keep their size; on a phone, its width too (below).
  */
 @media (pointer: coarse) {
   /* A long press on the bar is a press, not a text selection or a link's
@@ -1554,6 +1554,44 @@
     height: 44px;
     transform: translateY(-50%);
   }
+}
+
+/*
+ * On a phone every target in the bar is 44px wide too, with 8px between
+ * targets (the phone audit): every control is at least 44px wide there,
+ * an icon in the middle of its box (`BAR_ICON_BUTTON`, which placeholders
+ * draw too), and the bar's end puts 8px between them (~/components/app-bar).
+ * By width, as the bar's phone shape is. Share is in the product's menu
+ * there, which makes the room.
+ */
+@media (max-width: 767.98px) {
+  [data-slot="app-bar"] :is(a[href], button) {
+    min-width: 44px;
+  }
+}
+
+/*
+ * Large text: the family bar's words and spaces stop growing at about 115%,
+ * as a phone's own bars do. At 200% "Sign in" alone took 150px of a 390px bar,
+ * and the schedule's, the plan's and the site's names gave way to it (the
+ * phone audit). The page under the bar grows in full; the tab bar stops the
+ * same way (below). The type scale's own steps stay in rem (the theme).
+ */
+[data-slot="app-bar"] {
+  --spacing: min(0.25rem, 4.5px);
+  --text-2xs: min(0.625rem, 12px);
+  --text-xs: min(0.75rem, 14px);
+  --text-sm: min(0.875rem, 16px);
+  --text-base: min(1rem, 18px);
+}
+[data-slot="app-bar"] .wordmark {
+  font-size: min(1.0625rem, 19px);
+}
+/* The tab bar's too: at 200% its tabs' 44px minimum doubled and the
+   current tab's name grew over its neighbors. */
+[data-tab-bar] {
+  --spacing: min(0.25rem, 4.5px);
+  --text-sm: min(0.875rem, 18px);
 }
 
 /*

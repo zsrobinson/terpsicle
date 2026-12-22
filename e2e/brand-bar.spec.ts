@@ -206,7 +206,7 @@ test("every phone bar leads with a title, at rest", async ({
   }
 });
 
-test("a phone's bar says the page's name once its title is out of sight", {
+test("a phone's bar names Reviews, then the course once its title is out of sight", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only");
@@ -217,15 +217,31 @@ test("a phone's bar says the page's name once its title is out of sight", {
   const title = page.getByRole("heading", { level: 1 });
   await expect(title).toContainText("CMSC131");
   await expect(mark).toBeVisible();
-  await expect(name).toHaveText("");
+  // The product's name at rest: never an unnamed mark (the phone audit).
+  await expect(name).toHaveText("Reviews");
   const at = await mark.boundingBox();
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(title).not.toBeInViewport();
   await expect(name).toHaveText("CMSC131");
-  // The name joins the mark; nothing in the bar moves for it.
+  // The course's code takes the name's place; nothing in the bar moves.
   expect(await mark.boundingBox()).toEqual(at);
   await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(name).toHaveText("Reviews");
+});
+
+test("Reviews' front page says its name in the bar once its title, the same word, is out of sight", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  await page.goto("/reviews");
+  await pageHydrated(page);
+  const name = bar(page).locator("[data-phone-title]");
+  const title = page.getByRole("heading", { level: 1, name: "Reviews" });
+  await expect(title).toBeInViewport();
   await expect(name).toHaveText("");
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(title).not.toBeInViewport();
+  await expect(name).toHaveText("Reviews");
 });
 
 // Off the products too: after the wordmark, or a section's way back up.

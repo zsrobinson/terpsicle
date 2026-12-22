@@ -929,6 +929,26 @@ export const SCREENS: readonly ScreenState[] = [
   { route: "/agents", state: "filled", kind: "filled", path: "/agents" },
 
   // Schedule
+  // A phone's Share, from the schedules' menu: the bar has no room for it.
+  {
+    route: "/schedule",
+    state: "share sheet",
+    kind: "filled",
+    path: "/schedule?demo=1",
+    only: "phone",
+    ready: async (page) => {
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: /^Spring 2027, Schedule A/ })
+        .click(LOAD);
+      await page
+        .getByRole("menuitem", { name: /^Share Schedule A/ })
+        .click(LOAD);
+      await expect(
+        page.getByRole("dialog", { name: "Share Schedule A" }),
+      ).toBeVisible(LOAD);
+    },
+  },
   {
     route: "/schedule",
     state: "first visit",
@@ -1442,6 +1462,25 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await heading(/^No courses match/)(page);
+    },
+  },
+  // A phone's Filters: credits and levels as chips, and an action that says
+  // what it'll show.
+  {
+    route: "/schedule/search",
+    state: "filters sheet",
+    kind: "filled",
+    path: "/schedule/search?demo=1&q=cmsc&credits=3",
+    only: "phone",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.locator("[data-course-result]").first()).toBeVisible(
+        LOAD,
+      );
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      await expect(
+        page.getByRole("button", { name: /^Show \d+ courses$/ }),
+      ).toBeVisible(LOAD);
     },
   },
   // ⌘K from another tool: Search, its box focused (docs/PRODUCT-MODEL.md
@@ -2056,6 +2095,22 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(
         page.getByRole("heading", { name: "No messages yet" }),
       ).toBeVisible(LOAD);
+    },
+  },
+  // Writing on a phone: the messages have the room the keyboard leaves.
+  {
+    route: "/chat/$course/$room",
+    state: "writing on a phone",
+    kind: "filled",
+    path: "/chat/CMSC351/everyone",
+    signedIn: true,
+    only: "phone",
+    setup: (page) => roomJoined(page, "/chat/CMSC351/everyone"),
+    ready: async (page) => {
+      const field = page.getByRole("textbox", { name: /^Message CMSC351/ });
+      await expect(field).toBeVisible(LOAD);
+      await field.focus();
+      await expect(page.locator("[data-room-bar]")).toBeVisible(LOAD);
     },
   },
   {

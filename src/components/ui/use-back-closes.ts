@@ -20,7 +20,7 @@ export function useBackCloses(open: boolean, close: () => void): void {
     if (!open || !router) return;
     return router.history.block({
       enableBeforeUnload: false,
-      blockerFn: async ({ action }) => {
+      blockerFn: async ({ action }: { action: string }) => {
         if (action === "PUSH" || action === "REPLACE") return false;
         latest.current();
         return true;

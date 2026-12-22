@@ -1467,6 +1467,10 @@ const STYLES =
     }),
   )[0] ?? "";
 const THEMES = readTokens(STYLES);
+/** The `@theme` blocks: where the type scale's steps are set. */
+const THEME = [...STYLES.matchAll(/@theme[^{]*\{([\s\S]*?)\n\}/g)]
+  .map((m) => m[1])
+  .join("\n");
 const MODES: Theme[] = ["light", "dark"];
 /** The five products, in color order. */
 const PRODUCTS = MARK_IDS.filter((id) => id !== "umbrella");
@@ -1996,11 +2000,36 @@ describe("a reading page's hierarchy", () => {
   });
 
   it("sizes every step of the type scale in rem, so text follows the person's setting", () => {
-    const steps = [...STYLES.matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)].map(
+    const steps = [...THEME.matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)].map(
       (m) => m[1],
     );
     expect(steps.length).toBeGreaterThanOrEqual(9);
     expect(steps.filter((v) => !/rem$/.test(v ?? ""))).toEqual([]);
+  });
+
+  // docs/decisions.md, "The bars stop growing with large text": the family
+  // bar and the tab bar, as a phone's own bars, and nothing else; each step
+  // still grows at least 10% past the person's setting.
+  it("lets only the two bars stop a step growing, and not before 110%", () => {
+    const outside = STYLES.replace(/@theme[^{]*\{[\s\S]*?\n\}/g, "");
+    const caps = [...outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(
+      ([, selector, body]) =>
+        [...(body ?? "").matchAll(/--text-([a-z0-9]+):\s*([^;]+);/g)].map(
+          ([, step, value]) => ({
+            where: (selector ?? "").replace(/\/\*[\s\S]*?\*\//g, "").trim(),
+            step,
+            value,
+          }),
+        ),
+    );
+    expect(caps.length).toBeGreaterThan(0);
+    const wrong = caps.filter(({ where, value }) => {
+      const m = /^min\(([\d.]+)rem,\s*([\d.]+)px\)$/.exec(value ?? "");
+      const bar =
+        where === '[data-slot="app-bar"]' || where === "[data-tab-bar]";
+      return !bar || !m || Number(m[2]) < Number(m[1]) * 16 * 1.1;
+    });
+    expect(wrong).toEqual([]);
   });
 
   it("reads the type scale from styles.css", () => {
