@@ -7,6 +7,7 @@
 // from the workflow (APPIUM_URL, default http://127.0.0.1:4723).
 
 import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { tmpdir } from "node:os";
@@ -240,7 +241,7 @@ class SimulatorSafari implements Device {
     if (!recorder || !video) return null;
     recorder.kill("SIGINT");
     const exited = await new Promise<boolean>((resolve) => {
-      const timer = setTimeout(() => resolve(false), 10_000);
+      const timer = setTimeout(() => resolve(false), 20_000);
       recorder.once("exit", () => {
         clearTimeout(timer);
         resolve(true);
@@ -250,10 +251,14 @@ class SimulatorSafari implements Device {
     // `simctl io recordVideo` can hang finalizing: a recorder left running
     // holds the Simulator's screen, so no later scenario records, and keeps
     // the run's process alive after its report (run 51024137952 sat until
-    // the job's time ran out). Its file is empty: there's no recording.
+    // the job's time ran out). What it wrote before it hung is kept: in run
+    // 51060661122 that was the first 15 s of first-load, and it played.
     recorder.kill("SIGKILL");
-    console.error("  the recording didn't finish; it was stopped");
-    return null;
+    const wrote = existsSync(video) ? statSync(video).size : 0;
+    console.error(
+      `  the recording didn't finish; it was stopped${wrote > 0 ? " (kept what it had, which may end early)" : ""}`,
+    );
+    return wrote > 0 ? video : null;
   }
 
   async evaluate<T>(expression: string): Promise<T> {
