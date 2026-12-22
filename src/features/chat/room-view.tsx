@@ -51,6 +51,7 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
+import { useKeyboardHidesTabBar } from "~/hooks/use-keyboard";
 import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
 import { type EmptyAction, EmptyState } from "~/ui/empty-state";
@@ -104,28 +105,49 @@ const KEYBOARD_GONE_MS = 250;
 
 /**
  * Whether someone is writing on a phone, whose keyboard leaves room for the
- * messages and the field and nothing else. It ends once the keyboard has
- * gone rather than on the blur itself: what comes back then would move a
- * message out from under the tap that ended it.
+ * messages and the field and nothing else: in the field with its keyboard
+ * up or on its way (~/lib/keyboard). A keyboard put away with the field
+ * still focused (Android's Back) is done writing, so the room is as it
+ * rested. Leaving the field ends it once the keyboard has gone rather than
+ * on the blur itself: what comes back then would move a message out from
+ * under the tap that ended it.
  */
 function useWriting(phone: boolean) {
-  const [writing, setWriting] = useState(false);
+  const [inField, setInField] = useState(false);
+  const keyboard = useKeyboardHidesTabBar();
   const ending = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(ending.current), []);
   return {
-    writing,
+    writing: phone && inField && keyboard,
     field: {
       onFocus: (e: FocusEvent) => {
         if (!phone || !(e.target instanceof HTMLTextAreaElement)) return;
         clearTimeout(ending.current);
-        setWriting(true);
+        setInField(true);
       },
       onBlur: () => {
         clearTimeout(ending.current);
-        ending.current = setTimeout(() => setWriting(false), KEYBOARD_GONE_MS);
+        ending.current = setTimeout(() => setInField(false), KEYBOARD_GONE_MS);
       },
     },
   };
+}
+
+/**
+ * An element's height while it shows: what it held before `hidden` took it
+ * away, so what was beside it can keep its place.
+ */
+function useShownHeight(el: HTMLElement | null): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (!el.hidden) setHeight(el.offsetHeight);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return height;
 }
 
 /** What a room's pane says when there's no room in it to read. */
@@ -261,6 +283,7 @@ export function RoomView({
   const { writing, field } = useWriting(compact);
   // The cards over the composer: toasts rise above them too (./composer).
   const [cards, setCards] = useState<HTMLDivElement | null>(null);
+  const cardsHeight = useShownHeight(cards);
   // Who joined, as grouped lines between the messages (the owner, 2026-09-29).
   // Anyone can ask a course's own room; the others, once the socket lets you in.
   const joins = useQuery({
@@ -473,6 +496,7 @@ export function RoomView({
           actions={actions}
           onLoadOlder={() => session?.loadOlder(room.id)}
           onSeen={onSeen}
+          holdBelow={writing ? cardsHeight : 0}
         />
       )}
 
@@ -724,6 +748,7 @@ function Messages({
   actions,
   onLoadOlder,
   onSeen,
+  holdBelow,
 }: {
   items: ChatItem[];
   /** Each reply's quote, by its id. */
@@ -746,6 +771,12 @@ function Messages({
   actions: MessageActions;
   onLoadOlder: () => void;
   onSeen: () => void;
+  /**
+   * The cards over the composer that stepped aside while you write: an
+   * empty room's words keep the place they had over them, in the same
+   * frame, and move only with the keyboard.
+   */
+  holdBelow: number;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -902,6 +933,11 @@ function Messages({
             "flex min-h-full flex-col justify-end px-2 pt-2 pb-4",
             COLUMN,
           )}
+          style={
+            rows.length === 0 && holdBelow > 0
+              ? { paddingBottom: `calc(var(--spacing) * 4 + ${holdBelow}px)` }
+              : undefined
+          }
         >
           {loaded && more ? (
             <div className="flex justify-center py-2">

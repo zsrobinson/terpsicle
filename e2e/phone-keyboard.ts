@@ -16,3 +16,22 @@ export async function keyboard(page: Page, px: number): Promise<void> {
     vv.dispatchEvent(new Event("resize"));
   }, px);
 }
+
+/**
+ * A keyboard `px` tall that's up from the first paint of every page loaded
+ * after this, so the room it leaves is there before anything is measured:
+ * a state's picture of writing, with no shift from the keyboard arriving.
+ */
+export async function keyboardFromTheStart(
+  page: Page,
+  px: number,
+): Promise<void> {
+  await page.addInitScript((height) => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    Object.defineProperty(vv, "height", {
+      configurable: true,
+      get: () => window.innerHeight - height,
+    });
+  }, px);
+}
