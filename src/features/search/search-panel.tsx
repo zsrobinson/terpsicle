@@ -193,13 +193,38 @@ export function SearchPanel() {
   const roomRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const listed = results.status !== "idle" && !waiting && rowCount > 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
-  useLayoutEffect(() => {
+  // Until the person moves the list themselves: a query typed, or one that
+  // came with the address and the drawer raised after.
+  const handled = useRef(false);
+  const toFirstRow = useCallback(() => {
     const room = roomRef.current;
     const list = room?.querySelector<HTMLElement>("[role='listbox']");
-    if (!listed || !room || !list || pinnedHeight(room) > 0) return;
-    room.scrollTop = list.offsetTop;
+    if (handled.current || !room || !list || pinnedHeight(room) > 0) return;
+    if (room.scrollTop < list.offsetTop) room.scrollTop = list.offsetTop;
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
+  useLayoutEffect(() => {
+    handled.current = false;
+    if (listed) toFirstRow();
   }, [shown.query, listed]);
+  // The room changes as the drawer moves: raised all the way, it's where
+  // nothing is pinned. Its snap can land after its height does.
+  const drawerSnap = useUi((s) => s.drawerSnap);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on each snap
+  useEffect(() => {
+    const frame = requestAnimationFrame(toFirstRow);
+    return () => cancelAnimationFrame(frame);
+  }, [drawerSnap, toFirstRow]);
+  useEffect(() => {
+    const room = roomRef.current;
+    if (!room || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(toFirstRow);
+    observer.observe(room);
+    return () => observer.disconnect();
+  }, [toFirstRow]);
+  const handle = () => {
+    handled.current = true;
+  };
 
   useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
@@ -312,17 +337,20 @@ export function SearchPanel() {
           the count pinned at its top, the list under them. With less than
           about two rows' room here (`few-rows`: a small phone at 200% text,
           or one on its side) nothing is pinned: the filters and the count
-          scroll away with the rows, and a new query's list starts under the
-          field. The field stays. */}
+          scroll away with the rows, and a query's list starts under the
+          field until the person scrolls. The field stays. */}
       <div
         ref={roomRef}
         id="search-results"
         className="scroll-thin relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [container:results/size]"
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+        onPointerDown={handle}
+        onTouchStart={handle}
+        onWheel={handle}
       >
         <div
           data-results-head=""
-          className="sticky top-0 z-10 shrink-0 bg-bg few-rows:static"
+          className="@container/head sticky top-0 z-10 shrink-0 bg-bg few-rows:static"
         >
           <div className="@container px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
             <FilterChips
@@ -342,12 +370,14 @@ export function SearchPanel() {
               // row cut at the edge reads as under it, not as a stray
               // half-line.
               data-scrolled={scrolled || undefined}
-              className="flex min-h-8 items-start gap-x-1 border-transparent border-b px-4 py-1 text-muted text-xs data-scrolled:border-hairline"
+              // Too narrow for the count beside Sort (large text on a small
+              // phone), the count has a line of its own: no word cut.
+              className="flex min-h-8 items-start gap-x-1 border-transparent border-b px-4 py-1 text-muted text-xs data-scrolled:border-hairline @max-[16rem]/head:flex-wrap"
               style={heldBar ? { minHeight: heldBar.height } : undefined}
             >
               <span
                 data-testid="result-count"
-                className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1"
+                className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1 @max-[16rem]/head:basis-full"
               >
                 <PhraseLine
                   phrases={[

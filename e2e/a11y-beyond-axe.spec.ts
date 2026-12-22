@@ -462,7 +462,51 @@ test.describe("reflow", () => {
         true,
       );
       expect(await noSidewaysScroll(page), `${width} wide`).toBe(true);
+      // The count whole, on a line of its own if Sort leaves it no room.
+      const count = page.getByTestId("result-count");
+      expect(
+        await count.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        `the count isn't cut at ${width} wide`,
+      ).toBe(true);
     }
+  });
+
+  test("Schedule's search from an address at 200% text starts at its first row once the drawer is up", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await largeText(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, "/schedule/search?q=CMSC&demo=1");
+    const drawer = page.locator("[data-workbench-drawer]");
+    const first = page.locator("#search-results [data-course-result]").first();
+    await first.waitFor({ state: "attached", timeout: 20_000 });
+    // Raised as a person does: the resting row, then the handle.
+    await page.locator("[data-drawer-peek]").tap();
+    await expect(drawer).toHaveAttribute("data-snap", "half");
+    await page.locator("[data-drawer-grabber]").tap();
+    await expect(drawer).toHaveAttribute("data-snap", "full");
+    await expect(first).toBeInViewport({ ratio: 1 });
+  });
+
+  test("the drawer's resting line at 200% text cuts no word", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await largeText(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    // A course's code and the week's hint: the longest resting line.
+    await open(page, "/schedule/course/CMSC330?demo=1");
+    const words = page.locator("[data-drawer-peek] .truncate");
+    await expect(words).toHaveCount(2, { timeout: 20_000 });
+    await expect(words.last()).toHaveText(/Tap a section/);
+    for (const el of await words.all())
+      expect(
+        await el.evaluate(
+          (s) =>
+            s.scrollWidth <= s.clientWidth + 1 &&
+            s.scrollHeight <= s.clientHeight + 1,
+        ),
+        `${await el.textContent()} is whole`,
+      ).toBe(true);
   });
 
   test("the week at 200% text cuts no hour and no course code", {
