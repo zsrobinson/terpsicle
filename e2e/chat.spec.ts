@@ -710,6 +710,38 @@ test("a class's heading outweighs its rooms, whose names start at its code", asy
   await expectClassHierarchy(list);
 });
 
+test("between fall and spring, someone with only a Spring class has its rooms, not a winter's", async ({
+  page,
+}, info) => {
+  const { course } = courseFor(info);
+  // December 22: Fall's rooms are read-only, and Testudo lists Winter 2027
+  // too, which starts first. They have no winter class.
+  await page.clock.setFixedTime(new Date("2026-12-22T17:00:00Z"));
+  // Published data over HTTP, so the list of terms can be changed.
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  await page.route("**/data/catalog/terms.json*", async (route) => {
+    const response = await route.fetch();
+    const file = await response.json();
+    file.terms.unshift({
+      ...file.terms[0],
+      id: "202612",
+      name: "Winter 2027",
+      season: "winter",
+    });
+    await route.fulfill({ response, json: file });
+  });
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.reload();
+  const list = page.getByRole("list", { name: "Your classes" });
+  await expect(
+    list.getByRole("heading", { name: new RegExp(`^${course}`) }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(list.locator("[data-room-row]").first()).toBeVisible();
+});
+
 async function expectClassHierarchy(list: Locator) {
   await expect(list.locator("[data-room-row]").first()).toBeVisible({
     timeout: 15_000,

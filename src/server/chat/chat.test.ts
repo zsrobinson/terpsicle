@@ -2759,6 +2759,78 @@ describe("chat routes", () => {
     expect(await follow(TERM)).toEqual({ status: "ok" });
   });
 
+  it("between terms, joins a winter only for someone with a class in it", async () => {
+    // December 22: Fall 2026's rooms are read-only, Winter starts in
+    // January and Spring at the end of it.
+    const at = new Date("2026-12-22T15:00:00Z");
+    const WINTER = "202612";
+    await Promise.all([
+      env.DATA.put(
+        TERMS_KEY,
+        JSON.stringify(
+          aTermsFile({
+            terms: [
+              aTerm(),
+              aTerm({
+                id: WINTER,
+                name: "Winter 2027",
+                season: "winter",
+                year: 2027,
+              }),
+              aTerm({
+                id: "202608",
+                name: "Fall 2026",
+                season: "fall",
+                year: 2026,
+              }),
+            ],
+          }),
+        ),
+      ),
+      env.DATA.put(
+        calendarKey("202608"),
+        JSON.stringify(
+          aPublishedCalendar({
+            termId: "202608",
+            classesStart: "2026-08-31",
+            classesEnd: "2026-12-11",
+            noClasses: [],
+          }),
+        ),
+      ),
+      env.DATA.put(
+        calendarKey(TERM),
+        JSON.stringify(
+          aPublishedCalendar({
+            termId: TERM,
+            classesStart: "2027-01-27",
+            classesEnd: "2027-05-11",
+          }),
+        ),
+      ),
+    ]);
+    const plan = (termId: string) =>
+      aPlan({
+        id: `plan_${termId}_01`,
+        termId,
+        courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0101" })],
+      });
+    const springOnly = await signIn("tstudent", at);
+    await springOnly.push([plan(TERM)]);
+    const both = await signIn("tclassmate", at);
+    await both.push([plan(TERM), plan(WINTER)]);
+    const follow = (person: Person, termId: string) =>
+      person
+        .api("chat/follow", { termId, courseCode: COURSE }, "on", at)
+        .then((response) => response.json());
+    // Spring only: Spring, not a winter they aren't taking.
+    expect(await follow(springOnly, WINTER)).toEqual({ status: "other-term" });
+    expect(await follow(springOnly, TERM)).toEqual({ status: "ok" });
+    // A winter class: Winter, until it ends.
+    expect(await follow(both, TERM)).toEqual({ status: "other-term" });
+    expect(await follow(both, WINTER)).toEqual({ status: "ok" });
+  });
+
   it("lists who joined a room and when, and a push that keeps the section keeps the time", async () => {
     const { student } = await twoPeople();
     const joins = async (roomId: string) =>

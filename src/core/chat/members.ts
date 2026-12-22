@@ -35,6 +35,20 @@ export function chatMembersFor(
 }
 
 /**
+ * Whether you have a class in a term: its main plan holds a course, as
+ * your rooms there would (`chatMembersFor`). A winter or summer is Chat's
+ * term only for someone with one (`chatTerm`); page and server read it
+ * from the same synced plans, so they agree.
+ */
+export function takingClassesIn(
+  plans: readonly Plan[],
+  mainPlans: Readonly<MainPlans>,
+): (termId: TermId) => boolean {
+  return (termId) =>
+    (mainPlanFor(termId, plans, mainPlans)?.courses.length ?? 0) > 0;
+}
+
+/**
  * Every section of `courseCode` placed in any of your plans for the term,
  * sorted. Professor and section rooms are open to you with one of their
  * sections in any plan, not just the main plan (V2 §8.2): it's on trust.

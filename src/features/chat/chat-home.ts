@@ -14,6 +14,7 @@ import {
   chatPreview,
   type PastChatTerm,
   pastChatTerms,
+  takingClassesIn,
 } from "~/core/chat";
 import { mainPlanFor, tabsInTerm } from "~/core/plans/main-plan";
 import {
@@ -47,7 +48,8 @@ import { chatUnreadQuery } from "./unread-query";
 // which the sockets write into as messages land (`listLive`). Loaded once
 // you're signed in; conversations live in their own sessions (./session).
 // The term is Chat's term (`chatTerm`: the one in session, or between
-// terms the next to start), never a pick: a chat for a term you aren't in
+// terms the next to start; a winter or summer only for someone with a
+// class in it), never a pick: a chat for a term you aren't in
 // yet is confusing (owner, 2026-09-29). The one other term it can show is
 // a past one whose rooms are read-only and still kept (`pastChatTerms`),
 // asked for by a link naming it, to read.
@@ -287,6 +289,7 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
           today,
           terms,
           calendars.filter((c) => c !== null),
+          takingClassesIn(synced.plans, synced.settings?.body.mainPlans ?? {}),
         );
         const pastTerms = pastChatTerms(
           now,

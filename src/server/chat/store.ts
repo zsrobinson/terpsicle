@@ -3,7 +3,12 @@
 // and mutes, and the profiles messages are shown with. Messages themselves
 // live in the CourseChat object's own SQLite (./object-store.ts).
 import { z } from "zod";
-import { type ChatMember, chatMembersFor, sectionsInPlans } from "~/core/chat";
+import {
+  type ChatMember,
+  chatMembersFor,
+  sectionsInPlans,
+  takingClassesIn,
+} from "~/core/chat";
 import {
   type ChatAuthor,
   type ChatMembersResult,
@@ -157,6 +162,20 @@ export async function membershipFor(
 ): Promise<ChatMember[]> {
   const { plans, settings } = await membershipDocs(data, userId, [termId]);
   return chatMembersFor(termId, plans, settings?.mainPlans ?? {});
+}
+
+/**
+ * Which of these terms the person has a class in, from their stored plans
+ * (`takingClassesIn`): what Chat's term asks of a winter or a summer
+ * (`loadChatTerm`), as their chat list does.
+ */
+export async function classesInFor(
+  data: UserData,
+  userId: string,
+  termIds: readonly TermId[],
+): Promise<(termId: TermId) => boolean> {
+  const { plans, settings } = await membershipDocs(data, userId, termIds);
+  return takingClassesIn(plans, settings?.mainPlans ?? {});
 }
 
 /**

@@ -83,7 +83,7 @@ export function HomePage() {
     chatTerm,
     settled,
     known: termsKnown,
-  } = useHomeTerms(clock.today);
+  } = useHomeTerms(clock.today, local);
   const snapshot = useHomeSnapshot();
   const { signedIn, known, flags } = useHomeAccount();
   // Laid out from the last answer; asked for once /api/me says so.

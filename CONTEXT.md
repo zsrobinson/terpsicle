@@ -509,7 +509,7 @@ _Avoid_: FOIA request (that's federal)
 ## Chat
 
 **Chat's term**:
-The one term Chat shows: of the terms Testudo lists whose rooms still take messages, the one in session, or between terms the next one to start. It moves on the day a term's rooms turn read-only. It isn't picked, and another term's chats can't be joined (the owner, 2026-09-29). The bar names it with its term tag. Code says `chatTerm`.
+The one term Chat shows: of the terms Testudo lists whose rooms still take messages, the one in session, or between terms the next one to start. A winter or summer term counts only for someone with a class in it; for everyone else it's the fall or spring term in session or next to start. It moves on the day a term's rooms turn read-only. It isn't picked, and another term's chats can't be joined (the owner, 2026-09-29). The bar names it with its term tag. Code says `chatTerm`.
 _Avoid_: current term, this semester (as a label); a term menu in Chat
 
 **Past term's rooms**:

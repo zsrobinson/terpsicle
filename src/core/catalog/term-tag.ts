@@ -49,7 +49,7 @@ export function termTags(
   const next =
     termTagCandidates(today).find(
       (termId) =>
-        (termId.endsWith("01") || termId.endsWith("08")) &&
+        isFallOrSpring(termId) &&
         termId !== now?.termId &&
         termSpan(termId, calendars).start > today,
     ) ?? null;
@@ -97,28 +97,39 @@ export function chatWritableOn(
   return term?.status !== "archived";
 }
 
+/** Whether a term is a fall or a spring: the terms everyone is in. */
+export function isFallOrSpring(termId: TermId): boolean {
+  return termId.endsWith("01") || termId.endsWith("08");
+}
+
 /**
  * Chat's term (owner, 2026-09-29: Chat is a this-semester thing): of the
  * terms Testudo lists whose rooms still take messages (`chatWritableOn`,
  * the object's own read-only day), the one in session, the one that
  * started last when two overlap as in `termTags`; between terms, the next
- * one to start, any season, since a summer or winter class has classmates
- * too. So Chat moves on the day a term's rooms turn read-only, not when
- * its grades are in. Only listed terms, since rooms come from a term's
- * catalog. Testudo lists the next term months ahead, so a list with
- * nothing in session or to come (a catalog that stopped moving, like the
- * mock's) gives its newest term, read-only or not. Null only for an empty
- * list.
+ * one to start. A winter or summer counts only for someone with a class in
+ * it (`taking`, from their synced plans: `takingClassesIn`): a student with
+ * only a Spring schedule is on Spring from the day Fall's rooms close, not
+ * on a winter they aren't taking (changed 2026-12-22, docs/decisions.md,
+ * "Chat is for this term only"). Like `todayTerm`'s between-terms part, a
+ * term planned comes before the fall or spring after it. So Chat moves on
+ * the day a term's rooms turn read-only, not when its grades are in. Only
+ * listed terms, since rooms come from a term's catalog. Testudo lists the
+ * next term months ahead, so a list with nothing in session or to come (a
+ * catalog that stopped moving, like the mock's) gives its newest term,
+ * read-only or not. Null only for an empty list.
  */
 export function chatTerm(
   today: IsoDate,
   listed: readonly Pick<Term, "id" | "status">[],
   calendars: readonly AcademicCalendar[],
+  taking: (termId: TermId) => boolean,
 ): TermId | null {
   let inSession: { termId: TermId; start: IsoDate } | null = null;
   let upcoming: { termId: TermId; start: IsoDate } | null = null;
   for (const term of listed) {
     const termId = term.id;
+    if (!isFallOrSpring(termId) && !taking(termId)) continue;
     const calendar = calendars.find((c) => c.termId === termId) ?? null;
     if (!chatWritableOn(today, calendar, term)) continue;
     const { start, end } = termSpan(termId, calendars);
@@ -167,7 +178,7 @@ export function todayTerm(
     );
   return (
     upcoming.find(planned) ??
-    upcoming.find((id) => id.endsWith("01") || id.endsWith("08")) ??
+    upcoming.find(isFallOrSpring) ??
     upcoming[0] ??
     null
   );

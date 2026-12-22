@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chatTerm, type TermTags, termTags } from "~/core/catalog/term-tag";
+import { takingClassesIn } from "~/core/chat/members";
 import { type ItemCourse, planDepts } from "~/core/home";
 import type {
   AcademicCalendar,
@@ -132,8 +133,15 @@ export interface HomeTerms {
   known: boolean;
 }
 
-/** Now and Next today, Chat's term, and the calendars they came from. */
-export function useHomeTerms(today: IsoDate): HomeTerms {
+/**
+ * Now and Next today, Chat's term, and the calendars they came from. Chat's
+ * term reads which terms you have a class in from this device's plans
+ * (`local`, the synced copy when signed in), as Chat's list does.
+ */
+export function useHomeTerms(
+  today: IsoDate,
+  local: Pick<HomeLocal, "plans" | "mainPlans"> | null,
+): HomeTerms {
   // A new day keeps the day before's calendars on screen until its own load.
   const query = useQuery({
     ...homeCalendarsQuery(today),
@@ -164,12 +172,17 @@ export function useHomeTerms(today: IsoDate): HomeTerms {
       listed: terms.length > 0 ? terms.map((t) => t.id) : null,
       chatTerm:
         terms.length > 0
-          ? chatTerm(today, terms, calendars)
+          ? chatTerm(
+              today,
+              terms,
+              calendars,
+              takingClassesIn(local?.plans ?? [], local?.mainPlans ?? {}),
+            )
           : (tags.now ?? tags.next),
       settled,
       known,
     };
-  }, [today, terms, calendars, settled, known]);
+  }, [today, terms, calendars, settled, known, local]);
 }
 const NO_CALENDARS: HomeCalendars = { terms: [], calendars: [] };
 

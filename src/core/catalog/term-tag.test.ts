@@ -101,64 +101,137 @@ describe("chatTerm", () => {
   // Testudo's list, as Chat reads it: ids and whether a term is archived.
   const terms = (...ids: TermId[]) => ids.map((id) => aTerm({ id }));
   const listed = terms(SUMMER_2027, SPRING_2027, WINTER_2027, FALL_2026);
-
-  it("is the listed term in session", () => {
-    expect(chatTerm("2026-09-28", listed, [fall2026])).toBe(FALL_2026);
-    expect(chatTerm("2027-01-10", listed, [])).toBe(WINTER_2027);
-    expect(chatTerm("2027-07-01", listed, [])).toBe(SUMMER_2027);
+  /** The terms someone has a class in. */
+  const taking =
+    (...ids: TermId[]) =>
+    (termId: TermId) =>
+      ids.includes(termId);
+  const nothing = taking();
+  const spring = aPublishedCalendar({
+    termId: SPRING_2027,
+    classesStart: "2027-01-27",
+    classesEnd: "2027-05-11",
+  });
+  const summer = aPublishedCalendar({
+    termId: SUMMER_2027,
+    classesStart: "2027-06-07",
+    classesEnd: "2027-08-13",
   });
 
-  it("between terms, is the next one to start, winter and summer too", () => {
-    const spring = aPublishedCalendar({
-      termId: SPRING_2027,
-      classesStart: "2027-01-27",
-      classesEnd: "2027-05-11",
-    });
-    const summer = aPublishedCalendar({
-      termId: SUMMER_2027,
-      classesStart: "2027-06-07",
-      classesEnd: "2027-08-13",
-    });
+  it("is the listed term in session", () => {
+    expect(chatTerm("2026-09-28", listed, [fall2026], nothing)).toBe(FALL_2026);
+    expect(chatTerm("2027-01-10", listed, [], taking(WINTER_2027))).toBe(
+      WINTER_2027,
+    );
+    expect(chatTerm("2027-07-01", listed, [], taking(SUMMER_2027))).toBe(
+      SUMMER_2027,
+    );
+  });
+
+  it("between terms, is the next to start: a winter or summer only for someone taking it", () => {
+    // December 22: Fall's rooms are read-only, Winter starts in January
+    // and Spring at the end of it.
+    const dec22 = (who: (termId: TermId) => boolean) =>
+      chatTerm("2026-12-22", listed, [fall2026, spring], who);
+    expect(dec22(taking(SPRING_2027))).toBe(SPRING_2027);
+    expect(dec22(taking(WINTER_2027))).toBe(WINTER_2027);
+    expect(dec22(taking(WINTER_2027, SPRING_2027))).toBe(WINTER_2027);
+    // No plans at all: the spring.
+    expect(dec22(nothing)).toBe(SPRING_2027);
     // Spring's grades are in by 05-25; summer's classes start on 06-07.
-    expect(chatTerm("2027-06-01", listed, [spring, summer])).toBe(SUMMER_2027);
+    expect(
+      chatTerm("2027-06-01", listed, [spring, summer], taking(SUMMER_2027)),
+    ).toBe(SUMMER_2027);
+    expect(
+      chatTerm(
+        "2027-06-01",
+        terms(SUMMER_2027, SPRING_2027, FALL_2027),
+        [spring, summer],
+        nothing,
+      ),
+    ).toBe(FALL_2027);
     // Before Fall 2026's first day, with nothing in session: fall.
     expect(
-      chatTerm("2026-08-25", terms(SPRING_2027, FALL_2026), [fall2026]),
+      chatTerm(
+        "2026-08-25",
+        terms(SPRING_2027, FALL_2026),
+        [fall2026],
+        nothing,
+      ),
+    ).toBe(FALL_2026);
+  });
+
+  it("a winter or summer in session is Chat's term only for someone taking it", () => {
+    // Mid-January: Winter is in session, Spring is next.
+    expect(chatTerm("2027-01-12", listed, [spring], taking(SPRING_2027))).toBe(
+      SPRING_2027,
+    );
+    // Taking both: Winter until it ends, then Spring.
+    const both = taking(WINTER_2027, SPRING_2027);
+    expect(chatTerm("2027-01-12", listed, [spring], both)).toBe(WINTER_2027);
+    expect(chatTerm("2027-01-27", listed, [spring], both)).toBe(SPRING_2027);
+    // July, summer in session, with a Fall plan only: Fall.
+    const july = terms(SUMMER_2027, SPRING_2027, FALL_2027);
+    expect(
+      chatTerm("2027-07-01", july, [spring, summer], taking(FALL_2027)),
+    ).toBe(FALL_2027);
+  });
+
+  it("a fall or spring in session stays, whatever is planned next", () => {
+    // October, with Fall and Spring plans: Fall.
+    expect(
+      chatTerm(
+        "2026-10-14",
+        listed,
+        [fall2026, spring],
+        taking(FALL_2026, SPRING_2027),
+      ),
+    ).toBe(FALL_2026);
+    // Planning a winter class doesn't take Fall's rooms away either.
+    expect(
+      chatTerm("2026-10-14", listed, [fall2026], taking(WINTER_2027)),
     ).toBe(FALL_2026);
   });
 
   it("counts only the terms Testudo lists", () => {
     // Fall 2026 is in session, but without its catalog it has no rooms.
-    expect(chatTerm("2026-09-28", terms(SPRING_2027), [])).toBe(SPRING_2027);
+    expect(chatTerm("2026-09-28", terms(SPRING_2027), [], nothing)).toBe(
+      SPRING_2027,
+    );
   });
 
   it("with nothing in session or to come, is the newest listed term", () => {
-    expect(chatTerm("2027-09-01", terms(FALL_2026, SPRING_2027), [])).toBe(
-      SPRING_2027,
-    );
-    expect(chatTerm("2027-09-01", [], [])).toBeNull();
+    expect(
+      chatTerm("2027-09-01", terms(FALL_2026, SPRING_2027), [], nothing),
+    ).toBe(SPRING_2027);
+    expect(chatTerm("2027-09-01", [], [], nothing)).toBeNull();
   });
 
   it("moves on the day the term's rooms turn read-only, not when its grades are in", () => {
     // Fall 2026's classes end 12-11: rooms take messages through 12-21.
     const fallAndSpring = terms(SPRING_2027, FALL_2026);
-    expect(chatTerm("2026-12-21", fallAndSpring, [fall2026])).toBe(FALL_2026);
-    expect(chatTerm("2026-12-22", fallAndSpring, [fall2026])).toBe(SPRING_2027);
+    const on = (day: string) =>
+      chatTerm(day, fallAndSpring, [fall2026], nothing);
+    expect(on("2026-12-21")).toBe(FALL_2026);
+    expect(on("2026-12-22")).toBe(SPRING_2027);
     // Grades' grace ends 12-25; Chat left days before.
-    expect(chatTerm("2026-12-25", fallAndSpring, [fall2026])).toBe(SPRING_2027);
-    // Winter starts first, so it's next when Testudo lists it.
-    expect(chatTerm("2026-12-22", listed, [fall2026])).toBe(WINTER_2027);
+    expect(on("2026-12-25")).toBe(SPRING_2027);
   });
 
   it("passes over an archived term with no calendar, whose rooms are read-only", () => {
-    const summer = aTerm({ id: SUMMER_2027, status: "archived" });
-    expect(chatTerm("2027-07-01", [summer, aTerm({ id: FALL_2027 })], [])).toBe(
-      FALL_2027,
-    );
+    const archived = aTerm({ id: SUMMER_2027, status: "archived" });
+    expect(
+      chatTerm(
+        "2027-07-01",
+        [archived, aTerm({ id: FALL_2027 })],
+        [],
+        taking(SUMMER_2027),
+      ),
+    ).toBe(FALL_2027);
   });
 
   it("keeps a read-only term when nothing later is listed", () => {
-    expect(chatTerm("2026-12-22", terms(FALL_2026), [fall2026])).toBe(
+    expect(chatTerm("2026-12-22", terms(FALL_2026), [fall2026], nothing)).toBe(
       FALL_2026,
     );
   });
