@@ -87,7 +87,9 @@
  * (~/lib/press-state), so each tap restyled the whole page, 850 elements
  * twice over, 40ms a tap on a phone slowed four times. This ends in the part.
  */
-@custom-variant group-pressed (:where(.group):is(:active, [data-touch-press]) &);
+@custom-variant group-pressed (
+  :where(.group):is(:active, [data-touch-press]) &
+);
 
 @theme inline {
   --font-sans:

@@ -21,12 +21,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { seedDemoWorkspace, TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { openDrill } from "./schedule-nav";
-import {
-  renderShell,
-  type ShellRoutes,
-  settle,
-  showTab,
-} from "./test-utils";
+import { renderShell, type ShellRoutes, settle, showTab } from "./test-utils";
 
 // What must not render again (README.md, "Speed"): a click on the rail, a
 // course opening and a letter in Search each draw what changed and nothing

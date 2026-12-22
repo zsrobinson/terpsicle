@@ -1984,9 +1984,7 @@ describe("what the browser looks at again when the page changes", () => {
         source.match(
           /\b(?:group|peer)-(?:has-[[\w-]+|active(?=[:/])|data-swiping)|\bdata-swiping:(?:[\w-]+:)*select-/g,
         ) ?? []
-      ).map(
-        (name) => `${file}: ${name}`,
-      ),
+      ).map((name) => `${file}: ${name}`),
     );
     expect(found).toEqual([]);
   });

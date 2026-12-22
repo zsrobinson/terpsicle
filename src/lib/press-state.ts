@@ -46,7 +46,12 @@ function onPointerDown(event: PointerEvent): void {
 // phone's drawer, a frame at 4x CPU.
 function onSelectStart(event: Event): void {
   const { target } = event;
-  const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+  const element =
+    target instanceof Element
+      ? target
+      : target instanceof Node
+        ? target.parentElement
+        : null;
   if (element?.closest("[data-swiping]")) event.preventDefault();
 }
 
