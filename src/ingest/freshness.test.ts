@@ -469,7 +469,7 @@ describe("seat alerts after new counts", () => {
           told.push(Object.keys(after.seats).length);
         },
       });
-    return { store, told, alerts, seats };
+    return { t, store, told, alerts, seats };
   }
 
   it("run again on the next run after failing, though Testudo's counts stand still", async () => {
@@ -491,6 +491,23 @@ describe("seat alerts after new counts", () => {
     await seats("2026-12-05T18:20:00Z");
     await seats("2026-12-05T19:30:00Z");
     expect(told).toHaveLength(1);
+  });
+
+  it("run again for counts that went back to what they were before a failure", async () => {
+    const { t, told, alerts, seats } = await start();
+    alerts.down = false;
+    await seats("2026-12-05T18:05:00Z");
+    expect(told).toHaveLength(1);
+    // New counts, and the alerts stop partway: some watches have seen them.
+    alerts.down = true;
+    t.edit.sections = (html) =>
+      html.replace(/(open-seats-count">\s*)\d+/, "$17");
+    await seats("2026-12-05T19:10:00Z");
+    // Back to the first counts: those watches have to see that too.
+    alerts.down = false;
+    t.edit.sections = (html) => html;
+    await seats("2026-12-05T20:15:00Z");
+    expect(told).toHaveLength(2);
   });
 
   it("run again after a run that stopped once it had published the counts", async () => {

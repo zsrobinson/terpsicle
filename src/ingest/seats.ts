@@ -74,9 +74,9 @@ const BaselineSchema = z.object({
   /** Section key → JSON of its `SectionSnapshot`, for diffing. */
   snapshots: z.record(z.string(), z.string()),
   /**
-   * Hash of the last seats file `onSeatsPublished` finished with. Behind the
-   * manifest's when it failed or the run stopped first: the next run calls
-   * it again, whether or not the counts moved.
+   * The seats file's hash once `onSeatsPublished` finished with it. Missing
+   * when it failed or the run stopped first: the next run calls it again,
+   * whether or not the counts moved.
    */
   alertedHash: z.string().optional(),
 });
@@ -469,20 +469,21 @@ async function refreshTerm(
 
   // Before the alerts, which take a while: a run that starts meanwhile, or
   // after a crash there, would record the same changes again. The alerts
-  // are still owed until they finish, so `alertedHash` stays the old one.
-  const alertedHash = baseline?.alertedHash;
+  // are owed until they finish. An older file's hash isn't kept: once these
+  // counts have gone out, even partway, that file's would be news again.
+  const alerted = baseline?.alertedHash === seatsWrite.hash;
   await writeJson(store, baselineKey(termId), {
     createdAt: baseline?.createdAt ?? at,
     stamp,
     fullAt: at,
     depts,
     snapshots,
-    ...(alertedHash ? { alertedHash } : {}),
+    ...(alerted ? { alertedHash: seatsWrite.hash } : {}),
   } satisfies Baseline);
 
   if (
     options.onSeatsPublished &&
-    alertedHash !== seatsWrite.hash &&
+    !alerted &&
     (await publishedSeats(previousSeats, SeatsFileSchema.parse(seatsFile)))
   )
     await settleAlerts(at, seatsWrite.hash);
