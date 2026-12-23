@@ -74,6 +74,20 @@ describe("the weeks as one list", () => {
     expect(combined.items.map((i) => i.uid)).toEqual(["own-kept-000001"]);
   });
 
+  it("knows there's something in a week it hasn't read", () => {
+    const quiet = weekList(MON, {
+      items: [],
+      done: [],
+      hidden: [],
+      elsewhere: true,
+    });
+    expect(combineWeeks([{ list: quiet, at: 1 }]).any).toBe(true);
+    expect(combineWeeks([{ list: list([]), at: 1 }]).any).toBe(false);
+    // One just added to a week not read yet counts at once.
+    const added = withItem(list([]), MON, "a", due("a", "2026-12-01"), false);
+    expect(combineWeeks([{ list: added, at: 1 }]).any).toBe(true);
+  });
+
   it("is empty with no weeks", () => {
     const combined = combineWeeks([]);
     expect(combined.items).toEqual([]);

@@ -85,7 +85,7 @@ One package at the root: one `package.json`, one Biome config, one Vitest config
 ```
 .
 ├── CLAUDE.md
-├── docs/                       SPEC, DESIGN, BUILD, DATA, V2, V3, decisions, COHESION, per-area docs (AUTH, MODERATION, ANALYTICS, …), STATUS, PLAN (history)
+├── docs/                       SPEC, DESIGN, BUILD, DATA, V2, V3, decisions, COHESION, per-area docs (AUTH, MODERATION, ANALYTICS, …), STATUS
 ├── reference/                  prototype + v1 snippets: read-only, excluded from build/lint/tests
 ├── config/                     tracked settings the Worker bundles (admins.txt)
 ├── src/
@@ -105,7 +105,7 @@ One package at the root: one `package.json`, one Biome config, one Vitest config
 │   ├── server/                 the Worker: the JSON API (api/), one folder per area (auth, chat, reviews, todo, …), and fns/, the browser's typed client for it
 │   └── fixtures/               deterministic mock term + builders (aCourse, aSection, aPlan, …)
 ├── scripts/                    Node CLIs: run ingest locally, build routes, record parser fixtures, seed R2, import checks
-├── e2e/                        Playwright specs (against dev:mock)
+├── e2e/                        Playwright specs (on the mock data)
 ├── wrangler.jsonc
 ├── env/                        Vite client env files (.env, .env.mock, .env.development)
 ├── migrations/                 D1 migrations
@@ -167,7 +167,7 @@ Path aliases: `~/core`, `~/ingest`, `~/features/*`, `~/components/*`, `~/hooks/*
 | Parsers | SOC, PlanetTerp and provost calendar against **saved real pages** in `src/ingest/__fixtures__/` (`scripts/record-fixtures.ts` refreshes them) | goldens change only deliberately |
 | Jobs and server (workers pool) | cron handlers against in-memory fetch mocks, writing to a local R2; seat-alert subscribe, dedupe, confirm, unsubscribe-with-confirmation, emails via a mock sender | seat alerts are e2e-tested before the feature flag turns on |
 | Components | calendar layout (overlaps, ghost grouping and cap, Saturday column, async strip), section rows, filter chips, drawer | critical states covered |
-| e2e (Playwright on `dev:mock`) | first visit → search → hover ghosts → open course → switch via ghost → fix a problem → export codes; generate → save 2 plans; share link → save a copy; drag a block; travel pace change updates pills; undo; mobile drawer at 390px | selected critical desktop and phone journeys in CI; full suite on demand (docs/TESTING.md) |
+| e2e (Playwright on the mock data) | first visit → search → hover ghosts → open course → switch via ghost → fix a problem → export codes; generate → save 2 plans; share link → save a copy; drag a block; travel pace change updates pills; undo; mobile drawer at 390px | selected critical desktop and phone journeys in CI; full suite on demand (docs/TESTING.md) |
 | Performance | generator (7 courses × 20 sections) < 200 ms; search keystroke < 16 ms; first load < 1.5 MB compressed; each cron within its CPU limit on a recorded full term | timing benchmarks on demand; bundle totals advisory, never-eager rules required |
 
 **Bundle budgets.** `pnpm check:bundle` (`scripts/check-bundle.ts`, after `pnpm build`) totals each entry route's eager JS and CSS, gzip -9, and prints it against a guide size. It fails only when a module that must load on demand is eager; a total over its guide is a note, not a failure (the owner, 2026-09-26: page size shouldn't hold up merges). The guides:
@@ -189,6 +189,14 @@ What `/` loads on first use, not up front (each has a rule in `MARKETING_NEVER_E
 Code loaded on first use never fails the page: `~/lib/lazy-component` shows a stand-in when a chunk doesn't arrive and asks again on the next mount and when the browser comes back online. The failure state's stand-in is plain words and Reload, without the bar; the toasts' is nothing, until they arrive. The service worker precaches what every page loads on first use (`ON_DEMAND_SHELL` in `scripts/pwa-precache.ts`: the route states, the toasts, the tooltips and the family bar), so it's there offline after a deploy too.
 
 The browser's build treats every module under `src/` as free of side effects on import (`vite.config.ts`), so a barrel brings only what's used from it: `~/core/schema` no longer carries every schema. Code that must run on import belongs in a module whose exports are used (docs/decisions.md); `scripts/check-imports.ts` flags a bare `import "~/…"` outside tests.
+
+Four build plugins keep out what a bundler can't tell is unused. The two that edit libraries have tests against the installed versions, so an upgrade that no longer fits fails `pnpm check`:
+- `scripts/pure-schemas.ts`: a schema constant nothing uses is dropped, though making it calls zod. So nothing in `src/core/schema/*.ts` may count on a constant being made for its effect. The generator's Web Worker is built by the same rules.
+- `scripts/unused-library-code.ts`: zod's JSON Schema printers (only the Worker's MCP server prints them) and TanStack Start's server-function client (we have no server functions).
+- `scripts/only-used-exports.ts`: of PostHog's CommonJS core, only the names its SDK reads.
+- `scripts/emoji-fields.ts`: of emojibase's data, only the fields the reaction picker reads; its test checks the picker gets the same emoji.
+
+A browser-only library is loaded through `createClientOnlyFn(() => import(…))`, which leaves it out of the Worker's build too.
 
 What the scheduler loads after its first load, not in it (each has a rule in `SCHEDULE_NEVER_EAGER`, so it can't drift back):
 - **Every tab and drill-in**, each its own route whose component the router splits into a chunk (`src/routes/_app/schedule.*.tsx`): a block's form, Generate and Register with what only they use (the generator's Comlink client, `.ics`, Base UI's Select) have rules; Courses, Search, Problems and course details load with the first view that shows them (`/schedule/courses` on a first visit, `/schedule/course/$code` from an email), which `check:bundle` measures with `/schedule`. The other tools' code and course details' come once the term is in, so a first tap has them (`FollowsTheView`, `src/features/schedule/README.md`, "Speed"). Where the browser saves data (`~/lib/saves-data`) they come on first use instead, or just before it: hovering or focusing a rail tab (a touch on a drawer tab, hovering a travel pill) preloads the route everywhere. Until it's there the panel's skeleton shows, and a chunk that can't load says so in the panel, with Reload.
@@ -212,91 +220,13 @@ Builders make one-off variants trivial.
 
 ## 6. Milestones
 
-Each milestone ends green and deployed. The orchestrator checks the acceptance criteria before moving on.
-
-**M0: Foundations**
-- Root package: pnpm, TypeScript, Biome with boundary rules, Vitest projects, Playwright.
-- CI and deploy workflows.
-- `src/fixtures` skeleton.
-- TanStack Start + `@cloudflare/vite-plugin` with the custom `src/server.ts`.
-- `wrangler.jsonc` with the R2, D1 and cron bindings.
-- Create the Cloudflare resources.
-- Deploy to **terpsicle.com** (Worker custom domain, plus `www` → apex). Don't touch `bitcamp.terpsicle.com` or any other DNS record.
-- Accepted when `pnpm check` passes, CI is green on a PR, and https://terpsicle.com serves the shell.
-
-**M1: Core domain** (pure)
-- Schema, time, travel legs, fit, problems.
-- Plan reducer with undo.
-- Share codec, ics, catalog diff, search scoring.
-- Generator (the recipe in `RESEARCH.md` §2): relaxations, near-misses, "pick N of these", equivalents merged.
-
-**M2: Ingest and jobs**
-- SOC adapter with golden tests and delivery inference.
-- PlanetTerp (+/−/W grades).
-- Buildings join.
-- Routes: distances plus geometries, standard and accessible, incremental (a script in GitHub Actions; see §2).
-- Academic calendar.
-- Publisher: chunks, manifest, seats, changes.
-- Cron handlers.
-- Accepted when the real Spring 2027 catalog is in R2, validates, and refreshes on schedule.
-
-**M3: Shell and calendar** (fixtures)
-- Top bar with plans (tabs, menu, rename, `+` → Empty / Copy / Generate…).
-- Labeled rail; clicking the active tab collapses the sidebar.
-- Drill-in with breadcrumb; mobile bottom drawer; themes; tooltip layer with shortcuts; undo toast; persistence.
-- Calendar:
-  - fills the viewport height (hour height derived from the available space, with a readable minimum), with nothing below the grid;
-  - layout and side-by-side overlaps (no red outline);
-  - tints and the per-course color picker;
-  - Saturday column and async strip;
-  - dashed ghosts (merged when time-identical, capped at ~12);
-  - hover and keyboard preview;
-  - travel pills;
-  - drag to add a block.
-
-**M4: Sidebar features** (fixtures)
-- Courses: first-visit screen with two equal paths (build it yourself / generate plans), saved for later.
-- Search: one-line filter chips, hover ghosts.
-- Course details: collapsible instructor groups in section order, "N fit", fit words, seat meter and freshness, instructor cards, PlanetTerp-style grade bars.
-- Problems.
-- Travel: settings, "How?", connections, connection details with the **real route map**.
-- Blocks.
-- Export: checklist with backups, codes, share link, .ics.
-- Shared-link pill view.
-
-**M5: Generate**
-- Its own tab, plus the `+` and first-visit entry points.
-- Required/optional/pick N, must-haves, ranking and custom weights.
-- Results with thumbnails and merged equivalents; preview and drill-in; save one or many as plans.
-- Relaxations and near-misses. No sparkles icon.
-
-**M6: Live data**
-- `/data/*` from R2 with caching.
-- Manifest diffing and the IndexedDB cache.
-- Seat polling and the freshness label.
-- Catalog-change problems.
-- Term switcher from `terms.json` (active and past terms, default = newest fall/spring), plans per term, archived terms read-only for seats.
-- Live data vs. fixtures is one config flag.
-
-**M7: Backend features**
-- On-demand review summaries with Workers AI: generated on the first open, stored in R2, concurrent first requests coalesced, a daily generation cap, hidden on failure, the sparkles icon. (Removed 2026-09-29 by the owner.)
-- Seat alerts: D1, subscribe/confirm/unsubscribe with confirmation, dedupe, cron emails. Flagged until tested end to end.
-
-**M8: Polish and launch**
-- Accessibility pass.
-- Empty, loading and error states.
-- Performance budgets.
-- Copy pass against `SPEC.md` §3.13.
-- A visual comparison against `reference/prototype/screenshots`.
-- Final e2e and a production deploy.
-
-**Parallelism after M0:** M1, M2 and M3 run concurrently and meet at `src/core/schema`. M4 splits into one subagent per feature. M5 needs M1. M6 and M7 need M2.
+M0 (foundations) to M8 (launch) are done; their lists and acceptance criteria are in Git history. What each part must do is in `SPEC.md`, and what's happening now is in `docs/STATUS.md`.
 
 ---
 
 ## 7. How the orchestrator runs
 
-1. Keep `docs/STATUS.md` on `main` current: milestones, in flight, decisions made, known issues.
+1. Keep `docs/STATUS.md` on `main` current: production switches, known issues, and what waits on the owner. Decisions go in `docs/decisions.md`.
 2. For each task, write a brief:
    - the goal;
    - links to the relevant SPEC, DESIGN and reference files and screenshots;

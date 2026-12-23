@@ -78,7 +78,11 @@ test("the main schedule is marked, a draft says so, and Make main schedule has U
   );
   // One plan left: nothing to mark.
   await expect(page.getByRole("heading", { name: "Schedule B" })).toBeVisible();
-  await expect(page.getByTestId("draft-line")).toHaveCount(0);
+  // On screen, that is: a panel you've left stays in the page as it was,
+  // hidden and inert.
+  await expect(
+    page.getByTestId("draft-line").filter({ visible: true }),
+  ).toHaveCount(0);
 });
 
 test("Generate starts from the four-year plan's semester and generates", async ({

@@ -1258,6 +1258,7 @@ function PopupParts() {
               <ActionMenuSeparator />
               <ActionMenuItem>Rename</ActionMenuItem>
               <ActionMenuItem>Duplicate</ActionMenuItem>
+              <ActionMenuSeparator />
               <ActionMenuItem variant="destructive">Delete</ActionMenuItem>
             </ActionMenu>
           </Demo>

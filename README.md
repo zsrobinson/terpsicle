@@ -29,7 +29,7 @@ Node 22 and pnpm 10.
 | `pnpm dev` | Run the app on live data from terpsicle.com |
 | `pnpm check` | Typecheck, lint (with import boundaries and the term-id check), all correctness unit tests. Follow the local load rule in CLAUDE.md. |
 | `pnpm test` / `pnpm test:watch` | Unit tests; add `--project core` (or `ingest`, `ui`, `worker`, `scripts`) for one project |
-| `pnpm test:e2e` | Full browser diagnostic suite against `pnpm dev:mock` (see below) |
+| `pnpm test:e2e` | Full browser diagnostic suite on the mock data (see below) |
 | `pnpm test:e2e:live` | Playwright on real data against a deployment: `LIVE_URL=<url> pnpm test:e2e:live` |
 | `pnpm fix` | Format and apply safe lint fixes |
 | `pnpm build` | Production build |
@@ -44,8 +44,8 @@ Node 22 and pnpm 10.
 - **Each checkout has its own pair of ports**, derived from its path (`scripts/e2e-checkout.ts`): an even port in 3100–3898 for the app, and the next one for the seat-alert harness (`e2e/alerts-harness`). Set `E2E_PORT` to choose the app's port; the harness takes the one after it.
 - **A running server is reused only if it's this checkout's.** Playwright waits on `/__checkout/<id>`, which only this checkout's dev server and harness answer with 200. If another checkout's server holds a port, the run stops with "port in use" instead of silently testing that checkout's code.
 - To keep a server warm between runs, start it on this checkout's port: `pnpm dev:mock --port $(pnpm -s e2e:port)`.
-- CI never reuses a server. The focused gate runs desktop Chromium and phone Chromium/WebKit journeys; the complete suite and phone/desktop renders are on demand. Commands and selection policy: [docs/TESTING.md](docs/TESTING.md).
-- A `warm-up` project loads the scheduler and `/` once before any other test, so no test waits on a fresh server's first compile.
+- CI never reuses a server, and tests a build of the mock app (`pnpm preview:mock`), not the dev server. To run what CI runs, set `E2E_BUILT=1`: it builds first, about 10 s. The focused gate runs desktop Chromium and phone Chromium/WebKit journeys; the complete suite and phone/desktop renders are on demand. Commands and selection policy: [docs/TESTING.md](docs/TESTING.md).
+- On the dev server, a `warm-up` project loads the scheduler and `/` once before any other test, so no test waits on a fresh server's first compile.
 
 ### Performance budgets
 

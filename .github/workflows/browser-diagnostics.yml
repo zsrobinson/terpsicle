@@ -32,17 +32,16 @@ jobs:
       matrix:
         # The desktop's tests take about twice as long as the phone's.
         project: [desktop, mobile]
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3]
         exclude:
-          - { project: mobile, shard: 4 }
-          - { project: mobile, shard: 5 }
+          - { project: mobile, shard: 3 }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
         with:
           fonts: "true"
-      - run: pnpm exec playwright test -c playwright.regression.config.ts --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.project == 'desktop' && 5 || 3 }}
+      - run: pnpm exec playwright test -c playwright.regression.config.ts --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.project == 'desktop' && 3 || 2 }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

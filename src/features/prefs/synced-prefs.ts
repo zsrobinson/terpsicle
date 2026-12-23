@@ -214,6 +214,25 @@ function subscribeSettled(listener: () => void): () => void {
 }
 
 /**
+ * Resolves once plan sync's first step on this page is done, or
+ * ACCOUNT_PREFS_WAIT_MS has passed: what this device had for the account is
+ * there by then, if it could be. Starts plan sync if nothing else has.
+ */
+export function whenAccountSettled(): Promise<void> {
+  followAccountPrefs();
+  if (settled) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      stop();
+      resolve();
+    };
+    const stop = subscribeSettled(done);
+    const timer = setTimeout(done, ACCOUNT_PREFS_WAIT_MS);
+  });
+}
+
+/**
  * Whether the prefs shown are the account's, as far as they can be: always
  * signed out; signed in, once plan sync's first step on this page is done
  * (or ACCOUNT_PREFS_WAIT_MS has passed). For something shown once and then

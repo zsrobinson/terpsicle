@@ -16,21 +16,17 @@ export function useDeleteReview(): (id: ReviewId) => void {
 function deleteWithUndo(store: StoreApi<ReviewsState>, id: ReviewId): void {
   const toastId = `review-delete-${id}`;
   let settled = false;
-  const commit = (keepalive = false) => {
+  const commit = async (keepalive = false) => {
     if (settled) return;
     settled = true;
     window.removeEventListener("pagehide", onHide);
-    void store
-      .getState()
-      .commitDelete(id, { keepalive })
-      .then((ok) => {
-        if (!ok && !keepalive)
-          noteToast(
-            "Couldn't delete your review. Check your connection and try again.",
-          );
-      });
+    const ok = await store.getState().commitDelete(id, { keepalive });
+    if (!ok && !keepalive)
+      noteToast(
+        "Couldn't delete your review. Check your connection and try again.",
+      );
   };
-  const onHide = () => commit(true);
+  const onHide = () => void commit(true);
   const undo = () => {
     if (settled) return;
     settled = true;

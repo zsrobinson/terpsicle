@@ -93,18 +93,30 @@ export function seatsOpenWords(open: number): string {
 }
 
 /**
- * A plan in a few words: "4 courses · 15 credits · 2 registered", "1
- * course", or "No courses yet". The credits are the scheduler's
- * (`creditsLabel`), once the catalog says them; registered counts the
- * sections you ticked in Register.
+ * How much is on a plan: "4 courses", "2 bookmarked" with nothing but
+ * bookmarks, or "No courses yet". The courses are the ones its credits count:
+ * with the bookmarked ones in, two schedules of five read as 7 and 5.
+ */
+export function courseCountWords(plan: Pick<Plan, "courses">): string {
+  const n = plan.courses.filter((c) => c.sectionCode !== null).length;
+  if (n > 0) return `${n} ${n === 1 ? "course" : "courses"}`;
+  return plan.courses.length > 0
+    ? `${plan.courses.length} bookmarked`
+    : "No courses yet";
+}
+
+/**
+ * A plan in a few words: "4 courses · 15 credits · 2 registered", or only
+ * `courseCountWords` with no course placed. The credits are the scheduler's (`creditsLabel`), once the catalog says them;
+ * registered counts the sections you ticked in Register.
  */
 export function planLine(
   plan: Pick<Plan, "courses" | "registered">,
   credits: string | null = null,
 ): string {
-  const n = plan.courses.length;
-  if (n === 0) return "No courses yet";
-  const parts = [`${n} ${n === 1 ? "course" : "courses"}`];
+  const words = courseCountWords(plan);
+  if (!plan.courses.some((c) => c.sectionCode !== null)) return words;
+  const parts = [words];
   if (credits) parts.push(credits);
   // A mark for a section you've since switched away from is still in the plan
   // (docs/DATA.md §5), and isn't one of its sections.

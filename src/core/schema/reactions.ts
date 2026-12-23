@@ -29,9 +29,17 @@ export function normalizeReaction(raw: string): string {
 // `\p{RGI_Emoji}` matches one fully-qualified emoji, sequences included,
 // and nothing else. It needs the `v` flag (ES2024); the target is ES2023,
 // and an engine without it falls back to one pictographic grapheme.
-const RGI_EMOJI = rgiEmoji();
+//
+// Made on first use: compiling every emoji takes about 17 ms, and this file is
+// in the Worker's cold start and in every page that parses chat frames.
+let compiled: RegExp | undefined;
 
 function rgiEmoji(): RegExp {
+  compiled ??= compileRgiEmoji();
+  return compiled;
+}
+
+function compileRgiEmoji(): RegExp {
   // Built from a string so TypeScript (targeting ES2023) accepts the flag.
   const source = String.raw`^\p{RGI_Emoji}$`;
   try {
@@ -53,7 +61,7 @@ export function isReactionEmoji(text: string): boolean {
   return (
     text.length > 0 &&
     text.length <= LONGEST &&
-    RGI_EMOJI.test(text) &&
+    rgiEmoji().test(text) &&
     !COMPONENT.test(text)
   );
 }

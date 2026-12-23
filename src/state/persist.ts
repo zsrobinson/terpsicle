@@ -1,4 +1,5 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
+import { liveQuery } from "dexie";
 import { freezeCourseColors, freezeOrder } from "~/core/color";
 import {
   BlockSchema,
@@ -7,18 +8,25 @@ import {
   CourseColorPrefSchema,
   DEFAULT_TRAVEL_SETTINGS,
   DEFAULT_UI_PREFS,
+  type LocalId,
+  MainPlansSchema,
   type Plan,
   PlanSchema,
+  type SettingsDoc,
   type SettingsRow,
   SettingsRowSchema,
+  TravelSettingsSchema,
   type UiPrefs,
   validRows,
 } from "~/core/schema";
+import type { DocKey } from "~/core/sync/docs";
+import { sameJson } from "~/core/sync/equal";
 import { diffById, type TerpsicleDb } from "./db";
 import { useGenerateDrafts } from "./generate-drafts";
 import type { Workspace } from "./plan-ops";
 import { uiPrefsOf, useUi } from "./ui-store";
-import { useWorkspace } from "./workspace-store";
+import { markUnsynced } from "./unsynced";
+import { useWorkspace, type WorkspaceState } from "./workspace-store";
 
 // Loads the stores from IndexedDB, then writes every change back. Writes are
 // queued so they land in order; each store change writes only the rows that
@@ -182,6 +190,16 @@ export interface Persistence {
    * a doc dirty this way, so the flag never lands before the doc it marks.
    */
   enqueue: (write: () => Promise<unknown>) => void;
+  /**
+   * Runs `show`, which puts what IndexedDB already holds into the store
+   * (sync's, another tab's). It isn't the person's change: it's neither
+   * marked unsaved nor written back, which could land over a newer write.
+   */
+  showSaved: (show: () => void) => void;
+  /** Whether the store change being heard now is a `showSaved`. */
+  showingSaved: () => boolean;
+  /** Whether a write has failed: then the page holds more than storage does. */
+  failed: () => boolean;
 }
 
 /**
@@ -193,8 +211,13 @@ export function startPersisting(
   onError: (error: unknown) => void = console.error,
 ): Persistence {
   let queue: Promise<unknown> = Promise.resolve();
+  let showingSaved = false;
+  let failed = false;
   const enqueue = (write: () => Promise<unknown>) => {
-    queue = queue.then(write).catch(onError);
+    queue = queue.then(write).catch((error: unknown) => {
+      failed = true;
+      onError(error);
+    });
   };
 
   // Empty, so the row is written once now: the UI store was filled before
@@ -213,6 +236,14 @@ export function startPersisting(
   const stopWorkspace = useWorkspace.subscribe((next, prev) => {
     const w: Workspace = next;
     const p: Workspace = prev;
+    if (showingSaved) {
+      // Written already, but for a plan the app made on its own that gives
+      // way to the account's: storage may hold it by now.
+      const { remove } = diffById(p.plans, w.plans, (x) => x.id);
+      if (remove.length) enqueue(() => db.plans.bulkDelete(remove));
+      if (w.activePlanByTerm !== p.activePlanByTerm) writeUiIfChanged();
+      return;
+    }
     if (w.plans !== p.plans) {
       const { put, remove } = diffById(p.plans, w.plans, (x) => x.id);
       enqueue(() =>
@@ -258,6 +289,10 @@ export function startPersisting(
       enqueue(() => db.settings.put({ key: "mainPlans", value: mainPlans }));
     }
     if (w.activePlanByTerm !== p.activePlanByTerm) writeUiIfChanged();
+    if (prev.hydrated) {
+      const keys = editedKeys(next, prev);
+      if (keys.length) enqueue(() => markUnsynced(db, keys));
+    }
   });
   const stopUi = useUi.subscribe(writeUiIfChanged);
   const stopDrafts = useGenerateDrafts.subscribe((next, prev) => {
@@ -274,5 +309,182 @@ export function startPersisting(
     },
     flushed: () => queue.then(() => undefined),
     enqueue,
+    showSaved: (show) => {
+      showingSaved = true;
+      try {
+        show();
+      } finally {
+        showingSaved = false;
+      }
+    },
+    showingSaved: () => showingSaved,
+    failed: () => failed,
+  };
+}
+
+/**
+ * The sync docs a change touched (`DocKey`), so it's known to be unsaved even
+ * when plan sync isn't running to hear of it: offline, before `/api/me`
+ * answers, after the session ran out. A new schedule with nothing in it waits
+ * until it's touched, as in sync (`editedDocKeys`).
+ */
+function editedKeys(next: WorkspaceState, prev: WorkspaceState): DocKey[] {
+  const { put, remove } = diffById(prev.plans, next.plans, (p) => p.id);
+  const before = new Set(prev.plans.map((p) => p.id));
+  const keys: DocKey[] = [
+    ...put
+      .filter((p) => before.has(p.id) || p.courses.length > 0)
+      .map((p): DocKey => `plan:${p.id}`),
+    ...remove.map((id): DocKey => `plan:${id}`),
+  ];
+  if (
+    next.blocks !== prev.blocks ||
+    next.colors !== prev.colors ||
+    next.travel !== prev.travel ||
+    next.mainPlans !== prev.mainPlans
+  )
+    keys.push("settings");
+  return keys;
+}
+
+/** What another tab changed in IndexedDB, to show here (`RemoteChange`). */
+export interface SavedChange {
+  plans: [LocalId, Plan | null][];
+  settings?: SettingsDoc;
+}
+
+/**
+ * Shows what another tab saves (Schedule open twice, a file added on
+ * Settings): a schedule is saved whole, so a tab still showing an older copy
+ * would put that back over the other tab's change with its next edit. Plan's
+ * store does the same (~/features/four-year/store). `load` brings what shows
+ * the change, the first time there is one. Returns a stop.
+ */
+export function followSaved(
+  db: TerpsicleDb,
+  persistence: Persistence,
+  load: () => Promise<(change: SavedChange) => void>,
+): () => void {
+  let stopped = false;
+  let refreshing = Promise.resolve();
+  const same = (a: WorkspaceState, b: WorkspaceState) =>
+    a.hydrated === b.hydrated &&
+    a.plans === b.plans &&
+    a.blocks === b.blocks &&
+    a.colors === b.colors &&
+    a.travel === b.travel &&
+    a.mainPlans === b.mainPlans;
+
+  const refresh = async () => {
+    await persistence.flushed();
+    // What storage wouldn't take is only here: nothing may replace it.
+    if (persistence.failed()) return;
+    const here = useWorkspace.getState();
+    const [plans, blocks, colors, travelRow, mainRow] = await db.transaction(
+      "r",
+      [db.plans, db.blocks, db.courseColors, db.settings],
+      () =>
+        Promise.all([
+          db.plans.toArray(),
+          db.blocks.toArray(),
+          db.courseColors.toArray(),
+          db.settings.get("travel"),
+          db.settings.get("mainPlans"),
+        ]),
+    );
+    const saved = {
+      plans: validRows("plans", PlanSchema, plans),
+      blocks: validRows("blocks", BlockSchema, blocks),
+      colors: Object.fromEntries(
+        validRows("courseColors", CourseColorPrefSchema, colors).map((c) => [
+          c.courseCode,
+          c.color,
+        ]),
+      ),
+      travel: TravelSettingsSchema.safeParse(travelRow?.value),
+      mainPlans: MainPlansSchema.safeParse(mainRow?.value),
+    };
+    const change = savedChange(here, {
+      ...saved,
+      travel: saved.travel.success ? saved.travel.data : here.travel,
+      mainPlans: saved.mainPlans.success
+        ? saved.mainPlans.data
+        : here.mainPlans,
+    });
+    if (!change) return;
+    const show = await load();
+    // Changed here meanwhile: that change's own write brings us back.
+    if (stopped || !here.hydrated || !same(useWorkspace.getState(), here))
+      return;
+    persistence.showSaved(() => show(change));
+  };
+
+  const watching = liveQuery(() =>
+    Promise.all([
+      db.plans.toArray(),
+      db.blocks.toArray(),
+      db.courseColors.toArray(),
+      db.settings.bulkGet(["travel", "mainPlans"]),
+    ]),
+  ).subscribe({
+    // One at a time: a refresh drops what it read once the page has moved on.
+    next: () => {
+      refreshing = refreshing.then(async () => {
+        if (!stopped) await refresh().catch(logUnlessStopped);
+      });
+    },
+    error: logUnlessStopped,
+  });
+  function logUnlessStopped(error: unknown) {
+    if (!stopped) console.warn("Following other tabs", error);
+  }
+  return () => {
+    stopped = true;
+    watching.unsubscribe();
+  };
+}
+
+/** What storage holds that this page doesn't show, or null for nothing. */
+function savedChange(
+  here: WorkspaceState,
+  saved: Pick<
+    WorkspaceState,
+    "plans" | "blocks" | "colors" | "travel" | "mainPlans"
+  >,
+): SavedChange | null {
+  const stored = new Map(saved.plans.map((p) => [p.id, p]));
+  const shown = new Map(here.plans.map((p) => [p.id, p]));
+  const plans: SavedChange["plans"] = [
+    ...here.plans.flatMap((p): SavedChange["plans"] =>
+      stored.has(p.id) ? [] : [[p.id, null]],
+    ),
+    ...saved.plans.flatMap((p): SavedChange["plans"] =>
+      sameJson(shown.get(p.id), p) ? [] : [[p.id, p]],
+    ),
+  ];
+  // In this page's order: storage keeps none for blocks.
+  const position = new Map(here.blocks.map((b, i) => [b.id, i]));
+  const at = (id: LocalId) => position.get(id) ?? here.blocks.length;
+  const blocks = [...saved.blocks].sort((a, b) => at(a.id) - at(b.id));
+  const settingsChanged =
+    !sameJson(here.blocks, blocks) ||
+    !sameJson(here.colors, saved.colors) ||
+    !sameJson(here.travel, saved.travel) ||
+    !sameJson(here.mainPlans, saved.mainPlans);
+  if (plans.length === 0 && !settingsChanged) return null;
+  return {
+    plans,
+    ...(settingsChanged
+      ? {
+          settings: {
+            blocks,
+            colors: { ...saved.colors },
+            travel: saved.travel,
+            mainPlans: { ...saved.mainPlans },
+            chatPlans: { ...saved.mainPlans },
+            prefs: {},
+          },
+        }
+      : {}),
   };
 }

@@ -144,6 +144,16 @@ describe("the Problems tab", () => {
     act(() => toasts.at(-1)?.onUndo());
     rerender();
     expect(state).toEqual({ ...START, STAT400: "0201" });
+
+    // An earlier toast's Undo takes back its own change and no other.
+    await user.click(
+      screen.getByRole("button", { name: "Switch ENGL393 to 0205" }),
+    );
+    rerender();
+    const moved = toasts.find((t) => t.message.startsWith("Switched STAT400"));
+    act(() => moved?.onUndo());
+    rerender();
+    expect(state).toEqual({ ...START, ENGL393: "0205" });
   });
 
   it("leaves every piece but the current one's inert", () => {
@@ -191,8 +201,13 @@ describe("Chat and Todo", () => {
     expect(hw).toBeChecked();
     expect(screen.getByText(/2 to do/)).toBeInTheDocument();
     expect(toasts.at(-1)?.message).toBe("Done: Homework 4");
-    act(() => toasts.at(-1)?.onUndo());
+    // Undone after another was checked: only its own check comes off.
+    const undo = toasts.at(-1)?.onUndo;
+    const memo = screen.getByRole("checkbox", { name: "Done: Memo draft" });
+    await user.click(memo);
+    act(() => undo?.());
     expect(hw).not.toBeChecked();
+    expect(memo).toBeChecked();
   });
 });
 

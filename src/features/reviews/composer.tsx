@@ -221,7 +221,9 @@ export function Composer({
       onClose={onClose}
     >
       {signedIn !== true ? (
-        <SignInHere>Sign in with your UMD account to write it.</SignInHere>
+        <SignInHere write={name ?? "1"}>
+          Sign in with your UMD account to write it.
+        </SignInHere>
       ) : (
         <ReviewForm
           // What you've picked may be a class you've reviewed: then these

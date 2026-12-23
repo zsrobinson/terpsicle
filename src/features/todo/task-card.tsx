@@ -23,7 +23,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { useArrival } from "./arrival";
 import { clearEdits } from "./composer";
 import { DetailsPopover, EditPopover } from "./item-details";
-import { TaskContextMenu, TaskMenu } from "./task-menu";
+import { TaskContextMenu, TaskMenu, taskRowId } from "./task-menu";
 import {
   CourseDot,
   CourseName,
@@ -240,6 +240,7 @@ export function TaskCard({
   const card = (
     <TaskContextMenu item={item} props={props} via={via} onEdit={edit}>
       <TaskFace
+        data-item={item.uid}
         ref={face}
         data-testid="todo-chip"
         data-glide-item=""
@@ -277,6 +278,7 @@ export function TaskCard({
               type="button"
               aria-haspopup="dialog"
               data-item-open={item.uid}
+              data-row-of={taskRowId(item)}
               aria-describedby={factsId}
               onClick={() => sheet(item)}
               className={OPENER}
@@ -288,6 +290,7 @@ export function TaskCard({
               render={
                 <button
                   type="button"
+                  data-item-open={item.uid}
                   aria-describedby={factsId}
                   className={OPENER}
                 />

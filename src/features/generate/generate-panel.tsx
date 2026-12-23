@@ -135,7 +135,10 @@ export function GeneratePanel() {
   const inputRef = useFocusRequest("generate");
   // Generate plans pressed with nothing to fit: "Add a course first".
   const [needsCourse, setNeedsCourse] = useState(false);
-  useGenerateFromUrl(termId, plan, semester);
+  // This browser's plans, its forms and its four-year plan have been read.
+  const restored = useUi((s) => s.restored);
+  const inputsRead = restored && current !== null && column !== undefined;
+  useGenerateFromUrl(termId, plan, semester, inputsRead);
 
   const blockCount = useMemo(
     () => blocks.filter((b) => b.termId === termId).length,
@@ -150,13 +153,10 @@ export function GeneratePanel() {
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
   const missingOption = useGenerateRun((s) => s.missingOption);
-  const restored = useUi((s) => s.restored);
   const restoring =
     useInView(({ drill }) => drill?.kind === "generated-plan") &&
     status.kind === "idle" &&
-    restored &&
-    current !== null &&
-    column !== undefined;
+    inputsRead;
   useEffect(() => {
     // The id identifies sections, not a rank. Use the ordinary run so
     // ratings, conflicts, wildcards and the stepper all agree with the list.

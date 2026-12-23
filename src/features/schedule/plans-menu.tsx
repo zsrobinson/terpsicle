@@ -17,6 +17,7 @@ import {
 } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
+import { courseCountWords } from "~/core/home/summary";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import type { Plan, TermId } from "~/core/schema";
 import { openShare } from "~/features/share/share-button";
@@ -40,6 +41,7 @@ import {
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { BAR_PICKER } from "~/ui/button";
+import { isDrawn } from "~/ui/is-drawn";
 import { Skeleton } from "~/ui/skeleton";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import {
@@ -103,12 +105,8 @@ export function PlansMenu({ termId }: { termId: TermId }) {
     );
 
   const words = (plan: Plan) => {
-    const count = plan.courses.length;
-    const courses =
-      count === 0
-        ? "No courses yet"
-        : `${count} ${count === 1 ? "course" : "courses"}`;
-    return catalog && count > 0
+    const courses = courseCountWords(plan);
+    return catalog && plan.courses.some((c) => c.sectionCode !== null)
       ? `${courses} · ${creditsLabel(planCredits(plan, catalog.index))}`
       : courses;
   };
@@ -284,6 +282,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
               Make main schedule
             </ActionMenuItem>
           ) : null}
+          <ActionMenuSeparator />
           <ActionMenuItem
             variant="destructive"
             icon={<Trash2 aria-hidden="true" />}
@@ -367,7 +366,7 @@ function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
     const room = el?.parentElement;
     if (!el || !room) return;
     const foldToRoom = () => {
-      if (!el.checkVisibility()) return;
+      if (!isDrawn(el, {})) return;
       for (const fold of PLANS_FOLDS) {
         el.setAttribute("data-fold", fold);
         if (el.scrollWidth - room.clientWidth <= 0.5) return;

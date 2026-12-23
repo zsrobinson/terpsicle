@@ -253,6 +253,12 @@ describe("words", () => {
         registered: ["CMSC351-0101", "CMSC351-0201"],
       }),
     ).toBe("1 course · 1 registered");
+    // The credits leave a bookmark out, and so does the count beside them.
+    const bookmark = aPlanCourse({ courseCode: "PHIL140", sectionCode: null });
+    expect(planLine({ courses: [aPlanCourse(), bookmark] }, "3 credits")).toBe(
+      "1 course · 3 credits",
+    );
+    expect(planLine({ courses: [bookmark] }, "0 credits")).toBe("1 bookmarked");
     expect(seatsOpenWords(1)).toBe("1 seat open");
     expect(seatsOpenWords(3)).toBe("3 seats open");
   });

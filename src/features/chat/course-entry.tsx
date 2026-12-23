@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { peopleWords } from "~/core/chat";
-import { chatPath } from "~/core/chat/room-paths";
+import { EVERYONE_SLUG } from "~/core/chat/room-paths";
 import { type CourseCode, courseRoomId, type TermId } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { buttonVariants } from "~/ui/button";
@@ -41,10 +42,10 @@ export function CourseChatEntry({
   const label = `${inPlan ? "View" : "Join"} ${courseCode} chat`;
   return (
     <WithTooltip label={`Talk with the people in ${courseCode}`}>
-      <a
-        href={chatPath(
-          inPlan ? { course: courseCode } : { course: courseCode, join: 1 },
-        )}
+      <Link
+        to="/chat/$course/$room"
+        params={{ course: courseCode, room: EVERYONE_SLUG }}
+        search={inPlan ? {} : { join: 1 }}
         // Merged, or the base's clear border wins over the outline's.
         className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
       >
@@ -54,7 +55,7 @@ export function CourseChatEntry({
             · {peopleWords(people)}
           </span>
         ) : null}
-      </a>
+      </Link>
     </WithTooltip>
   );
 }

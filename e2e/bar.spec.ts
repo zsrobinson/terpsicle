@@ -1,6 +1,7 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share";
 import { signInContext, signInNewUser } from "./test-user";
+import { haveTextFace } from "./text-face";
 
 // The top bar (docs/RULES.md §2; docs/decisions.md, "The top bar has one
 // form per width"): everything in it fits on one line at every width, a
@@ -888,4 +889,39 @@ test("a 320px phone's bar names its schedule beside the problem count", {
   await expect(
     bar(page).locator("[data-plan-name]").filter({ visible: true }),
   ).toHaveText("Schedule A");
+});
+
+test("on a phone's shared schedule, Save a copy and close take their own taps", {
+  tag: "@phone",
+}, async ({ page }) => {
+  const save = bar(page).getByRole("button", { name: "Save a copy" });
+  const close = bar(page).getByRole("button", {
+    name: "Close shared schedule",
+  });
+  await haveTextFace(page);
+  await page.goto(SHARED);
+  await expect(save).toBeEnabled({ timeout: LOAD });
+  for (const width of [430, 390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    // The problem count drew over Close, so a tap on it opened Problems;
+    // at 320px Share did too.
+    for (const button of [close, save])
+      await expect
+        .poll(
+          () =>
+            button.evaluate((el) => {
+              const { left, right, top, height } = el.getBoundingClientRect();
+              return [left + 2, (left + right) / 2, right - 2].flatMap((x) => {
+                const hit = document.elementFromPoint(x, top + height / 2);
+                return el.contains(hit)
+                  ? []
+                  : [`${x}: ${hit?.outerHTML.slice(0, 120)}`];
+              });
+            }),
+          { message: `${width}px` },
+        )
+        .toEqual([]);
+  }
+  await close.click();
+  await expect(save).toHaveCount(0);
 });

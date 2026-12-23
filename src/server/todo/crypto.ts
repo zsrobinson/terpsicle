@@ -113,6 +113,25 @@ export function resealStatement(
     .bind(owner.userId, owner.source, sealed);
 }
 
+/**
+ * First in a batch, fails the whole batch once the stored link isn't
+ * `sealed` any more. D1 has no condition on a batch, and a look before it
+ * leaves a gap for a disconnect to land in; `json` throws on what isn't JSON.
+ */
+export function requireLinkStatement(
+  db: D1Database,
+  owner: FeedOwner,
+  sealed: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `SELECT json(CASE WHEN EXISTS (
+         SELECT 1 FROM todo_feeds WHERE user_id = ?1 AND source = ?2 AND url_enc = ?3
+       ) THEN '1' ELSE 'link changed' END)`,
+    )
+    .bind(owner.userId, owner.source, sealed);
+}
+
 const ownerKey = (owner: FeedOwner) => `${owner.userId}\n${owner.source}`;
 
 /** The sealed links of these feeds, in one query, by `ownerKey`. */

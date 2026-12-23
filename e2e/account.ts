@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Where the account is, with the bell: the end of the bar on every page
@@ -25,6 +25,22 @@ export async function frameHydrated(page: Page): Promise<void> {
     null,
     { timeout: 20_000 },
   );
+}
+
+/**
+ * A control is React's: a press on the server's HTML of it, before the
+ * page's code is in, goes nowhere.
+ */
+export async function live(control: Locator): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        control.evaluate((el) =>
+          Object.keys(el).some((k) => k.startsWith("__react")),
+        ),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
 }
 
 /**

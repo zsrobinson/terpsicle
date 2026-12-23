@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { feedWords } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
@@ -11,7 +11,6 @@ import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { RowSkeleton, Skeleton } from "~/ui/skeleton";
-import { dismissToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   ConnectForm,
@@ -20,11 +19,7 @@ import {
   WHAT_COMES_THROUGH,
 } from "./connect-form";
 import { FileDrop } from "./file-drop";
-import {
-  confirmDisconnect,
-  disconnectElms,
-  undoDisconnect,
-} from "./todo-mutations";
+import { disconnectElms } from "./todo-mutations";
 import {
   TODO_CONNECT_PATH,
   TODO_PATH,
@@ -32,10 +27,9 @@ import {
   TodoOff,
   useNow,
 } from "./todo-page";
-import { type TodoPhase, todoWeekQuery } from "./todo-queries";
+import { type TodoPhase, todoKeys, todoWeekQuery } from "./todo-queries";
 import {
   useAskElms,
-  useDisconnecting,
   useElmsSync,
   useForgetTodoOnSignOut,
   weekPhase,
@@ -45,33 +39,19 @@ import {
 // connection is doing, disconnect (Undo, no dialog), and add a calendar file.
 // A note page, with Back to the list.
 
-const DISCONNECT_TOAST = "todo-disconnect";
-
 function Connection() {
   const { now } = useNow();
   const client = useQueryClient();
   const { feed } = useElmsSync();
-  const disconnecting = useDisconnecting();
+  // Disconnecting mid-check would lose to it: the link would come back.
+  const connecting = useIsMutating({ mutationKey: todoKeys.connect }) > 0;
   const [connected, setConnected] = useState(false);
   // Its card, once connecting asks (V2 §6.7).
   usePushAskCard("todo-connected");
 
-  // Undo's window is over: the toast goes with it.
-  useEffect(() => {
-    if (!disconnecting) dismissToast(DISCONNECT_TOAST);
-  }, [disconnecting]);
-
   const onDisconnect = () => {
     setConnected(false);
     disconnectElms(client);
-    undoToast({
-      id: DISCONNECT_TOAST,
-      message: "ELMS disconnected",
-      description: "We'll delete the link and its deadlines in a few seconds.",
-      tooltip: "Keep ELMS connected",
-      onUndo: undoDisconnect,
-      onDone: confirmDisconnect,
-    });
   };
 
   // One live region in both branches, in the same place, so it's on the
@@ -136,7 +116,11 @@ function Connection() {
           </WithTooltip>
         ) : null}
         <WithTooltip label="Stop reading ELMS and delete the link and its deadlines">
-          <Button variant="outline" onClick={onDisconnect}>
+          <Button
+            variant="outline"
+            disabled={connecting}
+            onClick={onDisconnect}
+          >
             Disconnect
           </Button>
         </WithTooltip>

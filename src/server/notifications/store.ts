@@ -100,6 +100,20 @@ export async function finishDelivery(
     .run();
 }
 
+/** Whether the delivery with this dedupe key reached them. */
+export async function wasDelivered(
+  db: D1Database,
+  dedupeKey: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM notification_deliveries WHERE dedupe_key = ?1 AND status = 'sent'",
+    )
+    .bind(dedupeKey)
+    .first();
+  return row !== null;
+}
+
 /** Deliveries of `type` to this person since `since`, sent or tried (for caps). */
 export async function countDeliveries(
   db: D1Database,

@@ -18,14 +18,18 @@
 // 4. `retrySeatAlerts` (every 5 minutes) delivers again what failed, with
 //    backoff, and what a run decided but never finished; it re-checks that
 //    the watch is still on and the seats still open first.
-import { channelOn, seatTag } from "~/core/notifications";
+import { channelOn, deliveryKey, seatTag } from "~/core/notifications";
 import type { SeatsFile } from "~/core/schema";
 import { captureServerEvent } from "../analytics";
-import { pruneCounters, windowStart } from "../counters";
+import { pruneCounters } from "../counters";
 import { emailOffUrl } from "../notifications/email-off";
 import { countInboxEvents } from "../notifications/inbox";
 import { type NotifyEnv, notify } from "../notifications/notify";
-import { countDeliveries, readSettings } from "../notifications/store";
+import {
+  countDeliveries,
+  readSettings,
+  wasDelivered,
+} from "../notifications/store";
 import { currentSeats, findSection, memoJson } from "../published";
 import { userDataForJob } from "../security/user-keys";
 import {
@@ -47,6 +51,7 @@ import {
   countSends,
   dueOutboxRows,
   finishOutboxRow,
+  forgetAlert,
   getWatchByStoredKey,
   insertOutboxRow,
   type OutboxChannel,
@@ -105,7 +110,7 @@ interface RunOptions {
 interface Alert extends OpenedSection {
   /** The section opened (for the one-click stop link). */
   sectionKey: string;
-  /** Its inbox row's id: `seat-open:<user>:<term>:<stored key>:<snapshot>`. */
+  /** Its inbox row's id: `seat-open:<user>:<term>:<stored key>:<run time>`. */
   inboxId: string;
   row: OutboxRow;
 }
@@ -150,8 +155,6 @@ export async function notifySeatChanges(
   const nowIso = now.toISOString();
   const since = new Date(now.getTime() - 86_400_000);
   const catalog = memoJson(env.DATA);
-  // One dedupe key per seats snapshot, so a retried cron run can't decide twice.
-  const snapshot = after.asOf ?? windowStart(now, 30 * 60).toISOString();
 
   const watches = await watchesInTerm(userDataForJob(env), after.termId);
   const opened = new Map<
@@ -207,8 +210,9 @@ export async function notifySeatChanges(
       ref: sectionRef(found),
       seats: { open, total, waitlist, asOf: after.asOf },
       sectionKey: w.section_key,
-      // The stored key: a sealed watch's index, never the section.
-      inboxId: `seat-open:${w.user_id}:${w.term_id}:${w.stored_key}:${snapshot}`,
+      // The stored key: a sealed watch's index, never the section. The run's
+      // time, not Testudo's stamp, which can stand still between reopenings.
+      inboxId: `seat-open:${w.user_id}:${w.term_id}:${w.stored_key}:${nowIso}`,
     });
     person.watches.push(w);
     opened.set(w.user_id, person);
@@ -233,10 +237,19 @@ export async function notifySeatChanges(
         "email",
       );
       const channel: OutboxChannel = emailOn ? "email" : "app";
-      const batchKey = `seat-open:${userId}:${after.termId}:${snapshot}`;
+      const batchKey = `seat-open:${userId}:${after.termId}:${nowIso}`;
       const keys = person.alerts.map((a) => dedupeKeyOf(a.inboxId, channel));
-      // The decision, in one transaction: watches notified, alerts pending.
-      await env.DB.batch([
+      // The decision, in one transaction: alerts pending, watches notified.
+      const decisions = await env.DB.batch([
+        ...person.watches.map((watch, i) =>
+          insertOutboxRow(env.DB, {
+            watch,
+            channel,
+            dedupeKey: keys[i] ?? "",
+            batchKey,
+            decidedAt: nowIso,
+          }),
+        ),
         ...person.watches.map((w, i) =>
           recordCheck(
             env.DB,
@@ -246,22 +259,12 @@ export async function notifySeatChanges(
             true,
           ),
         ),
-        ...person.watches.map((w, i) =>
-          insertOutboxRow(env.DB, {
-            userId,
-            termId: w.term_id,
-            storedKey: w.stored_key,
-            channel,
-            dedupeKey: keys[i] ?? "",
-            batchKey,
-            decidedAt: nowIso,
-          }),
-        ),
       ]);
       decided = true;
-      // A retried run finds its rows past `pending`: nothing to do again.
+      // Only what this run inserted: a run overlapping this one sends its own.
+      const mine = keys.filter((_, i) => decisions[i]?.meta.changes === 1);
       const rows = new Map(
-        (await outboxRowsByKey(env.DB, keys)).map((r) => [r.dedupe_key, r]),
+        (await outboxRowsByKey(env.DB, mine)).map((r) => [r.dedupe_key, r]),
       );
       const alerts = person.alerts.flatMap((a, i) => {
         const row = rows.get(keys[i] ?? "");
@@ -507,6 +510,7 @@ export async function retrySeatAlerts(
         .bind(userId)
         .first<{ email: string | null; status: string }>();
       const ended: D1PreparedStatement[] = [];
+      const pushed = await wasDelivered(env.DB, deliveryKey(batchKey, "push"));
       const alerts: Alert[] = [];
       for (const row of rows) {
         const watch =
@@ -530,6 +534,9 @@ export async function retrySeatAlerts(
         if (!seats || seats.open === 0 || !found) {
           result.expired += 1;
           ended.push(finishOutboxRow(env.DB, row.id, { status: "expired" }));
+          // Its email never went, so without a push they heard nothing: the
+          // next opening doesn't wait out this one's cooldown.
+          if (!pushed) ended.push(forgetAlert(env.DB, row));
           continue;
         }
         alerts.push({

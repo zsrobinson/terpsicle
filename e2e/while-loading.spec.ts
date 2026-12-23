@@ -10,7 +10,8 @@ import { signInNewUser } from "./test-user";
 
 /**
  * Holds every answer from an address until it's let go. A page's own code is
- * its route's split part (`tsr-split`): the route itself comes with the app.
+ * its route's split part (`tsr-split` from the dev server, a chunk of its own
+ * in a build): the route itself comes with the app.
  */
 async function hold(page: Page, url: RegExp, json?: unknown) {
   let letGo = () => {};
@@ -41,7 +42,10 @@ test("a product's tab clicked while Chat loads its rooms goes there", {
       },
     ],
   });
-  const plan = await hold(page, /\/routes\/_app\/plan\..*tsr-split/);
+  const plan = await hold(
+    page,
+    /\/routes\/_app\/plan\..*tsr-split|\/assets\/plan-[\w-]{8}\.js/,
+  );
   await page.goto("/chat");
   await frameHydrated(page);
   await rooms.asked;
@@ -65,8 +69,14 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone's tab bar");
   // The mock app's published data, which Plan opens its plans after.
-  const data = await hold(page, /\/fixtures\/mock\/data-source/);
-  const view = await hold(page, /\/routes\/_app\/plan\.search.*tsr-split/);
+  const data = await hold(
+    page,
+    /\/fixtures\/mock\/data-source|\/assets\/fixtures-/,
+  );
+  const view = await hold(
+    page,
+    /\/routes\/_app\/plan\.search.*tsr-split|\/assets\/plan\.search-[\w-]{8}\.js/,
+  );
   await page.goto("/plan/course/CMSC131?demo=1&tab=search");
   await frameHydrated(page);
   await data.asked;

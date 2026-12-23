@@ -51,7 +51,7 @@ const derived = DerivedGeoSchema.parse(geoJson);
 export const ESTIMATE_DETOUR = 1.05;
 /** Accessible-over-standard ratio for estimated pairs. */
 export const ESTIMATE_ACCESSIBLE_RATIO = 1.085;
-/** Buildings UMD's accessible network can't route to at all (RESEARCH §5.0). */
+/** Buildings UMD's accessible network can't route to at all (RESEARCH §5.3). */
 export const NO_ACCESSIBLE_ROUTE: ReadonlySet<string> = new Set([
   "IPT",
   "PBR",
@@ -69,7 +69,7 @@ const byCode = new Map(derived.buildings.map((b) => [b.code, b]));
 const pairKey = (a: string, b: string, mode: TravelMode) =>
   a < b ? `${a}|${b}|${mode}` : `${b}|${a}|${mode}`;
 
-// Distances are symmetric on every pair measured (RESEARCH §5.0), so one entry serves both ways.
+// Distances are symmetric on every pair measured (RESEARCH §5.3), so one entry serves both ways.
 const real = new Map(
   derived.distances.map((d) => [pairKey(d.from, d.to, d.mode), d.feet]),
 );

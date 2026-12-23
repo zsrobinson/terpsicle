@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { installPressState } from "./press-state";
 
@@ -45,4 +46,43 @@ it("leaves a field's text alone in a drawer that's swiping: a long press or a ta
   expect(selectStartOn(search).defaultPrevented).toBe(false);
   expect(selectStartOn(notes).defaultPrevented).toBe(false);
   expect(selectStartOn(text).defaultPrevented).toBe(false);
+});
+
+/** A list row with its cover and its ⋯, as ~/ui/list-row draws one. */
+function aRow() {
+  const row = document.createElement("div");
+  row.setAttribute("data-glide-item", "");
+  const cover = document.createElement("button");
+  cover.className = "row-cover";
+  const more = document.createElement("button");
+  row.append(cover, more);
+  document.body.append(row);
+  return { row, cover, more };
+}
+
+const touch = { pointerType: "touch", isPrimary: true };
+
+it("presses a row for a finger on its cover, not on its ⋯", () => {
+  installPressState();
+  const { row, cover, more } = aRow();
+  fireEvent.pointerDown(cover, touch);
+  expect(row).toHaveAttribute("data-touch-press", "row");
+  fireEvent.pointerUp(cover, touch);
+  expect(row).not.toHaveAttribute("data-touch-press");
+  fireEvent.pointerDown(more, touch);
+  expect(more).toHaveAttribute("data-touch-press");
+  expect(row).not.toHaveAttribute("data-touch-press", "row");
+  fireEvent.pointerUp(more, touch);
+});
+
+it("ends a press once the finger drags, and not for a finger that only trembles", () => {
+  installPressState();
+  const { row, cover } = aRow();
+  fireEvent.pointerDown(cover, { ...touch, clientX: 100, clientY: 100 });
+  fireEvent.pointerMove(cover, { ...touch, clientX: 103, clientY: 104 });
+  expect(row).toHaveAttribute("data-touch-press", "row");
+  // A drawer that's dragged never sends `pointercancel`.
+  fireEvent.pointerMove(cover, { ...touch, clientX: 100, clientY: 112 });
+  expect(row).not.toHaveAttribute("data-touch-press");
+  expect(cover).not.toHaveAttribute("data-touch-press");
 });

@@ -868,6 +868,11 @@ describe("previewChanges", () => {
   it("outlines nothing when most of it changed, or none did", () => {
     const most = previewChanges(open, keys("101", "997", "998", "999"));
     expect([most.outlined.size, most.differ]).toEqual([0, "most"]);
+    // Nothing on the open one: nothing to compare with.
+    expect(previewChanges([], open)).toEqual({
+      outlined: new Set(),
+      differ: null,
+    });
     const none = previewChanges(open, open);
     expect([none.outlined.size, none.differ]).toEqual([0, "none"]);
   });

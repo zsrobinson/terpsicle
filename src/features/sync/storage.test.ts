@@ -154,8 +154,11 @@ describe("dexieSyncStorage", () => {
       key: "prefs",
       value: { chatRules: { seen: ["CMSC351"] } },
     });
+    // So does Generate's form: the next person's would open on their courses.
+    await db.settings.put({ key: "generate", value: {} });
     await storage.clearAll();
     expect(await db.settings.get("prefs")).toBeUndefined();
+    expect(await db.settings.get("generate")).toBeUndefined();
     expect(await db.plans.count()).toBe(0);
     expect(await db.blocks.count()).toBe(0);
     expect(await db.courseColors.count()).toBe(0);
