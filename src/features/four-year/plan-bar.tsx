@@ -15,6 +15,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AppBar } from "~/components/app-bar";
 import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
@@ -72,16 +73,17 @@ function RenameField({
   onDone,
 }: {
   doc: FourYearDoc;
-  onDone: () => void;
+  /** `byKey`: Enter or Escape finished it, so focus was still in the field. */
+  onDone: (byKey: boolean) => void;
 }) {
   const [value, setValue] = useState(doc.name);
   // Escape unmounts the field, and a blur can still follow: finish once.
   const finished = useRef(false);
-  const finish = (save: boolean) => {
+  const finish = (save: boolean, byKey: boolean) => {
     if (finished.current) return;
     finished.current = true;
     if (save) renameDoc(doc, value);
-    onDone();
+    onDone(byKey);
   };
   return (
     <Input
@@ -91,10 +93,12 @@ function RenameField({
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onFocus={(event) => event.currentTarget.select()}
-      onBlur={() => finish(true)}
+      onBlur={() => finish(true, false)}
       onKeyDown={(event) => {
-        if (event.key === "Enter") finish(true);
-        if (event.key === "Escape") finish(false);
+        if (event.key !== "Enter" && event.key !== "Escape") return;
+        // Or the same press opens the menu of the button that takes focus.
+        event.preventDefault();
+        finish(event.key === "Enter", true);
       }}
       className="w-40 font-medium"
     />
@@ -286,12 +290,23 @@ function PlanName() {
   const { doc } = useModel();
   const phone = usePhoneMenus();
   const [renaming, setRenaming] = useState(false);
-  return renaming ? (
-    <RenameField doc={doc} onDone={() => setRenaming(false)} />
-  ) : phone ? (
-    <DocSheet onRename={() => setRenaming(true)} />
-  ) : (
-    <DocMenu onRename={() => setRenaming(true)} />
+  const slot = useRef<HTMLDivElement>(null);
+  // The field goes away with focus in it: the plan's button, back in its
+  // place, takes it, or the keyboard starts over at the top of the page.
+  const done = (byKey: boolean) => {
+    flushSync(() => setRenaming(false));
+    if (byKey) slot.current?.querySelector("button")?.focus();
+  };
+  return (
+    <div ref={slot} className="contents">
+      {renaming ? (
+        <RenameField doc={doc} onDone={done} />
+      ) : phone ? (
+        <DocSheet onRename={() => setRenaming(true)} />
+      ) : (
+        <DocMenu onRename={() => setRenaming(true)} />
+      )}
+    </div>
   );
 }
 

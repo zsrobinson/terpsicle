@@ -1038,6 +1038,27 @@ describe("a saved plan", () => {
     expect(entries()[1]).toMatchObject({ genEdChoices: { "0": "DSNL" } });
   });
 
+  it("gives focus back to the plan's name after a rename", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    for (const [keys, name] of [
+      ["Next year{Enter}", "Next year"],
+      ["Never mind{Escape}", "Next year"],
+    ] as const) {
+      await user.click(
+        await screen.findByRole("button", { name: /^(My plan|Next year)$/ }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+      const field = await screen.findByRole("textbox", {
+        name: "Four-year plan name",
+      });
+      await waitFor(() => expect(field).toHaveFocus());
+      await user.clear(field);
+      await user.keyboard(keys);
+      expect(screen.getByRole("button", { name })).toHaveFocus();
+    }
+  });
+
   it("deletes the plan on a second press, no dialog, and Undo brings it back", async () => {
     await seed(PLAN);
     const user = renderPlan();
