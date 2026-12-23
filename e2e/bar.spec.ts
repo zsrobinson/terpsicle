@@ -898,9 +898,9 @@ test("on a phone's shared schedule, Save a copy and close take their own taps", 
   const close = bar(page).getByRole("button", {
     name: "Close shared schedule",
   });
+  await haveTextFace(page);
   await page.goto(SHARED);
   await expect(save).toBeEnabled({ timeout: LOAD });
-  await haveTextFace(page);
   for (const width of [430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: 700 });
     // The problem count drew over Close, so a tap on it opened Problems;
