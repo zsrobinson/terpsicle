@@ -1014,6 +1014,21 @@ describe("the week", () => {
     ).toBeVisible();
   });
 
+  it("says what's due next week when this one has nothing left to come", async () => {
+    vi.setSystemTime(new Date("2026-10-04T16:00:00.000Z"));
+    fakeClient({
+      feed: aTodoFeedState({ lastSuccessAt: "2026-10-04T15:46:00.000Z" }),
+      items: [aTodoItem({ title: "Quiz 4", dueDate: "2026-10-05" })],
+    });
+    signedIn();
+    renderTodo();
+    const main = await screen.findByRole("main");
+    expect(await within(main).findByText("1 due next week.")).toBeVisible();
+    expect(
+      within(main).getByRole("link", { name: "See next week" }),
+    ).toHaveAttribute("href", "/todo?date=2026-10-05");
+  });
+
   it("says when the week didn't load, and tries again", async () => {
     const client = fakeClient({ items });
     client.list.mockRejectedValue(new ApiCallError("bad-response"));
@@ -1321,6 +1336,35 @@ describe("the week in a narrow window", () => {
       expect(tuesday).toHaveTextContent("Lecture 9");
       expect(late).not.toHaveTextContent("Lecture 9");
       expect(tuesday).not.toHaveTextContent("Project 2");
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
+  it("on Monday, still leads with what was missed on Sunday night, in a week with nothing else", async () => {
+    vi.setSystemTime(new Date("2026-10-05T04:05:00.000Z"));
+    fakeClient({
+      feed: aTodoFeedState({ lastSuccessAt: "2026-10-05T04:00:00.000Z" }),
+      items: [
+        aTodoItem({
+          title: "Homework 5",
+          dueDate: "2026-10-04",
+          dueAt: "2026-10-05T03:59:00.000Z",
+        }),
+        // Missed on Friday: Sunday was its last day here.
+        aTodoItem({ uid: "fri", title: "Essay", dueDate: "2026-10-02" }),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    try {
+      renderTodo();
+      const late = await screen.findByRole("region", { name: "Overdue" });
+      expect(within(late).getByText("Homework 5")).toBeVisible();
+      expect(within(late).queryByText("Essay")).toBeNull();
+      expect(
+        screen.queryByRole("heading", { name: "Nothing due this week" }),
+      ).toBeNull();
     } finally {
       layout.mockRestore();
     }

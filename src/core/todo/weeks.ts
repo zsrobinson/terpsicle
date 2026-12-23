@@ -72,6 +72,19 @@ export function isThisWeek(anchor: IsoDate, today: IsoDate): boolean {
   return weekStartOf(anchor) === weekStartOf(today);
 }
 
+/**
+ * The first date whose missed work still shows as overdue: this week's, or on
+ * its first day the day before, so Sunday night's isn't gone at midnight. Not
+ * further back: someone who never checks things off would see little else.
+ */
+export function lateSince(
+  today: IsoDate,
+  start: WeekStart = DEFAULT_WEEK_START,
+): IsoDate {
+  const first = weekStartOf(today, start);
+  return first === today ? addDays(today, -1) : first;
+}
+
 /** "Sep 28 – Oct 4", with the year when it isn't this one's. */
 export function weekTitle(first: IsoDate, today: IsoDate): string {
   const last = addDays(first, 6);

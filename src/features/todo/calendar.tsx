@@ -12,6 +12,7 @@ import {
   compareItems,
   dayLabel,
   dueTimeLabel,
+  lateSince,
   ownTaskDue,
   ownTaskItem,
   shortDayLabel,
@@ -67,6 +68,20 @@ export function weekHasItems(
 ): boolean {
   const dates = new Set(weekDates(weekStartOf(anchor)));
   return items.some((i) => i.dueDate !== null && dates.has(i.dueDate));
+}
+
+/**
+ * Whether an item goes under Overdue at the top of today's list of days: due
+ * before today, and not further back than Sunday night's on a Monday. The
+ * caller leaves out what's done.
+ */
+export function isLateItem(item: TodoItem, today: IsoDate): boolean {
+  return (
+    item.kind !== "event" &&
+    item.dueDate !== null &&
+    item.dueDate < today &&
+    item.dueDate >= lateSince(today)
+  );
 }
 
 /**
@@ -479,10 +494,7 @@ export function WeekAgenda({
   // it hold still while you check down the list.
   const held = useJustChecked((s) => s.held);
   const isLate = (item: TodoItem) =>
-    item.kind !== "event" &&
-    item.dueDate !== null &&
-    item.dueDate < today &&
-    weekStartOf(item.dueDate) === weekStartOf(today) &&
+    isLateItem(item, today) &&
     (!props.done.has(item.uid) || held.has(item.uid));
   const thisWeek = weekDates(weekStartOf(anchor)).includes(today);
   const late = thisWeek ? props.items.filter(isLate).sort(compareItems) : [];
