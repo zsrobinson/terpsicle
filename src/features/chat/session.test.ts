@@ -428,6 +428,37 @@ describe("CourseChatSession", () => {
     ]);
   });
 
+  it("puts New over nothing you'd read before a reconnect", async () => {
+    const socket = start();
+    session.opened(room);
+    const read = aChatMessage({ id: "message01" });
+    const answer = (to: FakeSocket) =>
+      to.serve({
+        type: "page",
+        req: to.last("history")?.req ?? "",
+        room,
+        messages: [read],
+        more: false,
+      });
+    answer(socket);
+    socket.drop();
+    session.read(room);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    // The server hadn't heard you read it when it counted.
+    back.serve({
+      ...welcome,
+      rooms: [{ room, members: 3, unread: 1, writable: true }],
+    });
+    answer(back);
+    await vi.advanceTimersByTimeAsync(0);
+    session.opened(room);
+    expect(
+      session.getSnapshot().conversation.firstUnread[room],
+    ).toBeUndefined();
+  });
+
   it("sends typing at most every few seconds", async () => {
     const socket = start();
     session.typing(room);

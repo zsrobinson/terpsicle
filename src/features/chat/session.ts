@@ -282,7 +282,13 @@ export class CourseChatSession {
       this.#socket.send({ type: "read", room, upTo });
     const { lists } = this.#snapshot.conversation;
     for (const [room, list] of Object.entries(lists))
-      if (list.loaded) void this.#history(room, false);
+      if (list.loaded)
+        void this.#history(room, false).then(() => {
+          // `welcome` counted without the reads above.
+          const newest = newestInRoom(this.#snapshot.conversation, room);
+          if (newest && newest.id === this.#readUpTo.get(room))
+            this.#noneUnread(room);
+        });
   }
 
   #request(frame: Requested, older = false): Promise<ChatResult> {
