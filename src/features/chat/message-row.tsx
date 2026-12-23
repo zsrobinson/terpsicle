@@ -51,6 +51,7 @@ import {
 import { Avatar } from "~/features/auth/avatar";
 import { copyText } from "~/features/share/clipboard";
 import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
+import { useOnline } from "~/hooks/use-online";
 import { lazyComponent } from "~/lib/lazy-component";
 import {
   ActionContextMenu,
@@ -115,6 +116,8 @@ export interface MessageActions {
   /** Scrolls to a message (a reply's original) and lights it briefly. */
   jumpTo: (id: ChatMessageId) => void;
   edit: (item: ChatItem, text: string) => Promise<boolean>;
+  /** Cancel after Save, offline: the edit that's waiting is taken back. */
+  cancelEdit: (item: ChatItem) => void;
   remove: (item: ChatItem) => void;
   react: (item: ChatItem, reaction: Reaction, on: boolean) => void;
   retry: (item: ChatItem) => void;
@@ -266,7 +269,10 @@ export const MessageRow = memo(function MessageRow({
           ) : mode === "edit" ? (
             <EditBox
               text={item.text}
-              onCancel={() => setMode("read")}
+              onCancel={() => {
+                actions.cancelEdit(item);
+                setMode("read");
+              }}
               onSave={async (text) => {
                 if (await actions.edit(item, text)) setMode("read");
               }}
@@ -602,9 +608,14 @@ function LocalState({
   held: string | null;
   actions: MessageActions;
 }) {
+  const online = useOnline();
   const slow = useAfter(item.local?.state === "sending", SENDING_NOTE_AFTER_MS);
   if (item.local?.state === "sending")
-    return slow ? <p className="text-muted text-xs">Sending…</p> : null;
+    return slow || !online ? (
+      <p className="text-muted text-xs">
+        {online ? "Sending…" : "Sends when you're back online"}
+      </p>
+    ) : null;
   if (item.local?.state === "failed")
     return (
       <div className="flex flex-wrap items-center gap-x-2 text-xs">

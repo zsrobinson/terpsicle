@@ -8,6 +8,7 @@ import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import { EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
+import { useUnreadAccount } from "~/features/sync/status";
 import { PageHeader } from "~/ui/page-header";
 import { PhraseLine, WrappingPhrase } from "~/ui/phrase-line";
 import { ProductPage } from "~/ui/product-page";
@@ -56,6 +57,7 @@ const NO_CODES: ReadonlySet<CourseCode> = new Set();
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
+  const unread = useUnreadAccount();
   const {
     tags,
     calendars,
@@ -203,7 +205,8 @@ export function HomePage() {
           ? { active: rooms.isSuccess ? rooms.data.length > 0 : null }
           : null,
       plan:
-        flags.plan && local !== null
+        // Not offered where the account may have one (`useUnreadAccount`).
+        flags.plan && local !== null && unread === null
           ? { hasPlan: local.fourYear !== null }
           : null,
       nextTerm: tags.next ? { termId: tags.next, planned: nextPlanned } : null,
@@ -250,6 +253,7 @@ export function HomePage() {
       />
     ) : lead.kind === "start" ? (
       <StartSection
+        unread={unread}
         termId={lead.termId}
         next={lead.termId !== null && lead.termId === tags.next}
       />

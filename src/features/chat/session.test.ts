@@ -410,6 +410,34 @@ describe("CourseChatSession", () => {
     ]);
   });
 
+  it("takes back an edit you canceled while it waited for the connection", async () => {
+    const socket = start();
+    socket.serve({
+      type: "message",
+      message: aChatMessage({ id: "message01", author: me }),
+    });
+    socket.drop();
+    const edited = session.edit(room, "message01", "Edited offline");
+    session.cancelEdit("message01");
+    expect(await edited).toMatchObject({ ok: false, canceled: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    back.serve(welcome);
+    expect(back.sent.filter((f) => f.type === "edit")).toEqual([]);
+
+    // One that left stands: the room has it, and answers.
+    const sent = session.edit(room, "message01", "Edited online");
+    session.cancelEdit("message01");
+    const frame = back.sent.find((f) => f.type === "edit");
+    back.serve({
+      type: "ack",
+      req: frame && "req" in frame ? frame.req : "",
+      message: aChatMessage({ id: "message01", text: "Edited online" }),
+    });
+    expect(await sent).toMatchObject({ ok: true });
+  });
+
   it("marks what you read while it was away read once it's back", async () => {
     const socket = start();
     socket.serve({

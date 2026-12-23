@@ -1436,7 +1436,7 @@ describe("offline", () => {
     // The save dot's hollow ring, and its sentence (§6.1): no word in the bar.
     expect(
       await within(bar).findByRole("button", {
-        name: "Offline. Changes stay on this device and save when you're back.",
+        name: "Offline. Keep this page open and your changes save when you're back.",
       }),
     ).toHaveAttribute("data-save-shape", "unsaved");
     expect(within(bar).queryByText("Offline")).toBeNull();
@@ -2357,6 +2357,21 @@ describe("the composer", () => {
     );
     expect(await screen.findByText("That task didn't save")).toBeVisible();
     expect(screen.queryByText("Buy a lab coat")).toBeNull();
+  });
+
+  it("puts the words back when you've been signed out, and doesn't blame the connection", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    client.saveTask.mockRejectedValueOnce(new ApiCallError("unauthorized"));
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Buy a lab coat tomorrow{Enter}");
+    expect(
+      await screen.findByText("You're signed out, so that task didn't save"),
+    ).toBeVisible();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    expect(field).toHaveValue("Buy a lab coat tomorrow");
   });
 });
 

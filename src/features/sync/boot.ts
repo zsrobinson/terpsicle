@@ -106,7 +106,17 @@ export function startSync(host: SyncHost, userId: string): void {
   const setStatus = (status: SyncStatus) => {
     if (host.status.getState().status !== status)
       host.status.setState({ status });
+    if (host.status.getState().unread) noteRead();
   };
+  /** Whether this device has the account's copy yet (`SyncStatusState.unread`). */
+  const noteRead = () =>
+    void storage
+      .read()
+      .then((s) => {
+        if (current?.host === host && current.userId === userId)
+          host.status.setState({ unread: s.userId !== userId });
+      })
+      .catch(console.error);
   let applying = false;
   const engine = new SyncEngine({
     ...engineOptions(userId, storage, host.ids),
@@ -196,7 +206,7 @@ export function startSync(host: SyncHost, userId: string): void {
       channel?.close();
       engine.stop();
       // The next account's saves are its own.
-      host.status.setState({ syncNow: null, savedAt: null });
+      host.status.setState({ syncNow: null, savedAt: null, unread: false });
       if (runningEngine() === engine) setRunning(null);
     },
   };
@@ -204,7 +214,11 @@ export function startSync(host: SyncHost, userId: string): void {
     .catch(console.error)
     // The page's copy of the prefs starts from this device's.
     .then(() => storage.read())
-    .then((s) => host.showPrefs(s.tables.prefs), console.error)
+    .then((s) => {
+      host.showPrefs(s.tables.prefs);
+      if (runningEngine() === engine)
+        host.status.setState({ unread: s.userId !== userId });
+    }, console.error)
     .then(() => {
       if (runningEngine() === engine) return engine.start();
     })

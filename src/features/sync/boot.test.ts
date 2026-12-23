@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withCalloutDismissed } from "~/core/home";
 import type { Plan, SyncPullInput, SyncPushInput } from "~/core/schema";
@@ -19,7 +20,12 @@ import { useWorkspace } from "~/state/workspace-store";
 import { startSync, stopSync } from "./boot";
 import { openChannel } from "./options";
 import type { SyncHost } from "./running";
-import { SYNC_RESET_KEY, SYNC_UPLOADED_EVENT, useSyncStatus } from "./status";
+import {
+  SYNC_RESET_KEY,
+  SYNC_UPLOADED_EVENT,
+  useSyncStatus,
+  useUnreadAccount,
+} from "./status";
 
 // The scheduler's side of plan sync: the workspace store, IndexedDB and the
 // page wired to the engine, against a server in memory standing in for
@@ -130,6 +136,23 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     expect(fake.plans().size).toBe(3);
     expect(host.trackFirstSignIn).toHaveBeenCalled();
     expect(host.toast).not.toHaveBeenCalled();
+  });
+
+  it("knows a device that has never read the account from one with nothing in it", async () => {
+    const { result } = renderHook(() => useUnreadAccount());
+    expect(result.current).toBeNull();
+    server.current = null;
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(result.current).toBe("failed"), WAIT);
+
+    server.current = fake;
+    useSyncStatus.getState().syncNow?.();
+    await vi.waitFor(() => expect(result.current).toBeNull(), WAIT);
+    // Read once, a later failure is only that: what's here is the account's.
+    server.current = null;
+    useSyncStatus.getState().syncNow?.();
+    await vi.waitFor(() => expect(status()).toBe("offline"), WAIT);
+    expect(result.current).toBeNull();
   });
 
   it("tells the page once the account has this device's plans, and not when it hasn't", async () => {

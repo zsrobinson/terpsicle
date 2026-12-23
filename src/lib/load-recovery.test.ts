@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markBooted } from "./booted";
+import { isChunkLoadError } from "./chunk-load-error";
 import {
   BOOT_WAIT_MS,
   LOAD_RECOVERY_KEY,
@@ -137,9 +138,7 @@ describe("load recovery", () => {
   it("reloads once for a lazy chunk the deploy removed", async () => {
     fileIs("gone");
     install();
-    const event = chunkFails();
-    // Handled here, so Vite settles the import rather than throwing it on.
-    expect(event.defaultPrevented).toBe(true);
+    chunkFails();
     await settle();
     expect(fetch).toHaveBeenCalledWith(
       "http://localhost/assets/pieces-OLD.js",
@@ -156,6 +155,19 @@ describe("load recovery", () => {
     markBooted();
     expect(reload).not.toHaveBeenCalled();
     expect(note()).toBeNull();
+  });
+
+  it("lets the failure go on to whoever asked, in words the router won't reload for", async () => {
+    fileIs("unreachable");
+    install();
+    const event = chunkFails("/assets/todo-OLD.js");
+    // Settling on nothing instead, the router took the page for loaded.
+    expect(event.defaultPrevented).toBe(false);
+    expect(isChunkLoadError(event.payload)).toBe(true);
+    expect(event.payload.message).not.toContain("Failed to fetch");
+    // Its styles are the module's to do without.
+    expect(chunkFails("/assets/todo-OLD.css").defaultPrevented).toBe(true);
+    await settle();
   });
 
   it("never adds its note to a page that's still starting, then shows it small once it has", async () => {

@@ -39,6 +39,8 @@ export type ChatResult =
       until?: string;
       /** A send that never left and shows nowhere: its words go back in the field. */
       lost?: boolean;
+      /** You took it back before it left: there's nothing to say. */
+      canceled?: boolean;
     };
 
 type Requested = Extract<ChatClientFrame, { req: string }>;
@@ -464,6 +466,20 @@ export class CourseChatSession {
     if (result.ok && result.message)
       this.#dispatch({ type: "upsert", message: result.message });
     return result;
+  }
+
+  /** Takes back an edit still waiting for the connection. One that left stands. */
+  cancelEdit(id: ChatMessageId): void {
+    for (const [req, { frame, sent, resolve }] of this.#pending) {
+      if (sent || frame.type !== "edit" || frame.id !== id) continue;
+      this.#pending.delete(req);
+      resolve({
+        ok: false,
+        code: "bad-frame",
+        retryAfter: null,
+        canceled: true,
+      });
+    }
   }
 
   /**

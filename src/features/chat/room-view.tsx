@@ -514,7 +514,7 @@ export function RoomView({
     welcomed && status === "offline"
       ? compact
         ? "Offline"
-        : "Offline. What you send goes when you're back."
+        : "Offline. Keep this page open and what you send goes when you're back."
       : welcomed && status === "connecting"
         ? "Reconnecting…"
         : welcomed && status === "signed-out"
@@ -1456,6 +1456,7 @@ function puttingToolsAway(
     reply: then(actions.reply),
     jumpTo: then(actions.jumpTo),
     edit: then(actions.edit),
+    cancelEdit: then(actions.cancelEdit),
     remove: then(actions.remove),
     react: then(actions.react),
     retry: then(actions.retry),
@@ -1515,9 +1516,10 @@ function useMessageActions(
         const before = item.text;
         const result = await session.edit(room.id, item.id, text);
         if (!result.ok) {
-          showNote(
-            chatErrorWords(result.code, result.retryAfter, result.until),
-          );
+          if (!result.canceled)
+            showNote(
+              chatErrorWords(result.code, result.retryAfter, result.until),
+            );
           return false;
         }
         showUndo("Message edited", () => {
@@ -1530,6 +1532,7 @@ function useMessageActions(
         });
         return true;
       },
+      cancelEdit: (item) => session?.cancelEdit(item.id),
       remove: (item) => {
         if (!session) return;
         const { undo, send } = session.deleteLater(room.id, item.id, () =>

@@ -53,7 +53,7 @@ export function newTaskUid(): string {
 
 /** Why a save didn't go through, said once, in a note. */
 export function saveFailedNote(
-  status: "too-many" | "out-of-range" | "failed",
+  status: "too-many" | "out-of-range" | "signed-out" | "failed",
   retry: () => void,
 ): void {
   if (status === "too-many")
@@ -65,6 +65,11 @@ export function saveFailedNote(
     noteToast("Todo keeps dates from a month back to a year ahead", {
       id: TASK_TOAST_ID,
       description: "Pick a date in that range, or leave it empty.",
+    });
+  else if (status === "signed-out")
+    noteToast("You're signed out, so that task didn't save", {
+      id: TASK_TOAST_ID,
+      description: "Reload the page to sign in again.",
     });
   else
     noteToast("That task didn't save", {

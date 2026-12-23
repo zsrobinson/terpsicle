@@ -35,6 +35,7 @@ function actions(): MessageActions & Record<string, ReturnType<typeof vi.fn>> {
   return {
     reply: vi.fn(),
     jumpTo: vi.fn(),
+    cancelEdit: vi.fn(),
     edit: vi.fn(async () => true),
     remove: vi.fn(),
     react: vi.fn(),
@@ -313,6 +314,16 @@ describe("MessageRow", () => {
     expect(
       screen.getByRole("article").querySelector("[data-message-body]"),
     ).not.toHaveClass("text-muted");
+  });
+
+  it("says a message offline waits, at once", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    row({
+      ...aChatMessage({ id: "local-q3", author: me }),
+      local: { req: "q3", state: "sending" },
+    });
+    expect(screen.getByText("Sends when you're back online")).toBeVisible();
+    vi.restoreAllMocks();
   });
 
   it("says Sending… only when a send is slow", () => {
