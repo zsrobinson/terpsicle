@@ -71,6 +71,13 @@ export const FRAME = '[data-slot="app-bar"], [data-family-bar], [data-tab-bar]';
 export const MAX_CLS = 0.02;
 
 /**
+ * How long after a press the bar may still change for it: "Start your plan"
+ * brings the plan's own controls into the bar, which stays mounted from page
+ * to page. Nothing is pressed while a page loads, so loading has no such pass.
+ */
+export const PRESS_MS = 1_000;
+
+/**
  * Records every layout shift from the first paint: an init script, so it's
  * in place before the page's own code. Read with `layoutShifts`.
  */
@@ -79,6 +86,8 @@ export function recordLayoutShifts(frame: string): void {
     value: number;
     hadRecentInput: boolean;
     startTime: number;
+    /** How long after the last press, in ms; null before the first. */
+    sincePress: number | null;
     sources: {
       node: string;
       frame: boolean;
@@ -91,6 +100,9 @@ export function recordLayoutShifts(frame: string): void {
   };
   const store: Shift[] = [];
   (window as unknown as { __screensShifts: Shift[] }).__screensShifts = store;
+  const presses: number[] = [];
+  for (const type of ["click", "keydown"])
+    addEventListener(type, (event) => presses.push(event.timeStamp), true);
   const box = (r: DOMRectReadOnly) =>
     `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
   const name = (node: Node | null): string => {
@@ -314,10 +326,12 @@ export function recordLayoutShifts(frame: string): void {
             currentRect: DOMRectReadOnly;
           }[];
         };
+        const pressed = presses.filter((at) => at <= shift.startTime).at(-1);
         store.push({
           value: shift.value,
           hadRecentInput: shift.hadRecentInput,
           startTime: Math.round(shift.startTime),
+          sincePress: pressed === undefined ? null : shift.startTime - pressed,
           sources: (shift.sources ?? []).map((s) => {
             const el =
               s.node instanceof Element ? s.node : s.node?.parentElement;
@@ -372,6 +386,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
             value: number;
             hadRecentInput: boolean;
             startTime: number;
+            sincePress: number | null;
             sources: {
               node: string;
               frame: boolean;
@@ -439,7 +454,10 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
   };
   for (const shift of shifts)
     for (const source of shift.sources)
-      if (source.frame)
+      if (
+        source.frame &&
+        (shift.sincePress === null || shift.sincePress > PRESS_MS)
+      )
         findings.push({
           check: "frame-shift",
           element: source.node,
