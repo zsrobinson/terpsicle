@@ -156,6 +156,8 @@ describe("Courses tab", () => {
       await user.keyboard("{Enter}");
       (await screen.findByRole("menuitem", { name })).focus();
       await user.keyboard("{Enter}");
+      // The few frames it holds focus for, unless something's pressed.
+      await new Promise((done) => setTimeout(done, 150));
     };
     // The next row's, not the top of the page.
     await choose("STAT400", "Remove");
@@ -264,6 +266,24 @@ describe("Courses tab", () => {
     await waitFor(() =>
       expect(screen.getByTestId("course-row-ENGL393")).toBeInTheDocument(),
     );
+  });
+
+  it("removes a course where the browser has no checkVisibility", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    const { checkVisibility } = Element.prototype;
+    // Safari before 17.4.
+    Reflect.deleteProperty(Element.prototype, "checkVisibility");
+    try {
+      await user.click(
+        await screen.findByRole("button", { name: "Actions for STAT400" }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name: "Remove" }));
+      await waitFor(() =>
+        expect(screen.queryByTestId("course-row-STAT400")).toBeNull(),
+      );
+    } finally {
+      Element.prototype.checkVisibility = checkVisibility;
+    }
   });
 
   it("goes to the course's sections from its menu", async () => {

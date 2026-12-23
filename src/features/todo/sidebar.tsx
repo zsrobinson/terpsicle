@@ -684,6 +684,7 @@ export function TodoSidebar({
                   variant="ghost"
                   size="icon-sm"
                   aria-label="Add a task"
+                  data-add-task=""
                   onClick={() => startTask()}
                 >
                   <Plus aria-hidden="true" />

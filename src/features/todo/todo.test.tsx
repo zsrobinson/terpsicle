@@ -2378,6 +2378,8 @@ describe("your own tasks", () => {
       await user.keyboard("{Enter}");
       (await screen.findByRole("menuitem", { name })).focus();
       await user.keyboard("{Enter}");
+      // The few frames it holds focus for, unless something's pressed.
+      await new Promise((done) => setTimeout(done, 150));
     };
     await choose("Buy goggles", "Move a day later");
     await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
@@ -2391,6 +2393,26 @@ describe("your own tasks", () => {
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Add a task on Wed, Sep 30" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("leaves the keyboard at the panel's Add a task once the last task with no date is deleted", async () => {
+    fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    (
+      await screen.findByRole("button", {
+        name: "Email Dr. Kim about the lab options",
+      })
+    ).focus();
+    await user.keyboard("{Enter}");
+    (await screen.findByRole("menuitem", { name: "Delete" })).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        within(sidebar()).getByRole("textbox", { name: "New task" }),
       ).toHaveFocus(),
     );
   });
