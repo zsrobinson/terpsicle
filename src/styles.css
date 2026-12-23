@@ -1099,12 +1099,16 @@
   }
   [data-divided]
     > [data-glide-item]:is(
-      :hover,
+      :hover:not([data-glide-still]),
       [data-state],
       :has(.row-cover:focus-visible)
     )::before,
   [data-divided]
-    > [data-glide-item]:is(:hover, [data-state], :has(.row-cover:focus-visible))
+    > [data-glide-item]:is(
+      :hover:not([data-glide-still]),
+      [data-state],
+      :has(.row-cover:focus-visible)
+    )
     + [data-glide-item]::before {
     visibility: hidden;
   }

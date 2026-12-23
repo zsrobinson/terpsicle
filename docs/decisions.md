@@ -548,6 +548,11 @@ An untouched Generate form shows the open plan's courses (placed required, bookm
 (changed 2026-12-21, agent: `+` › Empty schedule starts Generate fresh, its draft and results gone with the schedule they were for; they came along to the new one and offered the old one's plans. Undo brings the draft back.)
 Revisit if: people mostly clear the prefilled list before generating.
 
+### A course in Generate's list opens its details
+2026-12-23 · owner · Generate
+"both sound sensible, you can see through them being shipped." A course's row under Courses to fit lit up under the pointer and did nothing when it was pressed. It opens the course now, as a course's row does in Courses and Search, and Back is the form as it was. A row with nothing to open (a level like CMSC4XX, a gen-ed, a course the term doesn't offer) doesn't light up (`ListRow`'s `still`); the arrow keys still stop on it.
+Revisit if: people press a level or a gen-ed expecting the courses it can pick.
+
 ### Generate's chips: filters take out, preferences rank
 2026-09-28 · owner · one feature
 "click on a chip to enable or disable that given factor … and maybe a double click for a 2x mattering for it, then cycling back to none. … the filters should also carry over some similar UI … but should be clear that they completely filter, not sort." The must-haves are filter chips (Search's square look, a funnel, "No…"/"Only…" words and how many plans each took out); the ranking is preference pills that cycle off → on → 2× → off. The same chips sit over the results, which re-rank live. A single click cycles all three (an agent's call on "double click"): it works on touch and with Enter or Space, and a click never waits to see whether a second one follows.
@@ -1185,7 +1190,7 @@ Revisit if: people want to search instructors who aren't on PlanetTerp, or secti
 
 ### Press twice for big deletes
 2026-12-07 · owner (14B) · app-wide
-"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`. (proposed 2026-12-23 by an agent, for the owner to confirm, after reading Apple's 1992 Human Interface Guidelines, which warn only before loss that can't be undone and keep safe buttons "apart from buttons that could cause data loss": disconnecting an app, which has no Undo, takes two presses too, in an outlined button and not a red one, and every menu's Delete comes last of its actions with a divider over it.)
+"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`. (changed 2026-12-23, proposed by an agent and approved by the owner: "both sound sensible", after reading Apple's 1992 Human Interface Guidelines, which warn only before loss that can't be undone and keep safe buttons "apart from buttons that could cause data loss": disconnecting an app, which has no Undo, takes two presses too, in an outlined button and not a red one, and every menu's Delete comes last of its actions with a divider over it.)
 Revisit if: people report deleting by accident anyway, or find the second press a chore.
 
 ### The tab bar's pill

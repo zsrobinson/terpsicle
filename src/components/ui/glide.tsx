@@ -90,6 +90,9 @@ const INERT =
 const OWN_ARROWS =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='menu'], [role='menubar'], [role='listbox'], [role='radiogroup'], [role='tablist'], [role='grid'], [role='tree'], [role='treegrid'], [role='toolbar'], [role='combobox'], [role='slider'], [role='spinbutton']";
 
+/** An item the pointer's fill doesn't go to, though the arrow keys do. */
+const STILL = "[data-glide-still]";
+
 /** What opens a menu or a select's list, which ↑ and ↓ open too. */
 const POPUP_BUTTON =
   "button:is([aria-haspopup='menu'], [aria-haspopup='listbox'])";
@@ -332,7 +335,9 @@ export function GlideFill({
           return;
         }
         const item = itemOf(target);
-        if (item) show(item);
+        // A row that does nothing when it's pressed (`ListRow`'s `still`).
+        if (item?.matches(STILL)) letGo();
+        else if (item) show(item);
         // In the gap beside the item it's on, it waits for the next one.
         else if (
           !shown ||

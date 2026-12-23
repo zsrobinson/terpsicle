@@ -34,11 +34,12 @@ import type {
   Wildcard,
 } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
+import { openCourse } from "~/features/courses/actions";
 import { newLocalId } from "~/state/ids";
 import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { ListRow, ROW_REVEAL, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { WithTooltip } from "~/ui/tooltip";
@@ -48,7 +49,7 @@ import type { DraftUpdate } from "./use-draft";
 // Courses to fit (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a list of rows,
 // each Required or Optional, plus "pick N of these" groups. Pointing at a
 // course's row, or tabbing to it, draws its sections on the calendar as ghosts,
-// as Search does.
+// as Search does; pressing it opens the course, as a course's row does anywhere.
 
 type PickItem = Extract<GenerateDraftItem, { kind: "pick" }>;
 
@@ -382,7 +383,8 @@ function RemoveButton({
 
 /**
  * A row of the list: a mark, the code with its state at the right, and its
- * title under both. Remove shows with the pointer or the keyboard.
+ * title under both. Remove shows with the pointer or the keyboard. A row with
+ * nothing to open doesn't light up under the pointer.
  */
 function Row({
   mark,
@@ -391,6 +393,7 @@ function Row({
   struck = false,
   testId,
   ghost,
+  onOpen,
   remove,
   children,
 }: {
@@ -401,63 +404,116 @@ function Row({
   testId: string;
   /** The course whose sections the calendar draws while this row is pointed at or focused. */
   ghost?: CourseCode;
+  /** What pressing the row opens. */
+  onOpen?: () => void;
   remove: ReactNode;
   children?: ReactNode;
 }) {
   const show = (code: CourseCode | null) => {
     if (ghost !== undefined) useUi.getState().setHoverCourse(code);
   };
+  const words = (
+    <span
+      data-row-name=""
+      className={cn(
+        "ident min-w-0 font-medium text-sm",
+        struck && "text-muted line-through",
+      )}
+    >
+      {name}
+    </span>
+  );
+  // Two lines at most. A name cut there is whole in its tooltip, and always to
+  // a screen reader, as the Courses list's is.
+  const under = detail ? (
+    <WithTooltip label={detail} wordless>
+      <span
+        data-row-detail=""
+        className={cn("line-clamp-2 text-pretty", onOpen && "relative z-10")}
+      >
+        {detail}
+      </span>
+    </WithTooltip>
+  ) : null;
+  const actions = (
+    <>
+      <span className={cn("flex", ROW_REVEAL)}>{remove}</span>
+      {children}
+    </>
+  );
   return (
     <ListRow
       as="li"
       align="start"
       data-testid={testId}
-      // A finger's tap is for the row's buttons; only a mouse previews.
+      still={!onOpen}
+      // A finger's tap opens the course; only a mouse previews it.
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") show(ghost ?? null);
       }}
       onPointerLeave={() => show(null)}
-      onFocus={() => show(ghost ?? null)}
+      // Nor does the focus it leaves behind (back from the course).
+      onFocus={(e) => {
+        if (e.target.matches(":focus-visible")) show(ghost ?? null);
+      }}
       onBlur={() => show(null)}
       lead={
         <span className="flex h-5 w-3 items-center justify-center">{mark}</span>
       }
-      secondary={
-        detail ? (
-          // Two lines at most. A name cut there is whole in its tooltip, and
-          // always to a screen reader, as the Courses list's is.
-          <WithTooltip label={detail} wordless>
-            <span data-row-detail="" className="line-clamp-2 text-pretty">
-              {detail}
-            </span>
-          </WithTooltip>
-        ) : undefined
-      }
+      secondary={onOpen ? undefined : (under ?? undefined)}
     >
       {/* The controls share the code's line, so the title under them has the
           row's whole width and never wraps beside them. They reach up into
           the row's padding to sit centered on the code. */}
-      <span className="flex items-start justify-between gap-3">
-        <span
-          data-row-name=""
-          className={cn(
-            "ident min-w-0 font-medium text-sm",
-            struck && "text-muted line-through",
-          )}
-        >
-          {name}
+      {onOpen ? (
+        <>
+          <button
+            type="button"
+            onClick={onOpen}
+            className={cn("block w-full text-left", ROW_COVER)}
+          >
+            {/* As tall as the controls make the line, which are beside the
+                button and not in it. */}
+            <span
+              className={cn(
+                "flex items-start",
+                children
+                  ? "min-h-6 max-md:min-h-7"
+                  : "min-h-5.5 max-md:min-h-7.5",
+              )}
+            >
+              {words}
+            </span>
+            {under ? (
+              <span className="emph-secondary mt-0.5 block text-xs">
+                {under}
+              </span>
+            ) : null}
+          </button>
+          <span
+            data-row-actions=""
+            className={cn(
+              "absolute z-10 flex items-center",
+              children ? "top-1 right-2 max-md:top-0" : "top-1 right-0",
+            )}
+          >
+            {actions}
+          </span>
+        </>
+      ) : (
+        <span className="flex items-start justify-between gap-3">
+          {words}
+          <span
+            data-row-actions=""
+            className={cn(
+              "flex shrink-0 items-center",
+              children ? "-mt-1 max-md:-mt-2" : "-mt-1 -mr-2 -mb-0.5",
+            )}
+          >
+            {actions}
+          </span>
         </span>
-        <span
-          data-row-actions=""
-          className={cn(
-            "flex shrink-0 items-center",
-            children ? "-mt-1 max-md:-mt-2" : "-mt-1 -mr-2 -mb-0.5",
-          )}
-        >
-          <span className={cn("flex", ROW_REVEAL)}>{remove}</span>
-          {children}
-        </span>
-      </span>
+      )}
     </ListRow>
   );
 }
@@ -483,6 +539,7 @@ function CourseRow({
     <Row
       testId={`gen-course-${courseCode}`}
       ghost={missing ? undefined : courseCode}
+      onOpen={missing ? undefined : () => openCourse(courseCode)}
       mark={
         <span className={cn("size-2", RADIUS.dot)} style={dotStyle(color)} />
       }
