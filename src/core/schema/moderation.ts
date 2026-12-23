@@ -319,13 +319,13 @@ export const ReviewQueueContextSchema = z.object({
 });
 export type ReviewQueueContext = z.infer<typeof ReviewQueueContextSchema>;
 
+/** SHA-256 of an item's words, hex. */
+const TextHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
 /**
  * A held item as the owner sees it. There is no author: moderation never stores
  * one.
  */
-/** SHA-256 of an item's words, hex. */
-const TextHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
-
 export const QueueItemSchema = z.object({
   id: ModerationIdSchema,
   kind: ModerationKindSchema,
