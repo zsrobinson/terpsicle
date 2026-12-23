@@ -8,6 +8,7 @@ import { loadStores, resetStores, TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { Toaster } from "~/ui/sonner";
+import { noteToast } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
 import { UndoToasts } from "./undo-toasts";
 
@@ -96,6 +97,27 @@ describe("UndoToasts", () => {
     act(() => useUi.setState({ lastTermId: archivedFixtureTermId }));
     act(() => void useWorkspace.getState().undo());
     expect(await screen.findByText("Undone")).toBeVisible();
+  });
+
+  it("comes to the front, over a note newer than the last change's toast", async () => {
+    render(<Page />);
+    create("planAAAA");
+    await screen.findByText("Created an empty schedule");
+    act(() => noteToast("Copied 0301"));
+    await screen.findByText("Copied 0301");
+    create("planBBBB", "Copied Schedule A");
+    const front = () =>
+      document.querySelector("[data-sonner-toast][data-front=true]");
+    await waitFor(() => expect(front()).toHaveTextContent("Copied Schedule A"));
+    expect(screen.getByText("Copied 0301")).toBeInTheDocument();
+    // Focus on Undo holds the one behind where it is, and doesn't move it.
+    act(() => noteToast("Copied 0201"));
+    await waitFor(() => expect(front()).toHaveTextContent("Copied 0201"));
+    const undoButton = await screen.findByRole("button", { name: "Undo" });
+    act(() => undoButton.focus());
+    await act(() => new Promise((r) => setTimeout(r, 300)));
+    expect(front()).toHaveTextContent("Copied 0201");
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
   });
 
   it("offers Undo for a change made as the last toast leaves", async () => {

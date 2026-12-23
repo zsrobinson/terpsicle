@@ -5,7 +5,7 @@ import { termLabel } from "~/core/catalog/terms";
 import { modKey } from "~/lib/shortcuts";
 import { readActiveTermId } from "~/state/hooks";
 import { useWorkspace } from "~/state/workspace-store";
-import { dismissToast, slotFor, ToastAction, UNDO_MS } from "~/ui/toast";
+import { dismissToast, isUp, slotFor, ToastAction, UNDO_MS } from "~/ui/toast";
 import { redo, undo } from "./actions";
 
 // Every destructive or structural change pops a message with an Undo button
@@ -38,10 +38,11 @@ export function UndoToasts() {
     // A change without a toast of its own takes the last one's down: Undo
     // undoes the newest change, not the one that toast names.
     if (!notice.toast) return dismissToast(TOAST_ID);
-    const id = slotFor(TOAST_ID);
-    // It had its toast, and that has left: focus coming or going as it went,
-    // or coming back to the scheduler, doesn't say it again.
-    if (lastShown?.seq === notice.seq && lastShown.id !== id) return;
+    // It had its toast. Focus coming or going holds that one where it is; once
+    // it has left, neither that nor coming back to the scheduler says it again.
+    const shown = lastShown?.seq === notice.seq ? lastShown.id : null;
+    if (shown !== null && !isUp(shown)) return;
+    const id = shown ?? slotFor(TOAST_ID);
     lastShown = { seq: notice.seq, id };
     const press = (run: () => void) => () => {
       const now = performance.now();
