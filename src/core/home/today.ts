@@ -1,4 +1,3 @@
-import { seasonSpan } from "../catalog/terms";
 import { addDays, weekdayOf } from "../ics/dates";
 import {
   type AcademicCalendar,
@@ -12,7 +11,6 @@ import {
   type SectionCode,
   type SectionKey,
   sectionKey,
-  type TermId,
   type TravelSettings,
 } from "../schema";
 import { dateSpansIntersect, type MeetingItem } from "../time/week";
@@ -193,14 +191,19 @@ export function walkWords(walk: TodayWalk): [string, ...string[]] {
     : [walkPhrase({ minutes, from, gap: null })];
 }
 
-/** How far ahead "Today" looks for the next day with classes. */
-export const NEXT_CLASS_DAY_MAX = 7;
+/** How far ahead Home looks for the next day with classes: past a week's break. */
+export const NEXT_CLASS_DAY_MAX = 14;
+
+/** A day and the classes the plan has on it. */
+export type DayOfClasses = {
+  readonly date: IsoDate;
+  readonly classes: readonly TodayClass[];
+};
 
 /**
- * The next day after `today` that the plan has classes, within a week:
- * what "Today" shows once today's are over ("Tomorrow", "Monday"). Null
- * when there's none that soon (a break, the term's end). The calendar
- * decides breaks, as for today.
+ * The next day after `today` that the plan has classes, within two weeks:
+ * what Home leads with once today's are over. Null when there's none that
+ * soon. The calendar decides breaks, as for today.
  */
 export function nextClassDay(
   plan: Pick<Plan, "courses">,
@@ -208,31 +211,11 @@ export function nextClassDay(
   calendar: AcademicCalendar | null,
   travel: TravelSettings,
   campus: CampusMap,
-): { date: IsoDate; classes: readonly TodayClass[] } | null {
+): DayOfClasses | null {
   for (let i = 1; i <= NEXT_CLASS_DAY_MAX; i += 1) {
     const date = addDays(today, i);
     const day = classesOn(plan, date, calendar, travel, campus);
     if (day.kind === "classes") return { date, classes: day.classes };
   }
   return null;
-}
-
-/**
- * Today's words for a term still to start (between terms, Today is about
- * the next one, `todayTerm`): no classes, with the day they start left to
- * the status line above (`homeStatusLine`) when its calendar is
- * published, or that it's between semesters without one. Null once its
- * first day has come.
- */
-export function termStartNote(
-  termId: TermId,
-  calendar: AcademicCalendar | null,
-  today: IsoDate,
-): string | null {
-  const published = calendar?.status === "published" ? calendar : null;
-  if (today >= (published?.classesStart ?? seasonSpan(termId).start))
-    return null;
-  return published
-    ? "No classes today."
-    : "No classes today: it's between semesters.";
 }

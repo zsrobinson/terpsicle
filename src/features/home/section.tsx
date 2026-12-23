@@ -108,6 +108,9 @@ export function homeLinkClicked(to: ProductId): void {
  */
 export const HOME_ROW = "min-h-15";
 
+/** A row of one line: a course and how much is unread. */
+export const HOME_LINE = "min-h-10";
+
 /**
  * A row that answers as a whole (its link's `ROW_COVER` covers it): the
  * rows a Home list's gliding fill goes to (docs/RULES.md §8).
@@ -158,12 +161,29 @@ export function HomeList({
  */
 export const ROW_REM = 4;
 
+/** The same for a row of one line: 40px and the 4 under it. */
+export const LINE_REM = 2.75;
+
 /** Rows loading, holding the height the rows will have. */
-export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {
+export function HomeSkeleton({
+  rows,
+  label,
+  line = false,
+}: {
+  rows: number;
+  label: string;
+  /** Its rows are one line each (`HOME_LINE`). */
+  line?: boolean;
+}) {
   if (rows <= 0) return null;
   return (
-    <div style={{ minHeight: `${rows * ROW_REM}rem` }}>
-      <RowSkeleton rows={rows} inset={false} label={label} />
+    <div style={{ minHeight: `${rows * (line ? LINE_REM : ROW_REM)}rem` }}>
+      <RowSkeleton
+        rows={rows}
+        inset={false}
+        label={label}
+        density={line ? "compact" : "regular"}
+      />
     </div>
   );
 }

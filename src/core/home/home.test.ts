@@ -20,6 +20,7 @@ import {
 import { campusMap, EMPTY_CAMPUS } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
+  asOfWords,
   fourYearDepts,
   openWatches,
   planDepts,
@@ -32,7 +33,6 @@ import {
   classPlaceWords,
   isUnderWay,
   type TodayWalk,
-  termStartNote,
   walkWords,
 } from "./today";
 
@@ -164,34 +164,6 @@ describe("classesOn", () => {
   });
 });
 
-describe("termStartNote", () => {
-  const spring = aPublishedCalendar({
-    termId: "202701",
-    classesStart: "2027-01-27",
-    classesEnd: "2027-05-11",
-  });
-
-  it("says no classes, leaving the day they start to the status line", () => {
-    expect(termStartNote("202701", spring, "2026-12-22")).toBe(
-      "No classes today.",
-    );
-    expect(termStartNote("202701", spring, "2027-01-26")).not.toBeNull();
-  });
-
-  it("is null from the term's first day of classes", () => {
-    expect(termStartNote("202701", spring, "2027-01-27")).toBeNull();
-    expect(termStartNote("202701", spring, "2027-03-01")).toBeNull();
-  });
-
-  it("without a calendar, says only that it's between semesters", () => {
-    // Spring's usual months start 01-25.
-    expect(termStartNote("202701", null, "2026-12-22")).toBe(
-      "No classes today: it's between semesters.",
-    );
-    expect(termStartNote("202701", null, "2027-01-25")).toBeNull();
-  });
-});
-
 describe("isUnderWay", () => {
   it("is under way from its start until its end", () => {
     const first = { start: 600, end: 650 };
@@ -243,6 +215,16 @@ describe("words", () => {
     expect(walkWords(walk({ verdict: "no-route" }))).toEqual([
       "No route on UMD's map from IRB",
     ]);
+  });
+
+  it("dates what it last read, shortly", () => {
+    // 9am in College Park.
+    const now = Date.parse("2027-02-03T14:00:00Z");
+    expect(asOfWords("2027-02-03T13:30:00Z", now)).toBe("as of 8:30 AM");
+    expect(asOfWords("2027-02-03T03:00:00Z", now)).toBe("as of yesterday");
+    expect(asOfWords("2027-02-02T13:00:00Z", now)).toBe("as of yesterday");
+    expect(asOfWords("2027-01-31T15:00:00Z", now)).toBe("as of 3 days ago");
+    expect(asOfWords("2027-01-10T15:00:00Z", now)).toBe("as of Jan 10");
   });
 
   it("says what a plan holds", () => {

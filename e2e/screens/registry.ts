@@ -742,7 +742,9 @@ export const SCREENS: readonly ScreenState[] = [
     clock: HOME_FALL,
     ready: async (page) => {
       await homeReady(page);
-      await expect(page.locator('[data-slot="empty-state"]')).toBeVisible(LOAD);
+      await expect(
+        page.getByRole("link", { name: "Build your schedule" }),
+      ).toBeVisible(LOAD);
     },
   },
   {
@@ -817,7 +819,7 @@ export const SCREENS: readonly ScreenState[] = [
     state: "offline",
     kind: "offline",
     path: "/home",
-    // In Fall 2026, so Spring 2027's plan, with its seats, is Next.
+    // In Fall 2026, so Spring 2027's plan, with its seats, leads.
     clock: HOME_FALL,
     setup: homeDemoPlans,
     ready: offline(async (page) => {
