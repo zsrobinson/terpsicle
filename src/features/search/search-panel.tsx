@@ -123,6 +123,9 @@ export function SearchPanel() {
   const setFilters = pickFilters;
   const results = useCourseResults(termId, shown.query, shown.filters, sort);
   const info = useSearchInfo(termId);
+  // Open seats can't narrow anything without the counts, so it passes every
+  // course, and the line over the results says why.
+  const uncounted = !useSeatsLoaded(termId);
   const inputRef = useFocusRequest("search");
   const [active, setActive] = useState(-1);
   // While a filter's menu is open, the results bar keeps the height and lines
@@ -395,6 +398,9 @@ export function SearchPanel() {
                   phrases={[
                     ...resultWords(courses.length, notOffered.length),
                     ...filterWords(shown.filters, MORE),
+                    ...(uncounted && shown.filters.openSeats
+                      ? ["Seat counts haven't loaded"]
+                      : []),
                   ]}
                   lines={heldBar?.lines}
                   room={
@@ -449,6 +455,7 @@ export function SearchPanel() {
           <NoResults
             query={shown.query}
             filters={shown.filters}
+            uncounted={uncounted}
             onClearFilter={(next) => setFilters(termId, next)}
           />
         ) : (
@@ -508,6 +515,11 @@ function usePlanetTerp() {
   return useMemo(() => (dept: DeptCode) => loaded.get(dept), [loaded]);
 }
 
+/** The term's seat counts are in: they load apart from its courses. */
+function useSeatsLoaded(termId: TermId | null): boolean {
+  return useTermCatalog(termId)?.seats != null;
+}
+
 /**
  * The results' order. Only data already here: the seats file, and ratings for
  * departments whose PlanetTerp file is loaded (it loads when you open one of
@@ -526,7 +538,7 @@ function SortMenu({
   onSort: (sort: SearchSort) => void;
 }) {
   const planetTerp = usePlanetTerp();
-  const seatsLoaded = useTermCatalog(termId)?.seats != null;
+  const seatsLoaded = useSeatsLoaded(termId);
   const rated = ratedDepartments(courses, planetTerp);
   const ratingHint =
     rated.total === 0 || rated.loaded === rated.total
@@ -1100,13 +1112,18 @@ function noResultsLine(typed: boolean, on: readonly FilterName[]): string {
 function NoResults({
   query,
   filters,
+  uncounted,
   onClearFilter,
 }: {
   query: string;
   filters: SearchFilters;
+  /** No seat counts yet, so Open seats isn't what hid anything. */
+  uncounted: boolean;
   onClearFilter: (next: SearchFilters) => void;
 }) {
-  const on = activeFilters(filters);
+  const on = activeFilters(filters).filter(
+    (name) => !(uncounted && name === "open-seats"),
+  );
   const q = query.trim();
   const only = on.length === 1 ? on[0] : undefined;
   return (

@@ -148,7 +148,7 @@ Nobody should have to touch the app when a new semester appears.
   - Gen-eds ▾ (multi-select);
   - Credits ▾;
   - Fits my plan (considers classes, blocks and travel time);
-  - Open seats;
+  - Open seats (a section whose count we don't know passes, as in Generate; while the term's counts aren't in, every course does, and the line over the results says "Seat counts haven't loaded");
   - Level ▾ (100–800).
 - **Results:** a list of courses showing code, credits, gen-ed tags, title, and "4 sections · 2 fit" ("fits", "overlaps" or "not enough time" after the time of a one-section course; "On your schedule" for one already there).
   - Hover a result (with a mouse) to see its sections as ghosts on the calendar. On a touch screen a tap opens it instead.

@@ -94,7 +94,21 @@ export function hasOpenSeats(course: Course, seats: SeatsMap | null): boolean {
   );
 }
 
+/**
+ * What the Open seats filter keeps. Unknown counts pass, as in Generate: we
+ * can't say the section is full. With none loaded, it hides nothing at all.
+ */
+function mayHaveOpenSeats(course: Course, seats: SeatsMap | null): boolean {
+  return (
+    seats === null ||
+    course.sections.some(
+      (s) => seatCounts(seats, sectionKey(course.code, s.code))?.open !== 0,
+    )
+  );
+}
+
 export type FilterContext = {
+  /** Null until the term's seat counts load. */
   readonly seats: SeatsMap | null;
   /** Needed only when `fitsMyPlan` is on. */
   readonly fit: FitContext | null;
@@ -127,7 +141,7 @@ export function courseFilter(
     matchesCredits(course, filters.credits) &&
     (filters.genEds.length === 0 ||
       coversGenEds(course.genEds, filters.genEds)) &&
-    (!filters.openSeats || hasOpenSeats(course, ctx.seats)) &&
+    (!filters.openSeats || mayHaveOpenSeats(course, ctx.seats)) &&
     (!filters.fitsMyPlan ||
       ctx.fit === null ||
       courseFitsPlan(ctx.fit, course));
