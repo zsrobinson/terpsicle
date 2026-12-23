@@ -396,15 +396,16 @@ test(
     // A room is a path now, a prettier link.
     await expect(page).toHaveURL(new RegExp(`/chat/${course}/${section}$`));
     await roomDrawn(page);
-    // Who's here shows as joins in the room, grouped on one quiet line.
-    await expect(
-      page.getByRole("log").locator("[data-join-line]").first(),
-    ).toContainText("joined");
 
     // tstudent writes; it shows at once, then for everyone once it's checked.
     const first = `Anyone want to study for the midterm? ${tag}`;
     await send(page, first);
     await expect(message(page, first)).toBeVisible();
+    // Who came shows over it, grouped on one quiet line (an empty room names
+    // them in its heading instead).
+    await expect(
+      page.getByRole("log").locator("[data-join-line]").first(),
+    ).toContainText("joined");
     // Messages are what this page is for, so they're the reading size, not
     // a row's 14px: the words, who wrote them, and what you write back.
     const item = message(page, first);

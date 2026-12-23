@@ -2181,7 +2181,8 @@ export const SCREENS: readonly ScreenState[] = [
         page.getByRole("textbox", { name: /^Message CMSC131/ }),
       ).toBeVisible(LOAD);
       await expect(
-        page.getByRole("heading", { name: "You're the first one here" }),
+        // "You're the first one here", or who is: every test person joins it.
+        page.getByRole("heading", { name: / here$/ }),
       ).toBeVisible(LOAD);
     },
   },
@@ -2198,7 +2199,7 @@ export const SCREENS: readonly ScreenState[] = [
           .getByRole("button", { name: "Join" }),
       ).toBeVisible(LOAD);
       await expect(
-        page.getByRole("heading", { name: "Nobody's here yet" }),
+        page.getByRole("heading", { name: / here( yet)?$/ }),
       ).toBeVisible(LOAD);
     },
   },
