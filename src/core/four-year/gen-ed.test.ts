@@ -319,6 +319,80 @@ describe("allocateGenEds", () => {
     expect(picks.get("entry_h200")?.[0]?.code).toBe("DSHU");
   });
 
+  it("is short only when no way of splitting the open groups does better", () => {
+    // The oracle tries every split. Groups as Testudo has them: a
+    // Distributive Studies one, with I-Series or Diversity beside it.
+    const options = (codes: string[]) =>
+      fc.subarray(codes, { minLength: 1, maxLength: 3 });
+    const groups = fc
+      .tuple(
+        options(["DSNL", "DSNS", "DSHS", "DSHU"]),
+        fc.option(options(["SCIS", "DVUP", "DVCC"])),
+      )
+      .map(([main, beside]) => (beside ? [main, beside] : [main]));
+    const shortWith = (courses: (string | null)[][]) => {
+      const taken = courses.map((codes) => {
+        const seen = new Set<string>();
+        return codes.filter((code) => {
+          const id = code && genEdRequirementOf(code)?.id;
+          if (!id || seen.has(id)) return false;
+          seen.add(id);
+          return true;
+        });
+      });
+      return GEN_ED_REQUIREMENTS.reduce((n, r) => {
+        const have = taken.flat().filter((c) => c && r.codes.includes(c));
+        const sub = have.filter((c) => c === r.atLeast?.code).length;
+        return (
+          n + Math.max(0, r.needed - have.length, (r.atLeast?.count ?? 0) - sub)
+        );
+      }, 0);
+    };
+    const splits = (open: string[][]): string[][] =>
+      open.reduce<string[][]>(
+        (all, codes) => all.flatMap((s) => codes.map((c) => [...s, c])),
+        [[]],
+      );
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(groups, fc.constantFrom("202601", "202701")), {
+          maxLength: 5,
+        }),
+        (plan) => {
+          const codeOf = (i: number) => `TEST10${i}`;
+          const { progress } = allocateGenEds(
+            aFourYear({
+              entries: plan.map(([, term], i) =>
+                course(`e${i}`, codeOf(i), term),
+              ),
+            }),
+            fourYearCourses(
+              plan.map(([gs], i) =>
+                withGenEds(
+                  codeOf(i),
+                  gs.map((g) => g.map((code) => ({ code }))),
+                ),
+              ),
+            ),
+            statusOf,
+          );
+          const best = splits(plan.flatMap(([gs]) => gs)).reduce(
+            (least, split) => {
+              const rest = [...split];
+              return Math.min(
+                least,
+                shortWith(plan.map(([gs]) => rest.splice(0, gs.length))),
+              );
+            },
+            Number.POSITIVE_INFINITY,
+          );
+          expect(progress.reduce((n, p) => n + p.short, 0)).toBe(best);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
   it("is deterministic and counts each course at most once per group", () => {
     const codes = [
       "ENGL101",

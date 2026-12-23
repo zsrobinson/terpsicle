@@ -1,4 +1,10 @@
-import type { CourseCode, GenEdCode, GenEdGroup, LocalId } from "../schema";
+import type {
+  CourseCode,
+  GenEdCode,
+  GenEdGroup,
+  GenEdOption,
+  LocalId,
+} from "../schema";
 import type {
   FourYearDoc,
   FourYearEntry,
@@ -229,8 +235,11 @@ function contributors(
  * group a course counts for one option: the person's choice where they made
  * one, else the option whose category is furthest from done, deciding done
  * courses first and then in term order. Choices and one-option groups are
- * placed before any open group, so an open option sees the whole plan.
- * Deterministic: the same doc always allocates the same way.
+ * placed before any open group, so an open option sees the whole plan. Where
+ * that leaves a category short that another way of splitting the open groups
+ * would meet, they're moved to it, planned courses before done ones, so a
+ * category isn't called short when the plan can meet it. Deterministic: the same doc always
+ * allocates the same way.
  */
 export function allocateGenEds(
   doc: Pick<FourYearDoc, "entries" | "grades">,
@@ -276,6 +285,24 @@ export function allocateGenEds(
     list[group] = { group, code, chosen, condition, counts };
     picks.set(c.entry.id, list);
   };
+  /** Counts an open group's option (`by` 1), or takes it back (-1), while they're still being decided. */
+  const tally = (c: Contributor, code: GenEdCode, by: 1 | -1) => {
+    const list = members.get(genEdRequirementOf(code)?.id ?? "");
+    if (!c.counted || !list) return;
+    if (by === 1) list.push(c.entry.id);
+    else list.splice(list.lastIndexOf(c.entry.id), 1);
+    codeCounts.set(code, (codeCounts.get(code) ?? 0) + by);
+  };
+  const shortOf = (req: GenEdRequirement): number =>
+    Math.max(
+      0,
+      req.needed - (members.get(req.id)?.length ?? 0),
+      req.atLeast
+        ? req.atLeast.count - (codeCounts.get(req.atLeast.code) ?? 0)
+        : 0,
+    );
+  const totalShort = (): number =>
+    GEN_ED_REQUIREMENTS.reduce((n, r) => n + shortOf(r), 0);
   const holds = (c: Contributor, condition: string | undefined) =>
     condition === undefined || conditionMet(condition, c.entry, doc);
   const need = (code: GenEdCode): number => {
@@ -310,28 +337,68 @@ export function allocateGenEds(
     });
 
   // Pass 2: open groups, each to the option furthest from done.
-  for (const { c, group } of open) {
-    const options = c.groups[group] ?? [];
-    const candidates = options.filter(
+  const picked = open.map(({ c, group }): GenEdOption | undefined => {
+    const candidates = (c.groups[group] ?? []).filter(
       (o) => holds(c, o.condition) && !usedBy(c.entry.id, o.code),
     );
     let best = candidates[0];
     for (const o of candidates.slice(1))
       if (best && need(o.code) > need(best.code)) best = o;
-    if (best) place(c, group, best.code, false, best.condition ?? null, true);
-    else {
-      // Nothing can count: show the first option, with its condition.
-      const first = options[0];
-      place(
-        c,
-        group,
-        first?.code ?? null,
-        false,
-        first?.condition ?? null,
-        false,
-      );
+    if (best) tally(c, best.code, 1);
+    return best;
+  });
+
+  // Pass 3: a category still short takes a course from one that can spare it,
+  // or whose place another course can take in turn.
+  const fill = (req: GenEdRequirement, tried: Set<number>): boolean => {
+    for (let i = open.length - 1; i >= 0; i--) {
+      const at = open[i];
+      if (!at?.c.counted || tried.has(i)) continue;
+      const was = picked[i];
+      for (const o of at.c.groups[at.group] ?? []) {
+        if (o.code === was?.code || !req.codes.includes(o.code)) continue;
+        if (!holds(at.c, o.condition)) continue;
+        const before = { total: totalShort(), own: shortOf(req) };
+        if (was) tally(at.c, was.code, -1);
+        if (!usedBy(at.c.entry.id, o.code)) {
+          tally(at.c, o.code, 1);
+          picked[i] = o;
+          tried.add(i);
+          if (totalShort() < before.total) return true;
+          const from = was ? genEdRequirementOf(was.code) : undefined;
+          if (from && shortOf(req) < before.own && fill(from, tried))
+            return true;
+          tally(at.c, o.code, -1);
+          picked[i] = was;
+        }
+        if (was) tally(at.c, was.code, 1);
+      }
     }
-  }
+    return false;
+  };
+  for (const req of GEN_ED_REQUIREMENTS)
+    while (shortOf(req) > 0 && fill(req, new Set())) {
+      // Each one leaves the plan one course less short, so this ends.
+    }
+
+  // Decided: each is placed for good, in the order the groups came.
+  open.forEach(({ c }, i) => {
+    const pick = picked[i];
+    if (pick) tally(c, pick.code, -1);
+  });
+  open.forEach(({ c, group }, i) => {
+    // Nothing can count: show the first option, with its condition.
+    const pick = picked[i];
+    const shown = pick ?? c.groups[group]?.[0];
+    place(
+      c,
+      group,
+      shown?.code ?? null,
+      false,
+      shown?.condition ?? null,
+      pick !== undefined,
+    );
+  });
 
   const progress = GEN_ED_REQUIREMENTS.map((requirement): GenEdProgress => {
     const entryIds = members.get(requirement.id) ?? [];
