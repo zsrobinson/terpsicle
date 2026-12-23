@@ -2651,6 +2651,11 @@ describe("the connect page", () => {
     await user.type(field, "https://example.com/feed.ics");
     await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(field).toHaveAccessibleDescription(/^That link isn't from ELMS\./);
+    // Pasted without its https://: still our words, not the browser's bubble.
+    await user.clear(field);
+    await user.type(field, "umd.instructure.com/calendar");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(field).toHaveAccessibleDescription(/^That's a page in ELMS/);
     expect(client.connect).not.toHaveBeenCalled();
   });
 
@@ -2713,6 +2718,10 @@ describe("importWords", () => {
     expect(importWords(0, 0)).toBe("Nothing new to add from that file.");
     expect(importWords(12, 1)).toBe(
       "Added 12 deadlines from the file. 1 deadline was already on your ELMS feed or too far from today, so we left it out.",
+    );
+    // An event with no date we could read is neither of those.
+    expect(importWords(12, 0, 2)).toBe(
+      "Added 12 deadlines from the file. We couldn't read 2 events in it.",
     );
   });
 });
