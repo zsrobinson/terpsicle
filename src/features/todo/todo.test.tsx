@@ -417,6 +417,25 @@ describe("who's looking", () => {
   });
 });
 
+describe("your own tasks, all in weeks not read yet", () => {
+  it("shows a quiet week, not the first visit", async () => {
+    fakeClient({ feed: null, elsewhere: true });
+    signedIn();
+    renderTodo();
+    expect(
+      await screen.findByRole("heading", { name: "Nothing due this week" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "See what's due" }),
+    ).toBeNull();
+    expect(
+      within(sidebar()).getByRole("link", {
+        name: "Connect ELMS to see your assignments",
+      }),
+    ).toBeVisible();
+  });
+});
+
 describe("connecting", () => {
   it("checks the link's shape here, and never sends a bad one", async () => {
     const client = fakeClient({ feed: null });

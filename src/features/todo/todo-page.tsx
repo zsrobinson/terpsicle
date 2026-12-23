@@ -224,7 +224,7 @@ function useTodoWeek(
   const week = useQuery({ ...todoWeekQuery(anchor), enabled: on });
   const phase = weekPhase(on, week);
   const online = useOnline();
-  const { items, done, hidden } = useTodoList();
+  const { items, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
   const scheduler = useSchedulerCourses();
   const chatOn = useAccount((s) => s.flags.chat !== "off");
@@ -467,8 +467,7 @@ function useTodoWeek(
     // (stopped sharing, or no good read in 26 hours), when a day's
     // deadlines may be missing. The 6pm reminder trusts ELMS the same way.
     knowsDue:
-      phase === "ready" &&
-      (feed === null ? items.length > 0 : elmsTrusted(feed, now)),
+      phase === "ready" && (feed === null ? any : elmsTrusted(feed, now)),
   };
 
   // "View schedule": the week's classes, on its term's main plan.
@@ -496,7 +495,7 @@ function useTodoWeek(
 
   const elms: ElmsNeed =
     feed === null
-      ? items.length > 0
+      ? any
         ? "connect"
         : null
       : feed.status === "broken"
@@ -506,7 +505,7 @@ function useTodoWeek(
   return {
     phase,
     reload: () => void week.refetch(),
-    firstVisit: phase === "ready" && !feed && items.length === 0,
+    firstVisit: phase === "ready" && !feed && !any,
     props,
     /** What the week shows: one course's items while it's narrowed to it. */
     weekProps: { ...props, items: weekItems },

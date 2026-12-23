@@ -897,6 +897,26 @@ describe("own tasks", () => {
     expect((await list(phone)).done).toEqual(["event-assignment-4410001"]);
   });
 
+  it("says there's something on other dates, without ELMS and with nothing in the range", async () => {
+    const phone = await device();
+    const quiet = () => list(phone, "2026-11-02", "2026-11-08");
+    expect(await quiet()).not.toHaveProperty("elsewhere");
+    await save(phone, { dueDate: "2026-10-14" });
+    expect(await quiet()).toMatchObject({ items: [], elsewhere: true });
+    // Not where it isn't needed: an older tab refuses a field it doesn't know.
+    expect(await list(phone, "2026-10-12", "2026-10-18")).not.toHaveProperty(
+      "elsewhere",
+    );
+    const other = await device("tadmin");
+    expect(await list(other, "2026-11-02", "2026-11-08")).not.toHaveProperty(
+      "elsewhere",
+    );
+    await connect(phone);
+    expect(await list(phone, "2026-08-03", "2026-08-09")).not.toHaveProperty(
+      "elsewhere",
+    );
+  });
+
   it("keeps dates Todo keeps, and at most 500 tasks", async () => {
     const phone = await device();
     expect(await save(phone, { dueDate: "2026-08-01" })).toEqual({
