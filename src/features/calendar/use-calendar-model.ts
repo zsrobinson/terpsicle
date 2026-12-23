@@ -36,7 +36,7 @@ export interface CalendarView {
     label: string | null;
     /** The sections outlined as changes (`previewChanges`). */
     changed: ReadonlySet<string>;
-    differ: PreviewDiffer;
+    differ: PreviewDiffer | null;
   } | null;
   seats: SeatsMap | null;
   /** The course open in the sidebar, as the week draws it. */

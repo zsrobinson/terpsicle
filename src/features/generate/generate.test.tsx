@@ -9,6 +9,11 @@ import {
 import { use } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
+import {
+  courseColors,
+  planCourseColors,
+  planCourseMeetings,
+} from "~/core/color";
 import { plansInTerm } from "~/core/plans";
 import type { GenerateDraftItem, GenerateResult } from "~/core/schema";
 import { createEmptyPlan, redo, undo } from "~/features/schedule/actions";
@@ -607,6 +612,84 @@ describe("Generate", () => {
       useWorkspace.getState().undo();
     });
     expect(termPlans()).toHaveLength(before);
+  });
+
+  // The first time anyone generates, the open schedule is the empty one the
+  // app made. A second beside it left that one main, so Home, Chat and Plan
+  // still said there were no classes.
+  it.each([
+    ["with nothing in the term", []],
+    ["with a block in the term", [...demoBlocks]],
+  ])("fills an empty schedule, %s", async (_, blocks) => {
+    const { user } = await renderGenerate();
+    const empty = { ...demoPlan, courses: [] };
+    act(() => {
+      useWorkspace.setState({ plans: [empty], blocks, colors: {} });
+      setCourses("CMSC351", "CMSC330", "STAT400");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    // Nothing to compare with, so nothing says how it differs.
+    expect(screen.getByText("Previewing Option 1.")).toBeVisible();
+    expect(
+      screen.queryByText(/compared with|than Schedule|same as|differ|^New$/),
+    ).toBeNull();
+    const shown = useUi.getState().previewPlan?.plan.courses ?? [];
+    expect(shown).toHaveLength(3);
+    const previewed = courseColors(shown.map(planCourseMeetings), {});
+
+    await user.click(screen.getByRole("button", { name: "Add to Schedule A" }));
+    expect(termPlans()).toEqual([
+      { ...empty, courses: shown, updatedAt: expect.any(String) },
+    ]);
+    expect(useWorkspace.getState().blocks).toEqual(blocks);
+    // In the colors the week previewed it in.
+    expect(useWorkspace.getState().colors).toEqual(previewed);
+    expect(await screen.findByText("Added to Schedule A")).toBeVisible();
+
+    // One Undo: the empty schedule, with the results still there.
+    act(() => void undo("toast"));
+    expect(termPlans()).toEqual([empty]);
+    expect(
+      screen.getByRole("list", { name: "Generated schedules" }),
+    ).toBeVisible();
+  });
+
+  it("adds a new schedule beside one with only a bookmark, in the colors it previewed", async () => {
+    const { user } = await renderGenerate();
+    const bookmarked = {
+      ...demoPlan,
+      courses: [{ courseCode: "ENGL101", sectionCode: null, snapshot: null }],
+    };
+    act(() => {
+      useWorkspace.setState({
+        plans: [bookmarked],
+        colors: { ENGL101: "blue" },
+      });
+      setCourses("CMSC351", "CMSC330", "STAT400");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    const shown = useUi.getState().previewPlan?.plan.courses ?? [];
+    const previewed = courseColors(shown.map(planCourseMeetings), {
+      ENGL101: "blue",
+    });
+    await user.click(screen.getByRole("button", { name: "Add as Schedule B" }));
+    const [first, added] = termPlans();
+    expect(first).toEqual(bookmarked);
+    expect(added?.courses).toEqual(shown);
+    if (!added) throw new Error("expected a second schedule");
+    expect(
+      planCourseColors(added, useWorkspace.getState().colors),
+    ).toMatchObject(previewed);
   });
 
   // The details are a drill-in whose chunk and first render can come

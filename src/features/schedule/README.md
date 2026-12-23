@@ -193,7 +193,7 @@ Every piece of scheduler UI state, and where it lives:
 | Generate's filters and Prefer | `prefer` (one factor), `start`, `end`, `off`, `seats`, `walk`, `blocks`, `minCredits`, `maxCredits` on `/schedule/generate`, each absent at its default | push | Each is a choice Back undoes; the results re-rank to match. An old `prefer` list reads as its heaviest factor. |
 | Search's text | `q` on `/schedule/search` | replace | Back skips every keystroke. |
 | Search's filter chips (a menu's picks are one step: the first pushes, the rest replace it, a visit that ends where it began takes its entry back, and on a phone Back with the sheet open closes the sheet and keeps them) | `gened`, `credits`, `level`, `openSeats`, `fits` on `/schedule/search` | push | Back undoes a chip. |
-| Closing a view (the open course's block clicked again, the rail's tab while drilled in, Add as Plan C, a travel fix) | the view under it | push | Back reopens it. |
+| Closing a view (the open course's block clicked again, the rail's tab while drilled in, Add as or Add to a plan, a travel fix) | the view under it | push | Back reopens it. |
 | Shared plan | `plan` | as opened; ✕ and Save a copy replace it away | DATA.md §8. |
 | Demo switch (`pnpm dev:mock`) | `demo` | kept on every entry | |
 | A section's details | not yet a view | push, as `section`, once it is one | So Back closes it like any other. |

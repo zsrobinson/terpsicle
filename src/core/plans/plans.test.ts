@@ -681,3 +681,56 @@ describe("history", () => {
     );
   });
 });
+
+describe("filling an empty plan", () => {
+  const courses = [
+    { courseCode: "CMSC131", sectionCode: "0101", snapshot: snap },
+    { courseCode: "MATH140", sectionCode: "0111", snapshot: snap2 },
+  ];
+  const colors = { CMSC131: "orange", MATH140: "pink" } as const;
+  const fill: PlanAction = {
+    type: "plan/fill",
+    planId: "planAAAA",
+    courses,
+    colors,
+    now: T1,
+  };
+
+  it("puts the courses on it in the colors they were shown in, keeping its name, tab and the term's blocks", () => {
+    const block = aBlock({ termId: SPRING });
+    const empty = run([
+      create("planAAAA"),
+      create("planBBBB"),
+      { type: "block/add", block },
+    ]);
+    const filled = plansReducer(empty, fill);
+    expect(filled.plans).toHaveLength(2);
+    expect(filled.plans[0]).toEqual({
+      ...empty.plans[0],
+      courses,
+      updatedAt: T1,
+    });
+    expect(filled.blocks).toBe(empty.blocks);
+    expect(filled.colors).toEqual(colors);
+  });
+
+  it("is one step to undo", () => {
+    const history = createHistory(run([create("planAAAA")]));
+    const filled = applyWithHistory(history, plansReducer, fill);
+    expect(undo(filled).present).toEqual(history.present);
+  });
+
+  it("leaves a plan with any course on it alone, a bookmark too", () => {
+    const state = run([
+      create("planAAAA"),
+      {
+        type: "course/add",
+        planId: "planAAAA",
+        courseCode: "ENGL101",
+        section: null,
+        now: T0,
+      },
+    ]);
+    expect(plansReducer(state, fill)).toBe(state);
+  });
+});
