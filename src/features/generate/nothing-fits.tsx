@@ -147,7 +147,7 @@ export function NothingFits({
 
 /** "620 schedules", "1,000+ schedules": what a loosening finds. */
 function unlocks({ unlockCount: n, atLeast }: Relaxation): string {
-  return `${n.toLocaleString()}${atLeast ? "+" : ""} ${n === 1 && !atLeast ? "schedule" : "schedules"}`;
+  return `${n.toLocaleString("en-US")}${atLeast ? "+" : ""} ${n === 1 && !atLeast ? "schedule" : "schedules"}`;
 }
 
 function NearMissRow({

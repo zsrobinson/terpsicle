@@ -197,8 +197,8 @@ export function Grades({
       <Bars bars={gradeBars(record.counts)} />
       <p className="mt-2 text-xs text-faint">
         {shown ? `${shown}: ` : ""}
-        {summary.students.toLocaleString()} students over {record.semesters}{" "}
-        semester{record.semesters === 1 ? "" : "s"}.
+        {summary.students.toLocaleString("en-US")} students over{" "}
+        {record.semesters} semester{record.semesters === 1 ? "" : "s"}.
       </p>
     </div>
   );
@@ -284,7 +284,7 @@ export function Bars({ bars }: { bars: readonly GradeBar[] }) {
                     key={segment.key}
                     // The share is of everyone, not of the bar: an A at 26%
                     // under an A bar at 50% would otherwise read as a mistake.
-                    label={`${segment.key}: ${segment.count.toLocaleString()} student${segment.count === 1 ? "" : "s"} · ${pct(segment.share)} of all grades`}
+                    label={`${segment.key}: ${segment.count.toLocaleString("en-US")} student${segment.count === 1 ? "" : "s"} · ${pct(segment.share)} of all grades`}
                   >
                     <div
                       data-grade={segment.key}

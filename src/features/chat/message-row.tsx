@@ -256,7 +256,9 @@ export const MessageRow = memo(function MessageRow({
               >
                 {item.author.name}
               </span>
-              <WithTooltip label={new Date(item.createdAt).toLocaleString()}>
+              <WithTooltip
+                label={new Date(item.createdAt).toLocaleString("en-US")}
+              >
                 <time
                   dateTime={item.createdAt}
                   className="tnum shrink-0 text-muted text-xs"

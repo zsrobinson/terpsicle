@@ -50,14 +50,14 @@ export const WEEKDAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
  */
 export function countText(count: FilterCount | undefined): string | null {
   if (!count || count.removed === 0) return null;
-  return `hides ${count.removed.toLocaleString()}${count.atLeast ? "+" : ""}`;
+  return `hides ${count.removed.toLocaleString("en-US")}${count.atLeast ? "+" : ""}`;
 }
 
 /** The tooltip's first words for a filter that's on. */
 export function countTip(count: FilterCount | undefined): string {
   if (!count) return "";
   if (count.removed === 0) return "Hides no schedules. ";
-  const n = count.removed.toLocaleString();
+  const n = count.removed.toLocaleString("en-US");
   const plans = count.removed === 1 ? "schedule" : "schedules";
   return count.atLeast
     ? `Hides at least ${n} more ${plans}. `
