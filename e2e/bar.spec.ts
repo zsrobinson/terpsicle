@@ -790,9 +790,13 @@ for (const [where, tag] of [
       const held = new Promise<void>((done) => {
         answer = done;
       });
-      // Its box's own code too: pressed before that's in, it's the same size.
-      await page.route(/save-detail[^/]*\.(js|tsx)/, async (route) => {
-        await held;
+      // None of its lazy code until the save is in: the box holds without it.
+      let arrive = () => {};
+      const late = new Promise<void>((done) => {
+        arrive = done;
+      });
+      await page.route(/save-action[^/]*\.(js|tsx)/, async (route) => {
+        await late;
         await route.continue();
       });
       const { dot, box, watch, sizes } = await openSaveDot(
@@ -815,6 +819,7 @@ for (const [where, tag] of [
         { timeout: LOAD },
       );
       expect(await sizes()).toHaveLength(1);
+      arrive();
     });
   });
 
