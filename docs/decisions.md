@@ -532,6 +532,11 @@ Revisit if: a third product needs them differently.
 "Course search bars should be unified somehow … so that familiarity carries over." Schedule's Search, Plan's Search and Generate's course field share one engine, box, chip line, result row and set of keys; each matches on the data it has loaded and says nothing about what it lacks. A new course search starts from `CourseSearchField` and `CourseResultRow`.
 Revisit if: a product needs a search people use differently (Reviews and Chat's finders are next to move onto it).
 
+### Search knows students' names for courses, and puts regular ones first
+2026-12-23 · agent · app-wide
+"cs 216", "orgo" and "compsci" found nothing, and "psych", "physics" and "marketing" opened with topics courses and graduate seminars. Search now reads a short, hand-kept list of nicknames, only ones Testudo's own words can't match, and weighs text matches by course number: 100 and 200 level up, graduate and numbers ending in 8 or 9 down. An exact code or number still comes first, and nothing is hidden.
+Revisit if: graduate students find their courses buried, or the list grows past what a person can keep.
+
 ### Filter tokens need no prefix, and only name chips
 2026-09-28 · agent · one feature
 A GenEd, a level ("400s") or credits ("3cr") typed in a course search becomes its chip on space or Enter, with no `is:` or `#` to learn (the owner asked for "DSNS" as typed). So only words that can't be a title's are tokens: GenEd codes that aren't departments, and numbers with their unit. "open" and "online" stay text, since titles use them.

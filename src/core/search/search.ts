@@ -2,6 +2,7 @@ import MiniSearch, { type Options, type SearchOptions } from "minisearch";
 import { matchesPattern } from "../catalog/wildcard";
 import type { Course, CourseCode, CourseSearchRow, DeptCode } from "../schema";
 import { courseLevel } from "./filters";
+import { withoutNicknames } from "./nicknames";
 import type { CourseQuery } from "./tokens";
 
 // Course search (SPEC §3.5): code, title or instructor, with typo tolerance.
@@ -130,6 +131,19 @@ export function withoutStopWords(query: string): string {
   return kept.length > 0 ? kept.join(" ") : query;
 }
 
+/**
+ * How much a text match counts for, by its number: "microeconomics" is the
+ * Principles course before the graduate seminars. 100- and 200-level courses
+ * count for more, graduate ones for less, and so do numbers ending in 8 or 9,
+ * which UMD keeps for topics, research and seminars. Enough to settle near
+ * ties, not to hide a better title.
+ */
+export function courseWeight(code: CourseCode): number {
+  const level = courseLevel(code);
+  const byLevel = level >= 600 ? 0.6 : level <= 200 ? 1.25 : 1;
+  return /^[A-Z]{4}\d\d[89]/.test(code) ? byLevel * 0.6 : byLevel;
+}
+
 export const SEARCH_OPTIONS: SearchOptions = {
   // Not the department's name, which ranks under all of these.
   fields: ["code", "title", "instructors"],
@@ -139,6 +153,7 @@ export const SEARCH_OPTIONS: SearchOptions = {
   prefix: true,
   fuzzy: (term) => fuzziness(term),
   maxFuzzy: 2,
+  boostDocument: (id) => courseWeight(id as CourseCode),
   tokenize: queryTokens,
 };
 
@@ -255,11 +270,22 @@ function isDept(search: CourseSearch, word: string): boolean {
  * 4. courses found by their department's name ("english 101"), last: a title
  *    that says "history" comes before all of HIST. A department's code says
  *    which one is meant, so "math" adds no other whose name has it.
+ *
+ * A nickname ("cs 216", "orgo") is searched as what it stands for first, then
+ * as typed.
  */
 export function searchCourses(
   search: CourseSearch,
   query: string,
 ): CourseCode[] {
+  const meant = withoutNicknames(queryTokens(query));
+  const typed = searchTyped(search, query);
+  return meant
+    ? [...new Set([...searchTyped(search, meant.join(" ")), ...typed])]
+    : typed;
+}
+
+function searchTyped(search: CourseSearch, query: string): CourseCode[] {
   const compact = query.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (compact === "") return [];
   const seen = new Set<CourseCode>();
