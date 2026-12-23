@@ -753,6 +753,42 @@ describe("CourseChatSession", () => {
     await vi.waitFor(() => expect(refused).toHaveBeenCalledWith("read-only"));
   });
 
+  it("tells the list which messages are new to the room, reworded before they were posted or not", () => {
+    const heard: [string, boolean][] = [];
+    session = new CourseChatSession({
+      termId: fixtureTermId,
+      courseCode: "CMSC351",
+      rooms: [room],
+      open: (url) => {
+        sockets = [new FakeSocket(url)];
+        return sockets[0] as FakeSocket;
+      },
+      live: {
+        welcome: () => {},
+        status: () => {},
+        message: (message, fresh) => heard.push([message.text, fresh]),
+      },
+    });
+    const socket = sockets[0] as FakeSocket;
+    socket.open();
+    socket.serve(welcome);
+    const editedAt = "2027-02-01T15:00:00.000Z";
+    const reworded = aChatMessage({ id: "message01", text: "one", editedAt });
+    socket.serve({ type: "message", message: reworded, fresh: true });
+    socket.serve({ type: "message", message: { ...reworded, text: "two" } });
+    // Edited before you got here: you count it from the welcome.
+    const other = aChatMessage({ id: "message02", text: "three", editedAt });
+    socket.serve({ type: "message", message: other });
+    // One you have already, said again.
+    socket.serve({ type: "message", message: other, fresh: true });
+    expect(heard).toEqual([
+      ["one", true],
+      ["two", false],
+      ["three", false],
+      ["three", false],
+    ]);
+  });
+
   it("says which room is on screen once, and again to a new socket", () => {
     const socket = start();
     const looks = (s: FakeSocket) => s.sent.filter((f) => f.type === "looking");

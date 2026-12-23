@@ -1170,9 +1170,14 @@ export class CourseChat extends DurableObject<Env> {
       (other) =>
         other.user === row.author_id || !current()
           ? null
-          : { type: "message", message },
+          : {
+              type: "message",
+              message,
+              ...(row.shown ? {} : { fresh: true }),
+            },
       { about: row.id },
     );
+    if (current()) this.#store.markShown(row.id);
     await this.#recordVisible(row);
     if (!current()) return;
     // Pushes go out after the room has the message (V2.md §8.4 step 4).

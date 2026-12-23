@@ -415,9 +415,14 @@ export const ChatServerFrameSchema = z.discriminatedUnion("type", [
   }),
   /**
    * A message someone may now see, or its new version: new, edited, or
-   * visible after its check. Replaces any copy with the same id.
+   * visible after its check. Replaces any copy with the same id. `fresh`: the
+   * room's first sight of it, reworded first or not, so it's one more to read.
    */
-  z.object({ type: z.literal("message"), message: ChatMessageSchema }),
+  z.object({
+    type: z.literal("message"),
+    message: ChatMessageSchema,
+    fresh: z.literal(true).optional(),
+  }),
   z.object({ type: z.literal("deleted"), room, id }),
   z.object({
     type: z.literal("reactions"),

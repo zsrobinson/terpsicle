@@ -1989,6 +1989,38 @@ describe("a conversation", () => {
     expect((await unreadFor(classmate))[0]?.unread).toBe(0);
   });
 
+  it("says a message is new to the room only the first time it's posted", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "[hold] not like this");
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    // Reworded, it passes: classmates never had the first one.
+    await a.client.editText(courseRoom, id, "like this");
+    const first = await b.client.next("message", (f) => f.message.id === id);
+    expect(first).toMatchObject({
+      fresh: true,
+      message: { text: "like this" },
+    });
+    expect(first.message.editedAt).not.toBeNull();
+    // An edit of what they've seen isn't new.
+    await a.client.editText(courseRoom, id, "or this");
+    const next = await b.client.next("message", (f) => f.message.id === id);
+    expect(next.message.text).toBe("or this");
+    expect(next.fresh).toBeUndefined();
+
+    // An object from before this was kept knows what it had shown.
+    await runInDurableObject(stub(), (_i, state) => {
+      state.storage.sql.exec("ALTER TABLE messages DROP COLUMN shown");
+    });
+    await evictDurableObject(stub());
+    await a.client.editText(courseRoom, id, "or that");
+    const last = await b.client.next("message", (f) => f.message.id === id);
+    expect(last.message.text).toBe("or that");
+    expect(last.fresh).toBeUndefined();
+  });
+
   it("stops counting a professor's old room once their section has someone else", async () => {
     const { student, classmate } = await twoPeople();
     const third = await signIn("tadmin");

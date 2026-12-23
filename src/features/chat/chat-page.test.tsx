@@ -1513,6 +1513,7 @@ describe("ChatPage, live", () => {
         text: "while you were away",
         createdAt: "2027-02-01T15:00:00.000Z",
       }),
+      fresh: true,
     });
     const asked = served.histories();
     // Back in the first: all of it at once, with what came meanwhile as new.

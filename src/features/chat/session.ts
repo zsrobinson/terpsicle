@@ -93,8 +93,8 @@ export interface LiveListener {
     rooms: readonly { room: RoomId; unread: number }[],
   ): void;
   /**
-   * A message the room can see, as it arrived. `fresh`: just sent, rather
-   * than an edit or a moderation change.
+   * A message the room can see, as it arrived. `fresh`: new to the room,
+   * rather than an edit or a moderation change.
    */
   message(message: ChatMessage, fresh: boolean, you: string | null): void;
   /** Whether the socket is open: the list polls only for courses whose isn't. */
@@ -110,14 +110,6 @@ export interface SessionOptions {
   origin?: string;
   now?: () => number;
   live?: LiveListener;
-}
-
-/**
- * Whether a `message` frame is a message just sent: one the session hasn't
- * seen, never edited, and not a tombstone.
- */
-export function isFreshMessage(message: ChatMessage, known: boolean): boolean {
-  return !known && message.editedAt === null && !message.deleted;
 }
 
 /** The open sessions the list listens on, by course: "Mark read" reads through them. */
@@ -243,7 +235,8 @@ export class CourseChatSession {
       )
         this.#live.message(
           frame.message,
-          isFreshMessage(frame.message, frame.message.id in conversation.byId),
+          // One that came in a page first was counted by its welcome.
+          frame.fresh === true && !(frame.message.id in conversation.byId),
           conversation.you?.directoryId ?? null,
         );
     }

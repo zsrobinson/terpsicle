@@ -1048,6 +1048,7 @@ async function openLongRoom(page: Page) {
             text,
             createdAt: new Date().toISOString(),
           },
+          fresh: true,
         } satisfies ChatServerFrame),
       );
     ws.onMessage((data) => {
