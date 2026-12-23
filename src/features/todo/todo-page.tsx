@@ -98,7 +98,7 @@ import {
   setTodoDone,
 } from "./todo-mutations";
 import { todoWeekQuery } from "./todo-queries";
-import { offerCheckUndo, offerUndo } from "./todo-undo";
+import { offerCheckUndo, offerUndo, settleChecked } from "./todo-undo";
 import {
   useAskElms,
   useElmsSync,
@@ -179,6 +179,10 @@ function FrontDoor({ returnTo }: { returnTo: string }) {
 function Shortcuts({ anchor }: { anchor: IsoDate }) {
   const navigate = useNavigate();
   useTodoUndo();
+  // What was checked off goes to its place as its week does.
+  const week = weekStartOf(anchor);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as this week goes
+  useEffect(() => settleChecked, [week]);
   useShortcut({ key: "q" }, () => {
     startTask();
     return true;
