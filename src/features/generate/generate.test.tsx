@@ -809,6 +809,32 @@ describe("Generate", () => {
     );
   });
 
+  it("lists both filters one section of a closest schedule breaks", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        items: [{ kind: "course", courseCode: "CMSC351", required: true }],
+        mustHaves: {
+          ...EMPTY_DRAFT.mustHaves,
+          earliestStart: 21 * 60,
+          latestEnd: 8 * 60,
+        },
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const closest = await screen.findByRole("list", {
+      name: "Closest schedules",
+    });
+    expect(closest).toHaveTextContent(/starts before 9pm/);
+    expect(closest).toHaveTextContent(/ends after 8am/);
+    // Each line is its own to React: no repeated keys.
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it("shows the results in place of the form, and Edit goes back to it", async () => {
     const { user } = await renderGenerate();
     emptyForm();
