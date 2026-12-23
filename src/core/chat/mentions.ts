@@ -20,13 +20,34 @@ function startsMention(text: string, i: number): boolean {
   return before === undefined || !(WORD.test(before) || before === ".");
 }
 
-/** The one of `people` whose full name `rest` starts with; the longest, if several. */
-function fullNameAt<P extends { readonly name: string }>(
+/**
+ * Whether `rest` names someone who isn't in the room, by a full name longer
+ * than `member`'s. As written, capitals and all, as the composer puts a name
+ * in: "@Jason do you have it?" isn't Jason Do.
+ */
+function namesOther(
   rest: string,
-  people: readonly P[],
-): P | null {
+  names: readonly string[],
+  member: Mentionable | null,
+): boolean {
+  const longest = member?.name.trim().length ?? 0;
+  return names.some((full) => {
+    const name = full.trim();
+    return (
+      name.length > longest &&
+      rest.startsWith(name) &&
+      !WORD.test(rest.slice(name.length, name.length + 1))
+    );
+  });
+}
+
+/** The one of `people` whose full name `rest` starts with; the longest, if several. */
+function fullNameAt(
+  rest: string,
+  people: readonly Mentionable[],
+): Mentionable | null {
   const lower = fold(rest);
-  let best: P | null = null;
+  let best: Mentionable | null = null;
   for (const m of people) {
     const name = fold(m.name.trim());
     if (!name || !lower.startsWith(name)) continue;
@@ -49,12 +70,7 @@ function memberAt(
   elsewhere: readonly string[],
 ): Mentionable | null {
   const member = fullNameAt(rest, members);
-  const other = fullNameAt(
-    rest,
-    elsewhere.map((name) => ({ name })),
-  );
-  if (other && other.name.trim().length > (member?.name.trim().length ?? 0))
-    return null;
+  if (namesOther(rest, elsewhere, member)) return null;
   if (member) return member;
   // "@Omar's notes" names Omar.
   const first = /^[\p{L}\p{N}'’-]+/u.exec(rest)?.[0]?.replace(/['’]s?$/u, "");

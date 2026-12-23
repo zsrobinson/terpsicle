@@ -52,7 +52,7 @@ import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { ProductPage } from "~/ui/product-page";
 import { StartPage } from "~/ui/start-page";
-import { noteToast } from "~/ui/toast";
+import { noteToast, toastIsUp } from "~/ui/toast";
 import {
   AgendaDay,
   AgendaSkeleton,
@@ -389,6 +389,8 @@ function useTodoWeek(
     [done, client],
   );
 
+  // Deletes that didn't go through, while the note that says so is up.
+  const undeleted = useRef<(() => void)[]>([]);
   const onDeleteTask = useCallback(
     (item: TodoItem) => {
       const wasDone = done.has(item.uid);
@@ -397,11 +399,22 @@ function useTodoWeek(
           if (!ok) {
             withdraw();
             // Its own toast: Undo for the others may still be up.
-            noteToast("That didn't delete", {
-              id: DELETE_FAILED_TOAST_ID,
-              description: "Check your connection and try again.",
-              retry: remove,
-            });
+            if (!toastIsUp(DELETE_FAILED_TOAST_ID)) undeleted.current = [];
+            const again = [...undeleted.current, remove];
+            undeleted.current = again;
+            noteToast(
+              again.length === 1
+                ? "That didn't delete"
+                : `${again.length} tasks didn't delete`,
+              {
+                id: DELETE_FAILED_TOAST_ID,
+                description: "Check your connection and try again.",
+                retry: () => {
+                  undeleted.current = [];
+                  for (const each of again) each();
+                },
+              },
+            );
           }
           return ok;
         });

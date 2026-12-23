@@ -228,3 +228,26 @@ test("Back closes a menu a step at a time, and the page stays", {
   await back();
   await expect(page).not.toHaveURL(url);
 });
+
+test("a term picked with a course open leaves the course behind", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.goto("/schedule?demo=1");
+  await expect(page.locator("[data-workbench-drawer]")).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.goto("/schedule/course/CMSC351");
+  await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^Spring 2027, / }).tap();
+  const sheet = page.locator('[data-slot="action-sheet"]');
+  await settle(page);
+  await sheet
+    .getByRole("menuitemradio", { name: /^Summer 2026/ })
+    .tap({ timeout: 10_000 });
+  await expect(
+    page.getByRole("button", { name: /^Summer 2026/ }),
+  ).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/term=202605/);
+  await expect(page).not.toHaveURL(/CMSC351/);
+});

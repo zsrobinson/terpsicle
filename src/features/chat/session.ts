@@ -285,9 +285,8 @@ export class CourseChatSession {
       if (list.loaded)
         void this.#history(room, false).then(() => {
           // `welcome` counted without the reads above.
-          const newest = newestInRoom(this.#snapshot.conversation, room);
-          if (newest && newest.id === this.#readUpTo.get(room))
-            this.#noneUnread(room);
+          const upTo = this.#readUpTo.get(room);
+          if (upTo) this.#dispatch({ type: "read", room, upTo });
         });
   }
 

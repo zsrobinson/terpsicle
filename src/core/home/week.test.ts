@@ -119,10 +119,13 @@ describe("weekByClass", () => {
       byCode,
       { ms: Date.parse("2026-09-29T16:00:00.000Z"), today: "2026-09-29" },
     );
-    expect(rows.map((r) => [r.key, r.open.map((i) => i.uid)])).toEqual([
-      ["MATH240", ["hw3", "hw4"]],
-      ["CMSC216", ["proj2", "lecture"]],
-      ["ENGL101", ["talk"]],
+    expect(
+      rows.map((r) => [r.key, r.done, r.total, r.open.map((i) => i.uid)]),
+    ).toEqual([
+      ["MATH240", 0, 2, ["hw3", "hw4"]],
+      ["CMSC216", 0, 2, ["proj2"]],
+      // Only a talk that's over: nothing left, though it isn't checked off.
+      ["ENGL101", 0, 1, []],
     ]);
   });
 

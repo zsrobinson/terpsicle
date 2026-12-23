@@ -96,8 +96,12 @@ export type ConversationAction =
     }
   /** You opened the room: "New" starts at what came since you last read it. */
   | { readonly type: "opened"; readonly room: RoomId }
-  /** You've seen the room's newest message. */
-  | { readonly type: "read"; readonly room: RoomId }
+  /** You've seen the room's newest message, or as far as `upTo`. */
+  | {
+      readonly type: "read";
+      readonly room: RoomId;
+      readonly upTo?: ChatMessageId;
+    }
   /** A message or its new version, from an ack. */
   | { readonly type: "upsert"; readonly message: ChatMessage }
   | {
@@ -261,6 +265,23 @@ function counted(state: Conversation, m: ChatMessage): Conversation {
   return withUnread(state, m.room, (state.rooms[m.room]?.unread ?? 0) + 1);
 }
 
+/** Other people's messages listed after `id`; the count as it was, when it isn't listed. */
+function unreadAfter(
+  state: Conversation,
+  room: RoomId,
+  id: ChatMessageId,
+): number {
+  const ids = state.lists[room]?.ids ?? [];
+  const at = ids.indexOf(id);
+  if (at === -1) return state.rooms[room]?.unread ?? 0;
+  return ids.slice(at + 1).filter((later) => {
+    const m = state.byId[later];
+    return (
+      m?.moderation.state === "visible" && !m.deleted && !isYours(state, m)
+    );
+  }).length;
+}
+
 /** Puts "New" where what you haven't read in a room starts, or takes it away. */
 function markNew(state: Conversation, room: RoomId): Conversation {
   const unread = state.rooms[room]?.unread ?? 0;
@@ -271,7 +292,8 @@ function markNew(state: Conversation, room: RoomId): Conversation {
   for (const id of [...(state.lists[room]?.ids ?? [])].reverse()) {
     if (left <= 0) break;
     const m = state.byId[id];
-    if (m?.moderation.state !== "visible" || isYours(state, m)) continue;
+    if (m?.moderation.state !== "visible" || m.deleted || isYours(state, m))
+      continue;
     first = id;
     left--;
   }
@@ -443,7 +465,13 @@ export function conversationReducer(
         ? markNew(state, action.room)
         : state;
     case "read":
-      return withUnread(state, action.room, 0);
+      return withUnread(
+        state,
+        action.room,
+        action.upTo === undefined
+          ? 0
+          : unreadAfter(state, action.room, action.upTo),
+      );
     case "upsert":
       return upsert(state, action.message);
     case "sending": {

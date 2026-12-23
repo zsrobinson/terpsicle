@@ -127,6 +127,8 @@ describe("parseQuickAdd: dates", () => {
     ["10/14", "2026-10-14"],
     ["10/14/27", "2027-10-14"],
     ["12/1/2026", "2026-12-01"],
+    ["2026-10-14", "2026-10-14"],
+    ["due 2026-12-01", "2026-12-01"],
   ])("reads %s", (text, date) => {
     expect(read(`essay ${text}`)).toMatchObject({ title: "essay", date });
   });
@@ -139,6 +141,22 @@ describe("parseQuickAdd: dates", () => {
     const november = Date.parse("2026-11-20T17:00:00.000Z");
     expect(read("jan 20", { now: november }).date).toBe("2027-01-20");
     expect(read("sep 25").date).toBe("2026-09-25");
+  });
+
+  it('reads "by 5" as a time, and a count as a count', () => {
+    expect(read("lab report by 5")).toMatchObject({
+      title: "lab report",
+      time: 17 * 60,
+    });
+    expect(read("essay due by 9 fri")).toMatchObject({
+      title: "essay",
+      date: "2026-10-02",
+      time: 9 * 60,
+    });
+    expect(read("cut essay by 5 pages")).toMatchObject({
+      title: "cut essay by 5 pages",
+      time: null,
+    });
   });
 
   it("leaves a date that doesn't exist in the title", () => {

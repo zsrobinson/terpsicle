@@ -48,8 +48,8 @@ export type ClassWeek = {
   readonly done: number;
   readonly total: number;
   /**
-   * Open items due this week, soonest first, then events that are over; the
-   * first is the one to do next.
+   * What's left to do this week, soonest first; the first is the one to do
+   * next. Not an event that's over, which only the count still has.
    */
   readonly open: readonly TodoItem[];
 };
@@ -57,9 +57,8 @@ export type ClassWeek = {
 /**
  * The week's items by class, done and left: "todo status across classes
  * for the week". Classes with something still open come first, the one
- * whose next item is due soonest at the top, then those with only events
- * that are over; classes that are all done go last, by name. Items with no
- * date aren't in any week.
+ * whose next item is due soonest at the top; classes with nothing left go
+ * last, by name. Items with no date aren't in any week.
  */
 export function weekByClass(
   items: readonly TodoItem[],
@@ -68,9 +67,6 @@ export function weekByClass(
   course: ItemCourse,
   now: { ms: number; today: IsoDate },
 ): ClassWeek[] {
-  const over = (item: TodoItem) => Number(isOver(item, now.ms, now.today));
-  const next = (a: TodoItem, b: TodoItem) =>
-    over(a) - over(b) || compareItems(a, b);
   const rows = new Map<
     string,
     {
@@ -93,13 +89,13 @@ export function weekByClass(
     }
     row.total += 1;
     if (done.has(item.uid)) row.done += 1;
-    else row.open.push(item);
+    else if (!isOver(item, now.ms, now.today)) row.open.push(item);
   }
-  for (const row of rows.values()) row.open.sort(next);
+  for (const row of rows.values()) row.open.sort(compareItems);
   return [...rows.values()].sort((a, b) => {
     const an = a.open[0];
     const bn = b.open[0];
-    if (an && bn) return next(an, bn) || a.key.localeCompare(b.key);
+    if (an && bn) return compareItems(an, bn) || a.key.localeCompare(b.key);
     if (an) return -1;
     if (bn) return 1;
     return a.key.localeCompare(b.key);

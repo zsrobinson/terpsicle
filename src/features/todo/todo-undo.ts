@@ -102,19 +102,11 @@ function addStep(id: string, undo: () => void, toast: boolean): Step {
   return step;
 }
 
-/**
- * Says what changed in a toast with Undo, which ⌘Z runs too. Returns what to
- * call if the change doesn't go through.
- */
-export function offerUndo(toast: Offer): () => void {
-  return offerStep(toast).withdraw;
-}
-
 type Offer = Omit<UndoToast, "shortcut" | "onDone"> & { tooltip: string };
 
-function offerStep(toast: Offer): Step {
+/** The step's toast, with Undo, or its new words in place. */
+function showStep(step: Step, toast: Omit<Offer, "onUndo">): void {
   const { id } = toast;
-  const step = addStep(id, toast.onUndo, true);
   undoToast({
     ...toast,
     shortcut: modKey("Z"),
@@ -125,7 +117,18 @@ function offerStep(toast: Offer): Step {
       if (pages === 0 && steps.get(id) === step) steps.delete(id);
     },
   });
-  return step;
+  // New words settle the toast they replace.
+  step.toast = true;
+}
+
+/**
+ * Says what changed in a toast with Undo, which ⌘Z runs too. Returns what to
+ * call if the change doesn't go through.
+ */
+export function offerUndo(toast: Offer): () => void {
+  const step = addStep(toast.id, toast.onUndo, true);
+  showStep(step, toast);
+  return step.withdraw;
 }
 
 interface Deleted {
@@ -134,7 +137,23 @@ interface Deleted {
 }
 
 /** What the last delete's Undo puts back. */
-let deleted: { step: Step; tasks: readonly Deleted[] } | null = null;
+let deleted: { step: Step; tasks: Deleted[] } | null = null;
+
+function showDeleted(
+  id: string,
+  { step, tasks }: { step: Step; tasks: readonly Deleted[] },
+): void {
+  const [only, ...more] = tasks;
+  if (!only) return;
+  showStep(step, {
+    id,
+    message:
+      more.length === 0
+        ? `Deleted ${only.title}`
+        : `Deleted ${tasks.length} tasks`,
+    tooltip: `Put ${more.length === 0 ? "it" : "them"} back on the list`,
+  });
+}
 
 /**
  * Undo for a deleted task. One deleted while the last one's toast is up joins
@@ -146,40 +165,35 @@ export function offerDeleteUndo(
   title: string,
   undo: () => void,
 ): () => void {
-  const show = (tasks: readonly Deleted[], toast: boolean) => {
-    const [only, ...more] = tasks;
-    if (!only) return;
-    const one = more.length === 0;
-    const onUndo = () => {
-      for (const task of tasks) task.undo();
-    };
-    const step = toast
-      ? offerStep({
-          id,
-          message: one
-            ? `Deleted ${only.title}`
-            : `Deleted ${tasks.length} tasks`,
-          tooltip: `Put ${one ? "it" : "them"} back on the list`,
-          onUndo,
-        })
-      : addStep(id, onUndo, false);
-    deleted = { step, tasks };
-  };
-  /** The ones whose Undo is still the one offered under this id. */
-  const offered = () =>
-    deleted !== null && steps.get(id) === deleted.step ? deleted : null;
   const task: Deleted = { title, undo };
-  const last = offered();
-  show(last && toastIsUp(id) ? [...last.tasks, task] : [task], true);
+  const last = deleted;
+  const joins =
+    last !== null && steps.get(id) === last.step && toastIsUp(id)
+      ? last.tasks
+      : [];
+  const tasks = [...joins, task];
+  const step = addStep(
+    id,
+    () => {
+      for (const each of tasks) each.undo();
+    },
+    true,
+  );
+  deleted = { step, tasks };
+  showDeleted(id, deleted);
   return () => {
-    const now = offered();
-    if (!now?.tasks.includes(task)) return;
+    const now = deleted;
+    const at = now?.tasks.indexOf(task) ?? -1;
+    if (!now || at === -1 || steps.get(id) !== now.step) return;
+    // Its step keeps its place among the changes ⌘Z takes back.
+    now.tasks.splice(at, 1);
     const up = toastIsUp(id);
-    const others = now.tasks.filter((t) => t !== task);
+    if (now.tasks.length > 0) {
+      if (up) showDeleted(id, now);
+      return;
+    }
     now.step.withdraw();
-    // In place, so what's left keeps the toast it's on.
-    if (others.length > 0) show(others, up);
-    else dismissToast(id);
+    dismissToast(id);
   };
 }
 

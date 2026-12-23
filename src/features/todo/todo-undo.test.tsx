@@ -133,6 +133,19 @@ describe("deletes", () => {
     expect(undoLatest()).toBe(false);
   });
 
+  it("keeps ⌘Z's order when one of them doesn't go through", () => {
+    const essayFailed = remove("Essay");
+    remove("Quiz");
+    act(
+      () => void offerCheckUndo("done", item, true, () => undone.push("check")),
+    );
+    essayFailed();
+    act(() => void undoLatest());
+    expect(undone).toEqual(["check"]);
+    act(() => void undoLatest());
+    expect(undone).toEqual(["check", "Quiz"]);
+  });
+
   it("leaves the others' Undo when one doesn't go through", async () => {
     const essayFailed = remove("Essay");
     const quizFailed = remove("Quiz");

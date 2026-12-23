@@ -333,7 +333,7 @@ export async function roomMembers(
 /**
  * The first and last names after an "@" in a message, of anyone with an
  * account, in the room or not: "@Hannah Leemans", who left the class, mustn't
- * reach its other Hannah. One-word names are left out, being anyone's first
+ * reach its other Hannah. Capitals count (`findMentions`). One-word names are left out, being anyone's first
  * name.
  */
 export async function fullNamesIn(
@@ -344,7 +344,7 @@ export async function fullNamesIn(
     .prepare(
       `SELECT DISTINCT trim(name) AS name FROM users
        WHERE instr(trim(name), ' ') > 0
-         AND instr(lower(?1), '@' || lower(trim(name))) > 0`,
+         AND instr(?1, '@' || trim(name)) > 0`,
     )
     .bind(body)
     .all();

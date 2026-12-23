@@ -459,6 +459,44 @@ describe("CourseChatSession", () => {
     ).toBeUndefined();
   });
 
+  it("puts New after what you read while disconnected, not before it", async () => {
+    const socket = start();
+    session.opened(room);
+    const read = aChatMessage({
+      id: "message01",
+      createdAt: "2026-09-29T16:00:00.000Z",
+    });
+    const missed = aChatMessage({
+      id: "message02",
+      createdAt: "2026-09-29T16:05:00.000Z",
+    });
+    const answer = (to: FakeSocket, messages: (typeof read)[]) =>
+      to.serve({
+        type: "page",
+        req: to.last("history")?.req ?? "",
+        room,
+        messages,
+        more: false,
+      });
+    answer(socket, [read]);
+    socket.drop();
+    session.read(room);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    // Counted before it heard you'd read the first.
+    back.serve({
+      ...welcome,
+      rooms: [{ room, members: 3, unread: 2, writable: true }],
+    });
+    answer(back, [read, missed]);
+    await vi.advanceTimersByTimeAsync(0);
+    session.opened(room);
+    const { conversation } = session.getSnapshot();
+    expect(conversation.rooms[room]?.unread).toBe(1);
+    expect(conversation.firstUnread[room]).toBe("message02");
+  });
+
   it("sends typing at most every few seconds", async () => {
     const socket = start();
     session.typing(room);
