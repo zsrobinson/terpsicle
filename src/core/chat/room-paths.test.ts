@@ -93,6 +93,10 @@ describe("room paths", () => {
     );
     expect(roomIdFromSlug(TERM, "CMSC351", "Not a room!")).toBeNull();
     expect(parseChatPath("/schedule", new URLSearchParams())).toBeNull();
+    // A link cut short in the middle of an escape.
+    expect(
+      parseChatPath("/chat/CMSC351/ren%C3%", new URLSearchParams()),
+    ).toBeNull();
   });
 
   it("reads an older link's search params, which redirect to the path", () => {
