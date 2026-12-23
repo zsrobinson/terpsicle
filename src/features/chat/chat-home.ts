@@ -1,4 +1,8 @@
-import { type QueryClient, useQuery } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
 import { create } from "zustand";
 import {
@@ -32,6 +36,8 @@ import {
   type TermId,
 } from "~/core/schema";
 import { newYorkClock } from "~/core/todo/list";
+import { whenAccountSettled } from "~/features/prefs/synced-prefs";
+import { SYNC_UPLOADED_EVENT } from "~/features/sync/status";
 import { type ChatApi, chatClient, setChatClient } from "./chat-client";
 import { type ChatData, queryChatData, type Synced } from "./chat-data";
 import {
@@ -179,6 +185,20 @@ export function cachedSynced(): Synced {
   return queryClient?.getQueryData(chatSyncedQuery().queryKey) ?? EMPTY;
 }
 
+/**
+ * Your synced plans to start from. An account with none may be about to
+ * get this device's: someone who built a schedule signed out and signed in
+ * from here. Until that first upload is done or has failed, "no classes" or
+ * "Join" would be wrong, so the list keeps loading.
+ */
+async function syncedOnceUploaded(client: QueryClient): Promise<Synced> {
+  const synced = await client.ensureQueryData(chatSyncedQuery());
+  if (synced.plans.length > 0) return synced;
+  await whenAccountSettled();
+  // Asks again only if an upload has made that answer old (`useChatReads`).
+  return client.fetchQuery(chatSyncedQuery());
+}
+
 /** Your rooms' unread rows as last heard, without asking. */
 export function cachedUnread(termId: TermId | null): ChatUnreadRoom[] {
   return (
@@ -281,7 +301,7 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
         // as it opens (`useChatReads`).
         const [terms, synced, calendars] = await Promise.all([
           data.terms(),
-          client.ensureQueryData(chatSyncedQuery()),
+          syncedOnceUploaded(client),
           Promise.all(termTagCandidates(today).map((id) => data.calendar(id))),
         ]);
         const tags = termTags(
@@ -412,7 +432,9 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
 /**
  * What Chat's page asks the server for, once a page: your synced plans as
  * it opens, and your rooms' unread counts every minute while it's on
- * screen (`chatUnreadQuery`). The list's courses follow what they bring.
+ * screen (`chatUnreadQuery`). Both again when this device's plans reach the
+ * account, since the server makes your rooms from them. The list's courses
+ * follow what they bring.
  */
 export function useChatReads(): void {
   const termId = useChatHome((s) => s.termId);
@@ -423,6 +445,18 @@ export function useChatReads(): void {
     ...chatUnreadQuery(termId),
     enabled: termId !== null,
   }).data;
+  const client = useQueryClient();
+  useEffect(() => {
+    const onUploaded = async () => {
+      // An ask that's still out may have left before the upload: after it.
+      await client.ensureQueryData(chatSyncedQuery()).catch(() => null);
+      const { termId } = useChatHome.getState();
+      for (const { queryKey } of [chatSyncedQuery(), chatUnreadQuery(termId)])
+        void client.invalidateQueries({ queryKey });
+    };
+    window.addEventListener(SYNC_UPLOADED_EVENT, onUploaded);
+    return () => window.removeEventListener(SYNC_UPLOADED_EVENT, onUploaded);
+  }, [client]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each answer can bring a course
   useEffect(() => {
     if (status === "ready") void useChatHome.getState().loadListCourses();

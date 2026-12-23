@@ -69,6 +69,12 @@ import { connectPublished } from "~/state/query/published";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { FLAGS_OFF, useAccount } from "../auth/account-store";
+import {
+  ACCOUNT_PREFS_WAIT_MS,
+  resetSyncedPrefsForTests,
+  settleAccountPrefs,
+} from "../prefs/synced-prefs";
+import { SYNC_UPLOADED_EVENT } from "../sync/status";
 import type { ChatApi } from "./chat-client";
 import {
   chatQueryClient,
@@ -797,6 +803,69 @@ describe("ChatPage", () => {
     );
     expect(client.chat.follow).not.toHaveBeenCalled();
     expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a first sign-in's upload before it says you have no classes", async () => {
+    signedIn();
+    resetSyncedPrefsForTests();
+    const client = fakeClient();
+    const mine = await client.sync.pull();
+    client.sync.pull.mockClear();
+    client.sync.pull.mockResolvedValueOnce({ ...mine, docs: [] });
+    await page();
+    await waitFor(() => expect(client.sync.pull).toHaveBeenCalledOnce());
+    // The account has nothing yet, and this device is still sending.
+    expect(
+      screen.getByRole("status", { name: "Loading your classes" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No .* classes yet/)).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT));
+      settleAccountPrefs();
+    });
+    expect(
+      await screen.findByRole("button", { name: /^Section 0101/ }),
+    ).toBeInTheDocument();
+    expect(client.sync.pull).toHaveBeenCalledTimes(2);
+  });
+
+  it("says you have no classes as soon as there's nothing on its way, sent or not", async () => {
+    signedIn();
+    resetSyncedPrefsForTests();
+    const client = fakeClient();
+    const mine = await client.sync.pull();
+    client.sync.pull.mockClear();
+    client.sync.pull.mockResolvedValue({ ...mine, docs: [] });
+    await page();
+    // The first step ends the same way with nothing to send, offline, or
+    // refused: no upload, and nothing more to ask.
+    act(() => settleAccountPrefs());
+    expect(await screen.findByText(/No .* classes yet/)).toBeInTheDocument();
+    expect(client.sync.pull).toHaveBeenCalledOnce();
+
+    // A retry gets there later: your classes come in without a reload.
+    client.sync.pull.mockResolvedValue(mine);
+    act(() => void window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT)));
+    expect(
+      await screen.findByRole("button", { name: /^Section 0101/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("stops waiting for an upload that never answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      signedIn();
+      resetSyncedPrefsForTests();
+      const client = fakeClient();
+      const mine = await client.sync.pull();
+      client.sync.pull.mockResolvedValue({ ...mine, docs: [] });
+      await page();
+      await act(() => vi.advanceTimersByTimeAsync(ACCOUNT_PREFS_WAIT_MS));
+      expect(await screen.findByText(/No .* classes yet/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("with no classes yet, finds any course and opens its room, with ↵", async () => {
