@@ -112,8 +112,12 @@ export function startSync(host: SyncHost, userId: string): void {
     apply: (change) => {
       applying = true;
       try {
-        if (host.workspace) applyRemoteChange(host.workspace, change);
-        else if (host.fourYear && change.fourYear?.length)
+        const { workspace } = host;
+        if (workspace) {
+          const show = () => applyRemoteChange(workspace, change);
+          if (host.persistence.showSaved) host.persistence.showSaved(show);
+          else show();
+        } else if (host.fourYear && change.fourYear?.length)
           host.fourYear.apply(change.fourYear);
         if (change.settings) host.showPrefs(change.settings.prefs);
       } finally {
@@ -142,6 +146,8 @@ export function startSync(host: SyncHost, userId: string): void {
   const stopEdits = host.workspace
     ? host.workspace.subscribe((next, prev) => {
         if (applying || !next.hydrated || !prev.hydrated) return;
+        // Another tab's change, which that tab marked.
+        if (host.persistence.showingSaved?.()) return;
         engine.noteEdit(tablesOf(prev), tablesOf(next));
       })
     : host.fourYear

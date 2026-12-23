@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aBlock, aPlan, aPlanCourse } from "~/fixtures";
 import { diffById, TerpsicleDb } from "./db";
 import { EMPTY_DRAFT, useGenerateDrafts } from "./generate-drafts";
-import { hydrate, type Persistence, startPersisting } from "./persist";
+import {
+  followSaved,
+  hydrate,
+  type Persistence,
+  type SavedChange,
+  startPersisting,
+} from "./persist";
 import { resetStores } from "./testing";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
@@ -269,6 +275,133 @@ describe("persistence", () => {
     expect(useUi.getState().lastDrill).toEqual({
       kind: "course",
       courseCode: "CMSC351",
+    });
+  });
+
+  describe("changes made while plan sync isn't running", () => {
+    const flags = async () =>
+      Object.fromEntries(
+        (await db.syncDocs.toArray()).map((d) => [
+          d.key,
+          { rev: d.rev, dirty: d.dirty },
+        ]),
+      );
+
+    beforeEach(async () => {
+      const plan = aPlan({ id: "plan_saved_1", termId: SPRING });
+      useWorkspace.setState({ plans: [plan], hydrated: true });
+      await persistence.flushed();
+      await db.settings.put({
+        key: "sync",
+        value: { userId: "tstudent", cursor: 7 },
+      });
+      await db.syncDocs.put({
+        key: "plan:plan_saved_1",
+        rev: 7,
+        dirty: false,
+        inFlight: false,
+      });
+    });
+
+    it("marks an edited, a new and a deleted schedule, and the settings, unsaved", async () => {
+      const { commit } = useWorkspace.getState();
+      commit("Renamed", (w) => ({
+        ...w,
+        plans: w.plans.map((p) => ({ ...p, name: "Offline" })),
+      }));
+      commit("Added", (w) => ({
+        ...w,
+        plans: [
+          ...w.plans,
+          aPlan({ id: "plan_new_001", courses: [aPlanCourse()] }),
+        ],
+      }));
+      commit("Block", (w) => ({ ...w, blocks: [aBlock()] }));
+      await persistence.flushed();
+      expect(await flags()).toEqual({
+        "plan:plan_saved_1": { rev: 7, dirty: true },
+        "plan:plan_new_001": { rev: 0, dirty: true },
+        settings: { rev: 0, dirty: true },
+      });
+    });
+
+    it("leaves what the account sent, and what a signed-out device has, alone", async () => {
+      persistence.showSaved(() =>
+        useWorkspace.setState({
+          plans: [aPlan({ id: "plan_saved_1", name: "Theirs" })],
+        }),
+      );
+      await persistence.flushed();
+      expect(await flags()).toEqual({
+        "plan:plan_saved_1": { rev: 7, dirty: false },
+      });
+      await db.settings.delete("sync");
+      await db.syncDocs.clear();
+      useWorkspace.getState().commit("Deleted", (w) => ({ ...w, plans: [] }));
+      await persistence.flushed();
+      expect(await flags()).toEqual({});
+    });
+  });
+
+  describe("another tab's changes", () => {
+    let stop: () => void;
+    let other: TerpsicleDb;
+    // The scheduler's is `applyRemoteChange` (~/features/sync).
+    const show = async () => (change: SavedChange) =>
+      useWorkspace.setState((s) => ({
+        plans: s.plans.map(
+          (p) => change.plans.find(([id]) => id === p.id)?.[1] ?? p,
+        ),
+        ...(change.settings ? { blocks: change.settings.blocks } : {}),
+      }));
+
+    beforeEach(async () => {
+      useWorkspace.setState({
+        plans: [aPlan({ id: "plan_both_01", termId: SPRING, courses: [] })],
+        hydrated: true,
+      });
+      await persistence.flushed();
+      stop = followSaved(db, persistence, show);
+      other = new TerpsicleDb(db.name);
+    });
+    afterEach(() => {
+      stop();
+      other.close();
+    });
+
+    it("shows here, so the next edit here keeps them", async () => {
+      const course = aPlanCourse({ courseCode: "CMSC351" });
+      const [plan] = await other.plans.toArray();
+      if (!plan) throw new Error("no plan");
+      await other.plans.put({ ...plan, courses: [course] });
+      await other.blocks.put(aBlock({ id: "block_tab2_1" }));
+      await vi.waitFor(() => {
+        expect(useWorkspace.getState().plans[0]?.courses).toHaveLength(1);
+        expect(useWorkspace.getState().blocks).toHaveLength(1);
+      });
+      useWorkspace.getState().commit("Renamed", (w) => ({
+        ...w,
+        plans: w.plans.map((p) => ({ ...p, name: "Mine" })),
+      }));
+      await persistence.flushed();
+      expect(await db.plans.toArray()).toEqual([
+        { ...plan, courses: [course], name: "Mine" },
+      ]);
+    });
+
+    it("never replaces what storage refused to take", async () => {
+      vi.spyOn(db.plans, "bulkPut").mockRejectedValueOnce(
+        new Error("QuotaExceededError"),
+      );
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      useWorkspace.getState().commit("Renamed", (w) => ({
+        ...w,
+        plans: w.plans.map((p) => ({ ...p, name: "Only here" })),
+      }));
+      await persistence.flushed();
+      await other.blocks.put(aBlock({ id: "block_tab2_1" }));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(useWorkspace.getState().plans[0]?.name).toBe("Only here");
     });
   });
 });

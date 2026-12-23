@@ -24,6 +24,7 @@ import { TerpsicleDb } from "~/state/db";
 import { demoRequested, loadDemoState } from "~/state/demo";
 import { newLocalId, nowIso } from "~/state/ids";
 import {
+  followSaved,
   hydrate,
   hydrateEmpty,
   type Persistence,
@@ -50,6 +51,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
     let stopAccount: (() => void) | undefined;
     let stopTheme: (() => void) | undefined;
     let stopSidebar: (() => void) | undefined;
+    let stopFollowing: (() => void) | undefined;
     let sync: typeof import("~/features/sync/boot") | undefined;
     const db = new TerpsicleDb();
     // The email-token seat alerts' old local list: seat watches live on the
@@ -122,6 +124,12 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
         });
         if (demo) await loadDemoState(() => cancelled);
         if (cancelled) return;
+        stopFollowing = followSaved(db, persistence, async () => {
+          const { applyRemoteChange } = await import(
+            "~/features/sync/remote-change"
+          );
+          return (change) => applyRemoteChange(useWorkspace, change);
+        });
       } catch (error) {
         // Closed by our own cleanup (a remount): not a storage problem.
         if (cancelled) return;
@@ -180,6 +188,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       stopAccount?.();
       stopTheme?.();
       stopSidebar?.();
+      stopFollowing?.();
       sync?.stopSync();
       persistence?.stop();
       stopReturning?.();
