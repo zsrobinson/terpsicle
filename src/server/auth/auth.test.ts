@@ -604,6 +604,24 @@ describe("sessions", () => {
     tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
   });
 
+  it("keeps the old session when the daily refresh can't save the new one", async () => {
+    const browser = new Browser(googleEnv());
+    await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+    tick(SESSION_REFRESH_AFTER_MS);
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("INSERT INTO sessions")) throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await browser
+      .post("/api/me")
+      .catch(() => {})
+      .finally(() => spy.mockRestore());
+    tick(61_000);
+    expect((await browser.me()).status).toBe("signed-in");
+    tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
+  });
+
   it("expires 30 days after the last refresh", async () => {
     const browser = new Browser(googleEnv());
     await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
