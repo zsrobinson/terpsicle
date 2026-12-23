@@ -43,7 +43,7 @@ import {
 } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { SiteHeader } from "~/features/site/site-page";
-import { useIsMobile } from "~/hooks/use-media-query";
+import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
@@ -83,6 +83,7 @@ import {
   PLAN_SIDEBAR_ID,
   planDrawerReturn,
   planDrawerSnap,
+  scrollToTerm,
   usePlanWorkbench,
 } from "./workbench-store";
 
@@ -216,7 +217,10 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
  */
 function useWorkbenchFollowsUrl(nav: PlanNav) {
   const router = useRouter();
-  const { tab, course, credit } = nav.search;
+  const { tab, course, credit, semester } = nav.search;
+  // Where a link lands (Schedule's "View four-year plan"), read as it arrives.
+  const arrival = useRef(semester);
+  arrival.current = semester;
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
   const last = useRef<string | null>(null);
   const drill = course !== undefined || credit !== undefined;
@@ -247,6 +251,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
           ? {}
           : { drawerSnap: INITIAL_PLAN_WORKBENCH.drawerSnap }),
       });
+      if (arrival.current && window.matchMedia(MOBILE_QUERY).matches)
+        scrollToTerm(arrival.current);
       return;
     }
     if (!moved) return;
