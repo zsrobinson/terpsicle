@@ -138,8 +138,8 @@ function Shared({ share }: { share: FourYearShare }) {
               }
               actions={<SaveCopy share={share} ready={ready} />}
             />
+            <PlanSummary className="max-w-sm" />
             <PageSection title="Semesters">
-              <PlanSummary className="mb-6 max-w-sm" />
               <Board />
             </PageSection>
             <PageSection title="GenEds">
