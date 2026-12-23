@@ -104,6 +104,10 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     await expect(
       page.getByRole("complementary", { name: "Terpsicle" }),
     ).toHaveCount(0);
+    // The page under it, not its loading frame, which has no heading yet.
+    await expect(
+      page.getByRole("region", { name: "Week calendar" }),
+    ).toBeVisible();
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await scan(page, `the top bar (${colorScheme})`);

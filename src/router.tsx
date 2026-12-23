@@ -91,6 +91,12 @@ export function getRouter() {
       refused: router.latestLocation.pathname === NOT_FOUND_PATH,
     }),
     hydrate: ({ refused }) => {
+      // The head's preload links did their work before this ran. Left in the
+      // manifest, all 240 or so are React elements too: hydrated, then
+      // rendered and compared again at each new page title. The server's
+      // tags stay where they are.
+      for (const route of Object.values(router.ssr?.manifest?.routes ?? {}))
+        delete route.preloads;
       if (refused)
         router.update({
           ...router.options,

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { BOOTED_EVENT } from "~/lib/booted";
 import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
 
 // The tab says where you are (docs/RULES.md §11): the page, what it's in,
@@ -36,8 +37,19 @@ const PAGES: readonly (readonly [path: string, title: string])[] = [
 
 for (const [path, title] of PAGES)
   test(`${path} is "${title}"`, async ({ page }) => {
+    // The browser drew something else than the server did, among others:
+    // React then draws the whole page again.
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((booted) => {
+      window.addEventListener(booted, () => {
+        document.documentElement.dataset.booted = "";
+      });
+    }, BOOTED_EVENT);
     await page.goto(path);
+    await expect(page.locator("html[data-booted]")).toBeAttached();
     await expect(page).toHaveTitle(title);
+    expect(errors).toEqual([]);
   });
 
 const rail = (page: Page, tool: string) =>

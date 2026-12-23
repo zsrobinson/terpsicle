@@ -1,5 +1,6 @@
 import { signInPagePath } from "~/core/auth";
 import { NOT_FOUND_PATH, type PageRequestContext } from "~/core/routing";
+import { isMissingAddress } from "~/core/routing/missing-address";
 import {
   CSP_NONCE_HEADER,
   CSP_REPORT_PATH,
@@ -85,7 +86,16 @@ async function gatedPage(
       }),
       request,
     );
-  return render(new Request(new URL(NOT_FOUND_PATH, url.origin), request));
+  return missingPage(render, request);
+}
+
+/** The app's own "Page not found", with a 404. */
+function missingPage(
+  render: (request: Request) => Promise<Response>,
+  request: Request,
+): Promise<Response> {
+  const { origin } = new URL(request.url);
+  return render(new Request(new URL(NOT_FOUND_PATH, origin), request));
 }
 
 /** The answer depends on who's asking: no shared or browser cache keeps it. */
@@ -288,8 +298,10 @@ export function createWorker(
         return withSecurityHeaders(uncachedRedirect(response), request);
       const access = await pageAccess(request, env, new Date());
       const renderHere = (r: Request) => render(r, env);
-      return access
-        ? privatePage(await gatedPage(renderHere, request, access))
+      if (access)
+        return privatePage(await gatedPage(renderHere, request, access));
+      return isMissingAddress(new URL(request.url).pathname)
+        ? missingPage(renderHere, request)
         : render(request, env);
     },
 

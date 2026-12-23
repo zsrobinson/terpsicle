@@ -214,6 +214,8 @@ Every piece of scheduler UI state, and where it lives:
 
 ## Speed
 
+A cold load reads before it draws: `/schedule`'s loader reads this browser's plans and the term list while the page's code runs, and waits up to 400ms for them (`ahead.ts`). Drawn first and filled in after, the shell drew three times over on a slow phone before it showed anything but the empty week. `useBootstrap` takes what was read; coming from another product, it reads its own.
+
 A click answers in the same frame: a rail tab within 50ms, a course or Back within 100ms, on a laptop, with no task over 50ms; 150ms and 250ms on a phone (a laptop slowed four times). Measured on a preview of `beaeebc0`, in December 2026: a tab 16 to 37ms (slowed, 53 to 129), a course 46 (177 to 190), Back 48 (122 to 147), coming back to Schedule from Chat 67 to 72 (236 to 266). What keeps it there is what doesn't render. `speed.test.tsx` counts renders (it times nothing) and fails when one of these does:
 
 - **A tool switch renders the rail and the tool, never a class on the week, the bar or another tool's rows.** The week's frame draws once, without its classes, going to or from Search with something typed: its results have a hint there. `AppShell` reads no view: `FollowsTheView` does the URL's side of a move and draws nothing. The rail, the sidebar, each tool's panel and the week are memoized, so a new prop on one has to keep its identity.

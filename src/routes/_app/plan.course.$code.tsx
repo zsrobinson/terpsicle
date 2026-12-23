@@ -12,6 +12,8 @@ import { PlanCourseDrill } from "~/features/four-year/course-drill";
 export const Route = createFileRoute("/_app/plan/course/$code")({
   validateSearch: PlanDrillSearchSchema,
   // `/plan/course/cmsc131` is the same course, spelled as Testudo spells it.
+  // Opened at its address, the Worker has already said a bad one is a 404
+  // (~/core/routing/missing-address); this is for a link within the app.
   beforeLoad: ({ params }) => {
     if (!CourseCodeSchema.safeParse(params.code.toUpperCase()).success)
       throw notFound();

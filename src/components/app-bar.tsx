@@ -248,8 +248,14 @@ export function AppBar({
           crowded={compact || mobile}
           tabbed={tabbed}
         />
-        {/* The end marker the bar's end waits for (above). */}
-        <span data-bar-end-done="" aria-hidden="true" className="hidden" />
+        {/* The end marker the bar's end waits for (above), as does the page's
+            first paint, where the browser can (src/routes/_app.tsx). */}
+        <span
+          id="app-bar-end"
+          data-bar-end-done=""
+          aria-hidden="true"
+          className="hidden"
+        />
       </div>
     </header>
   );

@@ -471,7 +471,7 @@ test.describe("desktop", () => {
     await expect(
       page.getByRole("heading", { name: "Shared schedule" }),
     ).toBeVisible();
-    await expect(page.getByText("Summer 2026")).toBeVisible();
+    await expect(page.getByText("Summer 2026", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Schedules" }),
     ).toHaveCount(0);
