@@ -38,6 +38,7 @@ import {
   queryCourses,
   queryTokens,
   searchCourses,
+  spelledCode,
 } from "./search";
 import { parseCourseQuery, queryFilters } from "./tokens";
 import { wildcardSearchInfo } from "./wildcards";
@@ -352,7 +353,7 @@ describe("one engine for every search box", () => {
   it("lists a pattern's courses in code order, suffixes included", () => {
     for (const q of ["cmsc4xx", "CMSC4XX", "cmsc4x", "cmsc 4xx"])
       expect(find(q)).toEqual(["CMSC420", "CMSC498A", "CMSC499A"]);
-    for (const q of ["cs4xx", "CS 4xx", "cs4x"])
+    for (const q of ["cs4xx", "CS 4xx", "cs4x", "comp sci 4xx"])
       expect(find(q), q).toEqual(["CMSC420", "CMSC498A", "CMSC499A"]);
     expect(find("cs 4xx data")).toEqual(["CMSC420"]);
     expect(find("cmsc49x")).toEqual(["CMSC498A", "CMSC499A"]);
@@ -569,6 +570,16 @@ describe("the words students use for a course", () => {
       expect(searchCourses(named, query)[0], query).toBe("CMSC131");
     // Not a course the term has: nothing says what was meant.
     expect(searchCourses(named, "cmsc999 0101")).toEqual([]);
+  });
+
+  it.each([
+    ["cmsc 298x", "CMSC298X"],
+    ["cs 298x", "CMSC298X"],
+    ["CMSC298X-0101", "CMSC298X"],
+    ["cmsc", null],
+    ["data structures", null],
+  ])("reads the code a query spells out: %s → %s", (query, code) => {
+    expect(spelledCode(query)).toBe(code);
   });
 
   it("looks past what comes before a professor's name", () => {

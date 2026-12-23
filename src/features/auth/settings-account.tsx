@@ -145,9 +145,10 @@ function AccountActions() {
             "Your schedules and plans are removed from this browser. They're still on your account.",
         });
     } catch (error) {
-      if (error instanceof PlansKeptError)
+      if (error instanceof PlansKeptError) {
+        track("signed_out", { removedLocal: false });
         noteToast("Signed out", { description: PLANS_KEPT_NOTE });
-      else setFailed(signOutFailure(error));
+      } else setFailed(signOutFailure(error));
     } finally {
       setWorking(null);
     }

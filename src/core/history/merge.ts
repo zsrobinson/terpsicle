@@ -61,7 +61,7 @@ export function mergeHistoryCourse(
 
 /**
  * One course from two sources: the better one's record, but a lesser one's
- * sections over none, and its title or credits where the better one has
+ * sections or names over none, and its title or credits where the better one has
  * neither. Taken whole from the lesser one, so a full record still replaces it.
  */
 function joinSources(
@@ -70,7 +70,8 @@ function joinSources(
 ): HistoryCourse {
   const title = better.title ?? lesser.title;
   const credits = better.credits ?? lesser.credits;
-  if (better.sections.length === 0 && lesser.sections.length > 0)
+  const names = (c: HistoryCourse) => c.sections.length + c.instructors.length;
+  if (names(better) === 0 && names(lesser) > 0)
     return { ...lesser, title, credits };
   return title === better.title && credits === better.credits
     ? better

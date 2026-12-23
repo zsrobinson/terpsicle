@@ -188,6 +188,14 @@ export function parseCourseQuery(
       i++;
       continue;
     }
+    // "comp sci 4xx": two words for the department.
+    const dept = nicknamedDept(`${word} ${words[i + 1] ?? ""}`);
+    const named = dept && readPattern(`${dept}${words[i + 2] ?? ""}`);
+    if (named) {
+      patterns.push(named);
+      i += 2;
+      continue;
+    }
     const pattern = readPattern(word);
     const token = pattern ? null : readFilterToken(word, info);
     if (pattern) patterns.push(pattern);

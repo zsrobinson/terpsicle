@@ -91,9 +91,10 @@ export function AccountItems({
         onSignedOut();
       })
       .catch((error: unknown) => {
-        if (error instanceof PlansKeptError)
+        if (error instanceof PlansKeptError) {
+          track("signed_out", { removedLocal: false });
           noteToast("Signed out", { description: PLANS_KEPT_NOTE });
-        else setFailed(signOutFailure(error));
+        } else setFailed(signOutFailure(error));
       })
       .finally(() => setWorking(null));
   };

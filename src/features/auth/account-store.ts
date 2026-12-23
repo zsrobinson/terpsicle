@@ -156,7 +156,7 @@ export class PlansKeptError extends Error {
 
 /** What to do about a `PlansKeptError`; a toast, since the menu goes with the account. */
 export const PLANS_KEPT_NOTE =
-  "Your plans couldn't be removed from this device. To remove them, clear this site's data in your browser's settings.";
+  "Your schedules and plans couldn't be removed from this device. To remove them, clear this site's data in your browser's settings.";
 
 /** Why a sign-out didn't go through, in words for the person. */
 export function signOutFailure(error: unknown): string {

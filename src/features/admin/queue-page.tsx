@@ -299,9 +299,11 @@ export function QueuePage({
           <RowSkeleton rows={3} inset={false} label="Loading the queue" />
         ) : items.length === 0 && queue.data ? (
           <p className="py-2 text-muted">
-            {view === "waiting"
-              ? "Nothing's waiting. Clean posts publish on their own."
-              : "Nothing decided yet."}
+            {view === "waiting" && queue.data.open > 0
+              ? "The rest haven't loaded. Refresh to see them."
+              : view === "waiting"
+                ? "Nothing's waiting. Clean posts publish on their own."
+                : "Nothing decided yet."}
           </p>
         ) : (
           <ul aria-label={view === "waiting" ? "Waiting" : "Decided"}>

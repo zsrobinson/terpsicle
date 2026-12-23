@@ -187,8 +187,8 @@ function usePlanSync(ready: boolean) {
   }, [ready, signedIn, userId]);
 }
 
-/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1` and `2` the tools, Esc closes a course. */
-function Shortcuts({ nav }: { nav: PlanNav }) {
+/** ⌘Z and ⇧⌘Z, wherever Plan is, the first visit too: your last plan may just have gone. */
+function UndoKeys() {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
   useShortcut({ key: "z", mod: true, shift: false }, () => {
@@ -199,6 +199,11 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
     redo();
     return true;
   });
+  return null;
+}
+
+/** `/` and ⌘K Search, `1` and `2` the tools, Esc closes a course. */
+function Shortcuts({ nav }: { nav: PlanNav }) {
   const search = () => {
     openView(nav, "search", true);
     return true;
@@ -599,6 +604,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   return (
     <>
       <PlanToasts />
+      {loading ? null : <UndoKeys />}
       {doc && gaps && !loading ? (
         <ScheduleGapsProvider value={gaps}>
           <Workspace nav={nav} view={view} />

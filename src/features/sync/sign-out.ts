@@ -2,6 +2,7 @@ import { PREFS_STORAGE_KEY } from "~/core/prefs";
 import { RETURNING_FLAG_KEY } from "~/core/routing";
 import { TerpsicleDb } from "~/state/db";
 import { newLocalId, nowIso } from "~/state/ids";
+import { earlierSaves } from "~/state/leaving";
 import { SyncEngine } from "./engine";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { runningEngine, setRunning, syncHost } from "./running";
@@ -21,8 +22,12 @@ export class UnsavedChangesError extends Error {
   }
 }
 
-/** The browser's database, when the scheduler isn't open on this page. */
-function openDevice() {
+/**
+ * The browser's database, when the scheduler isn't open on this page: once
+ * what it was saving as it was left is in, to be sent, or cleared, too.
+ */
+async function openDevice() {
+  await earlierSaves();
   return {
     db: new TerpsicleDb(),
     ids: { now: nowIso, newId: newLocalId },
@@ -45,7 +50,7 @@ export async function beforeSignOut(options: {
   }
   if (!options.userId) return;
   // Not in the scheduler (/settings): the same engine, straight on IndexedDB.
-  const { db, ids } = openDevice();
+  const { db, ids } = await openDevice();
   try {
     const engine = new SyncEngine({
       ...engineOptions(options.userId, dexieSyncStorage(db), ids),
@@ -77,7 +82,7 @@ export async function afterSignOut(options: {
     removedLocal: options.removeLocal,
   } satisfies SyncMessage);
   channel?.close();
-  const device = host ? null : openDevice();
+  const device = host ? null : await openDevice();
   const db = host?.db ?? device?.db;
   if (!db) return;
   const storage = dexieSyncStorage(db);

@@ -149,7 +149,7 @@ describe("notOfferedMatches", () => {
       listed: new Set(["202701"]),
       now: "202701",
       termId: "202701",
-      query: "cmsc",
+      exact: null,
     });
     // A course that stopped running isn't news for a loose search.
     expect(rows.map((r) => r.code)).toEqual(["CMSC473"]);
@@ -161,24 +161,21 @@ describe("notOfferedMatches", () => {
     });
   });
 
-  it.each(["cmsc 298x", "cs 298x", "CMSC298X-0101"])(
-    "says when a course that stopped running last ran, for its exact code: %s",
-    (query) => {
-      const rows = notOfferedMatches({
-        ranked: ["CMSC298X"],
-        inTerm: () => false,
-        offered: read,
-        recorded: file.terms,
-        listed: new Set(["202701"]),
-        now: "202701",
-        termId: "202701",
-        query,
-      });
-      expect(rows.map((r) => r.words)).toEqual([
-        "Not offered in Spring 2027 · Last offered Spring 2019",
-      ]);
-    },
-  );
+  it("says when a course that stopped running last ran, for its exact code", () => {
+    const rows = notOfferedMatches({
+      ranked: ["CMSC298X"],
+      inTerm: () => false,
+      offered: read,
+      recorded: file.terms,
+      listed: new Set(["202701"]),
+      now: "202701",
+      termId: "202701",
+      exact: "CMSC298X",
+    });
+    expect(rows.map((r) => r.words)).toEqual([
+      "Not offered in Spring 2027 · Last offered Spring 2019",
+    ]);
+  });
 
   it("names a listed term that has it as next, not as likely", () => {
     const [row] = notOfferedMatches({
@@ -189,7 +186,7 @@ describe("notOfferedMatches", () => {
       listed: new Set(["202608", "202701"]),
       now: "202701",
       termId: "202701",
-      query: "CMSC473",
+      exact: "CMSC473",
     });
     // Fall 2026 lists it, but it's before Spring 2027: next is Fall 2027.
     expect(row?.next).toEqual({ termId: "202708", likely: true });
@@ -201,7 +198,7 @@ describe("notOfferedMatches", () => {
       listed: new Set(["202608", "202701"]),
       now: "202701",
       termId: "202601",
-      query: "CMSC473",
+      exact: "CMSC473",
     });
     expect(earlier?.next).toEqual({ termId: "202608", likely: false });
     expect(earlier?.words).toBe(
@@ -219,7 +216,7 @@ describe("notOfferedMatches", () => {
         listed: new Set(),
         now: "202701",
         termId: "202701",
-        query: "cmsc",
+        exact: null,
         limit: 1,
       }).map((r) => r.code),
     ).toEqual(["CMSC473"]);
