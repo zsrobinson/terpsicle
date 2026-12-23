@@ -597,9 +597,14 @@ describe("ChatPage", () => {
     expect(
       from.querySelector('[data-integration="schedule"]'),
     ).toHaveTextContent("Schedule B");
+    // An Undo that doesn't save says so: Schedule and Plan still use B.
+    client.sync.push.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(client.sync.push).toHaveBeenCalledTimes(2));
-    const undone = client.sync.push.mock.calls[1]?.[0] as {
+    await screen.findByText("We couldn't change your main schedule back.");
+    client.sync.push.mockClear();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(client.sync.push).toHaveBeenCalledTimes(1));
+    const undone = client.sync.push.mock.calls[0]?.[0] as {
       docs: { body: { mainPlans: unknown } }[];
     };
     expect(undone.docs[0]?.body.mainPlans).toEqual({
@@ -992,6 +997,32 @@ describe("ChatPage", () => {
     expect(
       await screen.findByRole("textbox", { name: /^Message/ }),
     ).not.toHaveFocus();
+  });
+
+  it("says when Undo couldn't put a chat you left back", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    joinedRoom({ following: true });
+    const { user } = await page({ course: "CMSC351", room: "everyone" });
+    await screen.findByRole("textbox", { name: /^Message/ });
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Leave CMSC351 chat" }),
+    );
+    client.chat.follow.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(
+      await screen.findByText("We couldn't put CMSC351 chat back."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(client.chat.follow).toHaveBeenCalledTimes(2));
   });
 
   it("lets you write in a course you joined on another device", async () => {
@@ -1493,6 +1524,32 @@ describe("ChatPage, a past term's rooms", () => {
     await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
     expect(at.every((view) => view.term === undefined)).toBe(true);
     expect(useChatHome.getState().reading).toBeNull();
+  });
+
+  it("asks once for a past term that won't load, says so, and tries again when you do", async () => {
+    signedIn();
+    const client = fakeClient();
+    const { open, user } = await page();
+    await screen.findByRole("button", {
+      name: "Spring 2027 · read-only until Jul 20",
+    });
+    client.chat.unread.mockClear();
+    client.chat.unread.mockRejectedValue(new TypeError("Failed to fetch"));
+    open({ term: fixtureTermId });
+    const [again] = await screen.findAllByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 10_000 },
+    );
+    if (!again) throw new Error("expected a way to try again");
+    const asked = client.chat.unread.mock.calls.length;
+    await act(() => new Promise((done) => setTimeout(done, 300)));
+    expect(client.chat.unread).toHaveBeenCalledTimes(asked);
+    client.chat.unread.mockResolvedValue({ rooms: [] });
+    await user.click(again);
+    await waitFor(() =>
+      expect(useChatHome.getState().reading?.termId).toBe(fixtureTermId),
+    );
   });
 
   it("shows a past term's room read-only, saying until when, with nothing to join", async () => {

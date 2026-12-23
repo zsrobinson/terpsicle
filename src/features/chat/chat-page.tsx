@@ -24,6 +24,7 @@ import {
   parseRoomId,
   type RoomId,
   RoomIdSchema,
+  type TermId,
 } from "~/core/schema";
 import { chatTabTitle } from "~/core/seo/tab-title";
 import { useAccount } from "~/features/auth/account-store";
@@ -192,6 +193,8 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
   // page's query client, shared with the other products.
   const queryClient = useQueryClient();
   const loaded = useRef(false);
+  /** The past term last asked for (null is Chat's own). */
+  const triedTerm = useRef<TermId | null>(null);
   const asked = view.term ?? null;
   const askedPast = asked !== null && pastTerms.some((t) => t.termId === asked);
   useEffect(() => {
@@ -203,6 +206,9 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
     }
     if (homeStatus === "loading") return;
     const wanted = askedPast ? asked : null;
+    // One that failed waits for Try again, not for the next render.
+    if (homeStatus === "error" && triedTerm.current === wanted) return;
+    triedTerm.current = wanted;
     if (wanted !== (reading?.termId ?? null))
       void useChatHome.getState().load(wanted);
   }, [queryClient, asked, askedPast, homeStatus, reading]);
