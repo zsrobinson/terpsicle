@@ -6,6 +6,7 @@ import {
 import { useEffect, useLayoutEffect, useState } from "react";
 import { pickTerm } from "~/core/catalog";
 import { chipParams } from "~/core/generate/url";
+import { productAt } from "~/core/routing/product";
 import {
   BLOCK_PATH,
   CONNECTION_PATH,
@@ -222,6 +223,10 @@ export interface GoOptions {
  */
 export function goTo(view: ScheduleView, options: GoOptions = {}): void {
   if (!router) return;
+  // Left for another product, whose code is still loading: a correction from
+  // here (a connection that's gone) would take that move's place.
+  if (options.replace && productAt(latest(router).pathname) !== "schedule")
+    return;
   const location = locationOf(view, {
     ...currentShared(),
     ...options.shared,

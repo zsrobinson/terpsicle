@@ -12,3 +12,11 @@ it("leaves the scheduler's own moves alone, and no others", () => {
   expect(to("/plan")).toBe(true);
   expect(to("/plan")).toBe(true);
 });
+
+it("leaves the page the browser opened on alone, once, and the next ones not", () => {
+  const restores = restoresScroll((pathname) => pathname === "/privacy");
+  const to = (pathname: string) => restores({ location: { pathname } });
+  expect(to("/privacy")).toBe(false);
+  expect(to("/reviews")).toBe(true);
+  expect(to("/privacy")).toBe(true);
+});
