@@ -41,6 +41,7 @@ import {
 import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
@@ -774,6 +775,12 @@ function TodoWorkbench({
   const week = useTodoWeek(anchor, day, signedIn, agenda, course);
   const [width, setWidth] = useSidebarWidth();
   useTodoWorkbenchMounted();
+  // A task deleted or moved from the keyboard takes its card with it.
+  useKeptFocus({
+    row: "data-item",
+    target: "[data-item-open]",
+    place: anchor,
+  });
   // The canvas's empty state has the one filled button then.
   const quietAdd =
     week.phase === "ready" && !weekHasItems(anchor, week.props.items);
