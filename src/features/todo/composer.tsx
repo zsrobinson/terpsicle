@@ -25,6 +25,7 @@ import {
   quickAddDue,
   quickAddFields,
   type TaskFields,
+  taskDateInWindow,
   weekStartOf,
   withoutWords,
 } from "~/core/todo";
@@ -322,6 +323,9 @@ export function TaskForm({
     ignore: settled,
   });
   const due = quickAddDue(parse, base);
+  // A time with no day of its own is due the next day it comes round.
+  const dated =
+    base.dueDate !== null || parse.parts.some((part) => part.kind === "date");
   const fields = quickAddFields(text, parse, base);
   const wordsClass = cn(WORDS, folded && "overflow-hidden whitespace-pre");
   const describedBy = useId();
@@ -370,6 +374,11 @@ export function TaskForm({
   const send = (event?: FormEvent) => {
     event?.preventDefault();
     if (!fields) return;
+    // Said here, with the words still in the field, to change the date.
+    if (!taskDateInWindow(fields.dueDate, today)) {
+      saveFailedNote("out-of-range", send);
+      return;
+    }
     onSubmit(fields, parse.parts.length > 0);
   };
 
@@ -476,10 +485,13 @@ export function TaskForm({
               pick(
                 {
                   dueTime: minutes,
-                  // A time's own day, once its words are gone.
-                  ...(dueDate === null && minutes !== null
-                    ? { dueDate: comingTime(minutes, now) }
-                    : {}),
+                  // Its words go, and would take that day with them.
+                  ...(dated
+                    ? {}
+                    : {
+                        dueDate:
+                          minutes === null ? dueDate : comingTime(minutes, now),
+                      }),
                 },
                 "time",
               )
