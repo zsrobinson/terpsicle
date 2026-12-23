@@ -302,6 +302,7 @@ export function Calendar() {
       <div className="flex min-h-0 flex-1 flex-col">
         <DayAgenda
           model={model}
+          today={today}
           titleOf={(code) => catalog?.index.courses.get(code)?.title ?? null}
           registered={registered}
           watched={watched}
