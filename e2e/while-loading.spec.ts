@@ -101,6 +101,16 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
 test("a page scrolled before its code is in stays there, and Back returns to it", {
   tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
+  test.info().annotations.length;
+  await page.addInitScript(() => {
+    const w = window as any; const log: string[] = JSON.parse(sessionStorage.getItem("L") ?? "[]"); w.L = log;
+    const say = (m: string) => { log.push(`${Math.round(performance.now())} ${m}`); sessionStorage.setItem("L", JSON.stringify(log.slice(-60))); };
+    say(`--- document ${location.pathname}`);
+    for (const n of ["scrollTo", "scrollBy", "scroll"]) { const was = w[n]; w[n] = (...a: any[]) => { say(`${n} ${JSON.stringify(a)} ${String(new Error().stack).split("\n").slice(1, 4).join(" < ").replace(/http:..localhost:\d+.assets/g, "").slice(0, 200)}`); return was.apply(w, a); }; }
+    for (const n of ["pushState", "replaceState"] as const) { const was = history[n]; history[n] = function (...a: any) { say(`${n} ${a[2]} ${JSON.stringify(a[0])?.slice(0, 120)}`); return was.apply(history, a); }; }
+    addEventListener("popstate", () => say("popstate"));
+    let last = ""; const f = () => { const s = `y${Math.round(scrollY)} doc${document.documentElement?.scrollHeight} ${location.pathname} h1:${document.querySelector("h1")?.textContent?.slice(0, 20)}`; if (s !== last) { last = s; say(s); } requestAnimationFrame(f); }; f();
+  });
   let letGo = () => {};
   const held = new Promise<void>((resolve) => {
     letGo = resolve;
@@ -116,6 +126,7 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
   // Held scripts hold its load event too.
   await page.goto("/privacy", { waitUntil: "commit" });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  try {
   const scrolled = () => page.evaluate(() => Math.round(scrollY));
   // The server's page streams in: long enough to scroll once it's here.
   await expect
@@ -150,4 +161,5 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
   await page.goBack();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect.poll(scrolled).toBe(300);
+  } catch (e) { console.log("WHY " + String(e).split("\n").filter((l) => /Error|Received/.test(l)).join(" ") + " " + /while-loading.spec.ts:\d+/.exec(String((e as Error).stack))?.[0] + "\nWHY   " + (await page.evaluate(() => (window as any).L)).join("\nWHY   ")); throw e; }
 });

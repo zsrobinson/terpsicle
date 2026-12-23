@@ -63,10 +63,10 @@ jobs:
           browser: webkit
       - run: |
           pnpm exec playwright --version
-          run() { pnpm test:e2e:ci --project=webkit --no-deps --retries=0 --repeat-each=40 --reporter=line --trace off -g "a page scrolled before its code" 2>&1 | grep -E "^ +[0-9]+ (passed|failed)|Received:" | sort | uniq -c; }
-          echo "RESULT new"; run
-          git fetch -q --depth=1 origin main && git checkout -q FETCH_HEAD -- e2e/while-loading.spec.ts
-          echo "RESULT main"; run
+          run() { pnpm test:e2e:ci --project=webkit --no-deps --retries=0 --repeat-each=80 --reporter=line --trace off -g "a page scrolled before its code" 2>&1 | grep -E "^ +[0-9]+ (passed|failed)|WHY" | head -230; }
+          echo "RESULT stand-in"; run
+          sed -i 's/route.abort()/route.continue()/' e2e/while-loading.spec.ts
+          echo "RESULT web font"; run
 
   performance:
     if: inputs.suite == 'performance'
