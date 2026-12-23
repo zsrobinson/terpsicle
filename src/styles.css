@@ -7,10 +7,6 @@
    transitions"). */
 @import "./styles/transitions.css";
 
-/* reference/ is read-only material (shadcn source, the prototype):
-   its class strings mustn't reach the app's CSS. */
-@source not "../reference";
-
 /*
  * Design tokens for docs/RULES.md: Flexoki's color, a 4px ladder of corners,
  * one soft shadow on what floats, and a hue per product. Components use only these (`bg-panel`, `text-muted`,
@@ -1550,7 +1546,7 @@
   }
 }
 
-/* Blocks on the calendar: neutral diagonal hatching (the prototype's "stripes"). */
+/* Blocks on the calendar: neutral diagonal hatching ("stripes"). */
 @utility stripes {
   background-image: repeating-linear-gradient(
     135deg,

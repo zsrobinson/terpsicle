@@ -7,7 +7,7 @@
 1. `CLAUDE.md`: conventions.
 2. `docs/SPEC.md`: what to build. It wins every disagreement.
 3. `docs/DESIGN.md`: why, in the owner's words, and the taste rules to apply when the spec is silent.
-4. `reference/prototype/`: the clickable reference. Open `built/final.html` and look at `screenshots/`, then read its `README.md` for the known gaps against the spec. Match its look, density, spacing and copy. **Don't copy its architecture:** it's prototype code.
+4. `docs/RULES.md`: how it looks and behaves. For anything on screen it wins over every other doc.
 5. `docs/RESEARCH.md`: data sources (endpoints, selectors, gotchas), generator techniques, platform limits.
 6. `docs/review-answers.json`: the raw final-review answers, if a decision needs its original wording.
 
@@ -86,7 +86,6 @@ One package at the root: one `package.json`, one Biome config, one Vitest config
 .
 ├── CLAUDE.md
 ├── docs/                       SPEC, DESIGN, BUILD, DATA, V2, V3, decisions, COHESION, per-area docs (AUTH, MODERATION, ANALYTICS, …), STATUS
-├── reference/                  prototype + v1 snippets: read-only, excluded from build/lint/tests
 ├── config/                     tracked settings the Worker bundles (admins.txt)
 ├── src/
 │   ├── server.ts               Worker entry: { fetch, scheduled }
@@ -206,7 +205,7 @@ What the scheduler loads after its first load, not in it (each has a rule in `SC
 
 Every route's chunk, and what it imports statically, is in the service worker's precache (`scripts/pwa-precache.ts`), so since the scheduler's tabs became routes an installed app has all of them offline, at the cost of a bigger install. A new tab or drill-in is a route, so it's split for free (`src/features/schedule/README.md`, "Add a tab panel or a drill-in view"); anything big that only one feature uses should get a never-eager rule.
 
-**Fixtures** (`src/fixtures`) cover a realistic mock term of 60+ courses. Take shapes from `reference/prototype/src/data.ts`, expanded to include:
+**Fixtures** (`src/fixtures`) cover a realistic mock term of 60+ courses. It includes:
 - **two or more terms** (one active, one archived) so term switching and archiving are tested;
 - a many-section course like CMSC131;
 - a course with over 12 sections;

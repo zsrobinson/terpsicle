@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### The server's code isn't minified
+2026-12-23 · owner · app-wide
+"if it's code running on the server and not the client then minifying it wouldn't make a ton of sense." It would take the Worker from about 2,300 KB to 1,300 KB gzipped, but nobody downloads it, and errors in production would need source maps to read.
+Revisit if: the Worker nears Cloudflare's size limit, or its size measurably slows its start.
+
 ### Count visits without cookies through PostHog's managed proxy
 2026-12-21 · owner (cookieless tracking and proxy host), agent (scope and safeguards) · app-wide
 "would like us to switch to cookieless tracking, but just setup an ingest proxy with rabbit.zsrobinson.com"

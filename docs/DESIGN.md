@@ -2,7 +2,7 @@
 
 How the design in `SPEC.md` was reached, in the product owner's own words. `SPEC.md` says **what**; this document says **why**, and what the owner likes and dislikes. Read it before making any UI decision the spec doesn't cover.
 
-The clickable reference is `reference/prototype/built/final.html` (open it in a browser, or `cd reference/prototype && npm i && npm run dev:final`). Screenshots are in `reference/prototype/screenshots/`. Its known gaps against the spec are listed in `reference/prototype/README.md`.
+The clickable prototype behind these decisions is in Git history: [`reference/prototype` at `0f08f923`](https://github.com/zsrobinson/terpsicle/tree/0f08f923/reference/prototype). It's history: how the app looks now is `docs/RULES.md`.
 
 ---
 
