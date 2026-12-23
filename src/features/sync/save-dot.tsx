@@ -108,13 +108,39 @@ function Dot({ shape }: { shape: SaveShape }) {
   );
 }
 
+/** What a save on its way ends as: the saving box's width is this one's. */
+const JUST_SAVED = saveState({
+  account: "signed-in",
+  sync: "saved",
+  online: true,
+  savedAt: 0,
+  now: 0,
+}).detail;
+
+/**
+ * The popover's sentence. A save on its way has the room its answer needs,
+ * whether the rest of the popover is in yet or not.
+ */
+export function SaveWords({ state }: { state: SaveState }) {
+  return (
+    <>
+      <p>{state.detail}</p>
+      {state.reason === "saving" ? (
+        <p aria-hidden="true" className="invisible h-0 overflow-hidden">
+          {JUST_SAVED}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 // The popover's words, once the page is up: nothing in it shows until the dot
 // is pressed, and signed out it brings the Google button.
 const SaveDetail = lazyComponent<ComponentProps<typeof Detail>>(
   () => import("./save-detail").then((m) => m.SaveDetail),
   // Its code didn't arrive: the sentence alone.
-  ({ state }) => <p>{state.detail}</p>,
-  { Loading: ({ state }) => <p>{state.detail}</p> },
+  SaveWords,
+  { Loading: SaveWords },
 );
 
 /**

@@ -790,6 +790,11 @@ for (const [where, tag] of [
       const held = new Promise<void>((done) => {
         answer = done;
       });
+      // Its box's own code too: pressed before that's in, it's the same size.
+      await page.route(/save-detail[^/]*\.(js|tsx)/, async (route) => {
+        await held;
+        await route.continue();
+      });
       const { dot, box, watch, sizes } = await openSaveDot(
         page,
         baseURL,

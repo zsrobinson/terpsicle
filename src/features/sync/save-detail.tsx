@@ -1,26 +1,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { type SaveState, saveState } from "~/core/sync/save-state";
+import type { SaveState } from "~/core/sync/save-state";
 import { currentPath } from "~/features/auth/current-path";
 import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { Button } from "~/ui/button";
+import { SaveWords } from "./save-dot";
 
 // What the save dot's popover says (./save-dot), in its own chunk.
-
-/** What a save on its way ends as: the saving box's width is this one's. */
-const JUST_SAVED = saveState({
-  account: "signed-in",
-  sync: "saved",
-  online: true,
-  savedAt: 0,
-  now: 0,
-}).detail;
 
 /**
  * The popover's words and what to do about them. Open, its box holds still
  * while the state under it changes: it never gets smaller than it opened
- * (a retry's button going as the save starts), a save on its way has the
- * room its answer needs, and "2 minutes ago" is as of opening, until
- * there's a new sentence to say.
+ * (a retry's button going as the save starts), and "2 minutes ago" is as of
+ * opening, until there's a new sentence to say.
  */
 export function SaveDetail({
   state,
@@ -44,12 +35,7 @@ export function SaveDetail({
   }, []);
   return (
     <div ref={box}>
-      <p>{shown.detail}</p>
-      {shown.reason === "saving" ? (
-        <p aria-hidden="true" className="invisible h-0 overflow-hidden">
-          {JUST_SAVED}
-        </p>
-      ) : null}
+      <SaveWords state={shown} />
       {shown.action === "sign-in" ? (
         <div className="mt-3">
           <GoogleSignIn
