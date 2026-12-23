@@ -14,8 +14,8 @@ import { SidebarResizeHandle } from "./sidebar-resize";
 
 /**
  * The sheet a desktop page's content sits on: paper, one hairline, 12px
- * corners, 8px in from the window's right and bottom edges, with the bar and
- * the rail on the chrome around it.
+ * corners, 8px in from the window's right and bottom edges. The bar and
+ * the rail sit on the chrome around it.
  */
 export const SHEET =
   "mr-2 mb-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-hairline bg-bg";
@@ -23,10 +23,12 @@ export const SHEET =
 /** The drawer at peek: its strip, then the tab bar and the home indicator's inset. */
 const PEEK_CSS = `calc(${PEEK_REM}rem + var(--tab-bar-height) + var(--safe-bottom))`;
 
-// The workbench (CONTEXT.md; docs/COHESION.md §4): the family bar, a rail of
-// the product's views, one sidebar panel and a canvas that fills the rest; on
-// phones the same pieces with the sidebar in a bottom drawer. Each product
-// brings its own bar, views and canvas, and this lays them out the same way.
+// The workbench (CONTEXT.md; docs/COHESION.md §4): a product laid out like
+// the scheduler. The family bar; a rail of the product's views, one sidebar
+// panel and a canvas that fills the rest; on phones (below 768px) the same
+// pieces with the sidebar in a bottom drawer. Schedule and Plan are
+// workbenches: each brings its own bar, views and canvas, and this lays
+// them out the same way.
 
 export function Workbench({
   mobile,
@@ -89,12 +91,15 @@ export function Workbench({
       {before}
       {bar}
       {mobile ? (
-        // The canvas paints at once, with its own loading state, and the drawer
-        // joins it at peek once its code is in (lazyDrawer starts fetching it
-        // as the product's module runs). A drawer that fails to load shows its
-        // error in place, and the canvas stays. It waits beside the canvas,
-        // never around it: a canvas in the boundary would mount afresh as the
-        // drawer arrives, dropping its scroll, focus and state.
+        // The canvas paints at once, with its own loading state (a phone's
+        // day skeleton), and the drawer joins it at peek once its code is
+        // in (lazyDrawer has fetched it since the product's module ran,
+        // alongside its data). Waiting for the drawer left a slow phone's
+        // page blank under the bar for seconds (review round 6). A drawer
+        // that fails to load shows its error in place, and the canvas stays.
+        // It waits beside the canvas, never around it: a canvas in the
+        // boundary mounts afresh as the drawer arrives, dropping its scroll,
+        // focus and state.
         <>
           {main}
           <PanelLoadBoundary title="Sidebar">
@@ -122,8 +127,8 @@ export function Workbench({
 
 /**
  * The desktop sidebar: one panel, its right edge draggable. `width` is the
- * saved width, or null while it loads (the head script has already drawn it, so
- * the handle waits rather than draw the default first).
+ * saved width, or null while it loads (the head script has already drawn
+ * it, so the handle waits rather than draw the default first).
  */
 export function WorkbenchSidebar({
   id,
@@ -139,10 +144,11 @@ export function WorkbenchSidebar({
   children: ReactNode;
 }) {
   // Slides only when it's opened or closed, never as it first draws
-  // (styles.css, `[data-slide-panel]`), so only a change of `open` after the
-  // first render turns it on. Set after mount, the slide could land before the
-  // browser's first style pass, and `@starting-style` would draw a first open
-  // from 0.
+  // (styles.css, `[data-slide-panel]`). Set after mount, the slide could
+  // land before the browser's first style pass, and `@starting-style`
+  // then drew a first open from 0: Plan's board took the window's width
+  // and the sidebar slid in over 4 frames, shoving it 359px (review round
+  // 15). Only a change of `open` after the first render turns it on.
   const [slide, setSlide] = useState(false);
   const [drawnOpen, setDrawnOpen] = useState(open);
   if (open !== drawnOpen) {
@@ -166,11 +172,10 @@ export function WorkbenchSidebar({
       <div className="flex h-full min-h-0 w-sidebar flex-col pr-px">
         {children}
       </div>
-      {/*
-       * The line between the sidebar and the canvas, one element for every
-       * workbench, drawn over the panel. A border can't be it: the clip is let
-       * out for the handle, so a panel's background would paint over it.
-       */}
+      {/* The line between the sidebar and the canvas, one element for every
+          workbench, drawn over the panel. A border can't be it: with the
+          clip let out for the handle, a panel with a background painted
+          over its own border (review round 4: Schedule lost its line). */}
       <span
         aria-hidden="true"
         data-sidebar-divider=""
@@ -185,9 +190,9 @@ export function WorkbenchSidebar({
 
 /**
  * A product's phone drawer, in its own chunk: desktops never load it, and
- * phones start fetching it as the product's module runs, alongside its data.
- * It's a layout, not a place, so it's a lazy component rather than a route. A
- * chunk that fails can be tried again (PanelLoadBoundary).
+ * phones start fetching it as the product's module runs, alongside its
+ * data. It's a layout, not a place, so it's a lazy component rather than a
+ * route. A chunk that fails can be tried again (PanelLoadBoundary says so).
  */
 export function lazyDrawer<P extends object>(
   load: () => Promise<ComponentType<P> | undefined>,

@@ -24,9 +24,10 @@ function param<T extends z.ZodType<unknown, string>>(schema: T) {
 }
 
 /**
- * Where Plan is: the three tools on its rail (Progress, Search, Problems, as
- * Schedule's first three), then Import, a reading page of its own
- * (docs/PRODUCT-MODEL.md §2.1, the rail test).
+ * Where Plan is: the three tools on its rail (Progress, Search, Problems,
+ * as Schedule's first three), then Import, a reading page of its own
+ * (docs/PRODUCT-MODEL.md §2.1, the rail test). Sample plans are gone (the
+ * owner, Dec 9: "i'd rather you scrap it").
  */
 export const PlanTabSchema = z.enum([
   "progress",
@@ -69,8 +70,8 @@ export const PlanSearchSchema = z.object({
   q: param(z.string().max(100)),
   /**
    * `/plan?demo=1`, as the scheduler's: a browser with no plan gets the
-   * Computer Science plan, for demos and tests, and the param goes. No page
-   * links to it.
+   * Computer Science plan, for demos and tests, and the param goes. No
+   * page links to it (sample plans are gone, the owner, Dec 9).
    */
   demo: param(z.literal("1")),
 });

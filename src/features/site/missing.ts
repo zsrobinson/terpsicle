@@ -3,11 +3,12 @@ import { useLayoutEffect } from "react";
 import { create } from "zustand";
 import { NOT_FOUND_PATH } from "~/core/routing";
 
-// Which page the phone's tab bar goes by. The missing page keeps the tab bar,
-// so a phone never loses its way back, with no tab current: it's drawn for
-// `NOT_FOUND_PATH`, whatever the address. Every 404 draws the same, the
-// router's and the admin gate's alike, so none tells whether a page is there. A
-// product's own "not found" (a Reviews course) is its page.
+// Which page the phone's tab bar goes by. The missing page keeps the tab
+// bar, so a phone never loses its way back (the phone audit), with no tab
+// current: it's drawn for `NOT_FOUND_PATH`, whatever the address. Every 404
+// draws the same, the router's (a dead address, `/schedule/nowhere`, a
+// refused page) and the admin gate's alike, so none tells whether a page is
+// there. A product's own "not found" (a Reviews course) is its page.
 
 /** 404s a page draws itself (the admin gate's), on screen now. */
 const drawn = create<{ count: number }>(() => ({ count: 0 }));

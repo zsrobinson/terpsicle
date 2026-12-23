@@ -18,12 +18,12 @@ import { TaughtOnlyPage } from "~/features/reviews/taught-only-page";
 import { routeHead } from "~/lib/route-head";
 
 // An instructor's or a course's page (V2.md §1.1): /reviews/kruskal,
-// /reviews/cmsc351. One level under /reviews, so a search result reads like a
-// name; a course code is four letters and three digits, which nobody's name is
-// (src/core/reviews/slugs.ts). Rendered on the server, reviews and all, and
-// cached at the edge. `?course=CMSC351` narrows an instructor's page (and
-// canonicalizes to the whole page); an unknown address is a real 404, with "Did
-// you mean…".
+// /reviews/cmsc351. One level under /reviews, so a search result reads
+// like a name (owner, 2026-09-28); a course code is four letters and three
+// digits, which nobody's name is (src/core/reviews/slugs.ts). Rendered on
+// the server, reviews and all, and cached at the edge. `?course=CMSC351`
+// narrows an instructor's page (and canonicalizes to the whole page); an
+// unknown address is a real 404, with "Did you mean…".
 export const Route = createFileRoute("/reviews/$slug")({
   validateSearch: ReviewsPageSearchSchema,
   loaderDeps: ({ search }) => ({ course: search.course, sort: search.sort }),

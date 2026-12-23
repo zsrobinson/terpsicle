@@ -5,10 +5,11 @@ import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
 import { initAnalytics } from "~/lib/analytics";
 
-// Settings (docs/decisions.md, "Settings is a list of sections"): the list of
-// its sections, each its own page beside this one (/settings/account, …). A
-// link to `/settings#watching` (in seat-alert emails already sent) goes on to
-// that section, replacing this one in history (./old-settings-link).
+// Settings (docs/decisions.md, "Settings is a list of sections"): the list
+// of its sections, each its own page beside this one (/settings/account,
+// …). A link to a part of the old one long page (`/settings#watching`, in
+// older seat-alert emails) goes on to that part's page, replacing this one
+// in history (./old-settings-link).
 export const Route = createFileRoute("/settings")({
   staticData: { column: "text" },
   ssr: false,

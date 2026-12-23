@@ -16,10 +16,11 @@ import { BUNDLE_GRAPH_FILE, type BundleGraph } from "./bundle-graph.ts";
 import { isMain, ROOT } from "./lib/source-files.ts";
 
 /**
- * Gzipped JS + CSS for /schedule, in bytes. The later rail tabs, the phone
- * drawer and the search index stay out of the first load. Raise it on purpose,
- * in the PR that needs it, never to get a build green; first see whether the
- * new code can load on first use (docs/BUILD.md §5).
+ * Gzipped JS + CSS for /schedule, in bytes: 335 KB when this was set
+ * (perf/schedule-bundle moved the later rail tabs, the phone drawer and the
+ * search index out of the first load), plus about 10 KB headroom. Raise it on
+ * purpose, in the PR that needs it, never to get a build green; first see
+ * whether the new code can load on first use (docs/BUILD.md §5).
  */
 export const EAGER_BUDGET = 345 * 1024;
 
@@ -34,17 +35,20 @@ const TAB_BAR_NEVER_EAGER = {
 
 /**
  * Gzipped JS + CSS for the other entry pages (/settings, /signin, /privacy,
- * /terms, /agents), in bytes: mostly React, the router and the route tree's
- * search schemas. Same rule for raising it.
+ * /terms, /agents), in bytes: 193 KB when this was set (v2 routes, for `/` too),
+ * mostly React, the router and the route tree's search schemas, plus about
+ * 10% headroom.
+ * Same rule for raising it.
  */
 export const LANDING_BUDGET = 215 * 1024;
 
 /**
  * Gzipped JS + CSS for / (the marketing page, whose first load is its search
- * ranking), in bytes: React, the router with the route tree's search schemas,
- * the query client, the account's status, the app's stylesheet and the page
- * itself. Same rule for raising it; the 215 KB the other entry pages aim for is
- * the goal.
+ * ranking), in bytes: 232 KB when this was set (v3/landing-bundle; 330 KB
+ * before it), plus about 3% headroom: React, the router with the route
+ * tree's search schemas, the query client, the account's status, the app's
+ * stylesheet and the page itself. Same rule for raising it; the 215 KB the
+ * other entry pages aim for is the goal.
  */
 export const MARKETING_BUDGET = 240 * 1024;
 
@@ -83,8 +87,10 @@ export const MARKETING_NEVER_EAGER: readonly {
 ];
 
 /**
- * Gzipped JS + CSS for /chat/, in bytes: `/`'s base, the kit's popups and Chat
- * itself; never the scheduler's stores. Same rule for raising it.
+ * Gzipped JS + CSS for /chat/, in bytes: 279 KB when this was set (v2 chat
+ * UI), plus about 10% headroom. That's `/`'s 208 KB, Radix's popover, menu,
+ * select and dialog with vaul, and Chat itself; never the scheduler's
+ * stores. Same rule for raising it.
  */
 export const CHAT_BUDGET = 307 * 1024;
 
@@ -199,9 +205,11 @@ export const LANDING_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] =
   ];
 
 /**
- * Gzipped JS + CSS for each Terpsicle Reviews page, in bytes: `/`'s React and
- * router, plus the review form with stage 0's rules, the grade bars and the
- * published-data reader. Same rule for raising it.
+ * Gzipped JS + CSS for each Terpsicle Reviews page, in bytes: 246 KB for
+ * an instructor or course page when this was set (v2/reviews-ui; the home
+ * page 218 KB), plus about 10% headroom. `/`'s React and router, plus the
+ * review form with stage 0's rules, the grade bars and the published-data
+ * reader. Same rule for raising it.
  */
 export const REVIEWS_BUDGET = 270 * 1024;
 
@@ -224,23 +232,29 @@ export const REVIEWS_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] =
   ];
 
 /**
- * Gzipped JS + CSS for the admin panel (/admin, /admin/decisions, /admin/kit),
- * in bytes: `/`'s base plus the panel. Same rule for raising it.
+ * Gzipped JS + CSS for the admin panel (/admin, /admin/decisions, /admin/kit), in bytes:
+ * 224 KB when this was set (v2 admin-shell), `/`'s base plus the panel, plus
+ * about 10% headroom; 213 KB once the panel stopped using Radix's menu and
+ * select (sharing them split them out of /schedule's chunk, which cost
+ * /schedule about 5 KB). Same rule for raising it.
  */
 export const ADMIN_BUDGET = 245 * 1024;
 
 /**
- * Gzipped JS + CSS for /todo and /todo/connect, in bytes: `/`'s base plus the
- * list, the week and the .ics parser for dropped files. Same rule for raising
- * it.
+ * Gzipped JS + CSS for /todo and /todo/connect, in bytes: 225 KB when this
+ * was set (v3 todo-ui), `/`'s base plus the list, the week and the .ics
+ * parser for dropped files, plus about 10% headroom. Same rule for raising it.
  */
 export const TODO_BUDGET = 248 * 1024;
 
 /**
- * Gzipped JS + CSS for /home (the installed app's start page, docs/V3.md §1.5),
- * in bytes: `/`'s base plus Todo's store and row, the published-data reader,
- * and the core it counts with (travel, problems, Plan's credits and GenEds).
- * Same rule for raising it.
+ * Gzipped JS + CSS for /home (the installed app's start page, docs/V3.md
+ * §1.5), in bytes: `/`'s base plus Todo's store and row, the published-data
+ * reader, and the core it counts with (travel, problems, Plan's credits and
+ * GenEds): 327 KB when this was set (v3/home; `/` was 291 KB then), plus
+ * about 10% headroom. Same rule for raising it. Raised 22 KB, the measured
+ * cost, when the kit's popups moved to Base UI (v3/kit-base-ui-popups:
+ * 347.2 → 369.1 KB).
  */
 export const HOME_BUDGET = 382 * 1024;
 
@@ -251,9 +265,10 @@ const TODO_NEVER_EAGER = {
 };
 
 /**
- * Gzipped JS + CSS for /plan, in bytes: `/`'s base plus Dexie, the course index
- * store, the menus and Plan's core (credits, GenEds, problems). Same rule for
- * raising it.
+ * Gzipped JS + CSS for /plan, in bytes: 290 KB when this was set (v3
+ * plan-ui), `/`'s base plus Dexie, the course index store, the menus and
+ * Plan's core (credits, GenEds, problems), plus about 10% headroom. Same
+ * rule for raising it.
  */
 export const PLAN_BUDGET = 320 * 1024;
 
@@ -294,7 +309,7 @@ const PLAN_ROUTE_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] = [
   ...SCHEDULE_NEVER_EAGER.filter((r) => !r.pattern.test("src/core/ics/x.ts")),
 ];
 
-/** The admin panel loads with /admin, never with anyone else's pages. */
+/** The owner's panel loads with /admin, never with anyone else's pages. */
 const ADMIN_NEVER_EAGER = {
   pattern: /^src\/features\/admin\//,
   why: "the admin panel loads with /admin",
@@ -302,7 +317,9 @@ const ADMIN_NEVER_EAGER = {
 
 /**
  * Each entry route (docs/V2.md §1.1), its budget and its extra never-eager
- * rules.
+ * rules. The pages other tracks fill in start on `/`'s budget and rules, so
+ * none of them pulls in the scheduler; the PR that builds one gives it its
+ * own budget.
  */
 export const ROUTE_BUDGETS: readonly {
   route: string;
@@ -351,7 +368,7 @@ export const ROUTE_BUDGETS: readonly {
       budget: PLAN_BUDGET,
       never: [
         // The first visit, which asks when the plan starts with the kit's
-        // Select, is its own chunk: no Plan route carries
+        // Select, is its own chunk (v3/cohesion-plan): no Plan route carries
         // Base UI's select eagerly.
         ...PLAN_ROUTE_NEVER_EAGER,
         ADMIN_NEVER_EAGER,
@@ -553,9 +570,10 @@ function checkRoute(
   const problems = forbiddenModules(graph, chunks, never).map(
     (p) => `${route}: ${p}`,
   );
-  // The total is reported, not enforced: page size shouldn't hold up merges.
-  // The never-eager rules above still fail: they catch a whole feature slipping
-  // into the first load, which a few KB of ordinary growth never is.
+  // The total is reported, not enforced (the owner, 2026-09-26: page size
+  // shouldn't hold up merges). The never-eager rules above still fail: they
+  // catch a whole feature slipping into the first load, which a few KB of
+  // ordinary growth never is.
   if (total > budget)
     console.warn(
       `note: ${route}'s eager bundle is ${kb(total)}, over its ${kb(budget)} guide. Worth a look for anything that could load on first use.\n`,

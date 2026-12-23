@@ -239,11 +239,13 @@ export interface CourseTermGroup {
 }
 
 /**
- * Who taught a course, term by term, newest first. Each term of our instructor
- * history lists everyone who taught it then, so an instructor appears under
- * every term they taught. Whoever teaches it now is under this term; anyone the
- * history doesn't have (it starts where PlanetTerp's grades and our copies of
- * Testudo do) is under the newest term PlanetTerp's grades know.
+ * Who taught a course, term by term, newest first (owner, 2026-09-29:
+ * PlanetTerp's course pages "group by term and show what professors taught
+ * it"). Each term of our instructor history lists everyone who taught it
+ * then, so an instructor appears under every term they taught. Whoever
+ * teaches it now is under this term; anyone the history doesn't have (it
+ * starts where PlanetTerp's grades and our copies of Testudo do) is under
+ * the newest term PlanetTerp's grades know.
  */
 function courseTerms(
   rows: readonly CourseInstructorRow[],

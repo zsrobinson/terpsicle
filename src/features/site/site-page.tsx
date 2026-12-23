@@ -90,9 +90,11 @@ export function SiteHeader({
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   // The Worker renders a refused page's 404 at its own path (NOT_FOUND_PATH),
-  // and the admin gate draws one at the admin page's, so a 404's bar reads
-  // nothing from the path: both draw the same one. It keeps Feedback and
-  // Support, filed as the site's (the sheet sends the address they asked for).
+  // and the admin gate draws one at the admin page's (`/admin` once an admin
+  // isn't one), so a 404's bar reads nothing from the path: both draw the
+  // same one.
+  // It keeps Feedback and Support, filed as the site's: a broken link is
+  // just what people report (the sheet sends the address they asked for).
   const current = notFound
     ? null
     : (PRODUCTS.find((p) => path.startsWith(p.to))?.id ?? null);
@@ -131,9 +133,9 @@ function phoneTitle(path: string): ReactNode | undefined {
 }
 
 /**
- * The bar's context off the products: nothing, because a page says its own name
- * (docs/RULES.md §2), but for the admin pages, whose titles are the queue's or
- * the feedback's and never "Admin".
+ * The bar's context off the products: nothing, because a page says its own
+ * name (docs/RULES.md §2), but for the owner's admin pages, whose titles
+ * are the queue's or the feedback's and never "Admin".
  */
 function pageContext(path: string): ReactNode {
   return isAdminPath(path) ? (

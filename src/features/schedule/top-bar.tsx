@@ -27,17 +27,18 @@ import { TermSlot } from "./term-slot";
 
 // The scheduler's bar (SPEC §2): the one bar (~/components/app-bar.tsx) with
 // the term and its schedules as the context, the problem count as its status,
-// then the save dot and Share. Each slot has its final size from the first
-// paint, so nothing moves as the term's data arrives.
+// then the save dot and Share. The schedules (tabs, the phone's plans control
+// or the shared pill) come from the shell. Each slot has its final size from
+// the first paint, so nothing moves as the term's data arrives.
 //
-// Below `lg` there's no room for the term and even one tab, so a tablet has the
-// phone's one control for both (./plans-menu), by CSS.
+// Below `lg` there's no room for the term and even one tab, so a tablet has
+// the phone's one control for both (./plans-menu), by CSS.
 
 /**
- * Gone on a tablet while a shared link is open: there's no room for "Save" and
- * Close beside them. The rail's Problems button has the same count, and a
- * shared schedule has nothing of yours to save. By the head script's mark, so
- * the first paint is the last.
+ * Gone on a tablet while a shared link is open: there's no room for "Save"
+ * and Close beside them, which they drew over. The rail's Problems button
+ * has the same count, and a shared schedule has nothing of yours to save.
+ * By the head script's mark, so the first paint is the last.
  */
 const SHARED_FOLD = "contents md:max-lg:[:root[data-boot-shared]_&]:hidden";
 
@@ -56,8 +57,8 @@ export function TopBar({
   // Where the shell gave the plan tabs (not a phone's menu, nor a shared
   // plan's pill), a narrow desktop has the one control instead.
   const sharing = useShare((s) => s.shared !== null);
-  // Decided before the terms are in, so a tablet never draws a desktop's term
-  // switcher first.
+  // Decided before the terms are in: waiting on them drew a desktop's term
+  // switcher at 768px first, then this, 170px left (review round 17).
   const narrow = !compact && term !== null && plans !== null && !sharing;
   return (
     <AppBar
@@ -122,8 +123,9 @@ export function TopBar({
 }
 
 /**
- * Plan sync's save dot. Being cut off from the catalog counts as offline too:
- * signed in, the dot's hollow ring is the bar's one sign of it (§6.1). Signed
+ * Plan sync's save dot. Being cut off from the catalog counts as offline
+ * too: signed in, the dot's hollow ring is the bar's one sign of it (§6.1;
+ * the panels' "Offline · seats as of …" lines date what's shown). Signed
  * out, changes are saved in this browser either way, and the dot says so.
  */
 function ScheduleSaveDot({ phone }: { phone: boolean }) {
@@ -137,10 +139,11 @@ function ScheduleSaveDot({ phone }: { phone: boolean }) {
 }
 
 /**
- * Whether what the problem count stands on is all in: the plan's seats and its
- * term's changes (or their failure), and the campus where the plan has a
- * section placed. Until then the count could still change, so the bar holds it
- * as checking.
+ * Whether what the problem count stands on is all in: the plan's seats
+ * and its term's changes (or their failure), and the campus where the plan
+ * has a section placed. Before, the count could still change: "4
+ * problems", then "5" as the seats came (review round 8), so the bar holds
+ * it as checking until then.
  */
 function useProblemsInputsIn(): boolean {
   const current = useCurrentPlan();
