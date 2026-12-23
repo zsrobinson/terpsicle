@@ -535,6 +535,11 @@ function ImportSteps() {
       loadCourseLookup(client, [...depts]).catch(() => null),
       loadCourseSearch(client),
     ]);
+    // Import was left, or the paste or its ticks changed, while they loaded:
+    // what was asked for isn't what's there now.
+    const now = useTranscriptImport.getState();
+    if (now.parse !== parse || now.checks !== checks)
+      return setImportStatus(false, null);
     if (!lookup)
       return setImportStatus(
         false,
