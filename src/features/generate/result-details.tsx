@@ -10,6 +10,7 @@ import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
+import { creditsRange, planCredits } from "~/core/plans/credits";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
@@ -324,7 +325,9 @@ export function ResultDetails() {
                 <Sub>with sections at the same times</Sub>
               </Fact>
             ) : null}
-            <Fact label="Credits">{s.credits}</Fact>
+            <Fact label="Credits">
+              {creditsRange(planCredits({ courses }, catalog.index))}
+            </Fact>
             {s.avgRating !== null && why !== "best-rated" ? (
               <Fact label="Average rating">★ {s.avgRating.toFixed(1)}</Fact>
             ) : null}
