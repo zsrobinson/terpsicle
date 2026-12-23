@@ -51,87 +51,144 @@ import { type Job, runJob } from "./job";
 export const runDailyJob: Job = async (context) => {
   await runJob("daily", context, async () => {
     const { env, now } = context;
+    const errors: string[] = [];
+    /**
+     * One step. A failure is reported by its error's name only, and the
+     * steps after it still run; tomorrow's job tries it again.
+     */
+    const step = async <T>(
+      name: string,
+      run: () => Promise<T>,
+      failed: T,
+    ): Promise<T> => {
+      try {
+        return await run();
+      } catch (error) {
+        errors.push(
+          `${name}: ${error instanceof Error ? error.name : "error"}`,
+        );
+        return failed;
+      }
+    };
     // An account that fails partway is reported and resumed tomorrow.
-    const purged = await purgeDueAccounts(env, now);
-    const sessionsExpired = await deleteExpiredSessions(env.DB, now);
+    const purged = await step(
+      "account purge",
+      () => purgeDueAccounts(env, now),
+      { accounts: 0, chatCourses: 0, chatMessages: 0, errors: [] },
+    );
+    const sessionsExpired = await step(
+      "sessions",
+      () => deleteExpiredSessions(env.DB, now),
+      0,
+    );
     // Connected apps unused past their refresh token's idle lifetime: KV
     // has already let their grants lapse.
-    const idleAgentGrants = await sweepIdleGrants(env.DB, now);
-    const tombstonesPruned = await pruneTombstones(env.DB, now);
-    const reviews = await pruneReviews(env.DB, now);
-    const todo = await pruneTodo(env.DB, now);
-    // A digest that fails is reported; the rest of the job still runs, and
-    // tomorrow's digest picks up what wasn't sent.
-    const digestErrors: string[] = [];
-    const digest = await sendChatDigests(env, { now }).catch(
-      (error: unknown) => {
-        digestErrors.push(
-          `chat digest: ${error instanceof Error ? error.name : "error"}`,
-        );
-        return { emailed: 0, notifications: 0 };
-      },
+    const idleAgentGrants = await step(
+      "agent grants",
+      () => sweepIdleGrants(env.DB, now),
+      0,
     );
-    const chatNotificationsPruned = await pruneChatNotifications(env.DB, now);
-    const deliveriesPruned = await pruneDeliveries(env.DB, now);
-    const watches = await endPastTermWatches(env);
-    const feedback = await pruneFeedback(env.DB, env.USER_CONTENT, now);
-    const legacyPicturesDeleted = await sweepLegacyPictures(env.USER_CONTENT);
+    const tombstonesPruned = await step(
+      "tombstones",
+      () => pruneTombstones(env.DB, now),
+      0,
+    );
+    const reviews = await step("reviews", () => pruneReviews(env.DB, now), {
+      blanked: 0,
+      removed: 0,
+    });
+    const todo = await step("todo", () => pruneTodo(env.DB, now), {
+      items: 0,
+      tasks: 0,
+      doneMarks: 0,
+    });
+    // Tomorrow's digest picks up what wasn't sent.
+    const digest = await step(
+      "chat digest",
+      () => sendChatDigests(env, { now }),
+      { emailed: 0, notifications: 0 },
+    );
+    const chatNotificationsPruned = await step(
+      "chat notifications",
+      () => pruneChatNotifications(env.DB, now),
+      0,
+    );
+    const deliveriesPruned = await step(
+      "deliveries",
+      () => pruneDeliveries(env.DB, now),
+      0,
+    );
+    const watches = await step("seat watches", () => endPastTermWatches(env), {
+      terms: 0,
+      watches: 0,
+    });
+    const feedback = await step(
+      "feedback",
+      () => pruneFeedback(env.DB, env.USER_CONTENT, now),
+      { undoCleared: 0, shotsExpired: 0, removed: 0 },
+    );
+    const legacyPicturesDeleted = await step(
+      "legacy pictures",
+      () => sweepLegacyPictures(env.USER_CONTENT),
+      0,
+    );
     // Account keys still in D1 move to R2; after a USER_DATA_KEY rotation,
-    // they're wrapped again under the new one. A failure is reported by its
-    // error's name only, and the rest goes on.
-    const keyErrors: string[] = [];
-    const keyError = (error: unknown) => {
-      keyErrors.push(
-        `account keys: ${error instanceof Error ? error.name : "error"}`,
-      );
-    };
-    const legacyKeys = await moveLegacyAccountKeys(env).catch(
-      (error: unknown) => {
-        keyError(error);
-        return { moved: 0, left: 0 };
-      },
+    // they're wrapped again under the new one.
+    const legacyKeys = await step(
+      "account keys",
+      () => moveLegacyAccountKeys(env),
+      { moved: 0, left: 0 },
     );
-    const rewrap = await rewrapAccountKeys(env).catch((error: unknown) => {
-      keyError(error);
-      return { moved: 0, left: 0, stuck: 0 };
+    const rewrap = await step("account keys", () => rewrapAccountKeys(env), {
+      moved: 0,
+      left: 0,
+      stuck: 0,
     });
     // Push devices and seat watches saved before 0027, and inbox rows
     // written before their words were sealed, sealed with their account's
     // key; until then they're read as they are.
     const data = userDataForJob(env);
-    const legacyPush = await sealLegacySubscriptions(data).catch(
-      (error: unknown) => {
-        keyError(error);
-        return { sealed: 0, left: 0 };
-      },
+    const unsealed = { sealed: 0, left: 0 };
+    const legacyPush = await step(
+      "account keys",
+      () => sealLegacySubscriptions(data),
+      unsealed,
     );
-    const legacyWatches = await sealLegacyWatches(data).catch(
-      (error: unknown) => {
-        keyError(error);
-        return { sealed: 0, left: 0 };
-      },
+    const legacyWatches = await step(
+      "account keys",
+      () => sealLegacyWatches(data),
+      unsealed,
     );
-    const legacyInbox = await sealLegacyInbox(data).catch((error: unknown) => {
-      keyError(error);
-      return { sealed: 0, left: 0 };
-    });
+    const legacyInbox = await step(
+      "account keys",
+      () => sealLegacyInbox(data),
+      unsealed,
+    );
     // ELMS deadlines and imported items from before 0028, sealed with
     // their account's key (a feed's next refresh seals its own first).
-    const legacyItems = await sealLegacyItems(data).catch((error: unknown) => {
-      keyError(error);
-      return { sealed: 0, left: 0 };
-    });
+    const legacyItems = await step(
+      "account keys",
+      () => sealLegacyItems(data),
+      unsealed,
+    );
     // Own tasks' courses and times from before they were sealed.
-    const legacyTasks = await sealLegacyTaskFields(data).catch(
-      (error: unknown) => {
-        keyError(error);
-        return { sealed: 0, left: 0 };
-      },
+    const legacyTasks = await step(
+      "account keys",
+      () => sealLegacyTaskFields(data),
+      unsealed,
     );
     // Anything saved in plain text by the build before sealing (between
     // 0025_sync_encryption and its deploy) that no read has deleted yet.
-    const unsealedBodiesDeleted = await sweepUnsealedBodies(env.DB);
-    const unsealedTasksDeleted = await sweepUnsealedTasks(env.DB);
+    const unsealedBodiesDeleted = await step(
+      "unsealed bodies",
+      () => sweepUnsealedBodies(env.DB),
+      0,
+    );
+    const unsealedTasksDeleted = await step(
+      "unsealed tasks",
+      () => sweepUnsealedTasks(env.DB),
+      0,
+    );
     // Grouping is a convenience: a model that doesn't answer leaves
     // yesterday's groups, and the job goes on.
     const grouping = await groupOpenFeedback(env, now).catch(() => null);
@@ -177,7 +234,7 @@ export const runDailyJob: Job = async (context) => {
         feedbackGroups: grouping?.groups ?? 0,
         feedbackGrouped: grouping?.grouped ?? 0,
       },
-      errors: [...purged.errors, ...digestErrors, ...keyErrors],
+      errors: [...purged.errors, ...errors],
     };
   });
 };
