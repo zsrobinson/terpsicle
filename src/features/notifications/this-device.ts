@@ -235,6 +235,9 @@ export async function keepPushHere(publicKey: string): Promise<boolean> {
     await subscription?.unsubscribe().catch(() => false);
     return false;
   }
+  // Known here until a new one is saved: if this stops partway, the next load
+  // finds it on the account and tries again.
+  saveEndpoint(old);
   if ((await subscribeHere(publicKey)) !== "on") return false;
   // Nothing reaches the old one. Left behind, the next push finds it gone.
   await notificationsApi.unsubscribe({ endpoint: old }).catch(() => {});

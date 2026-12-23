@@ -1161,16 +1161,19 @@ export class CourseChat extends DurableObject<Env> {
     );
   }
 
+  /** Whether a message still is as `row` has it, after a wait. */
+  #isCurrent(row: MessageRow): boolean {
+    const now = this.#store.message(row.id);
+    return now?.status === row.status && now.body === row.body;
+  }
+
   /** A message everyone in the room may now see. */
   async #published(row: MessageRow): Promise<void> {
     const [message] = await this.#render([row]);
     if (!message) return;
     // Its names and rooms are read first: deleted or edited meanwhile, its
     // old words don't go out after what took their place.
-    const current = () => {
-      const now = this.#store.message(row.id);
-      return now?.status === "visible" && now.body === row.body;
-    };
+    const current = () => this.#isCurrent(row);
     await this.#broadcast(
       row.room_id,
       (other) =>
@@ -1749,7 +1752,8 @@ export class CourseChat extends DurableObject<Env> {
       .filter((ws) => ws !== except);
     if (others.length === 0) return;
     const [message] = await this.#render([row]);
-    if (!message) return;
+    // Changed while its names were read: what changed it says so itself.
+    if (!message || !this.#isCurrent(row)) return;
     for (const ws of others) this.#sendFrame(ws, { type, message });
   }
 

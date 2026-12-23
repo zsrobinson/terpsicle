@@ -209,6 +209,16 @@ describe("keepPushHere, on a signed-in load", () => {
     expect([...account]).toEqual(["https://fcm.googleapis.com/new"]);
   });
 
+  it("tries again on the next load when the new one didn't go through", async () => {
+    current = aSubscription(OTHER_KEY);
+    account = new Set([HERE]);
+    subscribe.mockRejectedValueOnce(new Error("push service away"));
+    expect(await keepPushHere(KEY)).toBe(false);
+    current = null;
+    expect(await keepPushHere(KEY)).toBe(true);
+    expect([...account]).toEqual(["https://fcm.googleapis.com/new"]);
+  });
+
   it("never subscribes a second account: the first's ends in this browser, so it can be asked", async () => {
     // The first account's session ran out, so nothing signed it out here.
     localStorage.setItem(PUSH_ENDPOINT_KEY, HERE);
