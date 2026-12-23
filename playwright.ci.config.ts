@@ -5,7 +5,8 @@ import base, { E2E_BUILT } from "./playwright.config";
 // playwright.config.ts and the Browser diagnostics workflow.
 export default defineConfig({
   ...base,
-  workers: 2,
+  // A worker a core on CI's runners. Locally, machines are shared.
+  workers: process.env.CI ? 4 : 2,
   projects: [
     {
       name: "warm-up",
