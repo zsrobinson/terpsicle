@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { WireEnvelopeSchema } from "~/core/schema";
 import type { BlobStore } from "./blob-store";
 import { contentHash, JSON_TYPE, toJsonBytes } from "./hash";
 
@@ -73,27 +74,38 @@ export async function writeHashed<S extends z.ZodType>(
   };
 }
 
-/** Reads and validates a JSON file; null when it's missing. Throws a specific error if it's invalid. */
+/**
+ * Reads and validates a JSON file; null when it's missing, or when `version`
+ * is given and another schema version wrote it. Throws a specific error if
+ * it's invalid.
+ */
 export async function readJson<S extends z.ZodType>(
   store: BlobStore,
   key: string,
   schema: S,
+  { version }: { version?: number } = {},
 ): Promise<z.output<S> | null> {
   const bytes = await store.get(key);
   if (!bytes) return null;
-  return parseJsonBytes(bytes, schema, key);
+  return parseJsonBytes(bytes, schema, key, version);
 }
 
 function parseJsonBytes<S extends z.ZodType>(
   bytes: Uint8Array,
   schema: S,
   key: string,
-): z.output<S> {
+  version?: number,
+): z.output<S> | null {
   let raw: unknown;
   try {
     raw = JSON.parse(decoder.decode(bytes));
   } catch {
     throw new Error(`${key} isn't valid JSON`);
+  }
+  if (version !== undefined) {
+    const envelope = WireEnvelopeSchema.safeParse(raw);
+    if (envelope.success && envelope.data.schemaVersion !== version)
+      return null;
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -158,17 +170,23 @@ export class ManifestConflictError extends Error {
  * between (DATA.md §2.4). `change` gets the current value (null if missing)
  * and returns the next one, or null to leave the file alone. The result is
  * validated before it's written.
+ *
+ * With `version` (this file's `SCHEMA_VERSIONS`), a file another version
+ * wrote reads as missing, so the first run after a bump republishes it
+ * (DATA.md §2.3). Leave it out for a file that can't be rebuilt.
  */
 export async function updatePointer<S extends z.ZodType>(
   store: BlobStore,
   key: string,
   schema: S,
   change: (current: z.output<S> | null) => z.input<S> | null,
-  attempts = 5,
+  { attempts = 5, version }: { attempts?: number; version?: number } = {},
 ): Promise<z.output<S> | null> {
   for (let attempt = 0; attempt < attempts; attempt++) {
     const current = await store.getVersioned(key);
-    const value = current ? parseJsonBytes(current.body, schema, key) : null;
+    const value = current
+      ? parseJsonBytes(current.body, schema, key, version)
+      : null;
     const next = change(value);
     if (next === null) return value;
     const parsed = schema.safeParse(next);

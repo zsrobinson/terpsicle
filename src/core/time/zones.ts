@@ -112,20 +112,18 @@ export function zonedToUtc(local: number, zone: string): number | null {
   }
   const formatter = formatterFor(zone);
   if (!formatter) return null;
-  // Two passes find the offset in force at the answer. When they disagree the
-  // time is in a gap or an overlap; the larger offset gives the earlier
-  // instant for an overlap and the pre-gap reading for a gap.
-  const first = intlOffsetMinutes(local, formatter);
-  const guess = local - first * MINUTE_MS;
-  const second = intlOffsetMinutes(guess, formatter);
-  if (first === second) return guess;
-  const candidates = [first, second]
+  // Near a change the offset is the one from the day before or the day after.
+  // Both fit in an overlap, and the earlier instant is the first one; neither
+  // does in a gap.
+  const before = intlOffsetMinutes(local - DAY_MS, formatter);
+  const after = intlOffsetMinutes(local + DAY_MS, formatter);
+  const candidates = [before, after]
     .map((offset) => local - offset * MINUTE_MS)
     .filter(
       (ms) => ms + intlOffsetMinutes(ms, formatter) * MINUTE_MS === local,
     );
   if (candidates.length > 0) return Math.min(...candidates);
-  return local - Math.min(first, second) * MINUTE_MS;
+  return local - before * MINUTE_MS;
 }
 
 /**

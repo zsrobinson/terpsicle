@@ -19,7 +19,7 @@ function yearOf(id: string, name: string): number {
 }
 
 export function mergeTerms(
-  previous: TermsFile | null,
+  previous: Pick<TermsFile, "terms"> | null,
   dropdown: readonly RawTerm[],
   now: Date,
 ): TermsFile {
@@ -47,6 +47,6 @@ export function mergeTerms(
   return { schemaVersion: SCHEMA_VERSIONS.catalog, generatedAt: at, terms };
 }
 
-export function activeTermIds(file: TermsFile): string[] {
+export function activeTermIds(file: Pick<TermsFile, "terms">): string[] {
   return file.terms.filter((t) => t.status === "active").map((t) => t.id);
 }

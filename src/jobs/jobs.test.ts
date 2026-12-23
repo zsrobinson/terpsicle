@@ -771,6 +771,74 @@ describe("planetterp job", () => {
     });
   });
 
+  /** Publishes the catalog, then PlanetTerp with `extra` people listed; answers a department's file. */
+  async function withPeople(fake: Fake, extra: Record<string, unknown>[]) {
+    fake.professors = (offset) =>
+      Response.json(
+        offset === 0
+          ? [
+              JSON.parse(planetterpKruskal),
+              ...JSON.parse(planetterpPage),
+              ...extra.map((p) => ({
+                type: "professor",
+                average_rating: null,
+                reviews: [],
+                ...p,
+              })),
+            ]
+          : [],
+      );
+    await runCatalogJob({
+      env,
+      now: at("2026-09-25T12:00:00Z"),
+      fetch: fake.fetch,
+    });
+    await runPlanetTerpJob({
+      env,
+      now: at("2026-09-26T05:17:00Z"),
+      fetch: fake.fetch,
+    });
+    const manifest = await readJson(
+      PLANETTERP_MANIFEST_KEY,
+      PlanetTerpManifestSchema,
+    );
+    return (code: string) =>
+      readJson(
+        planetTerpDeptKey(
+          code,
+          manifest.departments.find((d) => d.code === code)?.hash ?? "",
+        ),
+        PlanetTerpDeptSchema,
+      );
+  }
+
+  it("gives two people with one name each their own department's courses", async () => {
+    const fake = fakeInternet();
+    // AGNR has a Clyde Kruskal of its own, whom nobody has reviewed.
+    fake.pages.set(
+      `${SOC}/202701/sections/AGNR`,
+      agnrSections.replaceAll(
+        /(class="section-instructor">)[^<]*/g,
+        "$1Clyde Kruskal",
+      ),
+    );
+    const file = await withPeople(fake, [
+      { name: "Clyde Kruskal", slug: "kruskal_clyde", courses: ["AGNR301"] },
+    ]);
+    expect((await file("CMSC")).names["clyde kruskal"]).toBe("kruskal");
+    expect((await file("AGNR")).names["clyde kruskal"]).toBe("kruskal_clyde");
+  });
+
+  it("leaves out a person whose entry we can't publish, not their whole department", async () => {
+    const fake = fakeInternet();
+    const file = await withPeople(fake, [
+      { name: "Nora Burkhauser", slug: "nora b", courses: ["CMSC131"] },
+    ]);
+    const cmsc = await file("CMSC");
+    expect(cmsc.names["clyde kruskal"]).toBe("kruskal");
+    expect(cmsc.names["nora burkhauser"]).toBeUndefined();
+  });
+
   /** A good run, then one with PlanetTerp answering `professors`; returns what was captured. */
   async function goodThenBroken(
     professors: (offset: number) => Response,

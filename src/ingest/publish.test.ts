@@ -72,6 +72,34 @@ describe("updatePointer", () => {
     ).rejects.toThrow(/Refusing to write m.json/);
     expect(await store.get("m.json")).toBeNull();
   });
+
+  const V2 = z.object({ schemaVersion: z.literal(2), total: z.number() });
+  const update = (store: ReturnType<typeof createMemoryBlobStore>) => {
+    const seen: unknown[] = [];
+    return updatePointer(
+      store,
+      "m.json",
+      V2,
+      (current) => {
+        seen.push(current);
+        return { schemaVersion: 2 as const, total: 1 };
+      },
+      { version: 2 },
+    ).then((value) => ({ value, seen }));
+  };
+
+  it("replaces a file of another schema version, reading it as missing", async () => {
+    const store = createMemoryBlobStore({ "m.json": '{"schemaVersion":1}' });
+    expect(await update(store)).toEqual({
+      value: { schemaVersion: 2, total: 1 },
+      seen: [null],
+    });
+  });
+
+  it("still refuses to replace a file of this version that doesn't match", async () => {
+    const store = createMemoryBlobStore({ "m.json": '{"schemaVersion":2}' });
+    await expect(update(store)).rejects.toThrow(/m.json doesn't match/);
+  });
 });
 
 describe("http client", () => {
@@ -103,6 +131,42 @@ describe("http client", () => {
       "https://example.test/b failed with HTTP 404",
     );
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on a request that never answers, and tries again", async () => {
+    let calls = 0;
+    const http = createHttpClient({
+      fetch: (_, init) =>
+        ++calls === 1
+          ? new Promise((_, reject) => {
+              init?.signal?.addEventListener("abort", () =>
+                reject(init.signal?.reason),
+              );
+            })
+          : Promise.resolve(new Response("ok")),
+      sleep: async () => {},
+      timeoutMs: 20,
+    });
+    expect(await http.text("https://example.test/slow")).toBe("ok");
+    expect(http.stats).toEqual({ requests: 2, retries: 1 });
+  }, 2000);
+
+  it("asks again when the connection drops partway through the body", async () => {
+    let calls = 0;
+    const http = createHttpClient({
+      fetch: async () => {
+        if (++calls > 1) return new Response('{"n":1}');
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"n"'));
+            controller.error(new Error("connection reset"));
+          },
+        });
+        return new Response(body);
+      },
+      sleep: async () => {},
+    });
+    expect(await http.json("https://example.test/c")).toEqual({ n: 1 });
   });
 
   it("caps concurrency and keeps result order", async () => {

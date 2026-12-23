@@ -36,6 +36,7 @@ import {
   writeJson,
 } from "./publish";
 import { fetchDepartmentPage, fetchSections } from "./soc/client";
+import { assertNoSharpDrop } from "./soc/drop";
 import { normalizeSections } from "./soc/normalize";
 import { activeTermIds } from "./soc/terms";
 import { parseSeatsStamp } from "./time";
@@ -128,6 +129,32 @@ export async function runSeats(options: SeatsOptions): Promise<SeatsResult> {
   return result;
 }
 
+/** Department pages tried for the stamp before the term is left for the next run. */
+const STAMP_TRIES = 3;
+
+/**
+ * Testudo's "Open Seats as of" text. It's on department pages only: the
+ * smallest is cheapest, and one that's broken mustn't hold up the term.
+ */
+async function readStamp(
+  http: HttpClient,
+  termId: string,
+  departments: readonly ManifestDepartment[],
+): Promise<string | null> {
+  const smallest = [...departments]
+    .sort((a, b) => a.courseCount - b.courseCount)
+    .slice(0, STAMP_TRIES);
+  let failure: unknown = null;
+  for (const dept of smallest) {
+    try {
+      return (await fetchDepartmentPage(http, termId, dept.code)).seatsAsOf;
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 function snapshotOf(section: Section): SectionSnapshot {
   return {
     instructors: section.instructors,
@@ -169,15 +196,12 @@ async function refreshTerm(
     rewrittenDepartments: 0,
     failedDepartments: 0,
   };
-  const manifest = await readJson(store, manifestKey(termId), ManifestSchema);
+  const manifest = await readJson(store, manifestKey(termId), ManifestSchema, {
+    version: SCHEMA_VERSIONS.catalog,
+  });
+  // Also after a schema bump, until the catalog job republishes (DATA.md §2.3).
   if (!manifest || manifest.departments.length === 0) {
     return { ...base, reason: "no catalog yet" };
-  }
-  if (manifest.schemaVersion !== SCHEMA_VERSIONS.catalog) {
-    return {
-      ...base,
-      reason: "catalog schema version differs; waiting for the catalog job",
-    };
   }
   const baseline = await readJsonOrNull(
     store,
@@ -186,13 +210,7 @@ async function refreshTerm(
     log,
   );
 
-  // The stamp lives on department pages only; the smallest one is cheapest.
-  const probe = [...manifest.departments].sort(
-    (a, b) => a.courseCount - b.courseCount,
-  )[0];
-  // biome-ignore lint/style/noNonNullAssertion: departments is non-empty (checked above).
-  const stamp = (await fetchDepartmentPage(http, termId, probe!.code))
-    .seatsAsOf;
+  const stamp = await readStamp(http, termId, manifest.departments);
   const fresh =
     baseline !== null &&
     now.getTime() - Date.parse(baseline.fullAt) < FULL_REFRESH_MS;
@@ -245,6 +263,18 @@ async function refreshTerm(
         code,
         sections: byCourse.get(code) ?? [],
       }));
+      assertNoSharpDrop({
+        what: "sections",
+        before: dept.sectionCount,
+        after: crawled.reduce((n, c) => n + c.sections.length, 0),
+        // Not Testudo's stamp, which stands still overnight. With no counts
+        // yet (the term's first run), the catalog crawl was the last read.
+        lastReadAt:
+          dept.seatsAsOf ??
+          manifest.seats?.fetchedAt ??
+          manifest.catalogCrawledAt,
+        now,
+      });
       for (const course of crawled) {
         for (const section of course.sections) {
           snapshots[`${course.code}-${section.code}`] = JSON.stringify(
@@ -354,8 +384,13 @@ async function refreshTerm(
     manifest.changes?.hash ?? null,
   );
 
+  let superseded = false;
   await updatePointer(store, manifestKey(termId), ManifestSchema, (current) => {
     if (!current) return null;
+    // A slow run can finish after the next one: its counts are older, so the
+    // newer run's files, alerts and baseline stand.
+    superseded = current.seats !== null && current.seats.fetchedAt > at;
+    if (superseded) return null;
     return {
       ...current,
       generatedAt: at,
@@ -378,6 +413,18 @@ async function refreshTerm(
     } satisfies Manifest;
   });
 
+  if (superseded) return { ...base, reason: "a newer run published first" };
+
+  // Before the alerts, which take a while: a run that starts meanwhile, or
+  // after a crash there, would record the same changes again.
+  await writeJson(store, baselineKey(termId), {
+    createdAt: baseline?.createdAt ?? at,
+    stamp,
+    fullAt: at,
+    depts,
+    snapshots,
+  } satisfies Baseline);
+
   if (seatsWrite.written && options.onSeatsPublished) {
     try {
       await options.onSeatsPublished(
@@ -390,14 +437,6 @@ async function refreshTerm(
       );
     }
   }
-
-  await writeJson(store, baselineKey(termId), {
-    createdAt: baseline?.createdAt ?? at,
-    stamp,
-    fullAt: at,
-    depts,
-    snapshots,
-  } satisfies Baseline);
 
   return {
     ...base,
