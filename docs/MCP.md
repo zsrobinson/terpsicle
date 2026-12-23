@@ -27,7 +27,7 @@ All public tools are read-only, idempotent and closed-world (`readOnlyHint`, `id
 | `umd_search_courses` | Courses by words, department, gen-eds, level, credits or open seats; matches the term doesn't have, with when they run (`notOfferedMatches`, as Schedule's search shows them). `fits_with` (section keys) keeps courses with a section that fits around them (`fittingSections`); `days_off` keeps sections that meet on none of those days | course index search rows, the offered file, the term's department chunks and seats |
 | `umd_get_course` | One course: text, prerequisites (words and parsed), the term in short, the offering pattern, PlanetTerp grades overall and by instructor | department chunk, course index, history, PlanetTerp |
 | `umd_get_sections` | A course's sections: meetings, rooms, instructors with ratings, live seats with the scheduler's status words, dates, restrictions; with `fits_with`, each section's fit ("Fits", "Overlaps CMSC330", "Not enough time after ARTT210") | department chunk, seats, PlanetTerp |
-| `umd_check_offerings` | For courses × terms: yes / no (listed terms) or likely / unlikely / unknown (later terms) | history, course index |
+| `umd_check_offerings` | For courses × terms: yes / no (terms Testudo lists, and past terms from the record: unknown when the term isn't on it) or likely / unlikely / unknown (later terms, from the pattern) | history, course index |
 | `umd_course_history` | Who taught a course each term on record, newest first | history department file |
 | `umd_find_instructors` | Instructors by name, with slugs | PlanetTerp index |
 | `umd_get_instructor` | Rating, what they teach now, every course on record, grades by course | PlanetTerp, history |

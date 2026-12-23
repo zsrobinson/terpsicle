@@ -461,12 +461,13 @@ describe("the tools", () => {
     });
   });
 
-  it("checks offerings in listed and later terms", async () => {
+  it("checks offerings in past, listed and later terms", async () => {
     const { value } = await tool("umd_check_offerings", {
       courses: ["CMSC474"],
-      terms: ["Fall 2026", "Spring 2027", "Fall 2027", "202801"],
+      terms: ["Fall 2025", "Fall 2026", "Spring 2027", "Fall 2027", "202801"],
     });
     expect(value.courses[0].terms).toEqual({
+      "Fall 2025": "yes",
       "Fall 2026": "yes",
       "Spring 2027": "no",
       "Fall 2027": "likely",

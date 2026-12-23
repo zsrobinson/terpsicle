@@ -61,18 +61,27 @@ export type Likelihood = "yes" | "no" | "likely" | "unlikely" | "unknown";
 
 /** What each answer means, for tool descriptions and answers alike. */
 export const LIKELIHOOD_MEANING: Readonly<Record<Likelihood, string>> = {
-  yes: "Testudo lists the term and the course is in it",
-  no: "Testudo lists the term and the course isn't in it",
+  yes: "the course is in the term: Testudo lists it there, or it's on record for that past term",
+  no: "Testudo lists the term without the course, or our record of that past term doesn't have it (a small section that reported no grades can be missing)",
   likely: "the term isn't listed yet, and the pattern says it runs then",
   unlikely:
     "the term isn't listed yet, and the pattern says it doesn't run then",
-  unknown: "the term isn't listed yet, and the record can't say",
+  unknown:
+    "the term isn't listed yet and the pattern can't say, or it's a past term that isn't on record",
 };
 
+/**
+ * Whether the course runs in `termId`. A past term Testudo no longer lists
+ * answers from the record, never the pattern: it ran or it didn't.
+ */
 export function likelihood(
   facts: CourseOfferingFacts,
   termId: TermId,
 ): Likelihood {
+  if (termId <= facts.now && !facts.listed.has(termId)) {
+    if (facts.offered.has(termId)) return "yes";
+    return facts.recorded.has(termId) ? "no" : "unknown";
+  }
   return offeredLikelihood(facts.summary, termId, facts.listed, facts.offered);
 }
 
