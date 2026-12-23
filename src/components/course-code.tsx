@@ -4,11 +4,10 @@ import { courseLocation } from "~/core/routing/course-link";
 import type { CourseCode as Code, TermId } from "~/core/schema/primitives";
 
 /**
- * A link that opens a course (docs/PRODUCT-MODEL.md §2.6, rule 2): in Plan
- * or Schedule, that product's course drill-in over the view on screen;
- * anywhere else, Schedule's, in `termId` when the page knows the course's
- * term (Chat's room does), since Schedule is the product that can act on
- * it. Takes whatever an anchor takes, so a menu item can render it
+ * A link that opens a course (docs/PRODUCT-MODEL.md §2.6): in Plan or Schedule,
+ * that product's course drill-in over the view on screen; anywhere else,
+ * Schedule's, in `termId` when the page knows the course's term (Chat's room
+ * does). Takes whatever an anchor takes, so a menu item can render it
  * (`render={<CourseCode …/>}`).
  */
 export function CourseCode({

@@ -7,11 +7,9 @@ import { SIDEBAR_PANEL_ID } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
 import { TABS } from "./tabs";
 
-// The phone drawer's header (docs/PRODUCT-MODEL.md §2.3): where the desktop
-// has its rail, a phone has the tool strip, the rail turned sideways. Every
-// tool shows; the one you're on is a named pill, as in the tab bar. Day and
-// Week are at its end, where the resting row has them. A drill-in's Back row
-// takes the strip's place (mobile-drawer.tsx).
+// The phone drawer's header (docs/PRODUCT-MODEL.md §2.3): the tool strip, with
+// Day and Week at its end, where the resting row has them. A drill-in's Back
+// row takes the strip's place (mobile-drawer.tsx).
 
 export function ScheduleDrawerStrip({ end }: { end: ReactNode }) {
   const tab = useSidebarStack().view.tab;

@@ -68,15 +68,13 @@ import {
 } from "./run-store";
 import { useDraft } from "./use-draft";
 
-// The Generate tab (SPEC §3.9; PRODUCT-MODEL /schedule/generate), in four
-// parts on the panel kit: Courses to fit, Filters (three, then More
-// filters), Prefer, and a pinned footer with the one filled button,
+// The Generate tab (SPEC §3.9; PRODUCT-MODEL /schedule/generate): Courses to
+// fit, Filters, Prefer, and a pinned footer with the one filled button,
 // Generate plans. The results replace the form in the same panel, under a
-// header whose Back reads "Edit"; Prefer stays above them, so changing it
-// re-ranks the list in place. The canvas answers throughout: a course's row
-// draws its sections as ghosts, a result's row previews the whole plan.
-// Generating creates plans; it never edits the open one. No sparkles: this
-// is search, not an LLM (DESIGN §4).
+// header whose Back reads "Edit"; Prefer stays above them. The canvas answers
+// throughout: a course's row draws its sections as ghosts, a result's row
+// previews the whole plan. Generating creates plans; it never edits the open
+// one. No sparkles: this is search, not an LLM (DESIGN §4).
 
 /** The form asks for the courses a run was for. */
 function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {

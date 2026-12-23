@@ -10,11 +10,9 @@ import {
 export type LineForm = { words: string; show?: ReactNode };
 
 /**
- * The first of `forms` that fits its line whole, as laid out, the longest
- * first. It fills its container and weighs each form in its own width before
- * the browser paints, again whenever that width or the words change, so a
- * phone turned or a window resized gets the longer form back. Where not even
- * the last fits, it's cut with an ellipsis, like any other line. A tooltip
+ * The first of `forms`, longest first, that fits its line whole. Each is
+ * weighed before the browser paints, and again when the width or the words
+ * change. Where not even the last fits, it's cut with an ellipsis. A tooltip
  * given `wordless` opens while a shorter form shows.
  */
 export function FittingLine({ forms }: { forms: readonly LineForm[] }) {

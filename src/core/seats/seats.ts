@@ -47,10 +47,9 @@ export type SeatStatus = {
   /**
    * Testudo's counts in its words and order: "Seats 36 · Open 12 · Waitlist 0",
    * "Seats 36 · Open 0 · Waitlist unknown · Holdfile 3", or "Seats unknown".
-   * Every section's words have the same parts: a waitlist Testudo doesn't
-   * show is "unknown", not left out ("Seats 150 · Open 0" beside "… ·
-   * Waitlist 0" read as a different kind of row; review round 19). A
-   * holdfile, which only some sections have, shows where Testudo shows one.
+   * Every section's words have the same parts, so rows read alike: a waitlist
+   * Testudo doesn't show is "unknown", not left out. A holdfile, which only
+   * some sections have, shows where Testudo shows one.
    */
   readonly words: string;
   /** Share of seats taken, 0–1, for the meter; null when unknown. */

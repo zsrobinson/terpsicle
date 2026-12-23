@@ -64,13 +64,11 @@ import {
   retryPublished,
 } from "./published";
 
-// The catalog as published-file queries (DATA.md §5.1): the term list,
-// each term's manifest and the files it lists (departments, seats,
-// changes); then the reference data (§5.1 step 6): PlanetTerp per
-// department, the campus map (the geo manifest, the buildings file and
-// the routes binary) and each term's academic calendar, plus a
-// connection's walking path. The catalog store (../catalog-store.ts)
-// builds a term's index from these; the seat poll is ./catalog-poll.ts.
+// The catalog as published-file queries (DATA.md §5.1): the term list, each
+// term's manifest and the files it lists (departments, seats, changes); then
+// PlanetTerp per department, the campus map, each term's academic calendar, and
+// a connection's walking path. The catalog store (../catalog-store.ts) builds a
+// term's index from these; the seat poll is ./catalog-poll.ts.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -117,11 +115,11 @@ function termFiles(termId: TermId, manifest: Manifest): string[] {
 
 /**
  * `catalog/<term>/manifest.json`: shown from disk at once, checked once per
- * page and, for an active term on screen, every minute (./catalog-poll.ts).
- * Its fetch brings the new version of every file of the term saved on this
- * device first (a changed department, the new seats), so the manifest and
- * its files change together, on screen and on disk; then it drops the
- * term's files it no longer lists. Another term's files are never touched.
+ * page and, for an active term on screen, every minute (./catalog-poll.ts). Its
+ * fetch first brings the new version of every file of the term saved on this
+ * device, so the manifest and its files change together, on screen and on disk;
+ * then it drops the term's files it no longer lists. Another term's files are
+ * never touched.
  */
 export function manifestQuery(source: DataSource | null, termId: TermId) {
   return publishedPointer(
@@ -144,14 +142,13 @@ const hashOf = (key: string | undefined) =>
   key ? /\.([0-9a-f]{16})\.json$/.exec(key)?.[1] : undefined;
 
 /**
- * The manifest to save when some of its new files didn't load: each of
- * those as the saved manifest has it (its hash with its own counts, and
- * for the seats their own as-of time, so nothing reads fresher than it
- * is), so the saved manifest never names a file this device lacks, and the
- * old file isn't dropped. The rest (the new seats, above all) are the new
- * ones. A file the saved manifest doesn't name at the kept version is left
- * at the new one, as a first load would. What's on screen is the manifest
- * as it came, with the old department kept in the index.
+ * The manifest to save when some of its new files didn't load: each of those as
+ * the saved manifest has it (its hash with its own counts, and for the seats
+ * their own as-of time, so nothing reads fresher than it is). So the saved
+ * manifest never names a file this device lacks, and the old file isn't
+ * dropped. A file the saved manifest doesn't name at the kept version is left
+ * at the new one, as a first load would. What's on screen is the manifest as it
+ * came, with the old department kept in the index.
  */
 function withKept(
   termId: TermId,
@@ -294,12 +291,11 @@ export function isMissing(error: unknown): boolean {
 }
 
 /**
- * These departments' PlanetTerp files, outside React (the generator's
- * ranking), each on its own: one that can't load is left out, which
- * ranking treats as unrated. A saved manifest can name a file the server
- * has since deleted: that file's query asks for the manifest again before
- * it fails, and those departments are tried once more at the hashes it
- * brought, as the course index does. Empty when the manifest can't load.
+ * These departments' PlanetTerp files, outside React (the generator's ranking),
+ * each on its own: one that can't load is left out, which ranking treats as
+ * unrated. A saved manifest can name a file the server has since deleted: its
+ * query asks for the manifest again before it fails, and those departments are
+ * tried once more at the hashes it brought. Empty when the manifest can't load.
  */
 export async function ensurePlanetTerpDepts(
   client: QueryClient,
@@ -383,11 +379,11 @@ export function routesQuery(
 }
 
 /**
- * The campus map from its files; `EMPTY_CAMPUS` with neither. Never
- * throws: it runs in render. The routes query has already checked the
- * bytes decode (`RoutesFileSchema`); should they somehow not, that's no
- * routes, which travel shows as unknown. One map per files, shared: what's
- * worked out from it (fit, walks, problems) is cached by it.
+ * The campus map from its files; `EMPTY_CAMPUS` with neither. Never throws: it
+ * runs in render. The routes query has already checked the bytes decode; should
+ * they somehow not, that's no routes, which travel shows as unknown. One map
+ * per files, shared: what's worked out from it (fit, walks, problems) is cached
+ * by it.
  */
 export const campusFrom = lastResult(
   (

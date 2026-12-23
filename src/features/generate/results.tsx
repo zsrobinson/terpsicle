@@ -60,12 +60,11 @@ import { useOptionProblems } from "./option-problems";
 import { coursesOf } from "./save";
 
 // The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
-// schedule, every one built the same (`tellApart`): its days and hours, then
-// on one line when the classes meet that tell it from the others with those
-// hours, the number it's ranked by, and the courses it took where that
-// varies. What every schedule shares is said once, over the list. Pointing at a
-// row, or arrowing to it, previews it on the calendar. The row opens its
-// details, where it's added.
+// schedule, every one built the same (`tellApart`): its days and hours, then on
+// one line when the classes meet that tell it from the others with those hours,
+// the number it's ranked by, and the courses it took where that varies. What
+// every schedule shares is said once, over the list. Pointing at a row, or
+// arrowing to it, previews it on the calendar.
 
 const PAGE = 50;
 const ANY = "any";
@@ -573,12 +572,11 @@ const ResultRow = memo(function ResultRow({
 });
 
 /**
- * A result on the calendar while the mouse is over it or the keyboard is
- * on it, as Search previews a course's sections: the same preview
- * its details show, gone when the pointer or focus leaves. It only clears
- * its own, so the details opened by a click keep theirs. Not on a plain
- * focus: Esc from the details hands focus back to the row, and the preview
- * should go away with them.
+ * A result on the calendar while the mouse is over it or the keyboard is on it:
+ * the same preview its details show, gone when the pointer or focus leaves. It
+ * only clears its own, so the details opened by a click keep theirs. Not on a
+ * plain focus: Esc from the details hands focus back to the row, and the
+ * preview should go away with them.
  */
 function usePreview(
   plan: Plan | null,

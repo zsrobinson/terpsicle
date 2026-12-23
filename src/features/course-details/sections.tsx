@@ -95,14 +95,12 @@ import {
 } from "./words";
 import { meetingsWrap } from "./wrap-together";
 
-// Sections (SPEC §3.4): one list for every course, whether it has one
-// section or ninety, grouped by instructor. A row is its section's code,
-// times and rooms, then its seats, then what's wrong with it if anything is.
-// The whole row adds or switches to it, full or not; the plan's own has a
+// Sections (SPEC §3.4): one list for every course, grouped by instructor. The
+// whole row adds or switches to its section, full or not; the plan's own has a
 // check, which takes it back out. On a touch screen that's the row's button,
-// and a tap on the row opens the rest of its actions (./section-sheet). Many sections add "Only fits" and pin the
-// plan's own on top. Rows preview on the calendar when hovered; ↑/↓/↵ there
-// move the same highlight.
+// and a tap on the row opens the rest of its actions (./section-sheet). Many
+// sections add "Only fits" and pin the plan's own on top. Rows preview on the
+// calendar when hovered; ↑/↓/↵ there move the same highlight.
 
 export interface SectionsProps {
   course: Course;
@@ -184,9 +182,8 @@ const LONGEST = 6;
 
 /**
  * The course's longest meetings, for the first rows to be laid out with
- * (`useMeetingsLayout`): the list's layout is every row's, so a long room
- * in a row that isn't drawn yet counts from the start, and the rows on
- * screen never change theirs as it arrives.
+ * (`useMeetingsLayout`): the list's layout is every row's, so a long room in a
+ * row that isn't drawn yet counts from the start.
  */
 function longestMeetings(course: Course): Meeting[] {
   const length = (m: Meeting) => meetingWhen(m).length + meetingPlace(m).length;
@@ -519,13 +516,11 @@ function useWatchable(
 }
 
 /**
- * Every section's meetings in a list lay out one way (docs/RULES.md §12):
- * when one line's room wouldn't fit beside its time, in any row, every
- * line's room goes under its time, in every row. Decided for the whole list
- * (`data-meetings` on it), never row by row: 0211 inline beside 0231
- * stacked made rows of two heights at 320px. Measured
- * again whenever the list's size changes, either way: as the sidebar
- * widens, rows go back inline.
+ * Every section's meetings in a list lay out one way (docs/RULES.md §12): when
+ * one line's room wouldn't fit beside its time, in any row, every line's room
+ * goes under its time, in every row (`data-meetings` on the list). Measured
+ * again whenever the list's size changes, so rows go back inline as the sidebar
+ * widens.
  */
 function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
   const [box, setBox] = useState<HTMLElement | null>(null);
@@ -972,10 +967,10 @@ export function SectionMeta({
 }
 
 /**
- * What a click on the row does, as its button: a plus adds it, arrows switch
- * to it from the plan's other section. That button covers the row and shows
- * its icon on hover. The plan's own has a check that stays (a minus on
- * hover), which takes it back out.
+ * What a click on the row does, as its button: a plus adds it, arrows switch to
+ * it from the plan's other section. That button covers the row and shows its
+ * icon on hover. The plan's own has a check (a minus on hover), which takes it
+ * back out.
  */
 function RowAction({
   course,

@@ -9,12 +9,11 @@ import { SIDEBAR_WIDTH } from "~/core/schema";
 export const SIDEBAR_WIDTH_STORAGE_KEY = "terpsicle:sidebar-width";
 
 /**
- * Below 1024px (a tablet) the default 360px leaves the calendar about 400px,
- * so the sidebar takes the minimum there, whatever width was chosen on a
- * wider screen: at 768px a saved 367px left the calendar 338px, its days
- * 54px, too narrow for two classes side by side (owner, review round 14).
- * A wider window draws the chosen width again. styles.css has the same
- * breakpoint and cap for the first paint.
+ * Below 1024px (a tablet) the default 360px leaves the calendar about 400px, so
+ * the sidebar takes the minimum there, whatever width was chosen on a wider
+ * screen: any wider and the days are too narrow for two classes side by side. A
+ * wider window draws the chosen width again. styles.css has the same breakpoint
+ * and cap for the first paint.
  */
 export const COMPACT_SIDEBAR_QUERY = "(max-width: 1023px)";
 

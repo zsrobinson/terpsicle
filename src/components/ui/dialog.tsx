@@ -76,9 +76,9 @@ function DialogDescription({
 }
 
 /**
- * A dialog's actions, at its foot: they stay in view while a tall dialog's
- * contents scroll under them. For contents that can outgrow the window; a
- * short dialog's actions can simply end it.
+ * A dialog's actions, at its foot, in view while the contents scroll under
+ * them. For contents that can outgrow the window; a short dialog's actions can
+ * simply end it.
  */
 function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (

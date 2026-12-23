@@ -18,17 +18,16 @@ import { SwapIcon, SwapText } from "~/ui/swap";
 import { WithTooltip } from "~/ui/tooltip";
 import { signInToWatch, WatchHeadline, watchLine } from "./watch-words";
 
-// Seat watch (SPEC §3.12, V2.md §6.5): "Watch for a seat" (a bell) on a low
-// or full section, "Watching" (a filled bell) once it's on. Signed in, a
-// click starts or stops it, with Undo in the toast. Signed out, it offers
-// sign-in, and the watch starts when the person comes back. The same bell
-// sits on the section row (where, on, it also says "Watching", so the row
-// needs no second mark) and, as a labelled button, in the full section's
-// problem. Hidden while seat alerts are off.
+// Seat watch (SPEC §3.12, V2.md §6.5): "Watch for a seat" (a bell) on a low or
+// full section, "Watching" (a filled bell) once it's on. Signed in, a click
+// starts or stops it, with Undo in the toast. Signed out, it offers sign-in,
+// and the watch starts when the person comes back. The same bell sits on the
+// section row and, as a labelled button, in the full section's problem. Hidden
+// while seat alerts are off.
 //
-// Alerts are rare (a few times a semester), so the first watch of a term
-// explains itself before it starts: what it does, the address it emails
-// and where to change that. After that, one click, as before.
+// Alerts are rare, so the first watch of a term explains itself before it
+// starts: what it does, the address it emails and where to change that. After
+// that, one click.
 
 const WatchExplainer = lazy(() =>
   import("./watch-explainer").then((m) => ({ default: m.WatchExplainer })),

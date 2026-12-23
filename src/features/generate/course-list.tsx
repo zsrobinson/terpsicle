@@ -45,14 +45,10 @@ import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
 import type { DraftUpdate } from "./use-draft";
 
-// Courses to fit (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a list of
-// rows, each Required or Optional, plus "pick N of these" groups. Pointing
-// at a course's row, or tabbing to it, draws its sections on the calendar
-// as ghosts, as Search does, so the canvas answers while the form is filled
-// in (the rail test). A row says its state in words,
-// in the field that changes it ("Required" / "Optional"), so it reads
-// without a legend (the owner, 2026-12-07: "everything ... should be
-// rethought").
+// Courses to fit (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a list of rows,
+// each Required or Optional, plus "pick N of these" groups. Pointing at a
+// course's row, or tabbing to it, draws its sections on the calendar as ghosts,
+// as Search does.
 
 type PickItem = Extract<GenerateDraftItem, { kind: "pick" }>;
 

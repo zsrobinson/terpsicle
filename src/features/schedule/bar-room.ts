@@ -1,11 +1,11 @@
 import { type RefObject, useLayoutEffect, useReducer, useState } from "react";
 
-// How many schedule tabs fit in the scheduler's bar. Everything else in the
-// bar has one size per window width (~/components/app-bar), so the strip's
-// room is the window's alone. A tab is its whole name or is behind one
-// "N more" picker, whose room is the widest it can say, so opening another
-// schedule never changes how many tabs show. The widths come from an unseen
-// copy of every tab and of the picker's forms (./plan-tabs).
+// How many schedule tabs fit in the scheduler's bar. Everything else in the bar
+// has one size per window width (~/components/app-bar), so the strip's room is
+// the window's alone. A tab is its whole name or is behind one "N more" picker,
+// whose room is the widest it can say, so opening another schedule never
+// changes how many tabs show. The widths come from an unseen copy of every tab
+// and of the picker's forms (./plan-tabs).
 
 /** The strip's gap between its tabs and controls. */
 export const TAB_GAP = 4;

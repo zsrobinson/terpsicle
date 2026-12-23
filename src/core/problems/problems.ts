@@ -146,10 +146,9 @@ export function planProblems(input: ProblemsInput): Problem[] {
 }
 
 /**
- * A full section someone watches is taken care of (the owner's "auto
- * resolution"): its problem becomes a note, "Watching for a seat in
- * CMSC351 0101", which keeps the watch as its fix so it can be stopped
- * from there. The same array back when nothing changes.
+ * A full section someone watches is taken care of: its problem becomes a note,
+ * "Watching for a seat in CMSC351 0101", which keeps the watch as its fix so it
+ * can be stopped from there. The same array back when nothing changes.
  */
 export function withWatches(
   problems: readonly Problem[],

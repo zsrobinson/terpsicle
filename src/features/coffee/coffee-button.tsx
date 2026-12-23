@@ -7,12 +7,10 @@ import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
 
-// The coffee button, "Support Terpsicle" (the owner, 2026-09-28): in the
-// family bar's account cluster, a small popover asks whether Terpsicle
-// helps, and links out to Terpsicle's Buy Me a Coffee page. Its words are
-// about supporting Terpsicle, not a person (the owner, 2026-09-30: "remove
-// 'me'"). It never nags: nothing opens it but a click. On phones, where the
-// bar has no room for it, it's a link in the account menu instead.
+// The coffee button, "Support Terpsicle": in the family bar's account cluster,
+// a small popover asks whether Terpsicle helps, and links out to its Buy Me a
+// Coffee page. Its words are about supporting Terpsicle, not a person. Nothing
+// opens it but a click. On phones it's a link in the account menu instead.
 
 export const COFFEE_URL = "https://buymeacoffee.com/zsrobinson";
 

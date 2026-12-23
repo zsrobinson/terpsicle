@@ -1054,9 +1054,8 @@ export const SCENARIOS: Scenario[] = [
       await lab.wait(SETTLE);
       const down = await lab.step("scrolled down", { settled: true });
       const scrolled = down.probe?.searchResults?.scrollTop ?? 0;
-      // Finger down on the scrolled list: the list scrolls back up. On
-      // Android the drawer used to take the first moves and drop to half
-      // or peek when the browser cancelled them.
+      // Finger down on the scrolled list: the list scrolls back up, and the
+      // drawer mustn't take the first moves.
       await lab.swipe(
         await lab.pointIn(RESULTS, 0.5, 0.3),
         { dy: 250 },
@@ -1254,7 +1253,7 @@ export const SCENARIOS: Scenario[] = [
           ],
         });
         if (step.probe?.panel?.heading === "Search") continue;
-        // The panel's one Back button ("Back to Search"; v2/navigation).
+        // The panel's one Back button ("Back to Search").
         await lab.tap({
           selector: "[data-workbench-drawer] [data-layer][data-active] button",
           text: "Back to Search",
@@ -1430,10 +1429,9 @@ function movedOnce(
 ): Check[] {
   if (!motion) return [expectation("moved-once", false, "no motion record")];
   const ua = motion.ua.some(Boolean);
-  // Where Back moves the drawer, its slide is the move, and no view
-  // transition starts (src/lib/view-transition.ts, since #491). After
-  // Safari's own slide it lands at once, where the slide showed it: not a
-  // second move.
+  // Where Back moves the drawer, its slide is the move, and no view transition
+  // starts (src/lib/view-transition.ts). After Safari's own slide it lands at
+  // once, where the slide showed it: not a second move.
   const slid = drawerMoved && drawerSlid(motion.tops);
   const ours = motion.types.length || (slid ? 1 : 0);
   const detail = `browser animated: ${ua}; our transitions: ${JSON.stringify(motion.types)}; the drawer ${slid ? "slid" : drawerMoved ? "landed at once" : "stayed"}`;

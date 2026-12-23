@@ -40,11 +40,10 @@ const requests = create<{ count: number; warm: boolean }>(() => ({
 }));
 
 /**
- * Loads the sheet's code on a hover, a focus or a menu opening, and mounts
- * it closed once it's in. A lazy component suspends on its first render
- * even when its code is loaded, and React holds back what a Suspense
- * boundary reveals for up to 300ms: mounted at the click, the sheet painted
- * a third of a second late. Mounted before it, opening is a state change.
+ * Loads the sheet's code on a hover, a focus or a menu opening, and mounts it
+ * closed once it's in. A lazy component suspends on its first render even when
+ * its code is loaded, and React holds back what a Suspense boundary reveals for
+ * up to 300ms. Mounted before the click, opening is a state change.
  */
 export function warmFeedbackSheet(): void {
   loadSheet().then(

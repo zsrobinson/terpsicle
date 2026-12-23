@@ -51,12 +51,10 @@ export function ClassName({
 }
 
 /**
- * The line under it: when, then the course's title where the main line has
- * a name instead. The title comes last on its line, so when it arrives it
- * moves nothing, and when it's long it's what's cut. It shows only where the
- * line is wide enough for a useful amount of it (13.5rem: the term, then 16 or
- * so characters); cut to a word it says nothing, so there the line is the
- * term alone (Home's rows on a phone, beside "Review" and Dismiss).
+ * The line under it: when, then the course's title where the main line has a
+ * name instead. The title comes last, so when it arrives it moves nothing, and
+ * it's what's cut. It shows only where the line has room for a useful amount of
+ * it (13.5rem: the term, then 16 or so characters).
  */
 export function ClassFacts({
   termId,

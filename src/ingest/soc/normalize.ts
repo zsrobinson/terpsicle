@@ -100,11 +100,10 @@ function deliveryOf(raw: RawSection, meetings: readonly Meeting[]): Delivery {
 }
 
 /**
- * A sentence that limits who can register. Checked over every section note on
- * the four saved terms: "Restricted to …", "This section is restricted to …",
- * "Registration is restricted to …", "Reserved for …", "Restriction: …",
- * "Must be in the … program", "Only open to …", "Limited to …", "Golden ID
- * students are not eligible …". Links ("Click here …") aren't restrictions.
+ * A sentence that limits who can register: "Restricted to …", "This section is
+ * restricted to …", "Reserved for …", "Restriction: …", "Must be in the …
+ * program", "Only open to …", "Limited to …", "Golden ID students are not
+ * eligible …". Links ("Click here …") aren't restrictions.
  */
 const RESTRICTION =
   /\b(restrict(ed|ion|s)?|reserved for|limited to|not eligible|open only to|only open to)\b|^must (be|have)\b/i;

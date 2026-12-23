@@ -1,8 +1,8 @@
-// What reports need from Chat (docs/MODERATION.md §6). Messages live in
-// their course's CourseChat object, not D1, so the lookup, the reporter's
-// hide and the room's go to the object named in the report's ref
-// (`<termId>:<courseCode>:<id>`). Nobody reads chat reports (the owner,
-// 2026-12-05): the object acts on them itself.
+// What reports need from Chat (docs/MODERATION.md §6). Messages live in their
+// course's CourseChat object, not D1, so the lookup, the reporter's hide and
+// the room's go to the object named in the report's ref
+// (`<termId>:<courseCode>:<id>`). Nobody reads chat reports: the object acts on
+// them itself.
 import { courseRoomId } from "~/core/schema";
 import type { OwnerlessReportTarget } from "../moderation/reports";
 import type { CourseChatNamespace } from "./course-chat";

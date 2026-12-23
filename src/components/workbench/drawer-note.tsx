@@ -1,10 +1,10 @@
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 // The drawer note (CONTEXT.md): what the week behind a phone's raised drawer
-// shows, or what a tap on it does. The drawer's owner says it here and the
-// open panel draws it in a row it already has, so it costs no row of its own:
-// at the end of a drill-in's Back row, or as the first line of a list to
-// preview from. At rest the resting row says it.
+// shows, or what a tap on it does. The drawer's owner says it here and the open
+// panel draws it in a row it already has: at the end of a drill-in's Back row,
+// or as the first line of a list to preview from. At rest the resting row says
+// it.
 
 type RaisedNote = {
   text: string | null;
@@ -38,9 +38,8 @@ export function useDrillRowEnd(): { note: string | null; end: ReactNode } {
 
 /**
  * The note as a panel's first line, where its header has no room for one
- * (Generate's results, and a generated schedule's stepper), while `at` is
- * what's open: a tool under a drill-in stays mounted, and slides. Never on
- * a desktop, whose canvas says it.
+ * (Generate's results), while `at` is what's open: a tool under a drill-in
+ * stays mounted, and slides. Never on a desktop, whose canvas says it.
  */
 export function DrawerNoteLine({ at }: { at: RaisedNote["of"] }) {
   const { text: note, of } = useContext(DrawerNoteContext);

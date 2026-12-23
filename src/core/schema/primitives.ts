@@ -198,11 +198,7 @@ export const RailTabSchema = z.enum([
 ]);
 export type RailTab = z.infer<typeof RailTabSchema>;
 
-/**
- * Rail tabs that were (docs/decisions.md), and the tab each is now: Register
- * was Export until 2026-09-28; blocks moved into Courses and walks into
- * Problems in December 2026.
- */
+/** Rail tabs that are gone, and the tab each is now (docs/decisions.md). */
 const RETIRED_TABS: ReadonlyMap<string, RailTab> = new Map([
   ["export", "register"],
   ["blocks", "courses"],

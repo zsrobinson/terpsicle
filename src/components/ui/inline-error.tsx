@@ -3,11 +3,9 @@ import { Button } from "./button";
 import { RELOAD_TOOLTIP, reloadPage } from "./reload";
 import { WithTooltip } from "./tooltip";
 
-// A failure, in place of what didn't load (docs/COHESION.md §3, Phase 2):
-// one sentence that says what happened and what's next, and Try again where
-// retrying can help. Never a banner, never red, never "reload" without a
-// Reload button beside it (`reload`). Where it stands for a whole pane or
-// canvas, it sits in the middle of it (`centered`, docs/RULES.md §9).
+// A failure, in place of what didn't load: one sentence that says what happened
+// and what's next, and Try again where retrying can help. Never a banner, never
+// red. Where it stands for a whole pane or canvas, it's `centered`.
 
 export function InlineError({
   message,

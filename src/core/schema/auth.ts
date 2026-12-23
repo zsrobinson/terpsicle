@@ -169,7 +169,6 @@ export const FeatureVarsSchema = z
   }));
 
 export const MeUserSchema = z.object({
-  /** The directory ID. */
   id: DirectoryIdSchema,
   name: DisplayNameSchema,
   email: z.string(),

@@ -10,12 +10,11 @@ import { AppLink } from "./app-link";
 
 // The marketing page's header and footer.
 
-// Only a signed-in visitor at `/?stay` sees the account menu, so its code
-// (the menu, the avatar, sync's status) loads when they do, not with the
-// page (scripts/check-bundle.ts). "Sign in" holds the place, unseen, while
-// it comes, so the way back in and the avatar arrive together; if it doesn't
-// arrive, "Open Terpsicle" stands alone until it does (~/lib/lazy-component),
-// never an error.
+// Only a signed-in visitor at `/?stay` sees the account menu, so its code loads
+// when they do, not with the page (scripts/check-bundle.ts). "Sign in" holds
+// the place, unseen, while it comes, so the way back in and the avatar arrive
+// together; if it doesn't arrive, "Open Terpsicle" stands alone until it does
+// (~/lib/lazy-component), never an error.
 const SignedIn = lazyComponent<object>(
   () =>
     import("~/features/auth/account-button").then(
@@ -35,8 +34,8 @@ const SignedIn = lazyComponent<object>(
 
 /**
  * Signed in, the header offers the way back in and the account, never "Sign
- * in" (a signed-in visitor took it to mean they'd been signed out). Until
- * /api/me answers, "Sign in" holds its place unseen, so it never flashes.
+ * in", which reads as having been signed out. Until /api/me answers, "Sign in"
+ * holds its place unseen, so it never flashes.
  */
 export function MarketingHeader() {
   const status = useAccount((s) => s.status);

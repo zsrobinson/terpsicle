@@ -1,11 +1,10 @@
 import { create } from "zustand";
 import type { GenerateRequest, GenerateResult, TermId } from "~/core/schema";
 
-// The Generate tab's state, apart from the code that runs a search: the shell
-// reads it for a generated plan's name and to drop a result that's gone,
-// while the tab itself, the generator and its worker client load when
-// Generate is first opened (scripts/check-bundle.ts). The actions are in
-// ~/features/generate/run-store.
+// The Generate tab's state, apart from the code that runs a search
+// (~/features/generate/run-store): the shell reads it for a generated plan's
+// name and to drop a result that's gone, while the tab, the generator and its
+// worker client load when Generate is first opened (scripts/check-bundle.ts).
 
 export type RunStatus =
   | { kind: "idle" }
@@ -22,9 +21,8 @@ export type RunStatus =
   | { kind: "error"; message: string; reload?: boolean };
 
 /**
- * What the tab shows: the form, or the latest results under a one-line
- * summary of what was asked (UX-REVIEW §4.8). A finished run shows its
- * results; "Edit" goes back to the form.
+ * What the tab shows: the form, or the latest results under a one-line summary
+ * of what was asked. "Edit" goes back to the form.
  */
 export type GenerateView = "form" | "results";
 

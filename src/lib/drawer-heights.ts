@@ -6,26 +6,22 @@ import type { DrawerSnap } from "~/core/schema";
 // screen. Where it rests is on `<html data-drawer-snap>` while it's up.
 
 /**
- * The resting row (the tool's name and its status, under the grabber's
- * bar: docs/PRODUCT-MODEL.md §2.3), 56px at the default text size. It's
- * sized in rem, so it's `PEEK_REM`rem in CSS and grows with the person's
- * text size (`peekHeight()` measures it). At peek the drawer is this much
- * plus the tab bar and the home indicator's inset under it, which it rests
- * on: `calc(3.5rem + var(--tab-bar-height) + var(--safe-bottom))`.
+ * The resting row (docs/PRODUCT-MODEL.md §2.3), 56px at the default text size.
+ * In rem, so it grows with the person's text size (`peekHeight()` measures it).
+ * At peek the drawer is this much plus the tab bar and the home indicator's
+ * inset under it: `calc(3.5rem + var(--tab-bar-height) + var(--safe-bottom))`.
  */
 export const PEEK_REM = 3.5;
 export const PEEK_HEIGHT = PEEK_REM * 16;
 /**
- * The family bar, under the status bar's inset (`--safe-top`), at the
- * default text size: it's 3rem, so it grows with the person's text size
- * (`topBarHeight()` measures it).
+ * The family bar, under the status bar's inset, at the default text size: it's
+ * 3rem, so it grows with the person's text size (`topBarHeight()` measures it).
  */
 export const TOP_BAR_HEIGHT = 48;
 /**
- * The phone's tab bar over the home indicator (~/components/tab-bar), at the
- * default text size: styles.css's `--tab-bar-height` (3.125rem, so it grows
- * with the text as the bar's own rows do) on pages that have it, 0 on the
- * rest.
+ * The phone's tab bar over the home indicator, at the default text size:
+ * styles.css's `--tab-bar-height` (3.125rem, so it grows with the text) on
+ * pages that have it, 0 on the rest.
  */
 export const TAB_BAR_HEIGHT = 50;
 
@@ -52,9 +48,8 @@ export interface SafeInsets {
 
 /**
  * How tall the drawer is at each snap, for a layout viewport `viewport` px
- * tall: full reaches the family bar, under the status bar's inset (the tab
- * bar steps aside for it); peek keeps its row above the tab bar and the
- * home indicator's inset.
+ * tall: full reaches the family bar (the tab bar steps aside for it); peek
+ * keeps its row above the tab bar and the home indicator's inset.
  */
 export function snapHeights(
   viewport: number,

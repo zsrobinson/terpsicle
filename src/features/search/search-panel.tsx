@@ -165,10 +165,9 @@ export function SearchPanel() {
   };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
-  // Their file is asked for as the box takes focus, so it's usually here by
-  // the first results. When it isn't, the line over the list keeps the room
-  // their count could take, and says it when it comes: the list, once drawn,
-  // never moves down for it.
+  // Their file is asked for as the box takes focus. Until it's here, the line
+  // over the list keeps the room their count could take, so the list never
+  // moves down for it.
   const [soon, setSoon] = useState(false);
   const { courses: notOffered, pending: moreToCome } = useNotOffered(
     termId,
@@ -333,12 +332,13 @@ export function SearchPanel() {
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
-      {/* Under the field, one scroller (`#search-results`): the filters and
-          the count pinned at its top, the list under them. With less than
-          about two rows' room here (`few-rows`: a small phone at 200% text,
-          or one on its side) nothing is pinned: the filters and the count
-          scroll away with the rows, and a query's list starts under the
-          field until the person scrolls. The field stays. */}
+      {/*
+       * Under the field, one scroller (`#search-results`): the filters and the
+       * count pinned at its top, the list under them. With less than about two
+       * rows' room here (`few-rows`: a small phone at 200% text, or one on its
+       * side) nothing is pinned, and a query's list starts under the field
+       * until the person scrolls.
+       */}
       <div
         ref={roomRef}
         id="search-results"
@@ -497,10 +497,9 @@ function usePlanetTerp() {
 }
 
 /**
- * The results' order. Only data already here: the seats file, and ratings
- * for departments whose PlanetTerp file is loaded (it loads when you open
- * one of their courses). Each option says when it's missing some, in words
- * rather than a tooltip: menu options have none (decisions.md), and a
+ * The results' order. Only data already here: the seats file, and ratings for
+ * departments whose PlanetTerp file is loaded (it loads when you open one of
+ * their courses). Each option says in words when it's missing some, since a
  * phone can't hover.
  */
 function SortMenu({

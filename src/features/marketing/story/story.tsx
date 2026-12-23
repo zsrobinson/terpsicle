@@ -27,13 +27,12 @@ import { Screen } from "./screen";
 import { STEP_PRODUCT, type Stage, stageLine, toStage } from "./stages";
 
 // The page's story (docs/DESIGN.md §8): the hero's words, then one step per
-// product, beside one product screen that stays in view (sticky, never
-// pinned: the page scrolls at the browser's own speed). The screen starts as
-// the plain week, and each step puts its product's piece on it as the step
-// reaches the middle of the window. The same stages are a click away in the
-// steps above the screen, and a Tab away: focus inside a step stages it.
-// Reduced motion gets each stage's final frame with no transition
-// (marketing.css).
+// product, beside one product screen that stays in view (sticky, never pinned:
+// the page scrolls at the browser's own speed). Each step puts its product's
+// piece on the screen as it reaches the middle of the window. The same stages
+// are a click away in the steps above the screen, and a Tab away: focus inside
+// a step stages it. Reduced motion gets each stage's final frame with no
+// transition (marketing.css).
 
 // If their code doesn't arrive, the screen stays the plain week, and asks
 // again once the browser is back online (~/lib/lazy-component). They show
@@ -59,12 +58,11 @@ export function Story() {
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   // The stage is the last step whose words have reached the middle of the
-  // window (on a phone, the middle of what the screen leaves uncovered).
-  // The words, not the step: a desktop's step is taller than its words, so
-  // its edge reached the middle well before its heading did and the screen
-  // ran ahead of what you were reading. Measured on each frame that
-  // scrolls, so a fling, Page Down or a link to #plan lands on the right
-  // stage too: crossing events can miss a step that jumps straight past.
+  // window (on a phone, the middle of what the screen leaves uncovered). The
+  // words, not the step: a desktop's step is taller than its words, so its edge
+  // gets there well before its heading does. Measured on each frame that
+  // scrolls, so a fling, Page Down or a link to #plan lands on the right stage
+  // too: crossing events can miss a step that jumps straight past.
   useEffect(() => {
     const el = root.current;
     if (!el) return;

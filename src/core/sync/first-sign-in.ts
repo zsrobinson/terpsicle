@@ -94,9 +94,8 @@ export interface FirstSignInResult<T extends SyncedTables> {
     skipped: LocalId[];
     /**
      * The four-year doc to open on this device: the account's most recently
-     * changed one, since the account's plan is the one to show, not what
-     * this device made before signing in (QA P4); null when the account
-     * had none.
+     * changed one, since the account's plan is the one to show, not what this
+     * device made before signing in; null when the account had none.
      */
     open: LocalId | null;
   };
@@ -269,12 +268,12 @@ export function firstSignInUnion<T extends SyncedTables>(
 }
 
 /**
- * `plan` as it painted with this device's colors (`was`), under the merged
- * ones (`merged`): the account's colors win the merge, so a course whose color
+ * `plan` as it painted with this device's colors (`was`), under the merged ones
+ * (`merged`): the account's colors win the merge, so a course whose color
  * differs there gets this plan's own hue (`Plan.colors`), and the schedule
- * looks exactly as it did before signing in (review round 14). Pinning one
- * course can move an unpinned neighbour's worked-out hue, so it repeats
- * until nothing moves; each round pins at least one course.
+ * looks exactly as it did before signing in. Pinning one course can move an
+ * unpinned neighbour's worked-out hue, so it repeats until nothing moves; each
+ * pass pins at least one course.
  */
 function keepingHues(
   plan: Plan,

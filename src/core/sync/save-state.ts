@@ -1,13 +1,13 @@
 import { SYNC_MAX_FOUR_YEAR_DOCS, SYNC_MAX_PLANS } from "../schema/sync-api";
 import { relativeWords } from "../words/relative";
 
-// The save dot (docs/PRODUCT-MODEL.md §6.1, the owner's 24 and 12B): one dot
-// in a workbench's bar says where your changes are. Three shapes, each a
-// shape as well as a color, since color is never the only signal: saved (a
-// filled dot), saving (the dot with a pulsing ring) and not saved to your
-// account yet (a hollow ring: offline, a failed save, a full account, a
-// browser that won't store anything). Its tooltip and the account menu's
-// status line say the sentence; its popover says what to do, if anything.
+// The save dot (docs/PRODUCT-MODEL.md §6.1): one dot in a workbench's bar says
+// where your changes are. Three states, each a shape as well as a color, since
+// color is never the only signal: saved (a filled dot), saving (the dot with a
+// pulsing ring) and not saved to your account yet (a hollow ring: offline, a
+// failed save, a full account, a browser that won't store anything). Its
+// tooltip and the account menu's status line say the sentence; its popover says
+// what to do, if anything.
 
 /** Plan sync's status (~/features/sync/status), "off" while it isn't running. */
 export type SyncStatusWord =

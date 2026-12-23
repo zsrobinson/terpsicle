@@ -63,11 +63,10 @@ export async function loadChatCourse(
 /**
  * Chat's term at `now`, as the chat list works it out: the listed term in
  * session in College Park, or between terms the next to start, a winter or
- * summer only for someone with a class in it. `classesIn` reads that from
- * the person's synced plans, for the listed terms that are a winter or a
- * summer (none are read when there are none). Joining another term's chat
- * is refused (owner, 2026-09-29), and a Chat link, which names no term,
- * means this one.
+ * summer only for someone with a class in it. `classesIn` reads that from the
+ * person's synced plans, for the listed terms that are a winter or a summer
+ * (none are read when there are none). Joining another term's chat is refused,
+ * and a Chat link, which names no term, means this one.
  */
 export async function loadChatTerm(
   bucket: R2Bucket,

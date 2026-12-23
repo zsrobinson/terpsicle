@@ -66,9 +66,9 @@ function notifier(host: SyncHost) {
 }
 
 /**
- * After a first sign-in, Plan opens the account's four-year plan (QA P4).
- * On Plan that's its store; the scheduler only remembers it for Plan, in
- * the row Plan reads its open doc from.
+ * After a first sign-in, Plan opens the account's four-year plan. On Plan
+ * that's its store; the scheduler only remembers it for Plan, in the row Plan
+ * reads its open doc from.
  */
 function openFourYear(host: SyncHost, id: LocalId): void {
   if (host.fourYear) host.fourYear.open(id);

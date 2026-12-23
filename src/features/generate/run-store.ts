@@ -151,11 +151,10 @@ let asked: { termId: TermId; draft: GenerateDraft } | null = null;
 
 /**
  * Generates plans for the form as it is. A newer run replaces an older one.
- * `relaxed` marks a run started from a suggested relaxation (analytics).
- * `live` is a filter or Prefer changed over results already on screen: they
- * stay, dimmed, until the new ones land, and the view doesn't change. Any
- * other run shows the results view at once, where its header counts the
- * combinations checked while it runs (PRODUCT-MODEL, "Loading").
+ * `relaxed` marks a run started from a suggested relaxation (analytics). `live`
+ * is a filter or Prefer changed over results already on screen: they stay,
+ * dimmed, until the new ones land. Any other run shows the results view at
+ * once, where its header counts the combinations checked while it runs.
  */
 export async function runGenerate(
   termId: TermId,

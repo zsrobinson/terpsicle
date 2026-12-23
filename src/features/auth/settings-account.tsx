@@ -183,10 +183,9 @@ function AccountActions() {
 }
 
 /**
- * "Delete your account", in Your data: no confirmation dialog (DESIGN §5).
- * It takes two presses on the same spot, like every big delete (docs/
- * decisions.md, "Press twice for big deletes"). The account waits a week,
- * and Undo signs back in, which keeps it.
+ * "Delete your account", in Your data: two presses on the same spot, like every
+ * big delete (docs/decisions.md, "Press twice for big deletes"). The account
+ * waits a week, and Undo signs back in, which keeps it.
  */
 export function DeleteAccount() {
   const deleteAccount = useAccount((s) => s.deleteAccount);

@@ -62,12 +62,12 @@ export function captureInstallPrompt(win: Window = window): () => void {
 }
 
 /**
- * Asks to show the install prompt at a key moment. Other features call it
- * right after the moment:
+ * Asks to show the install prompt at a key moment. Other features call it right
+ * after the moment:
  *
- *   requestInstallPrompt("alert-on")        // a seat alert turned on
- *   requestInstallPrompt("first-sign-in")   // the first sign-in on this device
- *   requestInstallPrompt("chat-joined")     // opened one of your chat rooms
+ * - `requestInstallPrompt("alert-on")`: a seat alert turned on
+ * - `requestInstallPrompt("first-sign-in")`: the first sign-in on this device
+ * - `requestInstallPrompt("chat-joined")`: opened one of your chat rooms
  *
  * It opens only where installing works, never in the installed app, at most
  * once a session, not within 90 days of a dismissal, and never after two

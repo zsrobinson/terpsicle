@@ -8,19 +8,15 @@ import { AgentPrompts } from "./agent-prompts";
 import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
 import { SitePage } from "./site-page";
 
-// `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who
-// use AI apps. The owner wanted it findable in the app ("if people do
-// use agents, terpsicle will be a helpful set of tools and skills"), so
-// it's linked from every menu's About items and the page footer. Written
-// from docs/MCP.md; change both together. In the order a reader needs it:
-// what it is, connect it, what to ask (./agent-prompts), then the limits and
-// signing in.
+// `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who use AI apps.
+// It's linked from every menu's About items and the page footer. Written from
+// docs/MCP.md; change both together. In the order a reader needs it: what it
+// is, connect it, what to ask (./agent-prompts), then the limits and signing
+// in.
 //
-// Only the three personal AI apps the owner names ("this will really just
-// be used in personal ai things not cli's. so like claude, chatgpt and
-// gemini basically"), each linking to its own help page for adding a
-// custom connector rather than steps of ours, "since they likely update a
-// lot" (2026-12-10). Each app gets at most one line on where it lives.
+// Only three personal AI apps, not CLIs, each linking to its own help page for
+// adding a custom connector rather than steps of ours, since those change
+// often.
 
 /**
  * The server's one address, for course data and, once you sign in, your
@@ -39,7 +35,7 @@ type AgentApp = {
   helpOf: string;
 };
 
-/** The three apps the owner supports, in rough order of use at UMD. */
+/** The three supported apps, in rough order of use at UMD. */
 export const AGENT_APPS: readonly AgentApp[] = [
   {
     name: "Claude",

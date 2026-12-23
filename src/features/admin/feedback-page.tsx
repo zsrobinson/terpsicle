@@ -59,11 +59,11 @@ import { Filter, Filters } from "./decisions-page";
 import { failureWords } from "./words";
 
 // `/admin/feedback` (docs/FEEDBACK.md, "Triage"): what people sent, newest
-// first, with the owner's pinned notes. Filters live in the URL. Similar
-// items sit under their group's summary (the model's words, so with the
-// sparkles). Status changes and deletes happen at once, with Undo in the
-// toast (no dialogs, DESIGN §5). Marking Fixed emails someone who asked for
-// a reply; the inbox knows whether they did, never who they are.
+// first, with the admin's pinned notes. Filters live in the URL. Similar items
+// sit under their group's summary (the model's words, so with the sparkles).
+// Status changes and deletes happen at once, with Undo in the toast. Marking
+// Fixed emails someone who asked for a reply; the inbox knows whether they did,
+// never who they are.
 
 export interface FeedbackFilters {
   status?: FeedbackStatus;

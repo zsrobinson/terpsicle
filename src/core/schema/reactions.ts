@@ -1,4 +1,4 @@
-// Reactions are any one emoji (PRODUCT-MODEL §6.2, 23C): a single RGI emoji,
+// Reactions are any one emoji (PRODUCT-MODEL §6.2): a single RGI emoji,
 // at most 12 distinct to a message, with a skin tone counting as its base.
 // Here with the schema, which builds on these, so pages that only parse
 // chat frames (course details) needn't load ~/core/chat.
@@ -7,9 +7,9 @@
 export const MAX_REACTIONS = 12;
 
 /**
- * The fixed five before 23C, by the word each was stored as, and the emoji
- * each became. Frames and stored rows that still carry a word read as its
- * emoji, and the picker's "Frequently used" starts with these five.
+ * The old fixed five, by the word each was stored as, and the emoji each is
+ * now. Frames and stored rows that still carry a word read as its emoji, and
+ * the picker's "Frequently used" starts with these five.
  */
 export const LEGACY_REACTIONS = {
   thumbs: "👍",
@@ -19,7 +19,7 @@ export const LEGACY_REACTIONS = {
   question: "❓",
 } as const;
 
-/** A stored or sent reaction: a word from before 23C becomes its emoji. */
+/** A stored or sent reaction: one of the old five words becomes its emoji. */
 export function normalizeReaction(raw: string): string {
   return Object.hasOwn(LEGACY_REACTIONS, raw)
     ? LEGACY_REACTIONS[raw as keyof typeof LEGACY_REACTIONS]

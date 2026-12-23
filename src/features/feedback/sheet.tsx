@@ -172,11 +172,10 @@ const MODES: {
 ];
 
 /**
- * The kind of feedback: one of two (three for admins), so the kit's
- * segmented pill, never check chips (review round 14). Its segments are
- * equal columns, so they say a word each ("Bug", "Feature"), the whole
- * label in their names: "Suggest a feature" overran its half of the pill
- * on a 320px phone.
+ * The kind of feedback: one of two (three for admins), so the kit's segmented
+ * pill, never check chips. Its segments are equal columns, so they say a word
+ * each ("Bug", "Feature"), the whole label in their names: "Suggest a feature"
+ * overruns its half of the pill on a 320px phone.
  */
 function KindPicker({ admin }: { admin: boolean }) {
   const mode = useDraft((s) => s.mode);
@@ -523,9 +522,8 @@ export function FeedbackForm({
     else if (!shotBusy) void latestSend.current();
   }, [queued, ready, mode, shotBusy]);
 
-  // Whole phrases, wrapping only between them, no line starting or ending
-  // on "·" (docs/RULES.md §12; review round 17: a line began "· Light"),
-  // and the build id kept with the theme, never alone (review round 16).
+  // Whole phrases, wrapping only between them, no line starting or ending on
+  // "·" (docs/RULES.md §12), and the build id kept with the theme, never alone.
   const context = [
     PRODUCT_NAMES[product],
     feedbackPagePath(),

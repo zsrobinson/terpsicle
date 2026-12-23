@@ -9,12 +9,11 @@ import { Sheet, SheetTitle } from "~/ui/sheet";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 import { dismissPushAsk, turnOnFromAsk, usePushAsk } from "./push-ask";
 
-// The ask on iPhone (V2 §6.7; the design's "iPhone setup · three steps"). In
-// a Safari tab it's the three steps to the Home Screen, since iPhone sends
-// web push only to Home Screen apps; there, on the first launch, it's the
-// Turn on step by itself, whose tap is the one the prompt needs. The kit's
-// sheet (the bell's, on phones), at a phone's width on an iPad. Loaded only
-// when it opens (push-ask-host.tsx). Closing it any way is Not now.
+// The ask on iPhone (V2 §6.7). In a Safari tab it's the three steps to the Home
+// Screen, since iPhone sends web push only to Home Screen apps; there, on the
+// first launch, it's the Turn on step by itself, whose tap is the one the
+// prompt needs. Loaded only when it opens (push-ask-host.tsx). Closing it any
+// way is Not now.
 
 /** The product whose moment asked: its mark heads the sheet. */
 const MARK: Record<PushAskMoment, MarkId> = {

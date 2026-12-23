@@ -2,13 +2,12 @@ import { z } from "zod";
 import { AcademicCalendarSchema } from "./calendar";
 import { TermSchema } from "./catalog";
 
-// Home's own snapshot (docs/PRODUCT-MODEL.md §3, "/home"), next to the
-// frame's (~/lib/boot-hints): what the last visit settled on, so this one
-// paints in that shape before anything loads: how many rows each part that
-// loads late had (This week's 0: Todo had no ELMS calendar). Counts, never
-// what's in the rows. Kept in `localStorage` on this device only, and read
-// back through this schema, since anything on the device can write there.
-// Out of the schema barrel: only Home reads it.
+// What Home's last visit settled on, next to the frame's (~/lib/boot-hints), so
+// this one paints in that shape before anything loads (docs/PRODUCT-MODEL.md
+// §3, "/home"): how many rows each part that loads late had. Counts, never
+// what's in the rows. Kept in `localStorage` on this device only, and read back
+// through this schema, since anything on the device can write there. Out of the
+// schema barrel: only Home reads it.
 
 const RowCountSchema = z.number().int().min(0).max(24);
 

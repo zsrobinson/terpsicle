@@ -23,13 +23,11 @@ import { AdminNav, PAGE_ROW } from "./admin-frame";
 import { gradesQuery, loadFailure } from "./admin-queries";
 import { failureWords } from "./words";
 
-// `/admin/grades` (V2 §10; owner, 2026-09-28: "something about the
-// semesters that need importing, and maybe a bit of info on a standard
-// request to send"). The grades Reviews shows are PlanetTerp's, which it
-// gets from the university each semester with a Maryland Public
-// Information Act request. This lists the semesters whose grades aren't in
-// yet, with a place to note when each request went out, and the words of a
-// standard request (src/core/grades/requests.ts).
+// `/admin/grades` (V2 §10). The grades Reviews shows are PlanetTerp's, which it
+// gets from the university each semester with a Maryland Public Information Act
+// request. This lists the semesters whose grades aren't in yet, with a place to
+// note when each request went out, and the words of a standard request
+// (src/core/grades/requests.ts).
 
 export type GradesClient = Pick<typeof adminApi, "grades" | "gradesSave">;
 

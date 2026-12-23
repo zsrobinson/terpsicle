@@ -3,10 +3,8 @@ import type { CourseCode, Day, IsoDate, TodoItem } from "../schema";
 import { formatShortDate } from "../time";
 
 // Todo's week (docs/V3.md §3.9): its dates, and the weeks before and after,
-// starting Monday, so a Sunday-night deadline ends its week (the owner,
-// 2026-09-29: "starting things on monday makes too much sense to have a
-// toggle for it"). Home's week takes the start as an argument. Pure: dates
-// are New York's.
+// starting Monday, so a Sunday-night deadline ends its week. Home's week takes
+// the start as an argument. Pure: dates are New York's.
 
 /** The day a week starts on. Todo's weeks start on Monday. */
 export type WeekStart = "monday" | "sunday";
@@ -84,10 +82,9 @@ export function weekTitle(first: IsoDate, today: IsoDate): string {
 }
 
 /**
- * The week's dates in fewer letters, for a phone's bar where the whole
- * range doesn't fit beside Back, Today and Ahead: "Dec 14–20",
- * "Nov 30–Dec 6" across a month, the year as `weekTitle` adds it. Never cut with
- * "…" instead (review round 18: "Dec 14 – Dec…" at 375px).
+ * The week's dates in fewer letters, for a phone's bar where the whole range
+ * doesn't fit beside Back, Today and Ahead: "Dec 14–20", "Nov 30–Dec 6" across
+ * a month, the year as `weekTitle` adds it. Never cut with "…" instead.
  */
 export function weekTitleShort(first: IsoDate, today: IsoDate): string {
   const last = addDays(first, 6);

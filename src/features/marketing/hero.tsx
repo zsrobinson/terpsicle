@@ -9,9 +9,8 @@ import { Misprint } from "./misprint";
 import { PAINT } from "./products";
 
 // The hero's words: the headline, what Terpsicle is, and the way in. The
-// picture beside it is the story's screen at its first stage, the plain
-// week (story.tsx). Signed in, it never asks for a sign-in again (the owner:
-// a signed-in roommate read "Sign in" as "signed out"); until /api/me
+// picture beside it is the story's screen at its first stage, the plain week
+// (story.tsx). Signed in, it never asks for a sign-in again; until /api/me
 // answers, the sign-in link holds its place unseen, so it never flashes.
 
 export function HeroWords() {

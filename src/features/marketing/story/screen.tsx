@@ -28,16 +28,13 @@ import { STEP_PRODUCT, type Stage } from "./stages";
 import { Week } from "./week";
 
 // The one product screen that stays while the page scrolls (story.tsx): the
-// scheduler with Plan A, the family bar's context and the rail, then
-// whatever the current step puts on it (pieces.tsx). Everything here is
-// server-rendered at its final size, so nothing moves when the pieces'
-// code arrives, and the pieces only ever move with transforms.
+// scheduler with Plan A, then whatever the current step puts on it
+// (pieces.tsx). Everything here is server-rendered at its final size, so
+// nothing moves when the pieces' code arrives, and the pieces only ever move
+// with transforms.
 //
-// It's drawn from the kit the scheduler is (the owner, review round 4: "as
-// the scheduler shows it" has to be true): the frame is a container's
-// corner, the term its trigger, the plans its tabs, the count its badge,
-// the rail's tabs its rows and the classes its blocks. Only what does
-// something here (the steps, the count) takes a hover; the rest is a
+// It's drawn from the kit the scheduler is, so it stays true to it. Only what
+// does something here (the steps, the count) takes a hover; the rest is a
 // picture. The kit's tooltip, select and menus never load up front on `/`
 // (scripts/check-bundle.ts), so the picture takes their classes, not them.
 
@@ -173,10 +170,11 @@ export function Screen({
               Spring 2027
               <ChevronDown data-icon="inline-end" aria-hidden="true" />
             </span>
-            {/* The plan tabs (plan-tabs.tsx): 28px pills, the open one
-                raised, the other plain, then the bar's one ⋯ (the open
-                schedule's options) and + (a new one), as the app has them
-                since review round 13. */}
+            {/*
+             * The plan tabs (plan-tabs.tsx): 28px pills, the open one raised,
+             * the other plain, then the bar's one ⋯ (the open schedule's
+             * options) and + (a new one).
+             */}
             <span className="flex min-w-0 items-center gap-1">
               <span
                 data-plan-tab="open"
@@ -218,10 +216,11 @@ export function Screen({
               </span>
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
-              {/* The bar's problems chip (~/components/workbench/status):
-                  its glyph and count in the tone of the worst problem,
-                  amber for warnings, a 28px pill; no credits beside it,
-                  which the app's bar no longer shows (review round 14). */}
+              {/*
+               * The bar's problems chip (~/components/workbench/status): its
+               * glyph and count in the tone of the worst problem, amber for
+               * warnings, a 28px pill.
+               */}
               <LazyTooltip label="See what needs attention">
                 <button
                   type="button"
@@ -260,10 +259,10 @@ export function Screen({
 
 /**
  * The scheduler's rail, as a picture: its tabs, with Problems selected on
- * Schedule's step, drawn with the rail's own face (~/components/workbench/
- * rail-face), so it can't drift from the app's (review round 14). It isn't
- * a control here, so it says nothing to a screen reader and takes no
- * hover; the steps above the screen are how to move.
+ * Schedule's step, drawn with the rail's own face
+ * (~/components/workbench/rail-face), so it can't drift from the app's. It
+ * isn't a control here, so it says nothing to a screen reader and takes no
+ * hover.
  */
 function Rail({
   problemsOpen,

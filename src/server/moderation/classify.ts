@@ -1,18 +1,17 @@
-// The moderation pipeline without storage: rules first (no model), then
-// Llama Guard beside the policy model (for chat, only when
-// `chatPolicy: "flagged"` isn't set; then Guard or the rules must flag it
-// first). Pure apart from the model calls, so scripts/moderation-eval.ts
-// runs exactly this against Workers AI over REST.
+// The moderation pipeline without storage: rules first (no model), then Llama
+// Guard beside the policy model (for chat, only when `chatPolicy: "flagged"`
+// isn't set; then Guard or the rules must flag it first). Pure apart from the
+// model calls, so scripts/moderation-eval.ts runs exactly this against Workers
+// AI over REST.
 //
 // When a model fails, times out, answers nonsense or the daily cap is spent:
 // - a review is held (nothing publishes without every check it needed), and
 //   retried before the owner sees it;
 // - a chat message goes out on the rules alone, with the failure logged as a
-//   flag, and the moderation cron reads it again within minutes. Nobody
-//   reviews chat by hand (the owner, 2026-12-05), so a check that can't run
-//   must never keep a room from working.
-// Chat's only outcomes are `publish` and `remove` ("not posted"): a chat
-// hold has nobody to wait for.
+//   flag, and the moderation cron reads it again within minutes. Nobody reviews
+//   chat by hand, so a check that can't run must never keep a room from
+//   working. Chat's only outcomes are `publish` and `remove` ("not posted"): a
+//   chat hold has nobody to wait for.
 import {
   actingPolicyLabels,
   type ChatPolicy,

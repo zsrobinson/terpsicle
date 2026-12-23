@@ -46,21 +46,18 @@ const V2_CHANGES = {
 const V3_CHANGES = { fourYear: "id" } as const;
 
 /**
- * Version 7 (the catalog on TanStack Query, 2026-09-29): the published-data
- * cache's `manifests` and `files` go. Every published file is a query now,
- * saved in the query cache's own database (DATA.md §5.5), so their rows
- * (the catalog's, and the PlanetTerp, geo, calendar and review-number
- * files no build reads any more) are dropped with them. Nothing a person
- * made was ever in either.
+ * Version 7 (the catalog on TanStack Query): the published-data cache's
+ * `manifests` and `files` go. Every published file is saved in the query
+ * cache's own database (DATA.md §5.5) instead. Nothing a person made was ever
+ * in either.
  */
 export const V7_CHANGES = { manifests: null, files: null } as const;
 
 /**
- * Sends the next pull back to the start (V3 §2.4). A tab from before sync
- * carried four-year docs skipped them but still moved its cursor past them,
- * so this device pulls everything once and sees what it skipped. Version 3
- * did it when the `fourYear` table came; version 4 does it again with
- * `v3/four-year-sync`, for the pulls that skipped them in between.
+ * Sends the next pull back to the start (V3 §2.4). A tab from before four-year
+ * docs synced skipped them but still moved its cursor past them, so this device
+ * pulls everything once. Versions 3 and 4 both do it, 4 for the pulls that
+ * skipped them in between.
  */
 export async function resetPullCursor(tx: Transaction): Promise<void> {
   const settings = tx.table("settings");
@@ -102,11 +99,10 @@ function browserStorage(): Storage | null {
 }
 
 /**
- * Version 5 (Registered, 2026-09-28): the Register tab's ticks move from
- * this browser's localStorage into each plan's `registered`, so they sync
- * and count for Problems. Ticks for sections a plan no longer has are
- * dropped. A signed-in device marks each changed plan unsaved, so its next
- * sync pushes the marks. Nothing else changes shape.
+ * Version 5 (Registered): the Register tab's ticks move from this browser's
+ * localStorage into each plan's `registered`, so they sync and count for
+ * Problems. Ticks for sections a plan no longer has are dropped. A signed-in
+ * device marks each changed plan unsaved, so its next sync pushes the marks.
  */
 export function registeredFromChecklist(
   storage: Pick<Storage, "getItem" | "removeItem"> | null = browserStorage(),
@@ -163,10 +159,9 @@ export class TerpsicleDb extends Dexie {
 }
 
 /**
- * Version 6 (main plans, 2026-09-28): the `chatPlans` settings row, which
- * plan's sections were your chat rooms, is each term's main plan now, under
- * the name everything reads. Same map, so nothing else changes and nothing
- * needs pushing.
+ * Version 6 (main plans): the `chatPlans` settings row, which plan's sections
+ * were your chat rooms, becomes each term's main plan. Same map, so nothing
+ * else changes and nothing needs pushing.
  */
 export async function mainPlansFromChatPlans(tx: Transaction): Promise<void> {
   const settings = tx.table("settings");

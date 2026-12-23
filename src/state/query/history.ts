@@ -21,16 +21,9 @@ import {
 import type { DataSource } from "../data-source";
 import { publishedFile, publishedPointer } from "./published";
 
-// Instructor history (DATA.md §3.5): who taught which course in each term,
-// as published-file queries (./published.ts). The manifest, then one
-// department's file by its hash. Nothing reads it yet; Reviews and Plan
-// will, through these factories:
-// - Reviews' course page: `historyDeptQuery` for the course's department,
-//   then `courseOfferings` (~/core/history) for a per-term list of who
-//   taught it, and `whoTaught` for "You took it with …" from a plan's term.
-// - Reviews' instructor page: `taughtByQuery` over the instructor's
-//   departments (PlanetTerp's index) with every spelling of their name.
-// - Plan: `whoTaughtQuery` for a course a student took in a past term.
+// Instructor history (DATA.md §3.5): who taught which course in each term, as
+// published-file queries (./published.ts). The manifest, then one department's
+// file by its hash.
 
 /** The job runs every 6 hours: a checked manifest is fresh that long. */
 export const HISTORY_MANIFEST_STALE_MS = 6 * 60 * 60 * 1000;

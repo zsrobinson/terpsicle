@@ -46,12 +46,11 @@ export type FourYearSemester = {
 };
 
 /**
- * A term's draft. Before the person has touched the form, it starts with
- * the open plan's courses and the four-year plan's semester for the term
- * (QA S16: an empty form with a disabled button read as broken to someone
- * with a plan). The prefill is never stored, so it follows the plan and the
- * four-year plan until the first edit, and a saved draft, even one emptied
- * on purpose, always wins: it can't replace a list someone built.
+ * A term's draft. Before the person has touched the form, it starts with the
+ * open plan's courses and the four-year plan's semester for the term, since an
+ * empty form with a disabled button reads as broken to someone with a plan. The
+ * prefill is never stored, so it follows both until the first edit, and a saved
+ * draft, even one emptied on purpose, always wins.
  */
 export function draftFor(
   drafts: GenerateDrafts,

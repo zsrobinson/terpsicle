@@ -10,11 +10,11 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-// A drill-in's header says where Back goes; the course's code and title are
-// the first thing under it, and scroll away. Once they're out of sight the
-// header says them too, so a course is named 40 sections down. The title
-// watches itself (`useDrillTitle`) and the Back bar reads what it found
-// (`useScrolledTitle`), in one `DrillTitleScope` per drill-in.
+// A drill-in's header says where Back goes; the course's code and title are the
+// first thing under it, and scroll away. Once they're out of sight the header
+// says them too. The title watches itself (`useDrillTitle`) and the Back bar
+// reads what it found (`useScrolledTitle`), in one `DrillTitleScope` per
+// drill-in.
 
 export type DrillTitle = { code: string; title: string };
 
@@ -55,8 +55,8 @@ export const useDrillControlsRef = () => useContext(RowEnd).set;
 
 /**
  * A drill-in's own controls, drawn at the end of its Back row (`controls` on
- * DrillBackBar). From the drill-in, so the row, which every page of a
- * workbench has, never loads their code.
+ * DrillBackBar). From the drill-in, so the row, which every page of a workbench
+ * has, never loads their code.
  */
 export function DrillControls({ children }: { children: ReactNode }) {
   const { el } = useContext(RowEnd);

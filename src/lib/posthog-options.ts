@@ -117,9 +117,8 @@ export function posthogOptions(
     },
     // We don't run surveys; don't download their code.
     disable_surveys: true,
-    // No session recordings, whatever the PostHog project says (the owner's
-    // call; `scrubEvent` drops any recording data too). Nothing may call
-    // startSessionRecording().
+    // No session recordings, whatever the PostHog project says (`scrubEvent`
+    // drops any recording data too). Nothing may call startSessionRecording().
     disable_session_recording: true,
     before_send: (event) => {
       const safe = event && scrubEvent(event, { privateText });
