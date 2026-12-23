@@ -7,9 +7,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CHAT_TEXT_MAX } from "~/core/schema";
 import { TooltipProvider } from "~/ui/tooltip";
 import { ANSWERS_HINT, Composer, ROOM_RULE } from "./composer";
-import { forgetUnsent, useReplyIn } from "./unsent";
+import { forgetUnsent, putBack, useReplyIn } from "./unsent";
 
 const ROOM = "202701:CMSC351";
 
@@ -141,6 +142,18 @@ describe("Composer", () => {
     expect(onSend).not.toHaveBeenCalled();
     fireEvent.keyDown(field, { key: "Enter", keyCode: 13 });
     expect(onSend).toHaveBeenCalledWith("数学", null);
+  });
+
+  it("won't send past the limit, and says by how much", async () => {
+    putBack(null, ROOM, "a".repeat(CHAT_TEXT_MAX + 2), null);
+    const { onSend, user } = composer();
+    expect(screen.getByText("2 too many")).toBeVisible();
+    const field = screen.getByRole("textbox");
+    await user.click(field);
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSend).not.toHaveBeenCalled();
+    expect(field).toHaveValue("a".repeat(CHAT_TEXT_MAX + 2));
   });
 
   it("won't send nothing", async () => {

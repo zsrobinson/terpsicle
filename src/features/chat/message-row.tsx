@@ -1030,6 +1030,8 @@ function EditBox({
   const save = async () => {
     const trimmed = draft.trim();
     if (!trimmed || busy) return;
+    // Nothing changed, so there's nothing to call edited.
+    if (trimmed === text) return onCancel();
     setBusy(true);
     await onSave(trimmed);
     setBusy(false);

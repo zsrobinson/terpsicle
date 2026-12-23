@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -214,7 +215,12 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // The page goes first: closing puts words that never left back in a field,
+  // a moment after.
+  cleanup();
+  await Promise.resolve();
+  await Promise.resolve();
   forgetUnsent();
   connectPublished(null);
   resetPageSource();
@@ -254,16 +260,27 @@ function quietSockets() {
 
 /**
  * Sockets that let you into every room you ask for, each with `messages` of
- * its own; `serve` sends all of them a frame.
+ * its own; `serve` sends all of them a frame, and `drop` cuts them off for
+ * good. With `more`, older pages are asked for and never come.
  */
-function servedSockets(messages: readonly ChatMessage[]) {
+function servedSockets(
+  messages: readonly ChatMessage[],
+  { more = false }: { more?: boolean } = {},
+) {
   const open = new Set<(frame: ChatServerFrame) => void>();
+  const drops = new Set<() => void>();
+  let up = true;
   class ServedSocket {
     readyState = 0;
     #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
     constructor() {
       open.add(this.#serve);
+      drops.add(() => {
+        this.readyState = 3;
+        for (const l of this.#on.close ?? []) l({});
+      });
       queueMicrotask(() => {
+        if (!up) return;
         this.readyState = 1;
         for (const l of this.#on.open ?? []) l({});
       });
@@ -287,13 +304,13 @@ function servedSockets(messages: readonly ChatMessage[]) {
             writable: true,
           })),
         });
-      if (frame.type === "history")
+      if (frame.type === "history" && !(more && frame.before))
         this.#serve({
           type: "page",
           req: frame.req,
           room: frame.room,
           messages: messages.filter((m) => m.room === frame.room),
-          more: false,
+          more,
         });
     }
     close() {
@@ -311,6 +328,11 @@ function servedSockets(messages: readonly ChatMessage[]) {
     serve: (frame: ChatServerFrame) =>
       act(() => {
         for (const send of open) send(frame);
+      }),
+    drop: () =>
+      act(() => {
+        up = false;
+        for (const cut of [...drops]) cut();
       }),
   };
 }
@@ -1141,6 +1163,65 @@ describe("ChatPage, a message you haven't sent", () => {
     );
     act(() => signedIn());
     expect(await field()).toHaveValue("");
+  });
+
+  it("puts words that never left back in the field", async () => {
+    const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+    const rooms = servedSockets([up]);
+    const { open, user } = await page(EVERYONE);
+    await screen.findByText(up.text);
+    rooms.drop();
+    await user.type(await field(), "anyone get 3b?{Enter}");
+    expect(await field()).toHaveValue("");
+    // Chat's list: the course's socket closes with the message still here.
+    open({});
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    open(EVERYONE);
+    expect(await field()).toHaveValue("anyone get 3b?");
+  });
+});
+
+describe("ChatPage, a link's message", () => {
+  const everyone = { course: "CMSC351", room: "everyone" };
+  const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+  const linked = { ...everyone, message: up.id };
+
+  it("jumps once for each time the link's opened, never on coming back to the room", async () => {
+    signedIn();
+    fakeClient();
+    servedSockets([up]);
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    const { go, open } = await page(linked);
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+    expect(go).toHaveBeenCalledWith(
+      { room: courseRoomId(fixtureTermId, "CMSC351") },
+      { replace: true },
+    );
+    open(everyone);
+    open({ course: "CMSC351", room: "0101" });
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    open(everyone);
+    await screen.findByText(up.text);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    open(linked);
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(2));
+  });
+
+  it("leaves you where you went when you left before it was found", async () => {
+    onAPhone();
+    signedIn();
+    fakeClient();
+    servedSockets([up], { more: true });
+    const { go, open } = await page({ ...everyone, message: "message01" });
+    await screen.findByText(up.text);
+    go.mockClear();
+    open({});
+    await waitFor(() => expect(screen.queryByText(up.text)).toBeNull());
+    await act(async () => undefined);
+    expect(go).not.toHaveBeenCalled();
+    expect(screen.queryByText("Couldn't find that message")).toBeNull();
   });
 });
 

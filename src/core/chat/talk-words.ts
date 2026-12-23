@@ -55,7 +55,6 @@ export function clockWords(iso: string): string {
   return CLOCK.format(new Date(iso)).replace(" ", "").toLowerCase();
 }
 
-
 const SHORT_WEEKDAY = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE,
   weekday: "short",

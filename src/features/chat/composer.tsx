@@ -180,8 +180,11 @@ export function Composer({
       </p>
     );
 
+  // A mention put in, or words put back, can run past the field's own limit.
+  const left = CHAT_TEXT_MAX - draft.length;
+  const sendable = text !== "" && left >= 0;
   const send = () => {
-    if (!text) {
+    if (!sendable) {
       field.current?.focus();
       return;
     }
@@ -239,8 +242,6 @@ export function Composer({
       send();
     }
   };
-  const left = CHAT_TEXT_MAX - draft.length;
-
   const listId = `${id}-mentions`;
   const optionId = (i: number) => `${id}-mention-${i}`;
   return (
@@ -357,10 +358,10 @@ export function Composer({
               size="icon"
               // Quiet until there's something to send, then the room's one
               // filled button.
-              variant={text ? "default" : "ghost"}
+              variant={sendable ? "default" : "ghost"}
               aria-label="Send"
-              aria-disabled={!text}
-              className={cn(!text && "text-muted")}
+              aria-disabled={!sendable}
+              className={cn(!sendable && "text-muted")}
               onClick={send}
             >
               <ArrowUp />
@@ -393,7 +394,9 @@ export function Composer({
           {typing}
         </span>
         {left <= SHOW_LEFT ? (
-          <span className="tnum shrink-0">{left} left</span>
+          <span className="tnum shrink-0">
+            {left < 0 ? `${-left} too many` : `${left} left`}
+          </span>
         ) : null}
       </div>
     </div>

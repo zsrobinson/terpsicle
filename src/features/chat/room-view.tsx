@@ -51,7 +51,9 @@ import {
   ChatRulesSeenStoreSchema,
   type CourseCode,
   type ReplyPreview,
+  type RoomId,
 } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
 import { Avatar } from "~/features/auth/avatar";
 import { askForPush } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
@@ -80,8 +82,8 @@ import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_OPENING, RoomBar } from "./room-bar";
 import { RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
-import { dismissUndo, showNote, showUndo, useNow } from "./undo";
-import { useReplyIn, useUnsent } from "./unsent";
+import { showNote, showUndo, useNow } from "./undo";
+import { putBack, useReplyIn, useUnsent } from "./unsent";
 import { useDrawn } from "./use-drawn";
 
 // A room's conversation (V2.md §8.6): messages oldest to newest, replies
@@ -414,10 +416,22 @@ export function RoomView({
   const [jump, setJump] = useState<{ id: ChatMessageId; at: number } | null>(
     null,
   );
+  // The room on screen, or null once you've left: what older pages were
+  // loading for is over then, and a room you come back to opens at its newest.
+  const here = useRef<RoomId | null>(null);
+  useEffect(() => {
+    here.current = room.id;
+    return () => {
+      here.current = null;
+      setJump(null);
+    };
+  }, [room.id]);
   const jumpTo = useCallback(
     async (id: ChatMessageId, missing = "Couldn't find the original") => {
       if (!session) return false;
-      if (!(await session.loadUntil(room.id, id))) {
+      const found = await session.loadUntil(room.id, id);
+      if (here.current !== room.id) return false;
+      if (!found) {
         showNote(missing);
         return false;
       }
@@ -430,9 +444,15 @@ export function RoomView({
   const loaded = list?.loaded ?? false;
   const shownFor = useRef<string | null>(null);
   useEffect(() => {
+    // Out of the address: the same link again is asked for again.
+    if (!message) shownFor.current = null;
     if (!message || !loaded || shownFor.current === message) return;
     shownFor.current = message;
-    void jumpTo(message, "Couldn't find that message").then(onMessageShown);
+    const at = here.current;
+    void jumpTo(message, "Couldn't find that message").then(() => {
+      // Somewhere else by now: taking it out of the address would go back.
+      if (here.current === at && shownFor.current === message) onMessageShown();
+    });
   }, [message, loaded, jumpTo, onMessageShown]);
 
   // The message whose tools a tap brought up (a phone's): one at a time.
@@ -494,7 +514,11 @@ export function RoomView({
         : "Offline. What you send goes when you're back."
       : welcomed && status === "connecting"
         ? "Reconnecting…"
-        : null;
+        : welcomed && status === "signed-out"
+          ? "You're signed out. Reload to sign in."
+          : welcomed && status === "outdated"
+            ? chatErrorWords("old-client")
+            : null;
 
   const unread = useChatUnread();
   const mutes = useChatHome((s) => s.mutes);
@@ -636,11 +660,20 @@ export function RoomView({
                   mentionable(queryClient, room, conversation?.you?.directoryId)
                 }
                 onSend={(text, answers) => {
+                  const account = useAccount.getState().user?.id ?? null;
+                  const answering = answers ? replyingTo : null;
                   void session?.send(room.id, text, answers).then((result) => {
-                    if (!result.ok && result.code === "old-client")
+                    if (
+                      !result.ok &&
+                      (result.code === "old-client" ||
+                        result.code === "signed-out")
+                    )
                       noteToast(chatErrorWords(result.code), {
                         reload: true,
                       });
+                    // It never left, and nothing on the page has it.
+                    if (!result.ok && result.lost)
+                      putBack(account, room.id, text, answering);
                     // You've posted: the note has done its job.
                     if (result.ok && rulesSeen.seen === false)
                       rulesSeen.markSeen();
@@ -1373,7 +1406,7 @@ function useMessageActions(
         .create({ surface: "chat", ref, reason, note: null })
         .then((r) => r.status)
         .catch(() => "failed" as const);
-      showUndo("Reported. It's hidden for you.", () => {
+      const dismiss = showUndo("Reported. It's hidden for you.", () => {
         hidden.undo();
         void sent.then(async (status) => {
           if (status !== "reported") return;
@@ -1387,7 +1420,7 @@ function useMessageActions(
       void sent.then((status) => {
         if (status === "reported") return;
         // Nothing was reported: no Undo, and it's back.
-        dismissUndo();
+        dismiss();
         hidden.undo();
         if (status === "failed")
           showNote("We couldn't send that report.", () => report(item, reason));
@@ -1412,13 +1445,20 @@ function useMessageActions(
           return false;
         }
         showUndo("Message edited", () => {
-          void session.edit(room.id, item.id, before);
+          void session.edit(room.id, item.id, before).then((undone) => {
+            if (!undone.ok)
+              showNote(
+                chatErrorWords(undone.code, undone.retryAfter, undone.until),
+              );
+          });
         });
         return true;
       },
       remove: (item) => {
         if (!session) return;
-        const { undo, send } = session.deleteLater(room.id, item.id);
+        const { undo, send } = session.deleteLater(room.id, item.id, () =>
+          showNote("We couldn't delete that message."),
+        );
         showUndo("Message deleted", undo, send);
       },
       react: (item, reaction, on) => {
@@ -1430,13 +1470,14 @@ function useMessageActions(
         });
       },
       retry: (item) => {
-        if (item.local)
-          void session?.retry(
-            item.local.req,
-            item.room,
-            item.text,
-            item.replyTo,
-          );
+        if (!item.local) return;
+        const account = useAccount.getState().user?.id ?? null;
+        void session
+          ?.retry(item.local.req, item.room, item.text, item.replyTo)
+          .then((result) => {
+            if (!result.ok && result.lost)
+              putBack(account, item.room, item.text, null);
+          });
       },
       discard: (item) => {
         if (!item.local || !session) return;

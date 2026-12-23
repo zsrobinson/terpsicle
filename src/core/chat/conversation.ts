@@ -87,6 +87,11 @@ export type ConversationAction =
       readonly type: "page";
       readonly frame: Extract<ChatServerFrame, { type: "page" }>;
       readonly older: boolean;
+      /**
+       * What the room listed when it was asked for: any of those a latest
+       * page should have and doesn't has gone meanwhile.
+       */
+      readonly held?: readonly ChatMessageId[];
     }
   /** A message or its new version, from an ack. */
   | { readonly type: "upsert"; readonly message: ChatMessage }
@@ -229,6 +234,27 @@ function stoppedTyping(state: Conversation, m: ChatMessage): Conversation {
   };
 }
 
+/**
+ * One more unread in a room you haven't opened since the last `welcome`
+ * counted: its "New" line starts from that count when you do.
+ */
+function countUnopened(state: Conversation, m: ChatMessage): Conversation {
+  const room = state.rooms[m.room];
+  if (
+    !room ||
+    state.lists[m.room]?.loaded ||
+    m.id in state.byId ||
+    m.editedAt !== null ||
+    m.deleted ||
+    isYours(state, m)
+  )
+    return state;
+  return {
+    ...state,
+    rooms: { ...state.rooms, [m.room]: { ...room, unread: room.unread + 1 } },
+  };
+}
+
 function isYours(state: Conversation, m: ChatMessage): boolean {
   return state.you !== null && m.author.directoryId === state.you.directoryId;
 }
@@ -246,7 +272,10 @@ function applyFrame(
         rooms: Object.fromEntries(frame.rooms.map((r) => [r.room, r])),
       };
     case "message":
-      return stoppedTyping(upsert(state, frame.message), frame.message);
+      return stoppedTyping(
+        upsert(countUnopened(state, frame.message), frame.message),
+        frame.message,
+      );
     case "deleted":
       return withdraw(state, frame.id);
     case "reactions": {
@@ -304,6 +333,7 @@ function applyPage(
   state: Conversation,
   frame: Extract<ChatServerFrame, { type: "page" }>,
   older: boolean,
+  held: readonly ChatMessageId[],
 ): Conversation {
   const byId: Record<ChatMessageId, ChatItem> = { ...state.byId };
   for (const m of frame.messages) byId[m.id] = m;
@@ -331,14 +361,45 @@ function applyPage(
       loaded: true,
     }),
   };
+  if (catchUp && !gap) return withoutMissing(next, frame, held);
   if (list.loaded) return next;
   // The room's first page: mark where what you hadn't read starts.
-  const unread = state.rooms[frame.room]?.unread ?? 0;
-  const ids = next.lists[key]?.ids ?? [];
-  const first = unread > 0 ? ids[Math.max(0, ids.length - unread)] : undefined;
+  // The count is of other people's messages: yours, sent or not, don't use
+  // it up.
+  let left = state.rooms[frame.room]?.unread ?? 0;
+  let first: ChatMessageId | undefined;
+  for (const id of [...(next.lists[key]?.ids ?? [])].reverse()) {
+    if (left === 0) break;
+    const m = byId[id];
+    if (m?.moderation.state !== "visible" || isYours(state, m)) continue;
+    first = id;
+    left--;
+  }
   return first
     ? { ...next, firstUnread: { ...next.firstUnread, [frame.room]: first } }
     : next;
+}
+
+/**
+ * After a reconnect, drops what went while nobody was told (reported away,
+ * taken down, or its author's account deleted): held before the page was
+ * asked for, new enough to be on it, and not there.
+ */
+function withoutMissing(
+  state: Conversation,
+  frame: Extract<ChatServerFrame, { type: "page" }>,
+  held: readonly ChatMessageId[],
+): Conversation {
+  const there = new Set(frame.messages.map((m) => m.id));
+  const oldest = frame.more ? frame.messages[0]?.createdAt : "";
+  if (oldest === undefined) return state;
+  let next = state;
+  for (const id of held) {
+    const message = state.byId[id];
+    if (message && !message.local && !there.has(id))
+      if (message.createdAt > oldest) next = withdraw(next, id);
+  }
+  return next;
 }
 
 export function conversationReducer(
@@ -359,7 +420,7 @@ export function conversationReducer(
       };
     }
     case "page":
-      return applyPage(state, action.frame, action.older);
+      return applyPage(state, action.frame, action.older, action.held ?? []);
     case "upsert":
       return upsert(state, action.message);
     case "sending": {

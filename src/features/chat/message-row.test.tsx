@@ -547,6 +547,14 @@ describe("MessageRow", () => {
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(screen.queryByRole("menuitem", { name: "Report" })).toBeNull();
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    // Saved as it was, it isn't an edit.
+    await user.type(
+      screen.getByRole("textbox", { name: "Edit your message" }),
+      "{Enter}",
+    );
+    expect(a.edit).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     const field = screen.getByRole("textbox", { name: "Edit your message" });
     await user.clear(field);
     await user.type(field, "see you at 7{Enter}");
