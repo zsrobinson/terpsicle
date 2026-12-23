@@ -1,6 +1,8 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
+import { cn } from "cn";
 import { Suspense } from "react";
 import { lazyComponent } from "~/lib/lazy-component";
+import { buttonVariants } from "~/ui/button";
 import { BarSearch, PhoneSearchButton } from "./search";
 
 // Reviews' search in the top bar. The bar is every page's
@@ -41,7 +43,10 @@ export function LazyPhoneSearch() {
         <span
           aria-hidden="true"
           data-bar-target=""
-          className="size-7 md:hidden"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "invisible md:hidden",
+          )}
         />
       }
     >

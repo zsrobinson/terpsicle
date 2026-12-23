@@ -44,21 +44,24 @@ export function AppFrame({ children }: { children: ReactNode }) {
     [context, end],
   );
   return (
-    <BarSlotsContext.Provider value={slots}>
+    <div
+      data-app-frame=""
+      className="flex min-h-dvh flex-col bg-bg text-fg has-[[data-app-shell]]:h-dvh md:bg-chrome"
+    >
       <div
-        data-app-frame=""
-        className="flex min-h-dvh flex-col bg-bg text-fg has-[[data-app-shell]]:h-dvh md:bg-chrome"
+        // What's scrolled to, or focused, stops clear of it (styles.css).
+        data-bar-stays=""
+        className="sticky top-0 z-20 bg-bg frame-shell:static frame-shell:z-auto max-md:frame-room:hidden md:bg-chrome max-md:[:root[data-boot-account=in]_[data-app-frame]:has([data-room-pending])_&]:hidden"
       >
-        <div
-          // What's scrolled to, or focused, stops clear of it (styles.css).
-          data-bar-stays=""
-          className="sticky top-0 z-20 bg-bg frame-shell:static frame-shell:z-auto max-md:frame-room:hidden md:bg-chrome max-md:[:root[data-boot-account=in]_[data-app-frame]:has([data-room-pending])_&]:hidden"
-        >
-          <FrameBar page={page} contextSlot={setContext} endSlot={setEnd} />
-        </div>
-        {children}
+        <FrameBar page={page} contextSlot={setContext} endSlot={setEnd} />
       </div>
-    </BarSlotsContext.Provider>
+      {/* Round the page alone. The slots arrive just after the first render,
+          and a context that changes above HTML still waiting for its code
+          (the bar's Reviews search) makes React drop that HTML. */}
+      <BarSlotsContext.Provider value={slots}>
+        {children}
+      </BarSlotsContext.Provider>
+    </div>
   );
 }
 
