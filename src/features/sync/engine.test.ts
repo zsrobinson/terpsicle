@@ -377,7 +377,7 @@ describe("pulling", () => {
     const pulls = server.calls.filter((c) => c.kind === "pull");
     expect(pulls.slice(-2).map((c) => c.input)).toEqual([
       { since: 0 },
-      { since: SYNC_PULL_PAGE },
+      { since: SYNC_PULL_PAGE, fromStart: true },
     ]);
   });
 
@@ -577,6 +577,56 @@ describe("the first sign-in on a device", () => {
     // Nothing is dropped: B's copy of Schedule B goes up again as new.
     expect(b.names()).toEqual(["Later", "Schedule B"]);
     expect(server.plans().has(planB.id)).toBe(true);
+  });
+
+  it("a new device's first edits stay edits when the account's last change was a delete pruned since", async () => {
+    const a = track(await syncedDevice("a", server));
+    a.edit((t) => ({ ...t, plans: [planA, planB] }));
+    await a.settle();
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    await a.settle();
+    clock += 31 * 86_400_000;
+    server.prune(now());
+
+    const b = track(new Device("b", server));
+    await b.engine.start();
+    // Offline for the edit, so the next sync pulls before it pushes.
+    b.online = false;
+    b.editPlan(planA.id, { name: "Renamed" });
+    await b.settle();
+    b.online = true;
+    await b.engine.sync();
+    expect(b.names()).toEqual(["Renamed"]);
+    expect([...server.plans().values()].map((p) => p.name)).toEqual([
+      "Renamed",
+    ]);
+  });
+
+  it("joins an account of more than a page whose newer deletes were pruned", async () => {
+    const a = track(await syncedDevice("a", server));
+    const plans = Array.from({ length: SYNC_MAX_PLANS }, (_, i) =>
+      aPlan({ id: `plan_${String(i).padStart(4, "0")}_many`, order: i }),
+    );
+    const fourYear = ["one", "two"].map((name) =>
+      aFourYear({ id: `fouryear_${name}_0001`, name }),
+    );
+    a.edit((t) => ({ ...t, plans }));
+    await a.settle();
+    a.edit((t) => ({ ...t, fourYear, blocks: [aBlock()] }));
+    await a.settle();
+    // The newest rev is a delete, past the first page's last doc.
+    a.edit((t) => ({ ...t, fourYear: fourYear.slice(0, 1) }));
+    await a.settle();
+    clock += 31 * 86_400_000;
+    server.prune(now());
+    expect(server.prunedThrough).toBe(server.head);
+    expect(server.docs.size).toBeGreaterThan(SYNC_PULL_PAGE);
+
+    const b = track(new Device("b", server));
+    await b.engine.start();
+    expect(b.status()).toBe("saved");
+    expect(b.tables.plans).toHaveLength(SYNC_MAX_PLANS);
+    expect(b.tables.blocks).toEqual([aBlock()]);
   });
 
   /**

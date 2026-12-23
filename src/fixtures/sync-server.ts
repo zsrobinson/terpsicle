@@ -85,18 +85,20 @@ export class FakeSyncServer {
 
   pull(input: SyncPullInput): SyncPullResult {
     this.calls.push({ kind: "pull", input });
-    const { since } = input;
+    const { since, fromStart = false } = input;
     if (since > this.head) return { status: "reset" };
-    if (since > 0 && since < this.prunedThrough) return { status: "reset" };
+    if (since > 0 && !fromStart && since < this.prunedThrough)
+      return { status: "reset" };
     const newer = [...this.docs.values()]
       .filter((d) => d.rev > since)
       .sort((a, b) => a.rev - b.rev);
     const docs = newer.slice(0, SYNC_PULL_PAGE);
+    const more = newer.length > SYNC_PULL_PAGE;
     return {
       status: "ok",
-      cursor: docs.at(-1)?.rev ?? since,
+      cursor: more ? (docs.at(-1)?.rev ?? since) : this.head,
       docs,
-      more: newer.length > SYNC_PULL_PAGE,
+      more,
     };
   }
 

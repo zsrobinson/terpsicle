@@ -702,9 +702,10 @@ describe("migration 0025: plain rows cleared", () => {
 
     // The device's cursor is ahead of the empty account: pull everything.
     expect(await phone.pull(2)).toEqual({ status: "reset" });
+    // The clearing moved the head to 3: from there, nothing resets again.
     expect(await phone.pull(0)).toEqual({
       status: "ok",
-      cursor: 0,
+      cursor: 3,
       docs: [],
       more: false,
     });

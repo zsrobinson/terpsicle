@@ -90,11 +90,12 @@ class Pair {
     return real;
   }
 
-  async pull(since: number): Promise<SyncPullResult> {
+  async pull(since: number, fromStart?: true): Promise<SyncPullResult> {
+    const input = { since, ...(fromStart ? { fromStart } : {}) };
     const real = SyncPullResultSchema.parse(
-      await this.call("/api/sync/pull", { since }),
+      await this.call("/api/sync/pull", input),
     );
-    expect(this.fake.pull({ since })).toEqual(real);
+    expect(this.fake.pull(input)).toEqual(real);
     return real;
   }
 
@@ -144,8 +145,13 @@ describe("FakeSyncServer", () => {
     // A tombstone pruned, then a device from before it: reset.
     clock += 31 * DAY;
     await pair.prune();
-    await pair.pull(1);
-    await pair.pull(0);
+    expect(await pair.pull(1)).toEqual({ status: "reset" });
+    // Unless it's going on with a pull from the start; and that pull ends
+    // past the pruned tombstone, so the next one isn't reset either.
+    expect((await pair.pull(1, true)).status).toBe("ok");
+    const all = await pair.pull(0);
+    expect(all).toMatchObject({ status: "ok", cursor: 4 });
+    expect((await pair.pull(4)).status).toBe("ok");
     // Saving on a pruned tombstone's rev is a conflict with no doc.
     await pair.push([{ kind: "plan", id: plan.id, baseRev: 3, body: plan }]);
     await pair.push([{ kind: "plan", id: plan.id, baseRev: 0, body: plan }]);
