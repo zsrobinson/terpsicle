@@ -28,6 +28,7 @@ import {
   smallFields,
 } from "./checks";
 import {
+  addressOf,
   captureName,
   captureSlug,
   type KnownFailure,
@@ -269,6 +270,7 @@ for (const screen of SCREENS)
       );
       const name = captureName(screen, viewport, theme);
       const slug = captureSlug(screen, viewport, theme);
+      const address = addressOf(screen, viewport, theme);
 
       await page.emulateMedia({ colorScheme: theme });
       // The saved theme wins over the system's (src/lib/theme.ts): set both.
@@ -287,14 +289,14 @@ for (const screen of SCREENS)
       try {
         await haveTextFace(page);
         if (screen.signedIn) await signIn(page);
-        if (screen.setup) await screen.setup(page);
+        if (screen.setup) await screen.setup(page, viewport, theme);
         if (screen.fail)
           await page.route(screen.fail, (route) => route.abort("failed"));
         const idle = screen.hold
           ? await holdRequests(page, screen.hold)
           : undefined;
         const loading = screen.kind === "loading";
-        await page.goto(screen.path);
+        await page.goto(address);
         findings.push(...(await settle(page, { loading, idle })));
         loaded = await settledFrame(page).catch(() => undefined);
         if (screen.ready) {
@@ -305,7 +307,7 @@ for (const screen of SCREENS)
       } catch (error) {
         findings.push({
           check: "load",
-          element: screen.path,
+          element: address,
           detail: `the state didn't come up: ${firstLine(error)}`,
         });
       }
@@ -359,7 +361,7 @@ for (const screen of SCREENS)
         kind: screen.kind,
         viewport,
         theme,
-        path: screen.path,
+        path: address,
         picture: path.relative(OUT, picture),
         findings: recorded,
         knownSeen,

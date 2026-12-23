@@ -71,6 +71,12 @@ test.describe("desktop", () => {
     // Tall enough that Monday's 10-minute walk draws its pill.
     await page.setViewportSize({ width: 1280, height: 1300 });
     await open(page);
+    // Walks are worked out after the classes are drawn.
+    await expect(
+      calendar(page)
+        .getByRole("button", { name: /^8 min walk/ })
+        .first(),
+    ).toBeVisible();
     // Skip to the calendar; the next Tab lands on the week's first class
     // (Share is in the family bar).
     await page.keyboard.press("Tab");
