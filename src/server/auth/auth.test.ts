@@ -697,6 +697,25 @@ describe("account deletion", () => {
       ).toBe(0);
   });
 
+  it("says it's deleting though the connected apps' store is down", async () => {
+    const down = {
+      list: async () => {
+        throw new Error("KV down");
+      },
+    } as unknown as KVNamespace;
+    const browser = new Browser(googleEnv({ OAUTH_KV: down }));
+    await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+    // Their rows in D1 go first, which stops every app; the purge ends the
+    // rest in KV.
+    expect(
+      (await browser.post("/api/agents/disconnect", { id: "g" })).status,
+    ).toBe(200);
+    const response = await browser.post("/api/account/delete");
+    expect(await response.json()).toMatchObject({ status: "deleting" });
+    expect(browser.cookies.size).toBe(0);
+    expect((await getUser(env.DB, "testudo"))?.status).toBe("deleting");
+  });
+
   it("is undone by signing in again within the week", async () => {
     const browser = new Browser(googleEnv());
     await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
