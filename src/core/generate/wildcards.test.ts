@@ -171,6 +171,104 @@ describe("generating with a wildcard", () => {
     expect(result.totalFound).toBe(0);
   });
 
+  it("finds each schedule once when two wildcards could take the same courses", () => {
+    const { results, totalFound } = generatePlans(
+      request([any(pattern("CMSC42X")), any(pattern("CMSC4XX"))]),
+      data([cmsc420, course("CMSC421", [["0101", ["M", "W"], 780]]), cmsc430]),
+    );
+    const ids = results.map((r) => r.id).sort();
+    // 420 and 421 fill the two either way round: still one schedule.
+    expect(ids).toEqual([
+      "CMSC420-0101,CMSC421-0101",
+      "CMSC420-0101,CMSC430-0101",
+    ]);
+    expect(totalFound).toBe(2);
+  });
+
+  it("lists each near-miss once when two wildcards could take the same courses", () => {
+    const { nearMisses } = generatePlans(
+      request([any(pattern("CMSC42X")), any(pattern("CMSC4XX"))]),
+      data([
+        course("CMSC420", [["0101", ["M", "W"], 600]]),
+        course("CMSC421", [["0101", ["M", "W"], 600]]),
+      ]),
+    );
+    expect(nearMisses.map((m) => [...m.sections].sort())).toEqual([
+      ["CMSC420-0101", "CMSC421-0101"],
+    ]);
+  });
+
+  it("finds what trying every set of sections finds, with overlapping wildcards (property)", () => {
+    const slot = fc.tuple(
+      fc.constantFrom<Day[]>(["M", "W"], ["Tu", "Th"], ["F"]),
+      fc.integer({ min: 18, max: 24 }).map((h) => h * 30),
+    );
+    const CODES = ["CMSC411", "CMSC420", "CMSC421", "CMSC430", "MATH401"];
+    const wildcard = fc.record({
+      p: fc.constantFrom("CMSC4XX", "CMSC42X", "MATH4XX"),
+      required: fc.boolean(),
+      count: fc.integer({ min: 1, max: 2 }),
+    });
+    fc.assert(
+      fc.property(
+        fc.tuple(...CODES.map(() => slot)),
+        fc.uniqueArray(wildcard, {
+          minLength: 2,
+          maxLength: 3,
+          selector: (w) => w.p,
+        }),
+        (slots, wildcards) => {
+          const courses = CODES.map((code, i) => {
+            const [d, start] = slots[i] as [Day[], number];
+            return course(code, [["0101", d, start]]);
+          });
+          // The course each place of each wildcard takes, or none.
+          const places = wildcards.flatMap((w) =>
+            Array.from({ length: w.count }, () => w),
+          );
+          const want = new Set<string>();
+          const choose = (at: number, taken: Course[]) => {
+            const place = places[at];
+            if (!place) {
+              const items = taken.flatMap((c) =>
+                c.sections.map((s) => sectionWeekItems(c.code, s)),
+              );
+              const fits = items.every((a, i) =>
+                items
+                  .slice(i + 1)
+                  .every(
+                    (b) => !a.some((x) => b.some((y) => itemsOverlap(x, y))),
+                  ),
+              );
+              if (fits && taken.length > 0)
+                want.add(
+                  taken
+                    .map((c) => `${c.code}-0101`)
+                    .sort()
+                    .join(","),
+                );
+              return;
+            }
+            for (const c of courses)
+              if (matchesPattern(place.p, c.code) && !taken.includes(c))
+                choose(at + 1, [...taken, c]);
+            if (!place.required) choose(at + 1, taken);
+          };
+          choose(0, []);
+          const result = generatePlans(
+            request(wildcards.map((w) => any(pattern(w.p), w))),
+            data(courses),
+          );
+          expect(result.results.map((r) => r.id).sort()).toEqual(
+            [...want].sort(),
+          );
+          expect(result.totalFound).toBe(want.size);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
   it("says plainly when nothing matches, and offers to make it optional", () => {
     const req = request([required("CMSC351"), any(pattern("ARTTXXX"))]);
     const result = generatePlans(req, data(term));

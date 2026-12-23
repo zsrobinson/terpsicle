@@ -64,6 +64,89 @@ export function twinsBefore(vars: readonly SolveVar[]): Int32Array {
   return out;
 }
 
+/**
+ * Two wildcards can share courses (a 400-level and a 42X), so one set of
+ * sections can fill them more than one way. Whether these choices are the one
+ * way that counts: the first, filling the vars in order, each with its
+ * earliest course that leaves the rest a place. null when no two wildcards
+ * share a course, since then there's only ever one way.
+ */
+export function onlyFilling(vars: readonly SolveVar[]): {
+  /** Groups whose course more than one wildcard could take: without one of these there's one way. */
+  readonly shared: ReadonlySet<SectionGroup>;
+  readonly counts: (choices: readonly (SectionGroup | null)[]) => boolean;
+} | null {
+  const wild = vars.flatMap((v, k) => (v.wildcard ? [k] : []));
+  const wildcardsOf = new Map<string, Set<string | null>>();
+  for (const k of wild)
+    for (const g of vars[k]?.groups ?? []) {
+      const seen = wildcardsOf.get(g.course.code) ?? new Set();
+      wildcardsOf.set(g.course.code, seen.add(vars[k]?.twin ?? null));
+    }
+  const shared = new Set<SectionGroup>();
+  for (const k of wild)
+    for (const g of vars[k]?.groups ?? [])
+      if ((wildcardsOf.get(g.course.code)?.size ?? 0) > 1) shared.add(g);
+  if (shared.size === 0) return null;
+
+  // Each wildcard has its own copy of a course's groups: matched by section.
+  const keyOf = new Map<SectionGroup, string>();
+  const takes = vars.map((v) => {
+    const keys = new Set<string>();
+    if (v.wildcard)
+      for (const g of v.groups) {
+        const key = `${g.course.code}-${g.sections[0]?.code}`;
+        keyOf.set(g, key);
+        keys.add(key);
+      }
+    return keys;
+  });
+  const twinBefore = twinsBefore(vars);
+
+  const counts = (choices: readonly (SectionGroup | null)[]) => {
+    // Another way moves a shared course into an empty place, or trades two.
+    // Most plans can do neither, and this runs for each, so check that first.
+    let movable = 0;
+    let empty = false;
+    for (const k of wild) {
+      const g = choices[k];
+      if (!g) empty = true;
+      else if (shared.has(g)) movable++;
+    }
+    if (movable < (empty ? 1 : 2)) return true;
+    const chosen = wild
+      .flatMap((k) => choices[k] ?? [])
+      .sort((a, b) => (a.course.code < b.course.code ? -1 : 1));
+    const keys = chosen.map((g) => keyOf.get(g) as string);
+    const used = chosen.map(() => false);
+    /** What each var takes in the first way found: a place in `chosen`, or -1. */
+    const taken = new Map<number, number>();
+    const fill = (at: number, left: number): boolean => {
+      const k = wild[at];
+      if (k === undefined) return left === 0;
+      const twin = twinBefore[k] as number;
+      // As the search takes them: a twin only after the one before it, later in code order.
+      const after = twin >= 0 ? (taken.get(twin) as number) : null;
+      if (after !== -1)
+        for (let c = after === null ? 0 : after + 1; c < chosen.length; c++) {
+          if (used[c] || !takes[k]?.has(keys[c] as string)) continue;
+          used[c] = true;
+          taken.set(k, c);
+          if (fill(at + 1, left - 1)) return true;
+          used[c] = false;
+        }
+      if (vars[k]?.role.kind === "required") return false;
+      taken.set(k, -1);
+      return fill(at + 1, left);
+    };
+    return (
+      fill(0, chosen.length) &&
+      wild.every((k) => (chosen[taken.get(k) as number] ?? null) === choices[k])
+    );
+  };
+  return { shared, counts };
+}
+
 export type SolveProgress = { readonly steps: number; readonly found: number };
 
 export type SolveProblem = {
@@ -330,6 +413,10 @@ export function solve(problem: SolveProblem): SolveOutcome {
     vars.flatMap((v, m) => (m > k && v.role.kind === "required" ? [m] : [])),
   );
   const twinBefore = twinsBefore(vars);
+  const filling = onlyFilling(vars);
+  const isShared = Uint8Array.from(all, (g) =>
+    filling?.shared.has(g) ? 1 : 0,
+  );
 
   const top = new TopK(Math.max(1, problem.maxResults));
   const tally = new ScoreTally();
@@ -350,6 +437,7 @@ export function solve(problem: SolveProblem): SolveOutcome {
   let creditsLow = 0;
   let creditsHigh = 0;
   let included = 0;
+  let sharedIn = 0;
 
   const tick = (): boolean => {
     steps++;
@@ -385,6 +473,7 @@ export function solve(problem: SolveProblem): SolveOutcome {
     for (let p = 0; p < problem.picks.length; p++)
       if (pickCounts[p] !== problem.picks[p]?.count) return;
     if (minCredits !== null && creditsHigh < minCredits) return;
+    if (sharedIn > 0 && !filling?.counts(choices)) return;
     found++;
     tally.factors(factors);
     let score = 0;
@@ -444,7 +533,9 @@ export function solve(problem: SolveProblem): SolveOutcome {
           tally.add(g);
           creditsHigh += credits.max;
           included++;
+          sharedIn += isShared[i] as number;
           leaf();
+          sharedIn -= isShared[i] as number;
           included--;
           creditsHigh -= credits.max;
           tally.remove(g);
@@ -461,9 +552,11 @@ export function solve(problem: SolveProblem): SolveOutcome {
         creditsLow += credits.min;
         creditsHigh += credits.max;
         included++;
+        sharedIn += isShared[i] as number;
         if (pick >= 0) pickCounts[pick] = (pickCounts[pick] ?? 0) + 1;
         visit(depth + 1);
         if (pick >= 0) pickCounts[pick] = (pickCounts[pick] ?? 0) - 1;
+        sharedIn -= isShared[i] as number;
         included--;
         creditsHigh -= credits.max;
         creditsLow -= credits.min;
