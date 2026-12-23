@@ -162,6 +162,32 @@ describe("generating with a wildcard", () => {
     expect(without?.skipped).toEqual([]);
   });
 
+  it("says a wildcard has no place only when no schedule could hold it, not when the best ones leave it out", () => {
+    // Fewer days rank first, so the one kept is CMSC351 alone; CMSC420 fits.
+    const best = generatePlans(
+      request(
+        [required("CMSC351"), any(pattern("CMSC42X"), { required: false })],
+        {
+          rankBy: { preset: "fewer-days" },
+          limits: { maxResults: 1, maxSteps: 100_000 },
+        },
+      ),
+      data(term),
+    );
+    expect(best.results.map((r) => r.sections)).toEqual([["CMSC351-0101"]]);
+    expect(best.unplaced).toEqual([]);
+
+    // CMSC412 only ever overlaps CMSC351.
+    const never = generatePlans(
+      request([
+        required("CMSC351"),
+        any(pattern("CMSC41X"), { required: false }),
+      ]),
+      data(term),
+    );
+    expect(never.unplaced).toEqual(["CMSC41X"]);
+  });
+
   it("keeps a wildcard's courses apart from other wildcards'", () => {
     const result = generatePlans(
       request([any(pattern("CMSC4XX")), any(pattern("CMSC42X"))]),

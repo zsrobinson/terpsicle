@@ -184,6 +184,11 @@ export type SolveOutcome = {
   /** Stopped at the step budget or by cancellation: better plans may exist. */
   readonly truncated: boolean;
   readonly cancelled: boolean;
+  /**
+   * The vars (`courseCode`) no result found could hold, kept or not; for a
+   * wildcard, none of its courses. Empty when the search was cut short.
+   */
+  readonly unplaced: readonly string[];
 };
 
 const PROGRESS_EVERY = 1 << 14;
@@ -430,6 +435,18 @@ export function solve(problem: SolveProblem): SolveOutcome {
       pickLeft[v.role.group] = (pickLeft[v.role.group] ?? 0) + 1;
   const { min: minCredits, max: maxCredits } = problem.credits;
 
+  // Vars no plan found so far holds. A course two wildcards could take counts
+  // for both, whichever took it.
+  let unplaced = vars.map((v, k) => ({
+    k,
+    id: v.courseCode,
+    codes: v.wildcard ? new Set(v.groups.map((g) => g.course.code)) : null,
+  }));
+  const placedIn = ({ k, codes }: (typeof unplaced)[number]) =>
+    codes
+      ? choices.some((g) => g !== null && codes.has(g.course.code))
+      : choices[k] !== null;
+
   let steps = 0;
   let found = 0;
   let stopped = false;
@@ -475,6 +492,8 @@ export function solve(problem: SolveProblem): SolveOutcome {
     if (minCredits !== null && creditsHigh < minCredits) return;
     if (sharedIn > 0 && !filling?.counts(choices)) return;
     found++;
+    if (unplaced.length > 0 && unplaced.some(placedIn))
+      unplaced = unplaced.filter((u) => !placedIn(u));
     tally.factors(factors);
     let score = 0;
     for (let f = 0; f < factors.length; f++)
@@ -592,5 +611,6 @@ export function solve(problem: SolveProblem): SolveOutcome {
     steps,
     truncated: stopped,
     cancelled,
+    unplaced: stopped ? [] : [...new Set(unplaced.map((u) => u.id))],
   };
 }

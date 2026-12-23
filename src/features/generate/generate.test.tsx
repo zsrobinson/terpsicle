@@ -1406,6 +1406,48 @@ describe("Generate", () => {
     expect(picked).toHaveTextContent(/^CMSC4\d\d[A-Z]?/);
   });
 
+  it("doesn't say a wildcard fits nowhere when only the best schedules leave it out", async () => {
+    // The real search, keeping one schedule: fewer days rank CMSC351 alone
+    // over CMSC351 with a 400-level.
+    const real = createInProcessGenerator();
+    setGenerator({
+      run: (request, input, onProgress) =>
+        real.run(
+          { ...request, limits: { ...request.limits, maxResults: 1 } },
+          input,
+          onProgress,
+        ),
+    });
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        rankBy: { preset: "fewer-days" },
+        items: [
+          { kind: "course", courseCode: "CMSC351", required: true },
+          {
+            kind: "wildcard",
+            wildcard: { kind: "pattern", pattern: "CMSC4XX" },
+            required: false,
+            count: 1,
+          },
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const list = await screen.findByRole("list", {
+      name: "Generated schedules",
+    });
+    expect(within(list).getAllByTestId("generated-plan")).toHaveLength(1);
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("not done");
+    expect(status.result.results[0]?.filled).toEqual([]);
+    expect(status.result.totalFound).toBeGreaterThan(1);
+    expect(screen.queryByTestId("wildcard-note")).not.toBeInTheDocument();
+  });
+
   it("says plainly when a required wildcard has nothing to pick from", async () => {
     const { user } = await renderGenerate();
     act(() =>
