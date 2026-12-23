@@ -18,14 +18,18 @@
 // 4. `retrySeatAlerts` (every 5 minutes) delivers again what failed, with
 //    backoff, and what a run decided but never finished; it re-checks that
 //    the watch is still on and the seats still open first.
-import { channelOn, seatTag } from "~/core/notifications";
+import { channelOn, deliveryKey, seatTag } from "~/core/notifications";
 import type { SeatsFile } from "~/core/schema";
 import { captureServerEvent } from "../analytics";
 import { pruneCounters } from "../counters";
 import { emailOffUrl } from "../notifications/email-off";
 import { countInboxEvents } from "../notifications/inbox";
 import { type NotifyEnv, notify } from "../notifications/notify";
-import { countDeliveries, readSettings } from "../notifications/store";
+import {
+  countDeliveries,
+  readSettings,
+  wasDelivered,
+} from "../notifications/store";
 import { currentSeats, findSection, memoJson } from "../published";
 import { userDataForJob } from "../security/user-keys";
 import {
@@ -47,6 +51,7 @@ import {
   countSends,
   dueOutboxRows,
   finishOutboxRow,
+  forgetAlert,
   getWatchByStoredKey,
   insertOutboxRow,
   type OutboxChannel,
@@ -505,6 +510,7 @@ export async function retrySeatAlerts(
         .bind(userId)
         .first<{ email: string | null; status: string }>();
       const ended: D1PreparedStatement[] = [];
+      const pushed = await wasDelivered(env.DB, deliveryKey(batchKey, "push"));
       const alerts: Alert[] = [];
       for (const row of rows) {
         const watch =
@@ -528,6 +534,9 @@ export async function retrySeatAlerts(
         if (!seats || seats.open === 0 || !found) {
           result.expired += 1;
           ended.push(finishOutboxRow(env.DB, row.id, { status: "expired" }));
+          // Its email never went, so without a push they heard nothing: the
+          // next opening doesn't wait out this one's cooldown.
+          if (!pushed) ended.push(forgetAlert(env.DB, row));
           continue;
         }
         alerts.push({

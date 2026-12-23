@@ -277,6 +277,23 @@ export function recordCheck(
 }
 
 /**
+ * Ends a watch's cooldown when the alert that started it never reached the
+ * person: that alert's outbox row, whose `sent_at` is when it was decided.
+ */
+export function forgetAlert(
+  db: D1Database,
+  row: OutboxRow,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE seat_watches SET last_notified_at = NULL, last_notified_open = NULL
+       WHERE user_id = ?1 AND term_id = ?2 AND section_key = ?3
+         AND last_notified_at = ?4`,
+    )
+    .bind(row.user_id, row.term_id, row.section_key, row.sent_at);
+}
+
+/**
  * The daily job's half of 0027: watches still in plain text sealed with
  * their account's key, up to `limit` a run, and their send records keyed
  * the same way. `left` counts what's still plain.

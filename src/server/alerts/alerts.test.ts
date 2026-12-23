@@ -838,6 +838,28 @@ describe("delivering seat alerts dependably (DATA.md §7.1)", () => {
     ]);
   });
 
+  it("alerts for the next reopening at once when the last alert never reached them", async () => {
+    let failing = true;
+    const { testEnv, sent } = flakyEnv(() =>
+      failing ? "E_RATE_LIMIT_EXCEEDED" : null,
+    );
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    // The email fails, and the seat is taken before its retry.
+    await run(testEnv, mockSeats, { ...reopen(SECTION, 1, AS_OF), asOf: null });
+    failing = false;
+    tick(5);
+    await run(testEnv, mockSeats, mockSeats);
+    expect(await retry(testEnv)).toMatchObject({ due: 1, expired: 1 });
+    tick(5);
+    const again = { ...reopen(SECTION, 1, AS_OF), asOf: null };
+    expect(await run(testEnv, mockSeats, again)).toMatchObject({
+      sent: 1,
+      held: 0,
+    });
+    expect(sent).toHaveLength(1);
+  });
+
   it("sends one alert when two runs go over the same reopening at once", async () => {
     const { testEnv, sent } = makeEnv();
     testEnv.EMAIL = {
