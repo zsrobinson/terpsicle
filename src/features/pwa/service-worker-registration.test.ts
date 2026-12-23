@@ -185,6 +185,28 @@ describe("watchForUpdates", () => {
     }
   });
 
+  it("reloads at once where another tab already had it take over", () => {
+    const sw = fakeRegistration();
+    const waiting = sw.worker();
+    sw.registration.waiting = waiting as unknown as ServiceWorker;
+    let apply = () => {};
+    sw.watch((fn) => {
+      apply = fn;
+    });
+    // The other tab's Reload: this page's worker changes under the toast.
+    waiting.state = "activated";
+    sw.registration.waiting = null;
+    sw.container.dispatchEvent(new Event("controllerchange"));
+    const reload = vi.fn();
+    vi.stubGlobal("location", locationWith({ reload }));
+    try {
+      apply();
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("checks for a new version when a long-open tab comes back", () => {
     const sw = fakeRegistration();
     let time = 0;
