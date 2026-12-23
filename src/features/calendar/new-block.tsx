@@ -5,7 +5,7 @@ import { DAYS, type Day } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTimeRange } from "~/core/time";
 import { addBlock } from "~/features/schedule/actions";
 import { Button } from "~/ui/button";
-import { ChipRadioGroup } from "~/ui/chip";
+import { ChipRadioGroup } from "~/ui/chip-radio-group";
 import { Input } from "~/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";

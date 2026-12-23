@@ -8,6 +8,7 @@ import {
   type PageBarState,
 } from "~/components/page-bar";
 import { ProblemsSlot } from "~/components/workbench/problems-slot";
+import { SavePlace, SyncPlace } from "~/components/workbench/sync-slot";
 import { feedbackProduct } from "~/core/feedback/path";
 import { courseFromSlug } from "~/core/reviews/slugs";
 import { isAdminPath, NOT_FOUND_PATH, productAt } from "~/core/routing";
@@ -18,10 +19,6 @@ import {
   TermSlot,
 } from "~/features/schedule/term-slot";
 import { SharePlaceholder } from "~/features/share/share-placeholder";
-import {
-  TodoSaveDotPlaceholder,
-  TodoSyncPlaceholder,
-} from "~/features/todo/bar-places";
 import { useShownPath } from "./missing";
 
 // The frame every page but `/` stands in: the one top bar, then the page.
@@ -205,10 +202,7 @@ function actionsPlaces(path: string): ReactNode {
   if (path === "/todo")
     return (
       <Places className="hidden [:root[data-boot-account=in]_&]:contents">
-        <BarActions
-          status={<TodoSyncPlaceholder />}
-          save={<TodoSaveDotPlaceholder />}
-        />
+        <BarActions status={<SyncPlace />} save={<SavePlace />} />
       </Places>
     );
   return undefined;

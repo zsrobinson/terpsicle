@@ -18,6 +18,7 @@ import {
   WorkbenchSidebar,
 } from "~/components/workbench/layout";
 import { SkipLinks } from "~/components/workbench/skip-links";
+import { SavePlace, SyncPlace } from "~/components/workbench/sync-slot";
 import { seasonTermOf } from "~/core/catalog/terms";
 import { SCHEDULE_PATH } from "~/core/routing";
 import type { CourseCode, IsoDate, TodoItem } from "~/core/schema";
@@ -50,7 +51,6 @@ import { InlineError } from "~/ui/inline-error";
 import { ProductPage } from "~/ui/product-page";
 import { StartPage } from "~/ui/start-page";
 import { noteToast } from "~/ui/toast";
-import { TodoSaveDotPlaceholder, TodoSyncPlaceholder } from "./bar-places";
 import {
   AgendaDay,
   AgendaSkeleton,
@@ -797,7 +797,7 @@ function TodoWorkbench({
             signedIn
               ? (phone: boolean) => <TodoSaveDot phone={phone} />
               : status === "loading" && bootSignedIn()
-                ? () => <TodoSaveDotPlaceholder />
+                ? () => <SavePlace />
                 : undefined
           }
           status={
@@ -808,7 +808,7 @@ function TodoWorkbench({
                 phase={week.phase}
               />
             ) : status === "loading" ? (
-              <TodoSyncPlaceholder />
+              <SyncPlace />
             ) : undefined
           }
         />

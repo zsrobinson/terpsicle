@@ -9,7 +9,8 @@ import {
   useSeatWatch,
   watchSeatMutation,
 } from "~/features/alerts/seat-watches";
-import { currentPath, GoogleSignIn } from "~/features/auth/sign-in-panel";
+import { currentPath } from "~/features/auth/current-path";
+import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";

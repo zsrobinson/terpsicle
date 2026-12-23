@@ -36,7 +36,7 @@ import {
 import { byPointer, focusWithoutRing } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
 import { RADIUS } from "./radius";
-import { SEGMENT, SEGMENTS } from "./segmented-control";
+import { SEGMENT, SEGMENTS } from "./segments";
 import type { Sheet as SheetComponent } from "./sheet";
 import { quietTooltips, WithTooltip } from "./tooltip";
 import { useBackCloses } from "./use-back-closes";

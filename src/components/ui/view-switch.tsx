@@ -3,12 +3,7 @@ import { cn } from "cn";
 import { useLayoutEffect, useRef } from "react";
 import { GLIDE_GROUP, GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
-import {
-  GLIDING_SEGMENT,
-  Hinted,
-  SEGMENT_HOVER,
-  SEGMENTS,
-} from "./segmented-control";
+import { GLIDING_SEGMENT, Hinted, SEGMENT_HOVER, SEGMENTS } from "./segments";
 
 // The one sub-navigation pattern (docs/COHESION.md §1.8): ways to look at the
 // same thing, as a row of text labels. Every view is a URL, so each is a

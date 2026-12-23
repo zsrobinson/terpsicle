@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import {
+  SYNC_NAME,
   SYNC_SLOT_CLASS,
   SyncSlotFace,
 } from "~/components/workbench/sync-slot";
@@ -22,7 +23,6 @@ import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { WithTooltip } from "~/ui/tooltip";
-import { SYNC_NAME } from "./bar-places";
 import { ConnectForm, ConnectSteps } from "./connect-form";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { syncTodoNow } from "./todo-mutations";
