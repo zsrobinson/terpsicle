@@ -147,6 +147,16 @@ describe("connectionFixes", () => {
     ]);
   });
 
+  it("never offers to switch a registered section away", () => {
+    const keys = (registered: string[]) => {
+      const i = input([cmsc330, cmsc351], { ...plan, registered });
+      return connectionFixes(i, firstConnection(i)).map((f) => f.key);
+    };
+    expect(keys(["CMSC351-0201"])).toEqual(["CMSC330-0102", "CMSC330-0103"]);
+    expect(keys(["CMSC330-0101"])).toEqual(["CMSC351-0401"]);
+    expect(keys(["CMSC330-0101", "CMSC351-0201"])).toEqual([]);
+  });
+
   it("offers nothing for connections that are fine", () => {
     const fine = aPlan({
       termId: TERM,

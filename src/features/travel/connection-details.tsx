@@ -266,10 +266,10 @@ function Fixes({ connection }: { connection: Connection }) {
         <FixList
           fixes={fixes}
           readOnly={current?.readOnly ?? true}
-          courses={[
-            parseSectionKey(connection.to.sectionKey)?.courseCode,
-            parseSectionKey(connection.from.sectionKey)?.courseCode,
-          ]}
+          // A registered section stays, so it wasn't looked at.
+          courses={[connection.to.sectionKey, connection.from.sectionKey]
+            .filter((key) => !current?.plan.registered?.includes(key))
+            .map((key) => parseSectionKey(key)?.courseCode)}
         />
       )}
     </section>
