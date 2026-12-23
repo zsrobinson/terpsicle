@@ -5,6 +5,8 @@ import {
   changesKey,
   ManifestSchema,
   manifestKey,
+  SeatsFileSchema,
+  seatsKey,
 } from "~/core/schema";
 import { aManifestDepartment } from "~/fixtures";
 import { createMemoryBlobStore } from "./blob-store";
@@ -40,6 +42,15 @@ function testudo() {
   };
   /** Rewrites GEOL's sections page. */
   const edit = { sections: (html: string) => html };
+  /** Testudo's "Open Seats as of" text on the smallest department's page. */
+  const stamp: { text: string | null } = { text: null };
+  const stamped = (html: string) =>
+    stamp.text
+      ? html.replace(
+          /<body[^>]*>/,
+          `$&<div id="seats-update-time">Open Seats as of ${stamp.text}</div>`,
+        )
+      : html;
   const ok = (body: string) => new Response(body, { status: 200 });
   const fail = () => new Response("Service Unavailable", { status: 503 });
   const answerSections = (url: URL) => {
@@ -66,9 +77,11 @@ function testudo() {
         ? ok("<!DOCTYPE html><html><body>One moment, please.</body></html>")
         : down.page
           ? fail()
-          : ok(read(`${TERM}/dept/GEOL.html`));
+          : ok(stamped(read(`${TERM}/dept/GEOL.html`)));
     if (url.pathname === `/soc/${TERM}/AGNR`)
-      return down.agnrPage ? fail() : ok(read("202701/dept/AGNR.html"));
+      return down.agnrPage
+        ? fail()
+        : ok(stamped(read("202701/dept/AGNR.html")));
     if (url.pathname === `/soc/${TERM}/sections`) {
       const answer = answerSections(url);
       const { sections } = during;
@@ -84,6 +97,7 @@ function testudo() {
     down,
     during,
     edit,
+    stamp,
     http: createHttpClient({ fetch, sleep: async () => {} }),
   };
 }
@@ -228,6 +242,53 @@ describe("a department that suddenly has nothing", () => {
     expect(await changes()).toBe(before?.sectionCount);
     // The catalog crawl agrees with it from here on.
     expect((await crawl("2026-12-06T08:00:00Z")).failed).toBe(0);
+  });
+
+  it("publishes none of a held answer's counts", async () => {
+    const { t, seats, store } = await setup();
+    const listing = (sections: number, open: number) => () =>
+      `<div id="GEOL100" class="course-sections">${Array.from(
+        { length: sections },
+        (_, i) =>
+          `<div class="section"><span class="section-id">${String(101 + i).padStart(4, "0")}</span><span class="total-seats-count">40</span><span class="open-seats-count">${open}</span></div>`,
+      ).join("")}</div>`;
+    const counts = async () => {
+      const manifest = await readJson(store, manifestKey(TERM), ManifestSchema);
+      const file = await readJson(
+        store,
+        seatsKey(TERM, manifest?.seats?.hash ?? ""),
+        SeatsFileSchema,
+      );
+      return Object.entries(file?.seats ?? {}).filter(([key]) =>
+        key.startsWith("GEOL100-"),
+      );
+    };
+    t.edit.sections = listing(12, 0);
+    await seats("2026-12-05T19:05:00Z");
+    const full = await counts();
+    expect(full).toHaveLength(12);
+    // Four of the twelve, with seats open: watchers would get an email.
+    t.edit.sections = listing(4, 40);
+    expect((await seats("2026-12-05T20:05:00Z")).errors).toHaveLength(1);
+    expect(await counts()).toEqual(full);
+  });
+
+  // Testudo's stamp can be half a day old when it reloads (a holiday, an
+  // outage), and the marker on a held department is that stamp.
+  it("holds for twelve hours from when we read it, however old Testudo's stamp is", async () => {
+    const { t, seats, store, before, changes } = await setup();
+    t.stamp.text = "12/04/2026 at 10:30 PM";
+    await seats("2026-12-05T18:10:00Z");
+    t.down.sections = "empty";
+    await seats("2026-12-05T18:15:00Z");
+    await seats("2026-12-05T18:20:00Z");
+    expect(await geol(store)).toEqual({
+      ...before,
+      seatsAsOf: "2026-12-05T03:30:00.000Z",
+    });
+    expect(await changes()).toBe(0);
+    await seats("2026-12-06T06:10:00Z");
+    expect((await geol(store))?.sectionCount).toBe(0);
   });
 
   it("keeps its courses when the catalog crawl gets an empty answer", async () => {

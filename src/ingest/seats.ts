@@ -61,6 +61,8 @@ const DeptStateSchema = z.object({
   courses: z.array(z.string()),
   /** Hash of the chunk's sections, to tell whether a crawl changed them. */
   sectionsHash: z.string(),
+  /** When this job last read the department, which times a held drop (drop.ts). */
+  readAt: z.string().optional(),
 });
 
 /** The seats job's memory between runs. Not served. */
@@ -188,6 +190,7 @@ async function refreshTerm(
   errors: string[],
 ): Promise<SeatsTermResult> {
   const { http, store, now, log } = options;
+  const at = now.toISOString();
   const base: SeatsTermResult = {
     termId,
     status: "skipped",
@@ -241,6 +244,14 @@ async function refreshTerm(
   await mapLimit(manifest.departments, MAX_CONCURRENCY, async (dept) => {
     let state = baseline?.depts[dept.code];
     let chunk: DeptChunk | null = null;
+    // Not `seatsAsOf` when we have our own time: that's Testudo's stamp,
+    // which can be half a day old. With no counts yet (the term's first
+    // run), the catalog crawl was the last read.
+    const lastReadAt =
+      state?.readAt ??
+      dept.seatsAsOf ??
+      manifest.seats?.fetchedAt ??
+      manifest.catalogCrawledAt;
     try {
       if (!state || state.chunkHash !== dept.hash) {
         chunk = await loadChunk(store, termId, dept);
@@ -251,13 +262,14 @@ async function refreshTerm(
         };
       }
       const byCourse = new Map<string, Section[]>();
+      const counts: [string, SeatTuple][] = [];
       await fetchSections(http, termId, state.courses, (raw) => {
         const code = raw.course.toUpperCase();
         const normalized = normalizeSections(raw);
         // Strip fields the schema doesn't publish, so hashes match the chunk.
         byCourse.set(code, z.array(SectionSchema).parse(normalized.sections));
         for (const [section, tuple] of normalized.seats)
-          seats.set(`${code}-${section}`, tuple);
+          counts.push([`${code}-${section}`, tuple]);
       });
       const crawled = state.courses.map((code) => ({
         code,
@@ -267,14 +279,11 @@ async function refreshTerm(
         what: "sections",
         before: dept.sectionCount,
         after: crawled.reduce((n, c) => n + c.sections.length, 0),
-        // Not Testudo's stamp, which stands still overnight. With no counts
-        // yet (the term's first run), the catalog crawl was the last read.
-        lastReadAt:
-          dept.seatsAsOf ??
-          manifest.seats?.fetchedAt ??
-          manifest.catalogCrawledAt,
+        lastReadAt,
         now,
       });
+      // Only now: a held or failed answer keeps all its previous counts.
+      for (const [key, tuple] of counts) seats.set(key, tuple);
       for (const course of crawled) {
         for (const section of course.sections) {
           snapshots[`${course.code}-${section.code}`] = JSON.stringify(
@@ -309,7 +318,7 @@ async function refreshTerm(
           sectionsHash: hash,
         };
       }
-      depts[dept.code] = state;
+      depts[dept.code] = { ...state, readAt: at };
     } catch (error) {
       failed++;
       const message = error instanceof Error ? error.message : String(error);
@@ -317,7 +326,7 @@ async function refreshTerm(
       log.error(`Kept previous seats for ${termId} ${dept.code}`, {
         error: message,
       });
-      if (state) depts[dept.code] = state;
+      if (state) depts[dept.code] = { ...state, readAt: lastReadAt };
     }
   });
 
@@ -341,7 +350,6 @@ async function refreshTerm(
     throw new Error("every department failed; left seats and changes alone");
   }
 
-  const at = now.toISOString();
   const newChanges = baseline
     ? diffSnapshots(baseline.snapshots, snapshots, crawledDepts, at)
     : [];
