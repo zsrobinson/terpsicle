@@ -45,6 +45,7 @@ import {
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
 import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
+import { CHAT_LAST_ROOM_KEY } from "./device-keys";
 import { useLiveList } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import { BACK_TO_LIST, RoomBar } from "./room-bar";
@@ -76,12 +77,11 @@ import { ChatTermLabel } from "./term-label";
 /** The list's id: the resize handle controls it. */
 const CHAT_LIST_ID = "chat-list";
 
-/** The room you were last in on this device, which `/chat` opens again. */
-const LAST_ROOM_KEY = "terpsicle:chat-last-room";
-
 function readLastRoom(): RoomId | null {
   try {
-    const parsed = RoomIdSchema.safeParse(localStorage.getItem(LAST_ROOM_KEY));
+    const parsed = RoomIdSchema.safeParse(
+      localStorage.getItem(CHAT_LAST_ROOM_KEY),
+    );
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -90,7 +90,7 @@ function readLastRoom(): RoomId | null {
 
 function writeLastRoom(room: RoomId): void {
   try {
-    localStorage.setItem(LAST_ROOM_KEY, room);
+    localStorage.setItem(CHAT_LAST_ROOM_KEY, room);
   } catch {
     // Storage full or blocked: `/chat` opens the newest room instead.
   }

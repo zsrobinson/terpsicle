@@ -34,6 +34,7 @@ import {
 import { newYorkClock } from "~/core/todo/list";
 import { type ChatApi, chatClient, setChatClient } from "./chat-client";
 import { type ChatData, queryChatData, type Synced } from "./chat-data";
+import { CHAT_FOLLOWS_KEY } from "./device-keys";
 import {
   type CourseLatest,
   chatLatestQuery,
@@ -59,13 +60,10 @@ import { chatUnreadQuery } from "./unread-query";
 
 export type ChatHomeStatus = "idle" | "loading" | "ready" | "error";
 
-/** Course rooms followed from this browser, per term (the server keeps them too). */
-const FOLLOWS_KEY = "terpsicle:chat-follows";
-
 function readFollows(): Record<TermId, CourseCode[]> {
   try {
     const parsed = ChatJoinedStoreSchema.safeParse(
-      JSON.parse(localStorage.getItem(FOLLOWS_KEY) ?? "{}"),
+      JSON.parse(localStorage.getItem(CHAT_FOLLOWS_KEY) ?? "{}"),
     );
     return parsed.success ? parsed.data : {};
   } catch {
@@ -75,7 +73,7 @@ function readFollows(): Record<TermId, CourseCode[]> {
 
 function writeFollows(follows: Record<TermId, CourseCode[]>): void {
   try {
-    localStorage.setItem(FOLLOWS_KEY, JSON.stringify(follows));
+    localStorage.setItem(CHAT_FOLLOWS_KEY, JSON.stringify(follows));
   } catch {
     // Storage blocked: the server still has the follow.
   }
