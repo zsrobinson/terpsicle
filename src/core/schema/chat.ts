@@ -106,7 +106,15 @@ export function parseRoomId(id: string): ParsedRoomId | null {
 /** Longer messages are refused before moderation sees them. */
 export const CHAT_TEXT_MAX = 2000;
 
-export const ChatTextSchema = z.string().trim().min(1).max(CHAT_TEXT_MAX);
+/** Whether a message has anything to see: not only spaces and characters that draw nothing. */
+export const saysSomething = (text: string): boolean =>
+  /[^\s\p{Default_Ignorable_Code_Point}]/u.test(text);
+
+export const ChatTextSchema = z
+  .string()
+  .trim()
+  .max(CHAT_TEXT_MAX)
+  .refine(saysSomething, "Nothing to show");
 
 /**
  * Who wrote a message: a real name. The object fills it in from `users` as it

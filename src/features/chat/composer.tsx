@@ -16,7 +16,11 @@ import {
   mentionMatches,
 } from "~/core/chat";
 import { answersHint, MODERATION_POLICY } from "~/core/moderation";
-import { CHAT_TEXT_MAX, type ChatMessageId } from "~/core/schema";
+import {
+  CHAT_TEXT_MAX,
+  type ChatMessageId,
+  saysSomething,
+} from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
@@ -182,7 +186,7 @@ export function Composer({
 
   // A mention put in, or words put back, can run past the field's own limit.
   const left = CHAT_TEXT_MAX - draft.length;
-  const sendable = text !== "" && left >= 0;
+  const sendable = saysSomething(text) && left >= 0;
   const send = () => {
     if (!sendable) {
       field.current?.focus();

@@ -47,6 +47,7 @@ import {
   canAddReaction,
   type Reaction,
   type ReplyPreview,
+  saysSomething,
 } from "~/core/schema";
 import { Avatar } from "~/features/auth/avatar";
 import { copyText } from "~/features/share/clipboard";
@@ -1031,7 +1032,7 @@ function EditBox({
   const id = useId();
   const save = async () => {
     const trimmed = draft.trim();
-    if (!trimmed || busy) return;
+    if (!saysSomething(trimmed) || busy) return;
     // Nothing changed, so there's nothing to call edited.
     if (trimmed === text) return onCancel();
     setBusy(true);
@@ -1069,7 +1070,7 @@ function EditBox({
         <WithTooltip label="Save the edit" shortcut="↵">
           <Button
             size="sm"
-            disabled={busy || !draft.trim()}
+            disabled={busy || !saysSomething(draft)}
             onClick={() => void save()}
           >
             Save

@@ -230,6 +230,8 @@ describe("the WebSocket protocol", () => {
       { type: "looking" },
       { type: "looking", room: "somewhere" },
       { type: "send", req: "r2", room, text: "", replyTo: null },
+      // Zero-width characters: a message nobody could see.
+      { type: "send", req: "r2", room, text: "\u200b\u2060 ", replyTo: null },
       {
         type: "history",
         req: "r1",
