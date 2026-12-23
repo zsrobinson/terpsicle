@@ -124,14 +124,14 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
   await expect(
     review.getByRole("list", { name: "Instructors to review" }),
   ).toBeVisible();
-  // Near to far: the next term, then reviews, then what isn't set up.
+  // Near to far under what leads: reviews, then what isn't set up.
   const tops = await Promise.all(
-    [next, review, setup].map(
+    [review, setup].map(
       async (part) => (await part.boundingBox())?.y ?? Number.NaN,
     ),
   );
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  expect(new Set(tops).size).toBe(3);
+  expect(new Set(tops).size).toBe(2);
 
   // No product is current on Home: Home is, the bar's wordmark (its link
   // to Home) from md, where the products are tabs beside it.
