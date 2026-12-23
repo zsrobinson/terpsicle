@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 import { fixedGenEds, honorsBase } from "~/core/four-year/course-lookup";
 import { entryCredits } from "~/core/four-year/credits";
 import { displayTitle } from "~/core/four-year/display-title";
@@ -227,6 +227,26 @@ function UseCourseInfo({
   );
 }
 
+/**
+ * Fills a form from the course just picked, once its department loads. Any
+ * change made meanwhile (`edited`) is newer than the pick and stands.
+ */
+function useFillFromPick(fill: (course: CourseIndexEntry) => void) {
+  const client = useQueryClient();
+  const latest = useRef(0);
+  return {
+    edited: () => {
+      latest.current++;
+    },
+    fillFromPick: (code: CourseCode) => {
+      const mine = latest.current;
+      void loadIndexEntry(client, code).then((course) => {
+        if (course && latest.current === mine) fill(course);
+      });
+    },
+  };
+}
+
 /** Course info for every entry of a code Testudo doesn't list. */
 export function CourseDetailsForm({
   code,
@@ -244,7 +264,6 @@ export function CourseDetailsForm({
     saved?.countsAs ?? null,
   );
   const picked = useIndexEntry(countsAs);
-  const client = useQueryClient();
   const [title, setTitle] = useState(
     saved?.title ?? displayTitle(first?.transcript?.title ?? ""),
   );
@@ -272,10 +291,12 @@ export function CourseDetailsForm({
     setGenEds(inOrder(fixedGenEds(course)));
     setCreditsText(String(course.credits.min));
   };
+  const { edited, fillFromPick } = useFillFromPick(fillFrom);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (problem) return;
+    edited();
     setDetails(
       doc,
       code,
@@ -304,12 +325,10 @@ export function CourseDetailsForm({
       <CountsAsField
         value={countsAs}
         onChange={(next) => {
+          edited();
           setCountsAs(next);
           // No GenEds picked yet: start from the course's info.
-          if (next && genEds.length === 0)
-            void loadIndexEntry(client, next).then((course) => {
-              if (course) fillFrom(course);
-            });
+          if (next && genEds.length === 0) fillFromPick(next);
         }}
         name={code}
         suggested={base ? [base.code] : []}
@@ -331,7 +350,10 @@ export function CourseDetailsForm({
           <Input
             id={`${id}-title`}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              edited();
+              setTitle(e.target.value);
+            }}
             placeholder="What the course was called"
             maxLength={120}
             autoComplete="off"
@@ -343,12 +365,18 @@ export function CourseDetailsForm({
         id={`${id}-credits`}
         value={credits}
         max={20}
-        onChange={setCreditsText}
+        onChange={(text) => {
+          edited();
+          setCreditsText(text);
+        }}
       />
 
       <GenEdToggles
         value={genEds}
-        onChange={setGenEds}
+        onChange={(next) => {
+          edited();
+          setGenEds(next);
+        }}
         note="Each one you pick counts. Your degree audit has the official list."
       />
 
@@ -362,6 +390,7 @@ export function CourseDetailsForm({
                 label: "Clear course info",
                 tip: `${code} goes back to not counting its GenEds`,
                 onClear: () => {
+                  edited();
                   setDetails(doc, code, null, first?.credits ?? null);
                   setGenEds([]);
                   setCountsAs(null);
@@ -382,7 +411,6 @@ export function CreditInfoForm({ entry }: { entry: FourYearCreditEntry }) {
     entry.countsAs ?? null,
   );
   const picked = useIndexEntry(countsAs);
-  const client = useQueryClient();
   const [credits, setCreditsText] = useState(String(entry.credits));
   const [genEds, setGenEds] = useState<readonly GenEdCode[]>(
     inOrder(entry.genEds),
@@ -395,9 +423,14 @@ export function CreditInfoForm({ entry }: { entry: FourYearCreditEntry }) {
     entry.credits === Number(credits) &&
     sameSet(entry.genEds, genEds);
 
+  const { edited, fillFromPick } = useFillFromPick((course) =>
+    setGenEds(inOrder(fixedGenEds(course))),
+  );
+
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (problem) return;
+    edited();
     setCreditInfo(doc, entry, {
       countsAs,
       credits: Number(credits),
@@ -424,12 +457,10 @@ export function CreditInfoForm({ entry }: { entry: FourYearCreditEntry }) {
       <CountsAsField
         value={countsAs}
         onChange={(next) => {
+          edited();
           setCountsAs(next);
           // The transcript's GenEds are what UMD granted; fill only an empty list.
-          if (next && genEds.length === 0)
-            void loadIndexEntry(client, next).then((course) => {
-              if (course) setGenEds(inOrder(fixedGenEds(course)));
-            });
+          if (next && genEds.length === 0) fillFromPick(next);
         }}
         name={displayTitle(entry.title)}
         suggested={[]}
@@ -446,12 +477,18 @@ export function CreditInfoForm({ entry }: { entry: FourYearCreditEntry }) {
         id={`${id}-credits`}
         value={credits}
         max={40}
-        onChange={setCreditsText}
+        onChange={(text) => {
+          edited();
+          setCreditsText(text);
+        }}
       />
 
       <GenEdToggles
         value={genEds}
-        onChange={setGenEds}
+        onChange={(next) => {
+          edited();
+          setGenEds(next);
+        }}
         note="From your transcript. Each one you pick counts; your degree audit has the official list."
       />
 
