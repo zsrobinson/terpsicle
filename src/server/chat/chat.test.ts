@@ -3608,6 +3608,19 @@ describe("mentions and replies", () => {
     expect(NotificationsInboxResultSchema.parse(page).unread).toBe(0);
   });
 
+  it("stops the bell counting the messages of someone whose account is deleted", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    await published(a.client, courseRoom, "@Test Classmate hey");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
+    await stub().purgeAuthor({
+      termId: TERM,
+      courseCode: COURSE,
+      userId: "tstudent",
+    });
+    expect((await rows())[0]?.read_at).not.toBeNull();
+  });
+
   it("reads mentions with the room", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);

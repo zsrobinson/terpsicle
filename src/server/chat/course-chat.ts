@@ -967,6 +967,7 @@ export class CourseChat extends DurableObject<Env> {
         id: row.id,
       }));
       await this.#recordWithdrawn(row);
+      await this.#forgetNotified(row);
     }
     return { messages: gone.length };
   }
