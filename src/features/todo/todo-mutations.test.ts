@@ -1,4 +1,5 @@
 import { type QueryClient, QueryObserver } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TodoFeedState, TodoListResult } from "~/core/schema";
 import { combineWeeks, type WeekList } from "~/core/todo";
@@ -336,6 +337,18 @@ describe("ELMS", () => {
     await confirmDisconnect();
     expect(client.disconnect).toHaveBeenCalledTimes(1);
     expect(queries.getQueryData<ElmsSync>(todoKeys.elms)?.feed).toBeNull();
+  });
+
+  it("says so when the server refuses the disconnect", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    client.disconnect.mockRejectedValueOnce(new Error("refused"));
+    disconnectElms(queries);
+    await confirmDisconnect();
+    expect(cachedFeed(queries)).not.toBeNull();
+    expect(toast.getToasts().at(-1)).toMatchObject({
+      title: "Couldn't disconnect ELMS",
+    });
   });
 
   it("sends a waiting disconnect as the tab closes, from any page", async () => {
