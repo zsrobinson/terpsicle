@@ -11,7 +11,7 @@ import {
 } from "~/core/todo";
 import type { UserData } from "../security/user-keys";
 import type { TodoMode } from "./config";
-import { type FeedOwner, resealStatement } from "./crypto";
+import { type FeedOwner, loadSealedLinks, resealStatement } from "./crypto";
 import { fetchSealedFeed } from "./fetch";
 import {
   type FeedFailure,
@@ -29,7 +29,9 @@ export type RefreshOutcome =
   | { kind: "not-modified"; paused: boolean }
   /** The same body as last time. */
   | { kind: "unchanged"; paused: boolean }
-  | { kind: "failed"; broken: boolean };
+  | { kind: "failed"; broken: boolean }
+  /** Disconnected, or given a new link, while ELMS was answering: nothing written. */
+  | { kind: "superseded" };
 
 export interface RefreshOptions {
   now: Date;
@@ -69,6 +71,15 @@ export async function refreshFeed(
   });
   const paused = next.status === "paused";
 
+  // ELMS can take ten seconds to answer. A disconnect in that time promised
+  // the items were gone, and a new link has its own: this answer is neither's.
+  const write = async (outcome: RefreshOutcome): Promise<RefreshOutcome> => {
+    const link = (await loadSealedLinks(db, [owner]))(owner);
+    if (link !== sealed) return { kind: "superseded" };
+    await db.batch(statements);
+    return outcome;
+  };
+
   const fail = async (code: FeedFailure["code"]): Promise<RefreshOutcome> => {
     const failures = row.failure_count + 1;
     const strikes = afterFailure(
@@ -91,8 +102,7 @@ export async function refreshFeed(
         opened,
       }),
     );
-    await db.batch(statements);
-    return { kind: "failed", broken: strikes.broken };
+    return write({ kind: "failed", broken: strikes.broken });
   };
 
   if (!result.ok) return fail(result.code);
@@ -112,11 +122,10 @@ export async function refreshFeed(
         opened,
       }),
     );
-    await db.batch(statements);
-    return {
+    return write({
       kind: result.notModified ? "not-modified" : "unchanged",
       paused,
-    };
+    });
   }
 
   const parsed = parseIcs(result.text, "elms");
@@ -143,6 +152,5 @@ export async function refreshFeed(
       opened,
     }),
   );
-  await db.batch(statements);
-  return { kind: "fetched", paused };
+  return write({ kind: "fetched", paused });
 }

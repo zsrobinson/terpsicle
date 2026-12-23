@@ -82,8 +82,10 @@ export const runTodoFeedsJob: Job = async (context) => {
             counts.failed++;
             if (outcome.broken) counts.broken++;
             break;
+          case "superseded":
+            break;
         }
-        if (outcome.kind !== "failed" && outcome.paused) counts.paused++;
+        if ("paused" in outcome && outcome.paused) counts.paused++;
       } catch (error) {
         // A D1 error; the fetcher itself never throws. The message names
         // no link (the link never reaches a statement's text).
