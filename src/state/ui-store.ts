@@ -87,6 +87,8 @@ export interface UiState {
    * Not persisted.
    */
   previewSection: SectionKey | null;
+  /** A pointer resting on it did that, not a key: the list needn't scroll. */
+  previewByPointer: boolean;
   /**
    * A whole plan shown on the calendar in place of the open one, read-only:
    * a generated result being previewed (SPEC §3.9). Not persisted.
@@ -106,7 +108,7 @@ export interface UiState {
   setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setSearchHoverable: (hoverable: boolean) => void;
-  setPreviewSection: (key: SectionKey | null) => void;
+  setPreviewSection: (key: SectionKey | null, byPointer?: boolean) => void;
   setPreviewPlan: (preview: PlanPreview | null) => void;
 }
 
@@ -136,6 +138,7 @@ export const INITIAL_UI_STATE = {
   hoverCourse: null,
   searchHoverable: false,
   previewSection: null,
+  previewByPointer: false,
   previewPlan: null,
 } satisfies Partial<UiState>;
 
@@ -175,8 +178,9 @@ export const useUi = create<UiState>()((set, get) => ({
   setSearchHoverable: (searchHoverable) => {
     if (get().searchHoverable !== searchHoverable) set({ searchHoverable });
   },
-  setPreviewSection: (previewSection) => {
-    if (get().previewSection !== previewSection) set({ previewSection });
+  setPreviewSection: (previewSection, previewByPointer = false) => {
+    if (get().previewSection !== previewSection)
+      set({ previewSection, previewByPointer });
   },
   setPreviewPlan: (previewPlan) => set({ previewPlan }),
 }));

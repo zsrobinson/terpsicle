@@ -331,6 +331,26 @@ describe("calendar", () => {
     expect(useUi.getState().previewSection).toBeNull();
   });
 
+  it("leaves the section list where it is when a mouse passes over a ghost, not for its focus or a finger", async () => {
+    const { calendar } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const [ghost] = within(calendar).getAllByRole("button", {
+      name: /^Switch to 0201/,
+    });
+    if (!ghost) throw new Error("no ghost");
+    const byPointer = () => useUi.getState().previewByPointer;
+    fireEvent.pointerMove(ghost, { pointerType: "mouse" });
+    expect(byPointer()).toBe(true);
+    fireEvent.pointerLeave(ghost);
+    fireEvent.pointerMove(ghost, { pointerType: "touch" });
+    expect(useUi.getState().previewSection).toBe("CMSC351-0201");
+    expect(byPointer()).toBe(false);
+    fireEvent.pointerLeave(ghost);
+    fireEvent.focus(ghost);
+    expect(useUi.getState().previewSection).toBe("CMSC351-0201");
+    expect(byPointer()).toBe(false);
+  });
+
   it("says tap, not click, on a touch screen", async () => {
     const media = vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>

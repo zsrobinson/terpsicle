@@ -590,7 +590,7 @@ describe("Course details", () => {
       expect(useUi.getState().previewSection).toBeNull();
     });
 
-    it("scrolls a row into view for the calendar's keys, not for the pointer on it", async () => {
+    it("scrolls a row into view for the calendar's keys, not for a pointer on it or on the week", async () => {
       const { user } = await renderDetails();
       const original = Element.prototype.scrollIntoView;
       const scrolled = vi.fn();
@@ -602,6 +602,10 @@ describe("Course details", () => {
         expect(useUi.getState().previewSection).toBe("CMSC351-0401");
         expect(scrolled).not.toHaveBeenCalled();
         await user.unhover(row("0401"));
+        // A pointer passing over the week's sections keeps the list's place.
+        act(() => useUi.getState().setPreviewSection("CMSC351-0401", true));
+        expect(scrolled).not.toHaveBeenCalled();
+        act(() => useUi.getState().setPreviewSection(null));
         // ↑/↓ on the calendar preview a row the list may have scrolled past.
         act(() => useUi.getState().setPreviewSection("CMSC351-0401"));
         expect(scrolled).toHaveBeenCalledTimes(1);
