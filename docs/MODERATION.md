@@ -101,7 +101,7 @@ Only `model-unavailable` and `daily-cap` count as "held only for a failed check"
 | Code | Finds | Review | Chat |
 |---|---|---|---|
 | `empty`, `too-short`, `too-long` | length, after trimming (reviews 40–2,000, chat 1–2,000) | remove | remove |
-| `slur` | a small blocklist, whole words, after undoing leetspeak, separators and stretched letters | remove | remove |
+| `slur` | a small blocklist, whole words, after undoing leetspeak, separators, stretched letters, accents and invisible characters (names like "Kiké" are left alone) | remove | remove |
 | `blocked-word` | slurs with reclaimed or innocent uses ("a chink in the armor"), and "kys" | hold | flag: the models read it in context. Except `CHAT_STOPS` (the slur most often used casually, the ableist one, and "kys"), which aren't posted: the small model missed them about half the time (2026-12-05) |
 | `insult` | everyday insults ("stupid", "loser") | flag | allowed |
 | `link` | a link outside `umd.edu` and `terpsicle.com` | hold | allowed |

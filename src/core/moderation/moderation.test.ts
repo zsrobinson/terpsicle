@@ -258,6 +258,46 @@ describe("precheck (golden)", () => {
     ).toEqual([]);
   });
 
+  it("matches a word through accents and invisible characters, and marks what's on screen", () => {
+    const [first = "", ...rest] = SLURS[0] ?? "";
+    const tail = rest.join("");
+    for (const disguised of [
+      `${first}\u200b${tail}`,
+      `${first}\u00ad\u2060${tail}`,
+      // Hangul filler: a letter to Unicode, and nothing to a reader.
+      `${first}\u3164${tail}`,
+      // An accent of its own, then one that's part of the letter.
+      `${first}\u0301${tail}`,
+      `${first}${tail}`.replace("i", "í"),
+      `${first}${tail}\u0308`,
+    ]) {
+      // An emoji's own invisible parts aren't the word's.
+      const text = `❤\ufe0f${disguised}\u200b, really`;
+      const [match, ...others] = findBlockedWords(text);
+      expect(others).toEqual([]);
+      expect(match?.tier).toBe("slur");
+      expect(text.slice(...(match?.span ?? [0, 0]))).toBe(disguised);
+    }
+    expect(findBlockedWords("k\u200bys")).toMatchObject([{ stopsChat: true }]);
+    expect(findBlockedWords("so stu\u00adpid")).toMatchObject([
+      { tier: "insult", span: [3, 10] },
+    ]);
+  });
+
+  it("leaves names and words with accents alone", () => {
+    for (const text of [
+      "Kiké Hernández, Kiké's glove and (KIKE\u0301)",
+      "Bernice Pākī and Luka Špic, née Spić",
+      "Zoë, José Núñez, Søren, Łukasz, Nguyễn Thị Kỳ, Çağlar İnce, Beyoncé",
+      "naïve résumé, façade, jalapeño, crème brûlée, über, Señor Pacño",
+      // Insults only without their accents: a surname, and German's "solver".
+      "Prof. Morón and Dr. Löser",
+      "हिन्दी में, العَرَبِيَّة, 한국어, ไทย",
+      "👩\u200d💻 family 👨\u200d👩\u200d👧 ❤\ufe0f",
+    ])
+      expect(findBlockedWords(text), text).toEqual([]);
+  });
+
   it("reports link hosts without trailing punctuation", () => {
     expect(
       findLinks("see http://Example.COM/path?x=1, or www.umd.edu."),
