@@ -594,15 +594,18 @@ export class CourseChatSession {
 
   /** Reads a room up to a message this session may not have loaded (the list's "Mark read"). */
   readUpTo(room: RoomId, id: ChatMessageId): void {
-    this.#noneUnread(room);
+    this.#allRead(room);
     if (this.#readUpTo.get(room) === id) return;
     this.#readUpTo.set(room, id);
     this.#socket.send({ type: "read", room, upTo: id });
   }
 
-  #noneUnread(room: RoomId) {
-    if (this.#snapshot.conversation.rooms[room]?.unread)
-      this.#dispatch({ type: "read", room });
+  #allRead(room: RoomId) {
+    const { conversation } = this.#snapshot;
+    const next = conversationReducer(conversation, { type: "read", room });
+    // Asked for on every look at the room: nothing new to read is no change.
+    if (next !== conversation)
+      this.#set({ ...this.#snapshot, conversation: next });
   }
 
   setRooms(rooms: readonly RoomId[]): void {

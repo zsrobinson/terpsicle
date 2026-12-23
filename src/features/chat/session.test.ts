@@ -497,6 +497,33 @@ describe("CourseChatSession", () => {
     expect(conversation.firstUnread[room]).toBe("message02");
   });
 
+  it("knows you've read past a message that's back from an edit's check", async () => {
+    const socket = start();
+    const text = (id: string, at: string, editedAt: string | null = null) =>
+      aChatMessage({ id, createdAt: `2026-09-29T16:${at}:00.000Z`, editedAt });
+    const unread = () => session.getSnapshot().conversation.rooms[room]?.unread;
+    socket.serve({ type: "message", message: text("message01", "00") });
+    expect(unread()).toBe(1);
+    socket.serve({
+      type: "moderation",
+      room,
+      id: "message01",
+      moderation: { state: "removed" },
+    });
+    expect(unread()).toBe(0);
+    const author = welcome.you;
+    socket.serve({
+      type: "message",
+      message: { ...text("message02", "05"), author },
+    });
+    session.read(room);
+    socket.serve({
+      type: "message",
+      message: text("message01", "00", "2026-09-29T16:06:00.000Z"),
+    });
+    expect(unread()).toBe(0);
+  });
+
   it("sends typing at most every few seconds", async () => {
     const socket = start();
     session.typing(room);

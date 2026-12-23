@@ -223,11 +223,35 @@ describe("conversationReducer", () => {
     const state = run(welcome(2), three, removed, edited, open);
     expect(state.rooms[room]?.unread).toBe(2);
     expect(state.firstUnread[room]).toBe("m2");
-    // Read to the end meanwhile, it isn't new to you.
+    // It wasn't there to read when you read the rest.
     const read = { type: "read", room } as const;
+    const away = run(welcome(2), three, removed, read, edited, open);
+    expect(away.rooms[room]?.unread).toBe(1);
+    expect(away.firstUnread[room]).toBe("m3");
+    // You've read past it since.
+    const later = frame({ type: "message", message: msg("m4", 4) });
     expect(
-      run(welcome(2), three, removed, read, edited).rooms[room]?.unread,
+      run(welcome(2), three, removed, later, read, edited).rooms[room]?.unread,
     ).toBe(0);
+  });
+
+  it("doesn't count one you'd read as new when it's back, as after undoing a report", () => {
+    const state = run(
+      welcome(0),
+      page([msg("m1", 1), msg("m2", 2), msg("m3", 3)]),
+      frame({
+        type: "moderation",
+        room,
+        id: "m2",
+        moderation: { state: "removed" },
+      }),
+      // A reconnect doesn't forget it.
+      welcome(0),
+      frame({ type: "message", message: msg("m2", 2) }),
+      { type: "opened", room },
+    );
+    expect(state.rooms[room]?.unread).toBe(0);
+    expect(state.firstUnread[room]).toBeUndefined();
   });
 
   it("starts New after what you'd read when one was deleted before you opened the room", () => {
