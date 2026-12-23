@@ -158,7 +158,7 @@ Nobody should have to touch the app when a new semester appears.
 ### 3.6 Problems
 - A tab, plus the count in the top bar. No banners, and ordered by severity.
 - **Error:**
-  - not enough time between classes;
+  - not enough time between classes (one problem for the days with the same walk and gap; a day whose walk differs has its own);
   - a section was cancelled or changed since you added it (from catalog updates).
 - **Warning:**
   - overlap (listed calmly);
