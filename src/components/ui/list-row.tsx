@@ -172,6 +172,7 @@ export function ListRow({
   stack = false,
   state,
   choice = false,
+  still = false,
   as: Row = "div",
   arrive = false,
   className,
@@ -217,6 +218,11 @@ export function ListRow({
    * the current one gets a check at its end as well as its fill.
    */
   choice?: boolean;
+  /**
+   * Pressing the row does nothing, so it doesn't light up under the pointer.
+   * The arrow keys still stop on it, at its own controls.
+   */
+  still?: boolean;
   /** `li` inside a `ul`. */
   as?: "div" | "li";
   /**
@@ -235,6 +241,7 @@ export function ListRow({
       // A gliding list's item (~/ui/glide): the fill goes to the row, not
       // to a button inside it.
       data-glide-item=""
+      data-glide-still={still ? "" : undefined}
       className={cn(
         // Inset 8px with 8px of its own padding, so its words line up with
         // the panel's 16px gutter.

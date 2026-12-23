@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### The server's code isn't minified
+2026-12-23 · owner · app-wide
+"if it's code running on the server and not the client then minifying it wouldn't make a ton of sense." It would take the Worker from about 2,300 KB to 1,300 KB gzipped, but nobody downloads it, and errors in production would need source maps to read.
+Revisit if: the Worker nears Cloudflare's size limit, or its size measurably slows its start.
+
 ### Count visits without cookies through PostHog's managed proxy
 2026-12-21 · owner (cookieless tracking and proxy host), agent (scope and safeguards) · app-wide
 "would like us to switch to cookieless tracking, but just setup an ingest proxy with rabbit.zsrobinson.com"
@@ -547,6 +552,11 @@ Revisit if: people sort by rating often and find it thin; a small all-department
 An untouched Generate form shows the open plan's courses (placed required, bookmarked optional), derived and never stored, so a list someone has changed or emptied always wins. It bends DESIGN §5's "don't prefill" because these are the person's own courses, not guesses: an empty form with a disabled button read as broken to someone who already had a plan (QA round 1, S16).
 (changed 2026-12-21, agent: `+` › Empty schedule starts Generate fresh, its draft and results gone with the schedule they were for; they came along to the new one and offered the old one's plans. Undo brings the draft back.)
 Revisit if: people mostly clear the prefilled list before generating.
+
+### A course in Generate's list opens its details
+2026-12-23 · owner · Generate
+"both sound sensible, you can see through them being shipped." A course's row under Courses to fit lit up under the pointer and did nothing when it was pressed. It opens the course now, as a course's row does in Courses and Search, and Back is the form as it was. A row with nothing to open (a level like CMSC4XX, a gen-ed, a course the term doesn't offer) doesn't light up (`ListRow`'s `still`); the arrow keys still stop on it.
+Revisit if: people press a level or a gen-ed expecting the courses it can pick.
 
 ### Generate's chips: filters take out, preferences rank
 2026-09-28 · owner · one feature
@@ -1196,7 +1206,7 @@ Revisit if: people want to search instructors who aren't on PlanetTerp, or secti
 
 ### Press twice for big deletes
 2026-12-07 · owner (14B) · app-wide
-"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`. (proposed 2026-12-23 by an agent, for the owner to confirm, after reading Apple's 1992 Human Interface Guidelines, which warn only before loss that can't be undone and keep safe buttons "apart from buttons that could cause data loss": disconnecting an app, which has no Undo, takes two presses too, in an outlined button and not a red one, and every menu's Delete comes last of its actions with a divider over it.)
+"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`. (changed 2026-12-23, proposed by an agent and approved by the owner: "both sound sensible", after reading Apple's 1992 Human Interface Guidelines, which warn only before loss that can't be undone and keep safe buttons "apart from buttons that could cause data loss": disconnecting an app, which has no Undo, takes two presses too, in an outlined button and not a red one, and every menu's Delete comes last of its actions with a divider over it.)
 Revisit if: people report deleting by accident anyway, or find the second press a chore.
 
 ### The tab bar's pill

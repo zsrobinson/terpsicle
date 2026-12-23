@@ -513,7 +513,8 @@ for (const width of [320, 360]) {
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const el = n.parentElement;
           if (!el || control.contains(el) || !n.textContent?.trim()) continue;
-          if (el.closest("button")) continue;
+          // A course's own button is its words; the controls are beside it.
+          if (el.closest("[data-row-actions] button")) continue;
           const range = document.createRange();
           range.selectNodeContents(n);
           const lines = new Set(
