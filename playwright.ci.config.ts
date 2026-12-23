@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import base from "./playwright.config";
+import base, { E2E_BUILT } from "./playwright.config";
 
 // The required journeys. The complete suite stays available through
 // playwright.config.ts and the Browser diagnostics workflow.
@@ -9,7 +9,7 @@ export default defineConfig({
   projects: [
     {
       name: "warm-up",
-      testMatch: "warm-up.setup.ts",
+      testMatch: E2E_BUILT ? [] : "warm-up.setup.ts",
       use: { ...devices["Desktop Chrome"] },
     },
     {

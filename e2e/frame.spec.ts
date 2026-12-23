@@ -131,7 +131,8 @@ test("Plan's first visit is drawn at its place from its loading frame", {
   tag: ["@critical", "@phone"],
 }, async ({ page }) => {
   // Its loading frames stood 24px, then 16px down, and the page 32px.
-  await page.route(/four-year\/first-visit/, async (route) => {
+  // The dev server names it by its path, a build by its file.
+  await page.route(/\/first-visit[^/]*\.(tsx|js)(\?|$)/, async (route) => {
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });

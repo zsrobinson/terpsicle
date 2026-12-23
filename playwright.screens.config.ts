@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
-import base from "./playwright.config";
+import base, { E2E_BUILT } from "./playwright.config";
 
 // The quality gate (docs/QUALITY-GATE.md): every state of every screen in
 // e2e/screens/registry.ts, at a desktop's and a phone's size, in light and
@@ -33,7 +33,7 @@ export default defineConfig({
   projects: [
     {
       name: "warm-up",
-      testMatch: "warm-up.setup.ts",
+      testMatch: E2E_BUILT ? [] : "warm-up.setup.ts",
       use: { ...devices["Desktop Chrome"] },
     },
     {

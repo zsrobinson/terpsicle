@@ -3,7 +3,12 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import {
+  defineConfig,
+  type Plugin,
+  type PreviewServer,
+  type ViteDevServer,
+} from "vite";
 import { bundleGraph } from "./scripts/bundle-graph";
 import { CHECKOUT_MARKER_PATH, checkoutId } from "./scripts/e2e-checkout";
 import { inlineScripts } from "./scripts/inline-scripts";
@@ -12,21 +17,23 @@ import { pwaPrecache } from "./scripts/pwa-precache";
 
 /**
  * Answers `GET /__checkout/<id>` with 200 only for this checkout's id, so
- * Playwright reuses a running dev server only when it's serving this code
- * (scripts/e2e-checkout.ts). Dev server only.
+ * Playwright reuses a running server only when it's serving this code
+ * (scripts/e2e-checkout.ts). Dev and preview servers only.
  */
 function checkoutMarker(): Plugin {
   const id = checkoutId(import.meta.dirname);
+  const answer = (server: ViteDevServer | PreviewServer) => {
+    server.middlewares.use(CHECKOUT_MARKER_PATH, (req, res) => {
+      res.statusCode = req.url === `/${id}` ? 200 : 404;
+      res.setHeader("content-type", "text/plain");
+      res.end(res.statusCode === 200 ? id : "another checkout");
+    });
+  };
   return {
     name: "terpsicle:checkout-marker",
     apply: "serve",
-    configureServer(server) {
-      server.middlewares.use(CHECKOUT_MARKER_PATH, (req, res) => {
-        res.statusCode = req.url === `/${id}` ? 200 : 404;
-        res.setHeader("content-type", "text/plain");
-        res.end(res.statusCode === 200 ? id : "another checkout");
-      });
-    },
+    configureServer: answer,
+    configurePreviewServer: answer,
   };
 }
 
@@ -48,7 +55,8 @@ function appVersion(): string {
 }
 
 // Modes: `pnpm dev` = development (live data), `pnpm dev:mock` = mock
-// (fixtures, no network; also what e2e runs), `pnpm build` = production.
+// (fixtures, no network), `pnpm build:mock` = the same, built as production is
+// (what e2e runs in CI), `pnpm build` = production.
 export default defineConfig(({ command, mode }) => ({
   // Client env files live in env/, not the root: wrangler and the Cloudflare
   // plugin would load a root .env into the Worker's env and its types.
@@ -93,7 +101,7 @@ export default defineConfig(({ command, mode }) => ({
       remoteBindings: mode !== "mock",
       // Server telemetry is production-only (see src/server/analytics.ts).
       config:
-        command === "serve"
+        command === "serve" || mode === "mock"
           ? (worker) => {
               // Mutated rather than returned: returned config is deep-merged.
               delete worker.vars?.POSTHOG_TOKEN;
@@ -101,6 +109,12 @@ export default defineConfig(({ command, mode }) => ({
               // the Worker only honors on localhost (docs/AUTH.md), and has
               // Reviews on, pages and all.
               if (mode === "mock") {
+                // `wrangler deploy` takes whatever was built last: a mock
+                // build has no way to terpsicle.com, or to its Worker.
+                if (command === "build") {
+                  worker.name = "terpsicle-mock";
+                  delete worker.routes;
+                }
                 worker.vars ??= {};
                 worker.vars.AUTH_TEST_MODE = "true";
                 worker.vars.REVIEWS_ENABLED = "on";
