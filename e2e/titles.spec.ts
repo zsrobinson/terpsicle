@@ -45,13 +45,19 @@ const rail = (page: Page, tool: string) =>
     .getByRole("navigation", { name: /^(Sidebar tabs|Plan views)$/ })
     .getByRole("button", { name: tool });
 
-/** Every title the tab shows from here on, in order. */
+/**
+ * Every title the tab changes to from here on, in order. The one it has now,
+ * written again as the page settles, is no change.
+ */
 async function keepTitles(page: Page): Promise<() => Promise<string[]>> {
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { titles: string[] }).titles = seen;
+    let shown = document.title;
     new MutationObserver(() => {
-      if (seen.at(-1) !== document.title) seen.push(document.title);
+      if (document.title === shown) return;
+      shown = document.title;
+      seen.push(shown);
     }).observe(document.head, {
       subtree: true,
       childList: true,

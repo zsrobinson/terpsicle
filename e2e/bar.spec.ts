@@ -398,6 +398,8 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       page.getByRole("menuitemradio", { checked: true }),
     ).toContainText(name);
     await page.keyboard.press("Escape");
+    // Gone, not just closing: until then a click only finishes closing it.
+    await expect(page.getByRole("menu")).toHaveCount(0);
     await strip(page)
       .getByRole("button", { name: / options$/ })
       .click();
