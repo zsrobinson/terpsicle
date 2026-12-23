@@ -8,7 +8,7 @@ import { DUR_MS } from "~/ui/motion";
 import { PAGE_TITLE } from "~/ui/page-header";
 import { PAGE_PROSE, PAGE_SECTION_TITLE } from "~/ui/page-section";
 
-// The design system as a test (docs/UX-REVIEW.md §2): every UI file uses the
+// The design system as a test (docs/RULES.md): every UI file uses the
 // type scale, the spacing rhythm and the color tokens, so a panel built next
 // month looks like the ones built this month. When this fails, use the token
 // the message names; don't widen the allowlists to get green.
@@ -233,7 +233,7 @@ const RULES = {
   /**
    * max-w-[720px], max-w-4xl as a page's column: pick a width from the kit
    * (ProductPage width="text" | "wide" | "note" | "app" | "full"; PAGE_WIDTH).
-   * The widths are the ones docs/cohesion-inventory.md §11 found, and any
+   * Matches the widths pages once set for themselves, and any
    * step of the spacing scale from 400px up (`max-w-120`).
    */
   pageWidth: {
@@ -386,9 +386,8 @@ function headingsOffTheLadder(sources: Record<string, string>): string[] {
 }
 
 /**
- * Pages that set their own column today (docs/cohesion-inventory.md §11).
- * Each moves onto ProductPage in its product's Phase 3 PR, which deletes it
- * here. Never add to this list: a new page picks a kit width.
+ * Pages that set their own column: none now. Never add to this list: a new
+ * page picks a kit width.
  */
 const OWN_PAGE_WIDTH = new Set<string>([]);
 

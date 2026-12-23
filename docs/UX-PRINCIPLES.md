@@ -1,13 +1,13 @@
 # UX principles for implementers
 
-A short, practical brief. `DESIGN.md` §5 says what the owner likes. This says why those choices work and how to apply them to a screen you're building. Each principle ends with what it means for Terpsicle. The system that puts these into practice (type scale, spacing, panel anatomy) is in `UX-REVIEW.md` §2.
+A short, practical brief. `DESIGN.md` §5 says what the owner likes. This says why those choices work and how to apply them to a screen you're building. Each principle ends with what it means for Terpsicle. The system that puts these into practice (type scale, spacing, panel anatomy) is in `RULES.md`.
 
 ## 1. Visual hierarchy
 
 - **Emphasize by de-emphasizing.** If something doesn't stand out, make everything around it quieter before making it louder: lighter color, lighter weight, smaller size [1]. Hierarchy comes from **weight and color more than size**. Use about three text colors (primary, secondary, tertiary) and two weights (regular, and medium or semibold) [1].
   - *Terpsicle:* `text-fg` / `text-muted` / `text-faint`, and weights 400/500/600 only. A course code is semibold mono. Everything else in the row is regular, and anything that isn't the answer to "can I take this?" is muted.
-- **A limited type scale.** A handful of sizes chosen up front beats values picked per component [1][6]. The app uses 12 sizes today (9 to 15px, in half-pixel steps).
-  - *Terpsicle:* five steps: 11/12/13/15/18 (`UX-REVIEW.md` §2.1).
+- **A limited type scale.** A handful of sizes chosen up front beats values picked per component [1][6].
+  - *Terpsicle:* the six sizes in `RULES.md` §4.
 - **Position.** People read the top-left of a region first and the start of each line most [4].
   - *Terpsicle:* identity (code) on the left, status (fit, seats) on the right, the action at the far right, in the same columns on every row.
 

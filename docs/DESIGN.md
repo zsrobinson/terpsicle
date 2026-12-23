@@ -8,7 +8,7 @@ The clickable reference is `reference/prototype/built/final.html` (open it in a 
 
 ## 1. Where this came from
 
-Terpsicle started as a Bitcamp hackathon project ([`terpsicle-bitcamp`](https://github.com/zsrobinson/terpsicle-bitcamp)). It was meant to be "a really excellent scheduler", but became a CS degree-planning tool. The original brainstorm (an Excalidraw board, summarized in `PLAN.md` appendix A) wanted:
+Terpsicle started as a Bitcamp hackathon project ([`terpsicle-bitcamp`](https://github.com/zsrobinson/terpsicle-bitcamp)). It was meant to be "a really excellent scheduler", but became a CS degree-planning tool. The original brainstorm (an Excalidraw board) wanted:
 - Venus-style course recommendations;
 - a great sidebar-with-tools UX;
 - "an integrated experience, not having a million tabs open";
@@ -135,7 +135,7 @@ Use these when the spec is silent:
 - **Don't yell.** Problems are information, not alarms. No banners, no red outlines on choices a person is still weighing, no confirmation dialogs (use undo; a big delete asks in place, on a second press: decisions.md, "Press twice for big deletes"). Stopping a seat watch is no exception: it has Undo like everything else (V2.md §6.5).
 - **People arrive cold, a few times a semester.** Text labels on navigation, a numbered first-visit guide, tooltips everywhere, and shortcuts as a bonus rather than a requirement.
 - **Dense and precise, like Linear or Vercel.** Compact type, hairline rules inside panels, Rhea's rounded shapes, and each product's hue on its primary actions. Motion is quick and quiet. A left rail with a boxed active state risks looking "like Slack", so keep it restrained. The brand (§7) dresses this density; it never loosens it.
-- **One system, not per-panel taste.** Six type sizes (`text-2xs`…`text-xl`), a 4px spacing rhythm, color tokens only, one hierarchy in two languages (§7.8: bands on workbench pages, type on reading pages), and the shared panel pieces in `src/components/panel.tsx` (`docs/UX-REVIEW.md` §2). `src/components/design-tokens.test.ts` holds the line.
+- **One system, not per-panel taste.** Six type sizes (`text-2xs`…`text-xl`), a 4px spacing rhythm, color tokens only, one hierarchy in two languages (§7.8: bands on workbench pages, type on reading pages), and the shared panel pieces in `src/components/panel.tsx` (`docs/RULES.md` §4–§8). `src/components/design-tokens.test.ts` holds the line.
 - **Design for 1, a few, and many sections.** Upper-level courses often have one section; intro courses have dozens. Every section-bearing surface (course details, search results, calendar ghosts, generate results) must be great at both extremes. In the owner's words: "my socy4xx classes all are just one section, but the intro CS and math courses have like a billion sections. our UI should be great in both scenarios."
 - **Don't prefill or over-model.** Blocks are just labeled time. Don't add fields people didn't ask for.
 - **Honest numbers.** Show the math behind estimates. Never draw something that implies a simpler calculation than the one we did (a straight route line, for example).
@@ -196,7 +196,7 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 ### 7.2 Type
 
 - **Geist** for everything but codes, self-hosted (`@fontsource-variable/geist`), as the shell's Rhea components set it. (Ink used Bricolage Grotesque until 2026-12-05.)
-- **Geist Mono** for codes (course, section, building, gen-ed), as before (UX-REVIEW §2.7).
+- **Geist Mono** for codes (course, section, building, gen-ed).
 - The scale is Rhea's own (docs/decisions.md, "Rhea's own type scale"), **in rem** (14px is `0.875rem`), so text follows the person's own size setting; layouts hold at 200% text. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
 - **The wordmark:** lowercase "terpsicle", Geist 600, 17px, tracking -0.02em (the `wordmark` utility).
 
