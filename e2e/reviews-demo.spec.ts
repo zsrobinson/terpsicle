@@ -171,6 +171,8 @@ test("a term the instructor didn't teach keeps them, says so and leads back", {
   // The other way: a term first, then someone who didn't teach then.
   await term.click();
   await page.getByRole("option", { name }).click();
+  // The term's list says "didn't teach" too: wait until it has closed.
+  await expect(page.getByRole("option")).toHaveCount(0);
   await instructor.click();
   const other = page.getByRole("option").filter({ hasText: "didn't teach" });
   await expect(other.first()).toBeVisible();
