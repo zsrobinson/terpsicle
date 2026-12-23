@@ -1,4 +1,3 @@
-import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   CalendarDays,
@@ -16,8 +15,9 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { AppBar } from "~/components/app-bar";
-import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
+import { PageBar } from "~/components/page-bar";
+import { ProblemsSlot } from "~/components/workbench/problems-slot";
+import { ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -453,15 +453,10 @@ export function PlanBar({
 }) {
   const { problemsState } = useModel();
   const counts = useProblemCounts();
-  // Where an admin's pinned notes are looked up: the view's own path.
-  const pathname = useLocation({ select: (l) => l.pathname });
   return (
-    <AppBar
-      current="plan"
-      heading
+    <PageBar
+      heading="Plan"
       compact={compact}
-      feedback="plan"
-      pathname={pathname}
       context={
         // At large text a phone's bar has no room for the plan's name and
         // Undo and Redo: the name keeps it (they're in the plan's sheet).

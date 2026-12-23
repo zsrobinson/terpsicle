@@ -1,11 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppBar } from "~/components/app-bar";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
+import { PageBar } from "~/components/page-bar";
 import { SidebarResizeHandle } from "~/components/workbench/sidebar-resize";
 import {
   canReadRoom,
@@ -17,13 +16,16 @@ import {
   roomsForCourse,
   sectionsInPlans,
 } from "~/core/chat";
-import { feedbackProduct } from "~/core/feedback/path";
 import { SCHEDULE_PATH } from "~/core/routing";
 import {
+  type Course,
   type CourseCode,
+  courseRoomId,
+  type Plan,
   parseRoomId,
   type RoomId,
   RoomIdSchema,
+  type TermId,
 } from "~/core/schema";
 import { chatTabTitle } from "~/core/seo/tab-title";
 import { useAccount } from "~/features/auth/account-store";
@@ -38,14 +40,13 @@ import { ProductPage } from "~/ui/product-page";
 import {
   connectChatData,
   currentChatList,
-  listLive,
   useChatHome,
   useChatReads,
   useChatSynced,
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
 import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
-import { useLiveList } from "./live-list";
+import { useCourseSessions } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import { BACK_TO_LIST, RoomBar } from "./room-bar";
 import {
@@ -56,7 +57,7 @@ import {
 } from "./room-list";
 import { everyoneRoom, RoomMoment, RoomSkeleton, RoomView } from "./room-view";
 import { useRoomViewport } from "./room-viewport";
-import { useCourseChat } from "./session";
+import { type CourseChatSession, useSessionSnapshot } from "./session";
 import { ChatClosed, SignInMoment } from "./sign-in-moment";
 import { ChatTermLabel } from "./term-label";
 
@@ -99,7 +100,6 @@ function writeLastRoom(room: RoomId): void {
 export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const status = useAccount((s) => s.status);
   const chat = useAccount((s) => s.flags.chat);
-  const path = useRouterState({ select: (s) => s.location.pathname });
   const app = status === "signed-in" && chat !== "off";
   const fitted = app || status === "loading";
   const root = useRef<HTMLDivElement>(null);
@@ -114,20 +114,17 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
       // or rubber-bands, only its panes do (styles.css).
       data-app-shell={fitted ? "" : undefined}
       className={cn(
-        "flex flex-col bg-bg text-fg md:bg-chrome",
-        // On a phone an open room's header is the page's one bar (RoomBar).
-        "max-md:has-[[data-room-bar]]:[&>[data-slot=app-bar]]:hidden",
+        "flex flex-1 flex-col",
         // The app's panes scroll inside; the front door scrolls as a page.
-        fitted ? "h-dvh" : "min-h-dvh",
-        // And a phone's room is pinned to what the keyboard leaves visible,
+        fitted && "min-h-0",
+        // On a phone an open room's header is the page's one bar (RoomBar):
+        // the frame's gives way to it (~/features/site/app-frame), and the
+        // room is pinned to what the keyboard leaves visible,
         // so the browser has no page to scroll to the field (./room-viewport).
         "max-md:has-[[data-room-bar]]:fixed max-md:has-[[data-room-bar]]:inset-x-0 max-md:has-[[data-room-bar]]:top-[var(--room-top,0px)] max-md:has-[[data-room-bar]]:h-[var(--room-height,100dvh)]",
       )}
     >
-      <AppBar
-        current="chat"
-        feedback={feedbackProduct(path)}
-        pathname={path}
+      <PageBar
         // While the account answers, a browser signed in last time draws
         // the signed-in bar from the first frame (~/lib/boot-hints), rather
         // than a bare bar that changes when it answers.
@@ -183,8 +180,6 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
   const pastTerms = useChatHome((s) => s.pastTerms);
   // Each "Find a course" focuses the finder (and, on a phone, shows it).
   const [finding, setFinding] = useState(NOT_ASKED);
-  // Try again on a room whose socket gave up opens a new one.
-  const [attempt, setAttempt] = useState(0);
 
   // Chat's term is today's, whatever the link says, unless the link names
   // a past term whose rooms are still kept: that one's read. Loaded once,
@@ -331,8 +326,26 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
   useEffect(() => {
     if (toOpen) go({ room: toOpen }, { replace: true });
   }, [toOpen, go]);
-  // Every other course's rows update live too; the open one's socket is the room's.
-  useLiveList(termId, list, course);
+  // Every course's socket, the open room's first.
+  const opens = course ?? (toOpen ? parseRoomId(toOpen)?.courseCode : null);
+  const listed = list
+    .filter((c) => c.rooms.length > 0)
+    .map((c) => c.courseCode)
+    .join(" ");
+  const courses = useChatHome((s) => s.courses);
+  const { plans } = useChatSynced();
+  const follows = useMemo(() => {
+    const codes = new Set(listed ? listed.split(" ") : []);
+    return new Map(
+      termId
+        ? [...new Set([...(opens ? [opens] : []), ...codes])].map((code) => [
+            code,
+            readableRooms(termId, code, courses.get(code) ?? null, plans),
+          ])
+        : [],
+    );
+  }, [termId, opens, listed, courses, plans]);
+  const sessions = useCourseSessions(termId, follows);
   // A message in the room on screen is read as it lands.
   useEffect(() => {
     useChatHome.getState().setViewing(room);
@@ -455,7 +468,7 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
       </nav>
       {room && course && termId ? (
         <CourseRoom
-          key={`${course}#${attempt}`}
+          key={course}
           termId={termId}
           courseCode={course}
           roomId={room}
@@ -464,7 +477,11 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
           mobile={mobile}
           slides={moved}
           reading={reading}
-          onReconnect={() => setAttempt((n) => n + 1)}
+          session={sessions.get(course) ?? null}
+          // Yours, and the counts say nobody has written there.
+          empty={list.some((c) =>
+            c.rooms.some((r) => r.room.id === room && r.lastMessageAt === null),
+          )}
         />
       ) : mobile ? (
         opening ? (
@@ -520,7 +537,25 @@ function NoClasses({ onFind }: { onFind?: () => void }) {
   );
 }
 
-/** A room with its course's socket. */
+/**
+ * Every room of a course you can read, which its one socket follows; its
+ * room for everyone until the catalog says which others there are.
+ */
+function readableRooms(
+  termId: TermId,
+  courseCode: CourseCode,
+  course: Course | null,
+  plans: readonly Plan[],
+): RoomId[] {
+  const everyone = courseRoomId(termId, courseCode);
+  if (!course) return [everyone];
+  const tree = roomsForCourse(termId, course);
+  const mine = sectionsInPlans(termId, courseCode, plans);
+  const rooms = tree.rooms.filter((r) => canReadRoom(tree, r.id, mine));
+  return rooms.length > 0 ? rooms.map((r) => r.id) : [everyone];
+}
+
+/** A room, on its course's session. */
 function CourseRoom({
   termId,
   courseCode,
@@ -530,7 +565,8 @@ function CourseRoom({
   mobile,
   slides,
   reading,
-  onReconnect,
+  session,
+  empty,
 }: {
   termId: string;
   courseCode: CourseCode;
@@ -542,10 +578,12 @@ function CourseRoom({
   slides: boolean;
   /** The past term on screen, read-only; null on Chat's term. */
   reading: PastChatTerm | null;
-  onReconnect: () => void;
+  /** The course's session; null for the moment before it opens. */
+  session: CourseChatSession | null;
+  /** The list already says nobody has written here. */
+  empty: boolean;
 }) {
   const course = useChatHome((s) => s.courses.get(courseCode) ?? null);
-  const { plans } = useChatSynced();
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     if (course) return;
@@ -561,22 +599,7 @@ function CourseRoom({
     };
   }, [course, courseCode]);
   const tree = course ? roomsForCourse(termId, course) : null;
-  // Every room of the course you can read: one socket follows them all.
-  const readable = useMemo(() => {
-    if (!tree) return [];
-    const mine = sectionsInPlans(termId, courseCode, plans);
-    return tree.rooms
-      .filter((r) => canReadRoom(tree, r.id, mine))
-      .map((r) => r.id);
-  }, [tree, termId, courseCode, plans]);
-  const { session, snapshot } = useCourseChat(
-    termId,
-    courseCode,
-    readable.length ? readable : [tree?.course.id ?? `${termId}:${courseCode}`],
-    undefined,
-    // The list's rows for this course's other rooms stay live on this socket.
-    listLive,
-  );
+  const snapshot = useSessionSnapshot(session);
   const room = tree?.byId.get(roomId) ?? null;
 
   // Reading a room clears its count in the list too.
@@ -656,8 +679,9 @@ function CourseRoom({
         back={backToList}
         pastTerm={reading}
         onMessageShown={onMessageShown}
+        empty={empty}
         onSeen={onSeen}
-        onReconnect={onReconnect}
+        onReconnect={() => session?.reconnect()}
       />
     </section>
   );

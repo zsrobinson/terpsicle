@@ -287,11 +287,11 @@ Reviews is "afterwards" on the spine. Two cases, because our own Reviews pages a
 - It hosts no review text and writes nothing, so the owner's 10/5 point stands (no pages of our own that just redisplay PlanetTerp). It gives the tab a current state, ⌘K a meaning, and the missing page somewhere to send an instructor.
 - **Primary**: none (a reading page of ways out). **Signed out**: Most reviewed only, with the one sign-in callout in Your courses' place. **Loading**: fixed row counts (fixes the known `cls`). **Error / Offline**: `InlineError`; persisted index with its date.
 - If the answer is no, the tab stays a way out exactly as built, and "To review" on Home links straight to PlanetTerp.
-- **The demo** (`/reviews/demo`, one link from the status line): what our pages could look like for one course, with sample reviews, saving nothing (docs/decisions.md, "A demo of Reviews at /reviews/demo").
+- **The demo** (`/reviews/demo`, one link from the status line): all of our own pages, walkable, with real numbers for four departments and sample reviews, saving nothing (docs/decisions.md, "A demo of Reviews at /reviews/demo").
 
-**Writing a review, when our pages are on** (`/reviews/instructors/$id`, composer). A real page, not a dialog.
+**Writing a review, when our pages are on** (`?write` on an instructor's or a course's page). A dialog over the page, a sheet on a phone, so what you were reading stays put (docs/decisions.md, "Reviews as the place to look a class up").
 - **Entry**: from a finished course (Home's To review, a done semester's course in Four-year, Your courses on `/reviews`). You never start from a blank "who do you want to review?"; the course and instructor are already filled in, because the spine knows what you took.
-- **Layout** (reading, 720): `<h1>` "Review Clyde Kruskal", the course and term as the status line (changeable with one `Select` each). Then three rows in a card: Rating (the kit's `RatingInput`, half stars), Expected grade (`Select`, optional), Your review (`Textarea` with a count and the policy linked beneath). One primary, **Post review**. A draft saves on the device as you type, and the save dot says so.
+- **Layout**: "Write a review", with whom and which course under it (each a `Select` only when there's a choice). Then the rating (the kit's `RatingInput`, half stars), when you took it and your grade (`Select`s, optional), and your review (`Textarea` with a count and the policy linked beneath). One primary, **Post review**. What you typed is kept for the visit if you close it.
 - **States**. *Signed out*: the shared template (you can read; writing asks at Post, then resumes with the draft kept). *Error on post*: `InlineError` under the button, the text kept. *Checking* (moderation): the review shows to you at once with "Checking" beside it. *Offline*: "Posts when you're back online" with Undo. *Posted*: you land on the instructor's reviews with yours first and an Undo toast (no "are you sure").
 - Nothing a reader, the admin or moderation sees carries the author. No AI anywhere on it.
 
@@ -308,7 +308,7 @@ Redirects per §2.6. The route file, `src/features/course-page`, the glossary's 
 - **States**. *Error* (not a UMD account): the sentence is replaced by the specific error, with the button still there. *Offline*: "Needs a connection" beside the button.
 
 ### The missing page (25C)
-- **Purpose**: turn a dead address into the nearest live thing. Rendered by the splat route (`src/routes/$.tsx`, whose loader finds the match; the root's `notFoundComponent` stays the fallback for a 404 thrown under another route), in the frame, tab bar and all.
+- **Purpose**: turn a dead address into the nearest live thing. Rendered by the splat route (`src/routes/_app/$.tsx`, whose loader finds the match; the root's `notFoundComponent` stays the fallback for a 404 thrown under another route), in the frame, tab bar and all.
 - **Layout** (note, 560): `<h1>` "Nothing's at this address". Then:
   1. **The closest match**, if the address reads like something we have. A course code anywhere in the path (`/courses/cmsc13l`, `/schedule/course/CMSC13`): "Did you mean **CMSC131**, Object-Oriented Programming I?" with the primary **View CMSC131** (Schedule's drill-in). Matching uses the course engine in `src/core/search` on the path's words; only a confident match shows (exact after normalizing, or one edit away). An instructor's name: a row to them on Reviews (or PlanetTerp). A room path, signed in: the room.
   2. **The products**, five `ListRow`s with marks and one line each of what you'd find there (plain, no taglines: "Schedule · Build a week for Spring 2027").
@@ -451,7 +451,7 @@ As specified in §3. It is in the frame, offers the closest match first and the 
 - Registry: drop the palette's states; add "search focused by ⌘K" to `/schedule/search` and `/plan/search`.
 
 ### 6.6 Undoing #390 (course pages)
-- Remove `src/routes/courses.$code.tsx` as a page and `src/features/course-page`. `/courses/$code` becomes a redirect route (§2.6), so every link already shared lands inside the frame.
+- Remove `src/routes/_app/courses.$code.tsx` as a page and `src/features/course-page`. `/courses/$code` becomes a redirect route (§2.6), so every link already shared lands inside the frame.
 - Add `/plan/course/$code`. Both drill-ins render the one `CourseDetails`, keeping #389's facts card.
 - Every "Course page" link and every `Link to="/courses/$code"` is replaced by the `CourseCode` component, which picks the drill-in or the View link by where it is.
 - Glossary: "Course page" removed, "Course details" becomes the one name. Decision "One page per course" gets its "changed" line.

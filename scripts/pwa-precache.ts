@@ -12,7 +12,7 @@ import { eagerChunks, linkedCss } from "./check-bundle.ts";
 // also takes the chunks every page loads on first use rather than up front
 // (`ON_DEMAND_SHELL`): the router's loading, failure and 404 states, the
 // toasts (Undo is how the app does without confirmation dialogs), the
-// tooltips and the family bar, so they're there offline after a deploy too.
+// tooltips, the family bar and what its account menu and save dot open, so they're there offline after a deploy too.
 // Lazy chunks only some pages use (the route map, the generator, PostHog,
 // mock fixtures) are cached the first time they load instead.
 //
@@ -37,8 +37,9 @@ export const ROUTE_STATES =
 export const ON_DEMAND_SHELL: readonly RegExp[] = [
   ROUTE_STATES,
   /^src\/components\/ui\/(sonner|toast|tooltip)\.tsx$/,
-  /^src\/components\/app-bar\.tsx$/,
-  /^src\/features\/auth\/account-button\.tsx$/,
+  /^src\/components\/(app-bar|product-menu-rows)\.tsx$/,
+  /^src\/features\/auth\/account-(button|menu)\.tsx$/,
+  /^src\/features\/sync\/save-detail\.tsx$/,
 ];
 
 const holds = (graph: BundleGraph, file: string, patterns: readonly RegExp[]) =>

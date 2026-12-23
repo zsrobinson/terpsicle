@@ -45,8 +45,9 @@ export function ReviewsPolicyPage() {
       </PageSection>
       <PageSection size="prose" title="PlanetTerp">
         <p className={PAGE_PROSE}>
-          Ratings and grade distributions include PlanetTerp's, with a link to
-          read its reviews there. We don't show PlanetTerp's review text here.
+          Ratings, reviews and grades here include PlanetTerp's, each review
+          marked as theirs. PlanetTerp checked those, not us: to have one taken
+          down, ask PlanetTerp.
         </p>
       </PageSection>
       <p className="text-faint text-xs">

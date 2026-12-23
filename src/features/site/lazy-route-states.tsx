@@ -2,14 +2,13 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { LazyTooltip } from "~/components/lazy-tooltip";
 import { lazyComponent } from "~/lib/lazy-component";
-import { NotFoundPage } from "./not-found-page";
-import { RouteError, RoutePending } from "./route-states";
+import { RouteError, RouteNotFound, RoutePending } from "./route-states";
 
 // What the router shows while a route loads, when it fails, and where no
-// route matches (./route-states.tsx, ./not-found-page.tsx), as the server and
-// the browser each need them. All three draw the family bar, and with it the
-// account menu, the bell and the product menu, which `/` never shows: in the
-// browser they're chunks of their own (scripts/check-bundle.ts keeps them out
+// route matches (./route-states.tsx), as the server and the browser each need
+// them. Each can bring the frame with it (./app-frame), and so the account
+// menu, the bell and the product menu, which `/` never shows: in the browser
+// they're chunks of their own (scripts/check-bundle.ts keeps them out
 // of `/`'s first load; the service worker keeps them for offline,
 // scripts/pwa-precache.ts).
 //
@@ -70,8 +69,8 @@ const LazyRouteError = lazyComponent<ErrorComponentProps>(
   () => import("./route-states").then((m) => m.RouteError),
   RouteErrorUnavailable,
 );
-const LazyNotFoundPage = lazyComponent<object>(
-  () => import("./not-found-page").then((m) => m.NotFoundPage),
+const LazyRouteNotFound = lazyComponent<object>(
+  () => import("./route-states").then((m) => m.RouteNotFound),
   NotFoundUnavailable,
 );
 
@@ -80,14 +79,14 @@ export async function preloadRouteStates(): Promise<void> {
   await Promise.all([
     LazyRoutePending.preload(),
     LazyRouteError.preload(),
-    LazyNotFoundPage.preload(),
+    LazyRouteNotFound.preload(),
   ]);
 }
 
 export const routeStates = createIsomorphicFn()
-  .server(() => ({ RoutePending, RouteError, NotFoundPage }))
+  .server(() => ({ RoutePending, RouteError, RouteNotFound }))
   .client(() => ({
     RoutePending: LazyRoutePending,
     RouteError: LazyRouteError,
-    NotFoundPage: LazyNotFoundPage,
+    RouteNotFound: LazyRouteNotFound,
   }));

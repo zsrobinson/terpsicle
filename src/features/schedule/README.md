@@ -18,15 +18,15 @@ The frame the scheduler is laid out in, shared with Plan (`CONTEXT.md`, "Workben
 - `status.tsx`: the bar's `CreditsStatus` and `ProblemsStatus`.
 - `sidebar-resize.tsx`: the handle below.
 
-The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's header is the tool strip, `drawer-strip.tsx` on the shared `ToolStrip` (`src/components/workbench/tool-strip.tsx`): every tool, the one you're on a named pill, then Day | Week. Undo and Redo are in the schedule's ⋯. The drawer arrives at peek, one row naming the tool and its status, whatever the address; a tool is a tab, so choosing one raises peek to half and otherwise leaves the drawer where it is; a drill-in's Back row replaces the strip and keeps Day | Week (a generated schedule's has its stepper there, `~/features/generate/result-stepper`, drawn into the row by the details with `DrillControls`, so its code comes with Generate's); a course's details and a generated plan come down from full to half, over the calendar, and Back returns each layer at the height it had, even after a drag (`drawer-return.ts`; docs/decisions.md, "Back returns each layer at its own height"). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
+The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's header is the tool strip, `drawer-strip.tsx` on the shared `ToolStrip` (`src/components/workbench/tool-strip.tsx`): every tool, the one you're on a named pill, then Day | Week. Undo and Redo are in the schedule's ⋯. The drawer arrives at peek, one row naming the tool and its status, whatever the address; a tool is a tab, so choosing one raises peek to half and otherwise leaves the drawer where it is; a drill-in's Back row replaces the strip and keeps Day | Week (a generated schedule's has its stepper there, `~/features/generate/result-stepper`, drawn into the row by the details with `DrillControls`, so its code comes with Generate's); a course's details and a generated plan come down from full to half, over the calendar, and Back returns each layer at the height it had, even after a drag (`drawer-return.ts`; docs/decisions.md, "Back returns each layer at its own height"). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/_app/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
 
 ## Add a tab panel or a drill-in view
 
-Each rail tab and each drill-in is a route under `/schedule` (`src/routes/schedule.<tab>.tsx`, `schedule.course.$code.tsx`, …). The route file names the component; its feature folder holds it.
+Each rail tab and each drill-in is a route under `/schedule` (`src/routes/_app/schedule.<tab>.tsx`, `schedule.course.$code.tsx`, …). The route file names the component; its feature folder holds it.
 
 ```tsx
-// src/routes/schedule.problems.tsx
-export const Route = createFileRoute("/schedule/problems")({
+// src/routes/_app/schedule.problems.tsx
+export const Route = createFileRoute("/_app/schedule/problems")({
   component: ProblemsPanel,
 });
 ```

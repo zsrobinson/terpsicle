@@ -30,7 +30,7 @@ import {
 // A link never carries grades, entry ids or timestamps: opening one makes a
 // read-only doc with fresh ids, and "Save a copy" keeps it.
 
-/** The route a four-year share link opens (src/routes/plan_.shared.tsx). */
+/** The route a four-year share link opens (src/routes/_app/plan_.shared.tsx). */
 export const FOUR_YEAR_SHARED_PATH = "/plan/shared";
 
 /** Longest `plan` value we try to decode; a full 150-entry doc is well under it. */

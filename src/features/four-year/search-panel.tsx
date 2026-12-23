@@ -306,7 +306,7 @@ export function SearchView() {
   const nav = usePlanNav();
   // The URL keeps the query (`?q=`, replaced as you type) so Back from a
   // course lands on the same results; this mirrors it so typing never waits.
-  const urlQuery = useSearch({ from: "/plan", select: (s) => s.q }) ?? "";
+  const urlQuery = useSearch({ from: "/_app/plan", select: (s) => s.q }) ?? "";
   const [query, setQuery] = useState(urlQuery);
   const written = useRef(urlQuery);
   useEffect(() => {

@@ -11,13 +11,13 @@ import {
   fourYearDocFromShare,
 } from "~/core/share/four-year-share";
 import { newYorkClock } from "~/core/todo/list";
-import { SitePage } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
 import { newLocalId, nowIso } from "~/state/ids";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Board } from "./board";
@@ -72,13 +72,13 @@ export function SharedFourYearPage({ param }: { param: string }) {
 
   if (!result.ok)
     return (
-      <SitePage layout="note">
+      <ProductPage width="note">
         <PageHeader title="Shared four-year plan" />
         <InlineError
           message={result.error.message}
           reload={result.error.kind === "newer-version"}
         />
-      </SitePage>
+      </ProductPage>
     );
   return <Shared share={result.share} />;
 }
@@ -114,7 +114,7 @@ function Shared({ share }: { share: FourYearShare }) {
     <PlanNavProvider value={STILL_NAV}>
       <PlanModelProvider value={model}>
         <PlanReadOnlyProvider value={true}>
-          <SitePage layout="app">
+          <ProductPage width="app">
             <PageHeader
               // "My plan" is the sharer's default, and it isn't the reader's
               // plan: a name nobody chose reads as what this is.
@@ -152,7 +152,7 @@ function Shared({ share }: { share: FourYearShare }) {
                 <SharedGenEds />
               </div>
             </PageSection>
-          </SitePage>
+          </ProductPage>
         </PlanReadOnlyProvider>
       </PlanModelProvider>
     </PlanNavProvider>

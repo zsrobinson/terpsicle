@@ -14,7 +14,7 @@ const SOURCES = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
-const TEST_SOURCES = import.meta.glob<string>("/src/routes/*.test.tsx", {
+const TEST_SOURCES = import.meta.glob<string>("/src/routes/**/*.test.tsx", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -138,7 +138,7 @@ describe("menus", () => {
   it("a row with no ⋯ on touch has a test that its tap opens the same actions", () => {
     const TESTS: Record<string, readonly [file: string, test: string]> = {
       "/src/features/four-year/block.tsx": [
-        "/src/routes/plan.test.tsx",
+        "/src/routes/_app/plan.test.tsx",
         "a tap opens what the row's menu does",
       ],
     };

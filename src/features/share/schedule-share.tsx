@@ -3,7 +3,8 @@ import { track } from "~/lib/analytics";
 import { useCurrentPlan } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
 import { scheduleLink } from "./schedule-link";
-import { ShareButton, SharePlaceholder } from "./share-button";
+import { ShareButton } from "./share-button";
+import { SharePlaceholder } from "./share-placeholder";
 
 // Schedule's Share button in its bar (DATA.md §8): the plan on screen as a
 // share link, with its term's blocks and its courses' colors. A shared plan

@@ -5,10 +5,10 @@ import { lazy, type ReactNode, Suspense, useId } from "react";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
-import { SitePage } from "~/features/site/site-page";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
 import {
   SETTINGS_GROUPS,
@@ -52,7 +52,7 @@ export function SettingsPage() {
     ? SETTINGS_SECTIONS
     : visibleSections({ signedIn: status === "signed-in", seatAlerts });
   return (
-    <SitePage layout="text">
+    <ProductPage width="text">
       <PageHeader size="reading" title="Settings" />
       <nav
         aria-label="Settings"
@@ -88,7 +88,7 @@ export function SettingsPage() {
           );
         })}
       </nav>
-    </SitePage>
+    </ProductPage>
   );
 }
 
