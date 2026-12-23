@@ -23,13 +23,17 @@ export function showPlanNote(label: string): void {
   });
 }
 
+/** The last notice shown: the store keeps it, and coming back to Plan isn't news. */
+let shown = 0;
+
 export function PlanToasts() {
   const notice = useFourYear((s) => s.notice);
   // Leaving Plan takes its Undo with it: on another page (View schedule),
   // it would change a plan you can't see.
   useEffect(() => () => void toast.dismiss(TOAST_ID), []);
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice.seq <= shown) return;
+    shown = notice.seq;
     const { undo, redo } = useFourYear.getState();
     if (notice.kind === "undo")
       toast("Undone", {
