@@ -599,6 +599,28 @@ describe("a saved plan", () => {
     ).toBeVisible();
   });
 
+  it("doesn't empty Search's box once what's typed is long", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search");
+    const box = await screen.findByRole("searchbox", {
+      name: "Search courses",
+    });
+    const words = "algorithms and data structures ".repeat(5);
+    await user.click(box);
+    await user.paste(words.slice(0, 90));
+    await waitFor(() =>
+      expect(router.state.location.search).toHaveProperty("q"),
+    );
+    await user.paste(words.slice(90));
+    // Past what the address keeps, the rest is left off.
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        q: words.slice(0, 100),
+      }),
+    );
+    expect(box).toHaveValue(words.slice(0, 100));
+  });
+
   it("says why a full plan takes no more", async () => {
     await seed(
       aFourYear({
