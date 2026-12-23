@@ -736,6 +736,9 @@ describe("what a connected app can reach", () => {
     const wrong = await hide("cmsc 351");
     expect(wrong.isError).toBe(true);
     expect(wrong.text).toContain('is in "cmsc 351"');
+    // Their own tasks have no course to hide.
+    await call(access, "terpsicle_save_task", { title: "Buy a calculator" });
+    expect((await hide("Other")).isError).toBe(true);
     expect((await hide("CMSC351")).isError).toBe(false);
     expect(await hiddenNow()).toEqual(["CMSC351"]);
 
