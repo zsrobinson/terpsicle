@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SectionSnapshotSchema } from "./catalog";
+import { CourseColorSchema } from "./course-color";
 import {
   CourseCodeSchema,
   CourseDetailsTabSchema,
@@ -17,27 +18,7 @@ import {
 
 // Everything the browser keeps in IndexedDB (Dexie). Tables and versions: docs/DATA.md §5.
 
-// ---------- course color ids ----------
-
-/**
- * Every palette id people's prefs may hold; the UI maps each to light and
- * dark tints. Append only. Pickers offer `COURSE_PALETTE` (~/core/color), six
- * of these; the other four paint as their nearest of those six.
- */
-export const COURSE_COLORS = [
-  "blue",
-  "green",
-  "amber",
-  "violet",
-  "cyan",
-  "pink",
-  "lime",
-  "indigo",
-  "orange",
-  "teal",
-] as const;
-export const CourseColorSchema = z.enum(COURSE_COLORS);
-export type CourseColor = z.infer<typeof CourseColorSchema>;
+export * from "./course-color";
 
 // ---------- plans ----------
 
