@@ -1777,6 +1777,44 @@ describe("the week's progress in the sidebar", () => {
     expect(await screen.findByText("WebAssign 5")).toBeVisible();
   });
 
+  it("gives a cross-listed course hidden by its other code a row to show it again", async () => {
+    const client = fakeClient({
+      items: [
+        aTodoItem({
+          uid: "crosslisted",
+          title: "Lab 4",
+          courseLabel: "CMSC216/ENEE222-0101: Systems",
+          courseCode: "CMSC216",
+          dueDate: "2026-09-30",
+        }),
+        // Yours, under the first code alone: not hidden, and counted.
+        anOwnTask({
+          uid: "own-dated-000001",
+          title: "Ask about lab 4",
+          courseCode: "CMSC216",
+          dueDate: "2026-09-30",
+        }),
+      ],
+      hidden: ["ENEE222"],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("listitem", { name: "ENEE222" });
+    expect(within(row).getByText("Hidden")).toBeVisible();
+    expect(screen.queryByText("Lab 4")).toBeNull();
+    expect(
+      within(sidebar()).getByRole("progressbar", { name: "CMSC216 this week" }),
+    ).toHaveAttribute("aria-valuetext", "0 of 1 done");
+    await user.click(within(row).getByRole("button", { name: "Show ENEE222" }));
+    expect(client.hideCourse).toHaveBeenCalledWith({
+      key: "ENEE222",
+      hidden: false,
+    });
+    expect(await screen.findByText("Lab 4")).toBeVisible();
+    expect(screen.queryByRole("listitem", { name: "ENEE222" })).toBeNull();
+  });
+
   it("links each course to its chat room while Chat is on, with Chat's mark", async () => {
     fakeClient({ items: week });
     signedIn(true, "on");

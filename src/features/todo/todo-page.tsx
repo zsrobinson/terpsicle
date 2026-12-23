@@ -29,6 +29,7 @@ import {
   courseWeek,
   elmsTrusted,
   finishesCourseWeek,
+  hidingKeys,
   isHiddenItem,
   isThisWeek,
   itemCourse,
@@ -280,16 +281,23 @@ function useTodoWeek(
       code: itemCourse(item, scheduler.planCourses),
       label: item.courseLabel,
     });
-    const tallied = courseWeek(items, done, weekFirst, course);
-    // A hidden course keeps its row, due this week or not, so it can be
-    // shown again.
-    const byKey = new Map(tallied.map((r) => [r.key, r]));
+    const byKey = new Map(
+      courseWeek(shown, done, weekFirst, course).map((r) => [r.key, r]),
+    );
+    // What's hidden keeps a row, due this week or not, so it can be shown
+    // again: under the name it was hidden by, which for a cross-listed
+    // course may be its other code.
+    const hiding = new Set<string>();
     for (const item of items) {
       const c = course(item);
-      if (byKey.has(c.key)) continue;
-      if (!hidden.has(c.key) && !(c.code !== null && hidden.has(c.code)))
-        continue;
-      byKey.set(c.key, { ...c, done: 0, total: 0 });
+      for (const key of hidingKeys(item, hidden, scheduler.planCourses)) {
+        hiding.add(key);
+        byKey.set(key, {
+          ...(key === c.key ? c : { key, code: key, label: null }),
+          done: 0,
+          total: 0,
+        });
+      }
     }
     const chatItems = (key: string) =>
       items.filter((i) => course(i).key === key);
@@ -297,7 +305,7 @@ function useTodoWeek(
       .map((r) => ({
         ...r,
         color: r.code ? colors[r.code] : null,
-        hidden: hidden.has(r.key) || (r.code !== null && hidden.has(r.code)),
+        hidden: hiding.has(r.key),
         chatTerm:
           chatOn && r.code ? courseChatTerm(chatItems(r.key), today) : null,
       }))
@@ -308,7 +316,7 @@ function useTodoWeek(
           Number(a.key === NO_COURSE_KEY) - Number(b.key === NO_COURSE_KEY) ||
           a.key.localeCompare(b.key),
       );
-  }, [items, done, weekFirst, scheduler, colors, hidden, chatOn, today]);
+  }, [items, shown, done, weekFirst, scheduler, colors, hidden, chatOn, today]);
 
   const onHide = useCallback(
     (row: Pick<CourseRow, "key" | "code">, hide: boolean) => {
