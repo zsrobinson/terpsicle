@@ -3640,6 +3640,40 @@ describe("mentions and replies", () => {
     expect(NotificationsInboxResultSchema.parse(page).unread).toBe(0);
   });
 
+  it("stops the bell counting a message that's edited and then isn't posted, or is deleted", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const read = (id: string) =>
+      env.DB.prepare("SELECT read_at FROM notifications WHERE message_id = ?1")
+        .bind(id)
+        .first("read_at");
+    const held = await published(a.client, courseRoom, "@Test Classmate hey");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
+    await a.client.editText(
+      courseRoom,
+      held,
+      "@Test Classmate what's q3 [hold]",
+    );
+    await vi.waitFor(async () => expect(await read(held)).not.toBeNull());
+
+    // Deleted while its edit was being checked.
+    const deleted = await published(a.client, courseRoom, "@Test Classmate yo");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(2));
+    let answer = (_: ModerationResult) => {};
+    moderateSpy.mockReturnValue(
+      new Promise<ModerationResult>((done) => {
+        answer = done;
+      }),
+    );
+    await a.client.editText(courseRoom, deleted, "@Test Classmate yo yo");
+    expect(await read(deleted)).toBeNull();
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id: deleted });
+    await a.client.next("ack", (f) => f.req === req);
+    await vi.waitFor(async () => expect(await read(deleted)).not.toBeNull());
+    await runInDurableObject(stub(), () => answer(clean("publish")));
+  });
+
   it("stops the bell counting the messages of someone whose account is deleted", async () => {
     const { student } = await twoPeople();
     const a = await student.join([courseRoom]);

@@ -182,6 +182,13 @@ function requestIdOf(value: unknown): string | null {
   return req.success ? req.data : null;
 }
 
+/**
+ * Whether classmates see the message, or may have before an edit: only then
+ * can it have notified anyone.
+ */
+const wasUp = (row: MessageRow): boolean =>
+  row.status === "visible" || row.edited_at !== null;
+
 export class CourseChat extends DurableObject<Env> {
   readonly #store: ObjectStore;
   #termId: string | null;
@@ -543,11 +550,13 @@ export class CourseChat extends DurableObject<Env> {
     });
     if (!row) return;
     if (row.status !== "visible") {
-      // Only its author ever saw it: it went entirely.
+      // Nobody else sees it now: it went entirely.
       this.#sendFrame(ws, { type: "ack", req, message: null });
       const deleted: ChatServerFrame = { type: "deleted", room, id: row.id };
       for (const other of this.ctx.getWebSockets(att.user))
         if (other !== ws) this.#sendFrame(other, deleted);
+      // It may have been up, and named someone, before an edit.
+      if (wasUp(row)) await this.#forgetNotified(row);
       return;
     }
     // The room saw it: a tombstone keeps the record, without the text.
@@ -985,6 +994,7 @@ export class CourseChat extends DurableObject<Env> {
         "chat",
         chatTargetId(target.termId, target.courseCode, row.id),
       );
+      if (wasUp(row)) await this.#forgetNotified(row);
       if (row.status !== "visible") continue;
       await this.#broadcast(row.room_id, () => ({
         type: "deleted",
@@ -992,7 +1002,6 @@ export class CourseChat extends DurableObject<Env> {
         id: row.id,
       }));
       await this.#recordWithdrawn(row);
-      await this.#forgetNotified(row);
     }
     return { messages: gone.length };
   }
@@ -1078,7 +1087,9 @@ export class CourseChat extends DurableObject<Env> {
     if (!changed) return;
     if (status === "visible") await this.#published(after);
     else if (row.status === "visible") await this.#withdrawn(row);
-    if (status === "removed") await this.#forgetNotified(row);
+    // Not up, and not on its way back: an edit still being checked waits.
+    if ((status === "held" || status === "removed") && wasUp(row))
+      await this.#forgetNotified(row);
   }
 
   /** Nobody can open it any more, so nobody's bell counts it. */
@@ -1132,9 +1143,14 @@ export class CourseChat extends DurableObject<Env> {
         hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
       });
-      // Deleted or removed while that was written: read it, as those do.
+      // Gone, or not posted after an edit, while that was written: read it,
+      // as those do.
       const still = this.#store.message(row.id);
-      if (!still || still.deleted_at || still.status === "removed")
+      if (
+        !still ||
+        still.deleted_at ||
+        (still.status !== "visible" && still.status !== "checking")
+      )
         await this.#forgetNotified(row);
     } catch (error) {
       console.warn({ chat: "notify failed", error: String(error) });

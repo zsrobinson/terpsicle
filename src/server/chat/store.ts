@@ -738,7 +738,8 @@ export async function readNotifications(
 }
 
 /**
- * A message is gone for good (deleted or removed): its mentions and replies
+ * Nobody can open a message any more (deleted, removed or not posted after
+ * an edit): its mentions and replies
  * are read for everyone, so the bell never counts what the inbox can't show.
  */
 export async function readGoneNotifications(
