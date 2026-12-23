@@ -193,7 +193,7 @@ Testudo lists only the last few terms (in Fall 2026, back to Summer 2026), and t
 - **What a term records.** Per course: `code`, `title`, `credits` (null when the source didn't say), `source`, `instructors` (everyone who taught it that term) and `sections` (`{code, instructors}`). Names are as the source spells them, sorted and unique; an empty list is TBA. Nothing else from the catalog (meetings, seats, notes) is kept.
 - **Merge rules** (`mergeHistoryCourse`, tested in `src/core/history/merge.test.ts`):
   - append-only by course: a term never loses a course once recorded, and a term is never removed;
-  - ours beats umd.io's, and umd.io's beats PlanetTerp's, whichever arrives first (umd.io copies the official schedule; PlanetTerp's is derived from grades);
+  - ours beats umd.io's, and umd.io's beats PlanetTerp's, whichever arrives first (umd.io copies the official schedule; PlanetTerp's is derived from grades), but a better source's copy with no sections or names never replaces one that has them, and takes the title or credits it lacks from the other;
   - from the same source, the newer sighting's sections win (a section Testudo stopped listing was cancelled, so it goes), but a section's names never go back to TBA, and a course with no sections never replaces one that has them (a truncated sections answer publishes `sections: []`, §4.1's "never replace good data with empty data");
   - a title or credits the new sighting lacks are kept.
   So a term is final as of the last sighting before Testudo dropped it.

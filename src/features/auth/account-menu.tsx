@@ -12,7 +12,10 @@ import {
   ActionMenuSeparator,
   ActionMenuText,
 } from "~/ui/action-menu";
+import { noteToast } from "~/ui/toast";
 import {
+  PLANS_KEPT_NOTE,
+  PlansKeptError,
   REMOVE_NOTE,
   SIGN_OUT_NOTE,
   signOutFailure,
@@ -87,7 +90,12 @@ export function AccountItems({
         track("signed_out", { removedLocal: removeLocal });
         onSignedOut();
       })
-      .catch((error: unknown) => setFailed(signOutFailure(error)))
+      .catch((error: unknown) => {
+        if (error instanceof PlansKeptError) {
+          track("signed_out", { removedLocal: false });
+          noteToast("Signed out", { description: PLANS_KEPT_NOTE });
+        } else setFailed(signOutFailure(error));
+      })
       .finally(() => setWorking(null));
   };
   return (

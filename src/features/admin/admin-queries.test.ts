@@ -178,6 +178,23 @@ describe("the inbox's cache edits", () => {
     expect(items(NEW)).toEqual([]);
   });
 
+  it("keeps 'N new' right as items are marked, deleted and put back", () => {
+    const key = adminKeys.feedbackList(ALL);
+    const [a, b] = [fb("a", "2026-09-02"), fb("b", "2026-09-01")];
+    client.setQueryData(key, { pages: [page([a, b])], pageParams: [null] });
+    const count = () =>
+      client.getQueryData<{ pages: FeedbackListResult[] }>(key)?.pages[0]
+        ?.newCount;
+    setFeedbackItem(client, { ...a, status: "fixed" });
+    expect(count()).toBe(1);
+    dropFeedbackItem(client, b.id);
+    expect(count()).toBe(0);
+    restoreFeedbackItem(client, ALL, b);
+    expect(count()).toBe(1);
+    setFeedbackItem(client, a);
+    expect(count()).toBe(2);
+  });
+
   it("puts the oldest back at the end only once every page is loaded", () => {
     seed(ALL, [page([a], "p1")]);
     restoreFeedbackItem(client, ALL, c);

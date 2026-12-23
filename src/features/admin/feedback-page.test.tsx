@@ -215,6 +215,34 @@ describe("the feedback inbox", () => {
     expect(await screen.findByText("Note saved")).toBeInTheDocument();
   });
 
+  it("keeps what's typed while a note is saving", async () => {
+    const client = aClient();
+    const update = client.feedbackUpdate.getMockImplementation();
+    let answer = () => {};
+    client.feedbackUpdate.mockImplementationOnce(async (input) => {
+      await new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      if (!update) throw new Error("no answer to give");
+      return update(input);
+    });
+    const { user } = renderPage(client);
+    await screen.findByRole("article");
+    const note = screen.getByLabelText("Your note");
+    await user.type(note, "Safari");
+    await user.tab();
+    await user.type(note, " and Firefox");
+    answer();
+    await waitFor(() =>
+      expect(screen.getByRole("article")).toHaveTextContent("Safari"),
+    );
+    expect(note).toHaveValue("Safari and Firefox");
+    // Only the first word of it is.
+    expect(screen.queryByText("Note saved")).toBeNull();
+    await user.tab();
+    await screen.findByText("Note saved");
+  });
+
   it("copies Markdown for an agent", async () => {
     const client = aClient();
     const { user } = renderPage(client);

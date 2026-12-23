@@ -176,9 +176,42 @@ function holdFeedback(client: QueryClient): void {
   });
 }
 
+/** The item `id` as the first list that has it shows it. */
+function shownFeedback(client: QueryClient, id: string): FeedbackItem | null {
+  for (const [, data] of client.getQueriesData<FeedbackPages>({
+    queryKey: adminKeys.feedback,
+  }))
+    for (const p of data?.pages ?? [])
+      for (const i of p.items) if (i.id === id) return i;
+  return null;
+}
+
+/** Every list's "N new" after an item goes from `before` to `after` (null: not there). */
+function recountNew(
+  client: QueryClient,
+  before: FeedbackItem | null,
+  after: FeedbackItem | null,
+): void {
+  const by = Number(after?.status === "new") - Number(before?.status === "new");
+  if (by === 0) return;
+  client.setQueriesData<FeedbackPages>(
+    { queryKey: adminKeys.feedback },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((p) => ({
+          ...p,
+          newCount: Math.max(0, p.newCount + by),
+        })),
+      },
+  );
+}
+
 /** Every inbox list with `item` as it is now, wherever it's listed. */
 export function setFeedbackItem(client: QueryClient, item: FeedbackItem): void {
   holdFeedback(client);
+  const before = shownFeedback(client, item.id);
+  if (before) recountNew(client, before, item);
   client.setQueriesData<FeedbackPages>(
     { queryKey: adminKeys.feedback },
     (data) =>
@@ -195,6 +228,7 @@ export function setFeedbackItem(client: QueryClient, item: FeedbackItem): void {
 /** Every inbox list without the item `id` (deleted). */
 export function dropFeedbackItem(client: QueryClient, id: string): void {
   holdFeedback(client);
+  recountNew(client, shownFeedback(client, id), null);
   client.setQueriesData<FeedbackPages>(
     { queryKey: adminKeys.feedback },
     (data) =>
@@ -219,6 +253,7 @@ export function restoreFeedbackItem(
   item: FeedbackItem,
 ): void {
   holdFeedback(client);
+  if (!shownFeedback(client, item.id)) recountNew(client, null, item);
   client.setQueryData<FeedbackPages>(adminKeys.feedbackList(query), (data) => {
     if (!data || data.pages.some((p) => p.items.some((i) => i.id === item.id)))
       return data;

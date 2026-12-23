@@ -801,6 +801,23 @@ describe("/settings", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
+  it("never says the plans are gone when this device kept them", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await loaded(signedIn());
+    hooks.afterSignOut.mockRejectedValueOnce(new Error("DatabaseClosedError"));
+    const user = userEvent.setup();
+    await account();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Sign out and remove plans from this device",
+      }),
+    );
+    expect(
+      await screen.findByText(/couldn't be removed from this device/),
+    ).toBeInTheDocument();
+    expect(useAccount.getState().status).toBe("signed-out");
+  });
+
   it("invites signing in on Account when signed out, back to it", async () => {
     await loaded({
       status: "signed-out",

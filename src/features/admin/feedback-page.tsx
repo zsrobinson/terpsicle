@@ -11,7 +11,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   actionLine,
   agentMarkdown,
@@ -702,13 +702,25 @@ function NoteField({
 }) {
   const id = useId();
   const [draft, setDraft] = useState(item.note ?? "");
+  const typed = useRef(draft);
   const [saved, setSaved] = useState(false);
-  // Someone else's change (Undo, a reload) replaces what's shown.
-  useEffect(() => setDraft(item.note ?? ""), [item.note]);
+  // Someone else's change (Undo, a reload) replaces what's shown, but never
+  // what's been typed since a save began.
+  const known = useRef(item.note ?? "");
+  useEffect(() => {
+    const before = known.current;
+    const now = item.note ?? "";
+    known.current = now;
+    if (typed.current.trim() !== before) return;
+    typed.current = now;
+    setDraft(now);
+  }, [item.note]);
   const save = async () => {
     const next = draft.trim() || null;
     if (next === (item.note ?? null)) return;
-    setSaved(await onNote(next));
+    const kept = await onNote(next);
+    // Not over words typed since, which aren't saved.
+    setSaved(kept && (typed.current.trim() || null) === next);
   };
   return (
     <div className="mt-2">
@@ -721,6 +733,7 @@ function NoteField({
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
+            typed.current = e.target.value;
             setSaved(false);
           }}
           onBlur={() => void save()}

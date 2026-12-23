@@ -159,6 +159,11 @@ export function QueuePage({
         adminKeys.queue(view),
         (list) => list && withoutQueueItem(list, item.id),
       );
+      // The last one shown, with more waiting past what was loaded.
+      const left = queryClient.getQueryData<QueueListResult>(
+        adminKeys.queue(view),
+      );
+      if (left && left.items.length === 0 && left.open > 0) refresh();
       void queryClient.invalidateQueries({ queryKey: adminKeys.health });
       void queryClient.invalidateQueries({
         queryKey: adminKeys.queue("decided"),
@@ -285,13 +290,21 @@ export function QueuePage({
           />
         ) : null}
 
-        {queue.isPending ? (
+        {queue.isPending ||
+        // Every post loaded is decided, and the rest are on their way.
+        (view === "waiting" &&
+          items.length === 0 &&
+          queue.isFetching &&
+          (queue.data?.open ?? 0) > 0) ? (
           <RowSkeleton rows={3} inset={false} label="Loading the queue" />
-        ) : items.length === 0 && queue.data ? (
+        ) : items.length === 0 && queueFailed ? null : items.length === 0 &&
+          queue.data ? (
           <p className="py-2 text-muted">
-            {view === "waiting"
-              ? "Nothing's waiting. Clean posts publish on their own."
-              : "Nothing decided yet."}
+            {view === "waiting" && queue.data.open > 0
+              ? "The rest haven't loaded. Refresh to see them."
+              : view === "waiting"
+                ? "Nothing's waiting. Clean posts publish on their own."
+                : "Nothing decided yet."}
           </p>
         ) : (
           <ul aria-label={view === "waiting" ? "Waiting" : "Decided"}>

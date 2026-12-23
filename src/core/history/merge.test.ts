@@ -32,6 +32,19 @@ describe("mergeHistoryCourse", () => {
     expect(mergeHistoryCourse(theirs, ours)).toBe(ours);
   });
 
+  it("never takes our empty copy over theirs with sections, whichever arrives first", () => {
+    const ours = { ...aHistoryCourse(), sections: [], instructors: [] };
+    for (const merged of [
+      mergeHistoryCourse(theirs, ours),
+      mergeHistoryCourse(ours, theirs),
+    ])
+      expect(merged).toEqual({
+        ...theirs,
+        title: ours.title,
+        credits: ours.credits,
+      });
+  });
+
   describe("umd.io: below ours, above PlanetTerp's", () => {
     const umdio = aHistoryCourse({
       source: "umdio",

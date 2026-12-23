@@ -2,6 +2,7 @@ import { PREFS_STORAGE_KEY } from "~/core/prefs";
 import { RETURNING_FLAG_KEY } from "~/core/routing";
 import { TerpsicleDb } from "~/state/db";
 import { newLocalId, nowIso } from "~/state/ids";
+import { deviceCleared, earlierSaves } from "~/state/leaving";
 import { SyncEngine } from "./engine";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { runningEngine, setRunning, syncHost } from "./running";
@@ -38,6 +39,9 @@ export async function beforeSignOut(options: {
   userId: string | null;
 }): Promise<void> {
   if (!options.removeLocal) return;
+  // What another page was saving as it was left is sent too. Whatever runs
+  // here: a page that only syncs the prefs knows nothing of it.
+  if (!(await earlierSaves())) throw new UnsavedChangesError();
   const running = runningEngine();
   if (running) {
     if (!(await running.flush())) throw new UnsavedChangesError();
@@ -86,12 +90,16 @@ export async function afterSignOut(options: {
       await storage.clearSync();
       return;
     }
-    // Nothing the scheduler still holds may be written back afterwards.
+    // Nothing may be written back afterwards: not what a page left was still
+    // saving, nor what the scheduler holds.
+    if (!(await earlierSaves())) throw new Error("Still saving");
     if (host) {
       await host.persistence.flushed();
       host.persistence.stop();
     }
     await storage.clearAll();
+    // Undo on Plan would bring back what's gone, for whoever's here next.
+    deviceCleared();
     try {
       localStorage.removeItem(RETURNING_FLAG_KEY);
     } catch {

@@ -24,6 +24,7 @@ import { createDataSource } from "~/state/data-source";
 import { TerpsicleDb } from "~/state/db";
 import { demoRequested, loadDemoState } from "~/state/demo";
 import { newLocalId, nowIso } from "~/state/ids";
+import { closeAfter, earlierSaves } from "~/state/leaving";
 import {
   followSaved,
   hydrate,
@@ -68,6 +69,8 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       // until that's in either: it replaces what's saved.
       const demo = demoRequested(window.location.search);
       try {
+        await earlierSaves();
+        if (cancelled) return;
         await hydrate(db, { hold: true, cancelled: () => cancelled });
         if (cancelled) return;
         persistence = startPersisting(db, (error) => {
@@ -191,10 +194,10 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       stopTheme?.();
       stopSidebar?.();
       stopFollowing?.();
-      sync?.stopSync();
+      sync?.leaveSync();
       persistence?.stop();
       stopReturning?.();
-      db.close();
+      closeAfter(db, persistence?.flushed() ?? Promise.resolve());
       // The stores outlive the page (Plan → Schedule again in the same tab):
       // until the next mount has read IndexedDB, nothing may treat them as
       // loaded, or a change made first would be overwritten by that read.

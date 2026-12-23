@@ -25,7 +25,7 @@ import {
   TodoTaskUidSchema,
 } from "~/core/schema/todo-api";
 import { newYorkDateOf } from "~/core/time/zones";
-import { hidingKeys } from "~/core/todo/list";
+import { hidingKeys, NO_COURSE_KEY } from "~/core/todo/list";
 import { taskFieldsOf } from "~/core/todo/tasks";
 import type { IdentityRouteContext } from "../../auth/api";
 import type { AuthUser } from "../../auth/session";
@@ -196,6 +196,9 @@ async function isTodoCourse(
   ctx: AccountToolContext,
   key: string,
 ): Promise<boolean> {
+  // What has no course is grouped, but isn't a course: hidden, it would take
+  // their own tasks with it, and Todo has no way to do that.
+  if (key === NO_COURSE_KEY) return false;
   const keys = new Set([key]);
   const items = [
     ...(await listItems(ctx.data, ctx.user.id, null)),

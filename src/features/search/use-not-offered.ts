@@ -110,7 +110,7 @@ export function useNotOffered(
       ),
       now,
       termId,
-      query: text,
+      exact: engine.spelledCode(text),
     });
     return { courses, pending: false };
   }, [text, pending, index, ready, file.data, terms, termId]);

@@ -30,7 +30,12 @@ import {
   MCP_SEARCH_MAX_OFFSET,
   type SearchCoursesInput,
 } from "~/core/schema/mcp";
-import { courseLevel, createRowSearch, searchCourses } from "~/core/search";
+import {
+  courseLevel,
+  createRowSearch,
+  searchCourses,
+  spelledCode,
+} from "~/core/search";
 import { mayBeOpen, type SeatsMap } from "~/core/seats";
 import { siteUrl } from "~/core/seo/site";
 import { meetsOnAny } from "~/core/time/week";
@@ -369,7 +374,7 @@ export async function searchCoursesAnswer(
         ),
         now: newestTerm(terms) ?? term.id,
         termId: term.id,
-        query,
+        exact: spelledCode(query),
       }).map((m) => ({
         code: m.code,
         title: m.title,
