@@ -76,10 +76,11 @@
    (~/features/search/search-panel). In rem, so larger text reaches it
    sooner; normal text on a phone held upright has 26rem or more. Only in a
    drawer raised all the way, or out of one: at peek or half the room is
-   short by design, and raising the drawer makes more. */
+   short by design, and raising the drawer makes more. On a screen so short
+   that half is full's height, half counts too. */
 @custom-variant few-rows {
   @container results (height < 20rem) {
-    &:not([data-workbench-drawer]:not([data-snap="full"]) *) {
+    &:not([data-workbench-drawer]:not([data-full-height]) *) {
       @slot;
     }
   }

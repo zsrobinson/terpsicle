@@ -108,6 +108,28 @@ describe("WorkbenchDrawer", () => {
     expect(indent()?.contains(el)).toBe(true);
   });
 
+  it("knows when it's as tall as it goes, which on a short screen half is too", async () => {
+    render(<Harness />);
+    const el = await drawer();
+    expect(el).toHaveAttribute("data-snap", "half");
+    expect(el).not.toHaveAttribute("data-full-height");
+    // A laptop at 400% zoom.
+    const tall = window.innerHeight;
+    act(() => {
+      window.innerHeight = 256;
+      window.dispatchEvent(new Event("resize"));
+    });
+    try {
+      await waitFor(() => expect(el).toHaveAttribute("data-full-height"));
+      expect(el).toHaveAttribute("data-snap", "half");
+    } finally {
+      act(() => {
+        window.innerHeight = tall;
+        window.dispatchEvent(new Event("resize"));
+      });
+    }
+  });
+
   it("scales back with the page when a sheet opens over it", async () => {
     const user = userEvent.setup();
     render(<Harness />);
