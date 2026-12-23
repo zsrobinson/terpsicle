@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aFourYear, aPlan, aPlanCourse, aPublishedCalendar } from "~/fixtures";
-import { termTags, todayTerm } from "../catalog/term-tag";
-import type { IsoDate, TermId } from "../schema";
-import {
-  homeStatusLine,
-  homeTitle,
-  isHomeEmpty,
-  registeringTerm,
-} from "./header";
-import { termStartNote } from "./today";
+import { aPublishedCalendar } from "~/fixtures";
+import { homeStatusLine, homeTitle } from "./header";
 
 // Home's header (docs/PRODUCT-MODEL.md §3, "/home"): the day as the title,
 // the week of the term under it, and when Home is empty.
