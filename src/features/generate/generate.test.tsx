@@ -870,7 +870,9 @@ describe("Generate", () => {
     expect(screen.getByRole("heading", { name: "Results" })).toBeVisible();
     // The one loosening that helps is the empty state's own button, under
     // what it would unlock.
-    expect(nothing).toHaveTextContent(/One change finds \d+\+? schedules?\./);
+    const promised = /One change finds (\d+) schedules?\./.exec(
+      nothing.textContent ?? "",
+    )?.[1];
     const relax = within(nothing).getByRole("button", {
       name: /^Allow classes before 9pm/,
     });
@@ -880,6 +882,10 @@ describe("Generate", () => {
       constraint: "earliest-start",
     });
     await screen.findByRole("list", { name: "Generated schedules" });
+    // It found what it said it would.
+    expect(
+      screen.getByRole("heading", { name: /^\d+ schedules?$/ }),
+    ).toHaveTextContent(new RegExp(`^${promised} `));
     expect(track).toHaveBeenLastCalledWith(
       "generate_run",
       expect.objectContaining({ relaxed: true }),
