@@ -8,10 +8,10 @@ import { useLiveTitle } from "~/hooks/use-live-title";
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
+import { ProductPage } from "~/ui/product-page";
 import { WithTooltip } from "~/ui/tooltip";
 import { useMissingShown } from "./missing";
 import type { MissingPageData } from "./missing-page-data";
-import { SitePage } from "./site-page";
 
 // The missing page (docs/PRODUCT-MODEL.md §3): a dead address turned into the
 // nearest live thing. The closest match first, when the address reads like a
@@ -33,7 +33,7 @@ export function NotFoundPage({ data: given }: { data?: unknown }) {
   useLiveTitle(tabTitle("Page not found"));
   useMissingShown();
   return (
-    <SitePage notFound layout="text">
+    <ProductPage width="text">
       <PageHeader
         size="reading"
         title="Nothing's at this address"
@@ -50,7 +50,7 @@ export function NotFoundPage({ data: given }: { data?: unknown }) {
       {data?.course ? <CourseMatchRow match={data.course} /> : null}
       {data?.instructor ? <InstructorMatchRow match={data.instructor} /> : null}
       <ProductList />
-    </SitePage>
+    </ProductPage>
   );
 }
 

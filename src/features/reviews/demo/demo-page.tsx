@@ -18,7 +18,6 @@ import {
   ReviewsDemoRatingSchema,
   type ReviewsDemoSearch,
 } from "~/core/schema";
-import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { initAnalytics } from "~/lib/analytics";
 import { crossLinkClicked } from "~/lib/cross-link";
@@ -171,10 +170,7 @@ export function ReviewsDemoPage({
     ) : null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <StayingBar>
-        <SiteHeader />
-      </StayingBar>
+    <>
       <ProductPage width="wide" footer>
         <div className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-4">
           <BackLink label="Reviews" to="/reviews" className="shrink-0" />
@@ -239,7 +235,7 @@ export function ReviewsDemoPage({
           {opened(isOpen ? side : last)}
         </div>
       </Sheet>
-    </div>
+    </>
   );
 }
 
