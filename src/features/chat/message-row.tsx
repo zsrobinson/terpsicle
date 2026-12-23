@@ -85,7 +85,7 @@ import { showNote } from "./undo";
 // a phone, opens them as a menu.
 
 // The reaction picker and its emoji data load on the first React: about
-// 100 KB that Chat itself never waits for (scripts/check-bundle.ts). Browser
+// 50 KB that Chat itself never waits for (scripts/check-bundle.ts). Browser
 // only, so the Worker's build leaves the data out.
 const loadPicker = createClientOnlyFn(() => import("./emoji-picker"));
 const PickerBody = lazyComponent(

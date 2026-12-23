@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { bundleGraph } from "./scripts/bundle-graph";
 import { CHECKOUT_MARKER_PATH, checkoutId } from "./scripts/e2e-checkout";
+import { emojiFields } from "./scripts/emoji-fields";
 import { inlineScripts } from "./scripts/inline-scripts";
 import { onlyUsedExports } from "./scripts/only-used-exports";
 import { pureSchemas } from "./scripts/pure-schemas";
@@ -132,6 +133,7 @@ export default defineConfig(({ command, mode }) => ({
     pureSchemas(),
     unusedLibraryCode(),
     onlyUsedExports(),
+    emojiFields(),
     // dist/bundle-graph.json for scripts/check-bundle.ts.
     bundleGraph(import.meta.dirname),
     // The service worker's precache list, from the client build (scripts/pwa-precache.ts).
