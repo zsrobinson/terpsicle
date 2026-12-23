@@ -141,7 +141,10 @@ export function startSync(host: SyncHost, userId: string): void {
       } satisfies SyncMessage);
       window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
     },
-    uploaded: () => window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT)),
+    uploaded: () => {
+      host.status.setState({ savedAt: Date.now() });
+      window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT));
+    },
     isVisible: () => document.visibilityState === "visible",
   });
 
@@ -192,7 +195,8 @@ export function startSync(host: SyncHost, userId: string): void {
       window.removeEventListener("offline", onNetwork);
       channel?.close();
       engine.stop();
-      host.status.setState({ syncNow: null });
+      // The next account's saves are its own.
+      host.status.setState({ syncNow: null, savedAt: null });
       if (runningEngine() === engine) setRunning(null);
     },
   };
