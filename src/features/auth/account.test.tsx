@@ -10,7 +10,15 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { AccountCluster } from "~/components/account-cluster";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
@@ -31,7 +39,7 @@ import {
   KEPT_ACCOUNT_DETAIL,
   KEPT_ACCOUNT_NOTE,
 } from "./account-boot";
-import { AccountButton } from "./account-button";
+import { AccountButton, preloadAccountMenu } from "./account-button";
 import {
   type AccountClient,
   FLAGS_OFF,
@@ -180,6 +188,10 @@ function fakeHooks() {
 class UnsavedChangesError extends Error {
   override name = "UnsavedChangesError";
 }
+
+// The menus' rows load once a page is up, before anyone opens one: how long
+// that takes isn't what these tests are about.
+beforeAll(preloadAccountMenu);
 
 beforeEach(() => {
   useAccount.setState({
