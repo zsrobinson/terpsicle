@@ -844,7 +844,10 @@ function TouchActions({
     // focus goes back to it by hand, unless it's somewhere else by now.
     const lost = (document.activeElement ?? document.body) === document.body;
     if (!next && lost && !SectionSheet.arrived())
-      focusOnceDrawn(() => cover.current);
+      focusOnceDrawn(
+        () => cover.current,
+        (row) => row.focus({ preventScroll: true }),
+      );
   }, []);
   const button = (onClick?: () => void) => (
     <button

@@ -1094,7 +1094,9 @@ function Messages({
           const el = e.currentTarget;
           const was = atBottom.current;
           // What the list is holding below isn't somewhere you scrolled from.
-          const end = held.current ? height.current : el.scrollHeight;
+          const end = held.current
+            ? Math.min(height.current, el.scrollHeight)
+            : el.scrollHeight;
           const below = end - el.scrollTop - el.clientHeight;
           atBottom.current = below < 48;
           scrolled.current = el.scrollTop;
