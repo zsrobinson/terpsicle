@@ -10,6 +10,7 @@ import {
   takingClassesIn,
   withMainPlan,
 } from "./main-plan";
+import { plansInTerm } from "./reducer";
 
 const TERM = fixtureTermId;
 const OTHER_TERM = "202608";
@@ -34,6 +35,19 @@ describe("mainPlanFor", () => {
     expect(mainPlanFor(TERM, [planA, planB], { [TERM]: fallPlan.id })).toBe(
       planA,
     );
+  });
+
+  it("is the first of the scheduler's tabs, tied (made on two devices) or not", () => {
+    const older = aPlan({
+      id: "plan_z_000001",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    const newer = aPlan({ id: "plan_a_000009" });
+    const state = { plans: [newer, older], blocks: [], colors: {} };
+    expect(plansInTerm(state, TERM)[0]).toBe(
+      mainPlanFor(TERM, state.plans, {}),
+    );
+    expect(plansInTerm(state, TERM)).toEqual(tabsInTerm(state.plans, TERM));
   });
 
   it("breaks tab-order ties by age, then id", () => {
