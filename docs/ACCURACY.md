@@ -30,6 +30,7 @@ Failure modes, each silent before 2026-12-05:
 
 - **A department that fails the catalog crawl keeps its previous chunk** (or, if it never published, isn't there at all). Summer 2027's GEOL failed every crawl from 2026-12-01 to 2026-12-05 over a stray course id and was missing (#311).
 - **A department that fails in the seats job keeps its previous counts and section details**, while the term's "Seats as of" time moves on.
+- **A department whose sections or courses suddenly vanish is held back** for up to 12 hours (`DATA.md` §2.4), since Testudo sometimes answers with an empty page. If they really were cancelled, they show until then.
 - **The stamp skip**: the seats job refreshes a term only when Testudo's stamp moved (or an hour passed). Testudo's sections showed new counts one to four minutes before its stamp moved, and the job reads after the stamp moves, so nothing was missed; but a section change Testudo publishes between its hourly updates would wait up to an hour.
 - **New or removed courses and course-level text** change only on the catalog crawl. A course Testudo drops keeps its row, with no sections, until then.
 - **A term added or dropped** shows after the next crawl; a dropped term is archived and its seats freeze.
