@@ -170,8 +170,11 @@ export function startSync(host: SyncHost, userId: string): void {
       if (message.type === "changed")
         void engine.reload(message.keys as DocKey[]);
       // This browser's plans are gone: nothing here should write them back.
-      else if (message.removedLocal) window.location.assign("/");
-      else host.reloadAccount();
+      else if (message.removedLocal) {
+        // Not even an answer that lands before the page goes.
+        engine.stop();
+        window.location.assign("/");
+      } else host.reloadAccount();
     };
 
   host.status.setState({ syncNow: () => void engine.sync() });
