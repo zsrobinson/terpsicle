@@ -10,7 +10,6 @@
 4. `reference/prototype/`: the clickable reference. Open `built/final.html` and look at `screenshots/`, then read its `README.md` for the known gaps against the spec. Match its look, density, spacing and copy. **Don't copy its architecture:** it's prototype code.
 5. `docs/RESEARCH.md`: data sources (endpoints, selectors, gotchas), generator techniques, platform limits.
 6. `docs/review-answers.json`: the raw final-review answers, if a decision needs its original wording.
-7. `docs/PLAN.md`: early planning history. Background only.
 
 Every subagent brief links the sections of these documents that apply to its task.
 

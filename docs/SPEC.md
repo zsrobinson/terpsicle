@@ -1,6 +1,6 @@
 # Terpsicle v2: product spec
 
-The canonical description of **what** we're building. It supersedes `PLAN.md` wherever they disagree; `PLAN.md` is kept for research context and sources. **How** we build it is in `BUILD.md`.
+The canonical description of **what** we're building. **How** we build it is in `BUILD.md`.
 
 Decisions come from three prototype rounds (`prototypes/app-shell` on branch `claude/loving-volta-dzve8b` of [`terpsicle-bitcamp`](https://github.com/zsrobinson/terpsicle-bitcamp)) and the final review (answers recorded 2026-09-25).
 
@@ -43,7 +43,7 @@ A class scheduler for University of Maryland students. It's fast and clear, and 
 
 - **Top bar:**
   - logo · term switcher · plan tabs · `+`;
-  - right side: credits, and a problem count that opens Problems.
+  - right side: credits, and a problem count that opens Problems. It counts errors and warnings; notes are counted apart ("2 problems · 1 note").
   - The term switcher tags the term in session **Now** and the next fall or spring **Next** (`docs/V2.md` §5.5), and its menu names each term's main plan.
   - The active plan tab has a ▾ menu: Rename, Duplicate, Make main plan (on a draft), Delete. Double-click to rename. With two or more plans, the **main plan**'s tab starts with a small red square (`docs/V2.md` §5.5); where only the open tab fits, the other plans are in its ▾ menu too.
   - `+` opens: **Empty plan**, **Copy of <current>**, **Generate plans…**.
@@ -103,7 +103,7 @@ Nobody should have to touch the app when a new semester appears.
   - A click or tap on empty time closes the course (as `Esc` does) instead of starting a block; Back reopens it. Blocks are drawn only while no course is open.
   - **Courses with many sections:** sections with identical meeting times collapse into one ghost ("0101–0106 6 sections"), and that ghost's popover lists them. A narrow ghost says its first code and how many more ("0101 +5"). If more than ~12 distinct ghosts remain, the calendar shows the first 12 by section order, and the sidebar list shows the rest.
 - **Search hover:** hovering a search result shows all of that course's sections as ghosts. This is how people compare across upper-level courses with one section each.
-- **Travel pills** between every back-to-back pair of classes in different buildings: "6 min" with a route icon.
+- **Travel pills** between every back-to-back pair of classes in different buildings: "6 min" with a route icon. Back to back means a gap of 30 minutes or less. A walk that's tight or too long gets a pill whatever the gap.
   - Neutral when fine, amber when tight (needs ≥ 75% of the gap), red when there isn't enough time.
   - Hover for the numbers; click to open connection details.
 - **Drag to block time:** with no course open, drag on an empty part of the grid; a small popup asks for a name, with suggestions (Lunch, Work, Gym, Club). This is discoverable through a hover tooltip on empty grid space and the Courses tab's Blocks, never through text under the calendar.

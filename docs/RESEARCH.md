@@ -65,6 +65,9 @@ It has no 202701, `/professors` returns 502, it was last committed Jan 2024, and
 ### Academic calendar
 `https://provost.umd.edu/calendar.md` is clean Markdown (e.g. Fall 2026 classes start Aug 31, Fall Break Oct 12–13). The registrar's calendar pages return 403 to curl. Use it for .ics exclusions.
 
+### Time between classes
+UMD leaves 10 minutes between 50-minute classes (MWF) and 15 between 75-minute ones (TuTh). The app compares a walk with the plan's actual gap and never assumes these.
+
 ### Final exams
 Not used; the owner dropped the feature.
 
@@ -96,7 +99,7 @@ Sources: https://elevate.umd.edu/about-elevate/timeline and https://dbknews.com/
 | **MIT Hydrant** | When courses clash: minimum-conflict search, shown as "1 of N". Per-component Auto/None/specific section. The whole state lives in the URL. |
 | **GT Scheduler** | **Merges sections with identical meeting times** into one group, which collapses the search space. Pin/exclude by section number; lecture↔lab linking; Most Compact / Earliest Ending / Latest Beginning. |
 | **Hyperschedule** | No generator at all: a priority list with starred courses always placed. "Use reordering, starring, and disabling, rather than paging through multiple schedules." |
-| **UT Registration Plus** | Strikes through conflicting sections; one-click copy of section numbers; backup calendars; a campus-map pathfinder with walking minutes. UT **rejected auto-registration** over fairness concerns. |
+| **UT Registration Plus** | Strikes through conflicting sections; one-click copy of section numbers; backup calendars; a campus-map pathfinder with walking minutes. UT **rejected auto-registration** over fairness concerns, and so do we: no auto-registering or seat-sniping bots, which also get people blocked. |
 | **UniTime** (Purdue) | A "click a class → alternatives with a full-schedule preview on hover" dialog; alternates per course request. |
 | **AntAlmanac** (UCI) | ICS export that computes the **first real meeting date** instead of starting on the term start. |
 | **CourseTable** (Yale) | Friend counts per course; named worksheets. |
