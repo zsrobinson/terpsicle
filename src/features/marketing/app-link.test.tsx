@@ -31,9 +31,11 @@ function parcel() {
 async function page({
   early = false,
   data,
+  opensAtOnce = false,
 }: {
   early?: boolean;
   data?: () => Promise<void>;
+  opensAtOnce?: boolean;
 } = {}) {
   const { AppLink } = await import("./app-link");
   const one = parcel();
@@ -43,7 +45,7 @@ async function page({
     createRoute({
       getParentRoute: () => root,
       path,
-      ...(loader ? { loader } : {}),
+      ...(loader ? { loader, staticData: { opensAtOnce } } : {}),
       // As the router's own split components are: `preload` brings the code.
       component: Object.assign(() => <Link to="/">The app</Link>, {
         preload: code,
@@ -125,6 +127,15 @@ describe("a link into the app", () => {
     await waitFor(() => expect(one.ask).toHaveBeenCalled());
     one.arrive();
     await isReady(await link());
+  });
+
+  it("is ready with the code alone where the loader never keeps a click waiting", async () => {
+    const data = vi.fn(() => Promise.resolve());
+    const { one } = await page({ early: true, data, opensAtOnce: true });
+    await waitFor(() => expect(one.ask).toHaveBeenCalled());
+    one.arrive();
+    await isReady(await link());
+    expect(data).not.toHaveBeenCalled();
   });
 
   it("reads a product's data only when someone reaches for it", async () => {

@@ -63,6 +63,11 @@ for (const [name, open] of POPUPS)
       timeout: 20_000,
     });
     await expect(page).toHaveURL(COURSE);
+    // The bar is there while the page loads; the click under test needs the
+    // calendar.
+    await expect(
+      page.getByRole("region", { name: "Week calendar" }),
+    ).toBeVisible();
     await open(page);
     await expect.poll(() => openPopups(page)).toBe(1);
 

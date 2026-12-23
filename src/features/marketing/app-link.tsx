@@ -67,7 +67,9 @@ async function loadCode(router: AnyRouter, to: string): Promise<boolean> {
   const [routes] = router.getMatchedRoutes(to);
   await Promise.all(routes.map((route) => router.loadRouteChunk(route)));
   // One that reads data as it opens would still keep a click waiting.
-  return routes.every((route) => !route.options.loader);
+  return routes.every(
+    ({ options }) => !options.loader || options.staticData?.opensAtOnce,
+  );
 }
 
 /** A product as a click would open it: the router's own preload. */
@@ -77,6 +79,13 @@ async function loadPage(
 ): Promise<boolean | undefined> {
   const matches = await router.preloadRoute({ to });
   return matches?.every((match) => match.status === "success");
+}
+
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /** Has a loader, but one that never keeps a move within the app waiting. */
+    opensAtOnce?: boolean;
+  }
 }
 
 interface AppLinkProps extends Omit<ComponentProps<"a">, "href"> {

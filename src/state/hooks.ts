@@ -117,14 +117,18 @@ export function useHasDrafts(termId: TermId | null): boolean {
   return useWorkspace((s) => (termId ? hasDrafts(s.plans, termId) : false));
 }
 
+// One for every render: making a format costs a slow phone milliseconds, and
+// the calendar asks for today each time it draws.
+const NEW_YORK_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York",
+});
+
 /**
  * Today's date in College Park. Intl, not ~/core/todo's clock: that would
  * load the .ics date code with the scheduler's first page.
  */
 function newYorkToday(): IsoDate {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York",
-  }).format(Date.now());
+  return NEW_YORK_DATE.format(Date.now());
 }
 
 /**

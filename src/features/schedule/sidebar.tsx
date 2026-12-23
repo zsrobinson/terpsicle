@@ -68,24 +68,18 @@ const waiting = new WeakMap<ComponentType, ComponentType>();
 type RouteView = ComponentType & { preload?: () => Promise<unknown> };
 
 /**
- * Whether a route component's chunk failed to arrive. The router's lazy
- * component clears `preload` once its import settles; after a failure calling it
- * throws the error it recorded, while a loaded one just returns an element.
+ * A route component whose import has settled. The router's lazy component throws
+ * the error it recorded when its chunk didn't arrive. It's called here, inside a
+ * render, since a loaded one reads its import with React's `use`.
  */
-function chunkFailed(component: RouteView): boolean {
-  if (component.preload) return true;
-  try {
-    (component as (props: object) => unknown)({});
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-/** Stands in for a route component whose chunk didn't arrive. */
-function failedView(cause: string): ComponentType {
-  return function FailedView() {
-    throw new ChunkLoadError(cause);
+function settledView(component: RouteView): ComponentType {
+  const Settled = component as (props: object) => ReactNode;
+  return function SettledView(props) {
+    try {
+      return Settled(props);
+    } catch (cause) {
+      throw new ChunkLoadError(cause);
+    }
   };
 }
 
@@ -108,15 +102,14 @@ function useRouteComponent(path: string): ComponentType | undefined {
   // Not split (tests hand the router plain components): nothing to wait on.
   if (!("preload" in component)) return component;
   const preload = component.preload;
+  const settled = settledView(component);
   if (!preload) {
-    if (!chunkFailed(component)) return component;
-    const failed = failedView(path);
-    waiting.set(component, failed);
-    return failed;
+    waiting.set(component, settled);
+    return settled;
   }
   const lazyView = lazy(async () => {
     await preload();
-    return { default: chunkFailed(component) ? failedView(path) : component };
+    return { default: settled };
   });
   waiting.set(component, lazyView);
   return lazyView;

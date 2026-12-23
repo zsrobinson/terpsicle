@@ -3,7 +3,6 @@ import { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aPlan } from "~/fixtures";
-import { clientConfig } from "~/lib/config";
 import { TerpsicleDb } from "~/state/db";
 import { resetStores } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
@@ -20,7 +19,7 @@ let db: TerpsicleDb;
 let client: QueryClient;
 
 const visit = async () => {
-  const page = renderHook(() => useBootstrap(clientConfig, client));
+  const page = renderHook(() => useBootstrap(client));
   await waitFor(() => expect(useWorkspace.getState().hydrated).toBe(true));
   return page;
 };

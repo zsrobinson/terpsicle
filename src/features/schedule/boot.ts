@@ -13,36 +13,31 @@ import type { SyncHost } from "~/features/sync/running";
 import { useSyncStatus } from "~/features/sync/status";
 import { track } from "~/lib/analytics";
 import { rememberFrame } from "~/lib/boot-hints";
-import type { ClientConfig } from "~/lib/config";
 import {
   applyThemePreference,
   readThemePreference,
   subscribeThemePreference,
 } from "~/lib/theme";
 import { termsSettled, useCatalog } from "~/state/catalog-store";
-import { createDataSource } from "~/state/data-source";
-import { TerpsicleDb } from "~/state/db";
 import { demoRequested, loadDemoState } from "~/state/demo";
 import { newLocalId, nowIso } from "~/state/ids";
-import { closeAfter, earlierSaves } from "~/state/leaving";
+import { closeAfter } from "~/state/leaving";
 import {
   followSaved,
-  hydrate,
   hydrateEmpty,
   type Persistence,
   startPersisting,
 } from "~/state/persist";
-import { connectPublished } from "~/state/query/published";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { noteToast } from "~/ui/toast";
-import { trackCatalogEvent } from "./actions";
+import { connectCatalog, readSaved, takeSavedRead } from "./ahead";
 
 /**
  * Loads this browser's plans and prefs and connects the catalog: what the
  * scheduler stands on.
  */
-export function useBootstrap(config: ClientConfig, client: QueryClient) {
+export function useBootstrap(client: QueryClient) {
   useEffect(() => {
     let cancelled = false;
     useUi.setState({ restored: false });
@@ -55,7 +50,9 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
     let stopSidebar: (() => void) | undefined;
     let stopFollowing: (() => void) | undefined;
     let sync: typeof import("~/features/sync/boot") | undefined;
-    const db = new TerpsicleDb();
+    // The page's first load has them on the way (./ahead).
+    const saved = takeSavedRead() ?? readSaved();
+    const { db } = saved;
     // The email-token seat alerts' old local list: seat watches live on the
     // account now (V2.md §6.5).
     db.table("settings")
@@ -69,9 +66,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       // until that's in either: it replaces what's saved.
       const demo = demoRequested(window.location.search);
       try {
-        await earlierSaves();
-        if (cancelled) return;
-        await hydrate(db, { hold: true, cancelled: () => cancelled });
+        await saved.read;
         if (cancelled) return;
         persistence = startPersisting(db, (error) => {
           console.error(error);
@@ -171,24 +166,18 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
     })();
 
     void (async () => {
-      const catalog = useCatalog.getState();
       // Back from another product: the catalog is still here, and connecting
       // again would throw it away and build it again, department by
       // department, under the week. What's behind, its poll brings.
-      if (catalog.client !== client) {
-        const source = await createDataSource(config);
-        if (cancelled) return;
-        // Every published file is a query in the page's client, saved on this
-        // device (DATA.md §5.5); mock and live keep apart by their keys.
-        catalog.connect(client, source, { onEvent: trackCatalogEvent });
-        connectPublished(source);
-      }
+      await connectCatalog(client, () => cancelled);
+      if (cancelled) return;
       // A failure shows in place of the calendar, with a retry (catalog-error.tsx).
-      await catalog.loadTerms();
+      await useCatalog.getState().loadTerms();
     })();
 
     return () => {
       cancelled = true;
+      saved.drop();
       releaseSync();
       stopAccount?.();
       stopTheme?.();
@@ -204,5 +193,5 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       useWorkspace.setState({ hydrated: false });
       useUi.setState({ restored: false });
     };
-  }, [config, client]);
+  }, [client]);
 }
