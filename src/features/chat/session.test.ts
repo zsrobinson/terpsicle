@@ -484,6 +484,31 @@ describe("CourseChatSession", () => {
     expect(session.getSnapshot().status).toBe("open");
   });
 
+  it("asks less and less often a server that welcomes and then hangs up", async () => {
+    let socket = start();
+    const waits: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const opened = sockets.length;
+      socket.drop();
+      let waited = 0;
+      while (sockets.length === opened) {
+        await vi.advanceTimersByTimeAsync(1_000);
+        waited += 1;
+      }
+      waits.push(waited);
+      socket = sockets.at(-1) as FakeSocket;
+      socket.open();
+      socket.serve(welcome);
+    }
+    expect(waits).toEqual([1, 2, 5, 10, 30, 30]);
+    // Once it stays up, the next drop is an ordinary one.
+    await vi.advanceTimersByTimeAsync(10_000);
+    const opened = sockets.length;
+    socket.drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sockets).toHaveLength(opened + 1);
+  });
+
   it("replaces a socket that says it's open and carries nothing", async () => {
     const socket = start();
     await vi.advanceTimersByTimeAsync(300_000);

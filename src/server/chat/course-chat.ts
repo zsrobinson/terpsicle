@@ -135,6 +135,8 @@ export const CHAT_CLOSE = {
   deleted: 4002,
   /** The account is gone or signed out. */
   signedOut: 4003,
+  /** Something failed here before a frame was answered: ask again. */
+  failed: 1011,
 } as const;
 
 /** A message still `checking` after this long is screened again by the alarm. */
@@ -245,6 +247,18 @@ export class CourseChat extends DurableObject<Env> {
     ws: WebSocket,
     message: string | ArrayBuffer,
   ): Promise<void> {
+    try {
+      await this.#answer(ws, message);
+    } catch (error) {
+      // D1 or R2 failed, so this frame gets no answer, and a socket that
+      // stays open would leave the app waiting for one. Hanging up makes it
+      // connect again and ask again; a send's request id stops a copy.
+      console.error({ chat: "frame failed", error: String(error) });
+      ws.close(CHAT_CLOSE.failed, "Try again.");
+    }
+  }
+
+  async #answer(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const att = this.#attachment(ws);
     if (!att) return ws.close(CHAT_CLOSE.signedOut, "Sign in again.");
     this.#bind(att.term, att.course);

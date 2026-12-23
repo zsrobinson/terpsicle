@@ -630,6 +630,34 @@ describe("GET /api/chat/socket", () => {
     ).toBe(426);
   });
 
+  it("hangs up when it can't answer, so the app connects and asks again", async () => {
+    const student = await signIn("tstudent");
+    const { client } = await student.join([courseRoom]);
+    const { client: other } = await student.join([courseRoom]);
+    await runInDurableObject(stub(), (instance) => {
+      const object = instance as unknown as { env: Env };
+      const down = () => {
+        throw new Error("D1 went away");
+      };
+      object.env = new Proxy(object.env, {
+        get: (target, key) =>
+          key === "DB"
+            ? { prepare: down, batch: down }
+            : Reflect.get(target, key),
+      });
+    });
+    client.send({
+      type: "send",
+      req: "r1",
+      room: courseRoom,
+      text: "hello",
+      replyTo: null,
+    });
+    expect(await client.closed()).toBe(CHAT_CLOSE.failed);
+    // Only the socket that asked.
+    expect(other.closes).toEqual([]);
+  });
+
   it("checks the term and course", async () => {
     const student = await signIn("tstudent");
     const status = async (query: string) =>
