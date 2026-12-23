@@ -11,7 +11,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog/catalog-index";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
-import { closeDrill, goTo, openDrill } from "~/features/schedule/schedule-nav";
+import {
+  closeDrill,
+  currentView,
+  goTo,
+  openDrill,
+} from "~/features/schedule/schedule-nav";
 import { renderShell } from "~/features/schedule/test-utils";
 import { useSearchStore } from "~/features/search/search-store";
 import {
@@ -729,6 +734,24 @@ describe("calendar", () => {
     expect(stepped).toMatch(/^CMSC351-/);
     await user.keyboard("{Enter}");
     expect(`CMSC351-${placedSection("CMSC351")}`).toBe(stepped);
+  });
+
+  it("Enter presses a control the arrows were stepping from, once a pointer previews another section", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    await waitFor(() =>
+      expect(document.querySelectorAll("[data-ghost]")).not.toHaveLength(0),
+    );
+    const back = await screen.findByRole("button", { name: "Back to Courses" });
+    act(() => back.focus());
+    await user.keyboard("{ArrowDown}");
+    const stepped = useUi.getState().previewSection;
+    expect(stepped).toMatch(/^CMSC351-/);
+    act(() => useUi.getState().setPreviewSection("CMSC351-0201"));
+    expect(stepped).not.toBe("CMSC351-0201");
+    await user.keyboard("{Enter}");
+    expect(placedSection("CMSC351")).toBe("0301");
+    await waitFor(() => expect(currentView().drill).toBeNull());
   });
 
   it("Esc drops a block being dragged, and the drag alone", async () => {
