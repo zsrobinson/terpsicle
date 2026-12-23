@@ -840,30 +840,28 @@ describe("ChatPage", () => {
       },
     );
     const scrolled: string[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) {
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+      this: Element,
+    ) {
       scrolled.push(
         this.closest("[data-room-row]")?.getAttribute("data-room-row") ?? "",
       );
-    };
-    try {
-      const { open } = await page({ course: "CMSC351", room: "0101" });
-      await screen.findByRole("button", { name: "Section 0101" });
-      await waitFor(() => expect(scrolled).toEqual([section0101]));
-      // The list changing under you never moves it again.
-      act(() => {
-        useChatHome.setState({ mutes: { [section0101]: true } });
-      });
-      expect(scrolled).toEqual([section0101]);
-      // A row in sight, as any you can press is, stays where it is.
-      open({ course: "CMSC351", room: "everyone" });
-      expect(screen.getByRole("button", { name: "Everyone" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-      expect(scrolled).toEqual([section0101]);
-    } finally {
-      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
-    }
+    });
+    const { open } = await page({ course: "CMSC351", room: "0101" });
+    await screen.findByRole("button", { name: "Section 0101" });
+    await waitFor(() => expect(scrolled).toEqual([section0101]));
+    // The list changing under you never moves it again.
+    act(() => {
+      useChatHome.setState({ mutes: { [section0101]: true } });
+    });
+    expect(scrolled).toEqual([section0101]);
+    // A row in sight, as any you can press is, stays where it is.
+    open({ course: "CMSC351", room: "everyone" });
+    expect(screen.getByRole("button", { name: "Everyone" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(scrolled).toEqual([section0101]);
   });
 
   it("on a phone, the room covers the list, which stays underneath for Back", async () => {
