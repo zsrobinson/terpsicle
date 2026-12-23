@@ -24,7 +24,6 @@ import {
   SHARED_PAGE_CACHE_CONTROL,
   SIGNED_IN_PAGE_CACHE_CONTROL,
 } from "./pages/shared-pages";
-import { POSTHOG_PROXY_PREFIX, proxyPostHog } from "./posthog-proxy";
 import { reviewsLinkOut } from "./reviews/link-out";
 import { landingRedirect } from "./routing";
 import { handleCspReport } from "./security/csp-report";
@@ -238,12 +237,6 @@ export function createWorker(
     if (url.pathname.startsWith(FEEDBACK_SHOT_PREFIX)) {
       // Before the admin page gate: an image is the admin's or a 404.
       return serveFeedbackShot(request, env, new Date());
-    }
-    if (
-      url.pathname === POSTHOG_PROXY_PREFIX ||
-      url.pathname.startsWith(`${POSTHOG_PROXY_PREFIX}/`)
-    ) {
-      return proxyPostHog(request);
     }
     if (url.pathname === SERVICE_WORKER_PATH) {
       // Browsers check this on every navigation; no-cache keeps a new
