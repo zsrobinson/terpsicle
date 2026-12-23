@@ -408,6 +408,24 @@ describe("CourseChatSession", () => {
     ]);
   });
 
+  it("marks what you read while it was away read once it's back", async () => {
+    const socket = start();
+    socket.serve({
+      type: "message",
+      message: aChatMessage({ id: "message01" }),
+    });
+    socket.drop();
+    session.read(room);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    expect(back).not.toBe(socket);
+    back.open();
+    back.serve(welcome);
+    expect(back.sent.filter((f) => f.type === "read")).toEqual([
+      { type: "read", room, upTo: "message01" },
+    ]);
+  });
+
   it("sends typing at most every few seconds", async () => {
     const socket = start();
     session.typing(room);

@@ -276,6 +276,10 @@ export class CourseChatSession {
       if (pending.frame.type === "send") this.#showSending(pending.frame);
       pending.sent = this.#socket.send(pending.frame) || pending.sent;
     }
+    // Nothing answers a read, so one made while the socket was down or dying
+    // is lost without a word. Markers never go back: saying it twice is safe.
+    for (const [room, upTo] of this.#readUpTo)
+      this.#socket.send({ type: "read", room, upTo });
     const { lists } = this.#snapshot.conversation;
     for (const [room, list] of Object.entries(lists))
       if (list.loaded) void this.#history(room, false);
@@ -560,17 +564,14 @@ export class CourseChatSession {
   /** Clears the room's unread count up to its newest message, once per message. */
   read(room: RoomId): void {
     const newest = newestInRoom(this.#snapshot.conversation, room);
-    if (!newest || this.#readUpTo.get(room) === newest.id) return;
-    if (this.#socket.send({ type: "read", room, upTo: newest.id }))
-      this.#readUpTo.set(room, newest.id);
+    if (newest) this.readUpTo(room, newest.id);
   }
 
   /** Reads a room up to a message this session may not have loaded (the list's "Mark read"). */
-  readUpTo(room: RoomId, id: ChatMessageId): boolean {
-    if (this.#readUpTo.get(room) === id) return true;
-    if (!this.#socket.send({ type: "read", room, upTo: id })) return false;
+  readUpTo(room: RoomId, id: ChatMessageId): void {
+    if (this.#readUpTo.get(room) === id) return;
     this.#readUpTo.set(room, id);
-    return true;
+    this.#socket.send({ type: "read", room, upTo: id });
   }
 
   setRooms(rooms: readonly RoomId[]): void {
