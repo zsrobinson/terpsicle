@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FREQUENT_START, rememberReaction } from "~/core/chat";
 import { ReactionSchema } from "~/core/schema";
-import { CHAT_FREQUENT_KEY } from "./device-keys";
+import { CHAT_FREQUENT_KEY } from "~/lib/chat-device-keys";
 
 // "Frequently used" in the reaction picker (PRODUCT-MODEL §6.2): the emoji
 // you last reacted with, on this device, newest first. It starts with the

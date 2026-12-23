@@ -9,7 +9,6 @@ import {
   type MeResult,
   type MeUser,
 } from "~/core/schema";
-import { forgetChatDevice } from "~/features/chat/device-keys";
 import { SYNC_RESET_KEY } from "~/features/sync/status";
 import {
   FLAGS_KEY,
@@ -17,6 +16,7 @@ import {
   SIGNED_IN_KEY,
   syncBootHints,
 } from "~/lib/boot-hints";
+import { forgetChatDevice } from "~/lib/chat-device-keys";
 import { clientConfig } from "~/lib/config";
 import { sendWaitingWrites } from "~/ui/waiting-writes";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";

@@ -33,6 +33,7 @@ import { useLiveTitle } from "~/hooks/use-live-title";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { bootSignedIn } from "~/lib/boot-hints";
+import { CHAT_LAST_ROOM_KEY } from "~/lib/chat-device-keys";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
@@ -46,7 +47,6 @@ import {
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
 import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
-import { CHAT_LAST_ROOM_KEY } from "./device-keys";
 import { useCourseSessions } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import { BACK_TO_LIST, RoomBar } from "./room-bar";

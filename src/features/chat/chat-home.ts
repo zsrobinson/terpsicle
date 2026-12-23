@@ -40,9 +40,9 @@ import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
 import { whenAccountSettled } from "~/features/prefs/synced-prefs";
 import { SYNC_UPLOADED_EVENT } from "~/features/sync/status";
+import { CHAT_FOLLOWS_KEY } from "~/lib/chat-device-keys";
 import { type ChatApi, chatClient, setChatClient } from "./chat-client";
 import { type ChatData, queryChatData, type Synced } from "./chat-data";
-import { CHAT_FOLLOWS_KEY } from "./device-keys";
 import {
   type CourseLatest,
   chatLatestQuery,

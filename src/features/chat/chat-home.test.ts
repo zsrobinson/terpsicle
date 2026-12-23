@@ -7,6 +7,7 @@ import {
 } from "~/features/auth/account-store";
 import { meKey } from "~/features/auth/me-query";
 import { aPlan } from "~/fixtures";
+import { CHAT_FOLLOWS_KEY } from "~/lib/chat-device-keys";
 import { createTestQueryClient } from "~/state/query/testing";
 import {
   cachedSynced,
@@ -14,7 +15,6 @@ import {
   connectChatData,
   useChatHome,
 } from "./chat-home";
-import { CHAT_FOLLOWS_KEY } from "./device-keys";
 import { chatKeys } from "./queries";
 
 // Chat's list while the account changes under it: another tab signs out,

@@ -1,12 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Flags, MeResult, MeUser } from "~/core/schema";
+import { SYNC_RESET_KEY } from "~/features/sync/status";
 import {
   CHAT_FOLLOWS_KEY,
   CHAT_FREQUENT_KEY,
   CHAT_LAST_ROOM_KEY,
-} from "~/features/chat/device-keys";
-import { SYNC_RESET_KEY } from "~/features/sync/status";
+} from "~/lib/chat-device-keys";
 import { api } from "~/server/fns/api";
 import { createTestQueryClient } from "~/state/query/testing";
 import { holdWaitingWrite, WAITING_WRITES_MS } from "~/ui/waiting-writes";
