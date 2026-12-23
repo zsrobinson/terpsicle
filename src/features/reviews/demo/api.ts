@@ -161,7 +161,11 @@ async function courseExtra() {
   };
 }
 
-const kept = new Map<string, Promise<unknown>>();
+/**
+ * What's been read, once it has been: the server's renders of the demo share
+ * these, and a read on its way belongs to its request.
+ */
+const kept = new Map<string, unknown>();
 
 /** Reads the recorded files as the real loaders read the published ones. */
 export const demoReader: Reader = {
@@ -178,13 +182,11 @@ export const demoReader: Reader = {
     },
   },
   // Recorded once, so a build of it holds for as long as the page does.
-  memo: <T>(key: string, load: () => Promise<T>) => {
-    const hit = kept.get(key) as Promise<T> | undefined;
-    if (hit) return hit;
-    const loading = load();
-    kept.set(key, loading);
-    loading.catch(() => kept.delete(key));
-    return loading;
+  memo: async <T>(key: string, load: () => Promise<T>) => {
+    if (kept.has(key)) return kept.get(key) as T;
+    const read = await load();
+    kept.set(key, read);
+    return read;
   },
   reviews: null,
   pageReviews,

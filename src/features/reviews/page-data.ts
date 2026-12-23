@@ -54,9 +54,10 @@ export { readerFor } from "./data";
 // read through whichever `Reader` the route has: the real one, or the demo's.
 // The server's render hydrates with its own data, so its HTML and the page
 // agree, reviews and all; after a navigation in the browser the same loader
-// runs there, reading the published files and `reviews/page`. Our numbers
-// come from D1 on the server and from the hourly `reviews/` files in the
-// browser. Null means "not found": the route answers 404.
+// runs there, reading the published files and `reviews/page`. A course's
+// own rating comes with its reviews; an instructor's Terpsicle numbers come
+// from D1 on the server and from the hourly `reviews/` files in the browser.
+// Null means "not found": the route answers 404.
 
 /** Departments' files an instructor page reads, at most. */
 const INSTRUCTOR_DEPTS_MAX = 4;

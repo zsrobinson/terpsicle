@@ -201,6 +201,9 @@ describe("turning it on here", () => {
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole("switch"));
+    expect(notificationsApi.setSettings).toHaveBeenCalledWith({
+      settings: { todoDue: { push: false } },
+    });
     expect(
       await screen.findByText(
         /^That didn't go through\. Check your connection/,

@@ -1343,7 +1343,7 @@ describe("Generate", () => {
     ).toBeVisible();
     expect(
       await within(filters).findByText(
-        `Hides ${count?.removed.toLocaleString()} schedules`,
+        `Hides ${count?.removed.toLocaleString("en-US")} schedules`,
       ),
     ).toBeVisible();
     // No plan left has a Thursday class.

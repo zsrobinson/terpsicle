@@ -11,7 +11,6 @@
 //   notifications/inbox          a page of the inbox (V2.md §6.7)
 //   notifications/read           mark items, or what a page is about, read
 //   notifications/unread         the unread count, cheap, for the bar
-import { changeSettings } from "~/core/notifications";
 import { isPushEndpoint } from "~/core/push";
 import type {
   NotificationSettingsChange,
@@ -160,8 +159,8 @@ export async function setSettings(
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
   const before = await readSettings(env.DB, userId);
-  const settings = changeSettings(before, input.settings);
-  await writeSettings(env.DB, userId, settings, ctx.now);
+  await writeSettings(env.DB, userId, input.settings, ctx.now);
+  const settings = await readSettings(env.DB, userId);
   if (settings.todoDue.push && !before.todoDue.push)
     await resumePausedFeed(env.DB, userId, ctx.now);
   return { settings };

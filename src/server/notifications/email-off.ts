@@ -3,14 +3,14 @@
 // turns off that type's email channel for that person. Seat alert emails
 // keep their own link that stops the watch (alerts/one-click); the chat
 // digest uses this one.
-import { withChannel } from "~/core/notifications";
+import { channelChange } from "~/core/notifications";
 import {
   EmailOffQuerySchema,
   type NotificationType,
 } from "~/core/schema/notifications";
 import { hit } from "../counters";
 import { keyedHash, sameHex } from "../crypto";
-import { readSettings, writeSettings } from "./store";
+import { writeSettings } from "./store";
 
 /** The path mail providers POST to, outside the JSON route table. */
 export const EMAIL_OFF_ROUTE = "notifications/email-off";
@@ -74,7 +74,6 @@ export async function handleEmailOff(
   )
     return new Response("This link isn't valid.", { status: 400 });
   const { u: userId, t: type } = query.data;
-  const settings = await readSettings(env.DB, userId);
   const exists = await env.DB.prepare("SELECT 1 FROM users WHERE id = ?1")
     .bind(userId)
     .first();
@@ -82,7 +81,7 @@ export async function handleEmailOff(
     await writeSettings(
       env.DB,
       userId,
-      withChannel(settings, type, "email", false),
+      channelChange(type, "email", false),
       ctx.now,
     );
   return new Response("Turned off. No more of these emails.", {
