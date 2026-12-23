@@ -1838,6 +1838,22 @@ describe("the week's progress in the sidebar", () => {
     expect(link.querySelector('[data-mark="chat"]')).not.toBeNull();
   });
 
+  it("links each course to its details in Schedule, in the term its work is in", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "CMSC216 options" }),
+    );
+    const link = await screen.findByRole("menuitem", { name: "View schedule" });
+    expect(link).toHaveAttribute(
+      "href",
+      "/schedule/course/CMSC216?tab=courses&term=202608",
+    );
+    expect(link.querySelector('[data-mark="schedule"]')).not.toBeNull();
+  });
+
   it("has no chat links while Chat is off", async () => {
     fakeClient({ items: week });
     signedIn();

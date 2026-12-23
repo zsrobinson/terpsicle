@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Bell } from "lucide-react";
 import type { SeatWatch, TermId } from "~/core/schema";
@@ -6,7 +7,7 @@ import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
-import { courseHref, sectionLabel, termLabel } from "./labels";
+import { sectionLabel, termLabel, watchLocation } from "./labels";
 import { stopWatchingMutation } from "./seat-watches";
 
 // "Watching": the sections the signed-in person watches for a seat, in
@@ -102,12 +103,12 @@ function WatchRow({
     >
       <div className="flex items-baseline gap-2">
         <WithTooltip label={`Open ${label} in Schedule`}>
-          <a
-            href={courseHref(watch.termId, watch.sectionKey)}
+          <Link
+            {...watchLocation(watch.termId, watch.sectionKey)}
             className="ident font-semibold text-sm text-fg hover:underline"
           >
             {label}
-          </a>
+          </Link>
         </WithTooltip>
         {showTerm ? (
           <span className="text-muted text-xs">{termLabel(watch.termId)}</span>

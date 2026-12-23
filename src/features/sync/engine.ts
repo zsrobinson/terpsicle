@@ -127,6 +127,8 @@ export interface SyncEngineOptions {
   signedOut: () => void;
   /** Docs this tab changed from the account, so other tabs reload them. */
   changed?: (keys: readonly DocKey[]) => void;
+  /** The account took a push from this device: what the server knows of you moved. */
+  uploaded?: () => void;
   isVisible?: () => boolean;
   isOnline?: () => boolean;
 }
@@ -848,6 +850,7 @@ export class SyncEngine {
         changeBetween(before.tables, after.tables).keys,
       );
       for (const notice of outcome.notices) this.o.notify(notice);
+      if (answer.results.some((r) => r.status === "ok")) this.o.uploaded?.();
       // A delete saved makes room: new docs of that kind can try again.
       const answered = new Map(
         answer.results.map((r) => [docKeyOf({ kind: r.kind, id: r.id }), r]),

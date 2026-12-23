@@ -3,7 +3,7 @@ import { raiseDrawer } from "./sidebar";
 
 // A course opens in the workbench that can act on it (docs/PRODUCT-MODEL.md
 // §2.6), on `pnpm dev:mock`: an old `/courses/$code` link lands in
-// Schedule's drill-in over Search, where `?view=` says where in the one
+// Schedule's drill-in over Courses, where `?view=` says where in the one
 // scrolling panel; Plan opens its own drill-in; Back stays in each.
 
 let errors: string[] = [];
@@ -21,7 +21,7 @@ test.afterEach(() => {
 const back = (page: Page, to: string) =>
   page.getByRole("button", { name: `Back to ${to}` }).first();
 
-test("an old course link opens Schedule's drill-in over Search", async ({
+test("an old course link opens Schedule's drill-in over Courses", async ({
   page,
   isMobile,
 }) => {
@@ -30,7 +30,7 @@ test("an old course link opens Schedule's drill-in over Search", async ({
   // A phone's drawer rests at peek on arrival (docs/decisions.md).
   if (isMobile) await raiseDrawer(page);
   const url = new URL(page.url());
-  expect(url.searchParams.get("tab")).toBe("search");
+  expect(url.searchParams.get("tab")).toBe("courses");
   // The term students are registering for.
   expect(url.searchParams.get("term")).toMatch(/^\d{6}$/);
   await expect(
@@ -48,9 +48,9 @@ test("an old course link opens Schedule's drill-in over Search", async ({
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /Course page/ })).toHaveCount(0);
 
-  // Back stays in Schedule: Search was put under it.
-  await back(page, "Search").click();
-  await expect(page).toHaveURL(/\/schedule\/search/);
+  // Back stays in Schedule: Courses, their own list, was put under it.
+  await back(page, "Courses").click();
+  await expect(page).toHaveURL(/\/schedule\/courses/);
 });
 
 test("an old link's view is where the panel lands", async ({

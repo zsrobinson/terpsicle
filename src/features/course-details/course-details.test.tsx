@@ -1119,8 +1119,7 @@ describe("Course details", () => {
         // (QA S3), and it counts as a cross-link.
         const link = within(jada).getByRole("link", { name: "View reviews" });
         expect(link.closest("p")).toHaveTextContent(/^View reviews$/);
-        link.addEventListener("click", (e) => e.preventDefault());
-        link.click();
+        fireEvent.click(link);
         expect(track).toHaveBeenCalledWith("cross_link_clicked", {
           from: "schedule",
           to: "reviews",
