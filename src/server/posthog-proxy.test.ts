@@ -49,6 +49,16 @@ describe("proxyPostHog", () => {
     expect(headers.has("Host")).toBe(false);
   });
 
+  it.each([
+    "https://terpsicle.com/ingest//evil.example/a.js",
+    "https://terpsicle.com/ingest/\\evil.example/a.js",
+    "https://terpsicle.com/ingest//static/../evil.example/a.js",
+  ])("never leaves PostHog's hosts: %s", async (url) => {
+    const fetcher = fakeUpstream();
+    await proxyPostHog(new Request(url), fetcher);
+    expect(new URL(upstreamCall(fetcher).url).host).toBe("us.i.posthog.com");
+  });
+
   it("strips Set-Cookie from the response", async () => {
     const fetcher = fakeUpstream(
       new Response("{}", {
