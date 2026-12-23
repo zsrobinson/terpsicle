@@ -243,16 +243,14 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
   );
   await expect(first).toHaveAttribute("target", "_blank");
   if (isMobile) {
-    // Its title has loaded, and "Review" and Dismiss leave it no room to say
-    // anything: under the name is the term alone, never a title cut to a word.
+    // The title goes after the term where it has room to say something, and
+    // on a narrower phone isn't there at all: never cut to a word.
     const row = rows.first();
-    await expect(row).toContainText("·");
     const shown = { useInnerText: true };
+    await expect(row).toContainText(/Spring 2027 · \w/, shown);
+    await page.setViewportSize({ width: 300, height: 844 });
     await expect(row).toContainText("Spring 2027", shown);
     await expect(row).not.toContainText("·", shown);
-    // With room, it's there.
-    await page.setViewportSize({ width: 480, height: 844 });
-    await expect(row).toContainText(/Spring 2027 · \w/, shown);
     await page.setViewportSize({ width: 390, height: 844 });
   }
   // A mouse finds Dismiss on the row it's over; a phone always shows it.
