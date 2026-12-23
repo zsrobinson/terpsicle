@@ -1882,11 +1882,11 @@ describe("the composer", () => {
     // The month opens on its day, and the arrows go from there.
     await waitFor(() =>
       expect(
-        within(picker).getByRole("button", { name: "Fri, Oct 2" }),
+        within(picker).getByRole("button", { name: "Friday, Oct 2" }),
       ).toHaveFocus(),
     );
     await user.click(
-      within(picker).getByRole("button", { name: "Sat, Oct 3" }),
+      within(picker).getByRole("button", { name: "Saturday, Oct 3" }),
     );
     await waitFor(() => expect(field).toHaveFocus());
     expect(field).toHaveValue("Lab writeup 3pm");
@@ -2520,9 +2520,10 @@ describe("on a phone", () => {
       }),
     ).toBeVisible();
     const user = userEvent.setup();
-    await user.click(
-      within(drawer).getByRole("button", { name: "Add a task" }),
-    );
+    // At rest its own row has the +; raised, the panel's header has one too.
+    const [add] = within(drawer).getAllByRole("button", { name: "Add a task" });
+    if (!add) throw new Error("no + on the drawer");
+    await user.click(add);
     let sheet = await screen.findByRole("dialog", { name: "Add a task" });
     await waitFor(() =>
       expect(
@@ -2534,7 +2535,9 @@ describe("on a phone", () => {
     // Added, the sheet steps out of the way.
     await user.keyboard("Buy a lab coat{Enter}");
     expect(await within(main).findByText("Buy a lab coat")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Add a task" })).toBeNull(),
+    );
     // A day is named by its heading; its + starts a task there.
     expect(
       within(main).getByRole("region", {
@@ -2634,7 +2637,7 @@ describe("on a phone", () => {
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
     await user.click(within(sheet).getByRole("menuitem", { name: "Edit" }));
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    sheet = await screen.findByRole("dialog", { name: "Edit task" });
     expect(within(sheet).getByRole("textbox", { name: "Title" })).toHaveValue(
       "Office hours",
     );
