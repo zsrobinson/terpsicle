@@ -1,3 +1,4 @@
+import { notifyManager } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -85,6 +86,7 @@ import {
 } from "./chat-home";
 import { ChatPage } from "./chat-page";
 import { type ChatTarget, type ChatView, targetLocation } from "./nav";
+import { chatKeys } from "./queries";
 import { chatUnreadQuery } from "./unread-query";
 import { forgetUnsent } from "./unsent";
 
@@ -1197,6 +1199,91 @@ describe("ChatPage", () => {
     });
   });
 
+  it("drops a course you left on another device, once the server says so", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    useChatHome.setState({
+      follows: { [fixtureTermId]: ["CMSC330", "CMSC351"] },
+    });
+    joinedRoom({ following: false });
+    await page({ course: "CMSC351", room: "everyone" });
+    expect(await screen.findByRole("button", { name: "Join" })).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull();
+    // The one you didn't open keeps its place until its own answer.
+    expect(useChatHome.getState().follows).toEqual({
+      [fixtureTermId]: ["CMSC330"],
+    });
+    expect(client.chat.unfollow).not.toHaveBeenCalled();
+  });
+
+  it("keeps a join while the server's catalog doesn't have the course", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    useChatHome.setState({ follows: { [fixtureTermId]: ["CMSC351"] } });
+    const joins = joinedRoom({ following: false }).mockResolvedValue({
+      status: "not-found",
+    });
+    await page({ course: "CMSC351", room: "everyone" });
+    await waitFor(() => expect(joins).toHaveBeenCalled());
+    await answersHeard();
+    expect(useChatHome.getState().follows).toEqual({
+      [fixtureTermId]: ["CMSC351"],
+    });
+  });
+
+  it("keeps a join the server hasn't heard of yet", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    // The room's answers say you haven't joined, before and during it.
+    const joins = joinedRoom({ following: false });
+    let join = () => {};
+    client.chat.follow.mockReturnValue(
+      new Promise((resolve) => {
+        join = () => resolve({ status: "ok" });
+      }),
+    );
+    const { user } = await page({ course: "CMSC351", room: "everyone" });
+    await user.click(await screen.findByRole("button", { name: "Join" }));
+    await waitFor(() => expect(client.chat.follow).toHaveBeenCalled());
+    const joined = { [fixtureTermId]: ["CMSC351"] };
+    await answersHeard();
+    await act(async () => {
+      await chatQueryClient()?.invalidateQueries({ queryKey: chatKeys.joins });
+    });
+    await answersHeard();
+    expect(joins).toHaveBeenCalledTimes(2);
+    expect(useChatHome.getState().follows).toEqual(joined);
+    joinedRoom({ following: true });
+    await act(async () => join());
+    await waitFor(() => expect(joins).toHaveBeenCalledTimes(3));
+    await answersHeard();
+    expect(useChatHome.getState().follows).toEqual(joined);
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeVisible();
+  });
+
   it("keeps no join for a class your main schedule already has", async () => {
     quietSockets();
     signedIn();
@@ -1402,6 +1489,12 @@ describe("ChatPage, a link's message", () => {
     expect(screen.queryByText("Couldn't find that message")).toBeNull();
   });
 });
+
+/** Every query's answer is in, and has reached the page. */
+async function answersHeard() {
+  await waitFor(() => expect(chatQueryClient()?.isFetching()).toBe(0));
+  await act(() => new Promise<void>((done) => notifyManager.schedule(done)));
+}
 
 /** The open room's joins have you in them. */
 function joinedRoom({ following }: { following: boolean }) {

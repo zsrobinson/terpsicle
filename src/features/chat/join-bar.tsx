@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Room } from "~/core/chat";
@@ -5,7 +6,7 @@ import type { CourseCode } from "~/core/schema";
 import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { changeFollows, useChatHome, useMainPlan } from "./chat-home";
-import { followCourse } from "./chat-mutations";
+import { followCourse, isFollowChanging } from "./chat-mutations";
 import type { RoomJoins } from "./queries";
 import { showNote } from "./undo";
 
@@ -17,10 +18,10 @@ import { showNote } from "./undo";
 /**
  * Whether you write here or only read. Your schedules' sections give you
  * the other rooms, so only a course's own room waits for Join, unless
- * your main plan has the course. A join is kept per browser: one made on
- * another device is the server's `following`, kept here too (being in the
- * room's joins isn't enough, since your main plan puts you there). Null
- * until that has come.
+ * your main plan has the course. A join is kept per browser: one made, or
+ * left, on another device is the server's `following`, followed here too
+ * (being in the room's joins isn't enough, since your main plan puts you
+ * there). Null until that has come.
  */
 export function useJoined(
   room: Room,
@@ -34,13 +35,20 @@ export function useJoined(
   const inPlan =
     plan?.courses.some((c) => c.courseCode === courseCode) ?? false;
   const course = room.kind === "course";
+  const client = useQueryClient();
+  const following = data?.following ?? null;
   useEffect(() => {
-    if (!course || !data?.following) return;
+    if (!course || following === null) return;
+    if (isFollowChanging(client, { termId, courseCode })) return;
+    const here = useChatHome.getState().follows[termId] ?? [];
+    if (here.includes(courseCode) === following) return;
     changeFollows(termId, (codes) =>
-      codes.includes(courseCode) ? [...codes] : [...codes, courseCode],
+      following
+        ? [...codes, courseCode]
+        : codes.filter((c) => c !== courseCode),
     );
     // Only as the answer comes: leaving isn't undone by the one already here.
-  }, [course, termId, courseCode, data]);
+  }, [client, course, termId, courseCode, following]);
   if (!course || followed || inPlan) return true;
   return isPending ? null : false;
 }
