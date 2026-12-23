@@ -73,6 +73,28 @@ describe("undoToast", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it("lets Tab past Undo, and gives focus back once it's pressed", async () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <button type="button">Before</button>
+        <Toaster />
+        <button type="button">After</button>
+      </TooltipProvider>,
+    );
+    act(() => undoToast({ id: "t", message: "Deleted", onUndo: () => {} }));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    const before = screen.getByRole("button", { name: "Before" });
+    act(() => before.focus());
+    await userEvent.tab();
+    expect(undo).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+    act(() => before.focus());
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(before).toHaveFocus());
+  });
+
   it("says what happened, and Undo runs once and closes it", async () => {
     renderToaster();
     const onUndo = vi.fn();

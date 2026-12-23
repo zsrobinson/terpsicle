@@ -19,6 +19,7 @@ import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatsFreshness } from "~/features/course-details/seats-freshness";
 import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { Walks } from "~/features/travel/walks";
+import { focusPastRow } from "~/lib/focus-once-drawn";
 import { useCampus } from "~/state/data-hooks";
 import { useCurrentPlan, usePlanProblemsState } from "~/state/hooks";
 import { EmptyState } from "~/ui/empty-state";
@@ -104,6 +105,12 @@ export function ProblemsPanel() {
   );
 }
 
+const problemRowId = (problem: Problem) => `problem:${problem.id}`;
+
+/** The panel on screen, which takes focus as a drill-in does. */
+const activeLayer = () =>
+  document.querySelector<HTMLElement>("[data-layer][data-active]");
+
 function Row({
   problem,
   termId,
@@ -123,6 +130,7 @@ function Row({
       icon={PROBLEM_ICON[problem.kind]}
       testId={`problem-${problem.kind}`}
       title={<MessageText message={problem.title} />}
+      rowId={problemRowId(problem)}
       onOpen={() => openProblem(problem)}
       detail={
         problem.detail.length > 0 ? (
@@ -173,7 +181,11 @@ function FixButton({
       change={
         fix.kind === "switch" ? <MessageText message={fix.change} /> : undefined
       }
-      onApply={() => applyFix(problem, fix)}
+      onApply={() => {
+        // Its row goes with it: on to the next problem, or the panel.
+        focusPastRow(problemRowId(problem), activeLayer);
+        applyFix(problem, fix);
+      }}
     />
   );
 }

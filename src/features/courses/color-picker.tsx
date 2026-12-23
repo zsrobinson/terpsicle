@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   COURSE_COLOR_LABELS,
   COURSE_PALETTE,
@@ -9,6 +9,7 @@ import {
 import type { CourseCode, CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { setCourseColor } from "~/features/schedule/actions";
+import { useInView } from "~/features/schedule/schedule-view";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -65,6 +66,7 @@ export function CourseColorPicker({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent className="w-auto p-2" aria-label="Course colors">
+        <CloseOnMove close={() => setOpen(false)} />
         <div className="grid grid-cols-6 gap-1.5">
           {COURSE_PALETTE.map((c) => (
             <Swatch
@@ -81,6 +83,20 @@ export function CourseColorPicker({
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * Closes the palette when another tool or drill-in opens: a tool's key (`2`)
+ * works from inside it, and its dot is then behind that tool. In the palette,
+ * so a row's dot doesn't draw again on every switch.
+ */
+function CloseOnMove({ close }: { close: () => void }) {
+  const view = useInView((v) => JSON.stringify([v.tab, v.drill]));
+  const opened = useRef(view);
+  useEffect(() => {
+    if (view !== opened.current) close();
+  }, [view, close]);
+  return null;
 }
 
 export function Swatch({

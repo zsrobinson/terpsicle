@@ -539,6 +539,67 @@ describe("the words students use for a course", () => {
     ]);
   });
 
+  it.each([
+    ["cs 131", "CMSC131"],
+    ["cs131", "CMSC131"],
+    ["compsci", "CMSC131"],
+    ["orgo", "CHEM231"],
+    ["orgo 2", "CHEM241"],
+    ["micro", "ECON200"],
+    ["psych", "PSYC100"],
+  ])("knows the nickname: %s → %s", (query, first) => {
+    expect(searchCourses(named, query)[0]).toBe(first);
+    expect(searchCourses(rows, query)[0]).toBe(first);
+  });
+
+  it("finds a course by one of its sections, however it's written", () => {
+    for (const query of [
+      "cmsc131 0101",
+      "cmsc 131 0101",
+      "CMSC131-0101",
+      "cmsc131 (fc01)",
+    ])
+      expect(searchCourses(named, query)[0], query).toBe("CMSC131");
+    // Not a course the term has: nothing says what was meant.
+    expect(searchCourses(named, "cmsc999 0101")).toEqual([]);
+  });
+
+  it("looks past what comes before a professor's name", () => {
+    const taught = createCourseSearch([
+      aCourse({
+        code: "CMSC330",
+        sections: [aSection({ instructors: ["Ada Hollis"] })],
+      }),
+    ]);
+    for (const query of ["dr hollis", "dr. hollis", "Prof. Hollis"])
+      expect(searchCourses(taught, query), query).toEqual(["CMSC330"]);
+  });
+
+  it("keeps what a nickname finds as typed, after what it stands for", () => {
+    const csi = createCourseSearch([
+      ...term,
+      aCourse({ code: "ENME427", title: "CSI Mechanical" }),
+    ]);
+    const found = searchCourses(csi, "cs");
+    expect(found[0]).toBe("CMSC131");
+    expect(found.at(-1)).toBe("ENME427");
+  });
+
+  it("puts a regular course before the topics and graduate courses its words fit as well", () => {
+    const words = createCourseSearch(
+      ["PHYS709", "PHYS798A", "PHYS371", "PHYS389", "PHYS171"].map((code) =>
+        aCourse({ code, title: "Modern Physics" }),
+      ),
+    );
+    expect(searchCourses(words, "physics")).toEqual([
+      "PHYS171",
+      "PHYS371",
+      "PHYS389",
+      "PHYS709",
+      "PHYS798A",
+    ]);
+  });
+
   it("reads a department's code as its code, not as another's name", () => {
     const applied = createCourseSearch(
       [...term, aCourse({ code: "AMSC460", title: "Computational Methods" })],

@@ -27,19 +27,13 @@ Which switches are on in production, what's known to be wrong, and what waits on
 - The scheduler takes about 4s to show a plan at 4× CPU slowdown (1.1–1.4s without it; a cold `?demo=1` load of the mock build, 2026-12-23). The time is React rendering spread over the page, with no one part to blame, so less on the first screen is what would cut it.
 - Home's "Today's classes" list may drop its gliding fill between two rows: `e2e/interaction/glide-neighbours.spec.ts` "Home's lists glide" fails about 2 runs in 5 with the fill hidden at (453, 258), the 4px gap above the second class row after the walk between them, on PR 429's code as on a00c02a's (Chromium 153, 1280×900). Twelve standalone walks over the same path never reproduced it. For the interaction PR (product model's PR 2): find the cause; if a person can see the fill drop there, it breaks docs/RULES.md §8, to fix in `src/components/ui/glide.tsx`, not a test to retry.
 - For later PRs, from review round 12 (the owner's words):
-  - Course details' description toggle: collapsed it's 12/16 grey, expanded 12/20 near-black, and the text shifts 4px.
-  - Plan: Back pushes every clicked course; "11 of 11 planned" is clipped at 320 and 768px, with a 57px band at 768; Plan's dropdown doesn't match Schedule's tabs.
+  - Plan's dropdown doesn't match Schedule's tabs.
   - Samples are CS-only (samples are being scrapped anyway).
-  - Winter and summer are still in the ⋯ menu.
   - No grab cursor on draggable rows.
   - Home's section headers.
-  - A hint sits over the day header's rule.
   - "No classes before" wording.
 - For later PRs, from review round 13:
   - Chat's headers are 2px off each other (55 vs 57px).
-  - A course description's colour changes as it expands, rgb(87,86,83) to rgb(16,15,15).
-  - Clicking a block opens a 288px toolbar holding ~110px of icons, and the block shows no selected state.
-  - At 390px the week's 50px band holds only the view toggle.
   - At 1920px the calendar's words are ~11px in 290px-wide blocks.
   - One screenshot showed the whole app in the fallback font 3s after load, not reproduced in four reloads: Geist is `font-display: optional` and preloaded on every route with a matching URL, type and crossorigin, so a cold first visit whose font misses the ~100ms block window keeps Arial (metric-matched) for that page's life; worth a look at the font's cache headers and whether the preload starts early enough. (2026-12-18: `fallback`, which would swap Geist in, was tried and moves words: the bar's marks by 2px, and Privacy's end on a phone by 91px. `optional` stays; `src/styles/fonts.css` has the numbers.)
 
