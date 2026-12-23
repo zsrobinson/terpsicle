@@ -40,9 +40,9 @@ const requests = create<{ count: number; warm: boolean }>(() => ({
  * closed once it's in: opening is then a state change.
  */
 export function warmFeedbackSheet(): void {
-  void FeedbackSurface.preload().then((here) => {
+  void FeedbackSurface.preload().then(() => {
     // Offline: the click asks again, and says so if it still can't.
-    if (here) requests.setState({ warm: true });
+    if (FeedbackSurface.arrived()) requests.setState({ warm: true });
   });
 }
 

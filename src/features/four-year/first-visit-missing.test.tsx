@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { useAccount } from "~/features/auth/account-store";
 import { mockDataSource } from "~/fixtures";
+import { createBucketDataSource } from "~/state/data-source";
 import { connectPublished } from "~/state/query/published";
 import { renderInRouter } from "~/ui/test-utils";
 import type { PlanNav } from "./model";
@@ -17,7 +18,7 @@ vi.mock("./first-visit", async (original) => {
 });
 
 it("says so in its place, and Try again brings it", async () => {
-  connectPublished(mockDataSource);
+  connectPublished(createBucketDataSource(mockDataSource));
   useAccount.setState({ status: "signed-out" });
   const nav = {
     search: { tab: "overview" },

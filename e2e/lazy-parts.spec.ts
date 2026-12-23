@@ -16,6 +16,8 @@ async function drop(page: Page, part: string) {
   return { dropped: () => dropped, letThrough: () => page.unroute(file) };
 }
 
+const MISSING = "Share didn't load. Check your connection and try again.";
+
 /** The page is still there, not the router's failure state. */
 async function pageStands(page: Page) {
   await expect(page.locator("#calendar")).toBeVisible();
@@ -37,8 +39,9 @@ test("a phone's Share says its sheet didn't load, and opens on the next press", 
     await page.getByRole("menuitem", { name: /^Share Schedule A/ }).tap();
   };
   await share();
+  // The resting drawer says a toast's words in its own strip.
   await expect(
-    page.getByText("Share didn't load. Check your connection and try again."),
+    page.locator("[data-workbench-drawer]").getByText(MISSING),
   ).toBeVisible();
   expect(sheetCode.dropped()).toBeGreaterThan(0);
   await pageStands(page);

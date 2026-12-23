@@ -3,6 +3,7 @@ import { act, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { aMeUser, aPlan, mockDataSource } from "~/fixtures";
+import { createBucketDataSource } from "~/state/data-source";
 import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
 import { renderInRouter } from "~/ui/test-utils";
@@ -16,7 +17,7 @@ vi.mock("./seat-watches", () => {
 });
 
 it("keeps the plan's row when the seat watches around it don't load, and stops waiting for them", async () => {
-  connectPublished(mockDataSource);
+  connectPublished(createBucketDataSource(mockDataSource));
   useAccount.setState({
     status: "signed-in",
     user: aMeUser(),

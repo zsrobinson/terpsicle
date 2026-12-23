@@ -13,19 +13,21 @@ interface SurfaceProps {
   quiet?: boolean;
 }
 
-export function lazySurface<P extends SurfaceProps>(
+export function lazySurface<P extends object>(
   load: () => Promise<(props: P) => ReactNode>,
   /** What didn't load, as the note starts: "Notifications". */
   name: string,
-): LazyComponent<P> {
-  const Surface = lazyComponent<P>(load, Missing, { Loading: null });
+): LazyComponent<P & SurfaceProps> {
+  const Surface = lazyComponent<P & SurfaceProps>(load, Missing, {
+    Loading: null,
+  });
 
-  function Missing({ open, onOpenChange, quiet = false }: P) {
+  function Missing({ open, onOpenChange, quiet = false }: SurfaceProps) {
     useEffect(() => {
       if (!open) return;
       let current = true;
-      void Surface.preload().then((here) => {
-        if (here || !current) return;
+      void Surface.preload().then(() => {
+        if (Surface.arrived() || !current) return;
         onOpenChange(false);
         if (quiet) return;
         // The toasts' own chunk, which the root has loaded by now
