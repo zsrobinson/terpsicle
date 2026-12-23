@@ -119,9 +119,12 @@ async function pickAndHoldStill(page: Page, id: "todo" | "chat") {
   await expect(bar(page).locator("[data-bar-context]")).toHaveText(/\w/, {
     useInnerText: true,
   });
-  await expect.poll(() => overContext(page)).toBeLessThanOrEqual(0);
-  // At rest, not on its way past it: a name opened now would be seen.
-  await page.waitForTimeout(400);
+  // At rest, not on its way past.
+  await expect
+    .poll(() =>
+      bar(page).evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
   expect(await overContext(page)).toBeLessThanOrEqual(0);
 }
 
@@ -243,13 +246,17 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     page,
   }) => {
     await pickAndHoldStill(page, "todo");
-    const url = page.url();
-    // The second click of a double click isn't the page's, which has a
-    // control there by now.
-    await page.mouse.down({ clickCount: 2 });
-    await page.mouse.up({ clickCount: 2 });
-    await page.waitForTimeout(250);
-    expect(page.url()).toBe(url);
+    const context = bar(page).locator("[data-bar-context]");
+    const week = await context.innerText();
+    // "Back a week" is under the pointer by now. The second click of a double
+    // click isn't for it, and the next one is: one week back, not two.
+    for (const clickCount of [2, 1]) {
+      await page.mouse.down({ clickCount });
+      await page.mouse.up({ clickCount });
+    }
+    await expect(context).not.toHaveText(week, { useInnerText: true });
+    await context.getByRole("link", { name: "Ahead a week" }).click();
+    await expect(context).toHaveText(week, { useInnerText: true });
   });
 
   test("picking Chat clears its context, and names open again once the pointer moves", async ({
