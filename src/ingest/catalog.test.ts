@@ -11,7 +11,7 @@ import {
   TermsFileSchema,
 } from "~/core/schema";
 import { createMemoryBlobStore } from "./blob-store";
-import { runCatalog } from "./catalog";
+import { noteRoom, runCatalog } from "./catalog";
 import { createHttpClient } from "./http";
 import { readJson, silentLogger } from "./publish";
 import { runSeats } from "./seats";
@@ -155,5 +155,15 @@ describe("catalog crawl", () => {
     await seats("2026-12-05T19:10:00Z");
     const seated = await readJson(store, manifestKey(TERM), ManifestSchema);
     expect(seated?.seats?.fetchedAt).toBe("2026-12-05T19:10:00.000Z");
+  });
+});
+
+describe("noteRoom", () => {
+  it("keeps a building's room when a later class there has none", () => {
+    const codes = {};
+    noteRoom(codes, "ESJ", { room: null, lastSeen: "2026-12-01" });
+    noteRoom(codes, "ESJ", { room: "0202", lastSeen: "2026-12-02" });
+    noteRoom(codes, "ESJ", { room: null, lastSeen: "2026-12-03" });
+    expect(codes).toEqual({ ESJ: { room: "0202", lastSeen: "2026-12-03" } });
   });
 });
