@@ -563,8 +563,12 @@ What sits where you'd write in a course room you haven't joined: "You're reading
 _Avoid_: read-only (that's a room nobody can write in anymore), preview
 
 **Posting here**:
-The two plain lines over the composer the first time you open a course's chat (until "Got it" or your first post there): your name is on everything you post, so posting answers to graded work is a bad idea; Report is in each message's menu. Neutral, never a lecture, and never "a bot checks your messages". Code calls them the room rules.
+The one plain line under the composer until your first post in any room, leading into "What's allowed": your name is on everything you post, so posting answers to graded work is a bad idea. Neutral, never a lecture, and never "a bot checks your messages". Code calls it the room rule.
 _Avoid_: rules, before you post (in UI)
+
+**Starter**:
+One of the two short first messages offered over the composer in a room nobody's written in ("Hi, everyone!"). It fills the field, and you send it. Code says `ROOM_STARTERS`.
+_Avoid_: suggestion, template, icebreaker
 
 **Mention**:
 "@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted.

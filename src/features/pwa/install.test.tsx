@@ -129,6 +129,16 @@ describe("requestInstallPrompt", () => {
     expect(ask()).toBe(true);
   });
 
+  it("never opens over someone typing, and leaves the next moment free to ask", () => {
+    browserOffersPrompt();
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    field.focus();
+    expect(ask()).toBe(false);
+    field.remove();
+    expect(ask()).toBe(true);
+  });
+
   it("never shows in the installed app", () => {
     browserOffersPrompt();
     vi.spyOn(window, "matchMedia").mockImplementation(
