@@ -197,6 +197,7 @@ export async function submitReview(
   if (!checked.ok) return checked.result;
 
   const instructor = await resolveInstructor(env, input, now);
+  if (!instructor) return { status: "unknown-instructor" };
   const fields: ReviewFields = {
     termId: input.termId,
     rating: input.rating,

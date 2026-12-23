@@ -6,8 +6,10 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { writeResultWords } from "~/core/reviews";
 import {
+  deptChunkKey,
   LatestReviewsSchema,
   type MyReview,
+  manifestKey,
   PageReviewsSchema,
   PlanetTerpReviewsResultSchema,
   PublicReviewSchema,
@@ -19,10 +21,18 @@ import {
   ReviewWriteResultSchema,
 } from "~/core/schema";
 import {
+  aCourse,
+  aDeptChunk,
+  aHistoryDept,
+  aHistoryOffering,
+  aManifest,
+  aManifestDepartment,
   anIdentity,
   anInstructor,
   aPlanetTerpDept,
   aReviewSubmitInput,
+  aSection,
+  FIXTURE_HASH,
 } from "~/fixtures";
 import { runDailyJob } from "~/jobs/daily";
 import { handleApi } from "../api/router";
@@ -43,6 +53,7 @@ import {
   now,
   openQueue,
   Person,
+  publishHistory,
   publishPlanetTerp,
   queuedTextHash,
   resetTables,
@@ -57,6 +68,19 @@ const cmscPlanetTerp = () =>
       kruskal: anInstructor({ slug: "kruskal", name: "Clyde Kruskal" }),
     },
     names: { "ada brandt": "brandt", "clyde kruskal": "kruskal" },
+  });
+
+/** The history of a department where one course had these instructors. */
+const taught = (code: string, instructors: string[]) =>
+  aHistoryDept({
+    dept: code.slice(0, 4),
+    courses: [
+      {
+        code,
+        title: null,
+        offerings: [aHistoryOffering({ instructors: [...instructors].sort() })],
+      },
+    ],
   });
 
 const signIn = (id: string, name = `Person ${id}`) =>
@@ -77,6 +101,15 @@ beforeEach(async () => {
   setClock("2027-02-10T15:00:00.000Z");
   await resetTables();
   await publishPlanetTerp(cmscPlanetTerp());
+  await publishHistory([
+    taught("CMSC351", [
+      "Ada Brandt",
+      "Clyde Kruskal",
+      "Imani Okafor",
+      ...Array.from({ length: 11 }, (_, i) => `Visiting Lecturer ${i}`),
+    ]),
+    taught("MATH140", ["Imani Okafor"]),
+  ]);
   author = await signIn("tstudent", "Test Student");
   reader = await signIn("tclassmate", "Test Classmate");
   admin = await signIn("tadmin", "Test Admin");
@@ -527,6 +560,59 @@ describe("the instructor registry", () => {
     });
     const math = (await mine(third)).find((r) => r.course === "MATH140");
     expect(math?.instructorId).not.toBe(a?.instructorId);
+  });
+
+  it("only adds someone Testudo lists, spelled as Testudo does", async () => {
+    const made = aReviewSubmitInput({ reviewedName: "Imani Okafor Is Unfair" });
+    expect(await author.submit(made)).toEqual({ status: "unknown-instructor" });
+    expect(await mine(author)).toEqual([]);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM instructors").first("n"),
+    ).toBe(0);
+
+    await author.submit({ ...made, reviewedName: "IMANI  okafor" });
+    await author.submit({
+      ...made,
+      reviewedName: "clyde KRUSKAL",
+      body: BODY_2,
+    });
+    expect((await mine(author)).map((r) => r.instructorName).sort()).toEqual([
+      "Clyde Kruskal",
+      "Imani Okafor",
+    ]);
+  });
+
+  it("adds someone in a term too new for the history", async () => {
+    const termId = "202701";
+    await env.DATA.put(
+      manifestKey(termId),
+      JSON.stringify(
+        aManifest({
+          termId,
+          departments: [
+            aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH }),
+          ],
+        }),
+      ),
+    );
+    await env.DATA.put(
+      deptChunkKey(termId, "CMSC", FIXTURE_HASH),
+      JSON.stringify(
+        aDeptChunk({
+          termId,
+          courses: [
+            aCourse({ sections: [aSection({ instructors: ["Noor Haddad"] })] }),
+          ],
+        }),
+      ),
+    );
+    const input = aReviewSubmitInput({ reviewedName: "Noor Haddad" });
+    expect(await author.submit(input)).toEqual({
+      status: "unknown-instructor",
+    });
+    expect(await author.submit({ ...input, termId })).toMatchObject({
+      status: "published",
+    });
   });
 
   it("names a PlanetTerp instructor as PlanetTerp does, not as a request says", async () => {

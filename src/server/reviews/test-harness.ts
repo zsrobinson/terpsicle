@@ -4,6 +4,8 @@
 import { env } from "cloudflare:workers";
 import { vi } from "vitest";
 import {
+  HISTORY_MANIFEST_KEY,
+  historyDeptKey,
   type Identity,
   PLANETTERP_MANIFEST_KEY,
   type PlanetTerpDept,
@@ -14,6 +16,7 @@ import {
   type ReviewWriteResult,
   ReviewWriteResultSchema,
 } from "~/core/schema";
+import type { HistoryDept } from "~/core/schema/history";
 import { type ApiEnv, handleApi } from "../api/router";
 import { startSession } from "../auth/session";
 import { upsertUser } from "../auth/store";
@@ -115,6 +118,22 @@ export async function publishPlanetTerp(file: PlanetTerpDept): Promise<void> {
       generatedAt: now().toISOString(),
       gradesThrough: null,
       departments: [{ code: file.dept, hash }],
+    }),
+  );
+}
+
+/** Publishes these departments' instructor histories as the only ones. */
+export async function publishHistory(files: HistoryDept[]): Promise<void> {
+  const hash = "00000000000000bb";
+  for (const file of files)
+    await env.DATA.put(historyDeptKey(file.dept, hash), JSON.stringify(file));
+  await env.DATA.put(
+    HISTORY_MANIFEST_KEY,
+    JSON.stringify({
+      schemaVersion: 1,
+      generatedAt: now().toISOString(),
+      terms: [],
+      departments: files.map(({ dept }) => ({ code: dept, hash })),
     }),
   );
 }
