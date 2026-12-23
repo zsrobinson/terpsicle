@@ -231,8 +231,9 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
 
   // Each week is a URL that Back and a copied link keep.
   const title = await page.getByRole("heading", { level: 1 }).textContent();
+  // In the bar, or leading the page where a phone's bar has no room.
   await page
-    .getByRole("banner")
+    .getByRole("navigation", { name: "Weeks" })
     .getByRole("link", { name: "Ahead a week" })
     .click();
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(

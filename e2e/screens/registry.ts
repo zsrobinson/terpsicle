@@ -426,7 +426,14 @@ async function reactionPicker(page: Page, viewport: Viewport) {
     .last();
   await expect(mine).toBeVisible(LOAD);
   const react = mine.getByRole("button", { name: "React", exact: true });
+  const menu = page.getByRole("dialog", { name: "Your message" });
   await expect(async () => {
+    // A tap on a busy page can land as a long press, which opens the menu
+    // over the message.
+    if (await menu.isVisible()) {
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden({ timeout: 1_000 });
+    }
     if (!(await react.isVisible())) {
       if (viewport === "phone") await mine.locator("[data-message-body]").tap();
       else await mine.hover();
