@@ -475,13 +475,14 @@ export function WeekAgenda({
   props: ViewProps;
 }) {
   const { today } = props;
-  // One just checked off stays, with its Undo, until you move on.
-  const checked = useJustChecked((s) => s.current?.uid);
+  // What you check off stays put until you leave this week, so the rows under
+  // it hold still while you check down the list.
+  const held = useJustChecked((s) => s.held);
   const isLate = (item: TodoItem) =>
     item.dueDate !== null &&
     item.dueDate < today &&
     weekStartOf(item.dueDate) === weekStartOf(today) &&
-    (!props.done.has(item.uid) || item.uid === checked);
+    (!props.done.has(item.uid) || held.has(item.uid));
   const thisWeek = weekDates(weekStartOf(anchor)).includes(today);
   const late = thisWeek ? props.items.filter(isLate).sort(compareItems) : [];
   const due = byDate(props.items.filter((item) => !late.includes(item)));

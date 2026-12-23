@@ -10,7 +10,15 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { AccountCluster } from "~/components/account-cluster";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
@@ -31,7 +39,7 @@ import {
   KEPT_ACCOUNT_DETAIL,
   KEPT_ACCOUNT_NOTE,
 } from "./account-boot";
-import { AccountButton } from "./account-button";
+import { AccountButton, preloadAccountMenu } from "./account-button";
 import {
   type AccountClient,
   FLAGS_OFF,
@@ -181,6 +189,10 @@ class UnsavedChangesError extends Error {
   override name = "UnsavedChangesError";
 }
 
+// The menus' rows load once a page is up, before anyone opens one: how long
+// that takes isn't what these tests are about.
+beforeAll(preloadAccountMenu);
+
 beforeEach(() => {
   useAccount.setState({
     status: "loading",
@@ -280,8 +292,9 @@ describe("the top bar's account button", () => {
     // ⋯ beside it holds the rest: Settings, the theme, About.
     await user.click(screen.getByRole("button", { name: "More" }));
     const menu = await screen.findByRole("menu");
+    // The rows' code loads as the menu opens.
     expect(
-      within(menu).getByRole("menuitemradio", { name: "Dark" }),
+      await within(menu).findByRole("menuitemradio", { name: "Dark" }),
     ).toBeInTheDocument();
     // Signing in asks nobody to agree to anything (docs/decisions.md,
     // "Privacy and terms: plain words, nothing to accept"); both pages are

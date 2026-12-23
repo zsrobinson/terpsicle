@@ -102,15 +102,24 @@ const MONTH_WORDS = Object.keys(MONTHS)
   .sort((a, b) => b.length - a.length)
   .join("|");
 
-/** Words that lead into a date or time and go with it: "due fri", "by 5pm". */
-const LEAD = String.raw`(?:(?:due|by|on|at|before)\s+)?`;
+/** Words that lead into a date or time and go with it: "due fri", "due by 5pm", "@ 5pm". */
+const LEADS = String.raw`(?:(?:due|by|on|at|before)\s+){0,2}(?:@\s*)?`;
+const LEAD = `(?:${LEADS})`;
 /** Not inside a word: "fri" in "friend" isn't Friday. */
 const START = String.raw`(?<![\p{L}\p{N}])`;
 /** Nor the start of one, or of whose it is: "today's notes" aren't due today. */
 const END = String.raw`(?![\p{L}\p{N}]|['’]\p{L})`;
-/** Neither end of "5-7pm": one time would leave the other in the title. */
-const ONE_TIME = String.raw`(?<!\d(?:[ap]m)?[-–])`;
-const NOT_FROM = String.raw`(?![-–]\d)`;
+/**
+ * Neither end of "5-7pm", "5 to 7pm" or "5pm - 7pm": one time would leave the
+ * other in the title. "Exam 2 - 5pm" isn't one: a bare number first, spaced.
+ */
+const ONE_TIME = String.raw`(?<!\d(?:\s?[ap]m)?(?:[-–]|\s+to\s+)|(?::\d{2}|\d\s?[ap]m)\s+[-–]\s+)`;
+const NOT_FROM = String.raw`(?![-–]\d|\s+(?:to|[-–])\s+\d{1,2}(?::\d{2}|\s?[ap]\.?m))`;
+/** Nor of "fri-sun", "mon/wed", "dec 28-30" or "12/28 to 12/30", the same way. */
+const DAYS = `(?:(?:${WEEKDAY_WORDS})|(?:${MONTH_WORDS})\\.?\\s+\\d{1,2}|\\d{1,2}/\\d{1,2})`;
+const TO = String.raw`(?:\s?[-–]\s?|/|\s+to\s+)`;
+const ONE_DAY = `(?<!${START}${DAYS}${TO})`;
+const NOT_FROM_DAY = `(?!${TO}${DAYS}${END}|[-–]\\d{1,2}(?![\\d:]|\\s?[ap]\\.?m))`;
 /** A date's own weekday goes with it: "Friday, Oct 16". */
 const ITS_DAY = String.raw`(?:(?:${WEEKDAY_WORDS})\.?,?\s+)?`;
 const ORDINAL = `(?:st|nd|rd|th)?`;
@@ -132,6 +141,8 @@ interface Context {
   today: IsoDate;
   weekStart: WeekStart;
   courses: ReadonlyMap<string, CourseCode>;
+  /** The date read was "tonight" (dates are read before times). */
+  tonight: boolean;
 }
 
 const rx = (source: string) => new RegExp(source, "giu");
@@ -202,7 +213,7 @@ const RULES: readonly Rule[] = [
     // "oct 14", "October 14th", "oct. 14, 2026"
     kind: "date",
     pattern: rx(
-      `${START}${LEAD}${ITS_DAY}(${MONTH_WORDS})\\.?\\s+(\\d{1,2})${ORDINAL}(?:,?\\s+(\\d{4}))?${END}`,
+      `${START}${ONE_DAY}${LEAD}${ITS_DAY}(${MONTH_WORDS})\\.?\\s+(\\d{1,2})${ORDINAL}(?:,?\\s+(\\d{4}))?${END}${NOT_FROM_DAY}`,
     ),
     read: (m, { today }) => {
       const month = MONTHS[(m[1] ?? "").toLowerCase()] ?? 0;
@@ -218,7 +229,7 @@ const RULES: readonly Rule[] = [
     // Not "1/2 of the chapter".
     kind: "date",
     pattern: rx(
-      `${START}${LEAD}${ITS_DAY}(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?${END}(?!\\s+of\\b)`,
+      `${START}${ONE_DAY}${LEAD}${ITS_DAY}(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?${END}(?!\\s+of\\b)${NOT_FROM_DAY}`,
     ),
     read: (m, { today }) => {
       const month = Number(m[1]);
@@ -284,7 +295,9 @@ const RULES: readonly Rule[] = [
   {
     // "fri", "this friday": the coming one, today included.
     kind: "date",
-    pattern: rx(`${START}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}`),
+    pattern: rx(
+      `${START}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}${NOT_FROM_DAY}`,
+    ),
     read: (m, { today }) => {
       const day = WEEKDAYS[(m[1] ?? "").toLowerCase()];
       return day ? comingWeekday(day, today) : null;
@@ -296,10 +309,10 @@ const RULES: readonly Rule[] = [
     // A lone "a" or "p" only right after the number: "3 a day" isn't 3am. And
     // "hw 4a" is a problem's part, unless "at" or minutes say it's a time.
     pattern: rx(
-      `${START}${ONE_TIME}((?:due|by|on|at|before)\\s+)?(\\d{1,2})(?::(\\d{2}))?(?:\\s?([ap])\\.?m\\.?|([ap]))${END}${NOT_FROM}`,
+      `${START}${ONE_TIME}(${LEADS})(\\d{1,2})(?::(\\d{2}))?(?:\\s?([ap])\\.?m\\.?|([ap]))${END}${NOT_FROM}`,
     ),
     read: (m) =>
-      m[5]?.toLowerCase() === "a" && m[1] === undefined && m[3] === undefined
+      m[5]?.toLowerCase() === "a" && !m[1] && m[3] === undefined
         ? null
         : clock(m[2] ?? "", m[3], m[4] ?? m[5]),
   },
@@ -315,10 +328,10 @@ const RULES: readonly Rule[] = [
     // morning, but 11:59 is the end of the day)
     kind: "time",
     pattern: rx(
-      `${START}${ONE_TIME}(at\\s+)?(\\d{1,2})(?::(\\d{2}))?${END}${NOT_FROM}`,
+      `${START}${ONE_TIME}(${LEADS})(\\d{1,2})(?::(\\d{2}))?${END}${NOT_FROM}`,
     ),
-    read: (m) => {
-      const at = m[1] !== undefined;
+    read: (m, { tonight }) => {
+      const at = /(?:at\s+|@\s*)$/i.test(m[1] ?? "");
       const [, , hourText = "", minuteText] = m;
       const hour = Number(hourText);
       const twelve = hour >= 1 && hour <= 12;
@@ -327,8 +340,14 @@ const RULES: readonly Rule[] = [
         return clock(hourText, minuteText, undefined);
       // A bare number is a count ("ch 4"), unless "at" says it's a time.
       if (!twelve || (!at && minuteText === undefined)) return null;
+      // "tonight at 8" is the evening, and "tonight at 12" is midnight.
+      if (tonight && hour === 12 && Number(minuteText ?? 0) === 0)
+        return 23 * 60 + 59;
       const pm =
-        hour < 8 || hour === 12 || (hour === 11 && minuteText === "59");
+        tonight ||
+        hour < 8 ||
+        hour === 12 ||
+        (hour === 11 && minuteText === "59");
       return clock(hourText, minuteText, pm ? "pm" : "am");
     },
   },
@@ -358,6 +377,7 @@ export function parseQuickAdd(
     today: clockNow.date,
     weekStart,
     courses: new Map(courses.map((c) => [c.toUpperCase(), c])),
+    tonight: false,
   };
   const taken: Candidate[] = [];
   for (const rule of RULES) {
@@ -371,6 +391,7 @@ export function parseQuickAdd(
       const value = rule.read(match, ctx);
       if (value === null) continue;
       taken.push({ kind: rule.kind, start, end, value });
+      if (/tonight$/i.test(match[0])) ctx.tonight = true;
       break;
     }
   }
@@ -391,7 +412,10 @@ export function parseQuickAdd(
   if (date === null && time !== null) date = comingTime(time, now);
 
   return {
-    title: tidyTitle(title, taken.length > 0),
+    title: tidyTitle(
+      title,
+      taken.length > 0 && !/[\p{L}\p{N}]/u.test(text.slice(at)),
+    ),
     date,
     time,
     course: value("course") as CourseCode | null,
@@ -400,11 +424,13 @@ export function parseQuickAdd(
 }
 
 /**
- * Spaces closed up, and with a part `cut`, no dangling "for" or comma where
- * it was. "in" stays: it's the title's own ("turn in fri").
+ * Spaces closed up, no empty "( )", and with a part `cut` from its end, no
+ * dangling "for" or comma where it was ("cmsc351 what to look for" keeps its
+ * own). "in" stays: it's the title's ("turn in fri").
  */
 function tidyTitle(text: string, cut: boolean): string {
   return text
+    .replace(/\([\s,;:-]*\)/g, " ")
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim()

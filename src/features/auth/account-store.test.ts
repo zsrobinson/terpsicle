@@ -4,6 +4,7 @@ import type { Flags, MeResult, MeUser } from "~/core/schema";
 import { SYNC_RESET_KEY } from "~/features/sync/status";
 import { api } from "~/server/fns/api";
 import { createTestQueryClient } from "~/state/query/testing";
+import { holdWaitingWrite, WAITING_WRITES_MS } from "~/ui/waiting-writes";
 import {
   type AccountClient,
   FLAGS_OFF,
@@ -262,6 +263,46 @@ describe("signing out", () => {
     });
     expect(localStorage.getItem("terpsicle:signed-in")).toBe("0");
     expect(localStorage.getItem(SYNC_RESET_KEY)).toBe("1");
+  });
+
+  /** A change whose Undo is still open: what it sends, and its answer. */
+  function waitingWrite() {
+    let answer = () => {};
+    const send = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    holdWaitingWrite(send);
+    return { send, answer: () => answer() };
+  }
+
+  it.each(["signOut", "deleteAccount"] as const)(
+    "%s first sends what's waiting on an Undo, while there's a session",
+    async (end) => {
+      const { signOut, remove } = client(signedIn);
+      const ended = end === "signOut" ? signOut : remove;
+      await useAccount.getState().load();
+      const { send, answer } = waitingWrite();
+      const ending = useAccount.getState()[end]();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(ended).not.toHaveBeenCalled();
+      answer();
+      await ending;
+      expect(ended).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("doesn't wait forever for one that never answers", async () => {
+    const { signOut } = client(signedIn);
+    await useAccount.getState().load();
+    waitingWrite();
+    const ending = useAccount.getState().signOut();
+    await vi.advanceTimersByTimeAsync(WAITING_WRITES_MS);
+    await ending;
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it("does the same when the account is deleted", async () => {

@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { COURSE_PATH } from "~/core/routing";
 import {
@@ -114,6 +115,12 @@ class WatchRefused extends Error {
   ) {
     super(result.status);
   }
+}
+
+/** Whether a watch's own toast ("Watching …", or why it didn't start) is up. */
+export function watchToastUp(): boolean {
+  // Its sonner id is ours and a count (`slotFor`, ~/ui/toast).
+  return toast.getToasts().some((t) => String(t.id).startsWith(`${TOAST_ID}#`));
 }
 
 /** Why a watch didn't start, in plain words. */

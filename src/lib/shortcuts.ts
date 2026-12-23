@@ -3,7 +3,8 @@ import { chordWords } from "~/core/keys/list";
 
 // The keyboard layer (SPEC §3.13): `/` search, `1`–`5` tabs, `Esc` back,
 // `⌘Z`/`⇧⌘Z` undo/redo, and `↑`/`↓`/`↵` reserved for previewing sections on
-// the calendar. Shortcuts never fire while someone is typing.
+// the calendar. Shortcuts never fire while someone is typing, or on the page
+// behind an open dialog or sheet.
 //
 // Each `useShortcut` adds its own listener. A handler that acts calls
 // `event.preventDefault()`, and later listeners skip handled events; effects
@@ -52,10 +53,32 @@ export interface Chord {
   shift?: boolean;
   /** Also fire while typing (e.g. Esc). Default false. */
   whileTyping?: boolean;
+  /** Also fire while a dialog or sheet is open (the list `?` toggles). Default false. */
+  overDialogs?: boolean;
+}
+
+/** The kit's modal surfaces while they're open (~/ui/dialog, ~/ui/sheet). */
+const OPEN_MODAL =
+  '[data-slot="dialog-content"][data-open], [data-sheet-viewport] > [data-open]';
+
+/**
+ * Whether the key is the one `chord` names. On a layout with no Latin letters
+ * (Russian, Greek, Hebrew) ⌘Z's `key` is "я", so there the key's place on the
+ * keyboard says which it is, as the browser's own ⌘ shortcuts do.
+ */
+function sameKey(event: KeyboardEvent, chord: Chord): boolean {
+  const key = event.key.toLowerCase();
+  if (key === chord.key.toLowerCase()) return true;
+  return (
+    chord.mod === true &&
+    /^[a-z]$/i.test(chord.key) &&
+    /^[^\p{ASCII}]$/u.test(key) &&
+    event.code === `Key${chord.key.toUpperCase()}`
+  );
 }
 
 export function matches(event: KeyboardEvent, chord: Chord): boolean {
-  if (event.key.toLowerCase() !== chord.key.toLowerCase()) return false;
+  if (!sameKey(event, chord)) return false;
   const mod = isApple ? event.metaKey : event.ctrlKey;
   const otherMod = isApple ? event.ctrlKey : event.metaKey;
   if (Boolean(chord.mod) !== mod || otherMod || event.altKey) return false;
@@ -86,6 +109,7 @@ export function useShortcut(
       const chord = parsed.find((c) => matches(event, c));
       if (!chord) return;
       if (!chord.whileTyping && isTypingTarget(event.target)) return;
+      if (!chord.overDialogs && document.querySelector(OPEN_MODAL)) return;
       if (handlerRef.current(event)) event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);

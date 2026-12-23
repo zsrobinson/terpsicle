@@ -174,6 +174,9 @@ describe("parseQuickAdd: times", () => {
     ["at 8a", 8 * 60],
     ["5p", 17 * 60],
     ["by 9:15am", 9 * 60 + 15],
+    ["by 5:30", 17 * 60 + 30],
+    ["@ 5pm", 17 * 60],
+    ["@5", 17 * 60],
     ["noon", 12 * 60],
     ["midnight", 23 * 60 + 59],
   ])("reads %s", (text, time) => {
@@ -200,11 +203,46 @@ describe("parseQuickAdd: what only looks like a date or time", () => {
     // From when to when: one time would lose the other.
     "office hours 5-7pm",
     "section 8:30–9:20",
+    "office hours 5 to 7pm",
+    "shift 9am - 5pm",
+    // Nor from which day to which.
+    "orientation jan 4-8",
+    "trip 12/28-12/30",
+    "trip dec 28 to jan 2",
+    "study for mon/wed quiz",
     // Words of the title's own, with nothing after them to belong to.
     "check in",
     "find what the prompt asks for",
   ])("leaves %s alone", (text) => {
     expect(read(text)).toMatchObject({ title: text, date: null, time: null });
+  });
+
+  it("reads tonight's times as the evening's", () => {
+    // "at 8" alone is the morning's; "tonight at 8" was 8am, hours ago.
+    expect(read("email prof tonight at 8")).toMatchObject({
+      title: "email prof",
+      date: "2026-09-29",
+      time: 20 * 60,
+    });
+    expect(read("run 9:30 tonight").time).toBe(21 * 60 + 30);
+    expect(read("tonight at 12").time).toBe(23 * 60 + 59);
+    expect(read("tonight 8am").time).toBe(8 * 60);
+  });
+
+  it("leaves nothing of a date or time behind in the title, and takes nothing else", () => {
+    expect(read("due by friday: read ch 4").title).toBe("read ch 4");
+    expect(read("by 5:30 finish essay").title).toBe("finish essay");
+    expect(read("essay due @ 5pm").title).toBe("essay");
+    expect(read("lab report (due friday)").title).toBe("lab report");
+    expect(read("lab (CMSC351, fri 5pm)").title).toBe("lab");
+    // The course came off the front; the end is the title's own.
+    expect(read("cmsc351 what to look for").title).toBe("what to look for");
+    // A number before a dash isn't a time's start.
+    expect(read("exam 2 - 5pm")).toMatchObject({ title: "exam 2", time: 1020 });
+    expect(read("hw3-fri")).toMatchObject({
+      title: "hw3",
+      date: "2026-10-02",
+    });
   });
 
   it("keeps the in of turning work in", () => {

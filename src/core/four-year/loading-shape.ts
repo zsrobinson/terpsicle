@@ -28,11 +28,13 @@ export function gradesShown(
  * How many courses each list on the grid holds, and what each semester shows
  * of its grades: Before UMD, then the fall and spring of its first four
  * years. A year with only one of them, or with a winter or summer too, isn't
- * the two cards a loading year draws, so none from there on.
+ * the two cards a loading year draws, so none from there on. A semester in
+ * `lines` has a line about its schedule under them, as tall as a course.
  */
 export function semesterCounts(
   doc: Pick<FourYearDoc, "firstTermId" | "entries" | "grades">,
   statusOf: StatusOf,
+  lines: { has: (term: FourYearTerm) => boolean } = new Set(),
 ): { before: number; courses: number[]; grades: number[] } {
   const semesters: FourYearTerm[] = [];
   for (const { terms } of yearsOf(fourYearColumns(doc)).slice(0, 4)) {
@@ -41,7 +43,9 @@ export function semesterCounts(
   }
   return {
     before: entriesInTerm(doc, "before").length,
-    courses: semesters.map((term) => entriesInTerm(doc, term).length),
+    courses: semesters.map(
+      (term) => entriesInTerm(doc, term).length + (lines.has(term) ? 1 : 0),
+    ),
     grades: semesters.map((term) => gradesShown(doc, term, statusOf)),
   };
 }

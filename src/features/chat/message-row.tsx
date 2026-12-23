@@ -1,3 +1,4 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { cn } from "cn";
 import {
   Copy,
@@ -86,8 +87,9 @@ import { showNote } from "./undo";
 // a phone, opens them as a menu.
 
 // The reaction picker and its emoji data load on the first React: about
-// 100 KB that Chat itself never waits for (scripts/check-bundle.ts).
-const loadPicker = () => import("./emoji-picker");
+// 50 KB that Chat itself never waits for (scripts/check-bundle.ts). Browser
+// only, so the Worker's build leaves the data out.
+const loadPicker = createClientOnlyFn(() => import("./emoji-picker"));
 const PickerBody = lazyComponent(
   () => loadPicker().then((m) => m.EmojiPicker),
   () => (
@@ -508,12 +510,12 @@ function MessageMenu({
       >
         Copy link
       </ActionMenuItem>
-      <ActionMenuSeparator />
       {mine && writable && canEdit(item) ? (
         <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onEdit}>
           Edit
         </ActionMenuItem>
       ) : null}
+      <ActionMenuSeparator />
       {mine ? (
         <ActionMenuItem
           variant="destructive"
@@ -990,7 +992,6 @@ function Toolbar({
         >
           Copy link
         </ActionMenuItem>
-        <ActionMenuSeparator />
         {mine && writable && canEdit(item) ? (
           <ActionMenuItem
             icon={<Pencil aria-hidden="true" />}
@@ -999,6 +1000,7 @@ function Toolbar({
             Edit
           </ActionMenuItem>
         ) : null}
+        <ActionMenuSeparator />
         {mine ? (
           <ActionMenuItem
             variant="destructive"

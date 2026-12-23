@@ -1,6 +1,7 @@
 // Anonymous product analytics (PostHog). What we track and why:
 // docs/ANALYTICS.md. Add every new event to `AnalyticsEvents` first.
 
+import { createClientOnlyFn } from "@tanstack/react-start";
 import type { CalloutId } from "~/core/home/callouts";
 import type {
   ConnectionVerdict,
@@ -114,7 +115,7 @@ export interface AnalyticsEvents {
   search_sorted: { sort: "relevance" | "code" | "rating" | "seats" };
   /** 0-based position in the results. */
   search_result_opened: { position: number };
-  course_details_tab: { tab: "instructors" | "grades" | "about" };
+  course_details_tab: { tab: "instructors" | "grades" | "about" | "sections" };
   course_added: { via: "details" | "ghost" };
   travel_settings_changed:
     | { setting: "pace"; value: Pace }
@@ -214,7 +215,9 @@ export interface AnalyticsEvents {
   // Terpsicle Plan (V3.md §6). Never a course code, grade, GPA or a
   // course's credits: which ways in and which controls get used.
   four_year_created: { source: "empty" | "template" | "import" | "copy" };
-  four_year_course_added: { via: "search" | "column" | "wildcard-resolve" };
+  four_year_course_added: {
+    via: "search" | "column" | "wildcard-resolve" | "schedule";
+  };
   four_year_course_moved: { via: "drag" | "menu" };
   four_year_wildcard_added: { kind: "pattern" | "gen-ed" };
   four_year_wildcard_resolved: { kind: "pattern" | "gen-ed" };
@@ -288,6 +291,9 @@ export function analyticsEnabled(
 
 type Pending = { event: AnalyticsEvent; properties: object };
 
+/** Browser only, so the Worker's build leaves PostHog's browser SDK out. */
+const loadPostHog = createClientOnlyFn(() => import("./posthog-client"));
+
 let client: ReturnType<typeof startPostHog> | undefined;
 let loading = false;
 // The account boot and sign-in error effects can run before the route's
@@ -306,7 +312,7 @@ export async function initAnalytics(): Promise<void> {
 
   loading = true;
   try {
-    const { startPostHog } = await import("./posthog-client");
+    const { startPostHog } = await loadPostHog();
     client = startPostHog(token);
     for (const { event, properties } of pending)
       client.capture(event, properties);

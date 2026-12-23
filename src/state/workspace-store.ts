@@ -2,11 +2,13 @@ import { create } from "zustand";
 import {
   DEFAULT_TRAVEL_SETTINGS,
   type LocalId,
+  type Plan,
   type TermId,
   type TravelSettings,
 } from "~/core/schema";
 import { newLocalId, nowIso } from "./ids";
 import {
+  changedTerms,
   EMPTY_WORKSPACE,
   plansInTerm,
   reduceWorkspace,
@@ -36,6 +38,8 @@ export interface ChangeNotice {
   toast: boolean;
   /** A second line for the toast: what else the change did. */
   description?: string;
+  /** Undo and redo: the terms that changed, none for a course's color. */
+  terms?: readonly TermId[];
 }
 
 export interface CommitOptions {
@@ -106,6 +110,32 @@ export function workspaceOf(s: Workspace): Workspace {
   };
 }
 
+/**
+ * The workspace a step of history goes to, and the terms that changes. A
+ * snapshot has every term's open tab; only a changed term goes back to its own,
+ * since opening a tab isn't an edit for undo to take back.
+ */
+function stepTo(current: Workspace, snapshot: Workspace) {
+  const terms = changedTerms(current, snapshot);
+  const activePlanByTerm = { ...current.activePlanByTerm };
+  for (const termId of terms) {
+    const open = snapshot.activePlanByTerm[termId];
+    if (open) activePlanByTerm[termId] = open;
+    else delete activePlanByTerm[termId];
+  }
+  return { workspace: { ...snapshot, activePlanByTerm }, terms };
+}
+
+/** `w` with a term's first schedule, where the term has none. */
+function withFirstPlan(w: Workspace, plan: Plan): Workspace {
+  if (plansInTerm(w.plans, plan.termId).length > 0) return w;
+  return {
+    ...w,
+    plans: [...w.plans, plan],
+    activePlanByTerm: { ...w.activePlanByTerm, [plan.termId]: plan.id },
+  };
+}
+
 export const INITIAL_WORKSPACE_STATE = {
   ...EMPTY_WORKSPACE,
   travel: DEFAULT_TRAVEL_SETTINGS,
@@ -143,11 +173,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     const entry = past.at(-1);
     if (!entry) return false;
     const current = workspaceOf(get());
+    const { workspace, terms } = stepTo(current, entry.before);
     set({
-      ...entry.before,
+      ...workspace,
       past: past.slice(0, -1),
       future: [...future, { label: entry.label, before: current }],
-      notice: notice("undo", entry.label, true),
+      notice: { ...notice("undo", entry.label, true), terms },
     });
     return true;
   },
@@ -157,11 +188,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     const entry = future.at(-1);
     if (!entry) return false;
     const current = workspaceOf(get());
+    const { workspace, terms } = stepTo(current, entry.before);
     set({
-      ...entry.before,
+      ...workspace,
       future: future.slice(0, -1),
       past: [...past, { label: entry.label, before: current }],
-      notice: notice("redo", entry.label, true),
+      notice: { ...notice("redo", entry.label, true), terms },
     });
     return true;
   },
@@ -178,13 +210,24 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   ensurePlan: (termId) => {
     const state = get();
     if (!state.hydrated || plansInTerm(state.plans, termId).length > 0) return;
+    const id = newLocalId();
     const next = reduceWorkspace(workspaceOf(state), {
       type: "plan/create",
-      id: newLocalId(),
+      id,
       termId,
       now: nowIso(),
     });
-    set(workspaceOf(next));
+    const first = next.plans.find((p) => p.id === id);
+    if (!first) return;
+    // It's in every step of history too: undoing a change made before it, in
+    // another term, isn't about it.
+    const within = (entries: readonly UndoEntry[]) =>
+      entries.map((e) => ({ ...e, before: withFirstPlan(e.before, first) }));
+    set({
+      ...workspaceOf(next),
+      past: within(state.past),
+      future: within(state.future),
+    });
   },
 
   setTravel: (patch) => set({ travel: { ...get().travel, ...patch } }),

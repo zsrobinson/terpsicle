@@ -18,6 +18,8 @@ import { minify, type Plugin, runnerImport } from "vite";
 
 export const INLINE_SCRIPTS_ID = "virtual:terpsicle/inline-scripts";
 export const INLINE_SCRIPT_HASHES_ID = "virtual:terpsicle/inline-script-hashes";
+/** What INLINE_SCRIPTS_ID is made of: one export per script. */
+const TEXTS_ID = "virtual:terpsicle/inline-script-texts";
 
 /** Where the list of inline scripts lives, relative to the repo root. */
 export const INLINE_SCRIPTS_SOURCE = "src/lib/inline-scripts.ts";
@@ -83,10 +85,15 @@ export async function loadInlineScriptSources(
 }
 
 const RESOLVED_SCRIPTS = `\0${INLINE_SCRIPTS_ID}`;
+const RESOLVED_TEXTS = `\0${TEXTS_ID}`;
 const RESOLVED_HASHES = `\0${INLINE_SCRIPT_HASHES_ID}`;
 
+// A namespace, not an object, so the browser's build keeps only the scripts it
+// names: the document's own are already in the HTML (src/lib/inline-script.tsx).
+const SCRIPTS_CODE = `export * as INLINE_SCRIPTS from "${TEXTS_ID}";\n`;
+
 interface Built {
-  code: { scripts: string; hashes: string };
+  code: { texts: string; hashes: string };
   dependencies: string[];
 }
 
@@ -99,7 +106,12 @@ export function inlineScripts(root: string): Plugin {
       const { scripts, hashes } = await buildInlineScripts(sources);
       return {
         code: {
-          scripts: `export const INLINE_SCRIPTS = ${JSON.stringify(scripts)};\n`,
+          texts: Object.entries(scripts)
+            .map(
+              ([name, text]) =>
+                `export const ${name} = ${JSON.stringify(text)};\n`,
+            )
+            .join(""),
           hashes: `export const INLINE_SCRIPT_HASHES = ${JSON.stringify(hashes)};\n`,
         },
         dependencies,
@@ -118,14 +130,16 @@ export function inlineScripts(root: string): Plugin {
     sharedDuringBuild: true,
     resolveId(id) {
       if (id === INLINE_SCRIPTS_ID) return RESOLVED_SCRIPTS;
+      if (id === TEXTS_ID) return RESOLVED_TEXTS;
       if (id === INLINE_SCRIPT_HASHES_ID) return RESOLVED_HASHES;
       return undefined;
     },
     async load(id) {
-      if (id !== RESOLVED_SCRIPTS && id !== RESOLVED_HASHES) return undefined;
+      if (id === RESOLVED_SCRIPTS) return SCRIPTS_CODE;
+      if (id !== RESOLVED_TEXTS && id !== RESOLVED_HASHES) return undefined;
       const { code, dependencies } = await build();
       for (const file of dependencies) this.addWatchFile(file);
-      return id === RESOLVED_SCRIPTS ? code.scripts : code.hashes;
+      return id === RESOLVED_TEXTS ? code.texts : code.hashes;
     },
     async hotUpdate({ file }) {
       const current = built;
@@ -135,7 +149,7 @@ export function inlineScripts(root: string): Plugin {
       }));
       if (!dependencies.includes(file)) return;
       built = null;
-      for (const id of [RESOLVED_SCRIPTS, RESOLVED_HASHES]) {
+      for (const id of [RESOLVED_TEXTS, RESOLVED_HASHES]) {
         const mod = this.environment.moduleGraph.getModuleById(id);
         if (mod) this.environment.moduleGraph.invalidateModule(mod);
       }

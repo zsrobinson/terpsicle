@@ -89,6 +89,12 @@ function afterPaint(work: () => void): () => void {
   };
 }
 
+/** Whether the draft's picture is one the person chose. */
+function choseImage(): boolean {
+  const { shot } = useDraft.getState();
+  return shot.status === "ready" && shot.shot.fromFile;
+}
+
 /**
  * Takes a new screenshot unless the person edited or chose one. Closing the
  * sheet stops it; `hurry` (Send, pressed while it's taken) has it stop
@@ -116,14 +122,15 @@ function useFreshScreenshot(hurry: RefObject<(() => void) | null>) {
         hurry: hurried.signal,
       }).then(
         (next) => {
-          if (current)
+          // Closed while it was taken, or an image was chosen instead:
+          // nobody asked for this one any more.
+          if (current && !choseImage())
             useDraft.getState().setShot({ status: "ready", shot: next });
-          // Closed while it was taken: nobody will see it.
           else releaseShot(next);
         },
         (error: unknown) => {
           // Closed while it was taken: stopped, not failed.
-          if (!current) return;
+          if (!current || choseImage()) return;
           console.warn("Feedback screenshot failed", error);
           useDraft.getState().setShot({
             status: "failed",

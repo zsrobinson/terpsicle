@@ -18,7 +18,7 @@ import {
   watching,
 } from "~/features/alerts/testing";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
-import { openCourse } from "~/features/courses/actions";
+import { openCourse, openSections } from "~/features/courses/actions";
 import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
 import { forgetReads } from "~/features/notifications/read-here";
 import { openDrill } from "~/features/schedule/schedule-nav";
@@ -264,6 +264,91 @@ describe("Course details", () => {
       Element.prototype.scrollIntoView = scrolled;
       await renderDetails("CMSC351", "grades");
       expect(scrolled).toHaveBeenCalled();
+    });
+
+    describe("the Sections action", () => {
+      /** Where the panel was scrolled to since the last call: the list, each time. */
+      const scrolls = () => {
+        const scrolled = vi.fn();
+        Element.prototype.scrollIntoView = scrolled;
+        return () => {
+          const parts = [...scrolled.mock.contexts];
+          for (const part of parts) {
+            expect(part).toContainElement(screen.getByTestId("sections"));
+            expect(part).not.toContainElement(
+              screen.getByTestId("course-facts"),
+            );
+          }
+          scrolled.mockClear();
+          return parts.length;
+        };
+      };
+
+      it("goes to the list on every press, with nothing added for Back", async () => {
+        const jumps = scrolls();
+        const { router } = await renderDetails("CMSC351");
+        // Opened any other way, a course starts at its title.
+        expect(jumps()).toBe(0);
+        const entries = router.history.length;
+        act(() => openSections("CMSC351"));
+        expect(jumps()).toBe(1);
+        act(() => openSections("CMSC351"));
+        expect(jumps()).toBe(1);
+        expect(router.history.length).toBe(entries);
+      });
+
+      it("raises a phone's resting drawer when the course is already open", async () => {
+        await renderDetails("CMSC351");
+        act(() => useUi.getState().setDrawerSnap("peek"));
+        act(() => openSections("CMSC351"));
+        expect(useUi.getState().drawerSnap).toBe("half");
+      });
+
+      it("goes there from a course a link opened at its grades", async () => {
+        await renderDetails("CMSC351", "grades");
+        const jumps = scrolls();
+        act(() => openSections("CMSC351"));
+        expect(jumps()).toBe(1);
+      });
+
+      it("isn't repeated by Back, Forward or a reload", async () => {
+        const jumps = scrolls();
+        const { router } = await renderDetails("CMSC351", undefined, () =>
+          openSections("CMSC351"),
+        );
+        expect(jumps()).toBe(1);
+        act(() => router.history.back());
+        await waitFor(() =>
+          expect(screen.queryByTestId("sections")).toBeNull(),
+        );
+        act(() => router.history.forward());
+        await screen.findByTestId("sections");
+        expect(jumps()).toBe(0);
+        // What a reload would read: a course, and nowhere in it.
+        expect(router.history.location.state).not.toHaveProperty(
+          "detailsTab",
+          expect.anything(),
+        );
+        expect(useUi.getState().sectionsRequest).toBeNull();
+      });
+    });
+
+    it("jumps to its sections from how many there are, in the facts", async () => {
+      const { user } = await renderDetails("CMSC351");
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      await user.click(
+        within(screen.getByTestId("open-seats")).getByRole("button", {
+          name: "Jump to 4 sections",
+        }),
+      );
+      expect(scrolled).toHaveBeenCalledOnce();
+      expect(scrolled.mock.contexts[0]).toContainElement(
+        screen.getByTestId("sections"),
+      );
+      expect(track).toHaveBeenCalledWith("course_details_tab", {
+        tab: "sections",
+      });
     });
 
     it("leaves Testudo and PlanetTerp as its ways out, and no page of its own", async () => {
@@ -590,7 +675,7 @@ describe("Course details", () => {
       expect(useUi.getState().previewSection).toBeNull();
     });
 
-    it("scrolls a row into view for the calendar's keys, not for the pointer on it", async () => {
+    it("scrolls a row into view for the calendar's keys, not for a pointer on it or on the week", async () => {
       const { user } = await renderDetails();
       const original = Element.prototype.scrollIntoView;
       const scrolled = vi.fn();
@@ -602,6 +687,10 @@ describe("Course details", () => {
         expect(useUi.getState().previewSection).toBe("CMSC351-0401");
         expect(scrolled).not.toHaveBeenCalled();
         await user.unhover(row("0401"));
+        // A pointer passing over the week's sections keeps the list's place.
+        act(() => useUi.getState().setPreviewSection("CMSC351-0401", true));
+        expect(scrolled).not.toHaveBeenCalled();
+        act(() => useUi.getState().setPreviewSection(null));
         // ↑/↓ on the calendar preview a row the list may have scrolled past.
         act(() => useUi.getState().setPreviewSection("CMSC351-0401"));
         expect(scrolled).toHaveBeenCalledTimes(1);
@@ -1081,8 +1170,7 @@ describe("Course details", () => {
         // (QA S3), and it counts as a cross-link.
         const link = within(jada).getByRole("link", { name: "View reviews" });
         expect(link.closest("p")).toHaveTextContent(/^View reviews$/);
-        link.addEventListener("click", (e) => e.preventDefault());
-        link.click();
+        fireEvent.click(link);
         expect(track).toHaveBeenCalledWith("cross_link_clicked", {
           from: "schedule",
           to: "reviews",

@@ -184,6 +184,12 @@ export const TodoListResultSchema = z.strictObject({
   done: z.array(z.string()),
   /** The course groups the person hid ("Hide CMSC216"): their keys. */
   hidden: z.array(z.string()),
+  /**
+   * With no ELMS and nothing in the range: they do have items or tasks, on
+   * other dates. Only sent then, and only when true: a tab from before it
+   * refuses an answer with a field it doesn't know.
+   */
+  elsewhere: z.literal(true).optional(),
 });
 export type TodoListResult = z.infer<typeof TodoListResultSchema>;
 

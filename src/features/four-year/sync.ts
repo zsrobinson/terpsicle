@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { type DocKey, fourYearDocKey } from "~/core/sync";
+import type { DocKey } from "~/core/sync";
 import {
   settleAccountPrefs,
   showSyncedPrefs,
@@ -40,8 +40,6 @@ export function startPlanSync(
     fourYear: {
       subscribe: (edited) =>
         store.subscribe((next, prev) => {
-          if (next.savedLate !== prev.savedLate)
-            runningEngine()?.noteEditedDocs(next.savedLate.map(fourYearDocKey));
           const before = prev.history.present.docs;
           const after = next.history.present.docs;
           if (before !== after && next.changedBy === "person")

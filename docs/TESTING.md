@@ -16,15 +16,17 @@ tools available without running them for every commit.
   transcript import, sign-in and authorization, Reviews, Chat, Todo, seat
   alerts, push, calendar feeds, CSP and representative keyboard accessibility.
   Phone checks cover course navigation, drawer interaction, the drawer with
-  the keyboard up, menus as sheets, product tabs, history and narrow
-  reflow. CI runs it in four shards ("Critical browser journeys (n/4)",
-  `--shard=n/4`), as it runs Screens: one job had outgrown its 20 minutes, and
-  later three shards did too.
+  the keyboard up, menus as sheets, product tabs, history and narrow reflow.
 - **Screens** (the quality gate, [QUALITY-GATE.md](QUALITY-GATE.md)): every
   state of every screen in `e2e/screens/registry.ts`, at phone and desktop
   sizes in light and dark, checked for covered or clipped text, more than one
   filled button per view, sideways scroll, axe, layout shift and one `<h1>`.
-  Its own sharded job; a new route or state goes in the registry.
+  A new route or state goes in the registry.
+- Both browser suites are split over several jobs in `ci.yml`, and both test a
+  build of the mock app (`pnpm preview:mock`), not the dev server, which
+  compiled the app during the tests. A test that holds back or fails a file
+  names it as the dev server and the build each do
+  (`e2e/frame.spec.ts` has one). Run a suite as CI does with `E2E_BUILT=1`.
 - Same-repository PRs deploy the checked build to a preview and run read-only
   live smoke tests. Fork PRs skip the secret-dependent preview. The aggregate
   **Check, build, e2e** requires every applicable job; documentation-only PRs
@@ -46,9 +48,9 @@ over 30 hours old.
 Actions → **Browser diagnostics** → **Run workflow**, on the branch to inspect:
 
 - **regression** runs the complete existing Chromium desktop/phone suite
-  (including broad axe, tooltip and presentation checks), in eight jobs: five
-  shards of desktop and three of phone. A wait there gets 15 s, not the PR
-  gate's 5 s, for a busy runner's dev server (`playwright.regression.config.ts`).
+  (including broad axe, tooltip and presentation checks), in five jobs: three
+  shards of desktop and two of phone. A wait there gets 15 s, not the PR
+  gate's 5 s, for a busy runner (`playwright.regression.config.ts`).
 - **visual** renders all six main screens at desktop and phone widths in both
   themes. Empty URL uses the signed-in mock app; a URL inspects a deployment
   signed out. Download the `page-renders` artifact and inspect its grids.
@@ -74,6 +76,9 @@ owner's iPhone and Android checks are in the PR that added it.
 
 Artifacts expire (7 days for gate reports, 14 for diagnostics); output stays
 git-ignored. Preserve valuable evidence outside Git before expiry.
+
+CI records a Playwright trace only for a failed test's retry. A capture has no
+retry: read its picture and findings, or run it locally with `--trace on`.
 
 ## Local work
 

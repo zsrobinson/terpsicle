@@ -478,6 +478,11 @@ export function WorkbenchDrawer({
                   ref={popup}
                   initialFocus={false}
                   data-snap={snap}
+                  // As tall as it goes, which on a short screen half is too
+                  // (~/lib/drawer-heights): styles.css's `few-rows`.
+                  data-full-height={
+                    heights[snap] === heights.full ? "" : undefined
+                  }
                   // styles.css lifts toasts above the strip while this is
                   // on the page.
                   data-workbench-drawer=""

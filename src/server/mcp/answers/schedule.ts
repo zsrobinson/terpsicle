@@ -119,6 +119,7 @@ export async function checkScheduleAnswer(
     courses: [...courses.values()],
     sections: keys,
     seats,
+    seatsFrozen: term.status === "archived",
     campus,
     travel: travelOf(input),
     now: now.toISOString(),

@@ -23,8 +23,10 @@ import {
 import type { LocalId } from "~/core/schema";
 import { type FourYearDoc, FourYearDocSchema } from "~/core/schema/four-year";
 import { FourYearPrefsSchema } from "~/core/schema/local";
+import { fourYearDocKey } from "~/core/sync/docs";
 import { sameJson } from "~/core/sync/equal";
 import { diffById, type TerpsicleDb } from "~/state/db";
+import { markUnsynced } from "~/state/unsynced";
 
 // Terpsicle Plan's four-year docs (docs/V3.md §2.3): the core reducer with
 // the scheduler's undo history, saved to Dexie's `fourYear` table after each
@@ -53,11 +55,6 @@ export interface FourYearStore {
   notice: FourYearNotice | null;
   /** IndexedDB refused a write: changes last only until the tab closes. */
   storageFailed: boolean;
-  /**
-   * Docs written with a later change, after their own write failed. Sync
-   * marks them unsaved: it read the older copy when it heard of the change.
-   */
-  savedLate: readonly LocalId[];
   /**
    * Who made the last change to the docs: the person (an action, undo or
    * redo), which sync pushes, or the account or IndexedDB, which it doesn't.
@@ -139,7 +136,6 @@ export const INITIAL_FOUR_YEAR_STORE = {
   activeId: null,
   notice: null,
   storageFailed: false,
-  savedLate: [],
   changedBy: "account",
 } satisfies Partial<FourYearStore>;
 
@@ -183,9 +179,8 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
     if (changed.put.length === 0 && changed.remove.length === 0) return;
     queue = queue
       .then(async () => {
-        const late = [...unsaved];
         const ids = new Set([
-          ...late,
+          ...unsaved,
           ...changed.put.map((d) => d.id),
           ...changed.remove,
         ]);
@@ -197,9 +192,11 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
           if (put.length > 0) await target.fourYear.bulkPut(put);
           if (remove.length > 0) await target.fourYear.bulkDelete(remove);
         });
+        // Only the person's changes come here, so they're unsaved to the
+        // account even if sync isn't running to hear of them.
+        await markUnsynced(target, [...ids].map(fourYearDocKey));
         unsaved.clear();
         if (get().storageFailed) set({ storageFailed: false });
-        if (late.length > 0) set({ savedLate: late });
       })
       .catch(failed);
   };

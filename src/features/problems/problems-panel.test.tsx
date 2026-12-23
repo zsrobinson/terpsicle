@@ -76,6 +76,37 @@ describe("Problems tab", () => {
     );
   });
 
+  it("says it kept the changes, not new times, when only the instructor did", async () => {
+    const { user } = await renderPlanTab([panels], "problems");
+    act(() => {
+      const w = useWorkspace.getState();
+      useWorkspace.setState({
+        plans: w.plans.map((p) =>
+          p.id === openPlanNow()?.id
+            ? {
+                ...p,
+                courses: p.courses.map((c) =>
+                  c.courseCode === "ENGL393" && c.snapshot
+                    ? {
+                        ...c,
+                        snapshot: { ...c.snapshot, instructors: ["Someone"] },
+                      }
+                    : c,
+                ),
+              }
+            : p,
+        ),
+      });
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Keep changes" }),
+    );
+    expect(
+      await screen.findByText(/^Kept the changes to ENGL393/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/new times/)).toBeNull();
+  });
+
   it("lists walks whether or not anything needs a look, outside the count", async () => {
     await renderPlanTab([panels], "problems");
     const walks = await screen.findByRole("region", { name: "Walks" });

@@ -131,7 +131,10 @@ test("Plan's first visit is drawn at its place from its loading frame", {
   tag: ["@critical", "@phone"],
 }, async ({ page }) => {
   // Its loading frames stood 24px, then 16px down, and the page 32px.
-  await page.route(/four-year\/first-visit/, async (route) => {
+  // The dev server names it by its path, a build by its file.
+  let held = false;
+  await page.route(/\/first-visit[^/]*\.(tsx|js)(\?|$)/, async (route) => {
+    held = true;
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });
@@ -140,6 +143,7 @@ test("Plan's first visit is drawn at its place from its loading frame", {
   await expect(
     page.getByRole("heading", { level: 1, name: "Start your four-year plan" }),
   ).toBeVisible({ timeout: 20_000 });
+  expect(held, "the page asked for that code").toBe(true);
   const marks = await page.evaluate(
     () => (window as unknown as { __marks: string[] }).__marks,
   );

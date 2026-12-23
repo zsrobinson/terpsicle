@@ -75,7 +75,10 @@ describe("Undo at the end of a checked row (10C)", () => {
     act(() => void offerCheckUndo("done", item, true, () => {}));
     expect(inRow()).toBeVisible();
     act(() => void offerCheckUndo("done", elsewhere, true, () => {}));
-    expect(await screen.findByText("Marked Quiz 2 done")).toBeVisible();
+    // The toast fades in.
+    await waitFor(() =>
+      expect(screen.getByText("Marked Quiz 2 done")).toBeVisible(),
+    );
     expect(inRow()).toBeNull();
   });
 

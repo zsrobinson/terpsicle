@@ -5,14 +5,8 @@ import { MessageText } from "~/components/message-text";
 import type { SectionRef } from "~/core/catalog";
 import type { FitContext } from "~/core/fit";
 import type { LocalId, Section, SectionKey, TermId } from "~/core/schema";
-import {
-  backupSection,
-  canWatchSeats,
-  registrationOrder,
-  type SeatsMap,
-  seatCounts,
-} from "~/core/seats";
-import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { backupSection, type SeatsMap, seatCounts } from "~/core/seats";
+import { useWatchable } from "~/features/alerts/use-watchable";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatWords } from "~/features/course-details/seat-words";
 import { problemWords } from "~/features/courses/problem-words";
@@ -45,6 +39,7 @@ export function RegistrationChecklist({
 }: {
   planId: LocalId;
   termId: TermId;
+  /** In the order to register (`registrationOrder`). */
   sections: readonly SectionRef[];
   /** The plan's Registered marks. */
   registered: ReadonlySet<SectionKey>;
@@ -52,10 +47,9 @@ export function RegistrationChecklist({
   fit: FitContext | null;
   readOnly: boolean;
 }) {
-  const ordered = registrationOrder(sections, seats);
   return (
     <RowList as="ol" divided aria-label="Registration checklist">
-      {ordered.map((ref, i) => (
+      {sections.map((ref, i) => (
         <Row
           key={ref.key}
           index={i}
@@ -95,10 +89,7 @@ function Row({
     ? backupSection(fit, ref.course, ref.section, seats)
     : null;
   const counts = seatCounts(seats, ref.key);
-  const watching = useSeatWatch(termId, ref.key).kind === "watching";
-  // A section you have doesn't need a seat; one you're watching keeps its
-  // bell, so "Watching" stays where it was set.
-  const bell = !readOnly && !done && (canWatchSeats(counts) || watching);
+  const { bell, watching } = useWatchable(termId, ref.key, readOnly, counts);
   const name = `${ref.course.code} ${ref.section.code}`;
   const problems = usePlanProblems();
   const overlaps = problems.flatMap((p) => {
@@ -146,7 +137,8 @@ function Row({
           <span className={cn("flex", ROW_REVEAL)}>
             <CopyButton name={name} />
           </span>
-          {bell ? (
+          {/* A section you have doesn't need a seat. */}
+          {bell && !done ? (
             <span
               className={cn(
                 "flex max-md:min-w-11 max-md:justify-center max-md:[&>button]:hit",

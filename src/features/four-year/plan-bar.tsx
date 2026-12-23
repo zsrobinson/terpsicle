@@ -193,15 +193,18 @@ function DocMenu({ onRename }: { onRename: () => void }) {
       </ActionMenuSub>
       <ActionMenuSeparator />
       <FillItems />
-      <ActionMenuSeparator />
       {Object.keys(doc.grades).length > 0 ? (
-        <ActionMenuItem
-          icon={<Eraser aria-hidden="true" />}
-          onSelect={() => removeGrades(doc)}
-        >
-          Remove grades
-        </ActionMenuItem>
+        <>
+          <ActionMenuSeparator />
+          <ActionMenuItem
+            icon={<Eraser aria-hidden="true" />}
+            onSelect={() => removeGrades(doc)}
+          >
+            Remove grades
+          </ActionMenuItem>
+        </>
       ) : null}
+      <ActionMenuSeparator />
       <ActionMenuItem
         variant="destructive"
         icon={<Trash2 aria-hidden="true" />}
@@ -419,6 +422,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
           Remove grades
         </ActionMenuItem>
       ) : null}
+      <ActionMenuSeparator />
       <ActionMenuItem
         variant="destructive"
         icon={<Trash2 aria-hidden="true" />}

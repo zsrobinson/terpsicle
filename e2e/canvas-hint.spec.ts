@@ -517,7 +517,7 @@ for (const width of [390, 320])
     await row.tap();
     await page
       .getByRole("region", { name: "Week calendar" })
-      .getByRole("button", { name: /^Switch to 0101/ })
+      .getByRole("button", { name: /^Add 0101/ })
       .first()
       .tap();
     await expect(liveToasts(page)).toContainText("MATH240");
@@ -574,7 +574,7 @@ for (const [name, act] of Object.entries(THROUGH))
     await expect(row).toContainText("Tap a section", { timeout: 20_000 });
     const week = page.getByRole("region", { name: "Week calendar" });
     await week
-      .getByRole("button", { name: /^Switch to 0101/ })
+      .getByRole("button", { name: /^Add 0101/ })
       .first()
       .tap();
     await expect(row).toContainText("MATH240 0101");

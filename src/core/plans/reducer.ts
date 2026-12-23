@@ -19,6 +19,7 @@ import type {
   TermId,
 } from "../schema";
 import { sectionKey } from "../schema";
+import { tabsInTerm } from "./main-plan";
 import { cleanPlanName, copyName, nextPlanName } from "./naming";
 
 // The pure reducer behind the plans store. Everything a person can undo goes
@@ -60,6 +61,14 @@ export type PlanAction =
        * color as an add would.
        */
       colors?: Readonly<Partial<Record<CourseCode, CourseColor>>>;
+    }
+  /** Courses put in an empty plan, in the hues they're shown in. One with any course of its own is left alone. */
+  | {
+      type: "plan/fill";
+      planId: LocalId;
+      courses: readonly PlanCourse[];
+      colors?: Readonly<Partial<Record<CourseCode, CourseColor>>>;
+      now: IsoDateTime;
     }
   /** "Copy of X", in the same term, right after it. */
   | { type: "plan/duplicate"; planId: LocalId; id: LocalId; now: IsoDateTime }
@@ -147,11 +156,12 @@ export type PlanAction =
     }
   | { type: "block/remove"; blockId: LocalId };
 
-/** A term's plans in tab order. */
+/**
+ * A term's plans in tab order: ties (two devices each made one) the way the
+ * main plan breaks them, so it's the first tab everywhere.
+ */
 export function plansInTerm(state: PlansState, termId: TermId): Plan[] {
-  return state.plans
-    .filter((p) => p.termId === termId)
-    .sort((a, b) => a.order - b.order);
+  return tabsInTerm(state.plans, termId);
 }
 
 function move<T>(list: readonly T[], from: number, to: number): T[] {
@@ -308,6 +318,20 @@ function withColor(
   return pinColor(state, planId, courseCode, color);
 }
 
+/** A plan whose courses all came at once: each in the hue it was shown in (`colors`), or as an add would pick it. */
+function withColors(
+  state: PlansState,
+  plan: Plan,
+  colors: Readonly<Partial<Record<CourseCode, CourseColor>>> | undefined,
+): PlansState {
+  return plan.courses.reduce((next, { courseCode }) => {
+    const shown = colors?.[courseCode];
+    return shown
+      ? pinColor(next, plan.id, courseCode, shown)
+      : withColor(next, plan.id, courseCode);
+  }, state);
+}
+
 function setSection(
   courses: readonly PlanCourse[],
   courseCode: CourseCode,
@@ -359,14 +383,29 @@ export function plansReducer(
         updatedAt: action.now,
         courses: [...(action.courses ?? [])],
       };
-      let next: PlansState = { ...state, plans: [...state.plans, plan] };
-      for (const c of plan.courses) {
-        const shown = action.colors?.[c.courseCode];
-        next = shown
-          ? pinColor(next, plan.id, c.courseCode, shown)
-          : withColor(next, plan.id, c.courseCode);
-      }
-      return next;
+      return withColors(
+        { ...state, plans: [...state.plans, plan] },
+        plan,
+        action.colors,
+      );
+    }
+    case "plan/fill": {
+      const plan = state.plans.find((p) => p.id === action.planId);
+      if (!plan || plan.courses.length > 0 || action.courses.length === 0)
+        return state;
+      const filled: Plan = {
+        ...plan,
+        courses: [...action.courses],
+        updatedAt: action.now,
+      };
+      return withColors(
+        {
+          ...state,
+          plans: state.plans.map((p) => (p === plan ? filled : p)),
+        },
+        filled,
+        action.colors,
+      );
     }
     case "plan/duplicate": {
       const source = state.plans.find((p) => p.id === action.planId);

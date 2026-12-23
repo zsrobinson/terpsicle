@@ -6,6 +6,7 @@ import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
 import { RELOAD_TOOLTIP, type ReloadTarget, reloadPage } from "~/ui/reload";
 import { WithTooltip } from "~/ui/tooltip";
+import { holdWaitingWrite } from "~/ui/waiting-writes";
 
 // The one way every product says what just happened (docs/COHESION.md): a
 // change with Undo, or a quiet note. Never red: a failure is information,
@@ -34,22 +35,32 @@ function settlePrevious(id: string): void {
 }
 
 /**
- * The sonner id on screen for each of our ids. A toast that's still up is
- * replaced in place. One that has left gets a fresh id: sonner's Toaster merges
- * an update into a toast that's still animating out, and it leaves with it.
+ * The sonner id on screen for each of our ids. A toast that's still up, and in
+ * front, is replaced in place. One that has left gets a fresh id: sonner's
+ * Toaster merges an update into a toast that's still animating out, and it
+ * leaves with it. So does one behind a newer toast, which is taken down: an
+ * update would stay behind, its Undo out of sight.
  */
 const onScreen = new Map<string, string>();
 let shown = 0;
 
-function slotFor(id: string): string {
+export function slotFor(id: string): string {
   const current = onScreen.get(id);
-  // Sonner's own word on whether it's still up: a toast can also leave
-  // without our callbacks (a dismiss-all, the Toaster going away).
-  if (current !== undefined && toast.getToasts().some((t) => t.id === current))
+  // The newest is last.
+  if (current !== undefined && toast.getToasts().at(-1)?.id === current)
     return current;
   const fresh = `${id}#${++shown}`;
   onScreen.set(id, fresh);
+  if (current !== undefined && isUp(current)) toast.dismiss(current);
   return fresh;
+}
+
+/**
+ * Sonner's own word on whether a toast is still up: one can also leave without
+ * our callbacks (a dismiss-all, the Toaster going away).
+ */
+export function isUp(sonnerId: string): boolean {
+  return toast.getToasts().some((t) => t.id === sonnerId);
 }
 
 /**
@@ -165,8 +176,11 @@ export type UndoToast = {
   /** The tooltip on Undo when "Undo" alone is vague: "Put it back". */
   tooltip?: string;
   shortcut?: string;
-  /** Called when the toast leaves without Undo: its time ran out, or it was dismissed. */
-  onDone?: () => void;
+  /**
+   * Called when the toast leaves without Undo: its time ran out, it was
+   * dismissed, or you're signing out, which waits for what this returns.
+   */
+  onDone?: () => unknown;
 };
 
 /**
@@ -186,12 +200,24 @@ export function undoToast({
   const sonnerId = slotFor(id);
   // Settled once: Undo pressed, or the toast left without it.
   let settled = false;
+  const settle = () => {
+    settled = true;
+    release();
+    if (pendingDone.get(id) === done) pendingDone.delete(id);
+  };
   const done = () => {
     if (settled) return;
-    settled = true;
-    if (pendingDone.get(id) === done) pendingDone.delete(id);
-    onDone?.();
+    settle();
+    return onDone?.();
   };
+  // Signing out ends Undo's time, and what waited on it goes first.
+  const release = onDone
+    ? holdWaitingWrite(() => {
+        vacate(id, sonnerId);
+        toast.dismiss(sonnerId);
+        return done();
+      })
+    : () => {};
   pendingDone.set(id, done);
   const show = (duration: number) =>
     toast(message, {
@@ -205,8 +231,7 @@ export function undoToast({
           shortcut={shortcut}
           onClick={() => {
             if (settled) return;
-            settled = true;
-            if (pendingDone.get(id) === done) pendingDone.delete(id);
+            settle();
             vacate(id, sonnerId);
             onUndo();
             toast.dismiss(sonnerId);

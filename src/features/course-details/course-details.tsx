@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelBody, SectionHeader } from "~/components/panel";
+import { JUMP_TO_TOP, PanelBody, SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type CourseCode,
@@ -48,6 +48,16 @@ export interface DetailsApi {
   drawn: number;
 }
 
+/** Scrolls the panel to one of its parts, at once under Reduce Motion. */
+function glideTo(part: HTMLElement | null) {
+  // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  part?.scrollIntoView?.({
+    block: "start",
+    behavior: still ? "auto" : "smooth",
+  });
+}
+
 /** Enough rows to say what the list is, with the panel's title. */
 const FIRST_ROWS = 5;
 /** How many more each render after it: a frame or two's work. */
@@ -80,6 +90,8 @@ export function CourseDetails({
   seatsFoot,
   strip = false,
   jumpTo = null,
+  sectionsAsked = false,
+  onSectionsShown,
   rows = 0,
   onOpenCourse,
   children,
@@ -101,6 +113,9 @@ export function CourseDetails({
   strip?: boolean;
   /** A link's jump on arrival: grades scrolls to Grades, about opens the description. */
   jumpTo?: CourseDetailsTab | null;
+  /** The product's rows are asked for by name: scroll to them, then say so. */
+  sectionsAsked?: boolean;
+  onSectionsShown?: () => void;
   /** How many rows the product's own part lists (Schedule's sections). */
   rows?: number;
   onOpenCourse: (code: CourseCode) => void;
@@ -117,13 +132,14 @@ export function CourseDetails({
     planetTerp.state === "loading" || planetTerp.state === "idle";
   // The title and facts draw first, with the first few sections; the rest
   // of the panel follows in a render a tap interrupts, all of it under what's
-  // there (schedule/README.md, "Speed"). A link's jump needs it all to land.
-  const settled = useDeferredValue(true, Boolean(jumpTo));
+  // there (schedule/README.md, "Speed"). A jump needs it to land.
+  const settled = useDeferredValue(true, jumpTo !== null || sectionsAsked);
   // "Grades ↓", counted: a click before the rest is in draws it all first.
   const [asked, setAsked] = useState(0);
   const rest = settled || asked > 0;
   const drawn = useRowsDrawn(rows, rest, jumpTo !== null || asked > 0);
   const gradesRef = useRef<HTMLElement>(null);
+  const partRef = useRef<HTMLDivElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
 
   // Stable, so 92 memoized rows don't all re-render when one thing changes.
@@ -132,27 +148,29 @@ export function CourseDetails({
     setAsked((n) => n + 1);
   }, []);
   useEffect(() => {
-    if (asked === 0) return;
-    // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
-    const still = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    gradesRef.current?.scrollIntoView?.({
-      block: "start",
-      behavior: still ? "auto" : "smooth",
-    });
+    if (asked > 0) glideTo(gradesRef.current);
   }, [asked]);
+  const jumpToSections = () => {
+    track("course_details_tab", { tab: "sections" });
+    glideTo(partRef.current);
+  };
 
   // Honor a link's jump once, on arrival: it can land a moment after the
   // panel does (a first entry's view is settled in an effect).
   const jumped = useRef(false);
   useEffect(() => {
     if (!rest || jumped.current) return;
-    if (jumpTo !== "grades" && jumpTo !== "about") return;
+    if (jumpTo === null || jumpTo === "instructors") return;
     jumped.current = true;
     if (jumpTo === "about") setAboutOpen(true);
     else gradesRef.current?.scrollIntoView?.({ block: "start" });
   }, [jumpTo, rest]);
+
+  useEffect(() => {
+    if (!rest || !sectionsAsked) return;
+    partRef.current?.scrollIntoView?.({ block: "start" });
+    onSectionsShown?.();
+  }, [sectionsAsked, rest, onSectionsShown]);
 
   return (
     <PanelBody>
@@ -171,6 +189,7 @@ export function CourseDetails({
             seats={seats}
             foot={seatsFoot}
             strip={strip}
+            onSections={rows > 0 ? jumpToSections : undefined}
             onOpenCourse={onOpenCourse}
           />,
         )}
@@ -180,7 +199,9 @@ export function CourseDetails({
           setAboutOpen(open);
         }}
       />
-      {children({ jumpToGrades, drawn })}
+      <div ref={partRef} style={JUMP_TO_TOP}>
+        {children({ jumpToGrades, drawn })}
+      </div>
       {/* With the last rows: each batch before them would push it down. */}
       {rest && drawn >= rows
         ? wrapGrades(

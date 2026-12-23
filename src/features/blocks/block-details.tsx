@@ -71,6 +71,8 @@ export function BlockDetails() {
           : `${COUNTS} You can also drag on an empty part of the calendar.`
       }
       onSubmit={(fields) => {
+        // Going back takes a moment: a second click would add another.
+        if (leaving.current) return;
         if (addBlock(fields, "form") !== null) leave();
       }}
     />

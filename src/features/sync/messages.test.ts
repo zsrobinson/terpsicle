@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SyncNotice } from "./engine";
-import { syncToast } from "./messages";
+import { onlySaved, syncToast } from "./messages";
 
 const firstSignIn = (
   over: Partial<Extract<SyncNotice, { kind: "first-sign-in" }>> = {},
@@ -183,5 +183,33 @@ describe("syncToast", () => {
       description:
         "Delete one to make another. Until then, new ones stay on this device.",
     });
+  });
+});
+
+describe("onlySaved", () => {
+  it("is a plain upload; a new name, a copy or a swapped plan is news", () => {
+    expect(onlySaved(firstSignIn({ uploaded: 3, fromAccount: 1 }))).toBe(true);
+    const clash = [{ from: "Schedule A", to: "Schedule A (copy)" }];
+    expect(onlySaved(firstSignIn({ uploaded: 1, renamed: clash }))).toBe(false);
+    expect(onlySaved(firstSignIn({ copies: clash }))).toBe(false);
+    expect(
+      onlySaved(
+        firstSignIn({
+          fourYear: {
+            uploaded: 1,
+            fromAccount: 1,
+            open: { id: "fy_1", name: "My plan" },
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      onlySaved({
+        kind: "conflict-copy",
+        doc: "plan",
+        from: "Schedule A",
+        to: "Schedule A (copy)",
+      } as SyncNotice),
+    ).toBe(false);
   });
 });

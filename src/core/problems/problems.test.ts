@@ -376,6 +376,24 @@ describe("section problems", () => {
     );
   });
 
+  it("doesn't count full or low sections in an archived term, whose seats never change", () => {
+    for (const seat of [
+      aSeatTuple({ open: 0, total: 30, waitlist: 9 }),
+      aSeatTuple({ open: 1, total: 30 }),
+    ]) {
+      const seats = { "CMSC351-0101": seat };
+      const kinds = (seatsFrozen: boolean) =>
+        planProblems(input([course], plan("0101"), { seats, seatsFrozen })).map(
+          (p) => p.kind,
+        );
+      const frozen = kinds(true);
+      expect(frozen).not.toContain("full");
+      expect(frozen).not.toContain("few-seats");
+      // Nothing else is lost with them.
+      expect(kinds(false)).toHaveLength(frozen.length + 1);
+    }
+  });
+
   it("doesn't count a registered section as full, low or restricted", () => {
     const registered = aPlan({
       termId: TERM,

@@ -16,7 +16,12 @@ import type {
 } from "~/core/schema";
 import { EmptyState } from "~/ui/empty-state";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
-import { nothingFitsTitle, overlapSentence, wildcardNote } from "./labels";
+import {
+  NOT_FOUND_TITLE,
+  nothingFitsTitle,
+  overlapSentence,
+  wildcardNote,
+} from "./labels";
 import { MiniWeek } from "./mini-week";
 
 // When nothing fits (SPEC §3.9; PRODUCT-MODEL "Empty results"): the one
@@ -60,10 +65,11 @@ export function NothingFits({
         headingLevel={3}
         // Over the closest schedules when there are any; else the whole panel's.
         className={cn("w-full px-4 py-8", nearMisses.length > 0 && "my-0")}
-        title={nothingFitsTitle(requiredCount(request.items)).replace(
-          /\.$/,
-          "",
-        )}
+        title={
+          result.truncated
+            ? NOT_FOUND_TITLE
+            : nothingFitsTitle(requiredCount(request.items)).replace(/\.$/, "")
+        }
         line={
           <>
             {overlap ? `${overlapSentence(overlap)} ` : null}
@@ -73,7 +79,9 @@ export function NothingFits({
               </span>
             ))}
             {relaxations.length === 0
-              ? "Loosening one filter isn't enough. Remove a course, or turn off more than one filter."
+              ? result.truncated
+                ? "There were too many combinations to check them all. Remove a course or add filters to narrow them down."
+                : "Loosening one filter isn't enough. Remove a course, or turn off more than one filter."
               : only
                 ? `One change finds ${unlocks(only)}.`
                 : "Any one of these would do it."}
