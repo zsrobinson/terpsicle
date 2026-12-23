@@ -106,7 +106,13 @@ const MONTH_WORDS = Object.keys(MONTHS)
 const LEAD = String.raw`(?:(?:due|by|on|at|before)\s+)?`;
 /** Not inside a word: "fri" in "friend" isn't Friday. */
 const START = String.raw`(?<![\p{L}\p{N}])`;
-const END = String.raw`(?![\p{L}\p{N}])`;
+/** Nor the start of one, or of whose it is: "today's notes" aren't due today. */
+const END = String.raw`(?![\p{L}\p{N}]|['’]\p{L})`;
+/** Neither end of "5-7pm": one time would leave the other in the title. */
+const ONE_TIME = String.raw`(?<!\d(?:[ap]m)?[-–])`;
+const NOT_FROM = String.raw`(?![-–]\d)`;
+/** A date's own weekday goes with it: "Friday, Oct 16". */
+const ITS_DAY = String.raw`(?:(?:${WEEKDAY_WORDS})\.?,?\s+)?`;
 const ORDINAL = String.raw`(?:st|nd|rd|th)?`;
 
 interface Candidate {
@@ -196,7 +202,7 @@ const RULES: readonly Rule[] = [
     // "oct 14", "October 14th", "oct. 14, 2026"
     kind: "date",
     pattern: rx(
-      `${START}${LEAD}(${MONTH_WORDS})\\.?\\s+(\\d{1,2})${ORDINAL}(?:,?\\s+(\\d{4}))?${END}`,
+      `${START}${LEAD}${ITS_DAY}(${MONTH_WORDS})\\.?\\s+(\\d{1,2})${ORDINAL}(?:,?\\s+(\\d{4}))?${END}`,
     ),
     read: (m, { today }) => {
       const month = MONTHS[(m[1] ?? "").toLowerCase()] ?? 0;
@@ -209,9 +215,10 @@ const RULES: readonly Rule[] = [
   },
   {
     // "10/14", "10/14/26", "10/14/2026"
+    // Not "1/2 of the chapter".
     kind: "date",
     pattern: rx(
-      `${START}${LEAD}(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?${END}`,
+      `${START}${LEAD}${ITS_DAY}(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?${END}(?!\\s+of\\b)`,
     ),
     read: (m, { today }) => {
       const month = Number(m[1]);
@@ -226,7 +233,7 @@ const RULES: readonly Rule[] = [
     // "14 oct", "14th October"
     kind: "date",
     pattern: rx(
-      `${START}${LEAD}(\\d{1,2})${ORDINAL}\\s+(${MONTH_WORDS})\\.?(?:,?\\s+(\\d{4}))?${END}`,
+      `${START}${LEAD}${ITS_DAY}(\\d{1,2})${ORDINAL}\\s+(${MONTH_WORDS})\\.?(?:,?\\s+(\\d{4}))?${END}`,
     ),
     read: (m, { today }) => {
       const month = MONTHS[(m[2] ?? "").toLowerCase()] ?? 0;
@@ -253,7 +260,7 @@ const RULES: readonly Rule[] = [
     pattern: rx(`${START}${LEAD}in\\s+(a|an|\\d{1,3})\\s+(days?|weeks?)${END}`),
     read: (m, { today }) => {
       const n = /^an?$/i.test(m[1] ?? "") ? 1 : Number(m[1]);
-      return addDays(today, (m[2] ?? "").startsWith("w") ? n * 7 : n);
+      return addDays(today, /^w/i.test(m[2] ?? "") ? n * 7 : n);
     },
   },
   {
@@ -286,11 +293,15 @@ const RULES: readonly Rule[] = [
   {
     // "5pm", "11:59 p.m.", "at 5:30pm", "by 9am"
     kind: "time",
-    // A lone "a" or "p" only right after the number: "3 a day" isn't 3am.
+    // A lone "a" or "p" only right after the number: "3 a day" isn't 3am. And
+    // "hw 4a" is a problem's part, unless "at" or minutes say it's a time.
     pattern: rx(
-      `${START}${LEAD}(\\d{1,2})(?::(\\d{2}))?(?:\\s?([ap])\\.?m\\.?|([ap]))${END}`,
+      `${START}${ONE_TIME}((?:due|by|on|at|before)\\s+)?(\\d{1,2})(?::(\\d{2}))?(?:\\s?([ap])\\.?m\\.?|([ap]))${END}${NOT_FROM}`,
     ),
-    read: (m) => clock(m[1] ?? "", m[2], m[3] ?? m[4]),
+    read: (m) =>
+      m[5]?.toLowerCase() === "a" && m[1] === undefined && m[3] === undefined
+        ? null
+        : clock(m[2] ?? "", m[3], m[4] ?? m[5]),
   },
   {
     // "noon", "midnight" (the end of that day, as ELMS means it), "eod"
@@ -300,27 +311,33 @@ const RULES: readonly Rule[] = [
       (m[1] ?? "").toLowerCase() === "noon" ? 12 * 60 : 23 * 60 + 59,
   },
   {
-    // "at 17:00", "17:00", "at 5" (1–7 read as afternoon, 8–11 as morning)
+    // "at 17:00", "17:00", "at 5", "5:30" (1–7 read as afternoon, 8–11 as
+    // morning, but 11:59 is the end of the day)
     kind: "time",
-    pattern: rx(`${START}(at\\s+)?(\\d{1,2})(?::(\\d{2}))?${END}`),
+    pattern: rx(
+      `${START}${ONE_TIME}(at\\s+)?(\\d{1,2})(?::(\\d{2}))?${END}${NOT_FROM}`,
+    ),
     read: (m) => {
       const at = m[1] !== undefined;
-      const hour = Number(m[2]);
-      if (m[3] !== undefined) return clock(m[2] ?? "", m[3], undefined);
+      const [, , hourText = "", minuteText] = m;
+      const hour = Number(hourText);
+      const twelve = hour >= 1 && hour <= 12;
+      // "17:00" and "05:30" are a 24-hour clock's.
+      if (minuteText !== undefined && (!twelve || hourText.startsWith("0")))
+        return clock(hourText, minuteText, undefined);
       // A bare number is a count ("ch 4"), unless "at" says it's a time.
-      if (!at || hour < 1 || hour > 12) return null;
-      return clock(
-        String(hour),
-        undefined,
-        hour < 8 || hour === 12 ? "pm" : "am",
-      );
+      if (!twelve || (!at && minuteText === undefined)) return null;
+      const pm =
+        hour < 8 || hour === 12 || (hour === 11 && minuteText === "59");
+      return clock(hourText, minuteText, pm ? "pm" : "am");
     },
   },
   {
-    // "cmsc351", "HIST 200", "for hist200": a course the person has.
+    // "cmsc351", "HIST 200", "for hist200": a course the person has. The "in"
+    // of "turn in cmsc351 essay" stays with its verb.
     kind: "course",
     pattern: rx(
-      `${START}(?:(?:for|in)\\s+)?(\\p{L}{4})\\s?(\\d{3}\\p{L}?)${END}`,
+      `${START}(?:(?:for|(?<!(?:turn|hand|check|log|sign|fill)\\s+)in)\\s+)?(\\p{L}{4})\\s?(\\d{3}\\p{L}?)${END}`,
     ),
     read: (m, { courses }) =>
       courses.get(`${m[1] ?? ""}${m[2] ?? ""}`.toUpperCase()) ?? null,
@@ -374,7 +391,7 @@ export function parseQuickAdd(
   if (date === null && time !== null) date = comingTime(time, now);
 
   return {
-    title: tidyTitle(title),
+    title: tidyTitle(title, taken.length > 0),
     date,
     time,
     course: value("course") as CourseCode | null,
@@ -382,13 +399,19 @@ export function parseQuickAdd(
   };
 }
 
-/** Spaces closed up, and no dangling "for" or comma where a part was. */
-function tidyTitle(text: string): string {
+/**
+ * Spaces closed up, and with a part `cut`, no dangling "for" or comma where
+ * it was. "in" stays: it's the title's own ("turn in fri").
+ */
+function tidyTitle(text: string, cut: boolean): string {
   return text
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim()
-    .replace(/(?:[\s,;:-]+|\s+(?:due|by|on|at|for|in))+$/iu, "")
+    .replace(
+      cut ? /(?:[\s,;:-]+|\s+(?:due|by|on|at|for))+$/iu : /[\s,;:-]+$/u,
+      "",
+    )
     .replace(/^[\s,;:-]+/u, "")
     .trim();
 }
