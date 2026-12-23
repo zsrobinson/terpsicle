@@ -1,5 +1,6 @@
 import type {
   ChatErrorCode,
+  ChatMessage,
   ChatReportReason,
   HeldReason,
   Moderation,
@@ -89,6 +90,25 @@ export function whenWords(iso: string, now: string): string {
 
 /** Consecutive messages by one person within this long share one header. */
 export const RUN_GAP_MS = 5 * 60_000;
+
+/**
+ * Whether a message carries on the one drawn right before it, under the same
+ * name. A reply starts its own group, with its quote over it. The caller
+ * starts one after anything it draws between them: a day, "New", or someone
+ * joining, whose name the words would read as.
+ */
+export function continuesRun(
+  prev: ChatMessage | undefined,
+  item: ChatMessage,
+): boolean {
+  return (
+    prev !== undefined &&
+    campusDay(prev.createdAt) === campusDay(item.createdAt) &&
+    item.replyTo === null &&
+    prev.author.directoryId === item.author.directoryId &&
+    Date.parse(item.createdAt) - Date.parse(prev.createdAt) < RUN_GAP_MS
+  );
+}
 
 /**
  * A message group's time, as Discord heads one: "Today at 4:27am", "Yesterday

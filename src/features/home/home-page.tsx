@@ -9,7 +9,7 @@ import { EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
 import { PageHeader } from "~/ui/page-header";
-import { PhraseLine } from "~/ui/phrase-line";
+import { PhraseLine, WrappingPhrase } from "~/ui/phrase-line";
 import { ProductPage } from "~/ui/product-page";
 import { SplitLayout } from "~/ui/split-layout";
 import { SetupGroup, useDismissedCallouts } from "./callouts";
@@ -277,7 +277,10 @@ export function HomePage() {
           ) : (
             <PhraseLine
               phrases={[
-                homeStatusLine(clock.today, day.statusTerm, calendars),
+                // Wraps on a phone with large text, not off its side.
+                <WrappingPhrase key="status">
+                  {homeStatusLine(clock.today, day.statusTerm, calendars)}
+                </WrappingPhrase>,
                 ...(day.note ? [day.note] : []),
               ]}
             />

@@ -40,8 +40,10 @@ describe("without transition types", () => {
 
 describe("with transition types", () => {
   let started: FakeTransition[] = [];
+  const skip = vi.fn();
   beforeEach(() => {
     started = [];
+    skip.mockClear();
     vi.spyOn(CSS, "supports").mockReturnValue(true);
     (
       document as unknown as { startViewTransition: unknown }
@@ -56,7 +58,7 @@ describe("with transition types", () => {
           updateCallbackDone: Promise.resolve(),
           ready: Promise.resolve(),
           finished,
-          skipTransition() {},
+          skipTransition: skip,
         };
       },
     );
@@ -96,6 +98,33 @@ describe("with transition types", () => {
     await vi.waitFor(() =>
       expect(document.documentElement.dataset.vtType).toBeUndefined(),
     );
+  });
+
+  it("ends for a press on it, so a tap lands, and not for a double tap on what started it", async () => {
+    const press = (target: Element, x: number, y: number) =>
+      target.dispatchEvent(
+        new MouseEvent("pointerdown", {
+          bubbles: true,
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    defaultViewTransition();
+    // Back, in the page; while the pop plays, every point is <html>'s.
+    press(document.body, 26, 24);
+    navigate(at("/reviews/demo", 21), at("/reviews", 20));
+    await Promise.resolve();
+    await Promise.resolve();
+    press(document.documentElement, 28, 25);
+    expect(skip).not.toHaveBeenCalled();
+    press(document.documentElement, 120, 280);
+    expect(skip).toHaveBeenCalledTimes(1);
+    started.at(-1)?.finish();
+    await vi.waitFor(() =>
+      expect(document.documentElement.dataset.vtType).toBeUndefined(),
+    );
+    press(document.documentElement, 200, 400);
+    expect(skip).toHaveBeenCalledTimes(1);
   });
 
   it("starts nothing for search params on one screen", () => {

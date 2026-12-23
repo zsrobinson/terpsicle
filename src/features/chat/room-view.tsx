@@ -19,6 +19,7 @@ import {
   chatErrorWords,
   chatMessageRef,
   classmatesWords,
+  continuesRun,
   dayWords,
   HELP_LINE_TEXT,
   type Join,
@@ -33,7 +34,6 @@ import {
   peopleWords,
   ROOM_STARTERS,
   type Room,
-  RUN_GAP_MS,
   replyQuote,
   roomForWords,
   stillThere,
@@ -71,7 +71,7 @@ import type { BackTo } from "~/ui/page-header";
 import { PAGE_WIDTH } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
-import { noteToast } from "~/ui/toast";
+import { noteToast, useToastUp } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { isMuted, useChatHome, useChatUnread } from "./chat-home";
 import { Allowed, Composer, ComposerSkeleton, ROOM_RULE } from "./composer";
@@ -1049,6 +1049,7 @@ function Messages({
     return () => document.removeEventListener("visibilitychange", look);
   }, [loaded, lastId, onSeen]);
 
+  const toastUp = useToastUp();
   const rows = items;
   const groups = useMemo(
     () => joinGroups(joins, rows, { complete: !more }),
@@ -1114,7 +1115,10 @@ function Messages({
           // A room sits on its newest, by the composer. 8px, and each row's
           // 8px inside its fill: its words start where the composer does.
           className={cn(
-            "flex min-h-full flex-col justify-end px-2 pt-2 pb-4",
+            "flex min-h-full flex-col justify-end px-2 pt-2 pb-4 transition-[padding] duration-(--dur-base) ease-sheet motion-reduce:transition-none",
+            // Room for the toast over the composer: it hid the message just
+            // edited, and the next one sent.
+            toastUp && rows.length > 0 && "pb-20",
             COLUMN,
           )}
           style={
@@ -1155,14 +1159,10 @@ function Messages({
               const newDay =
                 !prev ||
                 campusDay(prev.createdAt) !== campusDay(item.createdAt);
-              // A reply starts its own group, with its quote over it.
               const run =
-                !newDay &&
-                item.replyTo === null &&
-                prev?.author.directoryId === item.author.directoryId &&
-                Date.parse(item.createdAt) - Date.parse(prev.createdAt) <
-                  RUN_GAP_MS &&
-                item.id !== firstUnread;
+                item.id !== firstUnread &&
+                !joinsBefore.has(item.id) &&
+                continuesRun(prev, item);
               return (
                 <Fragment key={item.id}>
                   {/* Joins from an earlier day, the day's divider, then

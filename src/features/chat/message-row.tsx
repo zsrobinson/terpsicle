@@ -1029,6 +1029,12 @@ function EditBox({
   const [draft, setDraft] = useState(text);
   const [busy, setBusy] = useState(false);
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+  // The words are gone on from their end: a phone put the caret before them.
+  useEffect(() => {
+    const el = field.current;
+    el?.setSelectionRange(el.value.length, el.value.length);
+  }, []);
   const save = async () => {
     const trimmed = draft.trim();
     if (!trimmed || busy) return;
@@ -1055,6 +1061,7 @@ function EditBox({
       <WithTooltip label="Shift+Enter starts a new line. Esc stops editing.">
         <Textarea
           id={id}
+          ref={field}
           autoFocus
           value={draft}
           maxLength={CHAT_TEXT_MAX}

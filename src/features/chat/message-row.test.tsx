@@ -555,7 +555,11 @@ describe("MessageRow", () => {
     expect(a.edit).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    const field = screen.getByRole("textbox", { name: "Edit your message" });
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Edit your message",
+    });
+    // Gone on from the end: a phone put new words before the old ones.
+    expect(field.selectionStart).toBe("see you at 6".length);
     await user.clear(field);
     await user.type(field, "see you at 7{Enter}");
     expect(a.edit).toHaveBeenCalledWith(expect.anything(), "see you at 7");

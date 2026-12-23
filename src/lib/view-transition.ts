@@ -102,6 +102,34 @@ function install(): void {
     },
     { capture: true },
   );
+  window.addEventListener("pointerdown", answerPress, {
+    capture: true,
+    passive: true,
+  });
+}
+
+/** The transition on screen now. */
+let playing: ViewTransition | null = null;
+/** Where the last press was that wasn't on one. */
+let pressedAt = { x: Number.NaN, y: Number.NaN };
+/** A second press this near the first is a double tap, not a next one. */
+const SAME_SPOT_PX = 24;
+
+/**
+ * A press while a push or pop plays ends it, so the press lands on the page
+ * that's already there: until it ends, every point is `<html>`'s, and a tap
+ * on the next room did nothing for a third of a second after Back. Ended as
+ * the finger comes down, so the tap itself is the browser's own. A double tap
+ * on Back is still one Back.
+ */
+function answerPress(event: PointerEvent): void {
+  const { clientX: x, clientY: y } = event;
+  if (!playing || event.target !== document.documentElement) {
+    pressedAt = { x, y };
+    return;
+  }
+  if (Math.hypot(x - pressedAt.x, y - pressedAt.y) > SAME_SPOT_PX)
+    playing.skipTransition();
 }
 
 function placeOf(location: ParsedLocation): NavigationPlace {
@@ -259,12 +287,18 @@ function begin(type: ViewTransitionType): Begun {
     },
     attach(transition) {
       if (!transition) return finish();
+      playing = transition;
       // A skipped transition (a newer one started, or skipTransition())
       // rejects `ready` with an AbortError, which is how it's meant to end,
       // not an error: its update still runs, and `finished` still settles.
       transition.ready.catch(() => undefined);
       transition.updateCallbackDone.catch(() => undefined);
-      transition.finished.catch(() => undefined).then(finish);
+      transition.finished
+        .catch(() => undefined)
+        .then(() => {
+          if (playing === transition) playing = null;
+          finish();
+        });
     },
   };
 }
