@@ -46,11 +46,11 @@ describe("shared links", () => {
     useShare.getState().open(encodeShare(payload));
     const copy = await saveSharedCopy(payload);
 
-    expect(copy.dropped).toEqual([CANCELLED_SECTION_KEY]);
+    expect(copy?.dropped).toEqual([CANCELLED_SECTION_KEY]);
     const plans = plansInTerm(useWorkspace.getState().plans, TERM);
     expect(plans).toHaveLength(1);
     expect(plans[0]).toMatchObject({
-      id: copy.planId,
+      id: copy?.planId,
       name: "Alex's week",
       courses: [
         {
@@ -63,7 +63,7 @@ describe("shared links", () => {
         { courseCode: "CMSC330", sectionCode: null, snapshot: null },
       ],
     });
-    expect(useWorkspace.getState().activePlanByTerm[TERM]).toBe(copy.planId);
+    expect(useWorkspace.getState().activePlanByTerm[TERM]).toBe(copy?.planId);
     expect(useUi.getState().lastTermId).toBe(TERM);
     expect(useShare.getState().shared).toBeNull();
     // Undoable like any other change.
@@ -161,10 +161,10 @@ describe("shared links", () => {
 
     const copy = await saveSharedCopy(payload);
     const w = useWorkspace.getState();
-    const plan = w.plans.find((p) => p.id === copy.planId);
+    const plan = w.plans.find((p) => p.id === copy?.planId);
     if (!plan) throw new Error("no copy");
     const painted = planCourseColors(plan, w.colors);
-    expect(copy.dropped).toEqual([]);
+    expect(copy?.dropped).toEqual([]);
     for (const code of codes) expect(painted[code], code).toBe(shown[code]);
     expect(painted.ENGL393).toBe("orange");
     expect(painted.CMSC351).toBe("green");
@@ -173,7 +173,7 @@ describe("shared links", () => {
     // changes hue.
     expect(w.colors.CMSC351).toBe("violet");
     expect(w.colors.ENGL393).toBe("amber");
-    expect(paintAll().filter(([id]) => id !== copy.planId)).toEqual(theirs);
+    expect(paintAll().filter(([id]) => id !== copy?.planId)).toEqual(theirs);
     // The copy's own hues survive a sync round trip: the push's body, over
     // the wire, read back by another device.
     const wire = PlanDocSchema.parse(JSON.parse(JSON.stringify(plan)));
