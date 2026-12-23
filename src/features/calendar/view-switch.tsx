@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { CalendarDays, List } from "lucide-react";
 import type { ReactNode } from "react";
 import { useUi } from "~/state/ui-store";
@@ -13,13 +12,11 @@ import { usePhoneView } from "./phone-view";
 export function CalendarViewSwitch({
   controls,
   onChosen,
-  className,
 }: {
   /** The calendar's id, when the switch is outside it (the drawer). */
   controls?: string;
   /** After either is chosen: a drawer over the calendar shows it. */
   onChosen?: () => void;
-  className?: string;
 }) {
   const view = usePhoneView();
   const setView = useUi((s) => s.setCalendarView);
@@ -51,7 +48,7 @@ export function CalendarViewSwitch({
         },
       ]}
       // Its icons need no more: the drawer's five tools are beside them.
-      className={cn("max-[419.98px]:[&_button]:px-2", className)}
+      className="max-[419.98px]:[&_button]:px-2"
     />
   );
 }

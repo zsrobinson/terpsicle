@@ -61,7 +61,6 @@ export function sharedPlanColors(
 
 export interface SavedCopy {
   planId: LocalId;
-  planName: string;
   /** Sections and courses the current catalog no longer has; they weren't copied. */
   dropped: readonly string[];
 }
@@ -117,9 +116,7 @@ export async function saveSharedCopy(
     },
     "Saved a copy of the shared schedule",
   );
-  const planName =
-    useWorkspace.getState().plans.find((p) => p.id === planId)?.name ?? "";
   useUi.getState().setLastTermId(termId);
   useShare.getState().close();
-  return { planId, planName, dropped };
+  return { planId, dropped };
 }

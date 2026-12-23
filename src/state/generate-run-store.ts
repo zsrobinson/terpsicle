@@ -15,7 +15,6 @@ export type RunStatus =
       kind: "done";
       request: GenerateRequest;
       result: GenerateResult;
-      durationMs: number;
     }
   /** `reload`: only a newer version of the page can run it (a deploy). */
   | { kind: "error"; message: string; reload?: boolean };

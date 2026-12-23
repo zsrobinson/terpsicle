@@ -24,7 +24,6 @@ export function MiniWeek({
   index,
   colors,
   marks,
-  className,
 }: {
   sections: readonly SectionKey[];
   /** The catalog's own index, or a sample's few sections (/agents). */
@@ -40,7 +39,6 @@ export function MiniWeek({
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   /** Sections that conflict. */
   marks?: ReadonlySet<SectionKey>;
-  className?: string;
 }) {
   // A course without a stored color shows the one adding this plan gives it.
   const resolved = courseColors(
@@ -72,7 +70,7 @@ export function MiniWeek({
   return (
     <div
       aria-hidden
-      className={cn("grid h-full gap-0.5", className)}
+      className="grid h-full gap-0.5"
       style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
     >
       {days.map((day) => (

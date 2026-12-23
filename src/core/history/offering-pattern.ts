@@ -525,10 +525,9 @@ export function offeringStrip(input: {
   readonly offered: ReadonlySet<TermId>;
   readonly recorded: ReadonlySet<TermId>;
   readonly now: TermId;
-  readonly years?: number;
 }): StripCell[] {
   const { offered, recorded, now } = input;
-  const start = fallOf(schoolYear(now) - (input.years ?? OFFERING_YEARS));
+  const start = fallOf(schoolYear(now) - OFFERING_YEARS);
   return semesters(start, now).map((termId) => ({
     termId,
     state: offered.has(termId)

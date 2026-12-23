@@ -110,14 +110,11 @@ export function useBellShown(): boolean {
  */
 export function NotificationsBell({
   showButton = true,
-  side = "bottom",
   className,
 }: {
   showButton?: boolean;
   /** The button's own: a page with the tab bar hides it on phones by CSS. */
   className?: string;
-  /** Where its tooltip and list open: under it, or beside it (the sidebar's foot). */
-  side?: "bottom" | "right";
 }) {
   const shown = useBellShown();
   useUnreadPolling(shown);
@@ -141,7 +138,7 @@ export function NotificationsBell({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Notifications" side={side}>
+        <WithTooltip label="Notifications" side="bottom">
           <button
             ref={bellRef}
             type="button"
@@ -165,7 +162,6 @@ export function NotificationsBell({
             open={open}
             onOpenChange={setOpen}
             anchor={button}
-            side={side}
             returnFocus={returnFocus}
             mobile={mobile || !showButton}
           />

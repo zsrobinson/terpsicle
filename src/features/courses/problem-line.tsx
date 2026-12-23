@@ -21,16 +21,10 @@ export interface Phrase {
 export function ProblemLine({
   phrases,
   worst,
-  empty,
-  quiet = false,
 }: {
   phrases: readonly Phrase[];
   /** The line's color (its separators and "+N more"): the worst problem's. */
   worst: Severity | null;
-  /** What it says with none, on a list whose every row has the line. */
-  empty?: string;
-  /** All muted: what it says no longer needs doing (a registered section). */
-  quiet?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const moreRef = useRef<HTMLSpanElement>(null);
@@ -64,15 +58,7 @@ export function ProblemLine({
   }, [said, room]);
 
   if (phrases.length === 0)
-    return (
-      <span
-        data-row-line=""
-        data-problem-line=""
-        className="block h-4 text-faint text-xs"
-      >
-        {empty}
-      </span>
-    );
+    return <span data-row-line="" data-problem-line="" className="block h-4" />;
   return (
     <span
       ref={ref}
@@ -82,7 +68,7 @@ export function ProblemLine({
       // whole, never cut, and still read by a screen reader.
       className={cn(
         "relative flex h-4 flex-wrap overflow-hidden text-xs",
-        quiet ? "text-muted" : worst && TONE_TEXT[severityTone(worst)],
+        worst && TONE_TEXT[severityTone(worst)],
       )}
       style={{ paddingRight: room }}
     >
@@ -97,9 +83,7 @@ export function ProblemLine({
             className={cn("whitespace-nowrap", i > 0 && "ml-1")}
           >
             {i > 0 ? "· " : null}
-            <span
-              className={quiet ? undefined : TONE_TEXT[severityTone(severity)]}
-            >
+            <span className={TONE_TEXT[severityTone(severity)]}>
               {Icon ? (
                 <Icon
                   aria-hidden="true"

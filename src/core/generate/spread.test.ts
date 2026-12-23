@@ -191,7 +191,7 @@ describe("planSpread", () => {
 });
 
 describe("filterRemoval", () => {
-  it("says what the plans would be without the filter, and its share", () => {
+  it("says what the plans would be without the filter", () => {
     expect(
       filterRemoval(
         { constraint: "earliest-start", removed: 306, atLeast: false },
@@ -202,13 +202,6 @@ describe("filterRemoval", () => {
       removed: 306,
       atLeast: false,
       without: 1224,
-      share: 0.25,
     });
-  });
-
-  it("is a share of 0 when there were no plans either way", () => {
-    expect(
-      filterRemoval({ constraint: "credits", removed: 0, atLeast: true }, 0),
-    ).toMatchObject({ without: 0, share: 0, atLeast: true });
   });
 });

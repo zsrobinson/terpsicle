@@ -338,15 +338,12 @@ export function InboxSurface({
   open,
   onOpenChange,
   anchor,
-  side = "bottom",
   returnFocus,
   mobile,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   anchor: RefObject<HTMLButtonElement | null>;
-  /** Under the bell, or beside it. */
-  side?: "bottom" | "right";
   /** Hands focus back to the bell as the list closes (./bell.tsx). */
   returnFocus: () => void;
   mobile: boolean;
@@ -392,7 +389,7 @@ export function InboxSurface({
     >
       <PopoverAnchor virtualRef={anchor} />
       <PopoverContent
-        side={side}
+        side="bottom"
         align="end"
         role="dialog"
         aria-label="Notifications"

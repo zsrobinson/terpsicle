@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import type { ReactNode } from "react";
 import { HairlineFrame } from "./hairline-frame";
 
@@ -11,24 +10,19 @@ import { HairlineFrame } from "./hairline-frame";
 
 export function EmptyExample({
   children,
-  className,
 }: {
   /**
    * The drawing: made-up content, drawn as the real page draws it. No frame
    * of its own: it meets this one's edges.
    */
   children: ReactNode;
-  className?: string;
 }) {
   return (
     <figure
       data-slot="empty-example"
       aria-hidden="true"
       inert
-      className={cn(
-        "pointer-events-none flex select-none flex-col gap-2",
-        className,
-      )}
+      className="pointer-events-none flex select-none flex-col gap-2"
     >
       <figcaption className="emph-secondary text-xs">Example</figcaption>
       <HairlineFrame>{children}</HairlineFrame>

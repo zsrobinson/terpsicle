@@ -26,14 +26,12 @@ export function CourseColorPicker({
   color,
   readOnly = false,
   tabStop = true,
-  className,
 }: {
   courseCode: CourseCode;
   color: CourseColor;
   readOnly?: boolean;
   /** false where what's beside it has Color too (a row's ⋯). */
   tabStop?: boolean;
-  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const dot = (
@@ -45,7 +43,7 @@ export function CourseColorPicker({
   );
   // A shared view's dot sits in the button's own box, so a shared row lays out
   // as your own does.
-  if (readOnly) return <span className={cn(DOT_BOX, className)}>{dot}</span>;
+  if (readOnly) return <span className={DOT_BOX}>{dot}</span>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <WithTooltip label={`Change ${courseCode}'s color`}>
@@ -59,7 +57,6 @@ export function CourseColorPicker({
                 DOT_BOX,
                 "transition-colors hover:bg-hover aria-expanded:bg-hover",
                 RADIUS.control,
-                className,
               )}
             />
           }

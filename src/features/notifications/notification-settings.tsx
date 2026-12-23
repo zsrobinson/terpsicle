@@ -546,15 +546,12 @@ function ChannelSwitch({
   channel,
   on,
   available,
-  unavailableWords,
   onToggle,
 }: {
   row: TypeRow;
   channel: Channel;
   on: boolean | null;
   available: boolean;
-  /** The tooltip while it can't be switched. */
-  unavailableWords?: string | undefined;
   onToggle: (on: boolean) => void;
 }) {
   const words = CHANNEL_WORDS[channel];
@@ -563,7 +560,6 @@ function ChannelSwitch({
       label={`${row.title}: ${words}`}
       on={on}
       available={available}
-      unavailableWords={unavailableWords}
       tooltip={`${on ? "Turn off" : "Turn on"} ${row.title.toLowerCase()} by ${words.toLowerCase()}`}
       onToggle={onToggle}
     />

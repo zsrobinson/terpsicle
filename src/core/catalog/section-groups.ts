@@ -11,9 +11,7 @@ import type {
 // ---------- time-identical groups (calendar ghosts) ----------
 
 export type TimeGroup = {
-  /** Identical for sections that meet at exactly the same times. */
-  readonly signature: string;
-  /** Section-number order. */
+  /** They meet at exactly the same times; in section-number order. */
   readonly sections: readonly Section[];
   /** "0101" or "0101–0106 · 6 sections". */
   readonly label: string;
@@ -58,19 +56,21 @@ export function groupSectionsByTime(
     if (list) list.push(section);
     else groups.set(sig, [section]);
   }
-  return [...groups].map(([signature, sections]) => ({
-    signature,
+  return [...groups.values()].map((sections) => ({
     sections,
     label: timeGroupLabel(sections.map((s) => s.code)),
   }));
 }
 
-/** The first `cap` groups by section order go on the calendar; the rest are listed. */
-export function capGhosts<T>(
-  groups: readonly T[],
-  cap: number = GHOST_CAP,
-): { shown: T[]; overflow: T[] } {
-  return { shown: groups.slice(0, cap), overflow: groups.slice(cap) };
+/** The first `GHOST_CAP` groups by section order go on the calendar; the rest are listed. */
+export function capGhosts<T>(groups: readonly T[]): {
+  shown: T[];
+  overflow: T[];
+} {
+  return {
+    shown: groups.slice(0, GHOST_CAP),
+    overflow: groups.slice(GHOST_CAP),
+  };
 }
 
 // ---------- instructor groups (course details, Chat) ----------

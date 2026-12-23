@@ -56,10 +56,7 @@ export function AccountButton({
   phoneItems = null,
   note = null,
   signInPage = false,
-  side = "bottom",
 }: {
-  /** Where its menu opens: under it, or beside it. */
-  side?: "bottom" | "right";
   /**
    * The page is sign-in itself: "Sign in" is drawn as the page you're on.
    */
@@ -86,14 +83,7 @@ export function AccountButton({
   if (status === "loading" && last !== "signed-out")
     return <AccountPlaceholder />;
   if (status === "signed-in" && user)
-    return (
-      <AccountMenu
-        user={user}
-        phoneItems={phoneItems}
-        note={note}
-        side={side}
-      />
-    );
+    return <AccountMenu user={user} phoneItems={phoneItems} note={note} />;
   return (
     <span
       data-account-entry=""
@@ -110,7 +100,7 @@ export function AccountButton({
           }
         />
       ) : null}
-      <MoreMenu phoneItems={phoneItems} side={side} />
+      <MoreMenu phoneItems={phoneItems} />
     </span>
   );
 }
@@ -205,19 +195,12 @@ function SignInLink({
 }
 
 /** Signed out: ⋯, the account menu's rows 3 to 7. */
-function MoreMenu({
-  phoneItems,
-  side,
-}: {
-  phoneItems: ReactNode;
-  side: "bottom" | "right";
-}) {
+function MoreMenu({ phoneItems }: { phoneItems: ReactNode }) {
   return (
     <ActionMenu
       title="More"
       tooltip="Settings, theme and more"
       align="end"
-      side={side}
       // At least 300px, and as wide as its widest row (the Theme row), so
       // nothing in it scrolls it sideways; in whole pixels, so its end-aligned
       // edge isn't on a half pixel.
@@ -279,12 +262,10 @@ function AccountMenu({
   user,
   phoneItems,
   note,
-  side,
 }: {
   user: MeUser;
   phoneItems: ReactNode;
   note: string | null;
-  side: "bottom" | "right";
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -294,7 +275,6 @@ function AccountMenu({
       title="Account"
       tooltip="Your account, settings and theme"
       align="end"
-      side={side}
       className="w-[336px]"
       trigger={
         <button

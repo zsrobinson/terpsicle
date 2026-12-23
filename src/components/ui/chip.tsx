@@ -113,7 +113,6 @@ export function Chip({
   children,
   type = "button",
   icon,
-  faces = [],
   ...props
 }: ComponentProps<"button"> & {
   on: boolean;
@@ -122,11 +121,6 @@ export function Chip({
    * on (Search's filters): it hugs its words, with no room held for a check.
    */
   icon?: ReactNode;
-  /**
-   * The other words this chip can come to show: each is laid out unseen
-   * too, so it keeps the widest of them.
-   */
-  faces?: readonly ReactNode[];
 }) {
   // Every chip keeps the width it has when on, so toggling never moves the
   // chips after it (docs/RULES.md): an unseen copy of its "on" face sets the
@@ -156,18 +150,6 @@ export function Chip({
         {lead(true)}
         {children}
       </span>
-      {faces.map((face, i) => (
-        <span
-          // The faces are a fixed list, never reordered.
-          // biome-ignore lint/suspicious/noArrayIndexKey: see above
-          key={i}
-          aria-hidden="true"
-          className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
-        >
-          {lead(true)}
-          {face}
-        </span>
-      ))}
       <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
         {lead(on)}
         {children}
