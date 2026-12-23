@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -1673,6 +1674,28 @@ describe("View schedule", () => {
       ),
     );
     db.close();
+  });
+
+  it("draws its semesters at once on a return, so they're where they were scrolled to", async () => {
+    await seed(NEXT);
+    // The app's one cache, as a page kept through a trip to another product.
+    const client = createTestQueryClient();
+    renderPlan("/plan", client);
+    await screen.findByRole("region", { name: /^Spring 2027$/ });
+    cleanup();
+    // Every frame of the second visit, from its first with anything in it.
+    const drawn: boolean[] = [];
+    const watch = new MutationObserver(() => {
+      if (document.querySelector("[data-slot='semesters-skeleton']"))
+        drawn.push(false);
+      else if (document.querySelector("[data-term]")) drawn.push(true);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    renderPlan("/plan", client);
+    await screen.findByRole("region", { name: /^Spring 2027$/ });
+    watch.disconnect();
+    expect(drawn).not.toContain(false);
+    expect(drawn).toContain(true);
   });
 
   it("has no link while Testudo doesn't list the term", async () => {

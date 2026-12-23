@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { missingFromSemester, missingLine } from "~/core/four-year/handoff";
 import type { StatusOf } from "~/core/four-year/status";
@@ -30,10 +30,17 @@ export type ScheduleGaps = ReadonlyMap<string, ScheduleGap>;
 const NO_PLANS: ReadonlyMap<TermId, Plan> = new Map();
 
 /**
+ * The schedules as last read, and from which database. Back on Plan, the page
+ * draws from these at once, its semesters where they were scrolled to, and the
+ * new read follows; only a first visit waits.
+ */
+let lastRead: { db: object; plans: ReadonlyMap<TermId, Plan> } | null = null;
+
+/**
  * The gap of each semester that has one, read live, among the terms with
  * "View schedule" (`useTermLinks`): those Testudo lists, and until its list
- * is in, Now and Next. `undefined` until the schedules are read, and the page
- * waits for them rather than have a card grow. `ready` once the page's
+ * is in, Now and Next. `undefined` until the schedules are first read, and the
+ * page waits for them rather than have a card grow. `ready` once the page's
  * database is open.
  */
 export function useScheduleGaps(
@@ -54,7 +61,11 @@ export function useScheduleGaps(
         })
       : Promise.resolve(NO_PLANS),
   );
-  const plans = ready && !db ? NO_PLANS : read;
+  useEffect(() => {
+    if (db && read) lastRead = { db, plans: read };
+  }, [db, read]);
+  const before = db && lastRead?.db === db ? lastRead.plans : undefined;
+  const plans = ready && !db ? NO_PLANS : (read ?? before);
   const listed = useFourYearFacts((s) => s.listedTermIds);
   const known = useFourYearFacts((s) => s.latestTermId !== null);
   return useMemo(() => {
