@@ -1433,6 +1433,22 @@ describe("Generate", () => {
     expect(courseField()).toHaveAttribute("aria-describedby", hint.id);
   });
 
+  it("answers words no course matches, and a course that's listed already", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(courseField());
+    await user.keyboard("basketweaving");
+    expect(
+      await screen.findByText('No courses match "basketweaving".'),
+    ).toBeVisible();
+
+    await user.clear(courseField());
+    await user.keyboard("cmsc 351");
+    expect(
+      await screen.findByText("CMSC351 is in the list already."),
+    ).toBeVisible();
+  });
+
   it.each<[string, GenerateDraftItem[]]>([
     [
       "optional courses",
