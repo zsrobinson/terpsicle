@@ -605,6 +605,33 @@ describe("CourseChatSession", () => {
     ).toEqual(["m1", "m2", "m5"]);
   });
 
+  it("keeps the last of quick clicks on a reaction, whatever order the answers show", async () => {
+    const socket = start();
+    const message = aChatMessage({ id: "message01", reactions: {} });
+    socket.serve({ type: "message", message });
+    const reactions = () =>
+      session.getSnapshot().conversation.byId.message01?.reactions;
+    const on = session.react(room, "message01", "👍", true);
+    const first = socket.last("react")?.req ?? "";
+    const off = session.react(room, "message01", "👍", false);
+    expect(reactions()).toEqual({});
+    socket.serve({
+      type: "ack",
+      req: first,
+      message: { ...message, reactions: { "👍": [me.directoryId] } },
+    });
+    await on;
+    // It doesn't come back for a moment: the second click's answer is coming.
+    expect(reactions()).toEqual({});
+    socket.serve({
+      type: "ack",
+      req: socket.last("react")?.req ?? "",
+      message: { ...message, reactions: { "👍": ["nhaddad"] } },
+    });
+    await off;
+    expect(reactions()).toEqual({ "👍": ["nhaddad"] });
+  });
+
   it("takes back only your own reaction when it's refused", async () => {
     const socket = start();
     const message = aChatMessage({ id: "message01", text: "old words" });

@@ -536,12 +536,21 @@ export class CourseChatSession {
       reaction,
       on,
     });
+    // Clicked again since: that click's answer is newer than this one.
+    if (result.ok && this.#reacting(id)) return result;
     if (result.ok && result.message)
       this.#dispatch({ type: "upsert", message: result.message });
     // Only yours goes back: the rest of the message may have moved on.
     else if (!result.ok && you)
       this.#showReaction(id, reaction, you.directoryId, had);
     return result;
+  }
+
+  /** Whether a click on one of this message's reactions still waits for its answer. */
+  #reacting(id: ChatMessageId): boolean {
+    for (const { frame } of this.#pending.values())
+      if (frame.type === "react" && frame.id === id) return true;
+    return false;
   }
 
   /** Puts one person's reaction on the message as it is now, or takes it off. */
