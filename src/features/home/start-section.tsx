@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { termLabel } from "~/core/catalog/terms";
 import type { TermId } from "~/core/schema";
-import { UnreadAccount } from "~/features/sync/unread-account";
+import { UnreadAccount } from "~/features/auth/unread-account";
 import { Button } from "~/ui/button";
 import { ListRow, RowList } from "~/ui/list-row";
 import { TermTag } from "~/ui/term-tag";

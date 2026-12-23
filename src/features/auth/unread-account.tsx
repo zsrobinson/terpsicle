@@ -1,5 +1,5 @@
+import { UNREAD_ACCOUNT, useSyncStatus } from "~/features/sync/status";
 import { InlineError } from "~/ui/inline-error";
-import { UNREAD_ACCOUNT, useSyncStatus } from "./status";
 
 /**
  * In place of "you have none", on a device that couldn't read the account the

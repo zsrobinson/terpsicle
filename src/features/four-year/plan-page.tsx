@@ -36,13 +36,13 @@ import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
 import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
+import { UnreadAccount } from "~/features/auth/unread-account";
 import {
   claimAccountSync,
   useAccountPrefsSettled,
 } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { useUnreadAccount } from "~/features/sync/status";
-import { UnreadAccount } from "~/features/sync/unread-account";
 import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
