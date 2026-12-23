@@ -22,7 +22,7 @@ import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Board } from "./board";
 import { startFourYear } from "./data";
-import { GenEdPanel } from "./gen-ed-panel";
+import { SharedGenEds } from "./gen-eds";
 import {
   PlanModelProvider,
   type PlanNav,
@@ -44,7 +44,7 @@ const SHARED_ID = "shared_fouryear_plan";
 
 /** Nothing moves in a shared plan, so nothing navigates. */
 const STILL_NAV: PlanNav = {
-  search: { tab: "progress" },
+  search: { tab: "overview" },
   go: () => {},
   back: () => {},
 };
@@ -139,10 +139,9 @@ function Shared({ share }: { share: FourYearShare }) {
               actions={<SaveCopy share={share} ready={ready} />}
             />
             <PageSection title="Semesters">
-              <PlanSummary className="mb-4" />
+              <PlanSummary className="mb-6 max-w-sm" />
               <Board />
             </PageSection>
-            {/* No count beside it: the summary line over the semesters has it. */}
             <PageSection title="GenEds">
               <div
                 className={cn(
@@ -150,7 +149,7 @@ function Shared({ share }: { share: FourYearShare }) {
                   RADIUS.denseContainerWide,
                 )}
               >
-                <GenEdPanel columns />
+                <SharedGenEds />
               </div>
             </PageSection>
           </SitePage>

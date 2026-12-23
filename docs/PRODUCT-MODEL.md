@@ -89,7 +89,7 @@ There is no third kind. In particular there is no "catalog page": a course or in
 **The rail test.** A tool earns a rail tab only if (a) the canvas changes while you use it and (b) you come back to it. Fails (a): it's a page. Passes (a) but not (b): it's a panel view opened from a menu or an empty state, with Back, not a permanent tab. This cuts both rails:
 
 - **Schedule: seven tabs become five.** Courses, Search, Generate, Problems, Register. **Blocks** moves into Courses as its last group ("Blocks", with "Add a block"): a block is a thing in the plan, like a course. **Travel** moves into Problems as a second group ("Walks", the day's connections with times), and a connection still opens from the gap between two classes on the canvas; its drill-in and map are unchanged. Shortcuts become `1` to `5`. (Question 4.)
-- **Four-year: five tabs become three.** Progress (credits and GenEds in one panel, replacing GenEd), Search, Problems. The first three slots match Schedule's in role and icon: what's in it, find, check. **Samples** is a panel view opened from the first visit and the plan's menu (it previews on the canvas but is used once). **Import** is a reading page (it has steps and draws no canvas until its last one).
+- **Four-year: five tabs become two.** Overview (credits, GPA, the GenEds left and the problems: where the plan stands) and Search. **Samples** is a panel view opened from the first visit and the plan's menu (it previews on the canvas but is used once). **Import** is a reading page (it has steps and draws no canvas until its last one).
 
 ### 2.2 The top bar (desktop, from `md`)
 
@@ -234,24 +234,24 @@ Conventions used below. **States** every route declares in the registry: *empty,
 - **Primary**: "Copy all section codes". **Empty**: "Nothing to register for yet" with a View link to Search. **Signed out**: everything works; "Watch" opens sign-in at the moment of use, then resumes. **Offline**: Copy works; Watch says "Needs a connection".
 
 ### `/plan` (Four-year) and its tools
-The canvas is the four-year grid. The rail is Progress, Search, Problems.
+The canvas is the four-year grid. The rail is Overview, Search.
 
 **The four-year grid (the canvas)**
-- **Summary line** at the top of the canvas, level with the panel's header and the one home for these figures: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one slim meter in three colors (complete, in progress, planned; Progress's credit rows are its key). The same figures appear nowhere else on the page.
+- The canvas starts with the semesters: the plan's totals are Overview's, beside it.
 - **Before UMD**, then **years**, as groups: a quiet heading ("Year 1", "2026–27") over cards, fall beside spring. "+ Winter" and "+ Summer" are small buttons at the heading's end; an added one is a card under the term it follows.
 - **A semester card**: the term's name, its term tag (Now, Next), its credits and its GPA. Then one line per course: code (mono), title, the grade (a button; a dash where one can be set), credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap opens a place with the same actions and a long press opens the menu. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
 - **The Now term**'s edge is a step darker. A done term's name stays ink, as every heading does (docs/DESIGN.md §7.8): its grades say it's done. A problem is a small glyph beside the grade, never a tint on the row.
 - **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ or the semester in its drill-in (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
 - **Desktop widths**: two cards per row from 1024px, the panel open or not; at 1440 with it open each card is about 480px, which holds code, title and credits on one line.
-- **Phone**: one column, cards stacked. The summary line stays at the top of the canvas over its meter, as "11 GenEds planned" ("planned" at every width: without it the line reads as done); the bar shows only the plan's name. The drawer rests at peek ("Progress") and never repeats a figure.
+- **Phone**: one column, cards stacked. The bar shows the plan's name and its count of problems. The drawer rests at peek and says the credits ("Overview · 51 of 120 credits"), which nothing over it does.
 
-**`/plan` (Progress, tool 1)**: credits by kind (complete, in progress, planned), then Fundamental Studies, Distributive Studies and Other GenEds, every category a row with its state, in words and in the meter's colors. The way to UAchieve, for a major's requirements, stays at the foot.
+**`/plan` (Overview, tool 1)**: where the plan stands. The plan summary: the credits, one slim meter in three colors with its key (complete, in progress, planned), and the GPA in the corner, only once there's a grade. Then the GenEds still needed, each a row that searches for its courses, with the met ones folded to one line. Then the problems (prerequisites out of order, a course in a term it doesn't usually run, a light semester), each with a Fix; the bar's count opens here. The way to UAchieve, for a major's requirements, stays at the foot.
 
-**`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester. Rows say when the course runs ("3 cr · Fall and spring") instead of seats.
+**`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester, with the plan's credits beside it. Rows say when the course runs ("3 cr · Fall and spring") instead of seats. Before anything's typed it lists the GenEds still needed.
 
 **`/plan/course/$code`**: §2.6.
 
-**`/plan/problems`** (tool 3): prerequisites out of order, a course in a term it doesn't usually run, credit overloads; each with a Fix.
+**`/plan/problems`**: gone, taken in by Overview; old links go to `/plan`, their semester kept.
 
 **`/plan/samples`**: gone (docs/decisions.md, "Sample plans are gone; Plan starts empty or from a transcript"); old links go to `/plan`.
 

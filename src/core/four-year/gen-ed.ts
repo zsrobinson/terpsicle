@@ -392,10 +392,7 @@ export type GenEdTally = {
 
 /**
  * How many GenEd categories are met: with finished courses alone, and with
- * everything planned. The plan's summary line and its GenEd panel both
- * read it, so the two never disagree (docs/PRODUCT-MODEL.md §3, the
- * four-year grid; it replaced "11 of 11" on the board beside "0 of 11
- * done" in the panel).
+ * everything planned. Home's Plan section reads it.
  */
 export function genEdTally(
   progress: readonly Pick<GenEdProgress, "finished" | "short">[],
@@ -429,31 +426,46 @@ export function genEdStatus(
 }
 
 /**
- * A category's state in a few words: "Complete", "1 planned", "1 complete, 1
- * in progress", "Needed", and "1 planned, 1 needed" for one of two: the
- * audit's words, as the credits' are. What's planned past a met category
- * isn't said. While its "at least" rule is what's short, the rule is named: "2 complete, 1
- * DSNL needed", "2 needed, at least 1 DSNL".
+ * What a category still lacks: "1 needed", "2 needed, 1 DSNL" while its "at
+ * least" rule is short too, "1 DSNL needed" once that's all it lacks. Null
+ * when the plan meets it.
  */
-export function genEdState(p: GenEdProgress): string {
-  if (p.finished) return "Complete";
-  if (p.done + p.inProgress + p.planned === 0 && p.requirement.needed === 1)
-    return "Needed";
-  return [
-    p.done > 0 ? `${p.done} complete` : null,
-    p.inProgress > 0 ? `${p.inProgress} in progress` : null,
-    // Not the extras, once what's done and under way is all it needs.
-    p.planned > 0 && !p.underWay ? `${p.planned} planned` : null,
-    p.short > 0 ? neededWords(p) : null,
-  ]
-    .filter((part) => part !== null)
-    .join(", ");
-}
-
-function neededWords({ requirement, short, shortAtLeast }: GenEdProgress) {
+export function genEdNeeded({
+  requirement,
+  short,
+  shortAtLeast,
+}: Pick<GenEdProgress, "requirement" | "short" | "shortAtLeast">):
+  | string
+  | null {
+  if (short === 0) return null;
   const code = requirement.atLeast?.code;
   if (code === undefined || shortAtLeast === 0) return `${short} needed`;
   return shortAtLeast === short
     ? `${short} ${code} needed`
-    : `${short} needed, at least ${shortAtLeast} ${code}`;
+    : `${short} needed, ${shortAtLeast} ${code}`;
+}
+
+/**
+ * The categories the plan meets, counted by how far along they are: "4
+ * complete, 2 in progress", or "All 11 planned" once that's every one of
+ * them. Null while it meets none.
+ */
+export function genEdsMetLine(
+  progress: readonly Pick<GenEdProgress, "finished" | "underWay" | "short">[],
+): string | null {
+  const words = {
+    done: "complete",
+    "in-progress": "in progress",
+    planned: "planned",
+  };
+  const counts = (["done", "in-progress", "planned"] as const)
+    .map((status) => ({
+      status,
+      n: progress.filter((p) => genEdStatus(p) === status).length,
+    }))
+    .filter(({ n }) => n > 0);
+  const [only] = counts;
+  if (!only) return null;
+  if (only.n === progress.length) return `All ${only.n} ${words[only.status]}`;
+  return counts.map(({ status, n }) => `${n} ${words[status]}`).join(", ");
 }

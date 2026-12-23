@@ -70,7 +70,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
       await expect(
         page.getByRole("button", { name: /^My plan/ }),
       ).toBeVisible();
-      // Return to Progress at peek so Search mounts as the drawer rises.
+      // Return to Overview at peek so Search mounts as the drawer rises.
       await page.goto("/plan");
       await page.locator("[data-drawer-peek]").waitFor();
       const spring = page.getByRole("region", {

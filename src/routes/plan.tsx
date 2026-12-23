@@ -28,7 +28,7 @@ import { routeHead } from "~/lib/route-head";
 
 // Terpsicle Plan (docs/V3.md §1.1, docs/PRODUCT-MODEL.md §3): the four-year
 // plan, on the scheduler's workbench. Each tool on its rail is a child
-// route (plan.index.tsx is Progress, plan.<view>.tsx the rest) whose panel
+// route (plan.index.tsx is Overview, plan.<view>.tsx the rest) whose panel
 // shows in the sidebar, where this layout puts its <Outlet />, and so is a
 // course opened over a view (plan.course.$code.tsx); Import is a reading page of its own, drawn by
 // the page in the workbench's place. The search params every view keeps
@@ -58,7 +58,7 @@ type Patch = Partial<PlanSearch> & { readonly tab?: PlanTab | undefined };
  */
 function placeOf(here: PlanPlace, patch: Patch) {
   const { tab: nextTab, course: _course, ...rest } = patch;
-  const tab = "tab" in patch ? (nextTab ?? "progress") : here.tab;
+  const tab = "tab" in patch ? (nextTab ?? "overview") : here.tab;
   const course = "course" in patch ? patch.course : here.course;
   const search = (prev: Record<string, unknown>) => {
     const { tab: _t, course: _c, ...kept } = prev;
@@ -109,7 +109,7 @@ function PlanRoute() {
       return parsed.success ? parsed.data : undefined;
     },
   });
-  const tab: PlanTab = viewTab ?? drillTab ?? "progress";
+  const tab: PlanTab = viewTab ?? drillTab ?? "overview";
   // A link from before the course's route (`/plan?course=CMSC351`) shows
   // the course at once, and moves to its route in place.
   const course = drillCode ?? search.course;
