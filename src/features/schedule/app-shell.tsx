@@ -306,6 +306,13 @@ function useSharedLink(
     setSaving(true);
     try {
       const copy = await saveSharedCopy(shared.payload);
+      if (!copy) {
+        noteToast(
+          "Couldn't load this schedule's courses, so it wasn't copied. Try again in a moment.",
+          { id: "shared-copy" },
+        );
+        return;
+      }
       track("plan_created", { source: "shared" });
       track("shared_plan_saved", { droppedSections: copy.dropped.length });
       if (copy.dropped.length > 0) {
