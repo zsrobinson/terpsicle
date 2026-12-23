@@ -23,13 +23,6 @@ export const useSyncStatus = create<SyncStatusState>()(() => ({
   syncNow: null,
 }));
 
-export function setSyncStatus(status: SyncStatus): void {
-  if (useSyncStatus.getState().status === status) return;
-  useSyncStatus.setState(
-    status === "saved" ? { status, savedAt: Date.now() } : { status },
-  );
-}
-
 /**
  * Set at every sign-out (eagerly, so it can't be missed): the next engine
  * start forgets the old sync state, so plans edited while signed out join the

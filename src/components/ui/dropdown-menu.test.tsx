@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./button";
 import {
@@ -8,8 +7,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
 import { TooltipProvider, WithTooltip } from "./tooltip";
@@ -21,7 +18,6 @@ function PlanMenu({
   onRename?: () => void;
   onKeep?: () => void;
 }) {
-  const [plan, setPlan] = useState("a");
   return (
     <TooltipProvider delayDuration={0}>
       <DropdownMenu>
@@ -32,10 +28,6 @@ function PlanMenu({
         </WithTooltip>
         <DropdownMenuContent>
           <DropdownMenuLabel>Spring 2027</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={plan} onValueChange={setPlan}>
-            <DropdownMenuRadioItem value="a">Schedule A</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="b">Schedule B</DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
           <DropdownMenuItem onClick={onRename}>Rename</DropdownMenuItem>
           <DropdownMenuItem closeOnClick={false} onClick={onKeep}>
             Sign in again
@@ -89,26 +81,22 @@ describe("DropdownMenu", () => {
     expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 
-  it("picks one of a radio group and closes, from the keyboard", async () => {
-    render(<PlanMenu />);
+  it("moves with the arrows and picks with Enter; Escape closes it", async () => {
+    const onKeep = vi.fn();
+    render(<PlanMenu onKeep={onKeep} />);
     const user = userEvent.setup();
     trigger().focus();
     await user.keyboard("{Enter}");
-    const planB = await screen.findByRole("menuitemradio", {
-      name: "Schedule B",
-    });
-    expect(
-      screen.getByRole("menuitemradio", { name: "Schedule A" }),
-    ).toHaveAttribute("aria-checked", "true");
-    // Typeahead: "p" moves through the items that start with it.
+    const rename = await screen.findByRole("menuitem", { name: "Rename" });
+    await waitFor(() => expect(rename).toHaveFocus());
     await user.keyboard("{ArrowDown}");
-    await waitFor(() => expect(planB).toHaveFocus());
+    const keep = screen.getByRole("menuitem", { name: "Sign in again" });
+    await waitFor(() => expect(keep).toHaveFocus());
     await user.keyboard("{Enter}");
+    expect(onKeep).toHaveBeenCalledOnce();
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    await user.keyboard("{Enter}");
-    expect(
-      await screen.findByRole("menuitemradio", { name: "Schedule B" }),
-    ).toHaveAttribute("aria-checked", "true");
+    expect(trigger()).toHaveFocus();
   });
 
   it("ticks on an iPhone's tap: one overlay per item, none on a destructive one", async () => {

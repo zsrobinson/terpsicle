@@ -7,7 +7,6 @@ import {
 } from "~/core/schema";
 import { newLocalId, nowIso } from "./ids";
 import {
-  activePlanId,
   EMPTY_WORKSPACE,
   plansInTerm,
   reduceWorkspace,
@@ -190,9 +189,3 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
 
   setTravel: (patch) => set({ travel: { ...get().travel, ...patch } }),
 }));
-
-/** The open plan's id in a term (see `activePlanId`). */
-export function selectActivePlanId(termId: TermId | null) {
-  return (s: WorkspaceState): LocalId | undefined =>
-    termId ? activePlanId(s, termId) : undefined;
-}

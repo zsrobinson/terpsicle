@@ -8,7 +8,6 @@ import type { FeedSource } from "~/core/schema";
 import {
   loadSealKeys,
   openText,
-  type SealKey,
   type SealKeys,
   sealText,
 } from "../security/seal";
@@ -21,7 +20,6 @@ export interface FeedOwner {
   source: Extract<FeedSource, "elms">;
 }
 
-export type FeedKey = SealKey;
 export type FeedKeys = SealKeys;
 
 /** The secret and var names, as the Worker's env has them. */

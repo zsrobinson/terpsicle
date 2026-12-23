@@ -8,7 +8,7 @@ import {
   type TravelSettings,
 } from "../schema";
 import { type CampusMap, campusMap, EMPTY_CAMPUS } from "./campus";
-import { connectionsByDay, planConnections } from "./connections";
+import { planConnections } from "./connections";
 import { connectionToExplain, travelMath, verdictMessage } from "./explain";
 import {
   decodeRoutes,
@@ -274,12 +274,7 @@ describe("connections", () => {
       verdict: "ok",
       mode: "standard",
     });
-    expect(
-      connectionsByDay(cs).map((d) => [d.day, d.connections.length]),
-    ).toEqual([
-      ["M", 1],
-      ["W", 1],
-    ]);
+    expect(cs.map((c) => c.day)).toEqual(["M", "W"]);
   });
 
   it("uses the accessible matrix and extra minutes", () => {

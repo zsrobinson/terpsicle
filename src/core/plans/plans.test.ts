@@ -11,12 +11,10 @@ import {
   type History,
   pushHistory,
   redo,
-  resetHistory,
   undo,
 } from "./history";
 import { cleanPlanName, copyName, nextPlanName, PLAN_NAME_MAX } from "./naming";
 import {
-  blocksInTerm,
   EMPTY_PLANS_STATE,
   type PlanAction,
   type PlansState,
@@ -469,8 +467,7 @@ describe("plans reducer", () => {
         block: lunch,
       });
       expect(plansReducer(s, { type: "block/add", block: lunch })).toBe(s);
-      expect(blocksInTerm(s, SPRING)).toEqual([lunch]);
-      expect(blocksInTerm(s, FALL)).toEqual([]);
+      expect(s.blocks).toEqual([lunch]);
       s = plansReducer(s, {
         type: "block/update",
         blockId: "block-0001",
@@ -535,7 +532,6 @@ describe("history", () => {
     h = redo(h);
     expect(h.present.plans).toHaveLength(1);
     expect(redo(h)).toBe(h);
-    expect(resetHistory(h.present)).toEqual(createHistory(h.present));
   });
 
   it("drops redo on a new change and caps the stack", () => {

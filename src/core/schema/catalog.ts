@@ -266,10 +266,6 @@ export function seatCountsFromTuple([
   return { open, total, waitlist, holdfile };
 }
 
-export function seatTupleFromCounts(s: SeatCounts): SeatTuple {
-  return [s.open, s.total, s.waitlist, s.holdfile];
-}
-
 /**
  * `catalog/<term>/seats.<hash>.json`. Sections Testudo shows no counts for are
  * absent (render "Seats unknown"). `fetchedAt` lives in the manifest so the

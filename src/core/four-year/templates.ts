@@ -1,11 +1,9 @@
 import { KNOWN_GEN_EDS } from "../catalog/wildcard";
-import type { LocalId, TermId } from "../schema";
+import type { LocalId } from "../schema";
 import type {
-  FourYearDoc,
   FourYearTemplate,
   FourYearTemplateEntry,
 } from "../schema/four-year";
-import { listWords } from "../words";
 import type { FourYearCourses } from "./course-lookup";
 import { FULL_TIME_CREDITS } from "./credits";
 import type {
@@ -13,7 +11,6 @@ import type {
   FourYearTemplateRef,
   FourYearTemplateSemesters,
 } from "./reducer";
-import { fourYearTermLabel, semesterIds } from "./terms";
 
 // Sample plans (docs/V3.md §2.11): a major's semesters, hand-curated as JSON
 // in `src/features/four-year/templates/`. A template's semesters count from
@@ -60,64 +57,11 @@ export function templateSemesters(
   }));
 }
 
-export type TemplateFit = {
-  /** Empty semesters the template fills, in order. */
-  readonly fills: readonly TermId[];
-  /** Semesters it names that already have something, so it leaves them alone. */
-  readonly keeps: readonly TermId[];
-};
-
-/** Where a template would land in a doc: which semesters it fills and which it leaves. */
-export function templateFit(
-  doc: Pick<FourYearDoc, "firstTermId" | "entries">,
-  template: Pick<FourYearTemplate, "semesters">,
-): TemplateFit {
-  const semesters = semesterIds(doc.firstTermId);
-  const used = new Set<string>(doc.entries.map((e) => e.term));
-  const fills: TermId[] = [];
-  const keeps: TermId[] = [];
-  for (const { index } of [...template.semesters].sort(
-    (a, b) => a.index - b.index,
-  )) {
-    const term = semesters[index];
-    if (term === undefined) continue;
-    (used.has(term) ? keeps : fills).push(term);
-  }
-  return { fills, keeps };
-}
-
 /** Every credit the template lays out, as its semesters say. */
 export function templateCredits(
   template: Pick<FourYearTemplate, "semesters">,
 ): number {
   return template.semesters.reduce((sum, s) => sum + s.credits, 0);
-}
-
-function listTerms(terms: readonly TermId[]): string {
-  return listWords(terms.map(fourYearTermLabel));
-}
-
-/** "Fills 6 empty semesters. Fall 2026 and Spring 2027 have courses, so they stay as they are." */
-export function templateFitSentence(fit: TemplateFit): string {
-  const n = fit.fills.length;
-  const fills =
-    n === 0
-      ? "Every semester it covers already has courses, so there's nothing to fill."
-      : `Fills ${n === 1 ? "1 empty semester" : `${n} empty semesters`}, from ${fourYearTermLabel(fit.fills[0] ?? "before")}.`;
-  if (n === 0 || fit.keeps.length === 0) return fills;
-  const kept =
-    fit.keeps.length === 1
-      ? "has courses, so it stays as it is."
-      : "have courses, so they stay as they are.";
-  return `${fills} ${listTerms(fit.keeps)} ${kept}`;
-}
-
-/** The toast after adding one: "Added the Computer Science sample plan to 8 semesters". */
-export function templateAddedLabel(
-  template: Pick<FourYearTemplate, "name">,
-  semesters: number,
-): string {
-  return `Added the ${template.name} sample plan to ${semesters === 1 ? "1 semester" : `${semesters} semesters`}`;
 }
 
 function entryWords(entry: FourYearTemplateEntry): string {

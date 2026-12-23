@@ -34,9 +34,6 @@ const GUTTER = "var(--week-gutter)";
  */
 export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
 
-/** The day names' own row, as a calendar with no hint room above it draws it. */
-export const DAY_NAMES_HEIGHT = 34;
-
 export interface CalendarLayout {
   days: readonly Day[];
   /** Minutes since midnight at the top and bottom of the grid (whole hours). */

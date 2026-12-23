@@ -259,23 +259,6 @@ export function planetTerpManifestQuery(source: DataSource | null) {
   );
 }
 
-/**
- * PlanetTerp's index (who's in which department), at the manifest's hash
- * (none: nothing to read), for a page that names instructors without
- * booting Reviews.
- */
-export function planetTerpIndexQuery(
-  source: DataSource | null,
-  hash: ContentHash | undefined,
-) {
-  return publishedFile(
-    hash ? source : null,
-    hash ? planetTerpIndexKey(hash) : "planetterp/index.none",
-    PlanetTerpIndexSchema,
-    "planetterp",
-  );
-}
-
 /** Where a department is in PlanetTerp's manifest; undefined when it has none. */
 export function planetTerpEntry(
   manifest: PlanetTerpManifest | undefined,

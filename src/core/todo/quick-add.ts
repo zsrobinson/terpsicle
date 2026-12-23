@@ -1,7 +1,7 @@
 import { addDays, weekdayOf } from "../ics/dates";
 import type { CourseCode, Day, IsoDate } from "../schema";
 import { newYorkClock } from "./list";
-import { type TaskFields, taskDateInWindow } from "./tasks";
+import type { TaskFields } from "./tasks";
 import { type WeekStart, weekStartOf } from "./weeks";
 
 // Todo's composer reads a task the way people type one (docs/V3.md §3.10):
@@ -423,9 +423,4 @@ export function quickAddFields(
     dueDate,
     dueTime: dueDate === null ? null : dueTime,
   };
-}
-
-/** Whether Todo can keep a task on this date (a month back to a year ahead). */
-export function quickAddDateOk(date: IsoDate | null, now: number): boolean {
-  return taskDateInWindow(date, newYorkClock(now).date);
 }

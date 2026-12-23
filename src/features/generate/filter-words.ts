@@ -1,4 +1,4 @@
-import type { Day, FilterCount, MustHaves, RankFactor } from "~/core/schema";
+import type { Day, FilterCount, RankFactor } from "~/core/schema";
 import { DAY_LONG_NAMES, DAY_SHORT_NAMES, sortDays } from "~/core/time";
 
 // The words and choices Generate's filters and Prefer share between the
@@ -77,15 +77,4 @@ export function daysOffLabel(days: readonly Day[]): string {
 export function creditValue(text: string): number | null {
   const n = Number.parseFloat(text);
   return Number.isFinite(n) && n >= 0 && n <= 30 ? n : null;
-}
-
-/** "12–16 credits", "12+ credits", "Up to 16 credits". */
-export function creditsLabel({
-  min,
-  max,
-}: MustHaves["credits"]): string | null {
-  if (min !== null && max !== null) return `${min}–${max} credits`;
-  if (min !== null) return `${min}+ credits`;
-  if (max !== null) return `Up to ${max} credits`;
-  return null;
 }
