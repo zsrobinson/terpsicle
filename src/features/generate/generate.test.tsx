@@ -1482,7 +1482,7 @@ describe("Generate", () => {
     ).toBeChecked();
     // Keep my blocks free waits for a block, and says so.
     expect(
-      screen.getByRole("switch", { name: /Keep my .*blocks free/ }),
+      screen.getByRole("switch", { name: /Keep my blocks? free/ }),
     ).toBeVisible();
     await user.type(
       screen.getByRole("spinbutton", { name: "Fewest credits" }),
