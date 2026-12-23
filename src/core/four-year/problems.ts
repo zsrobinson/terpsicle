@@ -150,7 +150,7 @@ function prereqProblems(
     const together = concurrentCodes(
       lookup.courses.get(entry.code)?.prerequisite ?? null,
     );
-    const alongside = unmet.every((g) => g.some((c) => together.has(c)));
+    const alongside = unmet.every((g) => g.every((c) => together.has(c)));
     title = [
       course(entry.code),
       text(" needs "),
