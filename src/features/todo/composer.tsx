@@ -8,6 +8,7 @@ import {
   type RefObject,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -30,6 +31,7 @@ import {
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
+import { FIELD_BOX } from "~/ui/input";
 import { Kbd } from "~/ui/kbd";
 import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
@@ -112,8 +114,8 @@ export function stopTask(): void {
 /** What's been typed and picked in a form so far. */
 interface Typed {
   text: string;
-  /** What was picked over what the form starts with, once anything has been. */
-  picked: QuickAddBase | null;
+  /** What was picked, over what the form starts with. */
+  picked: Partial<QuickAddBase>;
   /**
    * Kinds no longer read from the words: one that was picked, and, in a task
    * being changed, one its title already had ("Read Friday's handout").
@@ -121,7 +123,7 @@ interface Typed {
   settled: ReadonlySet<QuickAddKind>;
 }
 
-const NOTHING_TYPED: Typed = { text: "", picked: null, settled: new Set() };
+const NOTHING_TYPED: Typed = { text: "", picked: {}, settled: new Set() };
 
 /**
  * The new task being written, one for every place it can be: a press outside
@@ -155,9 +157,20 @@ export function typeOnDay(date: IsoDate, week: ComposerWeek): void {
   const named = parse.parts.some((part) => part.kind === "date");
   useTyped.setState({
     text: withoutWords(text, parse, ["date"]),
-    picked: { ...(picked ?? newTask(week)), dueDate: date },
+    picked: { ...picked, dueDate: date },
     settled: named ? new Set<QuickAddKind>([...settled, "date"]) : settled,
   });
+}
+
+/**
+ * What's been changed in tasks but not saved, by uid: a press outside a
+ * task's form keeps it too, for that task's form to bring back. Esc and Save
+ * clear it.
+ */
+const useEdits = create<Record<string, Typed | undefined>>()(() => ({}));
+
+export function clearEdits(uid: string): void {
+  useEdits.setState({ [uid]: undefined });
 }
 
 /** The task being added, for the week to show where it will be (./calendar). */
@@ -214,7 +227,7 @@ function Marked({
 
 /** The words' own box, the same for what's typed and what's marked. */
 const WORDS =
-  "whitespace-pre-wrap break-words py-1.5 text-sm finger:py-2.5 finger:text-base";
+  "whitespace-pre-wrap break-words px-2 py-1.5 text-sm finger:py-2 finger:text-base";
 
 /** The course, or none: the menus' own card under a small field. */
 function CoursePicker({
@@ -266,7 +279,7 @@ export function TaskForm({
   start,
   field,
   folded = false,
-  flush = false,
+  boxed = false,
   previewFrom,
   end,
   onSubmit,
@@ -284,8 +297,8 @@ export function TaskForm({
   field: RefObject<HTMLTextAreaElement | null>;
   /** The panel's, at rest: the field alone, one line. */
   folded?: boolean;
-  /** In a sheet, whose padding is its own: everything on one left edge. */
-  flush?: boolean;
+  /** In a sheet, which isn't its size: it draws a field's own box. */
+  boxed?: boolean;
   /**
    * Shows the task on the week as it's typed; the day it was started on,
    * which holds the form itself, has no need to.
@@ -302,7 +315,7 @@ export function TaskForm({
   // Read as it's typed: "today" and "5pm" are New York's right now.
   const now = Date.now();
   const today = newYorkClock(now).date;
-  const base = picked ?? start;
+  const base = { ...start, ...picked };
   const parse = parseQuickAdd(text, {
     now,
     courses: week.courses,
@@ -310,11 +323,7 @@ export function TaskForm({
   });
   const due = quickAddDue(parse, base);
   const fields = quickAddFields(text, parse, base);
-  const wordsClass = cn(
-    WORDS,
-    flush ? "pr-2" : "px-2",
-    folded && "overflow-hidden whitespace-pre",
-  );
+  const wordsClass = cn(WORDS, folded && "overflow-hidden whitespace-pre");
   const describedBy = useId();
   const id = useId();
 
@@ -377,10 +386,16 @@ export function TaskForm({
     <form
       onSubmit={send}
       aria-label={submit === "Add" ? "Add a task" : "Edit task"}
-      className="flex flex-col"
+      className={cn(
+        "flex w-full flex-col",
+        // Focus in the words rings the whole form, as Chat's composer.
+        boxed
+          ? cn(FIELD_BOX, "p-0")
+          : cn("focus-ring-within", RADIUS.container),
+      )}
     >
-      <div className={cn("flex items-start", !flush && !folded && "p-1")}>
-        <div className="relative min-w-0 flex-1">
+      <div className={cn("flex items-start", !folded && "p-1")}>
+        <div className="relative min-w-0 flex-1 finger:my-0.5">
           <div
             aria-hidden="true"
             data-private=""
@@ -436,12 +451,7 @@ export function TaskForm({
             <Kbd>Q</Kbd>
           </span>
         ) : (
-          <span
-            className={cn(
-              "flex h-8 shrink-0 items-center finger:h-11",
-              !flush && "pr-0.5",
-            )}
-          >
+          <span className="flex h-8 shrink-0 items-center pr-0.5 finger:h-11">
             <WithTooltip label={`${submit} task`} shortcut="Enter">
               <Button
                 type="submit"
@@ -456,12 +466,7 @@ export function TaskForm({
         )}
       </div>
       {folded ? null : (
-        <div
-          className={cn(
-            "flex flex-wrap items-center",
-            flush ? "gap-2 pt-1" : "gap-1 border-hairline border-t p-2",
-          )}
-        >
+        <div className="flex flex-wrap items-center gap-1 border-hairline border-t p-2">
           <WhenPicker
             date={dueDate}
             time={dueTime}
@@ -472,9 +477,9 @@ export function TaskForm({
                 {
                   dueTime: minutes,
                   // A time's own day, once its words are gone.
-                  dueDate:
-                    dueDate ??
-                    (minutes === null ? null : comingTime(minutes, now)),
+                  ...(dueDate === null && minutes !== null
+                    ? { dueDate: comingTime(minutes, now) }
+                    : {}),
                 },
                 "time",
               )
@@ -559,7 +564,7 @@ export function AddTask({
   ...form
 }: Pick<
   Parameters<typeof TaskForm>[0],
-  "week" | "field" | "folded" | "flush" | "onCancel"
+  "week" | "field" | "folded" | "boxed" | "onCancel"
 > & {
   /** The day whose form this is (`typeOnDay` gave the task that day). */
   from?: IsoDate | null;
@@ -604,7 +609,7 @@ export function EditTask({
   task,
   week,
   field,
-  flush,
+  boxed,
   end,
   onClose,
 }: {
@@ -612,35 +617,44 @@ export function EditTask({
   task: TaskFields;
   week: ComposerWeek;
   field: RefObject<HTMLTextAreaElement | null>;
-  flush?: boolean;
+  boxed?: boolean;
   end?: ReactNode;
   onClose: () => void;
 }) {
   const send = useSendTask(week);
-  const [{ title, ...start }] = useState(task);
-  const [base] = useState<QuickAddBase>(start);
-  const [typed, setTyped] = useState<Typed>(() => ({
-    text: title,
-    picked: null,
-    settled: new Set(
-      parseQuickAdd(title, {
-        now: Date.now(),
-        courses: week.courses,
-      }).parts.map((part) => part.kind),
-    ),
-  }));
+  const { title, ...start } = task;
+  const asIs = useMemo(
+    (): Typed => ({
+      text: title,
+      picked: {},
+      settled: new Set(
+        parseQuickAdd(title, {
+          now: Date.now(),
+          courses: week.courses,
+        }).parts.map((part) => part.kind),
+      ),
+    }),
+    [title, week.courses],
+  );
+  const kept = useEdits((s) => s[uid]);
   return (
     <TaskForm
       week={week}
       label="Title"
       submit="Save"
-      typed={typed}
-      onTyped={setTyped}
-      start={base}
+      typed={kept ?? asIs}
+      onTyped={(next) =>
+        next.text === title && Object.keys(next.picked).length === 0
+          ? clearEdits(uid)
+          : useEdits.setState({ [uid]: next })
+      }
+      start={start}
       field={field}
-      flush={flush}
+      boxed={boxed}
       end={end}
+      onCancel={() => clearEdits(uid)}
       onSubmit={(fields) => {
+        clearEdits(uid);
         send(uid, fields, task);
         onClose();
       }}
@@ -673,6 +687,8 @@ export function PanelComposer({
   // are on the page: a press or focus that didn't pass here is outside.
   const inside = useRef<Event>(null);
   const box = useRef<HTMLDivElement>(null);
+  // A floating layer while it's open, to what asks (POSITIONER, ~/ui/popup).
+  const layer = open ? { "data-floating": "" } : {};
   useEffect(() => {
     if (!open) return;
     const onEvent = (event: Event) => {
@@ -695,6 +711,7 @@ export function PanelComposer({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: watches presses and focus come and go; its controls are its own */}
       <div
         ref={box}
+        {...layer}
         onPointerDown={(e) => {
           inside.current = e.nativeEvent;
         }}

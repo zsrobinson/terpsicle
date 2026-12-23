@@ -89,7 +89,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
           task={taskFieldsOf(shown)}
           week={props.week}
           field={field}
-          flush
+          boxed
           onClose={closeItemDetails}
         />
       </TaskSheet>
@@ -125,7 +125,7 @@ function TaskSheet({
       <SheetTitle className="emph-title px-4 pt-1 text-base">
         {title}
       </SheetTitle>
-      <div className="px-4 pt-1 pb-4">{children}</div>
+      <div className="px-4 pt-2 pb-4">{children}</div>
     </Sheet>
   );
 }
@@ -146,7 +146,7 @@ export function AddSheet({ week }: { week: ComposerWeek }) {
         stopTask();
       }}
     >
-      <AddTask week={week} from={date} field={field} flush onAdded={stopTask} />
+      <AddTask week={week} from={date} field={field} boxed onAdded={stopTask} />
     </TaskSheet>
   );
 }

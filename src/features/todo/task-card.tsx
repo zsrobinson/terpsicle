@@ -21,6 +21,7 @@ import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useArrival } from "./arrival";
+import { clearEdits } from "./composer";
 import { DetailsPopover, EditPopover } from "./item-details";
 import { TaskContextMenu, TaskMenu } from "./task-menu";
 import {
@@ -336,7 +337,13 @@ export function TaskCard({
   );
   if (sheet) return card;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next, { reason }) => {
+        if (reason === "escape-key") clearEdits(item.uid);
+        setOpen(next);
+      }}
+    >
       <PopoverAnchor virtualRef={face} />
       {card}
       {item.source === "own" ? (

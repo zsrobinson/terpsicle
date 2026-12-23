@@ -531,7 +531,7 @@ export function WeekAgenda({
       {late.length > 0 ? (
         <AgendaDay
           labelledBy="todo-late"
-          head={<h2 className="font-medium text-warn text-xs">Overdue</h2>}
+          head={<h2 className="emph-label text-warn text-xs">Overdue</h2>}
         >
           <CardList>
             {late.map((item) => (

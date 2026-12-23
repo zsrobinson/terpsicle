@@ -61,7 +61,7 @@ import { Toaster } from "~/ui/sonner";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { TooltipProvider } from "~/ui/tooltip";
 import { Route as TodoRoute } from "../../routes/todo.index";
-import { clearTyped, stopTask } from "./composer";
+import { clearEdits, clearTyped, stopTask } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
@@ -286,6 +286,7 @@ beforeEach(() => {
   showSyncedPrefs({});
   resetTodoMutations();
   clearTyped();
+  clearEdits("own-office-hours-0001");
   queries = createTestQueryClient();
 });
 
@@ -2284,6 +2285,46 @@ describe("your own tasks", () => {
     expect(
       await screen.findByRole("region", { name: "No date" }),
     ).toBeVisible();
+  });
+
+  it("keeps changes a press outside left unsaved, for that task alone, until Escape", async () => {
+    const client = fakeClient({ items: [office, anOwnTask()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const open = async (name: string) => {
+      await user.click(await screen.findByRole("button", { name }));
+      return screen.findByRole("textbox", { name: "Title" });
+    };
+    const closed = () =>
+      waitFor(() =>
+        expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull(),
+      );
+    await user.type(await open("Office hours"), ", bring Project 2");
+    await user.click(
+      screen.getByRole("button", { name: "Due: Tue, Sep 29, 2pm" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Friday, Oct 2" }),
+    );
+    await user.click(screen.getByText("Your tasks"));
+    await closed();
+    expect(client.saveTask).not.toHaveBeenCalled();
+    // Another task's form has its own words.
+    expect(await open("Email Dr. Kim about the lab")).toHaveValue(
+      "Email Dr. Kim about the lab",
+    );
+    await user.keyboard("{Escape}");
+    await closed();
+    const title = await open("Office hours");
+    expect(title).toHaveValue("Office hours, bring Project 2");
+    expect(
+      screen.getByRole("button", { name: "Due: Fri, Oct 2, 2pm" }),
+    ).toBeVisible();
+    await user.click(title);
+    await user.keyboard("{Escape}");
+    await closed();
+    expect(await open("Office hours")).toHaveValue("Office hours");
   });
 
   it("deletes a task at once, and Undo puts it back as it was, done and all", async () => {

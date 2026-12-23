@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { CourseCode, CourseColor, IsoDate, TodoItem } from "~/core/schema";
 import { Popover, PopoverAnchor } from "~/ui/popover";
 import { useArrival } from "./arrival";
-import type { ComposerWeek } from "./composer";
+import { type ComposerWeek, clearEdits } from "./composer";
 import { EditPopover } from "./item-details";
 import { TaskContextMenu, TaskMenu } from "./task-menu";
 import { TaskRow } from "./todo-item";
@@ -64,7 +64,13 @@ export function UndatedTask({
   useArrival(item.uid, row);
   const edit = () => setEditing(true);
   return (
-    <Popover open={editing} onOpenChange={setEditing}>
+    <Popover
+      open={editing}
+      onOpenChange={(next, { reason }) => {
+        if (reason === "escape-key") clearEdits(item.uid);
+        setEditing(next);
+      }}
+    >
       <PopoverAnchor virtualRef={row} />
       <TaskContextMenu item={item} props={props} via="list" onEdit={edit}>
         <TaskRow
