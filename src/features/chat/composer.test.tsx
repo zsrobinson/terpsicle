@@ -108,6 +108,18 @@ describe("Composer", () => {
     expect(field).not.toHaveFocus();
   });
 
+  it("leaves an input method's Enter to it, in Safari too", () => {
+    const { onSend } = composer();
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "数学" } });
+    // Safari's: the composition has ended, and only the keyCode says so.
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 13 });
+    expect(onSend).toHaveBeenCalledWith("数学", null);
+  });
+
   it("won't send nothing", async () => {
     const { onSend, user } = composer();
     const send = screen.getByRole("button", { name: "Send" });
@@ -219,6 +231,22 @@ describe("Composer", () => {
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("listbox")).toBeNull();
       await user.type(field, " @h");
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    });
+
+    it("offers members again for an @ where the last one was picked or closed", async () => {
+      const { onSend, user } = composer(null, async () => MEMBERS);
+      const field = screen.getByRole("textbox");
+      await user.type(field, "@o");
+      await screen.findByRole("listbox");
+      await user.keyboard("{Enter}thanks{Enter}");
+      expect(onSend).toHaveBeenCalledWith("@Omar Ali thanks", null);
+      await user.type(field, "@h");
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      await user.clear(field);
+      await user.type(field, "@h");
       expect(await screen.findByRole("listbox")).toBeInTheDocument();
     });
 
