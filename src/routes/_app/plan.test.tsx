@@ -18,6 +18,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
+import { toast } from "sonner";
 import {
   afterEach,
   beforeAll,
@@ -698,13 +699,36 @@ describe("a saved plan", () => {
       "A four-year plan holds up to 150 courses. Remove one to add another.";
     await search(user, box, "cmsc 42");
     await user.click(
-      await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
+      await screen.findByRole(
+        "button",
+        { name: "Add CMSC420 to Fall 2026" },
+        // Alone, this test is the first to load the search engine.
+        { timeout: 10_000 },
+      ),
     );
     expect(await screen.findByText(full)).toBeVisible();
     // A placeholder's no different, and what was typed stays.
     await search(user, box, "cmsc4xx");
     await user.keyboard("{Enter}");
     expect(box).toHaveValue("cmsc4xx");
+    // Nor is Add in a course's details.
+    act(() => void toast.dismiss());
+    await waitFor(() => expect(screen.queryByText(full)).toBeNull());
+    await act(() =>
+      router.navigate({
+        to: "/plan/course/$code",
+        params: { code: "CMSC351" },
+        search: { semester: "202608" },
+      } as never),
+    );
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Add to Fall 2026" },
+        { timeout: 10_000 },
+      ),
+    );
+    expect(await screen.findByText(full)).toBeVisible();
     expect((await saved())[0]?.entries).toHaveLength(150);
   });
 
@@ -1796,6 +1820,47 @@ describe("View schedule", () => {
         "From Schedule A: MATH240 isn't here. Add it",
       ),
     );
+    db.close();
+  });
+
+  it("adds none of a schedule's courses when the plan can't hold them all", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202608",
+        entries: Array.from({ length: 149 }, (_, i) =>
+          aFourYearEntry({
+            id: `entry_full_${i}`,
+            term: "202708",
+            code: `CMSC${100 + i}`,
+          }),
+        ),
+      }),
+    );
+    const db = new TerpsicleDb();
+    await db.plans.put(
+      aPlan({
+        id: "plan_linked_a",
+        termId: "202701",
+        courses: [
+          aPlanCourse({ courseCode: "CMSC330" }),
+          aPlanCourse({ courseCode: "MATH240" }),
+        ],
+      }),
+    );
+    const user = renderPlan();
+    const spring = await screen.findByRole(
+      "region",
+      { name: /^Spring 2027$/ },
+      { timeout: 10_000 },
+    );
+    await user.click(within(spring).getByRole("button", { name: "Add them" }));
+    expect(
+      await screen.findByText(
+        "A four-year plan holds up to 150 courses. Remove one to add another.",
+      ),
+    ).toBeVisible();
+    expect((await saved())[0]?.entries).toHaveLength(149);
+    expect(within(spring).getByTestId("schedule-line")).toBeVisible();
     db.close();
   });
 

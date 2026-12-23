@@ -155,6 +155,14 @@ describe("labels and defaults", () => {
     expect(choices).toHaveLength(15);
   });
 
+  it("offers where the plan starts now, however long ago", () => {
+    const choices = firstTermChoices("2026-09-25", "201801");
+    expect(choices.at(-1)).toBe("201801");
+    expect(choices).toHaveLength(16);
+    expect(firstTermChoices("2026-09-25", "202908")[0]).toBe("202908");
+    expect(firstTermChoices("2026-09-25", "202408")).toHaveLength(15);
+  });
+
   it("offers the spring or fall someone admitted now starts in", () => {
     // Admitted in the fall for spring, and in the winter for fall.
     expect(firstTermChoices("2026-11-20").slice(0, 2)).toEqual([

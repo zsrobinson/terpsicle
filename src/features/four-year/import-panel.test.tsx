@@ -504,6 +504,34 @@ describe("import", () => {
     );
   });
 
+  it("names a planned semester the transcript replaces, and keeps the others", async () => {
+    const planned = (id: string, term: string) =>
+      aFourYearEntry({ id, term, code: "CMSC351", source: "template" });
+    const view = await renderPanel({
+      entries: [
+        planned("entry_next", "202701"),
+        planned("entry_far", "202801"),
+      ],
+    });
+    await view.paste(
+      "Fall 2026\n    CMSC131 0101  OBJ-ORIENTED PROG I    4.00\n" +
+        "Spring 2027\n    PSYC100 0101  INTRO TO PSYCHOLOGY    3.00",
+    );
+    // What it says is what it does.
+    expect(
+      screen.getByText(/^This replaces Spring 2027\. .* other planned/),
+    ).toBeInTheDocument();
+    await view.user.click(
+      screen.getByRole("button", { name: "Add 2 courses" }),
+    );
+    await waitFor(() => expect(openDoc().entries).toHaveLength(3));
+    expect(
+      openDoc().entries.flatMap((e) =>
+        e.kind === "course" ? [`${e.term} ${e.code}`] : [],
+      ),
+    ).toEqual(["202608 CMSC131", "202701 PSYC100", "202801 CMSC351"]);
+  });
+
   it("removes every grade afterwards in one step, with undo", async () => {
     const { user } = await checked();
     await user.click(screen.getByRole("button", { name: "Add 21 courses" }));

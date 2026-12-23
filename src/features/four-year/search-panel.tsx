@@ -35,7 +35,6 @@ import {
   type Wildcard,
 } from "~/core/schema";
 import {
-  FOUR_YEAR_MAX_ENTRIES,
   type FourYearTerm,
   type FourYearWildcardEntry,
   WILDCARD_CREDITS,
@@ -106,9 +105,6 @@ import { showAdded } from "./workbench-store";
 // those GenEds are the list.
 
 export const SEARCH_INPUT_ID = "plan-search";
-
-/** What Add says when it can't (`FOUR_YEAR_MAX_ENTRIES`), as Import does. */
-const PLAN_FULL = `A four-year plan holds up to ${FOUR_YEAR_MAX_ENTRIES} courses. Remove one to add another.`;
 
 /** The chips the course index can answer: it has no sections. */
 const PLAN_FILTERS: readonly FilterName[] = ["gen-eds", "credits", "level"];
@@ -428,7 +424,7 @@ export function SearchView() {
 
   const addOffer = (wildcard: Wildcard) => {
     const added = addPlaceholder(doc, wildcard, target);
-    if (!added) return showPlanNote(PLAN_FULL);
+    if (!added) return;
     showAdded(added);
     type("");
     if (!query.trim()) setFilters(NO_FILTERS);
@@ -445,9 +441,7 @@ export function SearchView() {
     (code: string) => {
       if (inTarget.has(code))
         return showPlanNote(`${code}'s already in ${targetName}`);
-      const added = addCourse(doc, code, target, useSearchFocus.getState().via);
-      if (!added) return showPlanNote(PLAN_FULL);
-      showAdded(added);
+      showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
     },
     [inTarget, targetName, doc, target],
   );

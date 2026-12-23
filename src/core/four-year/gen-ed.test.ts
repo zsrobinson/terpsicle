@@ -326,7 +326,7 @@ describe("allocateGenEds", () => {
       fc.subarray(codes, { minLength: 1, maxLength: 3 });
     const groups = fc
       .tuple(
-        options(["DSNL", "DSNS", "DSHS", "DSHU"]),
+        options(["DSNL", "DSNS", "DSHS", "DSHU", "DSSP"]),
         fc.option(options(["SCIS", "DVUP", "DVCC"])),
       )
       .map(([main, beside]) => (beside ? [main, beside] : [main]));
@@ -391,6 +391,33 @@ describe("allocateGenEds", () => {
       ),
       { numRuns: 200 },
     );
+  });
+
+  it("moves several courses along to fill the last place", () => {
+    // DSSP takes the first course only once another gives up Humanities.
+    const plan: string[][] = [
+      ["DSNS", "DSHU", "DSSP"],
+      ["DSHS"],
+      ["DSNL", "DSSP"],
+      ["DSHS", "DSHU"],
+      ["DSHS"],
+      ["DSNS"],
+      ["DSHS", "DSHU"],
+    ];
+    const { progress } = allocateGenEds(
+      aFourYear({
+        entries: plan.map((_, i) => course(`e${i}`, `TEST10${i}`, "202601")),
+      }),
+      fourYearCourses(
+        plan.map((codes, i) =>
+          withGenEds(`TEST10${i}`, [codes.map((code) => ({ code }))]),
+        ),
+      ),
+      statusOf,
+    );
+    const short = (id: string) =>
+      progress.find((p) => p.requirement.id === id)?.short;
+    expect(["DSN", "DSHS", "DSHU", "DSSP"].map(short)).toEqual([0, 0, 0, 1]);
   });
 
   it("is deterministic and counts each course at most once per group", () => {

@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aFourYear } from "~/fixtures";
 import { Toaster } from "~/ui/sonner";
@@ -57,5 +58,14 @@ describe("PlanToasts", () => {
     add("CMSC131");
     rerender(visit(true));
     expect(await screen.findByText("Added CMSC131 to Fall 2026")).toBeVisible();
+  });
+
+  it("keeps that one through StrictMode's second mount", async () => {
+    const { rerender } = render(<StrictMode>{visit(false)}</StrictMode>);
+    add("CMSC131");
+    rerender(<StrictMode>{visit(true)}</StrictMode>);
+    expect(await screen.findByText("Added CMSC131 to Fall 2026")).toBeVisible();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByText("Added CMSC131 to Fall 2026")).toBeVisible();
   });
 });
