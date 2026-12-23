@@ -77,3 +77,18 @@ export function useReplyIn(
     useCallback((replyingTo) => change(key, { replyingTo }), [key]),
   ];
 }
+
+/**
+ * A room's unsent words, for its row in the list, on one line; "" with none.
+ * `open`: you're in the room, where the field has them, so its row neither
+ * shows them nor is drawn again with every key.
+ */
+export function useDraftOf(room: string, open: boolean): string {
+  const key = keyOf(
+    useAccount((s) => s.user?.id ?? null),
+    room,
+  );
+  return useUnsentStore((s) =>
+    open ? "" : (s[key]?.text ?? "").trim().replace(/\s+/g, " "),
+  );
+}

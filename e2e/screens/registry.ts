@@ -415,12 +415,10 @@ async function reactionPicker(page: Page, viewport: Viewport) {
   ).toBeVisible(LOAD);
 }
 
-/** A room, with its rules read once, as a returning person sees it. */
+/** A room, its messages on the page. */
 async function roomRead(page: Page, path = "/chat/CMSC131/everyone") {
   await page.goto(path);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible(LOAD);
-  const gotIt = page.getByRole("button", { name: "Got it" });
-  if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
 }
 
 /** A course's room once you've joined it from the bar where you'd write. */
@@ -2078,7 +2076,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "empty",
     path: "/chat",
     signedIn: true,
-    ready: heading("Your rooms come from your schedule"),
+    ready: heading(/classes yet$/),
   },
   {
     route: "/chat",
@@ -2183,7 +2181,7 @@ export const SCREENS: readonly ScreenState[] = [
         page.getByRole("textbox", { name: /^Message CMSC131/ }),
       ).toBeVisible(LOAD);
       await expect(
-        page.getByRole("heading", { name: "No messages yet" }),
+        page.getByRole("heading", { name: "You're the first one here" }),
       ).toBeVisible(LOAD);
     },
   },
@@ -2200,7 +2198,7 @@ export const SCREENS: readonly ScreenState[] = [
           .getByRole("button", { name: "Join" }),
       ).toBeVisible(LOAD);
       await expect(
-        page.getByRole("heading", { name: "No messages yet" }),
+        page.getByRole("heading", { name: "Nobody's here yet" }),
       ).toBeVisible(LOAD);
     },
   },

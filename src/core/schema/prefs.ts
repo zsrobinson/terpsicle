@@ -8,7 +8,7 @@ import { CourseCodeSchema, DeptCodeSchema } from "./primitives";
 // signed out, the account's once signed in. Each product owns its own key;
 // sync carries every key whole, known or not.
 
-/** Courses whose chat room rules you've closed with "Got it". */
+/** Courses whose chat you'd posted in when its posting note ended. */
 export const ChatRulesPrefsSchema = z.object({
   seen: z.array(CourseCodeSchema),
 });

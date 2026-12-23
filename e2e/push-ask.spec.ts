@@ -101,9 +101,11 @@ test("asks after your first Chat post, above the composer, and remembers Not now
   await syncPlan(page, course);
   await page.goto(`/chat/${course}/everyone`);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
-  // Someone new sees "Posting here" over the composer; their first post
-  // closes it, and that's when the ask comes, in the same place.
-  const postingHere = page.getByRole("region", { name: "Posting here" });
+  // Someone new sees the posting note under the composer; their first post
+  // ends it, and that's when the ask comes.
+  const postingHere = page.getByText(
+    "Your name is on everything you post here",
+  );
   await expect(postingHere).toBeVisible();
 
   // Nothing asks on the way in: only once you've posted.

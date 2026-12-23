@@ -312,7 +312,7 @@ As built (since 2026-12-18): the week is the page, and the panel is the workbenc
 
 New phone layout: the room list is the page ("Chat", the term in the header); a room pushes in with Back and hides the tab bar, as today. Signed out, the page shows a useful first screen (what Chat is, how rooms work) with Sign in.
 
-As built in `v3/hybrid-chat`: the list is the page, each course a rounded card with its rooms in it (the desktop's sidebar keeps its bands). A room pushes in with an icon Back (named "Back to Your classes", as a thread's names its room) and an icon Options (the desktop's has its label too), so the room's name keeps the header at large text; Options' sheet says who's in the room (the desktop's row tooltip). The long press on a message gains React, the toolbar's reactions as a submenu. The composer grows with what's in it, a placeholder wrapped at large text too, and the cards over it (Posting here, the reminder ask) scroll in their own box past three tenths of the screen, so the messages and the composer stay on it.
+As built in `v3/hybrid-chat`: the list is the page, each course a rounded card with its rooms in it (the desktop's sidebar keeps its bands). A room pushes in with an icon Back (named "Back to Your classes", as a thread's names its room) and an icon Options (the desktop's has its label too), so the room's name keeps the header at large text; Options' sheet says who's in the room (the desktop's row tooltip). The long press on a message gains React, the toolbar's reactions as a submenu. The composer grows with what's in it, a placeholder wrapped at large text too, and the card over it (the reminder ask) scrolls in its own box past three tenths of the screen, so the messages and the composer stay on it.
 
 ### List
 - [ ] **Routes `/chat`, `/chat/<COURSE>/<room>?thread=`, `?join=`, `?term=`, old-link redirects** — both — `routes/chat*.tsx`
@@ -346,7 +346,7 @@ As built in `v3/hybrid-chat`: the list is the page, each course a rounded card w
 - [ ] **Send (Enter, Shift+Enter), @-mentions, characters left, graded-work hint, read-only reason, failed send (Try again, Discard), Sending…** — both — `composer.tsx`, `message-row.tsx:423-483`
 - [ ] **Edit and delete your own, with Undo** — both — `message-row.tsx:359-388`
 - [ ] **Reactions and chips** — both — `message-row.tsx:559-651`
-- [ ] **Report (reasons; Undo withdraws); held or removed notice; What's allowed; Posting here card; help line** — both — `message-row.tsx:390-542`, `room-view.tsx:97`
+- [ ] **Report (reasons; Undo withdraws); held or removed notice; What's allowed; Posting here; help line** — both — `message-row.tsx:390-542`, `room-view.tsx:97`
 - [ ] **Connecting, offline, unavailable with Try again, outdated with Reload, not one of yours** — both — `room-view.tsx:312-518`
 - [ ] **Push-ask after a first post; install prompt** — both — `room-view.tsx:156, 217`
 - [ ] **Links to Schedule; Todo's and Schedule's ways in** — both — `chat-page.tsx:317`, `course-entry.tsx`

@@ -136,8 +136,8 @@ async function send(page: Page, text: string) {
   await field.press("Enter");
 }
 
-/** The room rules show the first time you open a course's chat. */
-async function dismissRules(page: Page) {
+/** The room is drawn: its messages, or the words of one without any. */
+async function roomDrawn(page: Page) {
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
   await expect(
     page
@@ -146,8 +146,6 @@ async function dismissRules(page: Page) {
       .or(page.getByRole("log").getByRole("article"))
       .first(),
   ).toBeVisible();
-  const gotIt = page.getByRole("button", { name: "Got it" });
-  if (await gotIt.isVisible()) await gotIt.click();
 }
 
 test("signed out, Chat says what it keeps and what classmates see", async ({
@@ -188,7 +186,7 @@ test("with no classes yet, find any course, read its room and join it", async ({
   await page.goto(next);
 
   await expect(
-    page.getByRole("heading", { name: "Your rooms come from your schedule" }),
+    page.getByRole("heading", { name: /classes yet$/ }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "View schedule" })).toBeVisible();
   // The finder: already in the list on a desktop, and brought in on a phone.
@@ -234,7 +232,8 @@ test("on a phone, a room's bar is the page's only one, and a keyboard's window g
     .click({ timeout: 15_000 });
   const field = page.getByRole("textbox", { name: /^Message/ });
   const log = page.getByRole("log", { name: "Messages" });
-  const rules = page.getByRole("region", { name: "Posting here" });
+  // The posting note, there until a first post.
+  const rules = page.getByText("Your name is on everything you post here");
   const allowed = page.getByRole("button", { name: "What's allowed" });
   await expect(log).toBeVisible();
   // One 48px bar, from the top of the screen.
@@ -396,7 +395,7 @@ test(
       .click();
     // A room is a path now, a prettier link.
     await expect(page).toHaveURL(new RegExp(`/chat/${course}/${section}$`));
-    await dismissRules(page);
+    await roomDrawn(page);
     // Who's here shows as joins in the room, grouped on one quiet line.
     await expect(
       page.getByRole("log").locator("[data-join-line]").first(),
@@ -569,7 +568,7 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   await syncPlan(classmate.page, "tclassmate");
   await page.reload();
   await classmate.page.reload();
-  await dismissRules(page);
+  await roomDrawn(page);
   await dismissRules(classmate.page);
 
   // Answers to graded work get a gentle nudge in the composer, once, and
@@ -679,7 +678,7 @@ test("the help line: said once, politely, with focus left where it was; the Life
   await signInNewUser(page, roomUrl(course, section));
   await syncPlan(page, "tstudent");
   await page.reload();
-  await dismissRules(page);
+  await roomDrawn(page);
   const field = page.getByRole("textbox", { name: /^Message/ });
   const askCard = page.getByText("Hear back when someone answers?");
 
@@ -962,7 +961,7 @@ test("the list updates live for rooms other than the open one, in this course an
 
   // Room A open: the student's section room.
   await page.goto(roomUrl(course, section));
-  await dismissRules(page);
+  await roomDrawn(page);
   // By element, not role: on a phone the list is under the room, hidden.
   const row = (room: string) =>
     page.locator(`nav[aria-label="Rooms"] [data-room-row="${room}"]`);
