@@ -184,7 +184,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           value={doc.firstTermId}
           onValueChange={(term) => setFirstTerm(doc, term)}
         >
-          {firstTermChoices(today).map((term) => (
+          {firstTermChoices(today, doc.firstTermId).map((term) => (
             <ActionMenuRadioItem key={term} value={term}>
               {fourYearTermLabel(term)}
             </ActionMenuRadioItem>
@@ -433,7 +433,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         value={doc.firstTermId}
         onValueChange={(term) => setFirstTerm(doc, term)}
       >
-        {firstTermChoices(today).map((term) => (
+        {firstTermChoices(today, doc.firstTermId).map((term) => (
           <ActionMenuRadioItem key={term} value={term} icon={NO_ICON}>
             {fourYearTermLabel(term)}
           </ActionMenuRadioItem>

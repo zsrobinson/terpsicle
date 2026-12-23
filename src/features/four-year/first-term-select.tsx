@@ -27,9 +27,6 @@ export function FirstTermSelect({
   onChange: (term: TermId) => void;
 }) {
   const id = useId();
-  const choices = firstTermChoices(today);
-  // A plan made elsewhere may start outside today's choices.
-  const terms = choices.includes(value) ? choices : [value, ...choices];
   return (
     // Wraps, label over select, when large text leaves no room beside it.
     <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
@@ -43,7 +40,7 @@ export function FirstTermSelect({
           </SelectTrigger>
         </WithTooltip>
         <SelectContent>
-          {terms.map((term) => (
+          {firstTermChoices(today, value).map((term) => (
             <SelectItem key={term} value={term}>
               {fourYearTermLabel(term)}
             </SelectItem>
