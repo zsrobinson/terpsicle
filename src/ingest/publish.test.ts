@@ -72,6 +72,34 @@ describe("updatePointer", () => {
     ).rejects.toThrow(/Refusing to write m.json/);
     expect(await store.get("m.json")).toBeNull();
   });
+
+  const V2 = z.object({ schemaVersion: z.literal(2), total: z.number() });
+  const update = (store: ReturnType<typeof createMemoryBlobStore>) => {
+    const seen: unknown[] = [];
+    return updatePointer(
+      store,
+      "m.json",
+      V2,
+      (current) => {
+        seen.push(current);
+        return { schemaVersion: 2 as const, total: 1 };
+      },
+      { version: 2 },
+    ).then((value) => ({ value, seen }));
+  };
+
+  it("replaces a file of another schema version, reading it as missing", async () => {
+    const store = createMemoryBlobStore({ "m.json": '{"schemaVersion":1}' });
+    expect(await update(store)).toEqual({
+      value: { schemaVersion: 2, total: 1 },
+      seen: [null],
+    });
+  });
+
+  it("still refuses to replace a file of this version that doesn't match", async () => {
+    const store = createMemoryBlobStore({ "m.json": '{"schemaVersion":2}' });
+    await expect(update(store)).rejects.toThrow(/m.json doesn't match/);
+  });
 });
 
 describe("http client", () => {

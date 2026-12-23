@@ -1,15 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  COURSE_INDEX_MANIFEST_KEY,
+  CourseIndexManifestSchema,
   DeptChunkSchema,
   deptChunkKey,
   ManifestSchema,
   manifestKey,
+  SCHEMA_VERSIONS,
+  TERMS_KEY,
+  TermsFileSchema,
 } from "~/core/schema";
 import { createMemoryBlobStore } from "./blob-store";
 import { runCatalog } from "./catalog";
 import { createHttpClient } from "./http";
 import { readJson, silentLogger } from "./publish";
+import { runSeats } from "./seats";
 
 // The catalog job against saved Testudo pages (src/ingest/__fixtures__/soc).
 
@@ -81,5 +87,68 @@ describe("catalog crawl", () => {
         "GEOL123:WB11",
       ]
     `);
+  });
+
+  // DATA.md §2.3: after a deploy that bumps the catalog, the next run sees
+  // files of the old version and republishes everything.
+  it("republishes over files of another schema version, keeping past terms", async () => {
+    const store = createMemoryBlobStore();
+    const run = (now: string) =>
+      runCatalog({
+        http: createHttpClient({ fetch: testudo([]), sleep: async () => {} }),
+        store,
+        now: new Date(now),
+        log: silentLogger,
+      });
+    await run("2026-12-05T18:00:00Z");
+    const archived = {
+      id: "202605",
+      name: "Summer 2026",
+      season: "summer",
+      year: 2026,
+      status: "archived",
+      firstSeen: "2026-03-01T00:00:00.000Z",
+      lastSeen: "2026-09-01T00:00:00.000Z",
+    };
+    const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
+    const bumpedTerms = JSON.stringify({
+      ...terms,
+      schemaVersion: 99,
+      terms: [...(terms?.terms ?? []), archived],
+    });
+    for (const key of [manifestKey(TERM), COURSE_INDEX_MANIFEST_KEY])
+      await store.put(key, JSON.stringify({ schemaVersion: 99 }));
+
+    // Until the crawl, the seats job skips the term.
+    await store.put(
+      TERMS_KEY,
+      JSON.stringify({ ...terms, schemaVersion: SCHEMA_VERSIONS.catalog }),
+    );
+    const seats = await runSeats({
+      http: createHttpClient({ fetch: testudo([]), sleep: async () => {} }),
+      store,
+      now: new Date("2026-12-05T19:00:00Z"),
+      log: silentLogger,
+    });
+    expect(seats.errors).toEqual([]);
+    expect(seats.terms.map((t) => t.status)).toEqual(["skipped"]);
+    await store.put(TERMS_KEY, bumpedTerms);
+
+    const result = await run("2026-12-05T20:00:00Z");
+    expect(result.errors).toEqual([]);
+    const next = await readJson(store, TERMS_KEY, TermsFileSchema);
+    expect(next?.terms.map((t) => [t.id, t.firstSeen])).toEqual([
+      [TERM, "2026-12-05T18:00:00.000Z"],
+      ["202605", archived.firstSeen],
+    ]);
+    const manifest = await readJson(store, manifestKey(TERM), ManifestSchema);
+    expect(manifest?.departments.map((d) => d.code)).toEqual(["GEOL"]);
+    expect(
+      await readJson(
+        store,
+        COURSE_INDEX_MANIFEST_KEY,
+        CourseIndexManifestSchema,
+      ),
+    ).not.toBeNull();
   });
 });

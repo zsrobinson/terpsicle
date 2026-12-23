@@ -272,6 +272,7 @@ export async function publishCourseIndex(
       JSON.stringify(current.departments) === JSON.stringify(departments)
         ? null
         : manifest,
+    { version: SCHEMA_VERSIONS.courses },
   );
 
   const referenced = new Set([

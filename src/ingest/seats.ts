@@ -170,15 +170,12 @@ async function refreshTerm(
     rewrittenDepartments: 0,
     failedDepartments: 0,
   };
-  const manifest = await readJson(store, manifestKey(termId), ManifestSchema);
+  const manifest = await readJson(store, manifestKey(termId), ManifestSchema, {
+    version: SCHEMA_VERSIONS.catalog,
+  });
+  // Also after a schema bump, until the catalog job republishes (DATA.md §2.3).
   if (!manifest || manifest.departments.length === 0) {
     return { ...base, reason: "no catalog yet" };
-  }
-  if (manifest.schemaVersion !== SCHEMA_VERSIONS.catalog) {
-    return {
-      ...base,
-      reason: "catalog schema version differs; waiting for the catalog job",
-    };
   }
   const baseline = await readJsonOrNull(
     store,

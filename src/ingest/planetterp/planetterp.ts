@@ -458,6 +458,7 @@ export async function runPlanetTerp(
       source,
       ...(index ? { index } : {}),
     }),
+    { version: SCHEMA_VERSIONS.planetterp },
   );
   await writeJson(store, UNMATCHED_KEY, {
     at: now.toISOString(),

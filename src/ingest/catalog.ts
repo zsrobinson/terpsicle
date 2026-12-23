@@ -12,6 +12,7 @@ import {
   seatsKey,
   TERMS_KEY,
   TermsFileSchema,
+  WireEnvelopeSchema,
 } from "~/core/schema";
 import type { BlobStore } from "./blob-store";
 import { publishCourseIndex } from "./course-index";
@@ -80,6 +81,14 @@ export const BuildingRoomsSchema = z.object({
 });
 export type BuildingRooms = z.infer<typeof BuildingRoomsSchema>;
 
+/**
+ * terms.json of any schema version: it holds past terms Testudo no longer
+ * lists, so a bump carries them over instead of starting again (DATA.md §2.3).
+ */
+const AnyTermsFileSchema = TermsFileSchema.extend({
+  schemaVersion: WireEnvelopeSchema.shape.schemaVersion,
+});
+
 const orphansKey = (termId: string) =>
   `${JOBS_PREFIX}catalog/${termId}/orphans.json`;
 const OrphansSchema = z.object({ firstSeen: z.record(z.string(), z.string()) });
@@ -107,7 +116,7 @@ export async function runCatalog(
   const termsFile = await updatePointer(
     store,
     TERMS_KEY,
-    TermsFileSchema,
+    AnyTermsFileSchema,
     (current) => mergeTerms(current, dropdown, now),
   );
   // biome-ignore lint/style/noNonNullAssertion: updatePointer returns the written value when `change` returns one.
@@ -254,6 +263,7 @@ async function crawlTerm(
       seats: current?.seats ?? null,
       changes: current?.changes ?? null,
     }),
+    { version: SCHEMA_VERSIONS.catalog },
   );
   if (manifest)
     result.deleted += await collectGarbage(store, termId, manifest, now, log);

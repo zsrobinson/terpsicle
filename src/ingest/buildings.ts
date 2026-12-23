@@ -196,6 +196,7 @@ export async function runBuildings(
       buildings: { hash: out.hash, count: buildings.length },
       routes: current?.routes ?? null,
     }),
+    { version: SCHEMA_VERSIONS.geo },
   );
   return {
     buildings: buildings.length,
