@@ -8,9 +8,7 @@ import type {
 } from "./primitives";
 
 // R2 object keys, in one place so producers and readers can't drift (docs/DATA.md §2).
-// The browser fetches `${DATA_URL_PREFIX}${key}`.
-
-export const DATA_URL_PREFIX = "/data/";
+// The browser fetches `/data/${key}`.
 
 export const TERMS_KEY = "catalog/terms.json";
 export const manifestKey = (termId: TermId): string =>

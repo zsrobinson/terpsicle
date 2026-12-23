@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   parseQuickAdd,
   type QuickAddOptions,
-  quickAddDateOk,
   quickAddFields,
 } from "./quick-add";
 import { ownTaskDue } from "./tasks";
@@ -235,11 +234,5 @@ describe("quickAddFields", () => {
 
   it("adds nothing for nothing typed", () => {
     expect(quickAddFields("  ", read("  "))).toBeNull();
-  });
-
-  it("knows the dates Todo keeps", () => {
-    expect(quickAddDateOk("2026-09-01", NOON)).toBe(true);
-    expect(quickAddDateOk("2026-08-01", NOON)).toBe(false);
-    expect(quickAddDateOk(null, NOON)).toBe(true);
   });
 });

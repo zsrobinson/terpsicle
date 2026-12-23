@@ -76,8 +76,3 @@ export async function keyedHash(
   const key = await hashKey(bucket);
   return hex(await crypto.subtle.sign("HMAC", key, encoder.encode(value)));
 }
-
-/** Test hook: forget the in-isolate key cache. */
-export function resetKeyCacheForTests(): void {
-  cachedKey = null;
-}

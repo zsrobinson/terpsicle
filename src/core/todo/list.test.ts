@@ -10,11 +10,9 @@ import {
   feedWords,
   fetchProblemWords,
   isOverdue,
-  isStale,
   itemCourse,
   listRange,
   newYorkClock,
-  TODO_OPEN_REFRESH_MS,
 } from "./list";
 
 // 2026-09-29 is a Tuesday.
@@ -233,24 +231,6 @@ describe("the sync's words", () => {
     ],
   ])("says what %s means, never the link", (code, words) => {
     expect(fetchProblemWords(code)).toBe(words);
-  });
-});
-
-describe("opening the list", () => {
-  it("asks ELMS again on open when the last read is over 10 minutes old", () => {
-    const at = (ms: number) => new Date(NOW - ms).toISOString();
-    expect(isStale(null, NOW)).toBe(false);
-    expect(isStale(aTodoFeedState({ status: "broken" }), NOW)).toBe(false);
-    expect(isStale(aTodoFeedState({ lastSuccessAt: null }), NOW)).toBe(true);
-    expect(
-      isStale(aTodoFeedState({ lastSuccessAt: at(TODO_OPEN_REFRESH_MS) }), NOW),
-    ).toBe(false);
-    expect(
-      isStale(
-        aTodoFeedState({ lastSuccessAt: at(TODO_OPEN_REFRESH_MS + 1) }),
-        NOW,
-      ),
-    ).toBe(true);
   });
 });
 

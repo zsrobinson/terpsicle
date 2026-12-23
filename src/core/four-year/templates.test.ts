@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   aCourseIndexEntry,
   aFourYear,
-  aFourYearEntry,
   aFourYearTemplate,
   FIXTURE_NOW,
 } from "~/fixtures";
@@ -10,10 +9,7 @@ import { fourYearCourses } from "./course-lookup";
 import { fourYearReducer } from "./reducer";
 import {
   checkTemplate,
-  templateAddedLabel,
   templateCredits,
-  templateFit,
-  templateFitSentence,
   templateRef,
   templateSemesters,
 } from "./templates";
@@ -87,48 +83,9 @@ describe("templateSemesters", () => {
   });
 });
 
-describe("templateFit", () => {
-  it("fills empty semesters and leaves ones with courses alone", () => {
-    const doc = aFourYear({
-      firstTermId: "202608",
-      entries: [aFourYearEntry({ term: "202608" })],
-    });
-    expect(templateFit(doc, template)).toEqual({
-      fills: ["202701"],
-      keeps: ["202608"],
-    });
-  });
-
-  it("says so in words", () => {
-    expect(
-      templateFitSentence({ fills: ["202608", "202701"], keeps: [] }),
-    ).toBe("Fills 2 empty semesters, from Fall 2026.");
-    expect(templateFitSentence({ fills: ["202701"], keeps: ["202608"] })).toBe(
-      "Fills 1 empty semester, from Spring 2027. Fall 2026 has courses, so it stays as it is.",
-    );
-    expect(
-      templateFitSentence({
-        fills: ["202808"],
-        keeps: ["202608", "202701", "202708"],
-      }),
-    ).toBe(
-      "Fills 1 empty semester, from Fall 2028. Fall 2026, Spring 2027 and Fall 2027 have courses, so they stay as they are.",
-    );
-    expect(templateFitSentence({ fills: [], keeps: ["202608"] })).toBe(
-      "Every semester it covers already has courses, so there's nothing to fill.",
-    );
-  });
-});
-
-describe("templateCredits and templateAddedLabel", () => {
-  it("adds up the semesters and names the toast", () => {
+describe("templateCredits", () => {
+  it("adds up the semesters", () => {
     expect(templateCredits(template)).toBe(11);
-    expect(templateAddedLabel(template, 8)).toBe(
-      "Added the Computer Science sample plan to 8 semesters",
-    );
-    expect(templateAddedLabel(template, 1)).toBe(
-      "Added the Computer Science sample plan to 1 semester",
-    );
   });
 });
 

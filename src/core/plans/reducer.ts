@@ -154,10 +154,6 @@ export function plansInTerm(state: PlansState, termId: TermId): Plan[] {
     .sort((a, b) => a.order - b.order);
 }
 
-export function blocksInTerm(state: PlansState, termId: TermId): Block[] {
-  return state.blocks.filter((b) => b.termId === termId);
-}
-
 function move<T>(list: readonly T[], from: number, to: number): T[] {
   const out = [...list];
   const [item] = out.splice(from, 1);

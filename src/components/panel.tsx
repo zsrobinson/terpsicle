@@ -280,20 +280,6 @@ export function SectionHeader({
 }
 
 /**
- * A small section label ("Bookmarked"): the same band as `SectionHeader`.
- * Kept so panels migrate on their own schedule.
- */
-export function PanelLabel({
-  children,
-  right,
-}: {
-  children: ReactNode;
-  right?: ReactNode;
-}) {
-  return <SectionHeader title={children} right={right} />;
-}
-
-/**
  * What a list or panel says when it's empty or can't load: a line or two, and
  * maybe one action. No illustrations. A product's first visit is the kit's
  * `EmptyState` (src/components/ui/empty-state.tsx) instead.

@@ -5,7 +5,6 @@ import {
   TODO_WINDOW_AHEAD_DAYS,
   TODO_WINDOW_PAST_DAYS,
   type TodoFileItem,
-  type TodoItem,
 } from "../schema";
 import { matchFeedCourse } from "./feed";
 import { isElmsUrl } from "./link";
@@ -39,22 +38,6 @@ export function keepInWindow<T extends { dueDate: IsoDate }>(
     )
     .slice(0, cap);
   return { kept: inside, skipped: items.length - inside.length };
-}
-
-/** A parsed item as the app gets it: the first course code only. */
-export function toTodoItem(item: FeedItem): TodoItem {
-  return {
-    uid: item.uid,
-    source: item.source,
-    title: item.title,
-    courseLabel: item.courseLabel,
-    courseCode: item.courseCodes[0] ?? null,
-    sectionCode: item.sectionCode,
-    kind: item.kind,
-    dueAt: item.dueAt,
-    dueDate: item.dueDate,
-    link: item.link,
-  };
 }
 
 /**

@@ -257,15 +257,6 @@ export function useOpenConnection(): string | null {
 }
 
 /**
- * The course whose sections the calendar shows as ghosts: a hovered search
- * result first, else the course open in the sidebar.
- */
-export function useGhostCourse(): string | null {
-  const open = useOpenCourse();
-  return useUi((s) => s.hoverCourse) ?? open;
-}
-
-/**
  * The URL's own params for a tab's route while it's on screen (Search's text,
  * Generate's results), else null. Hidden panels keep what they last showed.
  */

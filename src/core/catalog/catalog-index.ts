@@ -46,20 +46,6 @@ export function buildCatalogIndex(
   return { termId, courses: courseMap, sections: sectionMap };
 }
 
-export function findCourse(
-  index: CatalogIndex,
-  code: CourseCode,
-): Course | undefined {
-  return index.courses.get(code);
-}
-
-export function findSection(
-  index: CatalogIndex,
-  key: SectionKey,
-): SectionRef | undefined {
-  return index.sections.get(key);
-}
-
 export function sectionRef(course: Course, section: Section): SectionRef {
   return { key: sectionKey(course.code, section.code), course, section };
 }

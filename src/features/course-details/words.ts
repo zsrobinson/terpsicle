@@ -5,10 +5,9 @@ import type {
   GenEdGroup,
   Meeting,
   Minutes,
-  Section,
 } from "~/core/schema";
 import { GEN_ED_LABELS } from "~/core/schema";
-import { formatDays, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
+import { formatDays, formatTime } from "~/core/time";
 import { shortOnTime } from "~/core/travel/walk-words";
 import type { Tone } from "~/lib/emphasis";
 
@@ -117,12 +116,6 @@ export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
     case "other":
       return { long: "Meeting" };
   }
-}
-
-/** Every meeting, " · " between, or Testudo's words for having none. */
-export function sectionMeetingWords(section: Section): string {
-  if (section.meetings.length === 0) return TESTUDO_NO_TIMES;
-  return section.meetings.map((m) => meetingWords(m)).join(" · ");
 }
 
 /** A chip next to the section code, or null for in-person sections. */

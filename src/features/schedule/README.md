@@ -45,7 +45,6 @@ Use the pieces in `~/components/panel` so every panel matches the prototype:
 
 - `PanelHeader({ title, facts?, keep?, status?, right? })`: the 48px header, one line ("Schedule A  16 credits · 5 courses"): `facts` after the title, the first (or first `keep`) never cut, the later ones whole or out of sight, then the title shortens; `status`, words there instead, cut before the title.
 - `PanelBody`: the scroll area under the header.
-- `PanelLabel`: a small section label ("Bookmarked").
 - `PanelNote`: what an empty list says ("No blocks in this plan."), with at most one action.
 - `ListRow` and `GroupHeader` come from the page kit in `src/components/ui` (re-exported here), which every product shares; so does `PageHeader`, whose panel size `PanelHeader` is. `/admin/kit` shows the whole kit.
 - `useFocusRequest(tab)` (in `focus-request.ts`, so `~/components/panel` stays free of the scheduler's stores): a ref the shell focuses on request; `/` focuses Search's field with `useFocusRequest("search")`, selecting what's in it (`focusToReplace`, `~/lib/shortcuts`).
@@ -99,7 +98,7 @@ User actions that should be counted go through `actions.ts`, which records the a
 - plans: `createEmptyPlan`, `copyPlan`, `renamePlan`, `deletePlan`, `openPlan`, and `createPlanFrom(termId, courses, { source: "generate", name })` for Generate;
 - sections: `switchSection(courseCode, sectionCode, via)` puts a course in a section (switches, places a saved course, or adds a new one), undoable, with `via` = `"list"` from course details;
 - `setCourseColor(courseCode, color)` and `addBlock({ label, days, start, end }, via)` (`via` = `"form"` from a block's form, which `openBlock(id | null)` in `~/features/blocks/actions` opens);
-- `openTab`, `switchTerm`, `setTheme`, `undo`, `redo`.
+- `openTab`, `switchTerm`, `undo`, `redo`.
 - `startGenerate()` opens the Generate tab with its course field focused: the first visit's **Generate plans** button calls it (`+` → Generate plans… does too).
 
 An empty plan's first visit (`~/features/courses/first-visit.tsx`) is drawn on the calendar's canvas, centered over the faint week (`WeekFrame`'s `center`), not in the panel: "Plan A is empty", **Search for a course** filled and **Generate plans** outlined, or, when the four-year plan has this term's courses, **Add** them filled and Search outlined. The panel says only "No courses yet". A phone has no Day/Week switch until a class is on the week (which one it opens on: `usePhoneView`, `~/features/calendar/phone-view`), and its drawer rests at peek; a plan of bookmarks alone raises it to half once, so they show.
@@ -150,7 +149,7 @@ Features talk to the calendar through three `useUi` fields. None is persisted.
 | `previewSection` (`setPreviewSection(key \| null)`) | Course details, on a section row's pointer enter/leave; the calendar itself for ghost hover and `↑`/`↓` | Draws that section of the open course solid. `↵` switches to it. Cleared when the open course changes. |
 | `previewPlan` (`setPreviewPlan({ plan, label } \| null)`) | Generate, while a result is previewed | Draws that plan instead of the open one, read-only, outlining the sections that differ (none when most do), under "Previewing <label>." An open result (`/schedule/result/$resultId`) is drawn from the address instead (`open-option.ts`), in the render that opens it: its details come with a drill-in's chunk, and the week waited for them. |
 
-Ghosts for the course open in the sidebar come from the URL itself (`useOpenCourse()`): opening course details anywhere shows them, and `Esc` hides them. `useGhostCourse()` is the course whose ghosts are drawn (a hover wins).
+Ghosts for the course open in the sidebar come from the URL itself (`useOpenCourse()`): opening course details anywhere shows them, and `Esc` hides them. A hovered course's ghosts win.
 
 For the color dot, use `CourseColorPicker` from `~/features/courses/color-picker` (`courseCode`, `color`, `readOnly`); for dots and tints elsewhere, `dotStyle(color)` and `tintStyle(color)` from `~/features/calendar/tint`. Render core `Message`s with `MessageText` (`~/components/message-text`).
 
@@ -167,7 +166,7 @@ On desktop the sidebar's right edge drags between 320 and 480px (`SidebarResizeH
 
 Where you are is the URL, so reload, Back and Forward, and a copied link all land on the same view. Each rail tab is a route (`/schedule/search`), and so is each drill-in, with the tab it's over as `?tab=` (`/schedule/course/CMSC351?tab=search`, `/schedule/connection/<id>`, `/schedule/block/<id>`, `/schedule/walk-settings`, `/schedule/result/<id>`). `/schedule` itself carries the params every view keeps (`term`, `planId`, `plan`, `demo`), validated by its route's `validateSearch` (`ScheduleSearchSchema` in `~/core/schema/schedule-url`; listed in `DATA.md` §8.1). Back and Forward are the router's history; there's no store mirroring the URL.
 
-- **Read** the view with `useScheduleView()` (`{ tab, drill }`), and the open course or ghost course with `useOpenCourse()`/`useGhostCourse()` (`schedule-view.ts`). They follow the history as soon as it moves, before the route's chunk arrives, so a click answers in the same frame. On a phone, a move that animates (a push, pop or tab: CONTEXT.md) answers a frame later, inside the view transition it starts (`historyFollower` in `~/lib/view-transition`; none where the drawer moves instead, `movesDrawer`), so the old view is captured before the new one renders; the router's own transition skips that navigation. Outside React, `currentView()` (`schedule-nav.ts`).
+- **Read** the view with `useScheduleView()` (`{ tab, drill }`), and the open course with `useOpenCourse()` (`schedule-view.ts`). They follow the history as soon as it moves, before the route's chunk arrives, so a click answers in the same frame. On a phone, a move that animates (a push, pop or tab: CONTEXT.md) answers a frame later, inside the view transition it starts (`historyFollower` in `~/lib/view-transition`; none where the drawer moves instead, `movesDrawer`), so the old view is captured before the new one renders; the router's own transition skips that navigation. Outside React, `currentView()` (`schedule-nav.ts`).
 - **Move** with `schedule-nav.ts`: `openDrill(entry)` (`openCourse` in `~/features/courses/actions` wraps it), `closeDrill()` and `closeToTab()` (close views: a new place, so they push), `goBack()` (the person's Back), `goTo(view, { replace?, shared? })` for anything else, and `preloadView(view)` on intent. Tabs go through `openTab`/`clickRailTab` in `actions.ts`, for their analytics.
 - **Push** when someone went somewhere: a tab, a drill-in, a plan tab, a term, a filter chip, a Generate filter or its Prefer, Generate's results or its form. The same URL is never pushed twice (the router's rule).
 - **Replace** for everything else: typing in Search, and whatever the app corrects on its own (a plan that was deleted or undone, a term that loaded, a result that's gone after a reload).

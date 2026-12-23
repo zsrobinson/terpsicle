@@ -71,8 +71,6 @@ export const TodoItemRowSchema = z.object({
   first_seen_at: IsoDateTimeSchema,
   updated_at: IsoDateTimeSchema,
 });
-export type TodoItemRow = z.infer<typeof TodoItemRowSchema>;
-
 /**
  * An item as stored (0028): a sealed row keeps `title` empty and its words
  * in `sealed`; a row from before has `sealed` null and its words in place.

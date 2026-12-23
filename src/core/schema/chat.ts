@@ -99,12 +99,6 @@ export function parseRoomId(id: string): ParsedRoomId | null {
   return { ...base, kind: "professor", professor: b };
 }
 
-/** The `CourseChat` object a room lives in: one per course per term. */
-export function courseChatName(id: RoomId): RoomId {
-  const parsed = parseRoomId(id);
-  return parsed ? courseRoomId(parsed.termId, parsed.courseCode) : id;
-}
-
 // ---------- messages ----------
 
 /** Minted by the `CourseChat` object; unique within it. */

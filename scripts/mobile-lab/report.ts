@@ -44,12 +44,6 @@ export interface Tally {
   labErrors: number;
 }
 
-export function failedChecks(steps: Step[]): Check[] {
-  return steps.flatMap((s) =>
-    s.checks.filter((c) => !c.ok && c.severity === "fail"),
-  );
-}
-
 export function tally(scenarios: ScenarioResult[]): Tally {
   let failed = 0;
   let warnings = 0;

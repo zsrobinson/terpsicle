@@ -1,12 +1,4 @@
-import { addDays } from "../ics/dates";
-import type {
-  AcademicCalendar,
-  CourseCode,
-  FeedItemKind,
-  IsoDate,
-  SectionCode,
-  TermId,
-} from "../schema";
+import type { CourseCode, FeedItemKind, SectionCode } from "../schema";
 
 // What a feed item's words say: its course, and (for a file that doesn't
 // say) whether it's an assignment. docs/V3.md §3.6.
@@ -84,25 +76,4 @@ export function feedItemKind(
     return { kind: "event", from: "uid" };
   const assignment = ASSIGNMENT_WORDS.test(title);
   return { kind: assignment ? "assignment" : "event", from: "title" };
-}
-
-/**
- * The term an item belongs to: the published calendar whose span (first day
- * of classes through 14 days after the last, for finals and grades) holds
- * the date. Where spans overlap (winter's grace and spring's start), the term
- * whose classes started last wins. Null outside every span.
- */
-export function termForDate(
-  date: IsoDate,
-  calendars: readonly AcademicCalendar[],
-): TermId | null {
-  let best: { termId: TermId; start: IsoDate } | null = null;
-  for (const calendar of calendars) {
-    if (calendar.status !== "published") continue;
-    const { classesStart, classesEnd, termId } = calendar;
-    if (date < classesStart || date > addDays(classesEnd, 14)) continue;
-    if (!best || classesStart > best.start)
-      best = { termId, start: classesStart };
-  }
-  return best?.termId ?? null;
 }

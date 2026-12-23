@@ -174,13 +174,6 @@ export function activeMustHaves(
   return out;
 }
 
-/** The three filters the form always shows; the rest wait behind More filters. */
-export const SHOWN_FILTERS: readonly Relaxable[] = [
-  "earliest-start",
-  "days-off",
-  "open-seats-only",
-];
-
 /**
  * The filters behind More filters that differ from where they start, so
  * the closed disclosure can say "2 changed" and nothing set is out of mind.

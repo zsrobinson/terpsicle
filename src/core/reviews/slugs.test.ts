@@ -5,7 +5,6 @@ import {
   instructorIdCandidates,
   instructorPagePath,
   instructorSlug,
-  isAmbiguousSlug,
   resolveInstructorSlug,
 } from "./slugs";
 
@@ -44,8 +43,6 @@ describe("instructor addresses", () => {
       "karimi_hakkak-ahmad",
       "karimi-hakkak_ahmad",
     ]);
-    expect(isAmbiguousSlug("kruskal")).toBe(false);
-    expect(isAmbiguousSlug("goldman-aaron")).toBe(true);
   });
 
   it("resolve to the id that exists", () => {

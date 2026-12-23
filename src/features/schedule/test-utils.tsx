@@ -31,13 +31,13 @@ import {
 } from "~/core/schema/schedule-url";
 import { AppFrame } from "~/features/site/app-frame";
 import { useCatalog } from "~/state/catalog-store";
-import type { DrillEntry, DrillKind } from "~/state/drill";
+import type { DrillKind } from "~/state/drill";
 import { loadStores } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { AppShell, type AppShellProps } from "./app-shell";
-import { goTo, openDrill } from "./schedule-nav";
+import { goTo } from "./schedule-nav";
 
 /** Components for the scheduler's routes, as its route files give them. */
 export interface ShellRoutes {
@@ -153,11 +153,6 @@ export function showTab(tab: RailTab): void {
     useUi.getState().setSidebarOpen(true);
     goTo({ tab, drill: null });
   });
-}
-
-/** Opens a drill-in over the current tab, as `openCourse` and friends do. */
-export function showDrill(entry: DrillEntry): void {
-  act(() => openDrill(entry));
 }
 
 /** The shell on the stub catalog with nothing saved yet, plus the toaster. */

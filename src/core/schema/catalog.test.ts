@@ -12,7 +12,6 @@ import {
   type SeatsFile,
   SeatsFileSchema,
   seatCountsFromTuple,
-  seatTupleFromCounts,
   type TermsFile,
   TermsFileSchema,
 } from "./catalog";
@@ -368,9 +367,8 @@ describe("catalog wire schemas", () => {
     ).toBe(false);
   });
 
-  it("converts seat tuples both ways", () => {
+  it("reads seat tuples", () => {
     const counts = seatCountsFromTuple([3, 90, null, 1]);
     expect(counts).toEqual({ open: 3, total: 90, waitlist: null, holdfile: 1 });
-    expect(seatTupleFromCounts(counts)).toEqual([3, 90, null, 1]);
   });
 });

@@ -4,7 +4,6 @@ import { aFeedItem } from "~/fixtures";
 import { type FeedItem, type IcsParse, IcsParseSchema } from "../schema";
 import { FEEDS } from "./__fixtures__/feeds";
 import {
-  canvasAssignmentId,
   canvasOverride,
   IcsSlimmer,
   parseContentLine,
@@ -310,16 +309,12 @@ describe("parseIcs: Canvas's assignments", () => {
     ]);
   });
 
-  it("finds the assignment an override or a link names", () => {
+  it("finds the assignment an override names", () => {
     expect(canvasOverride("event-assignment-override-9", link("12"))).toEqual({
       uid: "event-assignment-12",
     });
     expect(canvasOverride("event-assignment-12", link("12"))).toBeNull();
     expect(canvasOverride("event-assignment-override-9", null)).toBeNull();
-    expect(canvasAssignmentId(link("12"))).toBe("12");
-    expect(canvasAssignmentId("https://umd.instructure.com/courses/1")).toBe(
-      null,
-    );
   });
 });
 

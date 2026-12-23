@@ -7,7 +7,6 @@ import {
   ListRow,
   PanelBody,
   PanelFooter,
-  PanelLabel,
   PanelNote,
   SectionHeader,
 } from "./panel";
@@ -61,12 +60,6 @@ describe("SectionHeader", () => {
       expect(el.className).not.toMatch(
         /\bborder-(t|b|y)\b|\b(before|after):bg-hairline\b/,
       );
-  });
-
-  it("draws every section the same way: PanelLabel is the label too", () => {
-    const { container } = render(<PanelLabel>Bookmarked</PanelLabel>);
-    expect(container.firstChild).toHaveTextContent("Bookmarked");
-    expect(container.firstChild).toHaveClass("h-(--band-height)", "bg-bg");
   });
 });
 

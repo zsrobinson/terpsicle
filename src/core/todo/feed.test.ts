@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { anUnpublishedCalendar, aPublishedCalendar } from "~/fixtures";
 import {
   feedItemKind,
   matchFeedCourse,
   pickFeedCourse,
   splitFeedTitle,
-  termForDate,
 } from "./feed";
 
 describe("splitFeedTitle", () => {
@@ -105,40 +103,5 @@ describe("feedItemKind", () => {
       kind: "event",
       from: "title",
     });
-  });
-});
-
-describe("termForDate", () => {
-  const fall = aPublishedCalendar({
-    termId: "202608",
-    classesStart: "2026-08-31",
-    classesEnd: "2026-12-11",
-    noClasses: [],
-  });
-  const winter = aPublishedCalendar({
-    termId: "202612",
-    classesStart: "2027-01-04",
-    classesEnd: "2027-01-22",
-    noClasses: [],
-  });
-  const spring = aPublishedCalendar();
-  const calendars = [fall, winter, spring, anUnpublishedCalendar()];
-
-  it("finds the term whose classes, plus 14 days, hold the date", () => {
-    expect(termForDate("2026-08-31", calendars)).toBe("202608");
-    expect(termForDate("2026-12-25", calendars)).toBe("202608");
-    expect(termForDate("2027-01-10", calendars)).toBe("202612");
-    expect(termForDate("2027-05-25", calendars)).toBe("202701");
-  });
-
-  it("prefers the term that started last where spans overlap", () => {
-    // Winter's grace runs to Feb 5; spring's classes start Jan 27.
-    expect(termForDate("2027-01-28", calendars)).toBe("202701");
-  });
-
-  it("is null outside every span, and ignores unpublished calendars", () => {
-    expect(termForDate("2026-12-26", calendars)).toBeNull();
-    expect(termForDate("2026-06-01", calendars)).toBeNull();
-    expect(termForDate("2027-01-10", [anUnpublishedCalendar()])).toBeNull();
   });
 });

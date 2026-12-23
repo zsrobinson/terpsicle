@@ -58,11 +58,6 @@ export function resolveInstructorSlug(
   return candidates.find(known) ?? null;
 }
 
-/** Whether an address has more than one reading, so needs the index. */
-export function isAmbiguousSlug(slug: string): boolean {
-  return instructorIdCandidates(slug).length > 1;
-}
-
 /** `/reviews/<slug>` for a course. */
 export function coursePagePath(code: CourseCode): string {
   return `/reviews/${courseSlug(code)}`;

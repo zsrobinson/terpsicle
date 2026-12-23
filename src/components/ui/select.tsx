@@ -7,7 +7,6 @@ import { HapticTap } from "./haptic";
 import {
   MENU_CHECK,
   MENU_CHECK_ROOM,
-  MENU_SEPARATOR,
   POPUP_CARD,
   POPUP_LAYER,
   POPUP_MOTION,
@@ -238,24 +237,4 @@ function SelectItem({
   );
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: SelectPrimitive.Separator.Props) {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn(MENU_SEPARATOR, className)}
-      {...props}
-    />
-  );
-}
-
-export {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-};
+export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue };
