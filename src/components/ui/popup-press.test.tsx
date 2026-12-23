@@ -50,6 +50,37 @@ describe("isDismissingPress", () => {
   });
 });
 
+describe("a dialog and a popup", () => {
+  const Two = ({ dialogFirst }: { dialogFirst: boolean }) => {
+    const popup = useRef<HTMLDivElement>(null);
+    useDismissOnly(popup);
+    const dialog = (
+      <div key="dialog" data-slot="dialog-content">
+        <button type="button">In the dialog</button>
+      </div>
+    );
+    return (
+      <>
+        {dialogFirst ? dialog : null}
+        <div key="popup" ref={popup} data-open="" />
+        {dialogFirst ? null : dialog}
+      </>
+    );
+  };
+  const press = () =>
+    isDismissingPress(screen.getByRole("button", { name: "In the dialog" }));
+
+  it("lets the dialog opened over a popup take its own presses", () => {
+    render(<Two dialogFirst={false} />);
+    expect(press()).toBe(false);
+  });
+
+  it("only closes a popup opened from inside the dialog", () => {
+    render(<Two dialogFirst />);
+    expect(press()).toBe(true);
+  });
+});
+
 describe("useDismissOnly", () => {
   it("stops the dismissing press before the page sees it", async () => {
     let pressed = 0;
