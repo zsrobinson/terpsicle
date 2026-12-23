@@ -1012,50 +1012,52 @@ test("a course from a term that isn't Chat's has no Join, and the server won't j
   expect(await response.json()).toEqual({ status: "other-term" });
 });
 
-test("loading older messages leaves the one you're reading where it is", async ({
-  page,
-}) => {
-  test.slow();
-  const course = "GEOL204";
-  const room = `${TERM}:${course}:0101`;
-  await signInNewUser(page, "/chat");
-  await syncPlan(page, "tstudent", [course]);
-  // The real socket, with a long room's pages in place of this one's.
-  const start = Date.now() - 86_400_000;
-  const message = (n: number): ChatMessage => ({
-    id: `long${String(n).padStart(4, "0")}`,
-    room,
-    author: { directoryId: "tlong", name: "Long Room" },
-    text: `Message ${n} ${"goes on for a while ".repeat(n % 7)}`.trim(),
-    createdAt: new Date(start + n * 600_000).toISOString(),
-    editedAt: null,
-    replyTo: null,
-    replyPreview: null,
-    reactions: {},
-    moderation: { state: "visible" },
-    deleted: false,
-  });
-  await page.routeWebSocket(/\/api\/chat\/socket/, (ws) => {
-    const server = ws.connectToServer();
-    ws.onMessage((data) => {
-      if (data === "ping") return server.send(data);
-      const frame = ChatClientFrameSchema.parse(JSON.parse(String(data)));
-      if (frame.type !== "history") return server.send(data);
-      const from = frame.before === null ? 50 : 0;
-      ws.send(
-        JSON.stringify({
-          type: "page",
-          req: frame.req,
-          room,
-          messages: Array.from({ length: 50 }, (_, i) => message(from + i)),
-          more: frame.before === null,
-        } satisfies ChatServerFrame),
-      );
+// Where the button is whole, and where it's half off the top: browsers that
+// keep your place themselves do it in one and not the other.
+for (const [where, top] of [
+  ["at the top", 0],
+  ["a little below it", 60],
+] as const) {
+  test(`loading older messages leaves the one you're reading where it is, ${where}`, async ({
+    page,
+  }) => {
+    const course = "GEOL204";
+    const room = `${TERM}:${course}:0101`;
+    await signInNewUser(page, "/chat");
+    await syncPlan(page, "tstudent", [course]);
+    // The real socket, with a long room's pages in place of this one's.
+    const start = Date.now() - 86_400_000;
+    const message = (n: number): ChatMessage => ({
+      id: `long${String(n).padStart(4, "0")}`,
+      room,
+      author: { directoryId: "tlong", name: "Long Room" },
+      text: `Message ${n} ${"goes on for a while ".repeat(n % 7)}`.trim(),
+      createdAt: new Date(start + n * 600_000).toISOString(),
+      editedAt: null,
+      replyTo: null,
+      replyPreview: null,
+      reactions: {},
+      moderation: { state: "visible" },
+      deleted: false,
     });
-  });
-  // Where the button is whole, and where it's half off the top: browsers
-  // that keep your place themselves do it in one and not the other.
-  for (const top of [0, 60]) {
+    await page.routeWebSocket(/\/api\/chat\/socket/, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((data) => {
+        if (data === "ping") return server.send(data);
+        const frame = ChatClientFrameSchema.parse(JSON.parse(String(data)));
+        if (frame.type !== "history") return server.send(data);
+        const from = frame.before === null ? 50 : 0;
+        ws.send(
+          JSON.stringify({
+            type: "page",
+            req: frame.req,
+            room,
+            messages: Array.from({ length: 50 }, (_, i) => message(from + i)),
+            more: frame.before === null,
+          } satisfies ChatServerFrame),
+        );
+      });
+    });
     await page.goto(roomUrl(course, "0101"));
     const log = page.getByRole("log", { name: "Messages" });
     await expect(log.getByText(/^Message 99/)).toBeVisible({
@@ -1083,8 +1085,8 @@ test("loading older messages leaves the one you're reading where it is", async (
         ),
     );
     expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
-  }
-});
+  });
+}
 
 test("the list resizes like the other workbenches' sidebars, and keeps its width", async ({
   page,
