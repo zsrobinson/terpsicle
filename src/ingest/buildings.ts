@@ -56,6 +56,8 @@ type Discovered = z.infer<typeof DiscoveredSchema>;
 
 /** Codes that failed to join are retried after this long. */
 const RETRY_MS = 30 * 24 * 3600 * 1000;
+/** Why a code wasn't looked up at all: it is as soon as a room is seen. */
+const NO_ROOM = "no room seen to look it up with";
 
 const ArcGisSchema = z.object({
   features: z.array(
@@ -104,7 +106,7 @@ export async function runBuildings(
     log,
   )) ?? { codes: {} };
 
-  const due = Object.entries(rooms?.codes ?? {}).filter(([code]) => {
+  const due = Object.entries(rooms?.codes ?? {}).filter(([code, { room }]) => {
     if (
       known.has(code) ||
       offCampus.has(code) ||
@@ -116,7 +118,8 @@ export async function runBuildings(
     return (
       !prior ||
       (!prior.building &&
-        now.getTime() - Date.parse(prior.checkedAt) > RETRY_MS)
+        ((prior.reason === NO_ROOM && room !== null) ||
+          now.getTime() - Date.parse(prior.checkedAt) > RETRY_MS))
     );
   });
 
@@ -156,7 +159,7 @@ export async function runBuildings(
         reason: building
           ? null
           : !room
-            ? "no room seen to look it up with"
+            ? NO_ROOM
             : !popup
               ? "Testudo's building popup doesn't know it"
               : `building number ${popup.number} isn't in UMD's map layer`,

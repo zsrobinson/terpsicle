@@ -123,7 +123,11 @@ export interface ChatHomeState {
    * room the unread poll brought, a main plan changed elsewhere.
    */
   loadListCourses: () => Promise<void>;
-  /** Makes sure a course's catalog entry is loaded (a room opened by link or Find a course). */
+  /**
+   * A course's catalog entry, loaded if it isn't yet (a room opened by link
+   * or Find a course); null when the term doesn't have it. Rejects when the
+   * catalog couldn't be read, which says nothing about the course.
+   */
   ensureCourse: (courseCode: CourseCode) => Promise<Course | null>;
   /** You've seen a room's newest message: its count goes to 0 here at once. */
   markRead: (room: RoomId) => void;
@@ -368,13 +372,9 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
     ensureCourse: async (courseCode) => {
       const { termId } = get();
       if (!termId) return null;
-      try {
-        const courses = await coursesFor(termId, [courseCode]);
-        set({ courses });
-        return courses.get(courseCode) ?? null;
-      } catch {
-        return null;
-      }
+      const courses = await coursesFor(termId, [courseCode]);
+      set({ courses });
+      return courses.get(courseCode) ?? null;
     },
 
     noteLatest: (message) => writeLatest(message),

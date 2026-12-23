@@ -15,7 +15,10 @@ import { refetchWhenRunSettles } from "~/lib/settle-run";
 import { retryApi } from "~/server/fns/api";
 import { notificationsApi } from "~/server/fns/notifications";
 import { noteToast } from "~/ui/toast";
+import { settingsKeys } from "./settings-keys";
 import { currentEndpoint } from "./this-device";
+
+export { settingsKeys } from "./settings-keys";
 
 // /settings/notifications' server data (V2.md §6.2, docs/decisions.md "TanStack
 // Query for server data and its caching"): the settings, with whether Todo has
@@ -25,15 +28,6 @@ import { currentEndpoint } from "./this-device";
 // Apart from the bell's keys (./queries): a read in the bell asks for
 // everything under `notifications` again, and that mustn't land over a switch
 // still saving.
-
-export const settingsKeys = {
-  /** Everything here: what signing out forgets. */
-  all: ["notification-settings"] as const,
-  settings: ["notification-settings", "settings"] as const,
-  devices: ["notification-settings", "devices"] as const,
-  /** The removals' mutations, pending while Undo's toast shows. */
-  remove: ["notification-settings", "devices", "remove"] as const,
-};
 
 /**
  * How long either counts as current: they change here (each change shows
@@ -136,7 +130,7 @@ export type RemoveDecision =
   | "undo"
   /** The toast went: the server hears. */
   | "remove"
-  /** The page is closing: the server hears, with `keepalive`. */
+  /** The page is closing: the server hears, and there's no one to tell. */
   | "closing";
 
 export interface RemoveDevice {
@@ -160,10 +154,10 @@ export function removeDeviceMutation() {
     mutationFn: async ({ device, decided }: RemoveDevice): Promise<boolean> => {
       const decision = await decided;
       if (decision === "undo") return false;
-      // A closing page still sends it.
-      const keepalive = decision === "closing";
+      // Closing the page doesn't stop it: not now, nor in the moment after
+      // the toast has gone.
       const fetcher: typeof fetch = (input, init) =>
-        fetch(input, { ...init, keepalive });
+        fetch(input, { ...init, keepalive: true });
       await notificationsApi.remove({ id: device.id }, { fetcher });
       return true;
     },

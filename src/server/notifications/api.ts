@@ -31,6 +31,7 @@ import { pushConfig } from "../push/config";
 import {
   deleteByEndpoint,
   deleteById,
+  resumeByEndpoint,
   saveSubscription,
   subscriptionsOf,
 } from "../push/store";
@@ -97,6 +98,7 @@ export async function devices(
 ): Promise<PushDevicesResult | Response> {
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
+  if (input.endpoint) await resumeByEndpoint(env.DB, userId, input.endpoint);
   const rows = await subscriptionsOf(
     userDataForRequest(env, ctx.request),
     userId,

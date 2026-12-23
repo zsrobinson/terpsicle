@@ -196,6 +196,41 @@ describe("creditTotals", () => {
     }
   });
 
+  it("counts an F for nothing while its semester's still in progress, and the planned retake instead", () => {
+    const doc = aFourYear({
+      entries: [
+        aFourYearEntry({ id: "entry_now", term: "202608", code: "CMSC131" }),
+        aFourYearEntry({ id: "entry_also", term: "202608", code: "CMSC351" }),
+        aFourYearEntry({ id: "entry_re", term: "202701", code: "CMSC131" }),
+      ],
+      grades: { entry_now: "F", entry_also: "F" },
+    });
+    expect(supersededAttempts(doc, lookup, statusOf)).toEqual(
+      new Set(["entry_now"]),
+    );
+    expect(creditTotals(doc, lookup, statusOf)).toMatchObject({
+      inProgress: 0,
+      planned: 4,
+    });
+    // Failing the retake doesn't take away the attempt you passed.
+    const passed = aFourYear({
+      entries: [
+        aFourYearEntry({ id: "entry_d", term: "202601", code: "CMSC131" }),
+        aFourYearEntry({ id: "entry_now", term: "202608", code: "CMSC131" }),
+      ],
+      grades: { entry_d: "D", entry_now: "F" },
+    });
+    expect(creditTotals(passed, lookup, statusOf)).toMatchObject({
+      earned: 4,
+      inProgress: 0,
+    });
+    // A grade typed on a planned course is a guess: it still counts.
+    const guess = { ...doc, grades: { entry_re: "F" as const } };
+    expect(
+      countedEntries(guess, lookup, statusAround("202601")).map((e) => e.id),
+    ).toContain("entry_re");
+  });
+
   it("counts credit that counts as a course once, when the course is taken again", () => {
     const ap = aFourYearCreditEntry({ id: "entry_ap", countsAs: "CMSC131" });
     const doc = aFourYear({

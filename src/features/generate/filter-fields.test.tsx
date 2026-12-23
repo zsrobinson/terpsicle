@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MUST_HAVES,
@@ -56,6 +57,50 @@ describe("Prefer's card", () => {
     await userEvent.setup().tab();
     const tip = await screen.findByRole("tooltip");
     expect(within(tip).queryByRole("img")).toBeNull();
+  });
+});
+
+describe("one of a thing", () => {
+  const fields = (
+    blockCount: number,
+    removed: number,
+    atLeast = false,
+  ): ReactElement => (
+    <TooltipProvider>
+      <FilterFields
+        mustHaves={{ ...DEFAULT_MUST_HAVES, earliestStart: 600 }}
+        onChange={() => {}}
+        blockCount={blockCount}
+        counts={
+          new Map<Relaxable, FilterCount>([
+            [
+              "earliest-start",
+              { constraint: "earliest-start", removed, atLeast },
+            ],
+          ])
+        }
+        plans={plans}
+      />
+    </TooltipProvider>
+  );
+
+  it("is said of one schedule, and of one block", async () => {
+    const view = render(fields(1, 1));
+    expect(screen.getByText("Hides 1 schedule")).toBeVisible();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /^More filters/ }));
+    expect(
+      await screen.findByRole("switch", { name: "Keep my block free" }),
+    ).toBeInTheDocument();
+    view.rerender(fields(2, 2));
+    expect(screen.getByText("Hides 2 schedules")).toBeVisible();
+    expect(
+      screen.getByRole("switch", { name: "Keep my 2 blocks free" }),
+    ).toBeInTheDocument();
+    // One, and maybe more.
+    view.rerender(fields(2, 1, true));
+    expect(screen.getByText("Hides 1+ schedules")).toBeVisible();
   });
 });
 

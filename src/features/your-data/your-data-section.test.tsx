@@ -100,6 +100,7 @@ describe("Your data", () => {
       taskUids: [],
       tasksLeftOut: 0,
       tasksStopped: false,
+      notMarkedDone: null,
     };
     actions.applyImport.mockResolvedValue(applied);
     actions.undoApplied.mockResolvedValue(undefined);
@@ -134,6 +135,7 @@ describe("Your data", () => {
       taskUids: [],
       tasksLeftOut: 3,
       tasksStopped: true,
+      notMarkedDone: null,
     } satisfies AppliedImport);
     show(true);
     await userEvent.upload(
@@ -146,6 +148,32 @@ describe("Your data", () => {
     expect(
       await screen.findByText(
         "3 tasks weren't added. Check your connection and add the file again: what's already here is skipped.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
+  });
+
+  it("names a task it added but couldn't mark done", async () => {
+    const ready = prepared();
+    actions.prepareImport.mockResolvedValue(ready);
+    actions.applyImport.mockResolvedValue({
+      plan: ready.plan,
+      taskUids: ["own-problem-set-0002"],
+      tasksLeftOut: 0,
+      tasksStopped: true,
+      notMarkedDone: "Problem set 3",
+    } satisfies AppliedImport);
+    show(true);
+    await userEvent.upload(
+      screen.getByTitle("Choose a Terpsicle data file (.json)"),
+      jsonFile(),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to your account" }),
+    );
+    expect(
+      await screen.findByText(
+        "We couldn't mark Problem set 3 done, so check it off in Todo.",
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();

@@ -51,7 +51,11 @@ export function CourseFinder({
   const failed = finder.isError && !finder.isFetching;
   const [query, setQuery] = useState("");
   const [opening, setOpening] = useState<CourseCode | null>(null);
-  const [notOffered, setNotOffered] = useState<CourseCode | null>(null);
+  /** The last course picked, when it didn't open: not this term's, or not read. */
+  const [unopened, setUnopened] = useState<{
+    code: CourseCode;
+    why: "not-offered" | "failed";
+  } | null>(null);
   const id = useId();
   const box = useRef<HTMLInputElement>(null);
   const typed = query.trim();
@@ -75,12 +79,15 @@ export function CourseFinder({
   const open = async (code: CourseCode) => {
     if (!termId || opening) return;
     setOpening(code);
-    setNotOffered(null);
+    setUnopened(null);
     // The index lists every term's courses; rooms exist only for this one's.
-    const course = await useChatHome.getState().ensureCourse(code);
+    const course = await useChatHome
+      .getState()
+      .ensureCourse(code)
+      .catch(() => "failed" as const);
     setOpening(null);
-    if (!course) {
-      setNotOffered(code);
+    if (!course || course === "failed") {
+      setUnopened({ code, why: course ?? "not-offered" });
       return;
     }
     go({ course: code, room: courseRoomId(termId, code) });
@@ -107,12 +114,12 @@ export function CourseFinder({
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setNotOffered(null);
+              setUnopened(null);
               wake();
             }}
             onClear={() => {
               setQuery("");
-              setNotOffered(null);
+              setUnopened(null);
               box.current?.focus();
             }}
             onFocus={wake}
@@ -168,10 +175,17 @@ export function CourseFinder({
           ))}
         </RowList>
       ) : null}
-      {notOffered ? (
+      {unopened?.why === "failed" ? (
+        <InlineError
+          className="px-4 py-0"
+          message={`We couldn't load ${unopened.code}. Check your connection and try again.`}
+          onRetry={() => void open(unopened.code)}
+          retryTooltip={`Open ${unopened.code}'s chat`}
+        />
+      ) : unopened ? (
         <PanelNote className="py-0">
           <span role="status">
-            {notOffered} isn't offered in {termName}, so it has no chat this
+            {unopened.code} isn't offered in {termName}, so it has no chat this
             term.
           </span>
         </PanelNote>

@@ -35,6 +35,35 @@ const short = (direction: "before" | "after", code: CourseCode): Message => {
   return [text(words), course(courseCode)];
 };
 
+export interface RowPhrase {
+  words: Message;
+  severity: Severity;
+  kind: Problem["kind"];
+}
+
+/**
+ * What a course's row says about its problems, each thing once: two walks of
+ * different lengths to the same class are two problems, and only Problems
+ * tells them apart. A full section says nothing here: its seat words do.
+ */
+export function rowPhrases(
+  problems: readonly Problem[],
+  courseCode: CourseCode,
+): RowPhrase[] {
+  const said = new Map<string, RowPhrase>();
+  for (const problem of problems) {
+    const words = problemWords(problem, courseCode);
+    const key = JSON.stringify(words);
+    if (words && !said.has(key))
+      said.set(key, {
+        words,
+        severity: problem.severity,
+        kind: problem.kind,
+      });
+  }
+  return [...said.values()];
+}
+
 /** The words for `problem` on `courseCode`'s row, or null for none. */
 export function problemWords(
   problem: Problem,

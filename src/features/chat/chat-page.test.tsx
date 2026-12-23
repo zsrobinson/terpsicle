@@ -1,3 +1,4 @@
+import { notifyManager } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -85,6 +86,7 @@ import {
 } from "./chat-home";
 import { ChatPage } from "./chat-page";
 import { type ChatTarget, type ChatView, targetLocation } from "./nav";
+import { chatKeys } from "./queries";
 import { chatUnreadQuery } from "./unread-query";
 import { forgetUnsent } from "./unsent";
 
@@ -291,6 +293,7 @@ function servedSockets(
   let up = true;
   let sockets = 0;
   let histories = 0;
+  const looks: (string | null)[] = [];
   class ServedSocket {
     readyState = 0;
     #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
@@ -314,6 +317,7 @@ function servedSockets(
     send(data: string) {
       if (data === "ping") return;
       const frame = JSON.parse(data) as ChatClientFrame;
+      if (frame.type === "looking") looks.push(frame.room);
       if (frame.type === "hello")
         this.#serve({
           type: "welcome",
@@ -353,6 +357,8 @@ function servedSockets(
     /** How many have been opened, and pages of messages asked for. */
     sockets: () => sockets,
     histories: () => histories,
+    /** Which room they've been told is on screen, in order. */
+    looks: () => looks,
     serve: (frame: ChatServerFrame) =>
       act(() => {
         for (const send of open) send(frame);
@@ -1070,6 +1076,59 @@ describe("ChatPage", () => {
     );
   });
 
+  it("says it couldn't load a course, not that it has no chat, and tries again", async () => {
+    // MATH's file doesn't answer: that says nothing about MATH140.
+    const withMath = {
+      ...files,
+      [manifestKey(fixtureTermId)]: aManifest({
+        departments: [
+          aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH }),
+          aManifestDepartment({ code: "MATH", hash: FIXTURE_HASH }),
+        ],
+      }),
+      [courseSearchKey(FIXTURE_HASH)]: aCourseSearchFile({
+        courses: [["MATH140", "Calculus I", 4, 4, []]],
+      }),
+    };
+    const math = {
+      ...withMath,
+      [deptChunkKey(fixtureTermId, "MATH", FIXTURE_HASH)]: aDeptChunk({
+        dept: "MATH",
+        courses: [aCourse({ code: "MATH140", title: "Calculus I" })],
+      }),
+    };
+    connectPublished(createMemoryDataSource(withMath));
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    const { go, open, user } = await page();
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Find a course's chat" }),
+      "math140",
+    );
+    await user.click(await screen.findByRole("button", { name: /^MATH140/ }));
+    await screen.findByText(/^We couldn't load MATH140\./);
+    expect(screen.queryByText(/isn't offered/)).toBeNull();
+    expect(go).not.toHaveBeenCalled();
+
+    // Its room, by a link, says the same, until the file answers.
+    open({ course: "MATH140", room: "everyone" });
+    await screen.findByText(/^We couldn't load MATH140's rooms\./);
+    expect(screen.queryByText(/has no chat this term/)).toBeNull();
+    connectPublished(createMemoryDataSource(math));
+    for (const retry of screen.getAllByRole("button", { name: "Try again" }))
+      if (retry.isConnected) await user.click(retry);
+    await waitFor(() =>
+      expect(useChatHome.getState().courses.has("MATH140")).toBe(true),
+    );
+    expect(screen.queryByText(/We couldn't load MATH140's/)).toBeNull();
+  });
+
   it("says so when a course found has no rooms this term", async () => {
     signedIn();
     const client = fakeClient();
@@ -1191,6 +1250,91 @@ describe("ChatPage", () => {
     expect(useChatHome.getState().follows).toEqual({
       [fixtureTermId]: ["CMSC351"],
     });
+  });
+
+  it("drops a course you left on another device, once the server says so", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    useChatHome.setState({
+      follows: { [fixtureTermId]: ["CMSC330", "CMSC351"] },
+    });
+    joinedRoom({ following: false });
+    await page({ course: "CMSC351", room: "everyone" });
+    expect(await screen.findByRole("button", { name: "Join" })).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull();
+    // The one you didn't open keeps its place until its own answer.
+    expect(useChatHome.getState().follows).toEqual({
+      [fixtureTermId]: ["CMSC330"],
+    });
+    expect(client.chat.unfollow).not.toHaveBeenCalled();
+  });
+
+  it("keeps a join while the server's catalog doesn't have the course", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    useChatHome.setState({ follows: { [fixtureTermId]: ["CMSC351"] } });
+    const joins = joinedRoom({ following: false }).mockResolvedValue({
+      status: "not-found",
+    });
+    await page({ course: "CMSC351", room: "everyone" });
+    await waitFor(() => expect(joins).toHaveBeenCalled());
+    await answersHeard();
+    expect(useChatHome.getState().follows).toEqual({
+      [fixtureTermId]: ["CMSC351"],
+    });
+  });
+
+  it("keeps a join the server hasn't heard of yet", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    // The room's answers say you haven't joined, before and during it.
+    const joins = joinedRoom({ following: false });
+    let join = () => {};
+    client.chat.follow.mockReturnValue(
+      new Promise((resolve) => {
+        join = () => resolve({ status: "ok" });
+      }),
+    );
+    const { user } = await page({ course: "CMSC351", room: "everyone" });
+    await user.click(await screen.findByRole("button", { name: "Join" }));
+    await waitFor(() => expect(client.chat.follow).toHaveBeenCalled());
+    const joined = { [fixtureTermId]: ["CMSC351"] };
+    await answersHeard();
+    await act(async () => {
+      await chatQueryClient()?.invalidateQueries({ queryKey: chatKeys.joins });
+    });
+    await answersHeard();
+    expect(joins).toHaveBeenCalledTimes(2);
+    expect(useChatHome.getState().follows).toEqual(joined);
+    joinedRoom({ following: true });
+    await act(async () => join());
+    await waitFor(() => expect(joins).toHaveBeenCalledTimes(3));
+    await answersHeard();
+    expect(useChatHome.getState().follows).toEqual(joined);
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).toBeVisible();
   });
 
   it("keeps no join for a class your main schedule already has", async () => {
@@ -1399,6 +1543,12 @@ describe("ChatPage, a link's message", () => {
   });
 });
 
+/** Every query's answer is in, and has reached the page. */
+async function answersHeard() {
+  await waitFor(() => expect(chatQueryClient()?.isFetching()).toBe(0));
+  await act(() => new Promise<void>((done) => notifyManager.schedule(done)));
+}
+
 /** The open room's joins have you in them. */
 function joinedRoom({ following }: { following: boolean }) {
   return vi.spyOn(chatApi, "joins").mockResolvedValue({
@@ -1509,6 +1659,7 @@ describe("ChatPage, live", () => {
         text: "while you were away",
         createdAt: "2027-02-01T15:00:00.000Z",
       }),
+      fresh: true,
     });
     const asked = served.histories();
     // Back in the first: all of it at once, with what came meanwhile as new.
@@ -1519,6 +1670,65 @@ describe("ChatPage, live", () => {
     expect(within(log).getByText("New messages")).toBeVisible();
     expect(served.histories()).toBe(asked);
     expect(served.sockets()).toBe(2);
+  });
+
+  it("counts what lands in the open room while you're on another tab", async () => {
+    const served = servedSockets([]);
+    joinedRoom({ following: true });
+    signedIn();
+    fakeClient(rows(0), newest);
+    const shown = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("visible");
+    await page({ course: "CMSC351", room: "everyone" });
+    await waitFor(() => expect(served.looks()).toEqual([everyone]));
+    const unread = () =>
+      chatQueryClient()
+        ?.getQueryData(chatUnreadQuery(fixtureTermId).queryKey)
+        ?.find((r) => r.room === everyone)?.unread;
+    const land = (id: string) =>
+      served.serve({
+        type: "message",
+        message: aChatMessage({ id, room: everyone, author: alex, text: id }),
+        fresh: true,
+      });
+    land("msg_seen_0001");
+    expect(unread()).toBe(0);
+    shown.mockReturnValue("hidden");
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    land("msg_away_0001");
+    expect(unread()).toBe(1);
+    await waitFor(() =>
+      expect(document.title).toBe("(1) CMSC351 chat · Terpsicle"),
+    );
+  });
+
+  it("says it's being looked at only for the room on screen, while the tab shows", async () => {
+    const other = courseRoomId(fixtureTermId, "CMSC330");
+    const served = servedSockets([]);
+    joinedRoom({ following: true });
+    signedIn();
+    useChatHome.setState({ follows: { [fixtureTermId]: ["CMSC330"] } });
+    fakeClient(rows(2), newest);
+    const shown = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("visible");
+    const { open, leave } = await page({ course: "CMSC351", room: "everyone" });
+    // Both classes' sockets are open; one room is on screen.
+    await waitFor(() => expect(served.sockets()).toBe(2));
+    await waitFor(() => expect(served.looks()).toEqual([everyone]));
+    const turn = (to: DocumentVisibilityState) => {
+      shown.mockReturnValue(to);
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    turn("hidden");
+    expect(served.looks()).toEqual([everyone, null]);
+    turn("visible");
+    expect(served.looks().slice(2)).toEqual([everyone]);
+    open({ course: "CMSC330", room: "everyone" });
+    await waitFor(() => expect(served.looks().slice(3)).toEqual([null, other]));
+    await leave();
+    expect(served.looks().at(-1)).not.toBe(everyone);
   });
 
   it("keeps its list up when you come back to Chat, while what it read is still cached", async () => {

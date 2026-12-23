@@ -18,7 +18,7 @@ import {
   type ReviewsLatestInput,
   type ReviewsPageInput,
 } from "~/core/schema";
-import { toPublicReview } from "./api";
+import { byMonthThenId, toPublicReview } from "./api";
 import {
   planetTerpCourseNumbers,
   planetTerpReviewCount,
@@ -68,7 +68,8 @@ export async function pageReviews(
         .map((row) => ({
           ...toPublicReview(row),
           instructorId: row.instructor_id,
-        })) ?? null,
+        }))
+        .sort(byMonthThenId) ?? null,
     planetTerp: theirs.reviews,
     next: theirs.next,
     ...(courseNumbers === undefined ? {} : { planetTerpCourse: courseNumbers }),
@@ -93,13 +94,7 @@ export async function latestReviews(
         ...toPublicReview(row),
         instructorId: row.instructor_id,
       }))
-      // By month, then id: an order by the minute would say which review
-      // went up a moment ago, which the month rounding hides (V2 §7.5).
-      .sort(
-        (a, b) =>
-          b.createdMonth.localeCompare(a.createdMonth) ||
-          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      ) ?? null;
+      .sort(byMonthThenId) ?? null;
   return {
     terpsicle,
     planetTerp: theirs.reviews,

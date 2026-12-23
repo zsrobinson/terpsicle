@@ -18,6 +18,7 @@ import {
 } from "~/lib/boot-hints";
 import { forgetChatDevice } from "~/lib/chat-device-keys";
 import { clientConfig } from "~/lib/config";
+import { endpointsHere, saveEndpoint } from "~/lib/push-endpoint";
 import { sendWaitingWrites } from "~/ui/waiting-writes";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
@@ -153,21 +154,29 @@ export function signOutFailure(error: unknown): string {
 }
 
 /**
- * This browser's push endpoint, so signing out stops its notifications
- * (V2.md §4.7). Never waits on a service worker that isn't there.
+ * This browser's push subscription, which ends with the session (V2.md
+ * §4.7). Never waits on a service worker that isn't there.
  */
-async function pushEndpoint(): Promise<string | undefined> {
+async function pushSubscription(): Promise<PushSubscription | null> {
   try {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator))
-      return undefined;
+      return null;
     const registration = await navigator.serviceWorker.getRegistration("/");
-    return (
-      (await registration?.pushManager?.getSubscription())?.endpoint ??
-      undefined
-    );
+    return (await registration?.pushManager?.getSubscription()) ?? null;
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+/**
+ * Ends the browser's side once the server has forgotten the device: left
+ * subscribed, it would look on here to whoever signs in next, and nothing
+ * would offer to turn it on. Nothing waits for it, and if it fails the next
+ * signed-in load does it (`keepPushHere`).
+ */
+function endPush(subscription: PushSubscription | null): void {
+  saveEndpoint(null);
+  void subscription?.unsubscribe().catch(() => false);
 }
 
 /** Plan sync's part of signing out (~/features/sync/sign-out). */
@@ -359,11 +368,13 @@ export const useAccount = create<AccountState>()((set, get) => ({
     // First: a change made while these are answered still reaches the account.
     await sendWaitingWrites();
     await hooks?.beforeSignOut({ removeLocal, userId });
-    const endpoint = await pushEndpoint();
+    const subscription = await pushSubscription();
+    const pushEndpoints = endpointsHere(subscription);
     await accountClient().auth.signOut({
       removeLocal,
-      ...(endpoint ? { pushEndpoint: endpoint } : {}),
+      ...(pushEndpoints.length > 0 ? { pushEndpoints } : {}),
     });
+    endPush(subscription);
     try {
       // The next engine start forgets this account's sync state even if
       // the step below never runs.
@@ -380,6 +391,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
     // A review being deleted would otherwise stay up for good, unnamed.
     await sendWaitingWrites();
     const result = await accountClient().account.delete();
+    void pushSubscription().then(endPush);
     set({ deleteAfter: result.deleteAfter });
     forgetWho();
     return result.deleteAfter;

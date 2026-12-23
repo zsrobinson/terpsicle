@@ -37,10 +37,11 @@ import {
   userDataForJob,
 } from "../security/user-keys";
 import {
+  claimAndHold,
   groupState,
-  holdPush,
   type InboxRow,
   unreadCount,
+  unreadOf,
   writeInboxRows,
 } from "./inbox";
 import { claimDelivery, finishDelivery, readSettings } from "./store";
@@ -109,7 +110,8 @@ export type ChannelOutcome =
 export interface NotifyResult {
   /**
    * `new` when it wrote an inbox row, `duplicate` when every row was there
-   * already (this event went before: no push either), `none` without rows.
+   * already (this event went before: no push either, but for a seat's that
+   * never went), `none` without rows.
    */
   inbox: "new" | "duplicate" | "none";
   push: ChannelOutcome;
@@ -223,12 +225,6 @@ async function notifyByPush(
   if (type === "chat-digest" || !push || groupKey === undefined) return "none";
   const devices = await subscriptionsOf(keys, userId);
   if (devices.length === 0) return "none";
-  // Night: the rows wait for 8am, marked; this event claims no delivery,
-  // so the push at 8am is the group's one.
-  if (holdsPush(settings, type, options.now)) {
-    await holdPush(env.DB, userId, fresh, options.now);
-    return "held";
-  }
   const config = pushConfig(env, options.testMode ?? cronTestMode(env));
   const claim = {
     userId,
@@ -237,6 +233,13 @@ async function notifyByPush(
     dedupeKey: deliveryKey(notification.key, "push"),
     now: options.now,
   };
+  // Night: the rows wait for 8am, marked. The push then is the group's own
+  // delivery, so this event's is claimed as skipped: a retry after 8am
+  // mustn't push it again.
+  if (holdsPush(settings, type, options.now)) {
+    const held = { ...claim, status: "skipped" as const };
+    return (await claimAndHold(env.DB, held, fresh)) ? "held" : "duplicate";
+  }
   if (!config.enabled) {
     const id = await claimDelivery(env.DB, { ...claim, status: "skipped" });
     return id === null ? "duplicate" : "skipped";
@@ -333,11 +336,22 @@ export async function notify(
   const inbox =
     rows.length === 0 ? "none" : fresh.length > 0 ? "new" : "duplicate";
   const settings = await readSettings(env.DB, userId);
+  // A run that stopped between a seat's row and its push is retried while the
+  // seat's still open, and the push goes then, unless it's been read. The
+  // push's own claim keeps one that went from going twice.
+  const toPush =
+    inbox === "duplicate" && type === "seat-open"
+      ? await unreadOf(
+          env.DB,
+          userId,
+          rows.map((row) => row.id),
+        )
+      : fresh;
   // The owner's urgent alerts have no settings: both channels, always.
   const want = (channel: "push" | "email") =>
     type === "admin-urgent" || channelOn(settings, type, channel);
   const [push, email] = await Promise.all([
-    inbox === "duplicate"
+    rows.length > 0 && toPush.length === 0
       ? Promise.resolve<ChannelOutcome>("duplicate")
       : want("push")
         ? notifyByPush(
@@ -345,7 +359,7 @@ export async function notify(
             keys,
             userId,
             notification,
-            fresh,
+            toPush,
             settings,
             options,
           )

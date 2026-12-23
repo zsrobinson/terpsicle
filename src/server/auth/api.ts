@@ -87,18 +87,19 @@ export async function me(
  * Ends this device's session. Works signed out too (a stale cookie is still
  * cleared), so it only needs the origin check. The hint cookie goes too: on
  * a shared computer, the next person shouldn't see this address at Google.
- * With `pushEndpoint`, this device's notifications stop too (V2 §4.7).
+ * With `pushEndpoints`, this device's notifications stop too (V2 §4.7).
  */
 export async function signOut(
   env: AuthEnv,
-  input: { pushEndpoint?: string | undefined },
+  input: { pushEndpoints?: string[] | undefined },
   ctx: IdentityRouteContext,
 ): Promise<Response> {
   if (!isSameOrigin(ctx.request)) return apiError("forbidden");
-  if (input.pushEndpoint) {
+  if (input.pushEndpoints?.length) {
     const session = await getSession(ctx.request, env, ctx.now);
     if (session)
-      await deleteByEndpoint(env.DB, session.user.id, input.pushEndpoint);
+      for (const endpoint of input.pushEndpoints)
+        await deleteByEndpoint(env.DB, session.user.id, endpoint);
   }
   const cookie = await endSession(ctx.request, env);
   return withCookies(json({ status: "signed-out" }), [

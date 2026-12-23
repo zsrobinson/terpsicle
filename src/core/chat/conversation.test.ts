@@ -180,7 +180,7 @@ describe("conversationReducer", () => {
     expect(
       run(
         welcome(1),
-        frame({ type: "message", message: msg("m4", 4) }),
+        frame({ type: "message", message: msg("m4", 4), fresh: true }),
         page([msg("m1", 1), msg("m2", 2), msg("m3", 3), msg("m4", 4)]),
       ).firstUnread[room],
     ).toBe("m3");
@@ -280,7 +280,7 @@ describe("conversationReducer", () => {
     let state = run(
       welcome(),
       // One lands before the room's first page is asked for.
-      frame({ type: "message", message: msg("m2", 2) }),
+      frame({ type: "message", message: msg("m2", 2), fresh: true }),
       page([msg("m1", 1), msg("m2", 2)]),
     );
     expect(state.firstUnread[room]).toBe("m2");
@@ -290,8 +290,13 @@ describe("conversationReducer", () => {
     state = conversationReducer(state, open);
     expect(state.firstUnread[room]).toBeUndefined();
     for (const action of [
-      frame({ type: "message", message: msg("m3", 3) }),
-      frame({ type: "message", message: msg("m4", 4) }),
+      frame({ type: "message", message: msg("m3", 3), fresh: true }),
+      // Reworded before it was posted: new to you all the same.
+      frame({
+        type: "message",
+        message: msg("m4", 4, { editedAt: msg("m4", 5).createdAt }),
+        fresh: true,
+      }),
       // An edit isn't another message, and yours is never unread.
       frame({
         type: "message",
@@ -304,7 +309,11 @@ describe("conversationReducer", () => {
     expect(
       run(
         welcome(),
-        frame({ type: "message", message: msg("m1", 1, { author: me }) }),
+        frame({
+          type: "message",
+          message: msg("m1", 1, { author: me }),
+          fresh: true,
+        }),
       ).rooms[room]?.unread,
     ).toBe(0);
   });

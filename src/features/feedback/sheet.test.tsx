@@ -83,7 +83,7 @@ const sent = () => api.send.mock.calls[0]?.[0] as FeedbackSendInput;
 beforeEach(() => {
   signedInAs(null);
   useDraft.getState().clear();
-  useDraft.setState({ mode: "bug" });
+  useDraft.setState({ mode: "bug", sending: false });
   api.send.mockResolvedValue({
     id: "AAAAAAAAAAAAAAAAAAAAAA",
     undoToken: "B".repeat(43),
@@ -414,6 +414,107 @@ describe("the feedback sheet", () => {
     );
     expect(onStartPin).toHaveBeenCalled();
     usePins.getState().setVisible(true);
+  });
+
+  describe("closed while it's sending", () => {
+    /** Types, presses Send and closes; `settle` answers the send. */
+    async function closedSending(text = "The map is blank") {
+      let resolve: (sent: { id: string; undoToken: string }) => void = () => {};
+      let reject: (error: Error) => void = () => {};
+      const answer = new Promise((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
+      api.send.mockReturnValueOnce(answer);
+      const closed = renderForm();
+      await closed.user.click(screen.getByTestId("feedback-screenshot"));
+      await closed.user.type(screen.getByLabelText("What happened?"), text);
+      await closed.user.click(
+        screen.getByRole("button", { name: "Send feedback" }),
+      );
+      await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
+      cleanup();
+      return {
+        onSent: closed.onSent,
+        lands: () =>
+          act(async () =>
+            resolve({ id: `sent-${text}`, undoToken: "B".repeat(43) }),
+          ),
+        fails: () =>
+          act(async () => reject(new ApiCallError("network", undefined))),
+      };
+    }
+    afterEach(async () => {
+      toast.dismiss();
+      await waitFor(() =>
+        expect(document.querySelector("[data-sonner-toast]")).toBeNull(),
+      );
+    });
+
+    it("says so when it didn't send, there and on the sheet", async () => {
+      const { fails } = await closedSending();
+      wrap(null);
+      await fails();
+      expect(
+        await screen.findByText("Your feedback didn't send"),
+      ).toBeVisible();
+      cleanup();
+      renderForm();
+      expect(
+        screen.getByText("Couldn't send. Check your connection and try again."),
+      ).toBeVisible();
+      expect(screen.getByLabelText("What happened?")).toHaveValue(
+        "The map is blank",
+      );
+      expect(
+        screen.getByRole("button", { name: "Send feedback" }),
+      ).toBeEnabled();
+    });
+
+    it("can't send a second copy from the sheet opened again, which closes once it's sent", async () => {
+      const { lands, onSent } = await closedSending();
+      const { user } = renderForm();
+      expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+      await user.type(
+        screen.getByLabelText("What happened?"),
+        "{Control>}{Enter}{/Control}",
+      );
+      await lands();
+      expect(api.send).toHaveBeenCalledTimes(1);
+      expect(onSent).toHaveBeenCalledOnce();
+      expect(useDraft.getState().text).toBe("");
+    });
+
+    it("keeps words typed since, and Undo puts the sent ones above them", async () => {
+      const { lands, onSent } = await closedSending();
+      const { user } = renderForm();
+      const box = screen.getByLabelText("What happened?");
+      await user.clear(box);
+      await user.type(box, "Search is slow");
+      await lands();
+      expect(onSent).not.toHaveBeenCalled();
+      expect(box).toHaveValue("Search is slow");
+      expect(
+        screen.getByRole("button", { name: "Send feedback" }),
+      ).toBeEnabled();
+      await user.click(await screen.findByRole("button", { name: "Undo" }));
+      await waitFor(() =>
+        expect(box).toHaveValue("The map is blank\n\nSearch is slow"),
+      );
+    });
+
+    it("sends what was waiting for the screenshot, without it", async () => {
+      vi.mocked(takeScreenshot).mockReturnValueOnce(new Promise(() => {}));
+      const { user } = renderForm();
+      await user.type(screen.getByLabelText("What happened?"), "It broke");
+      await user.click(screen.getByRole("button", { name: "Send feedback" }));
+      expect(api.send).not.toHaveBeenCalled();
+      cleanup();
+      await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
+      expect(sent().text).toBe("It broke");
+      expect(sent()).not.toHaveProperty("screenshot");
+      await waitFor(() => expect(useDraft.getState().text).toBe(""));
+    });
   });
 
   it("keeps the words when it's closed and opened again", async () => {

@@ -9,7 +9,7 @@ import { type ApiEnv, type ApiOptions, handleApi } from "../api/router";
 import type { ModerationHandler } from "./handlers";
 import { GUARD_MODEL } from "./models";
 import { moderate } from "./service";
-import { decisionsFor } from "./store";
+import { blankOldSnapshots, decisionsFor } from "./store";
 
 const NOW = new Date("2027-01-10T12:00:00.000Z");
 
@@ -322,6 +322,37 @@ describe("admin moderation API", () => {
     );
     expect(await again.json()).toEqual({ status: "already-decided" });
     expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("can decide an item it undid after its words were blanked", async () => {
+    const targetId = await holdOne();
+    const words = heldText(n);
+    // As Reviews answers: nothing's applied to words the owner didn't see.
+    const options: ApiOptions = {
+      moderationHandlers: {
+        review: async (_ref, _decision, { text }) =>
+          text === undefined || text === words
+            ? undefined
+            : { changedTo: words },
+      },
+    };
+    const resolve = async (item: QueueItem) =>
+      ResolveResultSchema.parse(
+        await (
+          await call("resolve", decision(item, "remove", "hate"), options)
+        ).json(),
+      );
+    const item = await itemFor(targetId);
+    expect((await resolve(item)).status).toBe("ok");
+    await blankOldSnapshots(env.DB, new Date(NOW.getTime() + 31 * 86_400_000));
+    await call("undo", { id: item.id }, options);
+    const undone = await itemFor(targetId);
+    expect(undone.text).toBeNull();
+    // Its words come back to be read first, and then it can be decided.
+    expect((await resolve(undone)).status).toBe("changed");
+    const back = await itemFor(targetId);
+    expect(back.text).toBe(words);
+    expect((await resolve(back)).status).toBe("ok");
   });
 
   it("won't undo onto an item that was held again since", async () => {

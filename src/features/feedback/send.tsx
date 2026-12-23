@@ -77,16 +77,50 @@ export function sendFailure(error: unknown, withShot: boolean): string {
 }
 
 /**
- * Sends the draft. Resolves once it's sent (the sheet closes and the toast
- * offers Undo); throws with words for the sheet when it isn't.
+ * Sends the draft as it stands, once: while it's on its way, another press
+ * does nothing. `onSent` closes the sheet; it isn't called when the words
+ * have changed since, which stay for their own press. A failure is kept with
+ * the draft, and a toast says it when no sheet is open to.
  */
 export async function sendDraft(
+  kind: FeedbackSendKind,
+  product: FeedbackProduct,
+  signedIn: boolean,
+  onSent: () => void,
+): Promise<void> {
+  const draft = useDraft.getState();
+  if (draft.sending) return;
+  useDraft.setState({ sending: true, error: null });
+  try {
+    await send(draft, kind, product, signedIn);
+    const now = useDraft.getState();
+    if (now.text === draft.text && now.expected === draft.expected) {
+      now.clear();
+      onSent();
+    }
+  } catch (e) {
+    const error = sendFailure(
+      e,
+      draft.includeShot && draft.shot.status === "ready",
+    );
+    useDraft.setState({ error });
+    if (!useDraft.getState().open)
+      noteToast("Your feedback didn't send", {
+        id: "feedback-failed",
+        description: error,
+      });
+  } finally {
+    useDraft.setState({ sending: false });
+  }
+}
+
+/** Sends `draft`, and offers Undo once it's there. Throws when it isn't. */
+async function send(
   draft: FeedbackDraft,
+  kind: FeedbackSendKind,
   product: FeedbackProduct,
   signedIn: boolean,
 ): Promise<void> {
-  if (draft.mode === "pin") return;
-  const kind: FeedbackSendKind = draft.mode;
   const shot =
     draft.includeShot && draft.shot.status === "ready" ? draft.shot.shot : null;
   const expected = kind === "bug" ? draft.expected.trim() : "";
@@ -112,11 +146,10 @@ export async function sendDraft(
     reply,
   });
   const words = {
-    mode: draft.mode,
+    mode: kind,
     text: draft.text,
     expected: draft.expected,
   };
-  useDraft.getState().clear();
   const toastId = `feedback-sent-${result.id}`;
   const undo = async () => {
     dismissToast(toastId);

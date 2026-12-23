@@ -37,8 +37,8 @@ export function conflictCopyName(
 
 /**
  * Whether two versions of a plan hold the same work: term, name, courses,
- * the sections marked Registered and its own course hues. Tab order and timestamps don't count, so a
- * moved tab never makes a copy.
+ * the sections marked Registered and its own course hues. Tab order and
+ * timestamps don't count, so a moved tab never makes a copy.
  */
 export function samePlanContent(a: Plan, b: Plan): boolean {
   return (
@@ -53,8 +53,11 @@ export function samePlanContent(a: Plan, b: Plan): boolean {
 export type PlanConflict =
   /** The server's version replaces this device's (null: the plan is deleted). */
   | { kind: "take-server"; plan: Plan | null }
-  /** This device's version stays and is saved again on top of the server's rev. */
-  | { kind: "keep-local"; plan: Plan }
+  /**
+   * This device's version stays (null: it's deleted here) and is saved again
+   * on top of the server's rev.
+   */
+  | { kind: "keep-local"; plan: Plan | null }
   /** The server's version stays as the plan; this device's becomes `copy`, a new plan. */
   | { kind: "keep-both"; plan: Plan; copy: Plan };
 
@@ -63,6 +66,8 @@ export interface PlanConflictInput {
   local: Plan | null;
   /** The server's current version; null for a tombstone. */
   server: Plan | null;
+  /** The server's version is one this device sent (`sentByThisDevice`). */
+  ours?: boolean;
   /** This device's plans, for the copy's name and tab position. */
   plans: readonly Plan[];
   /** The id for the copy, if one is made. */
@@ -72,6 +77,9 @@ export interface PlanConflictInput {
 
 /**
  * The conflict rule for a plan doc:
+ * - the server's version is one this device sent and never heard back about:
+ *   nobody else changed the plan, and what's here came after it, so this
+ *   device's version stays, a delete included;
  * - both versions hold the same work: take the server's;
  * - one side deleted the plan and the other edited it: the edit wins;
  * - otherwise keep both: the server's stays, and this device's becomes a new
@@ -79,6 +87,8 @@ export interface PlanConflictInput {
  */
 export function resolvePlanConflict(input: PlanConflictInput): PlanConflict {
   const { local, server } = input;
+  if (input.ours && server !== null && !sameJson(local, server))
+    return { kind: "keep-local", plan: local };
   if (local === null) return { kind: "take-server", plan: server };
   if (server === null) return { kind: "keep-local", plan: local };
   if (samePlanContent(local, server))
@@ -140,26 +150,31 @@ export function sameFourYearContent(a: FourYearDoc, b: FourYearDoc): boolean {
 /** A plan conflict's outcomes (`PlanConflict`), for a four-year doc. */
 export type FourYearConflict =
   | { kind: "take-server"; doc: FourYearDoc | null }
-  | { kind: "keep-local"; doc: FourYearDoc }
+  | { kind: "keep-local"; doc: FourYearDoc | null }
   | { kind: "keep-both"; doc: FourYearDoc; copy: FourYearDoc };
 
 /**
- * The conflict rule for a four-year doc, the plans' rule (V3 §2.4): the same
- * work takes the server's, an edit beats a delete, and otherwise both are
- * kept: the server's stays, and this device's becomes a new doc named
- * "<name> (copy)" at the end of the list.
+ * The conflict rule for a four-year doc, the plans' rule (V3 §2.4): a version
+ * this device sent itself gives way to what's here now, the same work takes
+ * the server's, an edit beats a delete, and otherwise both are kept: the
+ * server's stays, and this device's becomes a new doc named "<name> (copy)"
+ * at the end of the list.
  */
 export function resolveFourYearConflict(input: {
   /** This device's current version; null when it was deleted here. */
   local: FourYearDoc | null;
   /** The server's current version; null for a tombstone. */
   server: FourYearDoc | null;
+  /** The server's version is one this device sent (`sentByThisDevice`). */
+  ours?: boolean;
   /** This device's four-year docs, for the copy's name. */
   docs: readonly FourYearDoc[];
   copyId: LocalId;
   now: IsoDateTime;
 }): FourYearConflict {
   const { local, server } = input;
+  if (input.ours && server !== null && !sameJson(local, server))
+    return { kind: "keep-local", doc: local };
   if (local === null) return { kind: "take-server", doc: server };
   if (server === null) return { kind: "keep-local", doc: local };
   if (sameFourYearContent(local, server))

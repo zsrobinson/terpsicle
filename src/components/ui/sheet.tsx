@@ -13,10 +13,11 @@ import { focusQuietly } from "./popup-focus";
 import { RADIUS } from "./radius";
 import { usePageIndent } from "./sheet-indent";
 import { WithTooltip } from "./tooltip";
+import { useBackCloses } from "./use-back-closes";
 
 // The phone sheet (docs/COHESION.md §1.5): what a desktop popover becomes on a
 // phone, a Base UI Drawer from the bottom edge with a grabber. A swipe down, a
-// tap above it or Esc closes it, and the page behind scales back
+// tap above it, Esc or Back closes it, and the page behind scales back
 // (./sheet-indent.tsx). Its heading is the caller's, wrapped in `SheetTitle` so
 // the sheet is named by it: `<PageHeader size="panel" title={<SheetTitle
 // render={<span />}>…`.
@@ -80,6 +81,7 @@ function Sheet({
   open,
   onOpenChange,
   onOpenChangeComplete,
+  onBack = () => onOpenChange(false),
   detents,
   children,
   className,
@@ -91,6 +93,8 @@ function Sheet({
   onOpenChange: (open: boolean) => void;
   /** After the sheet has finished sliding in or away. */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** What Back does, where that isn't closing it: a menu steps out of a submenu first. */
+  onBack?: () => void;
   /** Medium and large, or leave it out to fit what's in it. */
   detents?: readonly Detent[];
   children: ReactNode;
@@ -106,6 +110,7 @@ function Sheet({
     if (open) setSnap(first);
   }
   const large = snap === SNAP.large;
+  useBackCloses(open, onBack);
   // The page scales back behind every sheet, the workbench drawer's too
   // (./sheet-indent.tsx).
   const holdPage = usePageIndent();
@@ -116,7 +121,14 @@ function Sheet({
   return (
     <Drawer.Root
       open={open}
-      onOpenChange={(next) => onOpenChange(next)}
+      onOpenChange={(next, details) => {
+        // Android's Back, where the browser hands it to the sheet and not to
+        // the history: the same step.
+        if (details.reason === "close-watcher") {
+          details.cancel();
+          onBack();
+        } else onOpenChange(next);
+      }}
       onOpenChangeComplete={onOpenChangeComplete}
       {...(steps
         ? {

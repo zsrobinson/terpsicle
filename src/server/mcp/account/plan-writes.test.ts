@@ -10,6 +10,7 @@ import {
   type SyncPushDoc,
   TERMS_KEY,
 } from "~/core/schema";
+import { FOUR_YEAR_MAX_ENTRIES } from "~/core/schema/four-year";
 import {
   aCourse,
   aDeptChunk,
@@ -18,6 +19,8 @@ import {
   aManifest,
   anIdentity,
   aPlan,
+  aPlanCourse,
+  aSavedCourse,
   aSection,
   aSettingsDoc,
   aTerm,
@@ -191,6 +194,58 @@ async function seedDocs(id: string) {
   await pushDocs(userDataForJob(env), id, docs, new Date());
 }
 
+/** Runs `call` with another device's save landing between its read and its push. */
+async function racing<T>(
+  otherDevice: () => Promise<unknown>,
+  call: () => Promise<T>,
+): Promise<T> {
+  let saving = false;
+  let raced = false;
+  const prepare = env.DB.prepare.bind(env.DB);
+  const batch = env.DB.batch.bind(env.DB);
+  vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+    if (sql.startsWith("INSERT INTO sync_docs")) saving = true;
+    return prepare(sql);
+  });
+  vi.spyOn(env.DB, "batch").mockImplementation(async (list) => {
+    if (saving && !raced) {
+      raced = true;
+      await otherDevice();
+    }
+    return batch(list) as never;
+  });
+  const result = await call().finally(() => vi.restoreAllMocks());
+  expect(raced).toBe(true);
+  return result;
+}
+
+/** Three plans in one term, in tab order, with the middle one chosen as main. */
+async function seedTabs(id: string) {
+  const plans = ["a", "b", "c"].map((tab, order) =>
+    aPlan({ id: `plan_${id}_${tab}`, name: tab, order, courses: [] }),
+  );
+  const docs: SyncPushDoc[] = [
+    ...plans.map(
+      (body): SyncPushDoc => ({ kind: "plan", id: body.id, baseRev: 0, body }),
+    ),
+    {
+      kind: "settings",
+      id: "settings",
+      baseRev: 0,
+      body: aSettingsDoc({ mainPlans: { "202701": `plan_${id}_b` } }),
+    },
+  ];
+  await pushDocs(userDataForJob(env), id, docs, new Date());
+}
+
+/** The plans an agent is told are main. */
+async function mains(token: string): Promise<string[]> {
+  const { value } = await call(token, "terpsicle_list_plans");
+  return value.plans
+    .filter((p: { main: boolean }) => p.main)
+    .map((p: { id: string }) => p.id);
+}
+
 beforeAll(async () => {
   clearPublishedCache();
   const put = (k: string, v: unknown) => env.DATA.put(k, JSON.stringify(v));
@@ -269,19 +324,9 @@ describe("plan writes", () => {
     const token = await connected("colorist", ["read", "plans:write"]);
     await seedDocs("colorist");
     const data = userDataForJob(env);
-    // Another device saves settings between the tool's read and its push.
-    let saving = false;
-    let raced = false;
-    const prepare = env.DB.prepare.bind(env.DB);
-    const batch = env.DB.batch.bind(env.DB);
-    vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
-      if (sql.startsWith("INSERT INTO sync_docs")) saving = true;
-      return prepare(sql);
-    });
-    vi.spyOn(env.DB, "batch").mockImplementation(async (list) => {
-      if (saving && !raced) {
-        raced = true;
-        await pushDocs(
+    const added = await racing(
+      () =>
+        pushDocs(
           data,
           "colorist",
           [
@@ -293,16 +338,14 @@ describe("plan writes", () => {
             },
           ],
           new Date(),
-        );
-      }
-      return batch(list) as never;
-    });
-    const added = await call(token, "terpsicle_add_course", {
-      plan_id: "plan_colorist",
-      course: "CMSC330",
-      section: "0101",
-    }).finally(() => vi.restoreAllMocks());
-    expect(raced).toBe(true);
+        ),
+      () =>
+        call(token, "terpsicle_add_course", {
+          plan_id: "plan_colorist",
+          course: "CMSC330",
+          section: "0101",
+        }),
+    );
     expect(added.value).toMatchObject({
       status: "saved",
       plan: { courses: [{ course: "CMSC330" }] },
@@ -310,6 +353,143 @@ describe("plan writes", () => {
     const stored = await docsForChange(data, "colorist");
     expect(stored.plans[0]?.doc.courses).toHaveLength(1);
     expect(stored.settings?.doc.colors).toEqual({ MATH140: "teal" });
+  });
+
+  it("saves a placed course for later when its section is null, where it was", async () => {
+    const token = await connected("laterer", ["read", "plans:write"]);
+    const plan = aPlan({
+      id: "plan_laterer",
+      // MUSC130 isn't in the catalog any more; it can still lose its section.
+      courses: [aPlanCourse(), aPlanCourse({ courseCode: "MUSC130" })],
+    });
+    await pushDocs(
+      userDataForJob(env),
+      "laterer",
+      [{ kind: "plan", id: plan.id, baseRev: 0, body: plan }],
+      new Date(),
+    );
+    const later = (course: string) =>
+      call(token, "terpsicle_add_course", {
+        plan_id: plan.id,
+        course,
+        section: null,
+      });
+    // Left out, a placed course keeps the section it has.
+    const kept = await call(token, "terpsicle_add_course", {
+      plan_id: plan.id,
+      course: "CMSC351",
+    });
+    expect(kept.value.status).toBe("unchanged");
+    const saved = await later("CMSC351");
+    expect(saved.value).toMatchObject({
+      status: "saved",
+      plan: {
+        courses: [
+          { course: "CMSC351", section: null },
+          { course: "MUSC130", section: "MUSC130-0101" },
+        ],
+      },
+    });
+    expect((await later("MUSC130")).value.status).toBe("saved");
+    const stored = await docsForChange(userDataForJob(env), "laterer");
+    expect(stored.plans[0]?.doc.courses).toEqual([
+      aSavedCourse("CMSC351"),
+      aSavedCourse("MUSC130"),
+    ]);
+    expect((await later("CMSC351")).value.status).toBe("unchanged");
+  });
+
+  it("says a term's first plan is its main one as soon as it's made", async () => {
+    const token = await connected("firstplan", ["read", "plans:write"]);
+    const make = () =>
+      call(token, "terpsicle_create_plan", { term: "Spring 2027" });
+    const first = await make();
+    expect(first.value.plan.main).toBe(true);
+    expect((await make()).value.plan.main).toBe(false);
+    expect(await mains(token)).toEqual([first.value.plan.id]);
+  });
+
+  it("passes main to the next tab when it deletes the main plan", async () => {
+    const token = await connected("deleter", ["read", "plans:write"]);
+    await seedTabs("deleter");
+    expect(await mains(token)).toEqual(["plan_deleter_b"]);
+    const gone = await call(token, "terpsicle_delete_plan", {
+      plan_id: "plan_deleter_b",
+    });
+    expect(gone.value).toMatchObject({
+      status: "saved",
+      deleted: { id: "plan_deleter_b" },
+    });
+    expect(await mains(token)).toEqual(["plan_deleter_c"]);
+    const { settings } = await docsForChange(userDataForJob(env), "deleter");
+    expect(settings?.doc.mainPlans).toEqual({ "202701": "plan_deleter_c" });
+  });
+
+  it("still passes main on when only the settings met a conflict", async () => {
+    const token = await connected("delracer", ["read", "plans:write"]);
+    await seedTabs("delracer");
+    const data = userDataForJob(env);
+    const { settings } = await docsForChange(data, "delracer");
+    if (!settings) throw new Error("no settings");
+    const gone = await racing(
+      () =>
+        pushDocs(
+          data,
+          "delracer",
+          [
+            {
+              kind: "settings",
+              id: "settings",
+              baseRev: settings.rev,
+              body: { ...settings.doc, colors: { MATH140: "teal" } },
+            },
+          ],
+          new Date(),
+        ),
+      () =>
+        call(token, "terpsicle_delete_plan", { plan_id: "plan_delracer_b" }),
+    );
+    expect(gone.value).toMatchObject({
+      status: "saved",
+      deleted: { id: "plan_delracer_b" },
+    });
+    const after = await docsForChange(data, "delracer");
+    expect(after.plans.map((p) => p.doc.id)).not.toContain("plan_delracer_b");
+    expect(after.settings?.doc).toMatchObject({
+      mainPlans: { "202701": "plan_delracer_c" },
+      colors: { MATH140: "teal" },
+    });
+  });
+
+  it("says a four-year plan is full", async () => {
+    const token = await connected("fullplan", ["read", "plans:write"]);
+    const fy = aFourYear({
+      id: "fy_fullplan",
+      entries: Array.from({ length: FOUR_YEAR_MAX_ENTRIES }, (_, i) =>
+        aFourYearEntry({ id: `entry_${i}_id`, term: "202608" }),
+      ),
+    });
+    await pushDocs(
+      userDataForJob(env),
+      "fullplan",
+      [
+        {
+          kind: "four-year",
+          id: fy.id,
+          baseRev: 0,
+          body: fy,
+        } as unknown as SyncPushDoc,
+      ],
+      new Date(),
+    );
+    const added = await call(token, "terpsicle_add_four_year_course", {
+      plan_id: fy.id,
+      term: "Spring 2027",
+      course: "CMSC330",
+    });
+    expect(added.error).toBe(
+      "A four-year plan holds up to 150 courses. Remove one to add another.",
+    );
   });
 
   it("says what's wrong with a section or course that isn't there", async () => {

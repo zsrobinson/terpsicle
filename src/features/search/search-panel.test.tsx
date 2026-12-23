@@ -15,7 +15,7 @@ import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { aCourse, mockDataSource } from "~/fixtures";
 import { track } from "~/lib/analytics";
-import { useCatalog } from "~/state/catalog-store";
+import { type TermCatalog, useCatalog } from "~/state/catalog-store";
 import { createBucketDataSource } from "~/state/data-source";
 import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
@@ -231,6 +231,46 @@ describe("Search tab", () => {
       expect(line()).toHaveTextContent(/^\d+ courses\s*· Open seats$/),
     );
     expect(line().querySelector("[data-room]")).toBeNull();
+  });
+
+  it("lists every match under Open seats while there are no seat counts, and says so", async () => {
+    const { user, box } = await renderSearch();
+    await searchFor(user, box, "cmsc");
+    await screen.findByRole("listbox");
+    const line = () => screen.getByTestId("result-count");
+    // The term's own, before the courses it doesn't have.
+    const offered = () => Number(/^\d+/.exec(line().textContent ?? "")?.[0]);
+    const all = offered();
+    const setSeats = (seats: TermCatalog["seats"]) =>
+      act(() =>
+        useCatalog.setState(({ byTerm }) => {
+          const term = byTerm[TEST_TERM_ID];
+          if (!term) throw new Error("No term yet");
+          return { byTerm: { ...byTerm, [TEST_TERM_ID]: { ...term, seats } } };
+        }),
+      );
+    const counts = useCatalog.getState().byTerm[TEST_TERM_ID]?.seats ?? null;
+    if (!counts) throw new Error("No seats yet");
+    setSeats(null);
+    await pickFilter(user, "Open seats");
+    await waitFor(() =>
+      expect(line()).toHaveTextContent(
+        /Open seats\s*· Seat counts haven't loaded$/,
+      ),
+    );
+    expect(offered()).toBe(all);
+    // Nothing matches, and the filter that let everything through isn't why.
+    await user.clear(box);
+    await searchFor(user, box, "zzzzqq");
+    expect(await screen.findByText(/^No courses match/)).toBeVisible();
+    expect(screen.queryByText(/open seats filter/i)).toBeNull();
+    await user.clear(box);
+    await searchFor(user, box, "cmsc");
+    await screen.findByRole("listbox");
+    // The counts come in: the filter narrows, and there's nothing to say.
+    setSeats(counts);
+    await waitFor(() => expect(line()).not.toHaveTextContent(/haven't/));
+    expect(offered()).toBeLessThan(all);
   });
 
   it("doesn't say there are no courses before it knows", async () => {

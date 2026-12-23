@@ -196,8 +196,11 @@ export type MeResult = z.infer<typeof MeResultSchema>;
 export const SignOutInputSchema = z.strictObject({
   /** "Sign out and remove plans from this device" (the app does the removing). */
   removeLocal: z.boolean().optional(),
-  /** This device's push endpoint: signing out stops its notifications (V2 §4.7). */
-  pushEndpoint: z.string().min(1).max(2048).optional(),
+  /**
+   * This device's push endpoints, now and as last saved: signing out stops
+   * its notifications (V2 §4.7).
+   */
+  pushEndpoints: z.array(z.string().min(1).max(2048)).max(2).optional(),
 });
 export const SignOutResultSchema = z.object({
   status: z.literal("signed-out"),

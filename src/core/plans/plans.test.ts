@@ -439,6 +439,37 @@ describe("plans reducer", () => {
       ]);
     });
 
+    it("drops a removed course's mark, so adding it again starts unmarked", () => {
+      const marked = run([mark("CMSC351-0101"), mark("ENGL393-0312")], base);
+      const h = applyWithHistory(createHistory(marked), plansReducer, {
+        type: "course/remove",
+        planId: "plan-0001",
+        courseCode: "CMSC351",
+        now: T1,
+      });
+      expect(registered(h.present)).toEqual(["ENGL393-0312"]);
+      const again = run([placedIn("CMSC351", "0101")], h.present);
+      expect(registered(again)).toEqual(["ENGL393-0312"]);
+      // Undo is the way back to it as it was, mark included.
+      expect(registered(undo(h).present)).toEqual([
+        "CMSC351-0101",
+        "ENGL393-0312",
+      ]);
+      // The last mark gone leaves no field.
+      const none = run(
+        [
+          {
+            type: "course/remove",
+            planId: "plan-0001",
+            courseCode: "ENGL393",
+            now: T1,
+          },
+        ],
+        h.present,
+      );
+      expect(none.plans[0]).not.toHaveProperty("registered");
+    });
+
     it("keeps the marks on a duplicate", () => {
       const s = run(
         [

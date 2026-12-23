@@ -1,18 +1,31 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fakeSeatWatchesClient,
   resetSeatWatches,
   seatAlertsAccount,
 } from "~/features/alerts/testing";
 import { SeatBell } from "~/features/course-details/seat-bell";
-import { aMeUser, aSeatWatch, fixtureTermId } from "~/fixtures";
+import {
+  aMeUser,
+  aPlan,
+  aSeatWatch,
+  fixtureTermId,
+  mockDataSource,
+} from "~/fixtures";
+import { ApiCallError } from "~/server/fns/api";
+import { createBucketDataSource } from "~/state/data-source";
+import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
+import { renderInRouter } from "~/ui/test-utils";
 import { TooltipProvider } from "~/ui/tooltip";
+import { NO_LOCAL } from "./local";
+import { TermSection } from "./schedule-section";
 import { WithSeatWatches } from "./seat-watches";
+import { readHomeSnapshot } from "./snapshot";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 // The bell outside a router: the explainer's own tests are with the course
@@ -28,6 +41,7 @@ vi.mock("~/features/course-details/watch-explainer", () => ({
 beforeEach(() => {
   resetSeatWatches();
 });
+afterEach(() => onlineManager.setOnline(true));
 
 /** What Home's Schedule part gets: the term's watched sections, or "none yet". */
 function HomeWatches({ termId = fixtureTermId }: { termId?: string }) {
@@ -89,4 +103,39 @@ describe("Home's seat watches", () => {
     expect(homeSays()).toHaveTextContent("loading");
     expect(api.list).not.toHaveBeenCalled();
   });
+
+  it.each(["fails", "waits for a connection"])(
+    "stop holding a row when asking for them %s",
+    async (how) => {
+      connectPublished(createBucketDataSource(mockDataSource));
+      const api = fakeSeatWatchesClient([]);
+      if (how === "fails")
+        api.list.mockRejectedValue(new ApiCallError("forbidden", 403));
+      else onlineManager.setOnline(false);
+      seatAlertsAccount(aMeUser());
+      const plan = aPlan({ name: "Schedule A" });
+      renderInRouter(
+        <QueryClientProvider client={createTestQueryClient()}>
+          <TermSection
+            local={{ ...NO_LOCAL, plans: [plan] }}
+            plan={plan}
+            next={false}
+            campus={null}
+            now={0}
+            snapshot={{ ...readHomeSnapshot(), rows: { watches: 1 } }}
+          />
+        </QueryClientProvider>,
+        "/home",
+      );
+      await screen.findByRole("link", { name: "Schedule A" });
+      await screen.findByText(/credits/);
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("status", { name: "Loading your seat watches" }),
+        ).toBeNull(),
+      );
+      // Not counted as none: the next visit still holds the last one's rows.
+      expect(readHomeSnapshot().rows?.watches).toBeUndefined();
+    },
+  );
 });

@@ -106,7 +106,15 @@ export function parseRoomId(id: string): ParsedRoomId | null {
 /** Longer messages are refused before moderation sees them. */
 export const CHAT_TEXT_MAX = 2000;
 
-export const ChatTextSchema = z.string().trim().min(1).max(CHAT_TEXT_MAX);
+/** Whether a message has anything to see: not only spaces and characters that draw nothing. */
+export const saysSomething = (text: string): boolean =>
+  /[^\s\p{Default_Ignorable_Code_Point}]/u.test(text);
+
+export const ChatTextSchema = z
+  .string()
+  .trim()
+  .max(CHAT_TEXT_MAX)
+  .refine(saysSomething, "Nothing to show");
 
 /**
  * Who wrote a message: a real name. The object fills it in from `users` as it
@@ -328,6 +336,11 @@ export const ChatClientFrameSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("typing"), room }),
   /** Everything up to and including `upTo` has been seen: clears the unread count. */
   z.strictObject({ type: z.literal("read"), room, upTo: id }),
+  /**
+   * The room on screen in a visible tab, or null once it isn't: only someone
+   * looking at a room gets no push for what's said there.
+   */
+  z.strictObject({ type: z.literal("looking"), room: room.nullable() }),
 ]);
 export type ChatClientFrame = z.infer<typeof ChatClientFrameSchema>;
 
@@ -410,9 +423,14 @@ export const ChatServerFrameSchema = z.discriminatedUnion("type", [
   }),
   /**
    * A message someone may now see, or its new version: new, edited, or
-   * visible after its check. Replaces any copy with the same id.
+   * visible after its check. Replaces any copy with the same id. `fresh`: the
+   * room's first sight of it, reworded first or not, so it's one more to read.
    */
-  z.object({ type: z.literal("message"), message: ChatMessageSchema }),
+  z.object({
+    type: z.literal("message"),
+    message: ChatMessageSchema,
+    fresh: z.literal(true).optional(),
+  }),
   z.object({ type: z.literal("deleted"), room, id }),
   z.object({
     type: z.literal("reactions"),

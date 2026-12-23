@@ -333,10 +333,20 @@ export function updateRetryRow(
     );
 }
 
+/** What a blanked row (`blankOldSnapshots`) takes its item's words back into. */
+const BLANK_SNAPSHOT: QueueSnapshot = {
+  text: "",
+  course: null,
+  activeAssignments: false,
+  scores: {},
+  retries: 0,
+};
+
 /**
  * Gives a waiting row the words its item says now, if it still has the ones
- * that were read from it. What was made of the old words goes: where their
- * problems were, and the scores.
+ * that were read from it (none, for one undone after its words were blanked).
+ * What was made of the old words goes: where their problems were, and the
+ * scores.
  */
 export function updateWaitingText(
   db: D1Database,
@@ -346,14 +356,16 @@ export function updateWaitingText(
   return db
     .prepare(
       `UPDATE moderation_queue SET labels = ?4,
-         snapshot = json_set(snapshot, '$.text', ?3, '$.scores', json('{}'), '$.retries', 0)
-       WHERE id = ?1 AND status IN ('retry', 'open') AND json_extract(snapshot, '$.text') = ?2`,
+         snapshot = json_set(COALESCE(snapshot, ?5), '$.text', ?3, '$.scores', json('{}'), '$.retries', 0)
+       WHERE id = ?1 AND status IN ('retry', 'open')
+         AND COALESCE(json_extract(snapshot, '$.text'), '') = ?2`,
     )
     .bind(
       row.id,
       row.snapshot?.text ?? "",
       text,
       JSON.stringify(row.labels.map(({ span: _, score: __, ...r }) => r)),
+      JSON.stringify(BLANK_SNAPSHOT),
     );
 }
 

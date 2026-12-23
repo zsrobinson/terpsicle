@@ -122,9 +122,19 @@ interface Typed {
    * being changed, one its title already had ("Read Friday's handout").
    */
   settled: ReadonlySet<QuickAddKind>;
+  /**
+   * The picked day is only the next one its time comes round: another time
+   * picked finds its own, until a day is picked.
+   */
+  dayFromTime: boolean;
 }
 
-const NOTHING_TYPED: Typed = { text: "", picked: {}, settled: new Set() };
+const NOTHING_TYPED: Typed = {
+  text: "",
+  picked: {},
+  settled: new Set(),
+  dayFromTime: false,
+};
 
 /**
  * The new task being written, one for every place it can be: a press outside
@@ -160,6 +170,7 @@ export function typeOnDay(date: IsoDate, week: ComposerWeek): void {
     text: withoutWords(text, parse, ["date"]),
     picked: { ...picked, dueDate: date },
     settled: named ? new Set<QuickAddKind>([...settled, "date"]) : settled,
+    dayFromTime: false,
   });
 }
 
@@ -275,7 +286,7 @@ export function TaskForm({
   week,
   label,
   submit,
-  typed: { text, picked, settled },
+  typed: { text, picked, settled, dayFromTime },
   onTyped,
   start,
   field,
@@ -325,7 +336,8 @@ export function TaskForm({
   const due = quickAddDue(parse, base);
   // A time with no day of its own is due the next day it comes round.
   const dated =
-    base.dueDate !== null || parse.parts.some((part) => part.kind === "date");
+    (base.dueDate !== null && !dayFromTime) ||
+    parse.parts.some((part) => part.kind === "date");
   const fields = quickAddFields(text, parse, base);
   const wordsClass = cn(WORDS, folded && "overflow-hidden whitespace-pre");
   const describedBy = useId();
@@ -338,11 +350,16 @@ export function TaskForm({
   }, [field]);
 
   /** Something picked: it takes the place of the words read as the same. */
-  const pick = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
+  const pick = (
+    next: Partial<QuickAddBase>,
+    kind: QuickAddKind,
+    fromTime = dayFromTime,
+  ) => {
     onTyped({
-      text: withoutWords(text, parse, kinds),
+      text: withoutWords(text, parse, [kind]),
       picked: { ...base, ...next },
-      settled: new Set([...settled, ...kinds]),
+      settled: new Set([...settled, kind]),
+      dayFromTime: fromTime,
     });
   };
   /** Not a date, or not a course: its words are the title's again. */
@@ -351,6 +368,7 @@ export function TaskForm({
       text,
       picked: { ...base, ...next },
       settled: new Set([...settled, ...kinds]),
+      dayFromTime: dayFromTime && !kinds.includes("date"),
     });
   };
 
@@ -437,6 +455,7 @@ export function TaskForm({
                 text: e.target.value.replace(/\s*\n\s*/g, " "),
                 picked,
                 settled,
+                dayFromTime,
               })
             }
             onKeyDown={onKeyDown}
@@ -480,7 +499,7 @@ export function TaskForm({
             date={dueDate}
             time={dueTime}
             today={today}
-            onDate={(date) => pick({ dueDate: date }, "date")}
+            onDate={(date) => pick({ dueDate: date }, "date", false)}
             onTime={(minutes) =>
               pick(
                 {
@@ -494,6 +513,7 @@ export function TaskForm({
                       }),
                 },
                 "time",
+                dayFromTime || base.dueDate === null,
               )
             }
             onClear={() =>
@@ -665,6 +685,7 @@ export function EditTask({
           courses: week.courses,
         }).parts.map((part) => part.kind),
       ),
+      dayFromTime: false,
     }),
     [title, week.courses],
   );

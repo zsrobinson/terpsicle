@@ -37,6 +37,7 @@ import {
   sealForAccount,
   type UserData,
 } from "../security/user-keys";
+import { claimStatement, type DeliveryClaim } from "./store";
 
 /** The sealed columns, in the order a row is sealed. */
 const WORDS = ["title", "body", "label", "url"] as const;
@@ -174,6 +175,23 @@ export async function writeInboxRows(
     ),
   );
   return results.flatMap((r) => r.results.map((x) => x.id));
+}
+
+/** Which of these rows are still unread. */
+export async function unreadOf(
+  db: D1Database,
+  userId: string,
+  ids: readonly string[],
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM notifications
+       WHERE user_id = ?1 AND read_at IS NULL
+         AND id IN (SELECT value FROM json_each(?2))`,
+    )
+    .bind(userId, JSON.stringify(ids))
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
 }
 
 const GroupRowSchema = z.object({
@@ -456,6 +474,35 @@ export async function holdPush(
     )
     .bind(userId, JSON.stringify(ids), now.toISOString())
     .run();
+}
+
+/**
+ * Holds an event's rows and claims its delivery, both or neither: claimed
+ * alone, a retry would take the push for one that's waiting. False when it
+ * was claimed before, and nothing is held again.
+ */
+export async function claimAndHold(
+  db: D1Database,
+  claim: DeliveryClaim,
+  ids: readonly string[],
+): Promise<boolean> {
+  const [, claimed] = await db.batch([
+    db
+      .prepare(
+        `UPDATE notifications SET push_held_at = ?3
+         WHERE user_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+           AND NOT EXISTS (SELECT 1 FROM notification_deliveries
+                           WHERE dedupe_key = ?4)`,
+      )
+      .bind(
+        claim.userId,
+        JSON.stringify(ids),
+        claim.now.toISOString(),
+        claim.dedupeKey,
+      ),
+    claimStatement(db, claim),
+  ]);
+  return (claimed?.results.length ?? 0) > 0;
 }
 
 const HeldGroupSchema = z.object({

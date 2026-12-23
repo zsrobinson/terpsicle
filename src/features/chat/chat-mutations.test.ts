@@ -104,6 +104,28 @@ describe("muteRoom", () => {
 });
 
 describe("followCourse and unfollowCourse", () => {
+  it("puts the room's own answer as the change leaves it, and back if it didn't save", async () => {
+    const { queryKey } = roomJoinsQuery({
+      id: everyone,
+      termId: fixtureTermId,
+      courseCode: "CMSC330",
+    });
+    const following = () => client.getQueryData(queryKey)?.following;
+    client.setQueryData(queryKey, { joins: [], following: false });
+    chat.follow.mockResolvedValueOnce({ status: "ok" });
+    await followCourse("CMSC330");
+    expect(following()).toBe(true);
+    chat.unfollow.mockRejectedValueOnce(new Error("network"));
+    await unfollowCourse("CMSC330");
+    expect(following()).toBe(true);
+    chat.unfollow.mockResolvedValueOnce({ status: "ok" });
+    await unfollowCourse("CMSC330");
+    expect(following()).toBe(false);
+    chat.follow.mockResolvedValueOnce({ status: "too-many" });
+    await followCourse("CMSC330");
+    expect(following()).toBe(false);
+  });
+
   it("joins at once, and leaves the list again when the server says no", async () => {
     const answer = held<{ status: "too-many" }>();
     chat.follow.mockReturnValue(answer.promise);

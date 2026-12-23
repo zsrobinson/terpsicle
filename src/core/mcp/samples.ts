@@ -100,7 +100,7 @@ export const BUILT: {
     when: string;
     section: SectionTimes;
   }[];
-  readonly credits: number;
+  readonly credits: Credits;
 } = {
   sections: [
     {
@@ -153,7 +153,7 @@ export const BUILT: {
       section: { code: "0312", meetings: [] },
     },
   ],
-  credits: 9,
+  credits: { min: 9, max: 9 },
 };
 
 /** `umd_get_sections`, open ones only, and when Testudo counted. */

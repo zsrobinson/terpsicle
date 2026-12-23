@@ -7,7 +7,7 @@ import type {
   GenEdGroup,
 } from "../schema";
 import { sectionKey } from "../schema";
-import { type SeatsMap, seatCounts } from "../seats/seats";
+import { mayBeOpen, type SeatsMap } from "../seats/seats";
 
 // Search filters (SPEC §3.5) as pure predicates over a course.
 
@@ -88,13 +88,21 @@ export function courseLevel(code: CourseCode): number {
   return Number(code.charAt(4)) * 100;
 }
 
-export function hasOpenSeats(course: Course, seats: SeatsMap | null): boolean {
-  return course.sections.some(
-    (s) => (seatCounts(seats, sectionKey(course.code, s.code))?.open ?? 0) > 0,
+/**
+ * What the Open seats filter keeps. Unknown counts pass, as in Generate: we
+ * can't say the section is full. With none loaded, it hides nothing at all.
+ */
+function mayHaveOpenSeats(course: Course, seats: SeatsMap | null): boolean {
+  return (
+    seats === null ||
+    course.sections.some((s) =>
+      mayBeOpen(seats, sectionKey(course.code, s.code)),
+    )
   );
 }
 
 export type FilterContext = {
+  /** Null until the term's seat counts load. */
   readonly seats: SeatsMap | null;
   /** Needed only when `fitsMyPlan` is on. */
   readonly fit: FitContext | null;
@@ -127,7 +135,7 @@ export function courseFilter(
     matchesCredits(course, filters.credits) &&
     (filters.genEds.length === 0 ||
       coversGenEds(course.genEds, filters.genEds)) &&
-    (!filters.openSeats || hasOpenSeats(course, ctx.seats)) &&
+    (!filters.openSeats || mayHaveOpenSeats(course, ctx.seats)) &&
     (!filters.fitsMyPlan ||
       ctx.fit === null ||
       courseFitsPlan(ctx.fit, course));
