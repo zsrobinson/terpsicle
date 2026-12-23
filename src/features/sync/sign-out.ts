@@ -1,9 +1,5 @@
 import { PREFS_STORAGE_KEY } from "~/core/prefs";
 import { RETURNING_FLAG_KEY } from "~/core/routing";
-import {
-  CHAT_FOLLOWS_KEY,
-  CHAT_LAST_ROOM_KEY,
-} from "~/features/chat/device-keys";
 import { TerpsicleDb } from "~/state/db";
 import { newLocalId, nowIso } from "~/state/ids";
 import { SyncEngine } from "./engine";
@@ -100,13 +96,6 @@ export async function afterSignOut(options: {
       localStorage.removeItem(RETURNING_FLAG_KEY);
     } catch {
       // Storage blocked: `/` counts plans instead, and finds none.
-    }
-    // Chat's list and the room it opens are this person's classes.
-    try {
-      localStorage.removeItem(CHAT_FOLLOWS_KEY);
-      localStorage.removeItem(CHAT_LAST_ROOM_KEY);
-    } catch {
-      // Storage blocked: Chat kept nothing here.
     }
     // The prefs' copy goes with their row, on this page and in other tabs.
     if (host) host.showPrefs({});

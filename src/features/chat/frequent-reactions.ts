@@ -1,18 +1,17 @@
 import { z } from "zod";
 import { FREQUENT_START, rememberReaction } from "~/core/chat";
 import { ReactionSchema } from "~/core/schema";
+import { CHAT_FREQUENT_KEY } from "./device-keys";
 
 // "Frequently used" in the reaction picker (PRODUCT-MODEL §6.2): the emoji
 // you last reacted with, on this device, newest first. It starts with the
 // five from before any emoji, so nothing feels lost.
 
-const FREQUENT_KEY = "terpsicle:chat-frequent-reactions";
-
 const FrequentSchema = z.array(ReactionSchema).max(64);
 
 export function readFrequentReactions(): readonly string[] {
   try {
-    const raw = localStorage.getItem(FREQUENT_KEY);
+    const raw = localStorage.getItem(CHAT_FREQUENT_KEY);
     if (raw === null) return FREQUENT_START;
     const parsed = FrequentSchema.safeParse(JSON.parse(raw));
     return parsed.success && parsed.data.length > 0
@@ -27,7 +26,7 @@ export function readFrequentReactions(): readonly string[] {
 export function noteFrequentReaction(emoji: string): void {
   try {
     localStorage.setItem(
-      FREQUENT_KEY,
+      CHAT_FREQUENT_KEY,
       JSON.stringify(rememberReaction(readFrequentReactions(), emoji)),
     );
   } catch {

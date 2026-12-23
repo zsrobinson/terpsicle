@@ -9,6 +9,7 @@ import {
   type MeResult,
   type MeUser,
 } from "~/core/schema";
+import { forgetChatDevice } from "~/features/chat/device-keys";
 import { SYNC_RESET_KEY } from "~/features/sync/status";
 import {
   FLAGS_KEY,
@@ -215,6 +216,7 @@ function answerState(answer: MeResult): Partial<AccountState> {
 function mirrorAnswer(answer: MeResult): void {
   rememberFlags(answer.flags);
   rememberStatus(answer.status);
+  if (answer.status === "signed-out") forgetChatDevice();
   // The frame snapshot's initials, never the name: letters and digits
   // only, since the head script puts them in CSS (~/lib/boot-hints).
   const mark =

@@ -1,6 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Flags, MeResult, MeUser } from "~/core/schema";
+import {
+  CHAT_FOLLOWS_KEY,
+  CHAT_FREQUENT_KEY,
+  CHAT_LAST_ROOM_KEY,
+} from "~/features/chat/device-keys";
 import { SYNC_RESET_KEY } from "~/features/sync/status";
 import { api } from "~/server/fns/api";
 import { createTestQueryClient } from "~/state/query/testing";
@@ -38,6 +43,7 @@ const testudo: MeUser = {
   createdAt: "2026-10-01T15:00:00.000Z",
 };
 
+const CHAT_KEYS = [CHAT_FOLLOWS_KEY, CHAT_LAST_ROOM_KEY, CHAT_FREQUENT_KEY];
 const signedOut: MeResult = { status: "signed-out", flags: FLAGS_ON };
 const signedIn: MeResult = {
   status: "signed-in",
@@ -121,6 +127,20 @@ describe("the account answer", () => {
       user: testudo,
       pushPublicKey: "push-key",
     });
+  });
+
+  it("signed out, takes what Chat kept here with it, so it never joins the next account", async () => {
+    client(signedIn, signedOut);
+    for (const key of CHAT_KEYS) localStorage.setItem(key, "[]");
+    await useAccount.getState().load();
+    expect(CHAT_KEYS.map((key) => localStorage.getItem(key))).toEqual([
+      "[]",
+      "[]",
+      "[]",
+    ]);
+    // Their sign-out here, another tab's, or a session that ran out.
+    await useAccount.getState().load();
+    for (const key of CHAT_KEYS) expect(localStorage.getItem(key)).toBeNull();
   });
 
   it("follows the cache when something else changes it", async () => {
