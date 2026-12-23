@@ -19,11 +19,15 @@ const TERM = "202705";
 /**
  * Testudo with two departments, GEOL (Summer 2027's saved pages) and AGNR
  * (Spring 2027's, standing in), with GEOL's page or sections answering 503
- * on demand. The seats job leaves the manifest alone when every department
- * fails, so one has to keep working.
+ * on demand, or 200 with no sections in it (`sections: "empty"`, as Testudo did
+ * for five departments on 2026-12-14 while it reloaded). The seats job leaves
+ * the manifest alone when every department fails, so one has to keep working.
  */
 function testudo() {
-  const down = { page: false, sections: false };
+  const down: { page: boolean | "empty"; sections: boolean | "empty" } = {
+    page: false,
+    sections: false,
+  };
   const fetch = async (input: string | URL | Request) => {
     const url = new URL(String(input));
     const ok = (body: string) => new Response(body, { status: 200 });
@@ -37,13 +41,21 @@ function testudo() {
         `<div class="course-prefix"><span class="prefix-abbrev">AGNR</span><span class="prefix-name">Agriculture</span></div><div class="course-prefix"><span class="prefix-abbrev">GEOL</span><span class="prefix-name">Geology</span></div>`,
       );
     if (url.pathname === `/soc/${TERM}/GEOL`)
-      return down.page ? fail() : ok(read(`${TERM}/dept/GEOL.html`));
+      return down.page === "empty"
+        ? ok("<!DOCTYPE html><html><body>One moment, please.</body></html>")
+        : down.page
+          ? fail()
+          : ok(read(`${TERM}/dept/GEOL.html`));
     if (url.pathname === `/soc/${TERM}/AGNR`)
       return ok(read("202701/dept/AGNR.html"));
     if (url.pathname === `/soc/${TERM}/sections`) {
       if (url.search.includes("AGNR"))
         return ok(read("202701/sections/AGNR.html"));
-      return down.sections ? fail() : ok(read(`${TERM}/sections/GEOL.html`));
+      return down.sections === "empty"
+        ? ok("<div>\n</div>")
+        : down.sections
+          ? fail()
+          : ok(read(`${TERM}/sections/GEOL.html`));
     }
     return new Response("not found", { status: 404 });
   };
@@ -135,6 +147,112 @@ describe("a department that can't be read", () => {
 
     await seats("2026-12-05T20:05:00Z");
     expect((await geol(store))?.seatsAsOf).toBeUndefined();
+  });
+});
+
+// 2026-12-14, 08:20 UTC: Testudo answered 200 with no sections for LGBT, LING,
+// MATH, MEES and MIEH, and 303 sections read as cancelled until the next run.
+describe("a department that suddenly has nothing", () => {
+  const setup = async () => {
+    const store = createMemoryBlobStore();
+    const t = testudo();
+    const common = (now: string) => ({
+      http: t.http,
+      store,
+      now: at(now),
+      log: silentLogger,
+    });
+    const crawl = (now: string) =>
+      runCatalog({ ...common(now), courseIndex: false });
+    const seats = (now: string) => runSeats({ ...common(now), force: true });
+    await crawl("2026-12-05T18:00:00Z");
+    await seats("2026-12-05T18:05:00Z");
+    const before = await geol(store);
+    expect(before?.sectionCount).toBeGreaterThan(0);
+    const changes = async () => {
+      const manifest = await readJson(store, manifestKey(TERM), ManifestSchema);
+      return manifest?.changes?.count;
+    };
+    return { t, crawl, seats, store, before, changes };
+  };
+
+  it("keeps its sections when the seats job gets an empty answer, and cancels nothing", async () => {
+    const { t, seats, store, before, changes } = await setup();
+    t.down.sections = "empty";
+    const result = await seats("2026-12-05T19:05:00Z");
+    expect(result.errors).toHaveLength(1);
+    expect(await geol(store)).toEqual({
+      ...before,
+      seatsAsOf: "2026-12-05T18:05:00.000Z",
+    });
+    expect(await changes()).toBe(0);
+
+    t.down.sections = false;
+    await seats("2026-12-05T20:05:00Z");
+    expect(await geol(store)).toEqual(before);
+    expect(await changes()).toBe(0);
+  });
+
+  it("takes the answer once Testudo has said it for twelve hours", async () => {
+    const { t, seats, crawl, store, before, changes } = await setup();
+    t.down.sections = "empty";
+    await seats("2026-12-05T19:05:00Z");
+    await seats("2026-12-06T05:05:00Z");
+    expect((await geol(store))?.sectionCount).toBe(before?.sectionCount);
+    await seats("2026-12-06T06:05:00Z");
+    expect((await geol(store))?.sectionCount).toBe(0);
+    expect((await geol(store))?.seatsAsOf).toBeUndefined();
+    expect(await changes()).toBe(before?.sectionCount);
+    // The catalog crawl agrees with it from here on.
+    expect((await crawl("2026-12-06T08:00:00Z")).failed).toBe(0);
+  });
+
+  it("keeps its courses when the catalog crawl gets an empty answer", async () => {
+    const { t, crawl, store, before } = await setup();
+    const kept = { ...before, catalogAsOf: "2026-12-05T18:00:00.000Z" };
+    t.down.sections = "empty";
+    expect((await crawl("2026-12-05T20:00:00Z")).failed).toBe(1);
+    expect(await geol(store)).toEqual(kept);
+    // A department page that isn't one: 200, no courses.
+    t.down.sections = false;
+    t.down.page = "empty";
+    expect((await crawl("2026-12-05T22:00:00Z")).failed).toBe(1);
+    expect(await geol(store)).toEqual(kept);
+    t.down.page = false;
+    await crawl("2026-12-06T00:00:00Z");
+    expect(await geol(store)).toEqual(before);
+  });
+});
+
+describe("a department list that suddenly shrinks", () => {
+  it("leaves the term alone instead of dropping the departments it lost", async () => {
+    const store = createMemoryBlobStore();
+    const t = testudo();
+    const crawl = (now: string) =>
+      runCatalog({
+        http: t.http,
+        store,
+        now: at(now),
+        log: silentLogger,
+        courseIndex: false,
+      });
+    await crawl("2026-12-05T18:00:00Z");
+    const manifest = await readJson(store, manifestKey(TERM), ManifestSchema);
+    if (!manifest) throw new Error("no manifest");
+    const extra = "ABCDEFGHIJK"
+      .split("")
+      .map((c) => aManifestDepartment({ code: `ZZZ${c}` }));
+    const seeded = {
+      ...manifest,
+      departments: [...manifest.departments, ...extra],
+    };
+    await store.put(manifestKey(TERM), JSON.stringify(seeded));
+    await expect(crawl("2026-12-05T20:00:00Z")).rejects.toThrow(
+      /Testudo listed 2 departments where the last read had 13/,
+    );
+    expect(await readJson(store, manifestKey(TERM), ManifestSchema)).toEqual(
+      seeded,
+    );
   });
 });
 

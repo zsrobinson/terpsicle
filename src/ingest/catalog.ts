@@ -32,6 +32,7 @@ import {
   fetchSections,
   fetchTerms,
 } from "./soc/client";
+import { assertNoSharpDrop } from "./soc/drop";
 import type { RawCourseSections } from "./soc/parse-sections";
 import { activeTermIds, mergeTerms } from "./soc/terms";
 
@@ -190,12 +191,30 @@ async function crawlTerm(
   );
 
   const listed = await fetchDepartments(http, termId);
+  assertNoSharpDrop({
+    what: "departments",
+    before: previousDepts.size,
+    after: listed.length,
+    lastReadAt: previous?.catalogCrawledAt ?? null,
+    now,
+  });
   const onlyDepts = options.departments ? new Set(options.departments) : null;
   const entries = await mapLimit(listed, MAX_CONCURRENCY, async (dept) => {
     const prior = previousDepts.get(dept.code) ?? null;
     if (onlyDepts && !onlyDepts.has(dept.code)) return prior;
     try {
-      return await crawlDepartment(options, termId, dept, prior, result, rooms);
+      return await crawlDepartment(
+        options,
+        termId,
+        dept,
+        prior,
+        result,
+        rooms,
+        {
+          // When the prior entry's courses were last read.
+          lastReadAt: prior?.catalogAsOf ?? previous?.catalogCrawledAt ?? null,
+        },
+      );
     } catch (error) {
       result.failed++;
       const message = error instanceof Error ? error.message : String(error);
@@ -247,9 +266,17 @@ async function crawlDepartment(
   prior: ManifestDepartment | null,
   result: CatalogResult,
   rooms: BuildingRooms["codes"],
+  { lastReadAt }: { lastReadAt: string | null },
 ): Promise<ManifestDepartment | null> {
   const { http, store, now } = options;
   const page = await fetchDepartmentPage(http, termId, dept.code);
+  assertNoSharpDrop({
+    what: "courses",
+    before: prior?.courseCount ?? 0,
+    after: page.courses.length,
+    lastReadAt,
+    now,
+  });
   if (page.courses.length === 0) return null;
   const withSections = sectionCourseIds(dept.code, page);
   const sections: RawCourseSections[] = [];
@@ -257,6 +284,13 @@ async function crawlDepartment(
     await fetchSections(http, termId, withSections, (c) => sections.push(c));
   }
   const built = buildDeptChunk(termId, dept.code, page, sections);
+  assertNoSharpDrop({
+    what: "sections",
+    before: prior?.sectionCount ?? 0,
+    after: built.chunk.courses.reduce((n, c) => n + c.sections.length, 0),
+    lastReadAt,
+    now,
+  });
   const { hash, written } = await writeHashed(
     store,
     DeptChunkSchema,

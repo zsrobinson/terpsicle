@@ -36,6 +36,7 @@ import {
   writeJson,
 } from "./publish";
 import { fetchDepartmentPage, fetchSections } from "./soc/client";
+import { assertNoSharpDrop } from "./soc/drop";
 import { normalizeSections } from "./soc/normalize";
 import { activeTermIds } from "./soc/terms";
 import { parseSeatsStamp } from "./time";
@@ -245,6 +246,18 @@ async function refreshTerm(
         code,
         sections: byCourse.get(code) ?? [],
       }));
+      assertNoSharpDrop({
+        what: "sections",
+        before: dept.sectionCount,
+        after: crawled.reduce((n, c) => n + c.sections.length, 0),
+        // Not Testudo's stamp, which stands still overnight. With no counts
+        // yet (the term's first run), the catalog crawl was the last read.
+        lastReadAt:
+          dept.seatsAsOf ??
+          manifest.seats?.fetchedAt ??
+          manifest.catalogCrawledAt,
+        now,
+      });
       for (const course of crawled) {
         for (const section of course.sections) {
           snapshots[`${course.code}-${section.code}`] = JSON.stringify(
