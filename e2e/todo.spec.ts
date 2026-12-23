@@ -439,8 +439,9 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   if (isMobile) {
     await expect(composer).toHaveCount(0);
     await page
+      .locator("[data-workbench-drawer]")
       .getByRole("button", { name: "Add a task", exact: true })
-      .last()
+      .first()
       .click();
   } else await expect(composer).toHaveValue("");
   await composer.fill("Office hours tomorrow 3pm");

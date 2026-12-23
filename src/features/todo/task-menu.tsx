@@ -202,6 +202,8 @@ export function TaskMenu({
         <Button
           variant="ghost"
           size={size}
+          // Over the row's own target, its title.
+          className="relative z-10"
           aria-label={`${item.title} options`}
         >
           <MoreHorizontal aria-hidden="true" />
