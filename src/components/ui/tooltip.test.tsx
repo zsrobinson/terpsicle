@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -98,6 +104,33 @@ describe("WithTooltip", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Search by course code",
     );
+  });
+
+  it("takes Esc while its control has focus, and never once focus has left it", async () => {
+    render(
+      <>
+        <Chip />
+        <section tabIndex={-1} aria-label="Details" />
+      </>,
+    );
+    const user = userEvent.setup();
+    const chip = screen.getByRole("button");
+    await user.tab();
+    await screen.findByRole("tooltip");
+    // `fireEvent` answers false when the key was taken.
+    expect(fireEvent.keyDown(chip, { key: "Escape" })).toBe(false);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+
+    // Focus moves to what the control opened, and Esc comes before the
+    // tooltip has heard.
+    await user.tab();
+    await user.tab();
+    await screen.findByRole("tooltip");
+    const details = screen.getByRole("region", { name: "Details" });
+    act(() => details.focus());
+    expect(screen.queryByRole("tooltip")).not.toBeNull();
+    expect(fireEvent.keyDown(details, { key: "Escape" })).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   });
 
   it("closes once you type, so it never sits over what you're doing", async () => {
