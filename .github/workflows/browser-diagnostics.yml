@@ -62,10 +62,11 @@ jobs:
         with:
           browser: webkit
       - run: |
-          pnpm build:mock
-          npx vite preview --mode mock --port 3000 --strictPort > /dev/null 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null localhost:3000/privacy && break; sleep 1; done
-          node scripts/tmp-scroll-probe.mjs
+          pnpm exec playwright --version
+          run() { pnpm test:e2e:ci --project=webkit --no-deps --retries=0 --repeat-each=40 --reporter=line --trace off -g "a page scrolled before its code" 2>&1 | grep -E "^ +[0-9]+ (passed|failed)|Received:" | sort | uniq -c; }
+          echo "RESULT new"; run
+          git fetch -q --depth=1 origin main && git checkout -q FETCH_HEAD -- e2e/while-loading.spec.ts
+          echo "RESULT main"; run
 
   performance:
     if: inputs.suite == 'performance'

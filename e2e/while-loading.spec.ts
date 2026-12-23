@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { frameHydrated, pageHydrated } from "./account";
 import { signInNewUser } from "./test-user";
-import { haveTextFace } from "./text-face";
 
 // What you do while a page is still loading counts. A tab tapped takes you
 // there, whatever the page you're leaving then says about its own address: it
@@ -102,10 +101,6 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
 test("a page scrolled before its code is in stays there, and Back returns to it", {
   tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
-  // In one face throughout. The web font takes a line more than the stand-in
-  // above where this reads: coming late, it makes the page 24px longer there,
-  // and the browser scrolls by as much to keep the text in view where it was.
-  await haveTextFace(page);
   let letGo = () => {};
   const held = new Promise<void>((resolve) => {
     letGo = resolve;
@@ -114,6 +109,10 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
     if (route.request().resourceType() === "script") await held;
     await route.continue();
   });
+  // The stand-in face throughout. WebKit lays a page out in it before the web
+  // font, which takes a line more above where this reads: the browser then
+  // scrolls 24px to keep the text in view where it was, before our code runs.
+  await page.route("**/*.woff2", (route) => route.abort());
   // Held scripts hold its load event too.
   await page.goto("/privacy", { waitUntil: "commit" });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
