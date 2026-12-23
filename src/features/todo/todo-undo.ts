@@ -20,6 +20,8 @@ interface Step {
   withdraw: () => void;
   /** Its toast is still up. */
   toast: boolean;
+  /** Which of its toasts is the latest, as its words change. */
+  showing?: symbol;
 }
 
 /**
@@ -107,18 +109,20 @@ type Offer = Omit<UndoToast, "shortcut" | "onDone"> & { tooltip: string };
 /** The step's toast, with Undo, or its new words in place. */
 function showStep(step: Step, toast: Omit<Offer, "onUndo">): void {
   const { id } = toast;
+  // New words settle the toast they replace, which isn't the step's end.
+  const showing = Symbol(id);
+  step.showing = showing;
   undoToast({
     ...toast,
     shortcut: modKey("Z"),
     onUndo: step.undo,
     onDone: () => {
+      if (step.showing !== showing) return;
       step.toast = false;
       // It outlasted its page: nothing takes ⌘Z for it any more.
       if (pages === 0 && steps.get(id) === step) steps.delete(id);
     },
   });
-  // New words settle the toast they replace.
-  step.toast = true;
 }
 
 /**

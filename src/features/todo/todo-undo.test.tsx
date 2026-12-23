@@ -146,6 +146,17 @@ describe("deletes", () => {
     expect(undone).toEqual(["check", "Quiz"]);
   });
 
+  it("takes its toast back after you've left the page, when none go through", async () => {
+    const essayFailed = remove("Essay");
+    const quizFailed = remove("Quiz");
+    leave();
+    essayFailed();
+    expect(await screen.findByText("Deleted Quiz")).toBeVisible();
+    quizFailed();
+    await waitFor(() => expect(screen.queryByText(/^Deleted/)).toBeNull());
+    leave = openUndoPage();
+  });
+
   it("leaves the others' Undo when one doesn't go through", async () => {
     const essayFailed = remove("Essay");
     const quizFailed = remove("Quiz");

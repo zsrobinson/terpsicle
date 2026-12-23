@@ -186,6 +186,38 @@ describe("conversationReducer", () => {
     ).toBe("m3");
   });
 
+  it("never counts a deleted message, so New doesn't move up to one you've read", () => {
+    const three = [msg("m1", 1), msg("m2", 2), msg("m3", 3)];
+    const gone = msg("m2", 2, { deleted: true, text: "" });
+    const open = { type: "opened", room } as const;
+    for (const action of [
+      frame({ type: "message", message: gone }),
+      frame({ type: "deleted", room, id: "m2" }),
+    ]) {
+      const state = run(welcome(2), page(three), action, open);
+      expect(state.rooms[room]?.unread).toBe(1);
+      expect(state.firstUnread[room]).toBe("m3");
+    }
+    // One you'd read already takes nothing off.
+    const read = run(
+      welcome(1),
+      page(three),
+      frame({ type: "message", message: gone }),
+    );
+    expect(read.rooms[room]?.unread).toBe(1);
+  });
+
+  it("keeps the lower count when you read further on another device", () => {
+    const state = run(
+      welcome(0),
+      page([msg("m1", 1), msg("m2", 2), msg("m3", 3)]),
+      { type: "read", room, upTo: "m1" },
+      { type: "opened", room },
+    );
+    expect(state.rooms[room]?.unread).toBe(0);
+    expect(state.firstUnread[room]).toBeUndefined();
+  });
+
   it("marks what came since you last read a room each time you open it", () => {
     const open = { type: "opened", room } as const;
     let state = run(

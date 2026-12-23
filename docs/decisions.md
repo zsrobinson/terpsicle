@@ -931,7 +931,7 @@ Revisit if: never on its own; the owner decides.
 ### Mentions come from the text
 2026-09-27 · agent · one feature
 The object finds "@Name" in a message's text among the room's members each time it's published, instead of the client sending a list of user ids. Nothing new in the protocol or the message rows, and a mention can only reach someone who can read the room. The digest reads message text from the object, so D1 never holds it.
-(changed 2026-12-23, owner's pick: the full name of someone who has left the room notifies nobody. It used to fall back to the first name, and so to a classmate who shares it.)
+(changed 2026-12-23, owner's pick: the full name of someone who has left the room notifies nobody. It used to fall back to the first name, and so to a classmate who shares it. Agent, in its build: someone outside the room is matched only as their name is written, capitals and all, so "@Jason do you have it" still reaches Jason when someone else is called Jason Do.)
 Revisit if: two members of a room share a full name often enough that mentions go to the wrong person.
 
 ### Replies, not threads

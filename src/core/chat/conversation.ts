@@ -265,7 +265,33 @@ function counted(state: Conversation, m: ChatMessage): Conversation {
   return withUnread(state, m.room, (state.rooms[m.room]?.unread ?? 0) + 1);
 }
 
-/** Other people's messages listed after `id`; the count as it was, when it isn't listed. */
+/** A message the unread count is of: someone else's, still there to read. */
+function countable(state: Conversation, id: ChatMessageId): boolean {
+  const m = state.byId[id];
+  return m?.moderation.state === "visible" && !m.deleted && !isYours(state, m);
+}
+
+/** The listed messages the unread count is of, oldest first. */
+function unreadIds(state: Conversation, room: RoomId): ChatMessageId[] {
+  const unread = state.rooms[room]?.unread ?? 0;
+  if (unread <= 0) return [];
+  return (state.lists[room]?.ids ?? [])
+    .filter((id) => countable(state, id))
+    .slice(-unread);
+}
+
+/** One you hadn't read has gone, so it's no longer one to read. */
+function uncounted(state: Conversation, id: ChatMessageId): Conversation {
+  const room = state.byId[id]?.room;
+  if (!room || !unreadIds(state, room).includes(id)) return state;
+  return withUnread(state, room, (state.rooms[room]?.unread ?? 1) - 1);
+}
+
+/**
+ * What's unread once you've read as far as `id`: other people's messages
+ * listed after it, and never more than the count was, since you may have read
+ * further on another device.
+ */
 function unreadAfter(
   state: Conversation,
   room: RoomId,
@@ -273,30 +299,17 @@ function unreadAfter(
 ): number {
   const ids = state.lists[room]?.ids ?? [];
   const at = ids.indexOf(id);
-  if (at === -1) return state.rooms[room]?.unread ?? 0;
-  return ids.slice(at + 1).filter((later) => {
-    const m = state.byId[later];
-    return (
-      m?.moderation.state === "visible" && !m.deleted && !isYours(state, m)
-    );
-  }).length;
+  const unread = state.rooms[room]?.unread ?? 0;
+  if (at === -1) return unread;
+  const after = ids.slice(at + 1).filter((later) => countable(state, later));
+  return Math.min(unread, after.length);
 }
 
 /** Puts "New" where what you haven't read in a room starts, or takes it away. */
 function markNew(state: Conversation, room: RoomId): Conversation {
-  const unread = state.rooms[room]?.unread ?? 0;
   // The count is of other people's messages: yours, sent or not, don't use
   // it up.
-  let left = unread;
-  let first: ChatMessageId | undefined;
-  for (const id of [...(state.lists[room]?.ids ?? [])].reverse()) {
-    if (left <= 0) break;
-    const m = state.byId[id];
-    if (m?.moderation.state !== "visible" || m.deleted || isYours(state, m))
-      continue;
-    first = id;
-    left--;
-  }
+  const [first] = unreadIds(state, room);
   if (state.firstUnread[room] === first) return state;
   const { [room]: _was, ...others } = state.firstUnread;
   return {
@@ -319,11 +332,16 @@ function applyFrame(
       };
     case "message":
       return stoppedTyping(
-        upsert(counted(state, frame.message), frame.message),
+        upsert(
+          frame.message.deleted
+            ? uncounted(state, frame.message.id)
+            : counted(state, frame.message),
+          frame.message,
+        ),
         frame.message,
       );
     case "deleted":
-      return withdraw(state, frame.id);
+      return withdraw(uncounted(state, frame.id), frame.id);
     case "reactions": {
       const message = state.byId[frame.id];
       if (!message) return state;
@@ -341,7 +359,7 @@ function applyFrame(
       // Classmates drop a message that's been withdrawn (held, removed or
       // being re-checked after an edit); its author keeps it, with a note.
       if (frame.moderation.state === "removed" && !isYours(state, message))
-        return withdraw(state, frame.id);
+        return withdraw(uncounted(state, frame.id), frame.id);
       return {
         ...state,
         byId: {

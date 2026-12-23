@@ -146,7 +146,7 @@ function ClassWeekRow({
       }
       secondary={next ? <DueLine item={next} clock={clock} /> : undefined}
     >
-      {next && row.total > 1 ? (
+      {row.done < row.total && row.total > 1 ? (
         // On the class's line, at the row's edge: on a phone the item under it
         // has the row's whole width. One item says how it stands by its box.
         <HomeMeter

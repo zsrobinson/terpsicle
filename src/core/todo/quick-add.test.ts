@@ -153,6 +153,13 @@ describe("parseQuickAdd: dates", () => {
       date: "2026-10-02",
       time: 9 * 60,
     });
+    for (const text of [
+      "lab report by 5 tmw",
+      "lab report by 5 2026-10-02",
+      "lab report by 5 next week",
+      "lab report by 5 for cmsc351",
+    ])
+      expect(read(text).time).toBe(17 * 60);
     expect(read("cut essay by 5 pages")).toMatchObject({
       title: "cut essay by 5 pages",
       time: null,
@@ -227,6 +234,7 @@ describe("parseQuickAdd: what only looks like a date or time", () => {
     "orientation jan 4-8",
     "trip 12/28-12/30",
     "trip dec 28 to jan 2",
+    "trip 2026-12-28 to 2026-12-30",
     "study for mon/wed quiz",
     // Words of the title's own, with nothing after them to belong to.
     "check in",

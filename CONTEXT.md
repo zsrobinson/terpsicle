@@ -577,7 +577,7 @@ One of the two short first messages offered over the composer in a room nobody's
 _Avoid_: suggestion, template, icebreaker
 
 **Mention**:
-"@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted. Someone who has left isn't notified, and neither is a classmate who shares their first name.
+"@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted. Someone who has left isn't notified, and neither is a classmate who shares their first name (their full name, as it's written).
 _Avoid_: tag, ping
 
 **Reply**:

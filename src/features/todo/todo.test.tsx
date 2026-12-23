@@ -2724,6 +2724,54 @@ describe("two tasks deleted one after the other", () => {
   });
 });
 
+describe("tasks that don't delete", () => {
+  it("are tried again together, each once", async () => {
+    const task = (uid: string, title: string) =>
+      anOwnTask({ uid, title, dueDate: "2026-09-29", dueAt: null });
+    const client = fakeClient({
+      items: [
+        task("own-fail-001", "Email advisor"),
+        task("own-fail-002", "Buy goggles"),
+      ],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const remove = async (title: string) => {
+      await user.click(
+        await screen.findByRole("button", { name: `${title} options` }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    };
+    const fail = async () => {
+      throw new Error("offline");
+    };
+    client.deleteTask
+      .mockImplementationOnce(fail)
+      .mockImplementationOnce(fail)
+      .mockImplementationOnce(fail);
+    await remove("Email advisor");
+    expect(await screen.findByText("That didn't delete")).toBeVisible();
+    // Again from its own menu: still one task that didn't delete.
+    await remove("Email advisor");
+    await waitFor(() => expect(client.deleteTask).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("That didn't delete")).toBeVisible();
+    await remove("Buy goggles");
+    await waitFor(() =>
+      expect(screen.getByText("2 tasks didn't delete")).toBeVisible(),
+    );
+    client.deleteTask.mockClear();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(client.deleteTask.mock.calls.map(([input]) => input.uid)).toEqual([
+        "own-fail-001",
+        "own-fail-002",
+      ]),
+    );
+    expect(await screen.findByText("Deleted 2 tasks")).toBeVisible();
+  });
+});
+
 describe("⌘Z", () => {
   const midterm = aTodoItem({
     uid: "event-calendar-event-3",

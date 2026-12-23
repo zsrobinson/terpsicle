@@ -453,8 +453,9 @@ export class ObjectStore {
   }
 
   /**
-   * Visible messages by others after each read marker (seq), per room. Rooms
-   * without messages are left out.
+   * Visible messages by others after each read marker (seq), per room; one
+   * its author deleted has nothing to read. Rooms without messages are left
+   * out.
    */
   unread(
     rooms: readonly RoomId[],
@@ -468,7 +469,8 @@ export class ObjectStore {
       .exec(
         `SELECT m.room_id, COUNT(*) AS n FROM messages m
          JOIN json_each(?1) AS j ON json_extract(j.value, '$.room') = m.room_id
-         WHERE m.status = 'visible' AND m.author_id <> ?2
+         WHERE m.status = 'visible' AND m.deleted_at IS NULL
+           AND m.author_id <> ?2
            AND m.seq > json_extract(j.value, '$.seq')
            AND NOT EXISTS (SELECT 1 FROM hides h WHERE h.message_id = m.id AND h.user_id = ?2)
          GROUP BY m.room_id`,

@@ -333,8 +333,8 @@ export async function roomMembers(
 /**
  * The first and last names after an "@" in a message, of anyone with an
  * account, in the room or not: "@Hannah Leemans", who left the class, mustn't
- * reach its other Hannah. Capitals count (`findMentions`). One-word names are left out, being anyone's first
- * name.
+ * reach its other Hannah. Capitals count (`findMentions`). One-word names are
+ * left out, being anyone's first name.
  */
 export async function fullNamesIn(
   db: D1Database,

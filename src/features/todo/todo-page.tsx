@@ -52,7 +52,7 @@ import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { ProductPage } from "~/ui/product-page";
 import { StartPage } from "~/ui/start-page";
-import { noteToast, toastIsUp } from "~/ui/toast";
+import { noteToast } from "~/ui/toast";
 import {
   AgendaDay,
   AgendaSkeleton,
@@ -83,8 +83,9 @@ import {
 } from "./sidebar";
 import { TaskCard } from "./task-card";
 import {
-  DELETE_FAILED_TOAST_ID,
   DELETE_TOAST_ID,
+  deleteFailedNote,
+  deletingAgain,
   TASK_TOAST_ID,
 } from "./task-notes";
 import {
@@ -389,32 +390,16 @@ function useTodoWeek(
     [done, client],
   );
 
-  // Deletes that didn't go through, while the note that says so is up.
-  const undeleted = useRef<(() => void)[]>([]);
   const onDeleteTask = useCallback(
     (item: TodoItem) => {
       const wasDone = done.has(item.uid);
       const remove = () => {
+        deletingAgain(item.uid);
         const deleting = deleteTodoTask(client, item.uid).then((ok) => {
           if (!ok) {
             withdraw();
             // Its own toast: Undo for the others may still be up.
-            if (!toastIsUp(DELETE_FAILED_TOAST_ID)) undeleted.current = [];
-            const again = [...undeleted.current, remove];
-            undeleted.current = again;
-            noteToast(
-              again.length === 1
-                ? "That didn't delete"
-                : `${again.length} tasks didn't delete`,
-              {
-                id: DELETE_FAILED_TOAST_ID,
-                description: "Check your connection and try again.",
-                retry: () => {
-                  undeleted.current = [];
-                  for (const each of again) each();
-                },
-              },
-            );
+            deleteFailedNote(item.uid, remove);
           }
           return ok;
         });

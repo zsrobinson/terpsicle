@@ -1935,6 +1935,18 @@ describe("a conversation", () => {
     expect(again.welcome.rooms[0]?.unread).toBe(1);
   });
 
+  it("doesn't count a message its author deleted as unread", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const first = await published(a.client, courseRoom, "one");
+    await published(a.client, courseRoom, "two");
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id: first });
+    await a.client.next("ack", (f) => f.req === req);
+    const b = await classmate.join([courseRoom]);
+    expect(b.welcome.rooms[0]?.unread).toBe(1);
+  });
+
   it("puts a stale chat/unread count right once the room's object says nothing is unread (review r20)", async () => {
     const { classmate } = await twoPeople();
     // A count D1 holds for a message this object never had (previews share
