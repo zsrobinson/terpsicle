@@ -123,6 +123,42 @@ describe("generatePlans", () => {
     }
   });
 
+  it("puts fewer full sections first only between schedules about as good", () => {
+    // Beside an MW 10am class: 11am (full) leaves a 10-minute gap, 11:05 a
+    // 15-minute one, and 2pm over three hours.
+    const anchor = course("CMSC351", [["0101", ["M", "W"], 600]]);
+    const other = course("ENGL101", [
+      ["0101", ["M", "W"], 660],
+      ["0201", ["M", "W"], 665],
+      ["0301", ["M", "W"], 840],
+    ]);
+    const first = (open: Record<string, number>) =>
+      generatePlans(
+        request({
+          items: [required("CMSC351"), required("ENGL101")],
+          rankBy: { preset: "compact" },
+        }),
+        data([anchor, other], {
+          seats: Object.fromEntries(
+            Object.entries(open).map(([key, n]) => [
+              key,
+              aSeatTuple({ open: n }),
+            ]),
+          ),
+        }),
+      ).results.map((r) => r.sections[1]);
+    const seats = { "CMSC351-0101": 5, "ENGL101-0101": 0 };
+    expect(first({ ...seats, "ENGL101-0201": 5, "ENGL101-0301": 5 })).toEqual([
+      "ENGL101-0201",
+      "ENGL101-0101",
+      "ENGL101-0301",
+    ]);
+    // Every one full: back to the preference alone.
+    expect(first({ ...seats, "ENGL101-0201": 0, "ENGL101-0301": 0 })[0]).toBe(
+      "ENGL101-0101",
+    );
+  });
+
   it("ranks by the chosen preset", () => {
     const fewer = generatePlans(
       request({

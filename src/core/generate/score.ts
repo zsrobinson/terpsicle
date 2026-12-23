@@ -24,6 +24,12 @@ export const EARLY = 8 * 60;
 export const LATE = 12 * 60;
 /** Seats: 30 or more open in the tightest section is as safe as it gets. */
 const SAFE_SEATS = 30;
+/**
+ * What each full section takes off a schedule's score, whatever it's ranked by:
+ * about what 12 more minutes of gaps a week do. A full section is still a
+ * choice, so this only settles which of two near-equal schedules comes first.
+ */
+export const FULL_SECTION_COST = 0.01;
 /** Neutral when there's nothing to go on (no ratings, no seat counts). */
 const NEUTRAL = 0.5;
 
@@ -48,6 +54,8 @@ export class ScoreTally {
   private gpaSum = 0;
   private gpaN = 0;
   private fewest: number | null = null;
+  /** Sections with no open seat. */
+  private full = 0;
   credits = 0;
 
   add(g: SectionGroup): void {
@@ -71,6 +79,7 @@ export class ScoreTally {
       this.gpaN++;
     }
     this.fewestStack.push(this.fewest);
+    if (g.openSeats === 0) this.full++;
     if (g.openSeats !== null)
       this.fewest =
         this.fewest === null ? g.openSeats : Math.min(this.fewest, g.openSeats);
@@ -81,6 +90,7 @@ export class ScoreTally {
   remove(g: SectionGroup): void {
     this.credits -= g.course.credits.min;
     this.fewest = this.fewestStack.pop() ?? null;
+    if (g.openSeats === 0) this.full--;
     if (g.gpa !== null) {
       this.gpaSum -= g.gpa;
       this.gpaN--;
@@ -150,6 +160,14 @@ export class ScoreTally {
     out[4] = this.gpaN ? clamp01((this.gpaSum / this.gpaN - 2) / 2) : NEUTRAL;
     out[5] = this.fewest === null ? NEUTRAL : clamp01(this.fewest / SAFE_SEATS);
     return out;
+  }
+
+  /**
+   * What the plan ranks by: its factors, weighed, less its full sections.
+   * `out` is left holding the factors.
+   */
+  score(weights: Float64Array, out: Float64Array): number {
+    return dot(this.factors(out), weights) - this.full * FULL_SECTION_COST;
   }
 
   breakdown(): ScoreBreakdown {
@@ -230,7 +248,7 @@ export function dot(factors: Float64Array, weights: Float64Array): number {
   return score;
 }
 
-/** One number to rank by (see `rankWeights`). */
+/** The factors as one number (see `rankWeights`); a full section costs more on top. */
 export function totalScore(breakdown: ScoreBreakdown, rankBy: RankBy): number {
   return dot(
     Float64Array.from(RANK_FACTORS, (f) => breakdown[f]),

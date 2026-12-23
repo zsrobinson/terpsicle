@@ -681,6 +681,7 @@ Revisit if: a switch often moves so much that its line wraps past two.
 2026-12-08 · agent (docs/PRODUCT-MODEL.md §8 row 8) · one feature
 Prefer is one select of six (Compact days to start), stored as the generator's preset, and nothing counts double: the six chips that cycled off → on → 2× and the "click again to count double" trick are gone, because the model found nobody reading the 2× state and a mix of weights hard to predict. Mixed weights from an old link (`prefer=compact,best-rated*2`) or a saved draft rank as their heaviest factor (ties to the earlier in the list), never as a mix; the generator, the MCP server and `RankBy`'s `custom` weights are unchanged, so a mix could come back without a migration.
 Revisit if: people ask to weigh two things at once, such as "compact but best-rated".
+(changed 2026-12-23, agent: each full section also takes a little off the score, `FULL_SECTION_COST`, whatever Prefer says. It's as much as 12 more minutes of gaps a week, so it only settles near-ties. Full sections stay a choice, but on Spring 2027's real seats the first schedules had 3 or 4 of them where others as good had none.)
 
 ### One thing floats over the week: the hint waits while a toast is up
 2026-12-21 · agent, under the owner's "don't yell at the user" (DESIGN.md §5) · Schedule

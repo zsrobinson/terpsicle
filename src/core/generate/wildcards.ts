@@ -11,7 +11,7 @@ import {
   candidateGroups,
   type SectionGroup,
 } from "./candidates";
-import { dot, RANK_FACTORS, ScoreTally } from "./score";
+import { RANK_FACTORS, ScoreTally } from "./score";
 import { overlapBetween } from "./solve";
 
 // A wildcard as one choice in the search: every section group of every
@@ -63,7 +63,7 @@ function scoreAlone(
   weights: Float64Array,
 ): number {
   tally.add(g);
-  const score = dot(tally.factors(factors), weights);
+  const score = tally.score(weights, factors);
   tally.remove(g);
   return score;
 }

@@ -138,7 +138,7 @@ export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 
 // ---------- result ----------
 
-/** Per factor, normalized 0–1 (higher is better); `score` is their weighted sum. */
+/** Per factor, normalized 0–1 (higher is better); `score` is their weighted sum, less its full sections (~/core/generate/score). */
 export const ScoreBreakdownSchema = z.record(
   RankFactorSchema,
   z.number().min(0).max(1),
