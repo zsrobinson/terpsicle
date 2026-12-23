@@ -2036,6 +2036,32 @@ describe("the composer", () => {
     expect(field).toHaveValue("Final may 12 2028");
   });
 
+  it("puts the words back when Todo's full, unless there are new ones", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    client.saveTask.mockResolvedValue({ status: "too-many" });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Essay draft fri 5pm{Enter}");
+    expect(
+      await screen.findByText("You have 500 tasks, the most Todo keeps"),
+    ).toBeVisible();
+    expect(field).toHaveValue("Essay draft fri 5pm");
+    // Something else typed before the answer stays.
+    let answer: () => void = () => {};
+    client.saveTask.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => resolve({ status: "too-many" });
+      }),
+    );
+    await user.type(field, "{Enter}");
+    expect(field).toHaveValue("");
+    await user.type(field, "Quiz");
+    await act(async () => answer());
+    expect(field).toHaveValue("Quiz");
+  });
+
   it("says where a task went when it's in another week, with the way there", async () => {
     fakeClient({ items: [aTodoItem()] });
     signedIn();
