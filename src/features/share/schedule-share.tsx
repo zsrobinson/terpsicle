@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
 import { track } from "~/lib/analytics";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useCurrentPlan } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
 import { scheduleLink } from "./schedule-link";
@@ -13,8 +13,21 @@ import { SharePlaceholder } from "./share-placeholder";
 // the term's .ics, as the Register tab makes it (docs/decisions.md, "Share:
 // link, picture or calendar").
 
-const WeekShare = lazy(() =>
-  import("./week-share").then((m) => ({ default: m.WeekShare })),
+const WeekShare = lazyComponent(
+  () => import("./week-share").then((m) => m.WeekShare),
+  // The link over it still works.
+  () => (
+    <p role="status" className="border-hairline border-t pt-3 text-muted">
+      The picture and calendar file didn't load. Check your connection and open
+      Share again.
+    </p>
+  ),
+  {
+    // Its height held while it loads, so the popover doesn't jump.
+    Loading: () => (
+      <div className="h-33 border-hairline border-t max-md:h-36" />
+    ),
+  },
 );
 
 export function ScheduleShare() {
@@ -35,12 +48,7 @@ export function ScheduleShare() {
       onShared={() => track("share_link_shared", { product: "schedule" })}
       phone={shared}
     >
-      {/* Its height held while it loads, so the popover doesn't jump. */}
-      <Suspense
-        fallback={<div className="h-33 border-hairline border-t max-md:h-36" />}
-      >
-        <WeekShare current={current} />
-      </Suspense>
+      <WeekShare current={current} />
     </ShareButton>
   );
 }

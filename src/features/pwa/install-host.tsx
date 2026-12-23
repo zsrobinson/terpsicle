@@ -1,21 +1,29 @@
-import { lazy, Suspense, useEffect } from "react";
+import { useEffect } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import { captureInstallPrompt, useInstall } from "./install-store";
 
 // Mounted once for every page (src/features/pwa/pwa.tsx): keeps the browser's install
 // prompt, and shows the dialog when `requestInstallPrompt` or the "Install
 // app" item opens it. The dialog's code loads only then.
 
-const InstallDialog = lazy(() =>
-  import("./install-dialog").then((m) => ({ default: m.InstallDialog })),
+const InstallDialog = lazySurface(
+  () => import("./install-dialog").then((m) => m.InstallDialog),
+  "Install app",
 );
+
+/** Its code didn't come: closed, which isn't a dismissal. */
+const drop = () => useInstall.setState({ open: null });
 
 export function InstallHost() {
   const open = useInstall((s) => s.open);
   useEffect(() => captureInstallPrompt(), []);
   if (open === null) return null;
   return (
-    <Suspense fallback={null}>
-      <InstallDialog method={open.method} />
-    </Suspense>
+    <InstallDialog
+      open
+      onOpenChange={drop}
+      quiet={open.from !== "menu"}
+      method={open.method}
+    />
   );
 }

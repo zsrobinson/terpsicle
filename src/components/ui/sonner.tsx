@@ -3,6 +3,10 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { RADIUS } from "~/ui/radius";
 import { NOTE_MS } from "~/ui/toast";
 
+// For what says something only when its own code failed
+// (~/components/lazy-surface): this chunk is already here.
+export { noteToast } from "~/ui/toast";
+
 const toasterAt = (at: EventTarget | null) =>
   at instanceof Element ? at.closest("[data-sonner-toaster]") : null;
 

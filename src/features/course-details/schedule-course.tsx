@@ -1,8 +1,6 @@
 import { cn } from "cn";
 import { Bookmark } from "lucide-react";
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -39,6 +37,7 @@ import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useReadCourseNotifications } from "~/features/notifications/read-here";
 import { switchTerm } from "~/features/schedule/actions";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
+import { lazyComponent } from "~/lib/lazy-component";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCourseDept, useInstructors } from "~/state/data-hooks";
 import {
@@ -69,10 +68,10 @@ import { Sections } from "./sections";
 
 // Loaded only while Chat is on and only for Chat's term (the one in
 // session): the scheduler's first load never carries it.
-const CourseChatEntry = lazy(() =>
-  import("~/features/chat/course-entry").then((m) => ({
-    default: m.CourseChatEntry,
-  })),
+const CourseChatEntry = lazyComponent(
+  () => import("~/features/chat/course-entry").then((m) => m.CourseChatEntry),
+  () => null,
+  { Loading: ChatPending },
 );
 
 /** The course drill-in (`/schedule/course/$code`). */
@@ -305,6 +304,11 @@ function ColorMark({
   );
 }
 
+/** The room of Chat's button, until it's here. */
+function ChatPending() {
+  return <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
+}
+
 /** Chat's way in, while Chat is on and this is Chat's term. */
 function ChatWayIn({
   termId,
@@ -322,19 +326,20 @@ function ChatWayIn({
   // Its room from the first paint, as a skeleton of its button, while the
   // account says whether Chat is on and its code comes in: nothing under it
   // moves (docs/RULES.md §1).
-  const pending = <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
   if (!known && chatTermId === termId)
-    return <div className="mt-2">{pending}</div>;
+    return (
+      <div className="mt-2">
+        <ChatPending />
+      </div>
+    );
   if (!chatOn) return null;
   return (
-    <div className="mt-2 flex">
-      <Suspense fallback={pending}>
-        <CourseChatEntry
-          termId={termId}
-          courseCode={courseCode}
-          inPlan={inPlan}
-        />
-      </Suspense>
+    <div className="mt-2 flex empty:hidden">
+      <CourseChatEntry
+        termId={termId}
+        courseCode={courseCode}
+        inPlan={inPlan}
+      />
     </div>
   );
 }

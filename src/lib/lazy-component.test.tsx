@@ -78,6 +78,18 @@ describe("lazyComponent", () => {
     expect(await screen.findByText("Hello, Terp")).toBeInTheDocument();
   });
 
+  it("shows the fallback when a build's loader resolves to nothing", async () => {
+    // What a dropped chunk does once ~/lib/load-recovery has taken the error.
+    const Lazy = lazyComponent(
+      async () => undefined as unknown as typeof Real,
+      Fallback,
+      { Loading: null },
+    );
+    show(Lazy);
+    expect(await screen.findByText("No code for Terp")).toBeInTheDocument();
+    expect(Lazy.arrived()).toBe(false);
+  });
+
   it("never sticks on a failure: the next preload fetches again", async () => {
     const c = chunk();
     const Lazy = lazyComponent(c.load, Fallback);

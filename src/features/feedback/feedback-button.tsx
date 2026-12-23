@@ -1,17 +1,12 @@
 import { cn } from "cn";
 import { MessageSquareText } from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
+import { lazySurface } from "~/components/lazy-surface";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { lazyComponent } from "~/lib/lazy-component";
 import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -20,14 +15,15 @@ import { WithTooltip } from "~/ui/tooltip";
 // the admin's pins load on first hover or focus (scripts/check-bundle.ts
 // keeps them out of every first load).
 
-const loadSheet = () => import("./sheet");
-const loadAdmin = () => import("./admin-layer");
-
-const FeedbackSurface = lazy(() =>
-  loadSheet().then((m) => ({ default: m.FeedbackSurface })),
+const FeedbackSurface = lazySurface(
+  () => import("./sheet").then((m) => m.FeedbackSurface),
+  "Feedback",
 );
-const AdminLayer = lazy(() =>
-  loadAdmin().then((m) => ({ default: m.AdminLayer })),
+/** Pins over the page: without their code, the page is as anyone sees it. */
+const AdminLayer = lazyComponent(
+  () => import("./admin-layer").then((m) => m.AdminLayer),
+  () => null,
+  { Loading: null },
 );
 
 /**
@@ -41,16 +37,13 @@ const requests = create<{ count: number; warm: boolean }>(() => ({
 
 /**
  * Loads the sheet's code on a hover, a focus or a menu opening, and mounts it
- * closed once it's in. A lazy component suspends on its first render even when
- * its code is loaded, and React holds back what a Suspense boundary reveals for
- * up to 300ms. Mounted before the click, opening is a state change.
+ * closed once it's in: opening is then a state change.
  */
 export function warmFeedbackSheet(): void {
-  loadSheet().then(
-    () => requests.setState({ warm: true }),
-    // Offline: the click tries again, and the boundary shows nothing.
-    () => {},
-  );
+  void FeedbackSurface.preload().then(() => {
+    // Offline: the click asks again, and says so if it still can't.
+    if (FeedbackSurface.arrived()) requests.setState({ warm: true });
+  });
 }
 
 /** Opens the sheet of the page's "Send feedback", button or not. */
@@ -135,21 +128,15 @@ export function FeedbackButton({
         </WithTooltip>
       ) : null}
       {used || warm ? (
-        <Suspense fallback={null}>
-          <FeedbackSurface
-            open={open}
-            onOpenChange={onOpenChange}
-            anchor={button}
-            mobile={mobile}
-            product={product}
-          />
-        </Suspense>
+        <FeedbackSurface
+          open={open}
+          onOpenChange={onOpenChange}
+          anchor={button}
+          mobile={mobile}
+          product={product}
+        />
       ) : null}
-      {admin ? (
-        <Suspense fallback={null}>
-          <AdminLayer pathname={pathname} product={product} />
-        </Suspense>
-      ) : null}
+      {admin ? <AdminLayer pathname={pathname} product={product} /> : null}
     </>
   );
 }

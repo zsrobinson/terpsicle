@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { Bell } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import type { SectionKey, TermId } from "~/core/schema";
 import {
   rememberPendingWatch,
@@ -11,6 +11,7 @@ import {
 } from "~/features/alerts/seat-watches";
 import { currentPath } from "~/features/auth/current-path";
 import { GoogleSignIn } from "~/features/auth/sign-in-panel";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -30,8 +31,14 @@ import { signInToWatch, WatchHeadline, watchLine } from "./watch-words";
 // starts: what it does, the address it emails and where to change that. After
 // that, one click.
 
-const WatchExplainer = lazy(() =>
-  import("./watch-explainer").then((m) => ({ default: m.WatchExplainer })),
+const WatchExplainer = lazyComponent(
+  () => import("./watch-explainer").then((m) => m.WatchExplainer),
+  () => (
+    <p role="status" className="text-muted">
+      Seat alerts didn't load. Check your connection and open this again.
+    </p>
+  ),
+  { Loading: null },
 );
 
 export function SeatBell({
@@ -155,16 +162,14 @@ export function SeatBell({
           align="end"
           aria-label={`Watch ${label} for a seat`}
         >
-          <Suspense fallback={null}>
-            <WatchExplainer
-              label={label}
-              full={full}
-              onWatch={() => {
-                setExplaining(false);
-                watch.mutate({ termId, sectionKey });
-              }}
-            />
-          </Suspense>
+          <WatchExplainer
+            label={label}
+            full={full}
+            onWatch={() => {
+              setExplaining(false);
+              watch.mutate({ termId, sectionKey });
+            }}
+          />
         </PopoverContent>
       </Popover>
     );

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
+import { useEffect } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import { useAccount } from "~/features/auth/account-store";
 import { askForPush, usePushAsk } from "./push-ask";
 
@@ -8,9 +9,13 @@ import { askForPush, usePushAsk } from "./push-ask";
 // Home Screen app keeps its own sign-in) asks with the Turn on step. The
 // sheet's code loads only then.
 
-const PushAskSheet = lazy(() =>
-  import("./push-ask-sheet").then((m) => ({ default: m.PushAskSheet })),
+const PushAskSheet = lazySurface(
+  () => import("./push-ask-sheet").then((m) => m.PushAskSheet),
+  "This",
 );
+
+/** Its code didn't come: it goes unasked, which isn't "Not now". */
+const drop = () => usePushAsk.setState({ sheet: null });
 
 export function PushAskHost() {
   const sheet = usePushAsk((s) => s.sheet);
@@ -20,8 +25,12 @@ export function PushAskHost() {
   }, [signedIn]);
   if (sheet === null) return null;
   return (
-    <Suspense fallback={null}>
-      <PushAskSheet moment={sheet.moment} kind={sheet.kind} />
-    </Suspense>
+    <PushAskSheet
+      open
+      onOpenChange={drop}
+      quiet
+      moment={sheet.moment}
+      kind={sheet.kind}
+    />
   );
 }
