@@ -460,19 +460,6 @@ export const blankClosedSnapshots = (env: ModerationEnv, now: Date) =>
   blankOldSnapshots(env.DB, now);
 
 /**
- * The item's current state: the latest decision, automatic or the owner's.
- * Null when it was never moderated. Features can read this instead of
- * keeping their own copy.
- */
-export async function currentDecision(
-  db: D1Database,
-  kind: ModerationKind,
-  targetId: string,
-): Promise<ModerationDecision | null> {
-  return (await latestDecision(db, kind, targetId))?.decision ?? null;
-}
-
-/**
  * The latest decision with its reasons, so a feature can tell a hold that
  * waits for a retry (`needsRetry`) from one that waits for the owner.
  */

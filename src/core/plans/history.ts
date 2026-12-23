@@ -64,11 +64,3 @@ export function redo<S>(history: History<S>): History<S> {
     future: rest,
   };
 }
-
-/**
- * Replaces the present without recording a step, e.g. when the store loads
- * from IndexedDB. Clears the history, since old steps may not apply.
- */
-export function resetHistory<S>(present: S): History<S> {
-  return createHistory(present);
-}

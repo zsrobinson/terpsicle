@@ -157,17 +157,6 @@ export function classesOn(
   return { kind: "classes", classes };
 }
 
-/**
- * The classes still to come, or under way, at `minutes` after midnight:
- * what "Today" lists. A class that has ended drops off.
- */
-export function classesLeft(
-  classes: readonly TodayClass[],
-  minutes: Minutes,
-): TodayClass[] {
-  return classes.filter((c) => c.end > minutes);
-}
-
 /** Whether a class is under way at `minutes`. */
 export function isUnderWay(
   c: Pick<TodayClass, "start" | "end">,

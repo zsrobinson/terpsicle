@@ -1,4 +1,3 @@
-import type { CatalogIndex } from "../catalog/catalog-index";
 import {
   bySectionCode,
   collapsedGroupKey,
@@ -12,7 +11,6 @@ import {
   type CourseCode,
   courseRoomId,
   type InstructorName,
-  type Plan,
   professorRoomId,
   type RoomId,
   type RoomKind,
@@ -284,26 +282,4 @@ export function roomsForSection(
     room = room.parent === null ? undefined : tree.byId.get(room.parent);
   }
   return path;
-}
-
-/**
- * A plan's rooms, in plan order: for each placed section, its course room,
- * professor room and section room. Bookmarked courses have none. A section
- * the catalog no longer lists (cancelled) keeps its course room.
- */
-export function myRooms(plan: Plan, index: CatalogIndex): Room[] {
-  if (plan.termId !== index.termId) return [];
-  const out: Room[] = [];
-  for (const entry of plan.courses) {
-    if (entry.sectionCode === null) continue;
-    const course = index.courses.get(entry.courseCode);
-    if (!course) continue;
-    out.push(
-      ...roomsForSection(
-        roomsForCourse(index.termId, course),
-        entry.sectionCode,
-      ),
-    );
-  }
-  return out;
 }

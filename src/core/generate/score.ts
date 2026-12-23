@@ -17,15 +17,6 @@ export const RANK_FACTORS = RankFactorSchema.options;
 // Read once: imported bindings can cost a lookup per read in some module runners.
 const DAY_COUNT = DAYS.length;
 
-export const RANK_FACTOR_LABELS = {
-  compact: "Compact days",
-  "fewer-days": "Fewer days on campus",
-  "later-starts": "Later starts",
-  "best-rated": "Best-rated instructors",
-  "higher-gpa": "Higher average GPA",
-  "safest-seats": "Safest seats",
-} as const satisfies Record<RankFactor, string>;
-
 /** Scales: a week with 20 idle hours between classes scores 0 for compactness. */
 export const WORST_GAP_MINUTES = 20 * 60;
 /** Starts: 8am scores 0, noon scores 1. */

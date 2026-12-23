@@ -2,15 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   aCourse,
   anUntimedMeeting,
-  aPlan,
-  aPlanCourse,
-  aSavedCourse,
   aSection,
   aTimedMeeting,
   fixtureTermId,
   mockCourses,
 } from "~/fixtures";
-import { buildCatalogIndex } from "../catalog/catalog-index";
 import { MANY_SECTIONS } from "../catalog/section-groups";
 import {
   type Course,
@@ -22,7 +18,6 @@ import {
   type Section,
 } from "../schema";
 import {
-  myRooms,
   type Room,
   type RoomTree,
   roomsForCourse,
@@ -513,7 +508,7 @@ describe("roomsForCourse over the whole mock catalog", () => {
   });
 });
 
-describe("roomsForSection and myRooms", () => {
+describe("roomsForSection", () => {
   it("walks from the course room down to the section", () => {
     const tree = roomsForCourse(TERM, cmsc131);
     expect(roomsForSection(tree, "0303").map((r) => r.label)).toEqual([
@@ -527,33 +522,5 @@ describe("roomsForSection and myRooms", () => {
     expect(roomsForSection(roomsForCourse(TERM, socy411), "0101")).toEqual([
       roomsForCourse(TERM, socy411).course,
     ]);
-  });
-
-  it("gives a plan's placed sections their rooms, in plan order", () => {
-    const index = buildCatalogIndex(fixtureTermId, [
-      cmsc131,
-      cmsc351,
-      socy411,
-      engl101,
-    ]);
-    const plan = aPlan({
-      courses: [
-        aPlanCourse({ courseCode: "SOCY411", sectionCode: "0101" }),
-        aPlanCourse({ courseCode: "CMSC131", sectionCode: "0303" }),
-        aSavedCourse("CMSC351"),
-        // Cancelled: the catalog no longer lists it, but the course room stays.
-        aPlanCourse({ courseCode: "ENGL101", sectionCode: "0999" }),
-        // Gone from the catalog altogether.
-        aPlanCourse({ courseCode: "MATH140", sectionCode: "0101" }),
-      ],
-    });
-    expect(myRooms(plan, index).map((r) => r.id)).toEqual([
-      "202701:SOCY411",
-      "202701:CMSC131",
-      "202701:CMSC131:P:pedram-sadeghian",
-      "202701:CMSC131:0303",
-      "202701:ENGL101",
-    ]);
-    expect(myRooms({ ...plan, termId: "202608" }, index)).toEqual([]);
   });
 });

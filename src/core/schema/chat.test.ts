@@ -7,7 +7,6 @@ import {
   ChatClientFrameSchema,
   ChatMessageSchema,
   ChatServerFrameSchema,
-  courseChatName,
   courseRoomId,
   DirectoryIdSchema,
   parseRoomId,
@@ -81,14 +80,6 @@ describe("room ids", () => {
       expect(RoomIdSchema.safeParse(bad).success, bad).toBe(false);
       expect(parseRoomId(bad), bad).toBeNull();
     }
-  });
-
-  it("map every room to its course's object", () => {
-    expect(courseChatName("202608:CMSC131:P:pedram-sadeghian")).toBe(
-      "202608:CMSC131",
-    );
-    expect(courseChatName("202608:CMSC131:0303")).toBe("202608:CMSC131");
-    expect(courseChatName("202608:CMSC131")).toBe("202608:CMSC131");
   });
 });
 

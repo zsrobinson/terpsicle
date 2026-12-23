@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FitLabel } from "~/core/schema";
-import {
-  anUntimedMeeting,
-  aSection,
-  aTbaMeeting,
-  aTimedMeeting,
-} from "~/fixtures";
+import { anUntimedMeeting, aTbaMeeting, aTimedMeeting } from "~/fixtures";
 import {
   compactTimeRange,
   deliveryWords,
@@ -15,7 +10,6 @@ import {
   meetingKindWords,
   meetingWords,
   permissionWords,
-  sectionMeetingWords,
 } from "./words";
 
 const LABELS: readonly [FitLabel, string, string][] = [
@@ -92,21 +86,6 @@ describe("meeting words", () => {
   it("says when there are no set times", () => {
     expect(meetingWords(anUntimedMeeting())).toBe("Online, no set times");
     expect(meetingWords(aTbaMeeting())).toBe("Times TBA ESJ 2101 (discussion)");
-  });
-
-  it("joins every meeting, and asks the department when there are none", () => {
-    const section = aSection({
-      meetings: [
-        aTimedMeeting(),
-        aTimedMeeting({ days: ["Th"], kind: "lab", start: 780, end: 890 }),
-      ],
-    });
-    expect(sectionMeetingWords(section)).toBe(
-      "MWF 10–10:50am IRB 0324 · Th 1–2:50pm IRB 0324 lab",
-    );
-    expect(sectionMeetingWords(aSection({ meetings: [] }))).toBe(
-      "Contact department or instructor for details.",
-    );
   });
 
   it("says each meeting's kind as its whole word, never a piece of one", () => {

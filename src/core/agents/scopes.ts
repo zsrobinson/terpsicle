@@ -39,10 +39,6 @@ export const SCOPE_NAMES: Record<AgentScope, string> = {
   alerts: "Seat alerts",
 };
 
-export function isAgentScope(scope: string): scope is AgentScope {
-  return (AGENT_SCOPES as readonly string[]).includes(scope);
-}
-
 /** The scopes we know among `requested`, once each, in our order. */
 export function knownScopes(requested: readonly string[]): AgentScope[] {
   return AGENT_SCOPES.filter((s) => requested.includes(s));

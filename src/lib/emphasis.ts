@@ -1,18 +1,12 @@
 // Color emphasis (docs/UX-REVIEW.md §2.5), as class names so every feature
-// says "secondary" or "warn" the same way instead of keeping its own map.
+// says "warn" or "error" the same way instead of keeping its own map.
 //
-// - Text: `primary` is what the row is, `secondary` the facts that support
-//   it, `tertiary` only footnotes, placeholders and disabled states.
+// - Text: `text-fg` is what the row is, `text-muted` the facts that support
+//   it, `text-faint` only footnotes, placeholders and disabled states.
 // - Status colors go on status words and their meters only (fit, seats, a
 //   problem's severity, a travel verdict): never on counts, headings or
 //   decoration. "4 fit" in a header stays secondary; the row's "Fits" is ok.
 // - One filled (accent) button per view, for its primary action.
-
-export const TEXT = {
-  primary: "text-fg",
-  secondary: "text-muted",
-  tertiary: "text-faint",
-} as const;
 
 export type Tone = "ok" | "warn" | "error" | "plain" | "muted";
 

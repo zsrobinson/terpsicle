@@ -41,21 +41,9 @@ export function weekDates(first: IsoDate): IsoDate[] {
   return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 }
 
-/** Saturday and Sunday, which the week shades. */
-export function isWeekend(date: IsoDate): boolean {
-  const day = weekdayOf(date);
-  return day === "Sa" || day === "Su";
-}
-
 /** "Mon". */
 export function weekdayShort(date: IsoDate): string {
   return SHORT[weekdayOf(date)];
-}
-
-/** The Monday to Sunday that `anchor` is in. */
-export function weekSpan(anchor: IsoDate): { from: IsoDate; to: IsoDate } {
-  const from = weekStartOf(anchor);
-  return { from, to: addDays(from, 6) };
 }
 
 /** Where Back and Ahead go: the Monday a week before or after. */

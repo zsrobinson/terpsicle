@@ -271,12 +271,6 @@ export const FIND = `(q) => {
   return { found: true, count: matches.length, rect: { x: r.x, y: r.y, width: r.width, height: r.height }, viewport };
 }`;
 
-/** The visual viewport alone, to turn layout coordinates into screen ones. */
-export const VIEWPORT = `(() => {
-  const vv = window.visualViewport;
-  return { ...${PAN}, scale: vv ? vv.scale : 1, width: vv ? vv.width : innerWidth, height: vv ? vv.height : innerHeight };
-})()`;
-
 /**
  * Arms a one-shot catcher for a calibration tap: the next touch anywhere is
  * recorded and swallowed before the app sees it, so tapping a known point on

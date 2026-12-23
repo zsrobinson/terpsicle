@@ -52,5 +52,3 @@ export const RADIUS = {
   /** Square: a cell inside a container that already clips its corners. */
   none: "rounded-none",
 } as const;
-
-export type Radius = keyof typeof RADIUS;

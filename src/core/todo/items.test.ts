@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { TodoItemSchema } from "../schema";
 import { FEEDS } from "./__fixtures__/feeds";
 import { parseIcs } from "./ics";
-import { fromFileItem, keepInWindow, todoWindow, toTodoItem } from "./items";
+import { fromFileItem, keepInWindow, todoWindow } from "./items";
 
 const feed = (name: string) => {
   const saved = FEEDS[name];
@@ -42,23 +41,6 @@ describe("todoWindow and keepInWindow", () => {
     expect(
       keepInWindow(items, "2026-10-01", 1_500).kept.map((i) => i.title),
     ).not.toContain("Syllabus quiz");
-  });
-});
-
-describe("toTodoItem", () => {
-  it("keeps the first course code and the kind", () => {
-    const items = feed("synthetic-elms-2026-09").items.map(toTodoItem);
-    for (const item of items) TodoItemSchema.parse(item);
-    const byTitle = new Map(items.map((i) => [i.title, i]));
-    expect(byTitle.get("Problem Set 3")).toMatchObject({
-      courseCode: "CMSC216",
-      courseLabel: "CMSC216/ENEE222-0101: Introduction to Computer Systems",
-    });
-    expect(byTitle.get("Midterm 1")).toMatchObject({ kind: "event" });
-    expect(byTitle.get("Advising appointment")).toMatchObject({
-      courseCode: null,
-      courseLabel: "Sam Testudo",
-    });
   });
 });
 
