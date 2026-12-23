@@ -426,7 +426,7 @@ describe("service worker: pages and files", () => {
     expect(kept).toEqual([`${ORIGIN}/assets/b.js`, `${ORIGIN}/assets/c.js`]);
   });
 
-  it("never touches the API, sign-in, pictures, data or analytics, even navigations", async () => {
+  it("never touches the API, sign-in, pictures or data, even navigations", async () => {
     const sw = setUp();
     for (const path of [
       "/api/alerts/list",
@@ -434,8 +434,6 @@ describe("service worker: pages and files", () => {
       "/auth/test",
       "/avatars/abc.jpg",
       "/data/catalog/terms.json",
-      "/ingest",
-      "/ingest/e/",
     ]) {
       expect(await sw.request(path), path).toBeUndefined();
       expect(await sw.request(path, { navigate: true }), path).toBeUndefined();

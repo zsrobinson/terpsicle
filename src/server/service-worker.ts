@@ -29,7 +29,7 @@ import {
 //   cache-first, kept as they're fetched (lazy chunks too), oldest dropped
 //   past a cap.
 // - Never cached, navigations included: /api (answers are per person; the
-//   sign-in redirects are navigations), /auth, /avatars and /ingest. /data
+//   sign-in redirects are navigations), /auth and /avatars. /data
 //   isn't either: IndexedDB already keeps it, and the manifests are
 //   `no-cache` so the app's 60-second poll sees a new catalog at once; a
 //   stale-while-revalidate copy would hide it for a poll (DATA.md §2.5, §5.1).
@@ -265,7 +265,7 @@ export function installServiceWorker(
   config: ServiceWorkerConfig,
 ) {
   const PAGES = `terpsicle-pages-v${config.version}`;
-  const PASS = /^\/(api|auth|avatars|data|ingest)(\/|$)/;
+  const PASS = /^\/(api|auth|avatars|data)(\/|$)/;
   const ASSETS = `terpsicle-assets-v${config.version}`;
   const SHELL = `terpsicle-shell-v${config.version}-${config.build}`;
   const origin = sw.location.origin;
