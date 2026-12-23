@@ -736,11 +736,11 @@ const generatedPlans = (page: Page) =>
   ).toBeVisible(LOAD);
 
 /** A result's details, opened from the list. */
-async function openFirstResult(page: Page, viewport: Viewport, option = 1) {
+async function openFirstResult(page: Page, viewport: Viewport) {
   await generatedPlans(page);
   await page
     .getByRole("list", { name: "Generated schedules" })
-    .getByRole("button", { name: new RegExp(`^Option ${option}: `) })
+    .getByRole("button", { name: /^Option 1: / })
     .click();
   await scheduleView(page, viewport);
   await expect(
@@ -1573,7 +1573,7 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/schedule/generate?demo=1",
     ready: async (page, viewport) => {
       await generateOnly(page, viewport, ["CMSC351", "STAT400"]);
-      await openFirstResult(page, viewport, 2);
+      await openFirstResult(page, viewport);
       await expect(page.getByText(/Outlined classes are/)).toBeVisible(LOAD);
     },
   },
