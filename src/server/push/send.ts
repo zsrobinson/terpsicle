@@ -37,17 +37,19 @@ const JWT_REUSE_MS = 3_600_000;
 const SEND_TIMEOUT_MS = 10_000;
 
 const jwtCache = new Map<string, { jwt: string; madeAt: number }>();
-const keyCache = new Map<string, Promise<CryptoKey>>();
+// Keys, never one on its way: that belongs to its request (../crypto).
+const keyCache = new Map<string, CryptoKey>();
 
-function signingKey(publicKey: string, privateKey: string): Promise<CryptoKey> {
+async function signingKey(
+  publicKey: string,
+  privateKey: string,
+): Promise<CryptoKey> {
   const cacheKey = `${publicKey}.${privateKey}`;
   let key = keyCache.get(cacheKey);
   if (!key) {
     const point = publicKeyBytes(publicKey);
-    key = point
-      ? importPrivateKey(privateKey, point, "ECDSA")
-      : Promise.reject(new Error("VAPID_PUBLIC_KEY isn't a P-256 point"));
-    key.catch(() => keyCache.delete(cacheKey));
+    if (!point) throw new Error("VAPID_PUBLIC_KEY isn't a P-256 point");
+    key = await importPrivateKey(privateKey, point, "ECDSA");
     keyCache.set(cacheKey, key);
   }
   return key;

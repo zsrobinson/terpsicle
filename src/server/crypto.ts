@@ -27,7 +27,11 @@ export async function sha256Hex(value: string): Promise<string> {
 }
 
 const HASH_KEY = `${JOBS_PREFIX}keys/hmac.json`;
-let cachedKey: Promise<CryptoKey> | null = null;
+/**
+ * The key itself, never the read on its way: that belongs to its request, and
+ * one that's cancelled would leave every other request here waiting for good.
+ */
+let cachedKey: CryptoKey | null = null;
 
 /**
  * An HMAC key that lives only in R2 (under `_jobs/`, never served): made on
@@ -35,28 +39,23 @@ let cachedKey: Promise<CryptoKey> | null = null;
  * hashed IPs from being reversed by hashing all 4 billion addresses.
  */
 async function hashKey(bucket: R2Bucket): Promise<CryptoKey> {
-  const load = async () => {
-    let stored = await bucket.get(HASH_KEY);
-    if (!stored) {
-      const fresh = JSON.stringify({ key: randomToken(32) });
-      await bucket.put(HASH_KEY, fresh, { onlyIf: { etagDoesNotMatch: "*" } });
-      stored = await bucket.get(HASH_KEY);
-    }
-    const parsed = stored ? ((await stored.json()) as { key?: unknown }) : {};
-    if (typeof parsed.key !== "string")
-      throw new Error("HMAC key object is malformed");
-    return crypto.subtle.importKey(
-      "raw",
-      encoder.encode(parsed.key),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-  };
-  cachedKey ??= load().catch((error: unknown) => {
-    cachedKey = null;
-    throw error;
-  });
+  if (cachedKey) return cachedKey;
+  let stored = await bucket.get(HASH_KEY);
+  if (!stored) {
+    const fresh = JSON.stringify({ key: randomToken(32) });
+    await bucket.put(HASH_KEY, fresh, { onlyIf: { etagDoesNotMatch: "*" } });
+    stored = await bucket.get(HASH_KEY);
+  }
+  const parsed = stored ? ((await stored.json()) as { key?: unknown }) : {};
+  if (typeof parsed.key !== "string")
+    throw new Error("HMAC key object is malformed");
+  cachedKey = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(parsed.key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   return cachedKey;
 }
 
