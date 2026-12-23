@@ -1,4 +1,4 @@
-import { type HttpClient, streamText } from "../http";
+import { type HttpClient, HttpError, streamText } from "../http";
 import {
   createDepartmentParser,
   type RawDepartmentPage,
@@ -84,7 +84,10 @@ export async function fetchSections(
   }
 }
 
-/** The building popup: `/soc/buildings/{CODE}%20{ROOM}` → building number and name. */
+/**
+ * The building popup: `/soc/buildings/{CODE}%20{ROOM}` → building number and
+ * name, or null when Testudo doesn't know it. Throws when Testudo can't say.
+ */
 export async function fetchBuildingPopup(
   http: HttpClient,
   code: string,
@@ -94,9 +97,11 @@ export async function fetchBuildingPopup(
   let html: string;
   try {
     html = await http.text(url);
-  } catch {
-    // Unknown codes answer 404 or 500.
-    return null;
+  } catch (error) {
+    // Unknown codes answer 404 or 500; anything else is Testudo being down.
+    if (error instanceof HttpError && [404, 500].includes(error.status))
+      return null;
+    throw error;
   }
   return parseBuildingPopup(html);
 }

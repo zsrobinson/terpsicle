@@ -128,7 +128,14 @@ export async function runBuildings(
     );
     for (const [code, { room }] of due) {
       const at = now.toISOString();
-      const popup = room ? await fetchBuildingPopup(http, code, room) : null;
+      let popup: Awaited<ReturnType<typeof fetchBuildingPopup>> = null;
+      try {
+        if (room) popup = await fetchBuildingPopup(http, code, room);
+      } catch (error) {
+        // Not an answer, so it isn't recorded: the next run asks again.
+        log.warn(`Couldn't look up building ${code}`, { error: String(error) });
+        continue;
+      }
       const arc = popup ? byNumber.get(popup.number) : undefined;
       const candidate =
         popup && arc && arc.POINT_X !== null && arc.POINT_Y !== null
