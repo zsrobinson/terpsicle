@@ -175,10 +175,7 @@ test("Home leads to Reviews, whose tab is current on its pages", {
 }, async ({ page }) => {
   await page.goto("/home");
   await hydrated(page);
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "View reviews" })
-    .click();
+  await tabBar(page).getByRole("link", { name: "Reviews" }).tap();
   await expect(
     page.getByRole("heading", { name: "Reviews", level: 1 }),
   ).toBeVisible();

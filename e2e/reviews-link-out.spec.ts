@@ -100,6 +100,12 @@ test("a phone reaches Reviews from its tab bar, and its rows lead to PlanetTerp"
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "the tab bar is a phone's");
   await page.goto("/home");
+  await pageHydrated(page);
+  // Home has settled: what it leads with is in, so nothing's still loading
+  // that a tap away would cut off.
+  await expect(
+    page.getByRole("link", { name: "Build your schedule" }),
+  ).toBeVisible({ timeout: 10_000 });
   // The tab bar's Reviews is our page too: Home and five products, none
   // outside.
   const bar = page.getByRole("navigation", { name: "Tab bar" });

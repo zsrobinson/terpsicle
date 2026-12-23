@@ -4,6 +4,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { ProblemsCount } from "~/components/workbench/status";
 import { termLabel } from "~/core/catalog/terms";
 import {
+  asOfWords,
   type DayOfClasses,
   homeTitle,
   type OpenWatch,
@@ -22,7 +23,6 @@ import type {
 } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
-import { campusTimeWords } from "~/core/words/relative";
 import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
 import { InlineError } from "~/ui/inline-error";
@@ -47,7 +47,7 @@ import { usePlanCatalog } from "./use-home";
 // watch there that has a seat open now. The plan's row shows at once; its
 // credits and count fill in where they stand, and the watches' rows are
 // held at the last visit's number. Offline, the seats are the last ones
-// fetched, and the header says when Testudo counted them. In session it's a
+// fetched, and the plan's row says when Testudo counted them. In session it's a
 // part beside today's classes; between terms it leads the page, with the
 // first day's classes under it.
 
@@ -83,8 +83,6 @@ export function TermSection({
   snapshot: HomeSnapshot;
 }) {
   const { catalog, retry } = usePlanCatalog(plan);
-  const online = useOnline();
-  const asOf = catalog?.seats?.asOf ?? null;
   return (
     <HomeSection
       product="schedule"
@@ -92,11 +90,6 @@ export function TermSection({
       // The tag follows the term's name, as in Schedule's bar and Chat's.
       tag={
         next ? <TermTag tag="next" className="ml-2 align-[2px]" /> : undefined
-      }
-      meta={
-        !online && asOf
-          ? `seats as of ${campusTimeWords(asOf, now)}`
-          : undefined
       }
       to="/schedule"
       search={{ term: plan.termId, planId: plan.id }}
@@ -108,6 +101,7 @@ export function TermSection({
         plan={plan}
         local={local}
         campus={campus}
+        now={now}
         catalog={catalog}
         retry={retry}
         snapshot={snapshot}
@@ -136,6 +130,7 @@ interface PlanRowsProps {
   plan: Plan;
   local: HomeLocal;
   campus: CampusMap | null | undefined;
+  now: number;
   catalog: ReturnType<typeof usePlanCatalog>["catalog"];
   retry: () => void;
   snapshot: HomeSnapshot;
@@ -164,6 +159,7 @@ function PlanList({
   plan,
   local,
   campus,
+  now,
   catalog,
   retry,
   snapshot,
@@ -206,6 +202,15 @@ function PlanList({
   // An empty plan has nothing to check, as in the scheduler's bar: "No
   // problems" would be noise, and its row opens the plan instead.
   const empty = plan.courses.length === 0;
+  const online = useOnline();
+  const asOf = online ? null : (catalog?.seats?.asOf ?? null);
+  // Under the count, in the row's second line and no wider than the count:
+  // it comes when the connection goes, and beside the part's title it wrapped
+  // a phone's to two lines.
+  const seatsAt =
+    asOf && (!empty || opened?.length) ? (
+      <span className="block text-muted leading-5">{asOfWords(asOf, now)}</span>
+    ) : null;
 
   return (
     <>
@@ -231,7 +236,10 @@ function PlanList({
             // there's nothing to fix.
             // An empty plan's row has no count: nothing to fix in it, and
             // it opens the plan (the redesign report).
-            counts && !empty ? <ProblemsCount counts={counts} /> : null
+            <>
+              {counts && !empty ? <ProblemsCount counts={counts} /> : null}
+              {seatsAt}
+            </>
           }
         >
           <WithTooltip

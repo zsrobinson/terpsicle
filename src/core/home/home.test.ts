@@ -20,6 +20,7 @@ import {
 import { campusMap, EMPTY_CAMPUS } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
+  asOfWords,
   fourYearDepts,
   openWatches,
   planDepts,
@@ -214,6 +215,16 @@ describe("words", () => {
     expect(walkWords(walk({ verdict: "no-route" }))).toEqual([
       "No route on UMD's map from IRB",
     ]);
+  });
+
+  it("dates what it last read, shortly", () => {
+    // 9am in College Park.
+    const now = Date.parse("2027-02-03T14:00:00Z");
+    expect(asOfWords("2027-02-03T13:30:00Z", now)).toBe("as of 8:30 AM");
+    expect(asOfWords("2027-02-03T03:00:00Z", now)).toBe("as of yesterday");
+    expect(asOfWords("2027-02-02T13:00:00Z", now)).toBe("as of yesterday");
+    expect(asOfWords("2027-01-31T15:00:00Z", now)).toBe("as of 3 days ago");
+    expect(asOfWords("2027-01-10T15:00:00Z", now)).toBe("as of Jan 10");
   });
 
   it("says what a plan holds", () => {

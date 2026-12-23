@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import { roomSlug } from "~/core/chat/room-paths";
 import { unreadWords } from "~/core/chat/talk-words";
-import { unreadByCourse } from "~/core/home";
+import { asOfWords, unreadByCourse } from "~/core/home";
 import type {
   ChatUnreadRoom,
   CourseCode,
@@ -12,7 +12,6 @@ import type {
   TermId,
 } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
-import { campusTimeWords } from "~/core/words/relative";
 import { useOnline } from "~/hooks/use-online";
 import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
@@ -62,7 +61,7 @@ export function ChatSection({
   useRememberRows("chat", ready ? courses.length : null);
   const asOf =
     !online && rooms.dataUpdatedAt > 0
-      ? `as of ${campusTimeWords(rooms.dataUpdatedAt, now)}`
+      ? asOfWords(rooms.dataUpdatedAt, now)
       : undefined;
 
   // Nothing unread is nothing to show: the part isn't there (review round 2).
