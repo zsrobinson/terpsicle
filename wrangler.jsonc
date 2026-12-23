@@ -32,8 +32,8 @@
   "cache": { "enabled": true },
 
   // The Cloudflare Vite plugin fills in the assets directory at build time.
-  // Asset files are served before the Worker runs, so /data/* and /ingest/*
-  // (never files in the build output) always reach the Worker.
+  // Asset files are served before the Worker runs, so /data/*
+  // (never files in the build output) always reaches the Worker.
   "assets": { "binding": "ASSETS" },
 
   // Production lives on the custom domains only; www 301s to the apex in

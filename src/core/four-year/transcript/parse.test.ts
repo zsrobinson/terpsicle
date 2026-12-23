@@ -416,6 +416,48 @@ describe("parseTranscript: layout details", () => {
     expect(parse.skipped.map((s) => s.reason)).toEqual(["dropped"]);
   });
 
+  it("keeps a title's '20TH' out of the section", () => {
+    const parse = parseTranscript(
+      paste(
+        "Fall 2025",
+        "  HIST330  20TH CENTURY EUROPE   A   3.00   3.00  12.00",
+        "  HIST331  19TH CENTURY EUROPE   D   3.00   3.00   3.00",
+      ),
+    );
+    expect(parse.skipped).toEqual([]);
+    expect(parse.lines).toEqual([
+      expect.objectContaining({
+        title: "20TH CENTURY EUROPE",
+        sectionCode: null,
+      }),
+      expect.objectContaining({ title: "19TH CENTURY EUROPE", grade: "D" }),
+    ]);
+  });
+
+  it("reads a D as a grade once a course has earned credits", () => {
+    const parse = parseTranscript(
+      paste("Fall 2025", "  HIST330  0101  EUROPE   D   3.00   3.00   3.00"),
+    );
+    expect(parse.skipped).toEqual([]);
+    expect(parse.lines[0]).toMatchObject({ grade: "D", earned: 3 });
+  });
+
+  it("reads the I that ends a transfer title as its numeral", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  GENERAL CHEMISTRY I    CHEM131   3.00",
+        "  STUDIO ART I           3.00",
+        "  GENERAL BIOLOGY   I   BSCI170   3.00",
+      ),
+    );
+    expect(parse.lines.map((l) => [l.title, l.grade])).toEqual([
+      ["GENERAL CHEMISTRY I", null],
+      ["STUDIO ART I", null],
+      ["GENERAL BIOLOGY", "I"],
+    ]);
+  });
+
   it("reads a finished course's grade even with single spaces", () => {
     const parse = parseTranscript(
       paste("Fall 2025", "CMSC131 OBJECT-ORIENTED PROG I A- 4.00 4.00 14.80"),

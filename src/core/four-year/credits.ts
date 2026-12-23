@@ -77,7 +77,8 @@ export function creditsKnown(
  * With `statusOf`, an attempt that's only planned never replaces one that's
  * done (and earned something) or in progress: those credits are real now,
  * and the planned copy is the one that counts once (a sample plan's course
- * you've since taken, a retake you may not need).
+ * you've since taken, a retake you may not need). Nor does a finished one
+ * that earned nothing (a failed or audited retake) replace one that did.
  */
 export function supersededAttempts(
   doc: Pick<FourYearDoc, "entries" | "grades">,
@@ -96,9 +97,10 @@ export function supersededAttempts(
     if (
       earlier &&
       statusOf &&
-      statusOf(entry.term) === "planned" &&
       statusOf(earlier.term) !== "planned" &&
-      !(statusOf(earlier.term) === "done" && earnedNothing(doc, earlier))
+      !(statusOf(earlier.term) === "done" && earnedNothing(doc, earlier)) &&
+      (statusOf(entry.term) === "planned" ||
+        (statusOf(entry.term) === "done" && earnedNothing(doc, entry)))
     ) {
       out.add(entry.id);
       continue;

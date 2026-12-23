@@ -107,6 +107,22 @@ describe("Courses' Blocks group", () => {
     expect(within(await group()).getByText("Gym")).toBeVisible();
   });
 
+  it("adds one block for a double click on Add block", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    const form = await openForm(user);
+    await user.type(within(form).getByLabelText("Name"), "Practice");
+    await user.dblClick(
+      within(form).getByRole("button", { name: "Add block" }),
+    );
+    await waitFor(() => expect(currentView().drill).toBeNull());
+    expect(blocks().filter((b) => b.label === "Practice")).toHaveLength(1);
+    // The form is itself again the next time.
+    const again = await openForm(user);
+    await user.type(within(again).getByLabelText("Name"), "Lunch");
+    await user.click(within(again).getByRole("button", { name: "Add block" }));
+    expect(blocks().filter((b) => b.label === "Lunch")).toHaveLength(1);
+  });
+
   it("won't add a block that ends before it starts", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     const form = await openForm(user);

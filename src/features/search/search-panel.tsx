@@ -229,6 +229,18 @@ export function SearchPanel() {
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
   useEffect(() => setActive(-1), [query, filters, asked.sort, termId]);
+  // The same search, listed again (a seat poll, Testudo's changes): the cursor
+  // stays on its course, not its place, so Enter opens what's marked.
+  const rows = useMemo(
+    () => [...courses, ...notOffered].map((c) => c.code),
+    [courses, notOffered],
+  );
+  const lastRows = useRef(rows);
+  useLayoutEffect(() => {
+    const marked = lastRows.current[active];
+    lastRows.current = rows;
+    if (marked !== undefined) setActive(rows.indexOf(marked));
+  }, [rows, active]);
   // What the week's hint needs to know: there's a result to point at.
   const hoverable = courses.length > 0;
   useEffect(() => {
@@ -755,11 +767,16 @@ const ResultList = memo(function ResultList({
   };
 
   // Keep the keyboard's row on screen. Only the row's change moves the
-  // list, not its rows being measured.
+  // list, not its rows being measured, nor the same row in a new place.
+  const shownKey = useRef<string | undefined>(undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: tops read, not watched
   useEffect(() => {
     const el = ref.current;
     const room = scroller.current;
+    const key = keys[active];
+    const same = key !== undefined && key === shownKey.current;
+    shownKey.current = key;
+    if (same) return;
     if (fromPointer.current) {
       fromPointer.current = false;
       return;

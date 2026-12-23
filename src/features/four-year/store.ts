@@ -142,6 +142,11 @@ export const INITIAL_FOUR_YEAR_STORE = {
 export const useFourYear = create<FourYearStore>()((set, get) => {
   let db: TerpsicleDb | null = null;
   let saved: readonly FourYearDoc[] = [];
+  /**
+   * Docs whose last write failed (storage full): this tab has the only copy,
+   * so reading the table never replaces them, and the next save tries again.
+   */
+  const unsaved = new Set<LocalId>();
   /** The live query on the table, for writes from other tabs. */
   let watching: { unsubscribe: () => void } | null = null;
 
@@ -169,24 +174,30 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
   const save = (docs: readonly FourYearDoc[]) => {
     const target = db;
     if (!target) return;
-    const { put, remove } = diffById(saved, docs, (d) => d.id);
+    const changed = diffById(saved, docs, (d) => d.id);
     saved = docs;
-    if (put.length === 0 && remove.length === 0) return;
+    if (changed.put.length === 0 && changed.remove.length === 0) return;
     queue = queue
-      .then(() =>
-        target.transaction("rw", target.fourYear, async () => {
+      .then(async () => {
+        const ids = new Set([
+          ...unsaved,
+          ...changed.put.map((d) => d.id),
+          ...changed.remove,
+        ]);
+        const put = docs.filter((d) => ids.has(d.id));
+        const kept = new Set(put.map((d) => d.id));
+        const remove = [...ids].filter((id) => !kept.has(id));
+        for (const id of ids) unsaved.add(id);
+        await target.transaction("rw", target.fourYear, async () => {
           if (put.length > 0) await target.fourYear.bulkPut(put);
           if (remove.length > 0) await target.fourYear.bulkDelete(remove);
-        }),
-      )
-      .then(() =>
+        });
         // Only the person's changes come here, so they're unsaved to the
         // account even if sync isn't running to hear of them.
-        markUnsynced(target, [
-          ...put.map((d) => fourYearDocKey(d.id)),
-          ...remove.map((id) => fourYearDocKey(id)),
-        ]),
-      )
+        await markUnsynced(target, [...ids].map(fourYearDocKey));
+        unsaved.clear();
+        if (get().storageFailed) set({ storageFailed: false });
+      })
       .catch(failed);
   };
 
@@ -217,6 +228,7 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
         const docs = validDocs(rows);
         const prefs = FourYearPrefsSchema.safeParse(prefsRow?.value);
         saved = docs;
+        unsaved.clear();
         set({
           phase: "ready",
           history: createHistory({ docs }),
@@ -290,6 +302,7 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
 
     applyRemote: (docs) => {
       if (docs.length === 0) return;
+      for (const [id] of docs) unsaved.delete(id);
       const { history } = get();
       const next = rebaseFourYearHistory(history, docs, (from, to) => {
         const label = labels.get(from);
@@ -317,6 +330,7 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
       const now = get().history.present.docs;
       const nowIds = new Set(now.map((d) => d.id));
       const touched = new Set([
+        ...unsaved,
         ...now.filter((d) => !before.docs.includes(d)).map((d) => d.id),
         ...before.docs.filter((d) => !nowIds.has(d.id)).map((d) => d.id),
       ]);

@@ -39,7 +39,9 @@ export function FixList({
     const names = [...new Set(courses.filter(Boolean))].join(" or ");
     return (
       <PanelNote>
-        No other section of {names} fixes this without causing a new problem.
+        {names
+          ? `No other section of ${names} fixes this without causing a new problem.`
+          : "You're registered for both sections, so there's nothing to switch."}{" "}
         You could ask the instructor if arriving a few minutes late is OK.
       </PanelNote>
     );

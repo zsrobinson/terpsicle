@@ -23,8 +23,8 @@ export type ConnectionFix = {
  * fix it: after the switch, that course pair is no longer tight or short, and
  * the plan has no problem it didn't have before (the same rule as a
  * problem's one-click fix). The later class's course comes first, since
- * changing it is the more direct fix; then section order. Empty for any
- * other verdict.
+ * changing it is the more direct fix; then section order. A section marked
+ * Registered is never switched away (SPEC §3.10). Empty for any other verdict.
  */
 export function connectionFixes(
   input: ProblemsInput,
@@ -47,10 +47,12 @@ export function connectionFixes(
       : [to.courseCode, from.courseCode];
 
   const fixes: ConnectionFix[] = [];
+  const registered = new Set(input.plan.registered ?? []);
   for (const courseCode of courses) {
     const placed = input.plan.courses.find((c) => c.courseCode === courseCode);
     const course = input.index.courses.get(courseCode);
-    if (!placed || !course) continue;
+    if (!placed?.sectionCode || !course) continue;
+    if (registered.has(sectionKey(courseCode, placed.sectionCode))) continue;
     for (const section of course.sections) {
       if (section.code === placed.sectionCode) continue;
       const after = detectProblems({

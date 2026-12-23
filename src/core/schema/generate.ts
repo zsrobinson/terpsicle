@@ -283,6 +283,12 @@ export const GenerateResultSchema = z.object({
   /** One per wildcard item, in request order. */
   wildcards: z.array(WildcardReportSchema),
   /**
+   * Courses and wildcards (by id) no schedule that fits could hold, over
+   * every one the search found, not only the best it kept. Empty when it was
+   * cut short: it can't say.
+   */
+  unplaced: z.array(z.string()),
+  /**
    * One per filter that was on, when the run found plans and wasn't cut
    * short (a cut-short count would be a guess). Empty otherwise.
    */

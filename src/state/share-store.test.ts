@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { planCourseColors } from "~/core/color";
 import { PlanDocSchema } from "~/core/schema";
 import { encodeShare, sharedViewPlan } from "~/core/share";
@@ -7,12 +7,15 @@ import {
   aSharePayload,
   CANCELLED_SECTION_KEY,
   fixtureTermId,
+  mockDataSource,
   mockSection,
 } from "~/fixtures";
 import { useCatalog } from "./catalog-store";
+import { createBucketDataSource, DataError } from "./data-source";
 import { plansInTerm } from "./plan-ops";
+import { createTestQueryClient } from "./query/testing";
 import { saveSharedCopy, sharedPlanColors, useShare } from "./share-store";
-import { loadStores, seedDemoWorkspace } from "./testing";
+import { loadStores, resetStores, seedDemoWorkspace } from "./testing";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
 
@@ -43,11 +46,11 @@ describe("shared links", () => {
     useShare.getState().open(encodeShare(payload));
     const copy = await saveSharedCopy(payload);
 
-    expect(copy.dropped).toEqual([CANCELLED_SECTION_KEY]);
+    expect(copy?.dropped).toEqual([CANCELLED_SECTION_KEY]);
     const plans = plansInTerm(useWorkspace.getState().plans, TERM);
     expect(plans).toHaveLength(1);
     expect(plans[0]).toMatchObject({
-      id: copy.planId,
+      id: copy?.planId,
       name: "Alex's week",
       courses: [
         {
@@ -60,12 +63,46 @@ describe("shared links", () => {
         { courseCode: "CMSC330", sectionCode: null, snapshot: null },
       ],
     });
-    expect(useWorkspace.getState().activePlanByTerm[TERM]).toBe(copy.planId);
+    expect(useWorkspace.getState().activePlanByTerm[TERM]).toBe(copy?.planId);
     expect(useUi.getState().lastTermId).toBe(TERM);
     expect(useShare.getState().shared).toBeNull();
     // Undoable like any other change.
     useWorkspace.getState().undo();
     expect(plansInTerm(useWorkspace.getState().plans, TERM)).toHaveLength(0);
+  });
+
+  it("saves nothing when the link's courses didn't load: that's not the same as cancelled", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const payload = aSharePayload({ termId: TERM, sections: [KEY] });
+    const param = encodeShare(payload);
+    // Offline as the link opens: the term's manifest, or only its department.
+    for (const lost of ["manifest", "/CMSC"]) {
+      resetStores();
+      useWorkspace.setState({ hydrated: true });
+      const inner = createBucketDataSource(mockDataSource);
+      let offline = true;
+      const read = <T>(key: string, get: () => Promise<T>) =>
+        offline && key.includes(lost)
+          ? Promise.reject(new DataError(key, "network", "offline"))
+          : get();
+      useCatalog.getState().connect(createTestQueryClient(), {
+        kind: "live",
+        readJson: (key) => read(key, () => inner.readJson(key)),
+        readBinary: (key) => read(key, () => inner.readBinary(key)),
+      });
+      await useCatalog.getState().loadTerms();
+      useShare.getState().open(param);
+
+      expect(await saveSharedCopy(payload), lost).toBeNull();
+      expect(useWorkspace.getState().plans).toEqual([]);
+      expect(useUi.getState().lastTermId).toBeNull();
+      expect(useShare.getState().shared).toMatchObject({ param });
+
+      offline = false;
+      expect(await saveSharedCopy(payload), lost).toMatchObject({
+        dropped: [],
+      });
+    }
   });
 
   // Review round 12: "Save a copy" of a shared schedule recolored all
@@ -124,10 +161,10 @@ describe("shared links", () => {
 
     const copy = await saveSharedCopy(payload);
     const w = useWorkspace.getState();
-    const plan = w.plans.find((p) => p.id === copy.planId);
+    const plan = w.plans.find((p) => p.id === copy?.planId);
     if (!plan) throw new Error("no copy");
     const painted = planCourseColors(plan, w.colors);
-    expect(copy.dropped).toEqual([]);
+    expect(copy?.dropped).toEqual([]);
     for (const code of codes) expect(painted[code], code).toBe(shown[code]);
     expect(painted.ENGL393).toBe("orange");
     expect(painted.CMSC351).toBe("green");
@@ -136,7 +173,7 @@ describe("shared links", () => {
     // changes hue.
     expect(w.colors.CMSC351).toBe("violet");
     expect(w.colors.ENGL393).toBe("amber");
-    expect(paintAll().filter(([id]) => id !== copy.planId)).toEqual(theirs);
+    expect(paintAll().filter(([id]) => id !== copy?.planId)).toEqual(theirs);
     // The copy's own hues survive a sync round trip: the push's body, over
     // the wire, read back by another device.
     const wire = PlanDocSchema.parse(JSON.parse(JSON.stringify(plan)));

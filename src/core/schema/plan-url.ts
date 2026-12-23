@@ -39,6 +39,9 @@ export const PlanDrillSearchSchema = z.object({
 });
 export type PlanDrillSearch = z.infer<typeof PlanDrillSearchSchema>;
 
+/** The most Search's box takes: longer text wouldn't be read back from the URL. */
+export const PLAN_QUERY_MAX = 100;
+
 export const PlanSearchSchema = z.object({
   /** The semester picked: where "Add" puts a course, and the phone's page. */
   semester: param(z.union([TermIdSchema, z.literal("before")])),
@@ -60,7 +63,7 @@ export const PlanSearchSchema = z.object({
   credits: searchList(z.string().regex(/^[1-5]$/)),
   level: searchList(z.string().regex(/^[1-8]00$/)),
   /** What's typed in Search; written with `replace` as you type. */
-  q: param(z.string().max(100)),
+  q: param(z.string().max(PLAN_QUERY_MAX)),
   /**
    * `/plan?demo=1`, as the scheduler's: a browser with no plan gets the
    * Computer Science plan, for demos and tests, and the param goes. No

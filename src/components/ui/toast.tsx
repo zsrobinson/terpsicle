@@ -35,22 +35,32 @@ function settlePrevious(id: string): void {
 }
 
 /**
- * The sonner id on screen for each of our ids. A toast that's still up is
- * replaced in place. One that has left gets a fresh id: sonner's Toaster merges
- * an update into a toast that's still animating out, and it leaves with it.
+ * The sonner id on screen for each of our ids. A toast that's still up, and in
+ * front, is replaced in place. One that has left gets a fresh id: sonner's
+ * Toaster merges an update into a toast that's still animating out, and it
+ * leaves with it. So does one behind a newer toast, which is taken down: an
+ * update would stay behind, its Undo out of sight.
  */
 const onScreen = new Map<string, string>();
 let shown = 0;
 
-function slotFor(id: string): string {
+export function slotFor(id: string): string {
   const current = onScreen.get(id);
-  // Sonner's own word on whether it's still up: a toast can also leave
-  // without our callbacks (a dismiss-all, the Toaster going away).
-  if (current !== undefined && toast.getToasts().some((t) => t.id === current))
+  // The newest is last.
+  if (current !== undefined && toast.getToasts().at(-1)?.id === current)
     return current;
   const fresh = `${id}#${++shown}`;
   onScreen.set(id, fresh);
+  if (current !== undefined && isUp(current)) toast.dismiss(current);
   return fresh;
+}
+
+/**
+ * Sonner's own word on whether a toast is still up: one can also leave without
+ * our callbacks (a dismiss-all, the Toaster going away).
+ */
+export function isUp(sonnerId: string): boolean {
+  return toast.getToasts().some((t) => t.id === sonnerId);
 }
 
 /**

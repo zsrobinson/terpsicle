@@ -50,6 +50,7 @@ import {
   useTermCatalog,
 } from "~/state/hooks";
 import { Button } from "~/ui/button";
+import { InlineError } from "~/ui/inline-error";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -83,6 +84,8 @@ export function ScheduleCourseDetails() {
   // Its department first, ahead of the other ~200: no waiting on them.
   const dept = deptOf(entry.courseCode);
   useCourseDept(termId, dept);
+  const ensureDepts = useCatalog((s) => s.ensureDepts);
+  const stale = useCatalog((s) => s.appStale);
   // A watch can start before the course has loaded (on the way back from
   // signing in): the drill-in holds its ask's place from the start.
   usePushAskCard("seat-watch");
@@ -94,6 +97,21 @@ export function ScheduleCourseDetails() {
     catalog?.depts[dept] === "ready" ||
     (catalog?.manifest &&
       !catalog.manifest.departments.some((d) => d.code === dept));
+  // Its department was asked for and didn't come: waiting longer won't help.
+  if (termId && !course && !settled && catalog?.depts[dept] === "error")
+    return (
+      <PanelBody className="px-4">
+        <InlineError
+          message={
+            stale
+              ? `Terpsicle has been updated since this page opened. Reload to see ${entry.courseCode}.`
+              : `Couldn't load ${entry.courseCode}. Check your connection and try again.`
+          }
+          onRetry={() => void ensureDepts(termId, [dept])}
+          reload={stale}
+        />
+      </PanelBody>
+    );
   if (!termId || !catalog || (!course && !settled)) return <DetailsSkeleton />;
   if (!course)
     return (

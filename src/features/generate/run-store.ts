@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { matchesWildcard, wildcardDept } from "~/core/catalog";
+import { choiceKey } from "~/core/generate/describe";
 import {
   activeMustHaves,
   draftCourseCodes,
@@ -112,6 +113,13 @@ async function gatherInput(
     throw new Error(
       "Couldn't load this term's courses. Check your connection and try again.",
     );
+  // Without its department a course looks like one the term doesn't offer, and
+  // the answer would be that nothing fits.
+  const failed = depts.filter((d) => term.depts[d] === "error");
+  if (failed.length > 0)
+    throw new Error(
+      `Couldn't load ${failed.join(" and ")}'s courses. Check your connection and try again.`,
+    );
   const listed = codes.flatMap((code) => {
     const course = term.index.courses.get(code);
     return course ? [course] : [];
@@ -144,6 +152,24 @@ async function gatherInput(
     campus,
     ratings,
   };
+}
+
+/**
+ * Whether a run's blocks and walking settings are still the term's, where it
+ * used them: the form doesn't hold those, so it can't say.
+ */
+export function sameSchedule(
+  request: GenerateRequest,
+  draft: GenerateDraft,
+): boolean {
+  const used = ({ mustHaves, blocks, travel }: GenerateRequest) =>
+    JSON.stringify([
+      mustHaves.respectBlocks
+        ? blocks.map(({ days, start, end }) => [days, start, end])
+        : null,
+      mustHaves.enoughTravelTime ? travel : null,
+    ]);
+  return used(request) === used(buildRequest(request.termId, draft));
 }
 
 /** The form the latest run was started from, so a filter change runs once. */
@@ -206,9 +232,17 @@ export async function runGenerate(
     finished = true;
     if (!isCurrent()) return;
     const durationMs = Math.round(performance.now() - started);
+    // Kept while a schedule still takes those courses. With none left it
+    // would list nothing, and its setting can be gone too.
+    const { include } = useGenerateRun.getState();
     set({
       status: { kind: "done", request, result },
       refreshing: false,
+      include:
+        include !== null &&
+        result.results.some((r) => choiceKey(r, request.items) === include)
+          ? include
+          : null,
     });
     if (!keep && isCurrent() && useGenerateRun.getState().view !== "results")
       showGenerateView("results");
@@ -263,7 +297,8 @@ export function chipsChangedSinceRun(
 ): boolean {
   const run = useGenerateRun.getState();
   if (!asked || asked.termId !== termId || run.termId !== termId) return false;
-  if (run.status.kind === "idle") return false;
+  // Stopped or failed, the form is on screen: the next run is Generate's.
+  if (run.status.kind === "idle" || run.status.kind === "error") return false;
   const items = (d: GenerateDraft) => JSON.stringify(requestItems(d.items));
   return items(asked.draft) === items(draft) && !sameChips(asked.draft, draft);
 }
@@ -301,6 +336,8 @@ export function stopGenerate(): void {
   const running = current;
   if (!running) return;
   running.cancel();
+  // A filter changed a moment before would start it again.
+  cancelLiveRun();
   current = null;
   useGenerateRun.setState({
     status: { kind: "idle" },
