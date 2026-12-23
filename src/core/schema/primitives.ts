@@ -230,7 +230,6 @@ export const CourseDetailsTabSchema = z.enum([
   "instructors",
   "grades",
   "about",
-  "sections",
 ]);
 export type CourseDetailsTab = z.infer<typeof CourseDetailsTabSchema>;
 

@@ -275,8 +275,8 @@ describe("Courses tab", () => {
     expect(currentView().drill).toEqual({
       kind: "course",
       courseCode: "STAT400",
-      tab: "sections",
     });
+    expect(useUi.getState().sectionsRequest).toBe("STAT400");
   });
 
   it("titles a placed course's menu with its section, and changes its color there", async () => {
