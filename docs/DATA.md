@@ -283,7 +283,7 @@ Little-endian throughout.
 `BuildingsFile` holds every Testudo building code seen in any term that joined, via the SOC popup's building number (a zero-padded string), to UMD's ArcGIS layer. `lat`/`lng` is a point inside the footprint. `offCampus` lists known off-campus codes (Shady Grove `BLD2`/`BLD3`/`BLD4`/`BSE4`, `DC`, `BA`): meetings there never form a connection. Any other code that doesn't join is unknown, and its connections get the `unknown` verdict.
 
 ### 4.5 Academic calendar
-`calendar/<term>.json` is either `published` or `not-published`.
+`calendar/<term>.json` is either `published` or `not-published`. Once published, a run that finds no dates for the term keeps the last ones.
 - `published` has `classesStart`, `classesEnd` (last day of classes, not exams) and `noClasses` (named inclusive date ranges: breaks and holidays).
 - `not-published` is a real state: .ics export then says the dates aren't published yet.
 
