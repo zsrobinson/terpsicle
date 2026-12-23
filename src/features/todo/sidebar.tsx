@@ -503,14 +503,13 @@ export const UNDATED_ID = "todo-undated";
 
 /**
  * Your own tasks with no date, which no day of the week holds. One just
- * checked off stays, struck through with its Undo, until you move on.
+ * checked off stays, struck through, until you leave the page or the week.
  */
 export function useUndated(props: ViewProps) {
-  const checked = useJustChecked((s) => s.current?.uid);
+  const held = useJustChecked((s) => s.held);
   return props.items
     .filter(
-      (i) =>
-        i.dueDate === null && (!props.done.has(i.uid) || i.uid === checked),
+      (i) => i.dueDate === null && (!props.done.has(i.uid) || held.has(i.uid)),
     )
     .sort(compareItems);
 }

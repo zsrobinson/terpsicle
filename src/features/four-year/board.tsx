@@ -35,6 +35,7 @@ import {
 } from "~/core/four-year/terms";
 import type { TermId } from "~/core/schema";
 import type { FourYearTerm } from "~/core/schema/four-year";
+import { dropOwedFocus } from "~/lib/focus-once-drawn";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -53,7 +54,6 @@ import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { removeGrades, setGrade } from "./actions";
 import {
-  dropOwedFocus,
   EntryBlock,
   focusGrade,
   gradeControl,

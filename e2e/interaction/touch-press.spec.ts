@@ -4,7 +4,9 @@ import { frameHydrated } from "../account";
 // Review r11: at 390px with a finger, holding a tab bar
 // item or a row of the More sheet showed no fill for 300ms: browsers hold
 // `:active` back from a touch while they wait to see if it scrolls. The
-// pressed fill shows on the first frame of a touch.
+// pressed fill shows on the first frame of a touch. A list's row and a block on
+// the calendar sit on what a finger scrolls or drags, so theirs waits a moment
+// and never shows under a finger that's moving on.
 
 /**
  * Puts a finger down on `target` and leaves it there; answers the fill of
@@ -89,4 +91,82 @@ test("a finger's press fills a tab and a More sheet row on its first frame", asy
   await page.waitForTimeout(600);
   const rowPress = await fillOnFirstFrame(page, row, row);
   expect(rowPress.pressed, "the sheet's row").not.toBe(rowPress.rest);
+});
+
+/** The most `target` (or its `::after`) filled while `gesture` ran, from none. */
+async function fillsDuring(
+  target: Locator,
+  pseudo: "" | "::after",
+  gesture: () => Promise<void>,
+): Promise<string[]> {
+  await target.evaluate((el, pseudo) => {
+    const w = window as unknown as { __fills: Set<string>; __watch: boolean };
+    w.__fills = new Set();
+    w.__watch = true;
+    const look = () => {
+      w.__fills.add(getComputedStyle(el, pseudo || null).backgroundColor);
+      if (w.__watch) requestAnimationFrame(look);
+    };
+    look();
+  }, pseudo);
+  await gesture();
+  return target.evaluate(() => {
+    const w = window as unknown as { __fills: Set<string>; __watch: boolean };
+    w.__watch = false;
+    // Nothing filled is transparent, however the browser writes it.
+    return [...w.__fills].filter((fill) => !/[ ,/]0\)$/.test(fill));
+  });
+}
+
+test("a finger that stays fills a course's row and its class on the week; one that scrolls or drags the drawer doesn't", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a finger, on a phone");
+  await page.goto("/schedule?demo=1");
+  const block = page.getByRole("button", { name: /^STAT400 0101, Monday/ });
+  await expect(block).toBeVisible({ timeout: 20_000 });
+  await frameHydrated(page);
+  const cdp = await page.context().newCDPSession(page);
+  const middle = async (target: Locator) => {
+    const box = await target.boundingBox();
+    if (!box) throw new Error("not drawn");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const touch = (type: "touchStart" | "touchMove", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y }] });
+  const lift = (type: "touchEnd" | "touchCancel") =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
+  const hold = (target: Locator) => async () => {
+    const { x, y } = await middle(target);
+    await touch("touchStart", x, y);
+    // Past the wait, short of a long press.
+    await page.waitForTimeout(300);
+    await lift("touchCancel");
+  };
+  const drag = (target: Locator, by: number) => async () => {
+    const { x, y } = await middle(target);
+    await touch("touchStart", x, y);
+    for (let i = 1; i <= 15; i++)
+      await touch("touchMove", x, y + (by * i) / 15);
+    // Held at the end of the drag, where a press left on would show.
+    await page.waitForTimeout(300);
+    await lift("touchEnd");
+    await page.waitForTimeout(500);
+  };
+
+  expect(await fillsDuring(block, "::after", hold(block))).not.toEqual([]);
+  await page.waitForTimeout(300);
+  expect(await fillsDuring(block, "::after", drag(block, -120))).toEqual([]);
+
+  await page.getByRole("button", { name: /Raise the panel/ }).tap();
+  const cover = page.getByTestId("course-row-CMSC351");
+  const row = page.locator("[data-glide-item]", { has: cover });
+  await expect(cover).toBeVisible();
+  // The drawer has finished rising.
+  await page.waitForTimeout(800);
+  expect(await fillsDuring(row, "", hold(cover))).not.toEqual([]);
+  await page.waitForTimeout(300);
+  expect(await fillsDuring(row, "", drag(cover, -200))).toEqual([]);
+  await cdp.detach();
 });

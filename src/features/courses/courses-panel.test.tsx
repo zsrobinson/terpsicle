@@ -146,6 +146,35 @@ describe("Courses tab", () => {
     expect(withLine).toEqual(["CMSC351", "CMSC330", "STAT400", "ENGL393"]);
   });
 
+  it("keeps the keyboard in the list when a row's menu removes or bookmarks it", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    await screen.findByTestId("course-row-CMSC351");
+    const more = (code: string) =>
+      screen.findByRole("button", { name: `Actions for ${code}` });
+    const choose = async (code: string, name: string) => {
+      (await more(code)).focus();
+      await user.keyboard("{Enter}");
+      (await screen.findByRole("menuitem", { name })).focus();
+      await user.keyboard("{Enter}");
+    };
+    // The next row's, not the top of the page.
+    await choose("STAT400", "Remove");
+    await waitFor(async () => expect(await more("ENGL393")).toHaveFocus());
+    // Its own, where it went.
+    await choose("CMSC330", "Bookmark instead");
+    await waitFor(async () => expect(await more("CMSC330")).toHaveFocus());
+    // Nothing after the last one: the one before.
+    await choose("PHIL140", "Remove");
+    await waitFor(async () => expect(await more("MUSC130")).toHaveFocus());
+    for (const code of ["CMSC351", "ENGL393", "ECON200", "CMSC330", "MUSC130"])
+      await choose(code, "Remove");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Add a course" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("lists bookmarked courses; clicking one opens its details", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     const saved = await screen.findByRole("list", { name: "Bookmarked" });

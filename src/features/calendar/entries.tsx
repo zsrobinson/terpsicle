@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Bell, CircleCheck, Undo2 } from "lucide-react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, useRef, useState } from "react";
 import { messageToText } from "~/components/message-text";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import {
@@ -28,6 +28,7 @@ import { useUi } from "~/state/ui-store";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
+import { hovers } from "~/ui/pointer";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { POPUP_SCROLL } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
@@ -445,7 +446,7 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden border text-left transition-colors duration-(--dur-quick)",
+          "press-ink absolute z-[1] flex flex-col justify-start overflow-hidden border text-left transition-colors duration-(--dur-quick)",
           face.small ? "text-2xs" : "text-xs",
           RADIUS.block,
           PAD_CLASS[face.pad],
@@ -550,7 +551,7 @@ export function BusyBlock({
         data-private=""
         {...nav}
         className={cn(
-          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted text-xs",
+          "press-ink stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted text-xs",
           RADIUS.block,
         )}
         style={{ ...style, paddingBlock: pad }}
@@ -833,7 +834,7 @@ export function MoreBlock({
               aria-label={moreLabel(entry)}
               {...nav}
               className={cn(
-                "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised font-medium text-fg",
+                "press-ink absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised font-medium text-fg",
                 PAD_CLASS[face.pad],
                 face.small ? "text-2xs" : "text-xs",
                 RADIUS.block,
@@ -1102,7 +1103,7 @@ export function Ghost({
     </>
   );
   const className = cn(
-    "absolute z-10 flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
+    "press-ink absolute z-10 flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
     RADIUS.block,
     narrow ? "px-0" : PAD_CLASS[face.pad],
     face.small && "text-2xs",
@@ -1132,17 +1133,18 @@ export function Ghost({
   // compares sections the way the pointer does. Only a pointer that moves onto
   // it: when the page moves under a still one (a phone's drawer coming down to
   // half), the browser says the pointer entered whatever is under it now.
-  const show = () => {
+  const show = (byPointer = false) => {
     if (useUi.getState().previewSection !== entry.sectionKey)
-      setPreview(entry.sectionKey);
+      setPreview(entry.sectionKey, byPointer);
   };
   const hide = () => {
     if (useUi.getState().previewSection === entry.sectionKey) setPreview(null);
   };
   const hover = {
-    onPointerMove: show,
+    // A finger isn't passing by: its tap shows the section in the list too.
+    onPointerMove: (e: PointerEvent) => show(hovers(e)),
     onPointerLeave: hide,
-    onFocus: show,
+    onFocus: () => show(),
     onBlur: hide,
     ...nav,
   };
@@ -1226,8 +1228,9 @@ export function Ghost({
             return (
               <ListRow
                 key={sectionCode}
-                onPointerMove={() => {
-                  if (useUi.getState().previewSection !== key) setPreview(key);
+                onPointerMove={(e) => {
+                  if (useUi.getState().previewSection !== key)
+                    setPreview(key, hovers(e));
                 }}
                 onPointerLeave={() => {
                   if (useUi.getState().previewSection === key) setPreview(null);
