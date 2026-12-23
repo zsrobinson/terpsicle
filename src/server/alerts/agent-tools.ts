@@ -119,8 +119,9 @@ export async function watchSection(
         howTheyHear(ctx.env, ctx.owner.userId),
         currentSeats(ctx.env.DATA, term.id, sectionKey),
       ]);
-      const now =
-        seats && seats.open > 0
+      const now = !seats
+        ? "Its seats aren't known right now."
+        : seats.open > 0
           ? `It has ${seats.open} of ${seats.total} seats open now, so they'll hear once it fills and a seat opens again.`
           : "It's full now.";
       return {

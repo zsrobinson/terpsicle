@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { findTestUser } from "~/core/auth";
-import type { SeatsFile } from "~/core/schema";
+import { manifestKey, type SeatsFile } from "~/core/schema";
 import { DEFAULT_NOTIFICATION_SETTINGS } from "~/core/schema/notifications";
 import { buildMockDataFiles, fixtureTermId, mockSeats } from "~/fixtures";
 import { upsertUser } from "../auth/store";
@@ -116,6 +116,29 @@ describe("seat watches for agents", () => {
     ).all<{ section_key: string }>();
     expect(rows.results).toHaveLength(1);
     expect(rows.results[0]?.section_key).toMatch(/^i1\./);
+  });
+
+  it("doesn't call a section full when its seats aren't known", async () => {
+    const { ctx } = setup();
+    const key = manifestKey(fixtureTermId);
+    const original = await (await env.DATA.get(key))?.text();
+    if (!original) throw new Error("no manifest");
+    await env.DATA.put(
+      key,
+      JSON.stringify({ ...JSON.parse(original), seats: null }),
+    );
+    try {
+      const answer = await watchSection(ctx, {
+        section: SECTION,
+        term: fixtureTermId,
+      });
+      expect(answer).toMatchObject({ status: "watching", seatsNow: null });
+      const told = "tellThem" in answer ? answer.tellThem : "";
+      expect(told).not.toContain("full now");
+      expect(told).toContain("Its seats aren't known right now.");
+    } finally {
+      await env.DATA.put(key, original);
+    }
   });
 
   it("alerts the person like any watch when the section reopens", async () => {
