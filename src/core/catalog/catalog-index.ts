@@ -25,11 +25,14 @@ export type CatalogIndex = {
   /** In code order. */
   readonly courses: ReadonlyMap<CourseCode, Course>;
   readonly sections: ReadonlyMap<SectionKey, SectionRef>;
+  /** Each department's name, where the term's manifest is loaded. */
+  readonly deptNames: ReadonlyMap<DeptCode, string>;
 };
 
 export function buildCatalogIndex(
   termId: TermId,
   courses: Iterable<Course>,
+  deptNames: CatalogIndex["deptNames"] = new Map(),
 ): CatalogIndex {
   const sorted = [...courses].sort((a, b) =>
     a.code < b.code ? -1 : a.code > b.code ? 1 : 0,
@@ -43,7 +46,7 @@ export function buildCatalogIndex(
       sectionMap.set(key, { key, course, section });
     }
   }
-  return { termId, courses: courseMap, sections: sectionMap };
+  return { termId, courses: courseMap, sections: sectionMap, deptNames };
 }
 
 export function sectionRef(course: Course, section: Section): SectionRef {

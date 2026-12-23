@@ -484,6 +484,51 @@ describe("when nothing fits", () => {
     expect(generatePlans(fixed, data([a, b])).totalFound).toBe(1);
   });
 
+  it("promises as many as the list then holds, not every combination", () => {
+    const early = {
+      items: [required("MATH140"), required("PSYC100")],
+      mustHaves: { ...DEFAULT_MUST_HAVES, earliestStart: 1200 },
+    };
+    // Two MATH140s meet at the same time in different rooms: four
+    // combinations, two weeks.
+    const term = data([
+      aCourse({
+        code: "MATH140",
+        sections: ["MTH", "ESJ"].map((building, i) =>
+          aSection({
+            code: `010${i + 1}`,
+            meetings: [
+              aMeeting({ days: ["M"], start: 540, end: 590, building }),
+            ],
+          }),
+        ),
+      }),
+      course("PSYC100", [
+        ["0101", ["Tu"], 600],
+        ["0201", ["Tu"], 720],
+      ]),
+    ]);
+    const check = (limits: GenerateRequest["limits"]) => {
+      const req = request({ ...early, limits });
+      const [way] = generatePlans(req, term).relaxations;
+      if (!way) throw new Error("Expected a way out");
+      const after = generatePlans(applyRelaxation(req, way.patch), term);
+      expect(way.unlockCount).toBe(after.results.length);
+      return { ...way, combinations: after.totalFound };
+    };
+    expect(check({ maxResults: 200, maxSteps: 10_000 })).toMatchObject({
+      unlockCount: 2,
+      atLeast: false,
+      combinations: 4,
+    });
+    // More fit than the list keeps.
+    expect(check({ maxResults: 1, maxSteps: 10_000 })).toMatchObject({
+      unlockCount: 1,
+      atLeast: true,
+      combinations: 4,
+    });
+  });
+
   it("lists the closest plans with their conflicts marked", () => {
     const tight = request({
       items: [required("CMSC351"), required("CMSC330")],

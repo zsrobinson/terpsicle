@@ -26,6 +26,16 @@ describe("semesterCounts", () => {
     });
   });
 
+  it("counts the line about a semester's schedule as one more row", () => {
+    const doc = aFourYear({
+      firstTermId: "202608",
+      entries: [entry("a", "202608"), entry("b", "202701")],
+    });
+    expect(
+      semesterCounts(doc, statusOf, new Set(["202701"])).courses.slice(0, 3),
+    ).toEqual([1, 2, 0]);
+  });
+
   it("stops at a year that isn't a fall and a spring", () => {
     const winter = aFourYear({
       firstTermId: "202608",

@@ -86,19 +86,28 @@ function followEmptyPlan(): void {
 }
 
 /**
- * A new plan with the given courses, e.g. Generate's "Add as Plan C".
- * Opens it and returns its id; undoable like any other change.
+ * A new plan with the given courses, e.g. Generate's "Add as Plan C", in the
+ * colors they were shown in. Opens it and returns its id; undoable like any
+ * other change.
  */
 export function createPlanFrom(
   termId: TermId,
   courses: readonly PlanCourse[],
-  { source, name }: { source: "generate"; name?: string },
+  {
+    source,
+    name,
+    colors,
+  }: {
+    source: "generate";
+    name?: string;
+    colors?: Readonly<Partial<Record<CourseCode, CourseColor>>>;
+  },
 ): LocalId {
   const id = newLocalId();
   useWorkspace
     .getState()
     .dispatch(
-      { type: "plan/create", id, termId, name, courses, now: nowIso() },
+      { type: "plan/create", id, termId, name, courses, colors, now: nowIso() },
       name ? `Added ${name}` : "Added a new schedule",
     );
   track("plan_created", { source });

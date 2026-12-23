@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { SavedWork } from "~/core/routing";
+import { watchToastUp } from "~/features/alerts/seat-watches";
 import { useAccount } from "~/features/auth/account-store";
 import { markReturning } from "~/features/marketing/returning";
 import {
@@ -98,6 +99,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
           reloadAccount: () => void useAccount.getState().load(),
           toast: (title, description) =>
             noteToast(title, description ? { description } : {}),
+          answering: watchToastUp,
           trackFirstSignIn: (counts) => track("sync_first_sign_in", counts),
           showPrefs: showSyncedPrefs,
           settled: settleAccountPrefs,

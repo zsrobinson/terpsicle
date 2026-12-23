@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -50,6 +51,7 @@ import {
   aFourYearWildcardEntry,
   aPlan,
   aPlanCourse,
+  aSavedCourse,
   aTerm,
   aTermsFile,
   mockDataSource,
@@ -1738,6 +1740,85 @@ describe("View schedule", () => {
       ).toHaveAccessibleDescription("0 of 2 have sections in Schedule B"),
     );
     db.close();
+  });
+
+  it("says what the schedule has that the semester doesn't, and adds it in one step Undo takes back", async () => {
+    await seed(NEXT);
+    const db = new TerpsicleDb();
+    await db.plans.put(
+      aPlan({
+        id: "plan_linked_a",
+        termId: "202701",
+        courses: [
+          aPlanCourse({ courseCode: "CMSC351" }),
+          aPlanCourse({ courseCode: "CMSC330" }),
+          aPlanCourse({ courseCode: "MATH240" }),
+          aSavedCourse("STAT400"),
+        ],
+      }),
+    );
+    const user = renderPlan();
+    const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
+    // There as the semesters are first drawn, so nothing moves for it.
+    expect(within(spring).getByTestId("schedule-line")).toHaveTextContent(
+      "From Schedule A: CMSC330 and MATH240 aren't here. Add them",
+    );
+    expect(screen.getAllByTestId("schedule-line")).toHaveLength(1);
+
+    await user.click(within(spring).getByRole("button", { name: "Add them" }));
+    expect(within(spring).queryByTestId("schedule-line")).toBeNull();
+    expect(
+      within(spring).getByRole("button", {
+        name: "Add a course to Spring 2027",
+      }),
+    ).toHaveFocus();
+    const inSpring = async () =>
+      (await saved())[0]?.entries.map((e) => e.kind === "course" && e.code);
+    expect(await inSpring()).toEqual([
+      "CMSC351",
+      "MATH141",
+      "CMSC330",
+      "MATH240",
+    ]);
+
+    await user.click(
+      toastButton("Added CMSC330 and MATH240 from Schedule A", "Undo"),
+    );
+    expect(await inSpring()).toEqual(["CMSC351", "MATH141"]);
+    expect(within(spring).getByTestId("schedule-line")).toBeVisible();
+
+    // The scheduler, in another tab, drops one of them.
+    await db.plans.update("plan_linked_a", {
+      courses: [aPlanCourse({ courseCode: "MATH240" })],
+    });
+    await waitFor(() =>
+      expect(within(spring).getByTestId("schedule-line")).toHaveTextContent(
+        "From Schedule A: MATH240 isn't here. Add it",
+      ),
+    );
+    db.close();
+  });
+
+  it("draws its semesters at once on a return, so they're where they were scrolled to", async () => {
+    await seed(NEXT);
+    // The app's one cache, as a page kept through a trip to another product.
+    const client = createTestQueryClient();
+    renderPlan("/plan", client);
+    await screen.findByRole("region", { name: /^Spring 2027$/ });
+    cleanup();
+    // Every frame of the second visit, from its first with anything in it.
+    const drawn: boolean[] = [];
+    const watch = new MutationObserver(() => {
+      if (document.querySelector("[data-slot='semesters-skeleton']"))
+        drawn.push(false);
+      else if (document.querySelector("[data-term]")) drawn.push(true);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    renderPlan("/plan", client);
+    await screen.findByRole("region", { name: /^Spring 2027$/ });
+    watch.disconnect();
+    expect(drawn).not.toContain(false);
+    expect(drawn).toContain(true);
   });
 
   it("has no link while Testudo doesn't list the term", async () => {

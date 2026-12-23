@@ -166,7 +166,7 @@ No avatar picture, no plan or badge, and the Beta words sit in its About group (
 
 1. Header: code (mono, semibold), credits, title as the `<h2>` (the page's one `<h1>` is the product's).
 2. The product's one action for this course. Schedule: none filled; each section row has its own add control. Four-year: "Add to Fall 2027" (the semester you came from, or the first that fits), outline until it's the screen's only action.
-3. The facts, one to a row: Gen-eds, Offered, Avg GPA, Open seats, then "Seats as of 10 minutes ago · Check Testudo" under them.
+3. The facts, one to a row: Gen-eds, Offered, Avg GPA, Open seats (on a phone, its "3 sections ↓" jumps to the list, in Schedule), then "Seats as of 10 minutes ago · Check Testudo" under them.
 4. Prerequisites, restrictions, the description (clamped, "More" expands on click).
 5. Sections, grouped by instructor, each group with the instructor's rating, reviews and GPA on a line under the name (Schedule only; Four-year shows who usually teaches it).
 6. Grades (PlanetTerp, credited), then the reviews preview with "Read reviews on PlanetTerp".
@@ -239,7 +239,7 @@ The canvas is the four-year grid. The rail is Overview, Search.
 **The four-year grid (the canvas)**
 - The canvas starts with the semesters: the plan's totals are Overview's, beside it.
 - **Before UMD**, then **years**, as groups: a quiet heading ("Year 1", "2026–27") over cards, fall beside spring. "+ Winter" and "+ Summer" are small buttons at the heading's end; an added one is a card under the term it follows.
-- **A semester card**: the term's name, its term tag (Now, Next), its credits and its GPA. Then one line per course: code (mono), title, the grade (a button; a dash where one can be set), credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap opens a place with the same actions and a long press opens the menu. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
+- **A semester card**: the term's name, its term tag (Now, Next), its credits and its GPA. Then one line per course: code (mono), title, the grade (a button; a dash where one can be set), credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap opens a place with the same actions and a long press opens the menu. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms. While the term's main schedule has sections of courses the card doesn't, its last line says so, with "Add them": the reconcile row of Schedule's Courses panel, the other way (question 5).
 - **The Now term**'s edge is a step darker. A done term's name stays ink, as every heading does (docs/DESIGN.md §7.8): its grades say it's done. A problem is a small glyph beside the grade, never a tint on the row.
 - **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ or the semester in its drill-in (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
 - **Desktop widths**: two cards per row from 1024px, the panel open or not; at 1440 with it open each card is about 480px, which holds code, title and credits on one line.

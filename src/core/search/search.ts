@@ -1,6 +1,7 @@
 import MiniSearch, { type Options, type SearchOptions } from "minisearch";
 import { matchesPattern } from "../catalog/wildcard";
-import type { Course, CourseCode, CourseSearchRow } from "../schema";
+import type { Course, CourseCode, CourseSearchRow, DeptCode } from "../schema";
+import { courseLevel } from "./filters";
 import type { CourseQuery } from "./tokens";
 
 // Course search (SPEC §3.5): code, title or instructor, with typo tolerance.
@@ -10,13 +11,16 @@ import type { CourseQuery } from "./tokens";
 // Course codes get their own tokenizing and a ranking tier above text
 // relevance, so "cmsc 351", "CMSC351", "351" and "cmsc35" all put the right
 // course first. Every word matches as a prefix, so "intro psych" finds
-// Introduction to Psychology.
+// Introduction to Psychology. "Calc 2" finds Calculus II, and where the
+// departments' names are loaded, "english 101" finds ENGL101.
 
 export type CourseSearchDoc = {
   readonly id: CourseCode;
   readonly code: string;
   readonly title: string;
   readonly instructors: string;
+  /** Its department's name ("English"), where it's loaded. */
+  readonly dept?: string;
 };
 
 /** A course index row (Plan): code and title, no instructors. */
@@ -24,13 +28,20 @@ export function searchRowDoc(row: CourseSearchRow): CourseSearchDoc {
   return { id: row[0], code: row[0], title: row[1], instructors: "" };
 }
 
-export function courseSearchDoc(course: Course): CourseSearchDoc {
-  const names = new Set(course.sections.flatMap((s) => s.instructors));
+/** Each department's name by its code ("ENGL" → "English"). */
+export type DeptNames = ReadonlyMap<DeptCode, string>;
+
+export function courseSearchDoc(
+  course: Course,
+  names?: DeptNames,
+): CourseSearchDoc {
+  const instructors = new Set(course.sections.flatMap((s) => s.instructors));
   return {
     id: course.code,
     code: course.code,
     title: course.title,
-    instructors: [...names].join(" "),
+    instructors: [...instructors].join(" "),
+    dept: names?.get(course.code.slice(0, 4)) ?? "",
   };
 }
 
@@ -62,6 +73,35 @@ export function queryTokens(query: string): string[] {
   });
 }
 
+/**
+ * A course's place in its sequence, however it's written: "Calculus II" and
+ * "calc 2" share "#2". The # keeps it from being any word's start, or a
+ * course number's: "2" also begins MATH241, which is Calculus III.
+ */
+const NUMERALS: ReadonlyMap<string, string> = new Map(
+  ["i", "ii", "iii", "iv"].flatMap((roman, i) => [
+    [roman, `#${i + 1}`],
+    [`${i + 1}`, `#${i + 1}`],
+  ]),
+);
+
+function titleTokens(title: string): string[] {
+  return words(title).flatMap((w) => {
+    const numeral = NUMERALS.get(w);
+    return numeral ? [w, numeral] : [w];
+  });
+}
+
+function numeralTokens(query: string): string[] {
+  return queryTokens(query).map((w) => NUMERALS.get(w) ?? w);
+}
+
+/** Whether a query has a numeral beside other words ("calc 2"): alone, it's a course number or a word. */
+function hasNumeral(query: string): boolean {
+  const tokens = queryTokens(query);
+  return tokens.length > 1 && tokens.some((w) => NUMERALS.has(w));
+}
+
 /** Typos allowed only in words (4+ letters, no digits): codes must match as typed. */
 export function fuzziness(term: string): number | false {
   return term.length >= 4 && !/\d/.test(term) ? 0.2 : false;
@@ -91,6 +131,8 @@ export function withoutStopWords(query: string): string {
 }
 
 export const SEARCH_OPTIONS: SearchOptions = {
+  // Not the department's name, which ranks under all of these.
+  fields: ["code", "title", "instructors"],
   boost: { code: 4, title: 2, instructors: 1 },
   combineWith: "AND",
   // Every word, not just the last: "intro psych" is how people type titles.
@@ -100,11 +142,17 @@ export const SEARCH_OPTIONS: SearchOptions = {
   tokenize: queryTokens,
 };
 
+const DOC_FIELDS = ["code", "title", "instructors", "dept"] as const;
+
 export const MINISEARCH_OPTIONS: Options<CourseSearchDoc> = {
-  fields: ["code", "title", "instructors"],
+  fields: [...DOC_FIELDS],
   storeFields: [],
   tokenize: (text, field) =>
-    field === "code" ? codeTokens(text) : words(text),
+    field === "code"
+      ? codeTokens(text)
+      : field === "title"
+        ? titleTokens(text)
+        : words(text),
   processTerm: (term) => term.toLowerCase(),
   searchOptions: SEARCH_OPTIONS,
 };
@@ -137,9 +185,12 @@ export async function buildSearch(
   return { mini, codes: docs.map((d) => d.code).sort() };
 }
 
-/** A term's courses, with their instructors. */
-export function createCourseSearch(courses: Iterable<Course>): CourseSearch {
-  return indexDocs([...courses].map(courseSearchDoc));
+/** A term's courses, with their instructors and departments' names. */
+export function createCourseSearch(
+  courses: Iterable<Course>,
+  names?: DeptNames,
+): CourseSearch {
+  return indexDocs([...courses].map((c) => courseSearchDoc(c, names)));
 }
 
 /** The course index's rows (Plan): codes and titles, every term. */
@@ -198,8 +249,12 @@ function isDept(search: CourseSearch, word: string): boolean {
  * 1. the exact code, then other codes the query is a prefix of, in code order;
  * 2. codes whose number starts with the query ("351"), in code order;
  * 3. everything else MiniSearch finds, by relevance (from two characters on),
- *    the query's department first. A word that's one of the term's
- *    departments matches as typed, never as a typo of another.
+ *    the query's department first, titles with the query's numeral ("calc 2")
+ *    first, then its exact number. A word that's one of the term's departments matches as
+ *    typed, never as a typo of another;
+ * 4. courses found by their department's name ("english 101"), last: a title
+ *    that says "history" comes before all of HIST. A department's code says
+ *    which one is meant, so "math" adds no other whose name has it.
  */
 export function searchCourses(
   search: CourseSearch,
@@ -227,14 +282,34 @@ export function searchCourses(
   if (compact.length < MIN_TEXT_QUERY) return out;
   // A department the term has is a code, typed as meant: fuzzing it would
   // find every department a letter off ("cmsc" finding VMSC and FMSC).
-  const hits = search.mini
-    .search(withoutStopWords(query), {
-      fuzzy: (term) => (isDept(search, term) ? false : fuzziness(term)),
-    })
-    .map((hit) => hit.id as CourseCode);
+  const text = withoutStopWords(query);
+  const find = (options: SearchOptions) =>
+    search.mini
+      .search(text, {
+        fuzzy: (term) => (isDept(search, term) ? false : fuzziness(term)),
+        ...options,
+      })
+      .map((hit) => hit.id as CourseCode);
+  const numbers = new Set(queryTokens(text).map((w) => w.toUpperCase()));
+  const ranked = (options: SearchOptions) => {
+    // The first of a sequence is the lower one: "physics 2" is Fundamentals
+    // of Physics II before Quantum Physics II.
+    const numeral = hasNumeral(text)
+      ? find({ ...options, tokenize: numeralTokens }).sort(
+          (a, b) => courseLevel(a) - courseLevel(b),
+        )
+      : [];
+    // "english 101" is ENGL101 before ENGL101A.
+    const rest = find(options);
+    const exact = rest.filter((code) => numbers.has(code.slice(4)));
+    return [...numeral, ...exact, ...rest];
+  };
+  const hits = ranked({});
   const dept = queryDept(search, query);
   if (dept) for (const code of hits) if (code.startsWith(dept)) take(code);
   for (const code of hits) take(code);
+  if (!(dept && CODE_PREFIX.test(compact)))
+    for (const code of ranked({ fields: [...DOC_FIELDS] })) take(code);
   return out;
 }
 

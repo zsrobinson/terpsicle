@@ -84,7 +84,7 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
       placedKeys(preview.plan),
     );
     // The bar over the week names the schedule it's compared with.
-    return both(previewWords(differ));
+    return differ ? both(previewWords(differ)) : NOTHING;
   }
   if (drill) return NOTHING;
   // A list to preview from: at rest it's out of sight, so there's nothing

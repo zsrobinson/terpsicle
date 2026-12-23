@@ -1,9 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIXTURE_NOW, fixtureTermId } from "~/fixtures";
 import { chatApi } from "~/server/fns/chat-api";
 import { createTestQueryClient } from "~/state/query/testing";
+import { InRouter, renderInRouter } from "~/ui/test-utils";
 import { TooltipProvider } from "~/ui/tooltip";
 import { FLAGS_OFF, useAccount } from "../auth/account-store";
 import { CourseChatEntry } from "./course-entry";
@@ -21,11 +22,13 @@ function entry(
   return render(
     <QueryClientProvider client={client}>
       <TooltipProvider delayDuration={0}>
-        <CourseChatEntry
-          termId={fixtureTermId}
-          courseCode={courseCode}
-          inPlan={inPlan}
-        />
+        <InRouter>
+          <CourseChatEntry
+            termId={fixtureTermId}
+            courseCode={courseCode}
+            inPlan={inPlan}
+          />
+        </InRouter>
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -74,6 +77,28 @@ describe("CourseChatEntry", () => {
       name: "View CMSC351 chat · 6 people",
     });
     expect(link).toHaveAttribute("href", "/chat/CMSC351/everyone");
+  });
+
+  it("goes there in the page, so Schedule keeps the search and course you left", async () => {
+    signIn();
+    vi.spyOn(chatApi, "members").mockResolvedValue({
+      status: "ok",
+      members: [],
+      total: 6,
+    });
+    const { router } = renderInRouter(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <CourseChatEntry
+          termId={fixtureTermId}
+          courseCode="CMSC351"
+          inPlan={true}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: /CMSC351 chat/ }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/chat/CMSC351/everyone"),
+    );
   });
 
   it("asks once for a course's count, the same copy its room's @ list reads", async () => {

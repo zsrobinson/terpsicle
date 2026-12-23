@@ -55,9 +55,9 @@ import {
   type TermId,
   testudoCourseUrl,
 } from "~/core/schema";
-import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
+import { type SeatsMap, seatCounts } from "~/core/seats";
 import { formatDateSpan, TESTUDO_NO_TIMES } from "~/core/time";
-import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { useWatchable } from "~/features/alerts/use-watchable";
 import { WatchingMark } from "~/features/alerts/watching-mark";
 import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";
@@ -497,18 +497,6 @@ function InstructorFacts({
   );
 }
 
-function useWatchable(
-  termId: TermId,
-  key: SectionKey,
-  readOnly: boolean,
-  counts: ReturnType<typeof seatCounts>,
-): { bell: boolean; watching: boolean } {
-  const watching = useSeatWatch(termId, key).kind === "watching";
-  // A watched section keeps its bell after seats open up, so "Watching"
-  // stays visible where it was set.
-  return { bell: !readOnly && (canWatchSeats(counts) || watching), watching };
-}
-
 /**
  * Every section's meetings in a list lay out one way (docs/RULES.md §12): when
  * one line's room wouldn't fit beside its time, in any row, every line's room
@@ -655,18 +643,18 @@ const SectionRow = memo(function SectionRow({
   const notes = sectionNoteParts(section.notes, section.restriction);
   const dates = section.dates ? formatDateSpan(section.dates) : null;
 
-  // ↑/↓ on the calendar move the preview; keep its row in view. Not when
-  // the pointer previewed it: that row is in view already, and a scroll
-  // call would stop a smooth scroll that slid it under a still pointer
-  // ("Grades ↓" stopped short of the grades).
-  const pointerOn = useRef(false);
   // The whole row adds or switches to it (its button covers the row), so
   // it's the list's hover item, and the gliding fill is its hover and its
   // preview (~/ui/glide).
   const touch = useMediaQuery(COARSE_POINTER);
   const wholeRow = !readOnly && !current && !touch;
+  // ↑/↓ on the calendar move the preview; keep its row in view. Not when a
+  // pointer previewed it. On the row, it's in view already, and a scroll call
+  // would stop a smooth scroll that slid it under a still pointer ("Grades ↓"
+  // stopped short of the grades). On the week, it may only be passing over a
+  // section on its way somewhere, and the panel would lose the reader's place.
   useEffect(() => {
-    if (previewed && !pinned && !pointerOn.current)
+    if (previewed && !pinned && !useUi.getState().previewByPointer)
       ref.current?.scrollIntoView?.({ block: "nearest" });
   }, [previewed, pinned]);
 
@@ -683,11 +671,9 @@ const SectionRow = memo(function SectionRow({
       className="gap-2"
       state={previewed ? "previewed" : current ? "current" : undefined}
       onPointerEnter={() => {
-        pointerOn.current = true;
-        setPreview(current ? null : key);
+        setPreview(current ? null : key, true);
       }}
       onPointerLeave={() => {
-        pointerOn.current = false;
         if (useUi.getState().previewSection === key) setPreview(null);
       }}
       lead={

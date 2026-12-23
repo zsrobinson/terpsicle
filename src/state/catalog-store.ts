@@ -210,10 +210,15 @@ const termChunks = (termId: TermId): Map<DeptCode, LoadedDept> => {
   }
   return loaded;
 };
-const indexOf = (termId: TermId, loaded: Map<DeptCode, LoadedDept>) =>
+const indexOf = (
+  termId: TermId,
+  loaded: Map<DeptCode, LoadedDept>,
+  manifest: Manifest,
+) =>
   buildCatalogIndex(
     termId,
     [...loaded.values()].flatMap((d) => d.courses),
+    new Map(manifest.departments.map((d) => [d.code, d.name])),
   );
 /**
  * Per term, the `ensureDepts` calls still loading: the background load of
@@ -351,7 +356,7 @@ export const useCatalog = create<CatalogState>()((set, get) => {
   const rebuild = (termId: TermId, manifest: Manifest) => {
     const loaded = termChunks(termId);
     patchTerm(termId, (t) => ({
-      index: indexOf(termId, loaded),
+      index: indexOf(termId, loaded, manifest),
       complete: manifest.departments.every((d) => t.depts[d.code] === "ready"),
     }));
   };
@@ -650,7 +655,7 @@ export const useCatalog = create<CatalogState>()((set, get) => {
       const listed = t.manifest ?? now;
       return {
         depts: deptStates,
-        index: indexOf(termId, loaded),
+        index: indexOf(termId, loaded, listed),
         complete: listed.departments.every(
           (d) => deptStates[d.code] === "ready",
         ),

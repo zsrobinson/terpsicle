@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { wildcardLabel } from "~/core/catalog/wildcard";
 import { displayTitle } from "~/core/four-year/display-title";
+import { addedLine } from "~/core/four-year/handoff";
 import { type FourYearAction, fourYearReducer } from "~/core/four-year/reducer";
 import { templateRef, templateSemesters } from "~/core/four-year/templates";
 import { fourYearTermLabel } from "~/core/four-year/terms";
@@ -112,14 +113,9 @@ export function setFirstTerm(doc: FourYearDoc, firstTermId: TermId): void {
   );
 }
 
-/** Adds a course to a semester; the new entry's id, or null when it didn't. */
-export function addCourse(
-  doc: FourYearDoc,
-  code: string,
-  term: FourYearTerm,
-  via: "search" | "column",
-): LocalId | null {
-  const entry: FourYearEntry = {
+/** A course as someone adds it: its credits are Testudo's. */
+function courseEntry(code: CourseCode, term: FourYearTerm): FourYearEntry {
+  return {
     kind: "course",
     id: newLocalId(),
     term,
@@ -129,6 +125,19 @@ export function addCourse(
     source: "typed",
     transcript: null,
   };
+}
+
+/** How many courses a semester's line and its toast name before counting. */
+export const SHOWN_COURSES = 3;
+
+/** Adds a course to a semester; the new entry's id, or null when it didn't. */
+export function addCourse(
+  doc: FourYearDoc,
+  code: string,
+  term: FourYearTerm,
+  via: "search" | "column",
+): LocalId | null {
+  const entry = courseEntry(code, term);
   if (
     !dispatch(
       { type: "add", docId: doc.id, entry, now: nowIso() },
@@ -138,6 +147,25 @@ export function addCourse(
     return null;
   track("four_year_course_added", { via });
   return entry.id;
+}
+
+/** "Add them" on a semester's card: its schedule's courses, in one step for Undo. */
+export function addFromSchedule(
+  doc: FourYearDoc,
+  term: TermId,
+  codes: readonly CourseCode[],
+  schedule: string,
+): void {
+  const added = dispatch(
+    {
+      type: "add-entries",
+      docId: doc.id,
+      entries: codes.map((code) => courseEntry(code, term)),
+      now: nowIso(),
+    },
+    addedLine(codes, schedule, SHOWN_COURSES),
+  );
+  if (added) track("four_year_course_added", { via: "schedule" });
 }
 
 /** Adds a placeholder to a semester; the new entry's id, or null. */

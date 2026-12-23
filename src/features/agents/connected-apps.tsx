@@ -4,6 +4,7 @@ import { scopeList } from "~/core/agents/scopes";
 import type { AgentGrant } from "~/core/schema/agents";
 import { agentsApi } from "~/server/fns/agents";
 import { retryApi } from "~/server/fns/api";
+import { usePressTwice } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
@@ -15,7 +16,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // MCP server's account tools (docs/MCP.md, "Signing in"), with what it may do
 // and when it was last used. Disconnect ends it at once. It has no undo, unlike
 // the rest of the app: the app's tokens are gone, so only the app can ask
-// again.
+// again. So it takes two presses on the same spot, as big deletes do.
 
 const agentsKey = ["agents", "list"] as const;
 
@@ -91,6 +92,7 @@ function AgentsLink() {
 
 function AppRow({ grant }: { grant: AgentGrant }) {
   const client = useQueryClient();
+  const { armed, press } = usePressTwice("Disconnect?");
   const disconnect = useMutation({
     mutationFn: () => agentsApi.disconnect(grant.id),
     onSuccess: () => {
@@ -116,14 +118,29 @@ function AppRow({ grant }: { grant: AgentGrant }) {
       data-testid={`connected-app-${grant.id}`}
       secondary={`${from} · ${scopeList(grant.scopes)} · ${when(grant)}`}
       trail={
-        <WithTooltip label={`Stop ${grant.clientName} acting for you, now`}>
+        <WithTooltip
+          label={
+            armed
+              ? "Press again to disconnect"
+              : `Stop ${grant.clientName} acting for you, now`
+          }
+        >
           <Button
-            variant="ghost"
+            // Not red: that's for deleting (docs/RULES.md §7).
+            variant={armed ? "outline" : "ghost"}
             size="row"
             disabled={disconnect.isPending}
-            onClick={() => disconnect.mutate()}
+            data-armed={armed || undefined}
+            onClick={() => {
+              if (press()) disconnect.mutate();
+            }}
           >
-            Disconnect
+            {armed ? (
+              // Said aloud as it changes, like a press-twice menu item.
+              <span aria-live="assertive">Disconnect?</span>
+            ) : (
+              "Disconnect"
+            )}
           </Button>
         </WithTooltip>
       }
