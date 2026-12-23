@@ -457,6 +457,7 @@ function useArrivalWithoutPlan(
   nav: PlanNav,
   today: IsoDate,
 ) {
+  const router = useRouter();
   const checked = useRef(false);
   const tab = nav.search.tab;
   const demo = nav.search.demo === "1";
@@ -465,13 +466,23 @@ function useArrivalWithoutPlan(
     checked.current = true;
     if (demo) {
       // The param goes either way, so a reload is the plan, not the demo.
-      nav.go({ demo: undefined }, { replace: true });
+      // From the address as it is now, not this view's (`nav`): a view tapped
+      // while the plans were read may still be loading, and carries it along.
+      void router.navigate({
+        to: ".",
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          demo: undefined,
+        }),
+        state: (prev: Record<string, unknown>) => prev,
+        replace: true,
+      } as never);
       if (!hasPlan) void openDemoPlan(defaultFirstTerm(today));
       return;
     }
     if (hasPlan) return;
     if (tab === "import") createDocForImport(defaultFirstTerm(today));
-  }, [ready, hasPlan, tab, today, demo, nav]);
+  }, [ready, hasPlan, tab, today, demo, router]);
 }
 
 /**

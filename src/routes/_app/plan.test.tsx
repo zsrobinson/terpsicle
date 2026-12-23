@@ -348,6 +348,55 @@ describe("a link straight to a view, with no plan yet", () => {
   });
 });
 
+describe("the demo's link", () => {
+  it("goes from the address of a view tapped while the demo opens", async () => {
+    // The plans are read, then Search's own code comes, when the test says.
+    const gate = () => {
+      let open = () => {};
+      const held = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return { held, open };
+    };
+    const plans = gate();
+    const view = gate();
+    const { start } = useFourYear.getState();
+    const { loader } = SearchRoute.options;
+    useFourYear.setState({
+      start: async (db) => {
+        await plans.held;
+        await start(db);
+      },
+    });
+    SearchRoute.options.loader = (() => view.held) as never;
+    try {
+      renderPlan("/plan?demo=1");
+      await screen.findByText("Loading your four-year plans", {
+        selector: "[role=status]",
+      });
+      act(() => {
+        void router.navigate({
+          to: "/plan/search",
+          search: (prev: Record<string, unknown>) => prev,
+        } as never);
+      });
+      plans.open();
+      await waitFor(() =>
+        expect(useFourYear.getState().history.present.docs).toHaveLength(1),
+      );
+      view.open();
+      expect(
+        await screen.findByRole("searchbox", { name: "Search courses" }),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe("/plan/search");
+      expect(router.state.location.search).not.toHaveProperty("demo");
+    } finally {
+      SearchRoute.options.loader = loader as never;
+      useFourYear.setState({ start });
+    }
+  });
+});
+
 describe("a saved plan", () => {
   it("shows its blocks with credits and titles from the course index", async () => {
     await seed(PLAN);
