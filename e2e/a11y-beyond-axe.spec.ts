@@ -597,21 +597,19 @@ test.describe("reflow", () => {
     }
     // The summary is the panel's: raised, its figures are whole. (At rest
     // it's laid out behind the resting row, in the viewport but unseen.)
+    // All the way: at half, a phone this small shows a line of it.
+    const drawer = page.locator("[data-workbench-drawer]");
     await page.locator("[data-drawer-peek]").click();
-    await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
-      "data-snap",
-      "half",
-    );
+    await expect(drawer).toHaveAttribute("data-snap", "half");
+    // By the keyboard: the grade's toast is over the handle.
+    await page.locator("[data-drawer-grabber]").press("Enter");
+    await expect(drawer).toHaveAttribute("data-snap", "full");
     const summary = page.getByRole("region", { name: "Plan summary" });
     const credits = summary.getByTestId("plan-credits");
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 640 });
-      // Half a small phone holds a line or two this size: scrolled to, each
-      // is whole.
-      for (const figure of [credits, gpa]) {
-        await figure.scrollIntoViewIfNeeded();
-        await expect(figure).toBeInViewport({ ratio: 1 });
-      }
+      await expect(credits).toBeInViewport({ ratio: 1 });
+      await expect(gpa).toBeInViewport({ ratio: 1 });
       // The GPA beside it once broke "104 of 120" in two.
       expect(
         await credits.evaluate((el) => el.getClientRects().length),
