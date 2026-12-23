@@ -33,8 +33,9 @@ const MOD = isApple ? "Meta" : "Control";
 export function KeysLayer() {
   const showing = useKeyHold();
   const [listOpen, setListOpen] = useState(false);
-  useShortcut({ key: "?" }, () => {
-    setListOpen((open) => !open);
+  useShortcut({ key: "?", overDialogs: true }, (event) => {
+    // Held down, it's still one press.
+    if (!event.repeat) setListOpen((open) => !open);
     return true;
   });
   return (
