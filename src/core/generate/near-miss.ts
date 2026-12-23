@@ -15,6 +15,7 @@ import type { CampusMap } from "../travel/campus";
 import type { SectionGroup } from "./candidates";
 import {
   maxWalkMinutes,
+  onlyFilling,
   overlapBetween,
   type SolveVar,
   shortWalkBetween,
@@ -211,6 +212,7 @@ export function nearMisses(problem: NearMissProblem): NearMiss[] {
       pickLeft[v.role.group] = (pickLeft[v.role.group] ?? 0) + 1;
   const used = new Set<string>();
   const twinBefore = twinsBefore(vars);
+  const filling = onlyFilling(vars);
   const kept: { choice: number[]; cost: number }[] = [];
   let steps = 0;
   let cost = 0;
@@ -239,6 +241,7 @@ export function nearMisses(problem: NearMissProblem): NearMiss[] {
       if (included === 0 || cost === 0) return;
       for (let p = 0; p < picks.length; p++)
         if (pickCounts[p] !== picks[p]?.count) return;
+      if (filling && !filling.counts(choice.map((i) => all[i] ?? null))) return;
       kept.push({ choice: [...choice], cost });
       kept.sort((a, b) => a.cost - b.cost);
       if (kept.length > problem.keep) kept.pop();

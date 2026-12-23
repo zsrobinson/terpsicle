@@ -3,13 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withCalloutDismissed } from "~/core/home";
 import type { Plan, SyncPullInput, SyncPushInput } from "~/core/schema";
 import { savePrefs } from "~/features/prefs/save";
-import { aBlock, aFourYear, aPlan, demoPlan, FakeSyncServer } from "~/fixtures";
+import {
+  aBlock,
+  aFourYear,
+  aPlan,
+  aPlanCourse,
+  demoPlan,
+  FakeSyncServer,
+} from "~/fixtures";
 import { TerpsicleDb } from "~/state/db";
 import { newLocalId, nowIso } from "~/state/ids";
 import { hydrate, type Persistence, startPersisting } from "~/state/persist";
 import { resetStores, seedDemoWorkspace, TEST_TERM_ID } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
 import { startSync, stopSync } from "./boot";
+import { openChannel } from "./options";
 import type { SyncHost } from "./running";
 import { SYNC_RESET_KEY, SYNC_UPLOADED_EVENT, useSyncStatus } from "./status";
 
@@ -28,7 +36,7 @@ vi.mock("~/server/fns/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("~/server/fns/api")>();
   const call = async (answer: () => unknown) => {
     if (!server.current) throw new actual.ApiCallError("network");
-    return structuredClone(answer());
+    return structuredClone(await answer());
   };
   return {
     ...actual,
@@ -279,6 +287,25 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     expect(settings()?.prefs).toEqual(theirs);
   });
 
+  it("sends what changed while sync wasn't running, and never shows it as saved first", async () => {
+    seedDemoWorkspace();
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    stopSync();
+
+    // The page opened again offline: no engine, and the person edits.
+    useWorkspace.getState().commit("Renamed", (w) => ({
+      ...w,
+      plans: w.plans.map((p) =>
+        p.id === demoPlan.id ? { ...p, name: "Offline" } : p,
+      ),
+    }));
+    await persistence.flushed();
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    expect(fake.plans().get(demoPlan.id)?.name).toBe("Offline");
+  });
+
   it("stops quietly on sign-out, and starts over after a sign-out elsewhere", async () => {
     useWorkspace.setState({ plans: [aPlan({ id: "plan_mine_01" })] });
     startSync(host, "tstudent");
@@ -312,6 +339,39 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
       WAIT,
     );
     expect(localStorage.getItem(SYNC_RESET_KEY)).toBeNull();
+  });
+
+  it("writes nothing more once another tab signed out and removed the plans", async () => {
+    vi.stubGlobal("location", { ...window.location, assign: vi.fn() });
+    const theirs = aPlan({ id: "plan_acct_a", courses: [aPlanCourse()] });
+    fake.push({
+      docs: [{ kind: "plan", id: theirs.id, baseRev: 0, body: theirs }],
+    });
+    // This tab's first sign-in is waiting on the server meanwhile.
+    let answer = () => {};
+    server.current = {
+      push: (input) => fake.push(input),
+      pull: async (input) => {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        return fake.pull(input);
+      },
+    };
+    const tab = openChannel();
+    const pull = vi.spyOn(server.current, "pull");
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(pull).toHaveBeenCalled(), WAIT);
+    tab?.postMessage({ type: "signed-out", removedLocal: true });
+    await vi.waitFor(
+      () => expect(window.location.assign).toHaveBeenCalledWith("/"),
+      WAIT,
+    );
+    answer();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await db.plans.count()).toBe(0);
+    tab?.close();
+    vi.unstubAllGlobals();
   });
 
   it("drops the empty plan the app makes while the account's plans are on their way", async () => {

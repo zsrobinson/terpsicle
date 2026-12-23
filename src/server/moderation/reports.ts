@@ -41,7 +41,7 @@ export interface ReportTarget {
     ref: string,
     reporterId: string,
   ): Promise<ReportedItem | null>;
-  /** Counts a new report on the item. */
+  /** Notes how many people have reported the item. */
   counted(db: D1Database, ref: string, now: Date): Promise<void>;
   /** Takes the item down; false if it was already down. */
   hide(db: D1Database, ref: string, now: Date): Promise<boolean>;
@@ -106,11 +106,15 @@ export async function createReport(
     note,
     now,
   });
-  // One report per person per item: asking again changes nothing.
-  if (!recorded) return { status: "reported" };
+  const reports = await openReports(env.DB, input.surface, input.ref);
+  // One report per person per item, and the owner has answered this one.
+  if (!recorded && !reports.some((r) => r.reporterId === user.id))
+    return { status: "reported" };
+  // The rest runs again for a report that's still open: each step changes
+  // nothing the second time, and a first try that failed partway through
+  // hadn't reached the owner.
   await target.counted(env.DB, input.ref, now);
 
-  const reports = await openReports(env.DB, input.surface, input.ref);
   const tookDown =
     item.shown && shouldHide(reports)
       ? await target.hide(env.DB, input.ref, now)

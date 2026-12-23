@@ -170,6 +170,10 @@ export function changeBetween(
   return { change: changeOf(after, keys), keys };
 }
 
+/** The next page of a pull that began at `from`. */
+const pullInput = (from: number, since: number): SyncPullInput =>
+  from === 0 && since > 0 ? { since, fromStart: true } : { since };
+
 /**
  * The server's docs as the device uses them. A four-year body is checked
  * against the full `FourYearDocSchema` here (the shared sync schemas only
@@ -687,13 +691,23 @@ export class SyncEngine {
     return this.queue;
   }
 
+  /**
+   * Whether the device still syncs with this engine's account. Read inside
+   * each write that follows an answer from the server: a sign-out may have
+   * forgotten the account, or cleared the device, while the answer was on its
+   * way, and nothing of the account's may be written back after that.
+   */
+  private syncs(s: SyncSnapshot): boolean {
+    return s.userId === this.o.userId;
+  }
+
   private async step(step: Step): Promise<void> {
     const { after } = await this.o.storage.update((s) =>
-      s.userId === this.o.userId
+      this.syncs(s)
         ? withUnflaggedFourYear(recoverInFlight(s))
         : recoverInFlight(s),
     );
-    if (after.userId !== this.o.userId) await this.joinAccount(false);
+    if (!this.syncs(after)) await this.joinAccount(false);
     else if (step === "sync") await this.pull(after.sync.cursor);
     await this.push();
   }
@@ -789,7 +803,7 @@ export class SyncEngine {
   private async pull(from: number): Promise<void> {
     let since = from;
     for (;;) {
-      const page = await this.o.client.pull({ since });
+      const page = await this.o.client.pull(pullInput(from, since));
       if (page.status === "reset") {
         await this.joinAccount(true);
         return;
@@ -797,8 +811,9 @@ export class SyncEngine {
       const pending = new Set(this.pending.keys());
       const docs = deviceDocs(page.docs);
       const { before, after } = await this.o.storage.update((s) =>
-        applyPulled(s, docs, page.cursor, pending),
+        this.syncs(s) ? applyPulled(s, docs, page.cursor, pending) : s,
       );
+      if (!this.syncs(after)) return;
       const { change, keys } = changeBetween(before.tables, after.tables);
       this.show(change, keys, { docs, after });
       since = page.cursor;
@@ -812,6 +827,7 @@ export class SyncEngine {
     for (let round = 0; round < 10; round++) {
       let sent: SyncPushDoc[] = [];
       await this.o.storage.update((s) => {
+        if (!this.syncs(s)) return s;
         const picked = startPush(s, new Set([...this.capped, ...this.refused]));
         for (const key of picked.rejected) {
           console.warn("Too big to save to the account", key);
@@ -838,6 +854,7 @@ export class SyncEngine {
       let outcome: PushOutcome | undefined;
       const now = this.o.now();
       const { before, after } = await this.o.storage.update((s) => {
+        if (!this.syncs(s)) return s;
         outcome = applyPushResults(s, docs, answer.results, {
           newId: this.o.newId,
           now,
@@ -885,7 +902,7 @@ export class SyncEngine {
     const server: DeviceSyncDoc[] = [];
     let cursor = 0;
     for (;;) {
-      const page = await this.o.client.pull({ since: cursor });
+      const page = await this.o.client.pull(pullInput(0, cursor));
       if (page.status === "reset") throw new ApiCallError("bad-response");
       server.push(...deviceDocs(page.docs));
       cursor = page.cursor;
@@ -894,6 +911,8 @@ export class SyncEngine {
     let notice: SyncNotice | undefined;
     const now = this.o.now();
     const { before, after } = await this.o.storage.update((s) => {
+      // Signed out while it was pulling.
+      if (this.stopped) return s;
       const result = firstSignInUnion({
         local: reset ? withCleanDocsPulled(s, server) : s.tables,
         server,
@@ -960,6 +979,7 @@ export class SyncEngine {
         tables: result.tables,
       };
     });
+    if (!this.syncs(after)) return;
     const { change, keys } = changeBetween(before.tables, after.tables);
     this.show(change, keys, { docs: server, after });
     if (notice) this.o.notify(notice);

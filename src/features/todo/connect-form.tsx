@@ -150,6 +150,9 @@ export function ConnectForm({
       // field has no name and the form posts, so even a submit before the
       // script runs can't put it in the address (feed-link.test.tsx).
       method="post"
+      // What's wrong with a link is said under the field, in our words: the
+      // browser's own check would stop a link without its https:// first.
+      noValidate
       onSubmit={(e) => void submit(e)}
       aria-busy={busy}
       className="flex flex-col"

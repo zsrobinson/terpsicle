@@ -79,7 +79,7 @@ import { Route as TodoRoute } from "../../routes/_app/todo.index";
 import { clearEdits, clearTyped, stopTask } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
-import { resetTodoMutations } from "./todo-mutations";
+import { disconnectElms, resetTodoMutations } from "./todo-mutations";
 import { TodoPage } from "./todo-page";
 import { setTodoClient, type TodoClient } from "./todo-queries";
 import { setTodoDrawerSnap } from "./workbench-store";
@@ -414,6 +414,25 @@ describe("who's looking", () => {
         name: "Connect ELMS to see your assignments",
       }),
     ).toHaveAttribute("href", "/todo/connect");
+  });
+});
+
+describe("your own tasks, all in weeks not read yet", () => {
+  it("shows a quiet week, not the first visit", async () => {
+    fakeClient({ feed: null, elsewhere: true });
+    signedIn();
+    renderTodo();
+    expect(
+      await screen.findByRole("heading", { name: "Nothing due this week" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "See what's due" }),
+    ).toBeNull();
+    expect(
+      within(sidebar()).getByRole("link", {
+        name: "Connect ELMS to see your assignments",
+      }),
+    ).toBeVisible();
   });
 });
 
@@ -1825,6 +1844,44 @@ describe("the week's progress in the sidebar", () => {
     expect(await screen.findByText("WebAssign 5")).toBeVisible();
   });
 
+  it("gives a cross-listed course hidden by its other code a row to show it again", async () => {
+    const client = fakeClient({
+      items: [
+        aTodoItem({
+          uid: "crosslisted",
+          title: "Lab 4",
+          courseLabel: "CMSC216/ENEE222-0101: Systems",
+          courseCode: "CMSC216",
+          dueDate: "2026-09-30",
+        }),
+        // Yours, under the first code alone: not hidden, and counted.
+        anOwnTask({
+          uid: "own-dated-000001",
+          title: "Ask about lab 4",
+          courseCode: "CMSC216",
+          dueDate: "2026-09-30",
+        }),
+      ],
+      hidden: ["ENEE222"],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("listitem", { name: "ENEE222" });
+    expect(within(row).getByText("Hidden")).toBeVisible();
+    expect(screen.queryByText("Lab 4")).toBeNull();
+    expect(
+      within(sidebar()).getByRole("progressbar", { name: "CMSC216 this week" }),
+    ).toHaveAttribute("aria-valuetext", "0 of 1 done");
+    await user.click(within(row).getByRole("button", { name: "Show ENEE222" }));
+    expect(client.hideCourse).toHaveBeenCalledWith({
+      key: "ENEE222",
+      hidden: false,
+    });
+    expect(await screen.findByText("Lab 4")).toBeVisible();
+    expect(screen.queryByRole("listitem", { name: "ENEE222" })).toBeNull();
+  });
+
   it("links each course to its chat room while Chat is on, with Chat's mark", async () => {
     fakeClient({ items: week });
     signedIn(true, "on");
@@ -2050,6 +2107,80 @@ describe("the composer", () => {
         dueDate: null,
       }),
     );
+  });
+
+  it("keeps a task due when a time is picked over one in the words", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    // It's Monday noon: 5pm is today's, and 9am is tomorrow's.
+    await user.type(field, "Call the bursar 5pm");
+    await user.click(
+      screen.getByRole("button", { name: "Due: Mon, Sep 28, 5pm" }),
+    );
+    fireEvent.change(await screen.findByLabelText("Time"), {
+      target: { value: "09:00" },
+    });
+    expect(field).toHaveValue("Call the bursar");
+    expect(field).toHaveAccessibleDescription(/^Due: Tue, Sep 29, 9am/);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add task" }));
+    expect(client.saveTask).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: "2026-09-29", dueTime: 9 * 60 }),
+    );
+  });
+
+  it("picks any day Todo keeps, a year ahead, and says when the words are past it", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Final may 12");
+    await user.click(screen.getByRole("button", { name: "Due: Wed, May 12" }));
+    expect(
+      await screen.findByRole("button", { name: "Wednesday, May 12" }),
+    ).toBeEnabled();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(field).toHaveFocus());
+    // Too far: nothing's sent, and what was typed is still there to change.
+    await user.clear(field);
+    await user.type(field, "Final may 12 2028{Enter}");
+    expect(
+      await screen.findByText(
+        "Todo keeps dates from a month back to a year ahead",
+      ),
+    ).toBeVisible();
+    expect(client.saveTask).not.toHaveBeenCalled();
+    expect(field).toHaveValue("Final may 12 2028");
+  });
+
+  it("puts the words back when Todo's full, unless there are new ones", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    client.saveTask.mockResolvedValue({ status: "too-many" });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Essay draft fri 5pm{Enter}");
+    expect(
+      await screen.findByText("You have 500 tasks, the most Todo keeps"),
+    ).toBeVisible();
+    expect(field).toHaveValue("Essay draft fri 5pm");
+    // Something else typed before the answer stays.
+    let answer: () => void = () => {};
+    client.saveTask.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => resolve({ status: "too-many" });
+      }),
+    );
+    await user.type(field, "{Enter}");
+    expect(field).toHaveValue("");
+    await user.type(field, "Quiz");
+    await act(async () => answer());
+    expect(field).toHaveValue("Quiz");
   });
 
   it("says where a task went when it's in another week, with the way there", async () => {
@@ -2691,6 +2822,55 @@ describe("the connect page", () => {
     await waitFor(() => expect(client.disconnect).toHaveBeenCalledTimes(1));
   });
 
+  it("can't disconnect while a new link is being checked", async () => {
+    const client = fakeClient({ feed: aTodoFeedState({ status: "broken" }) });
+    let answer: () => void = () => {};
+    client.connect.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () =>
+          resolve({ status: "connected", feed: aTodoFeedState(), items: [] });
+      }),
+    );
+    signedIn();
+    wrap(<ConnectPage />);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText(/new ELMS calendar link/),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Connect the new link" }),
+    );
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+    client.answer({ feed: aTodoFeedState() });
+    answer();
+    await screen.findByText(/ELMS is connected\. /);
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+  });
+
+  it("takes Undo down once a new link is connected, from any page", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await screen.findByText("Project 2");
+    act(() => disconnectElms(queries));
+    expect(await screen.findByText("ELMS disconnected")).toBeVisible();
+    const popover = await openElms(user);
+    await user.type(
+      within(popover).getByLabelText(/ELMS calendar link/),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(
+      within(popover).getByRole("button", { name: "Connect ELMS" }),
+    );
+    await waitFor(() => expect(client.connect).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(screen.queryByText("ELMS disconnected")).toBeNull(),
+    );
+    expect(client.disconnect).toHaveBeenCalledOnce();
+  });
+
   it("is named ELMS link once connected, and Connect ELMS before", async () => {
     fakeClient({ items: [aTodoItem()] });
     signedIn();
@@ -2743,6 +2923,11 @@ describe("the connect page", () => {
     await user.type(field, "https://example.com/feed.ics");
     await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(field).toHaveAccessibleDescription(/^That link isn't from ELMS\./);
+    // Pasted without its https://: still our words, not the browser's bubble.
+    await user.clear(field);
+    await user.type(field, "umd.instructure.com/calendar");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(field).toHaveAccessibleDescription(/^That's a page in ELMS/);
     expect(client.connect).not.toHaveBeenCalled();
   });
 
@@ -2805,6 +2990,10 @@ describe("importWords", () => {
     expect(importWords(0, 0)).toBe("Nothing new to add from that file.");
     expect(importWords(12, 1)).toBe(
       "Added 12 deadlines from the file. 1 deadline was already on your ELMS feed or too far from today, so we left it out.",
+    );
+    // An event with no date we could read is neither of those.
+    expect(importWords(12, 0, 2)).toBe(
+      "Added 12 deadlines from the file. We couldn't read 2 events in it.",
     );
   });
 });

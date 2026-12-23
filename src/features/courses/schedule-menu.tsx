@@ -1,7 +1,11 @@
 import { Ellipsis, Link2 } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { renamePlan } from "~/features/schedule/actions";
-import { RenameInput, ScheduleActions } from "~/features/schedule/plan-tabs";
+import {
+  RenameInput,
+  ScheduleActions,
+  useFocusAfterRename,
+} from "~/features/schedule/plan-tabs";
 import { ViewFourYearItem } from "~/features/schedule/term-switcher";
 import { UndoItems } from "~/features/schedule/undo-items";
 import { copyScheduleLink } from "~/features/share/schedule-link";
@@ -18,17 +22,23 @@ import { Button } from "~/ui/button";
 export function useRename(current: CurrentPlan | null): {
   start: () => void;
   input: ReactNode;
+  /** The ⋯ it's started from, where focus goes back to. */
+  button: RefObject<HTMLButtonElement | null>;
 } {
   const [id, setId] = useState<string | null>(null);
   const plan = current?.source === "own" ? current.plan : null;
+  const button = useRef<HTMLButtonElement>(null);
+  const focusAfter = useFocusAfterRename(id !== null, () => button.current);
   return {
+    button,
     start: () => setId(plan?.id ?? null),
     input:
       plan && id === plan.id ? (
         <RenameInput
           plan={plan}
-          onDone={(name) => {
+          onDone={(name, keyed) => {
             if (name !== null) renamePlan(plan.id, name, "menu");
+            focusAfter(keyed);
             setId(null);
           }}
         />
@@ -40,9 +50,11 @@ export function useRename(current: CurrentPlan | null): {
 export function ScheduleMenu({
   current,
   onRename,
+  button,
 }: {
   current: CurrentPlan;
   onRename: () => void;
+  button: RefObject<HTMLButtonElement | null>;
 }) {
   const { plan } = current;
   const main = useMainPlan(plan.termId)?.id === plan.id;
@@ -62,6 +74,7 @@ export function ScheduleMenu({
       }}
       trigger={
         <Button
+          ref={button}
           variant="ghost"
           size="icon-sm"
           aria-label={`Actions for ${plan.name}`}

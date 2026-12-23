@@ -53,7 +53,7 @@ import {
   openPlan,
   renamePlan,
 } from "./actions";
-import { RenameInput } from "./plan-tabs";
+import { RenameInput, useFocusAfterRename } from "./plan-tabs";
 import { TermItems, ViewFourYearItem } from "./term-switcher";
 
 // The phone's term and plan (docs/decisions.md, "One bar at the top"): one
@@ -74,7 +74,11 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   const mainId = useMainPlan(termId)?.id;
   const marked = useHasDrafts(termId) ? mainId : undefined;
   const catalog = useTermCatalog(termId);
-  const [renaming, setRenaming] = useState(false);
+  // The schedule being renamed. Another can open meanwhile (this one deleted
+  // on another device): the field goes, never on to name that one.
+  const [renamingId, setRenaming] = useState<string | null>(null);
+  const renaming = renamingId !== null && renamingId === activeId;
+  if (renamingId !== null && !renaming) setRenaming(null);
   // This browser's schedules aren't read yet: no name, as none is known, its
   // place held at the width it last had.
   const hydrated = useWorkspace((s) => s.hydrated);
@@ -85,15 +89,17 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   // course field): the sheet leaves it there as it closes.
   const sentFocus = useRef(false);
   const mobile = useIsMobile();
+  const focusAfter = useFocusAfterRename(renaming, () => button.current);
 
   if (!term || !terms) return <Skeleton className="h-4 w-32" />;
   if (renaming && active)
     return (
       <RenameInput
         plan={active}
-        onDone={(name) => {
+        onDone={(name, keyed) => {
           if (name !== null) renamePlan(active.id, name, "menu");
-          setRenaming(false);
+          focusAfter(keyed);
+          setRenaming(null);
         }}
       />
     );
@@ -256,7 +262,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
             icon={<Pencil aria-hidden="true" />}
             onSelect={() => {
               sentFocus.current = true;
-              setRenaming(true);
+              setRenaming(active.id);
             }}
           >
             Rename {active.name}

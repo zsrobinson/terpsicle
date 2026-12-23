@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -94,6 +94,17 @@ describe("SidebarResizeHandle", () => {
     expect(useUi.getState().sidebarWidth).toBe(480);
     expect(cssWidth()).toBe("480px");
     expect(document.documentElement.style.cursor).toBe("");
+  });
+
+  it("gives the page its cursor and selection back when it goes mid-drag", () => {
+    const handle = renderHandle();
+    fireEvent.pointerDown(handle, { button: 0, clientX: 400, pointerId: 1 });
+    const root = document.documentElement.style;
+    expect(root.cursor).toBe("col-resize");
+    // A key or Back leaves the workbench with the pointer still down.
+    cleanup();
+    expect(root.cursor).toBe("");
+    expect(root.userSelect).toBe("");
   });
 
   it("goes back to the default on double-click", async () => {

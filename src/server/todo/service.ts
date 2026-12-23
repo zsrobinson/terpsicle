@@ -70,6 +70,7 @@ import {
   feedState,
   feedSuccessStatement,
   getFeed,
+  hasAny,
   hiddenCourses,
   listItems,
   listTasks,
@@ -214,6 +215,9 @@ export async function list(
       items.map((i) => i.uid),
     ),
     hidden: await hiddenCourses(env.DB, userId),
+    ...(!opened && items.length === 0 && (await hasAny(env.DB, userId))
+      ? { elsewhere: true as const }
+      : {}),
   };
 }
 
@@ -318,7 +322,8 @@ export async function refresh(
   );
   const after = await getFeed(env.DB, userId);
   return {
-    status: outcome.kind === "failed" ? "failed" : "fetched",
+    // Disconnected meanwhile, there's no feed to have fetched.
+    status: outcome.kind === "failed" || !after ? "failed" : "fetched",
     feed: after ? feedState(after) : null,
   };
 }

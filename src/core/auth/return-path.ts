@@ -36,6 +36,9 @@ export function safeReturnPath(
     return fallback;
   }
   if (url.origin !== BASE) return fallback;
+  // Dot segments can normalize to `//host` (`/a/..//evil.com`), which a
+  // browser reads as another site.
+  if (url.pathname.startsWith("//")) return fallback;
   if (/^\/api(\/|$)/.test(url.pathname)) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }

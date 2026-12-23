@@ -10,7 +10,15 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { AccountCluster } from "~/components/account-cluster";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
@@ -31,7 +39,7 @@ import {
   KEPT_ACCOUNT_DETAIL,
   KEPT_ACCOUNT_NOTE,
 } from "./account-boot";
-import { AccountButton } from "./account-button";
+import { AccountButton, preloadAccountMenu } from "./account-button";
 import {
   type AccountClient,
   FLAGS_OFF,
@@ -180,6 +188,10 @@ function fakeHooks() {
 class UnsavedChangesError extends Error {
   override name = "UnsavedChangesError";
 }
+
+// The menus' rows load once a page is up, before anyone opens one: how long
+// that takes isn't what these tests are about.
+beforeAll(preloadAccountMenu);
 
 beforeEach(() => {
   useAccount.setState({
@@ -396,6 +408,36 @@ describe("the top bar's account button", () => {
     });
     expect(client.auth.signOut).toHaveBeenCalledWith({ removeLocal: true });
     expect(hooks.afterSignOut).toHaveBeenCalledWith({ removeLocal: true });
+  });
+
+  it("says it's signing out while it waits, and takes no second press", async () => {
+    const client = await loaded(signedIn());
+    let answer = () => {};
+    client.auth.signOut.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ status: "signed-out" });
+        }),
+    );
+    const user = userEvent.setup();
+    wrap(<AccountButton />);
+    await user.click(
+      screen.getByRole("button", { name: "Account: Testudo Terrapin" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+    const row = await screen.findByRole("menuitem", { name: "Signing out…" });
+    await user.click(row);
+    await user.click(
+      screen.getByRole("menuitem", {
+        name: "Sign out and remove plans from this device",
+      }),
+    );
+    expect(client.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(hooks.beforeSignOut).not.toHaveBeenCalled();
+    await act(async () => answer());
+    expect(
+      await screen.findByRole("link", { name: "Sign in" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps everything, signed in, when changes haven't reached the account", async () => {

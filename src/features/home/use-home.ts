@@ -19,7 +19,12 @@ import type {
   TodoItem,
 } from "~/core/schema";
 import { campusMinutesOn, userClock } from "~/core/time";
-import { courseKey, isHiddenItem, itemCourse } from "~/core/todo/list";
+import {
+  courseKey,
+  isHiddenItem,
+  itemCourse,
+  newYorkClock,
+} from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
@@ -69,12 +74,23 @@ export interface HomeClock {
    * that had ended (`campusMinutesOn`).
    */
   minutes: Minutes;
+  /**
+   * New York's date, which deadlines go by, as on /todo. By the person's
+   * own, a student in Beijing on Monday morning lost Sunday night's work
+   * from This week while it was still hours away.
+   */
+  dueToday: IsoDate;
 }
 
 /** Home's clock at `now`; `timeZone` for tests, else this device's. */
 export function clockAt(now: number, timeZone?: string): HomeClock {
   const today = userClock(now, timeZone).date;
-  return { now, today, minutes: campusMinutesOn(today, now) };
+  return {
+    now,
+    today,
+    minutes: campusMinutesOn(today, now),
+    dueToday: newYorkClock(now).date,
+  };
 }
 
 /** The person's clock, a minute at a time: classes drop off as they end. */
@@ -212,14 +228,14 @@ export interface HomeTodo {
 }
 
 /**
- * Todo's week, asked for when `on` (signed in, with Todo on): the same
- * query as /todo's, so a check here is a check there, and a week either
- * page has read shows on the other at once.
+ * The week `today` (New York's date) is in, asked for when `on` (signed in,
+ * with Todo on): the same query as /todo's, so a check here is a check
+ * there, and a week either page has read shows on the other at once.
  */
 export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
   const thisWeek = useQuery({ ...todoWeekQuery(today), enabled: on });
   const phase = weekPhase(on, thisWeek);
-  const { items: all, done, hidden } = useTodoList();
+  const { items: all, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
   useAskElms(on);
   useForgetTodoOnSignOut();
@@ -236,7 +252,7 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
       phase,
       items: all.filter((i) => !isHiddenItem(i, hidden, plan)),
       done,
-      connected: feed !== null || all.length > 0,
+      connected: feed !== null || any,
       course: (item: TodoItem) => ({
         key: courseKey(item, plan),
         code: itemCourse(item, plan),
@@ -246,7 +262,7 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
       scheduler,
       retry,
     };
-  }, [phase, all, done, hidden, feed, scheduler, retry]);
+  }, [phase, all, done, hidden, any, feed, scheduler, retry]);
 }
 
 /**

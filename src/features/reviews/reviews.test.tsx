@@ -1,5 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REVIEW_HELD_WORDS } from "~/core/reviews";
@@ -320,6 +321,61 @@ describe("an instructor's page", () => {
       sort: "latest",
     });
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("drops more of the old order's when you change it before they come", async () => {
+    setAccount({ reviews: "on" });
+    let arrive = () => {};
+    const waited = new Promise<void>((done) => {
+      arrive = done;
+    });
+    fakeReviewsClient({
+      page: async (input) => ({
+        terpsicle: [],
+        planetTerp: [aPlanetTerpReview({ body: `The first, ${input.sort}.` })],
+        next: "2025-12-01T00:00:00.000Z|0123456789abcdef",
+      }),
+      planetTerp: async () => {
+        await waited;
+        return {
+          reviews: [
+            aPlanetTerpReview({ id: "fedcba9876543210", body: "Too late." }),
+          ],
+          next: null,
+        };
+      },
+    });
+    const user = userEvent.setup();
+    const latest = await load("brandt", { course: "CMSC351" });
+    const oldest = await load("brandt", { course: "CMSC351", sort: "oldest" });
+    if (latest.kind !== "instructor" || oldest.kind !== "instructor")
+      throw new Error("the loader didn't find brandt");
+    // The route keeps the page up and hands it the new order's answer.
+    const pages = { latest, oldest };
+    function Route() {
+      const [sort, setSort] = useState<keyof typeof pages>("latest");
+      return (
+        <>
+          <button type="button" onClick={() => setSort("oldest")}>
+            Reorder
+          </button>
+          <InstructorPage
+            data={pages[sort].instructor}
+            reviews={pages[sort].reviews}
+            sort={sort}
+            write={false}
+          />
+        </>
+      );
+    }
+    renderPage(<Route />);
+    await user.click(await screen.findByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: "Reorder" }));
+    await screen.findByText("The first, oldest.");
+    await act(async () => arrive());
+    expect(screen.queryByText("Too late.")).toBeNull();
+    // The new order's own next page is still to be asked for.
+    expect(screen.getByRole("button", { name: "Show more" })).toBeEnabled();
   });
 
   it("shows words as plain text, and nothing about who wrote them", async () => {

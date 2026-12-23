@@ -51,6 +51,7 @@ import {
   ChatRulesSeenStoreSchema,
   type CourseCode,
   type ReplyPreview,
+  type RoomId,
 } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { Avatar } from "~/features/auth/avatar";
@@ -81,8 +82,8 @@ import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_OPENING, RoomBar } from "./room-bar";
 import { RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
-import { dismissUndo, showNote, showUndo, useNow } from "./undo";
-import { useReplyIn, useUnsent } from "./unsent";
+import { showNote, showUndo, useNow } from "./undo";
+import { putBack, useReplyIn, useUnsent } from "./unsent";
 import { useDrawn } from "./use-drawn";
 
 // A room's conversation (V2.md §8.6): messages oldest to newest, replies
@@ -421,10 +422,22 @@ export function RoomView({
   const [jump, setJump] = useState<{ id: ChatMessageId; at: number } | null>(
     null,
   );
+  // The room on screen, or null once you've left: what older pages were
+  // loading for is over then, and a room you come back to opens at its newest.
+  const here = useRef<RoomId | null>(null);
+  useEffect(() => {
+    here.current = room.id;
+    return () => {
+      here.current = null;
+      setJump(null);
+    };
+  }, [room.id]);
   const jumpTo = useCallback(
     async (id: ChatMessageId, missing = "Couldn't find the original") => {
       if (!session) return false;
-      if (!(await session.loadUntil(room.id, id))) {
+      const found = await session.loadUntil(room.id, id);
+      if (here.current !== room.id) return false;
+      if (!found) {
         showNote(missing);
         return false;
       }
@@ -437,9 +450,15 @@ export function RoomView({
   const loaded = list?.loaded ?? false;
   const shownFor = useRef<string | null>(null);
   useEffect(() => {
+    // Out of the address: the same link again is asked for again.
+    if (!message) shownFor.current = null;
     if (!message || !loaded || shownFor.current === message) return;
     shownFor.current = message;
-    void jumpTo(message, "Couldn't find that message").then(onMessageShown);
+    const at = here.current;
+    void jumpTo(message, "Couldn't find that message").then(() => {
+      // Somewhere else by now: taking it out of the address would go back.
+      if (here.current === at && shownFor.current === message) onMessageShown();
+    });
   }, [message, loaded, jumpTo, onMessageShown]);
 
   // The message whose tools a tap brought up (a phone's): one at a time.
@@ -498,7 +517,11 @@ export function RoomView({
         : "Offline. What you send goes when you're back."
       : welcomed && status === "connecting"
         ? "Reconnecting…"
-        : null;
+        : welcomed && status === "signed-out"
+          ? "You're signed out. Reload to sign in."
+          : welcomed && status === "outdated"
+            ? chatErrorWords("old-client")
+            : null;
 
   const unread = useChatUnread();
   const mutes = useChatHome((s) => s.mutes);
@@ -641,11 +664,20 @@ export function RoomView({
                   mentionable(queryClient, room, conversation?.you?.directoryId)
                 }
                 onSend={(text, answers) => {
+                  const account = useAccount.getState().user?.id ?? null;
+                  const answering = answers ? replyingTo : null;
                   void session?.send(room.id, text, answers).then((result) => {
-                    if (!result.ok && result.code === "old-client")
+                    if (
+                      !result.ok &&
+                      (result.code === "old-client" ||
+                        result.code === "signed-out")
+                    )
                       noteToast(chatErrorWords(result.code), {
                         reload: true,
                       });
+                    // It never left, and nothing on the page has it.
+                    if (!result.ok && result.lost)
+                      putBack(account, room.id, text, answering);
                     // You've posted: the note has done its job.
                     if (result.ok && rulesSeen.seen === false)
                       rulesSeen.markSeen();
@@ -789,6 +821,16 @@ function Connecting({
   return <MessagesSkeleton />;
 }
 
+/**
+ * Whether a message's menu (or its emoji) is open: the list holds still under
+ * it. It would move with its message as a new one came in, and leave another
+ * choice under the pointer. As styles.css's `menu-open` tells it.
+ */
+const menuOpenIn = (log: HTMLElement) =>
+  log.querySelector(
+    '[data-menu-open], [aria-haspopup][aria-expanded="true"]',
+  ) !== null;
+
 function Messages({
   room,
   people,
@@ -868,7 +910,14 @@ function Messages({
   const lastId = last?.id;
   const firstId = items[0]?.id;
   const height = useRef(0);
+  /** How far down the list was at the last scroll. */
+  const scrolled = useRef(0);
   const lastAt = useRef<string | null>(null);
+  /**
+   * What the list hasn't followed while a message's menu is open: a message,
+   * which isn't seen yet either, or only a change of size.
+   */
+  const held = useRef<"message" | "size" | null>(null);
   const sentByYou =
     last?.local !== undefined &&
     you !== null &&
@@ -882,6 +931,10 @@ function Messages({
       lastAt.current !== null &&
       last.createdAt > lastAt.current;
     if (last) lastAt.current = last.createdAt;
+    if (atBottom.current && menuOpenIn(el)) {
+      if (newer) held.current = "message";
+      return;
+    }
     if (atBottom.current || sentByYou) {
       el.scrollTop = el.scrollHeight;
       atBottom.current = true;
@@ -893,9 +946,13 @@ function Messages({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (!atBottom.current && height.current && el.scrollHeight > height.current)
-      el.scrollTop += el.scrollHeight - height.current;
+    const grown = height.current ? el.scrollHeight - height.current : 0;
     height.current = el.scrollHeight;
+    if (atBottom.current || grown <= 0) return;
+    // Chrome keeps your place itself (scroll anchoring), but not from the
+    // very top, and Safari never does. It has by now if it's going to: the
+    // height was just read. So this is only for when it hasn't.
+    if (el.scrollTop - scrolled.current < grown / 2) el.scrollTop += grown;
   }, [firstId]);
 
   // A jump: to the message, in the middle of the pane, lit for a moment,
@@ -930,6 +987,20 @@ function Messages({
     el.scrollTo({ top: el.scrollHeight, behavior: still ? "auto" : "smooth" });
   };
 
+  // Seen: the room is on screen, you're at the bottom, and the tab is visible.
+  const seen = useRef(() => {});
+  useLayoutEffect(() => {
+    seen.current = () => {
+      if (
+        loaded &&
+        atBottom.current &&
+        held.current !== "message" &&
+        document.visibilityState === "visible"
+      )
+        onSeen();
+    };
+  }, [loaded, onSeen]);
+
   // Anything that changes size under you (the pane, a note over the
   // composer, a reaction, a quote, the phone's keyboard) keeps the
   // latest message in view while you're at the bottom.
@@ -937,25 +1008,45 @@ function Messages({
     const el = scroller.current;
     const inner = content.current;
     if (!el || !inner || typeof ResizeObserver === "undefined") return;
-    const stick = new ResizeObserver(() => {
+    const follow = () => {
+      if (menuOpenIn(el)) {
+        held.current ??= "size";
+        return;
+      }
       if (atBottom.current) el.scrollTop = el.scrollHeight;
       height.current = el.scrollHeight;
-    });
+      const unseen = held.current === "message";
+      held.current = null;
+      if (!unseen) return;
+      // Seen, or for the way back to say if you've gone further up.
+      if (atBottom.current) seen.current();
+      setNewBelow(!atBottom.current);
+    };
+    const stick = new ResizeObserver(follow);
     stick.observe(el);
     stick.observe(inner);
-    return () => stick.disconnect();
+    // A menu closed, or went with its message: what came in meanwhile comes
+    // into view.
+    const closed = new MutationObserver(() => {
+      if (held.current) follow();
+    });
+    closed.observe(inner, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["data-menu-open", "aria-expanded"],
+    });
+    return () => {
+      stick.disconnect();
+      closed.disconnect();
+    };
   }, []);
 
-  // Seen: the room is on screen, you're at the bottom, and the tab is visible.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new last message is seen again
   useEffect(() => {
-    if (!loaded) return;
-    const seen = () => {
-      if (atBottom.current && document.visibilityState === "visible") onSeen();
-    };
-    seen();
-    document.addEventListener("visibilitychange", seen);
-    return () => document.removeEventListener("visibilitychange", seen);
+    const look = () => seen.current();
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
   }, [loaded, lastId, onSeen]);
 
   const rows = items;
@@ -1002,9 +1093,15 @@ function Messages({
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;
-          const below = el.scrollHeight - el.scrollTop - el.clientHeight;
+          // What the list is holding below isn't somewhere you scrolled from.
+          const end = held.current
+            ? Math.min(height.current, el.scrollHeight)
+            : el.scrollHeight;
+          const below = end - el.scrollTop - el.clientHeight;
           atBottom.current = below < 48;
-          if (atBottom.current && !was) {
+          scrolled.current = el.scrollTop;
+          // What the list is holding waits for the menu to close.
+          if (atBottom.current && !was && held.current !== "message") {
             onSeen();
             setNewBelow(false);
           }
@@ -1385,7 +1482,7 @@ function useMessageActions(
         .create({ surface: "chat", ref, reason, note: null })
         .then((r) => r.status)
         .catch(() => "failed" as const);
-      showUndo("Reported. It's hidden for you.", () => {
+      const dismiss = showUndo("Reported. It's hidden for you.", () => {
         hidden.undo();
         void sent.then(async (status) => {
           if (status !== "reported") return;
@@ -1399,7 +1496,7 @@ function useMessageActions(
       void sent.then((status) => {
         if (status === "reported") return;
         // Nothing was reported: no Undo, and it's back.
-        dismissUndo();
+        dismiss();
         hidden.undo();
         if (status === "failed")
           showNote("We couldn't send that report.", () => report(item, reason));
@@ -1424,13 +1521,20 @@ function useMessageActions(
           return false;
         }
         showUndo("Message edited", () => {
-          void session.edit(room.id, item.id, before);
+          void session.edit(room.id, item.id, before).then((undone) => {
+            if (!undone.ok)
+              showNote(
+                chatErrorWords(undone.code, undone.retryAfter, undone.until),
+              );
+          });
         });
         return true;
       },
       remove: (item) => {
         if (!session) return;
-        const { undo, send } = session.deleteLater(room.id, item.id);
+        const { undo, send } = session.deleteLater(room.id, item.id, () =>
+          showNote("We couldn't delete that message."),
+        );
         showUndo("Message deleted", undo, send);
       },
       react: (item, reaction, on) => {
@@ -1442,13 +1546,14 @@ function useMessageActions(
         });
       },
       retry: (item) => {
-        if (item.local)
-          void session?.retry(
-            item.local.req,
-            item.room,
-            item.text,
-            item.replyTo,
-          );
+        if (!item.local) return;
+        const account = useAccount.getState().user?.id ?? null;
+        void session
+          ?.retry(item.local.req, item.room, item.text, item.replyTo)
+          .then((result) => {
+            if (!result.ok && result.lost)
+              putBack(account, item.room, item.text, null);
+          });
       },
       discard: (item) => {
         if (!item.local || !session) return;

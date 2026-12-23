@@ -104,7 +104,11 @@ export function CoursesPanel() {
   const counts = facts.map((fact) => <Digits key={fact} text={fact} />);
   const menu =
     current.source === "own" ? (
-      <ScheduleMenu current={current} onRename={rename.start} />
+      <ScheduleMenu
+        current={current}
+        onRename={rename.start}
+        button={rename.button}
+      />
     ) : undefined;
 
   return (

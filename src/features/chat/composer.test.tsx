@@ -7,9 +7,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CHAT_TEXT_MAX } from "~/core/schema";
 import { TooltipProvider } from "~/ui/tooltip";
 import { ANSWERS_HINT, Composer, ROOM_RULE } from "./composer";
-import { forgetUnsent, useReplyIn } from "./unsent";
+import { forgetUnsent, putBack, useReplyIn } from "./unsent";
 
 const ROOM = "202701:CMSC351";
 
@@ -131,6 +132,30 @@ describe("Composer", () => {
     expect(field).not.toHaveFocus();
   });
 
+  it("leaves an input method's Enter to it, in Safari too", () => {
+    const { onSend } = composer();
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "数学" } });
+    // Safari's: the composition has ended, and only the keyCode says so.
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 13 });
+    expect(onSend).toHaveBeenCalledWith("数学", null);
+  });
+
+  it("won't send past the limit, and says by how much", async () => {
+    putBack(null, ROOM, "a".repeat(CHAT_TEXT_MAX + 2), null);
+    const { onSend, user } = composer();
+    expect(screen.getByText("2 too many")).toBeVisible();
+    const field = screen.getByRole("textbox");
+    await user.click(field);
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSend).not.toHaveBeenCalled();
+    expect(field).toHaveValue("a".repeat(CHAT_TEXT_MAX + 2));
+  });
+
   it("won't send nothing", async () => {
     const { onSend, user } = composer();
     const send = screen.getByRole("button", { name: "Send" });
@@ -242,6 +267,22 @@ describe("Composer", () => {
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("listbox")).toBeNull();
       await user.type(field, " @h");
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    });
+
+    it("offers members again for an @ where the last one was picked or closed", async () => {
+      const { onSend, user } = composer(null, async () => MEMBERS);
+      const field = screen.getByRole("textbox");
+      await user.type(field, "@o");
+      await screen.findByRole("listbox");
+      await user.keyboard("{Enter}thanks{Enter}");
+      expect(onSend).toHaveBeenCalledWith("@Omar Ali thanks", null);
+      await user.type(field, "@h");
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      await user.clear(field);
+      await user.type(field, "@h");
       expect(await screen.findByRole("listbox")).toBeInTheDocument();
     });
 

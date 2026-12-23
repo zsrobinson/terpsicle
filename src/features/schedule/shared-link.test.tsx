@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { deflateSync, strToU8 } from "fflate";
 import { describe, expect, it, vi } from "vitest";
 import { encodeShare, toBase64Url } from "~/core/share";
-import { archivedFixtureTermId, aSharePayload } from "~/fixtures";
+import { aBlock, archivedFixtureTermId, aSharePayload } from "~/fixtures";
 import { track } from "~/lib/analytics";
 import { plansInTerm } from "~/state/plan-ops";
 import { locationWith } from "~/state/testing";
@@ -66,6 +66,41 @@ describe("shared link view", () => {
     expect(track).toHaveBeenCalledWith("shared_plan_saved", {
       droppedSections: 0,
     });
+  });
+
+  it("undo and redo's keys leave your own schedules alone while it's open", async () => {
+    const { user } = await renderShell({ sharedParam: await sharedLink() });
+    await restoreLocalState();
+    expect(await screen.findByText("Shared schedule")).toBeVisible();
+    const store = useWorkspace.getState;
+    act(() =>
+      store().commit("Added Gym", (w) => ({
+        ...w,
+        blocks: [...w.blocks, aBlock({ termId: TERM })],
+      })),
+    );
+    await user.keyboard("{Control>}z{/Control}");
+    expect(store().blocks).toHaveLength(1);
+    act(() => void store().undo());
+    await user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
+    expect(store().blocks).toHaveLength(0);
+  });
+
+  it("undoing a saved copy leaves the term its empty schedule", async () => {
+    const { user, setProps } = await renderShell({
+      sharedParam: await sharedLink(),
+      onClearShared: () => setProps({ sharedParam: undefined }),
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Save a copy" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(plansInTerm(useWorkspace.getState().plans, TERM)).toMatchObject([
+      { name: "Schedule A", courses: [] },
+    ]);
+    expect(
+      await screen.findByRole("button", { name: "Schedule A" }),
+    ).toBeVisible();
   });
 
   it("✕ goes back to your plans", async () => {

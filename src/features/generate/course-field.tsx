@@ -138,25 +138,35 @@ export function CourseField({
       seats: null,
       fit: null,
     });
-    const matches = (
+    const every =
       ready?.engine.queryCourses(
         ready.search,
         parsed,
         (code) => index.courses.get(code),
-        (course) => !exclude.has(course.code) && keep(course),
-      ) ?? []
-    )
+        keep,
+      ) ?? [];
+    const matches = every
+      .filter((course) => !exclude.has(course.code))
       .slice(0, room)
       .map(
         (course): Suggestion => ({ kind: "course", key: course.code, course }),
       );
+    const listed = every[0];
     return {
       suggestions: [
         ...(found.exact ? [wildcardRow(found.exact)] : []),
         ...matches,
         ...(found.related ? [wildcardRow(found.related)] : []),
       ],
-      hint: found.hint,
+      // Shown only with nothing to suggest: words that find nothing get an
+      // answer, once the term's index can give one.
+      hint:
+        found.hint ??
+        (!ready
+          ? null
+          : listed
+            ? `${listed.code} is in the list already.`
+            : `No courses match "${query.trim()}".`),
     };
   }, [index, ready, query, exclude, takesWildcards, complete, termName]);
 

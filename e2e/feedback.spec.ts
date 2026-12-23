@@ -134,6 +134,64 @@ test("a bug goes with its screenshot, labels blacked out, and Undo takes it back
   await expect(sheet(page).getByLabel("What happened?")).toHaveValue(words);
 });
 
+test("Edit blacks out what the mouse drags over, in the picture that's sent", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone's sheet isn't a popover the editor opens over");
+  await openDemo(page);
+  await openSheet(page);
+  const shot = page.getByTestId("feedback-shot");
+  await expect(shot).toBeVisible({ timeout: 30_000 });
+  const before = await shot.getAttribute("src");
+
+  await sheet(page).getByRole("button", { name: "Edit" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit the screenshot" });
+  const canvas = editor.getByRole("img", { name: /^The screenshot/ });
+  /** The canvas's pixel at this share of its width and height. */
+  const pixel = (x: number, y: number) =>
+    canvas.evaluate(
+      (el, at) => {
+        const c = el as HTMLCanvasElement;
+        const px = [at.x * c.width, at.y * c.height, 1, 1] as const;
+        return [...(c.getContext("2d")?.getImageData(...px).data ?? [])];
+      },
+      { x, y },
+    );
+  // The picture's there before anything is pressed.
+  await expect.poll(async () => (await pixel(0.5, 0.5))[3]).toBe(255);
+  expect(await pixel(0.3, 0.3)).not.toEqual([0, 0, 0, 255]);
+
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("the canvas has no box");
+  const at = (share: number) =>
+    [box.x + box.width * share, box.y + box.height * share] as const;
+  await page.mouse.move(...at(0.2));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.4), { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => pixel(0.3, 0.3)).toEqual([0, 0, 0, 255]);
+
+  await editor.getByRole("button", { name: "Done" }).click();
+  await expect(editor).toBeHidden();
+  await expect(sheet(page)).toBeVisible();
+  await expect(shot).not.toHaveAttribute("src", before ?? "");
+  const sent = await shot.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d");
+    ctx?.drawImage(img, 0, 0);
+    return Math.max(
+      ...(ctx
+        ?.getImageData(c.width * 0.3, c.height * 0.3, 1, 1)
+        .data.slice(0, 3) ?? [255]),
+    );
+  });
+  // Black, give or take how the picture was compressed.
+  expect(sent).toBeLessThan(8);
+});
+
 test("the sheet passes axe in both themes, and Esc keeps the draft", async ({
   page,
   isMobile,

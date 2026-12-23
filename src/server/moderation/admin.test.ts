@@ -111,6 +111,13 @@ async function itemFor(targetId: string): Promise<QueueItem> {
   return item;
 }
 
+/** What the panel sends for a decision on an item it's showing. */
+const decision = (
+  item: QueueItem,
+  action: "approve" | "remove",
+  reason: string,
+) => ({ id: item.id, textHash: item.textHash, action, reason });
+
 describe("admin moderation API", () => {
   it("answers only the admin: 401 signed out, 403 for anyone else", async () => {
     expect((await call("queue", {}, {}, "nobody")).status).toBe(401);
@@ -149,11 +156,7 @@ describe("admin moderation API", () => {
 
     const approved = ResolveResultSchema.parse(
       await (
-        await call(
-          "resolve",
-          { id: toApprove.id, action: "approve", reason: "fine" },
-          options,
-        )
+        await call("resolve", decision(toApprove, "approve", "fine"), options)
       ).json(),
     );
     expect(approved).toMatchObject({
@@ -166,11 +169,7 @@ describe("admin moderation API", () => {
     });
     const removed = ResolveResultSchema.parse(
       await (
-        await call(
-          "resolve",
-          { id: toRemove.id, action: "remove", reason: "hate" },
-          options,
-        )
+        await call("resolve", decision(toRemove, "remove", "hate"), options)
       ).json(),
     );
     expect(removed).toMatchObject({
@@ -247,19 +246,88 @@ describe("admin moderation API", () => {
       },
     };
     await expect(
-      call(
-        "resolve",
-        { id: item.id, action: "approve", reason: "fine" },
-        failing,
-      ),
+      call("resolve", decision(item, "approve", "fine"), failing),
     ).rejects.toThrow("room offline");
     expect((await itemFor(targetId)).status).toBe("open");
+  });
+
+  it("decides nothing about words the owner hasn't read", async () => {
+    const handler = vi.fn<ModerationHandler>(async () => undefined);
+    const options: ApiOptions = { moderationHandlers: { review: handler } };
+    const targetId = await holdOne();
+    const seen = await itemFor(targetId);
+    // The author edits while the panel's open; the edit is held on the same item.
+    const text = `${heldText(n)} And now some words the owner never saw.`;
+    await moderate(
+      apiEnv,
+      { kind: "review", text, context: { targetId } },
+      { now: NOW },
+    );
+    for (const action of ["approve", "remove"] as const) {
+      const late = await call(
+        "resolve",
+        decision(seen, action, "hate"),
+        options,
+      );
+      expect(await late.json()).toEqual({ status: "changed" });
+    }
+    expect(handler).not.toHaveBeenCalled();
+    const now = await itemFor(targetId);
+    expect(now).toMatchObject({ id: seen.id, status: "open", text });
+    const read = await call(
+      "resolve",
+      decision(now, "approve", "fine"),
+      options,
+    );
+    expect(await read.json()).toMatchObject({ status: "ok" });
+  });
+
+  it("shows the owner an edit its own check hasn't answered for yet", async () => {
+    const targetId = await holdOne();
+    const seen = await itemFor(targetId);
+    const edited = `${heldText(n)} And now some words nobody has read.`;
+    // The feature already has the edit; the queue doesn't.
+    const options: ApiOptions = {
+      moderationHandlers: {
+        review: async (_ref, _decision, { text }) =>
+          text === edited ? undefined : { changedTo: edited },
+      },
+    };
+    const early = await call(
+      "resolve",
+      decision(seen, "approve", "fine"),
+      options,
+    );
+    expect(await early.json()).toEqual({ status: "changed" });
+    const now = await itemFor(targetId);
+    expect(now).toMatchObject({ id: seen.id, text: edited, scores: {} });
+    const read = await call(
+      "resolve",
+      decision(now, "approve", "fine"),
+      options,
+    );
+    expect(await read.json()).toMatchObject({ status: "ok" });
+  });
+
+  it("won't decide an item twice", async () => {
+    const handler = vi.fn<ModerationHandler>(async () => undefined);
+    const options: ApiOptions = { moderationHandlers: { review: handler } };
+    const item = await itemFor(await holdOne());
+    await call("resolve", decision(item, "remove", "hate"), options);
+    // Another tab still shows it waiting.
+    const again = await call(
+      "resolve",
+      decision(item, "approve", "fine"),
+      options,
+    );
+    expect(await again.json()).toEqual({ status: "already-decided" });
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it("won't undo onto an item that was held again since", async () => {
     const targetId = await holdOne();
     const first = await itemFor(targetId);
-    await call("resolve", { id: first.id, action: "approve", reason: "fine" });
+    await call("resolve", decision(first, "approve", "fine"));
     // The author edits; the edit is held again, as a new open row.
     await moderate(
       apiEnv,
@@ -277,6 +345,7 @@ describe("admin moderation API", () => {
   it("answers not-found for an unknown item and rejects bad input", async () => {
     const unknown = await call("resolve", {
       id: "AAAAAAAAAAAAAAAAAAAAAA",
+      textHash: "0".repeat(64),
       action: "remove",
       reason: "spam",
     });
@@ -286,6 +355,7 @@ describe("admin moderation API", () => {
     ).toEqual({ status: "not-found" });
     const bad = await call("resolve", {
       id: "AAAAAAAAAAAAAAAAAAAAAA",
+      textHash: "0".repeat(64),
       action: "delete",
       reason: "spam",
     });

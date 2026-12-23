@@ -438,6 +438,7 @@ export function generatePlans(
       relaxations: [],
       nearMisses: [],
       wildcards: built.wildcards,
+      unplaced: [...outcome.unplaced],
       filterCounts: counted
         ? filterCounts(request, data, outcome.found, options)
         : [],
@@ -496,6 +497,7 @@ export function generatePlans(
     relaxations,
     nearMisses: misses,
     wildcards: built.wildcards,
+    unplaced: [...outcome.unplaced],
     filterCounts: [],
   };
 }

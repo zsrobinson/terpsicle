@@ -76,6 +76,7 @@ import {
   markRead,
   memberCounts,
   planSections,
+  readGoneNotifications,
   readMarkers,
   readNotifications,
   readProfiles,
@@ -134,6 +135,8 @@ export const CHAT_CLOSE = {
   deleted: 4002,
   /** The account is gone or signed out. */
   signedOut: 4003,
+  /** Something failed here before a frame was answered: ask again. */
+  failed: 1011,
 } as const;
 
 /** A message still `checking` after this long is screened again by the alarm. */
@@ -179,6 +182,13 @@ function requestIdOf(value: unknown): string | null {
   return req.success ? req.data : null;
 }
 
+/**
+ * Whether classmates see the message, or may have before an edit: only then
+ * can it have notified anyone.
+ */
+const wasUp = (row: MessageRow): boolean =>
+  row.status === "visible" || row.edited_at !== null;
+
 export class CourseChat extends DurableObject<Env> {
   readonly #store: ObjectStore;
   #termId: string | null;
@@ -188,6 +198,8 @@ export class CourseChat extends DurableObject<Env> {
   readonly #typing = new Map<string, number>();
   /** Authors whose chat_author_courses row this instance has written. */
   readonly #authorsRecorded = new Set<string>();
+  /** Each person's last write still under way (`#inTurn`). */
+  readonly #turns = new Map<string, Promise<void>>();
   /** Screens in flight per message, so the alarm doesn't start another. */
   readonly #screening = new Map<string, number>();
 
@@ -242,6 +254,18 @@ export class CourseChat extends DurableObject<Env> {
     ws: WebSocket,
     message: string | ArrayBuffer,
   ): Promise<void> {
+    try {
+      await this.#answer(ws, message);
+    } catch (error) {
+      // D1 or R2 failed, so this frame gets no answer, and a socket that
+      // stays open would leave the app waiting for one. Hanging up makes it
+      // connect again and ask again; a send's request id stops a copy.
+      console.error({ chat: "frame failed", error: String(error) });
+      ws.close(CHAT_CLOSE.failed, "Try again.");
+    }
+  }
+
+  async #answer(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const att = this.#attachment(ws);
     if (!att) return ws.close(CHAT_CLOSE.signedOut, "Sign in again.");
     this.#bind(att.term, att.course);
@@ -383,10 +407,27 @@ export class CourseChat extends DurableObject<Env> {
     att: Attachment,
     frame: Extract<ChatClientFrame, { type: "send" }>,
   ): Promise<void> {
+    const row = await this.#inTurn(att.user, () =>
+      this.#insert(ws, att, frame),
+    );
+    if (!row) return;
+    const { req } = frame;
+    await this.#scheduleAlarm(Date.now());
+    await this.#ack(ws, req, row);
+    await this.#toAuthor(row, ws, "message");
+    if (await this.#spam(row, Date.now())) return;
+    await this.#screen(row);
+  }
+
+  /** Keeps a new message, `checking`; null when it's refused or a resend, which it answers. */
+  async #insert(
+    ws: WebSocket,
+    att: Attachment,
+    frame: Extract<ChatClientFrame, { type: "send" }>,
+  ): Promise<MessageRow | null> {
     const { req, room } = frame;
-    const now = Date.now();
-    const gate = await this.#writeGate(ws, att, room, req, now);
-    if (!gate) return;
+    const gate = await this.#writeGate(ws, att, room, req);
+    if (!gate) return null;
     // Before the message exists, so account deletion always finds it,
     // even one that's never shown (V2.md §8.5). Awaited before the checks
     // below, so nothing interleaves between them and the insert.
@@ -394,20 +435,28 @@ export class CourseChat extends DurableObject<Env> {
       await recordAuthorCourse(this.env.DB, att.user, att.term, att.course);
       this.#authorsRecorded.add(att.user);
     }
+    // Taken here, not when the frame came: a message's time then goes up
+    // with its place in the room, however long the waits above were.
+    const now = Date.now();
     // A resend after a reconnect: the first one's answer, not a copy.
     const earlier = this.#store.messageByRequest(att.user, req);
-    if (earlier) return this.#ack(ws, req, earlier);
+    if (earlier) {
+      await this.#ack(ws, req, earlier);
+      return null;
+    }
 
     let replyTo: string | null = null;
     if (frame.replyTo !== null) {
       const original = this.#store.message(frame.replyTo);
       // Any message you can see, a reply or a tombstone among them: a reply
       // answers that message itself.
-      if (original?.room_id !== room || !this.#canSee(original, att.user))
-        return this.#error(ws, req, "not-found");
+      if (original?.room_id !== room || !this.#canSee(original, att.user)) {
+        this.#error(ws, req, "not-found");
+        return null;
+      }
       replyTo = original.id;
     }
-    if (this.#slowDown(ws, att, req, now)) return;
+    if (this.#slowDown(ws, att, req, now)) return null;
 
     const at = new Date(now).toISOString();
     const first = !this.#store.exists;
@@ -430,11 +479,7 @@ export class CourseChat extends DurableObject<Env> {
       this.#store.setMeta("term_id", att.term);
       this.#store.setMeta("course_code", att.course);
     }
-    await this.#scheduleAlarm(now);
-    await this.#ack(ws, req, row);
-    await this.#toAuthor(row, ws, "message");
-    if (await this.#spam(row, now)) return;
-    await this.#screen(row);
+    return row;
   }
 
   async #edit(
@@ -443,24 +488,35 @@ export class CourseChat extends DurableObject<Env> {
     frame: Extract<ChatClientFrame, { type: "edit" }>,
   ): Promise<void> {
     const { req, room } = frame;
+    const row = await this.#inTurn(att.user, async () => {
+      if (!(await this.#writeGate(ws, att, room, req))) return null;
+      // Read after the wait above: the message may have gone, or gone up or
+      // down, meanwhile.
+      const own = this.#ownMessage(ws, att, room, frame.id, req);
+      if (!own) return null;
+      if (own.body === frame.text) {
+        await this.#ack(ws, req, own);
+        return null;
+      }
+      const at = Date.now();
+      if (this.#slowDown(ws, att, req, at)) return null;
+      this.#store.editMessage(
+        own.id,
+        frame.text,
+        new Date(at).toISOString(),
+        at + RECHECK_MS,
+      );
+      this.#store.logSend(att.user, at, at - DAY_MS);
+      // Reports hid it from the room for good: new words don't bring it back.
+      if (own.status === "held" && own.held_reason === "reported")
+        this.#store.setModeration(own.id, "held", "reported", null);
+      return own;
+    });
+    if (!row) return;
     const now = Date.now();
-    const row = this.#ownMessage(ws, att, room, frame.id, req);
-    if (!row || !(await this.#writeGate(ws, att, room, req, now))) return;
-    if (row.body === frame.text) return this.#ack(ws, req, row);
-    if (this.#slowDown(ws, att, req, now)) return;
-    this.#store.editMessage(
-      row.id,
-      frame.text,
-      new Date(now).toISOString(),
-      now + RECHECK_MS,
-    );
-    this.#store.logSend(att.user, now, now - DAY_MS);
-    // Reports hid it from the room for good: new words don't bring it back,
-    // and a re-read of the old ones waiting in moderation no longer applies.
-    if (row.status === "held" && row.held_reason === "reported") {
-      this.#store.setModeration(row.id, "held", "reported", null);
+    // A re-read of the old words waiting in moderation no longer applies.
+    if (row.status === "held" && row.held_reason === "reported")
       await this.#forgetReread(row.id);
-    }
     const edited = this.#store.message(row.id);
     if (!edited) return;
     if (edited.status === "held") {
@@ -482,20 +538,28 @@ export class CourseChat extends DurableObject<Env> {
     frame: Extract<ChatClientFrame, { type: "delete" }>,
   ): Promise<void> {
     const { req, room } = frame;
-    const row = this.#ownMessage(ws, att, room, frame.id, req);
-    if (!row || !(await this.#writeGate(ws, att, room, req, Date.now())))
-      return;
+    const row = await this.#inTurn(att.user, async () => {
+      if (!(await this.#writeGate(ws, att, room, req))) return null;
+      // Read after the wait above: one that went up meanwhile leaves a
+      // tombstone, since classmates have it.
+      const own = this.#ownMessage(ws, att, room, frame.id, req);
+      if (own?.status === "visible")
+        this.#store.tombstone(own.id, new Date().toISOString());
+      else if (own) this.#store.deleteMessage(own.id);
+      return own;
+    });
+    if (!row) return;
     if (row.status !== "visible") {
-      // Only its author ever saw it: it goes entirely.
-      this.#store.deleteMessage(row.id);
+      // Nobody else sees it now: it went entirely.
       this.#sendFrame(ws, { type: "ack", req, message: null });
       const deleted: ChatServerFrame = { type: "deleted", room, id: row.id };
       for (const other of this.ctx.getWebSockets(att.user))
         if (other !== ws) this.#sendFrame(other, deleted);
+      // It may have been up, and named someone, before an edit.
+      if (wasUp(row)) await this.#forgetNotified(row);
       return;
     }
     // The room saw it: a tombstone keeps the record, without the text.
-    this.#store.tombstone(row.id, new Date().toISOString());
     const gone = this.#store.message(row.id);
     if (!gone) return;
     const [message] = await this.#render([gone]);
@@ -505,6 +569,7 @@ export class CourseChat extends DurableObject<Env> {
         except: ws,
         about: row.id,
       });
+    await this.#forgetNotified(row);
   }
 
   async #react(
@@ -513,19 +578,28 @@ export class CourseChat extends DurableObject<Env> {
     frame: Extract<ChatClientFrame, { type: "react" }>,
   ): Promise<void> {
     const { req, room } = frame;
-    const now = Date.now();
-    if (!(await this.#writeGate(ws, att, room, req, now))) return;
-    const row = this.#store.message(frame.id);
-    if (row?.room_id !== room || row.status !== "visible" || row.deleted_at)
-      return this.#error(ws, req, "not-found");
-    const changed = this.#store.setReaction(
-      row.id,
-      frame.reaction,
-      att.user,
-      frame.on,
-      new Date(now).toISOString(),
-    );
-    if (!changed) return this.#error(ws, req, "full");
+    const row = await this.#inTurn(att.user, async () => {
+      if (!(await this.#writeGate(ws, att, room, req))) return null;
+      const found = this.#store.message(frame.id);
+      if (
+        found?.room_id !== room ||
+        found.status !== "visible" ||
+        found.deleted_at
+      ) {
+        this.#error(ws, req, "not-found");
+        return null;
+      }
+      const changed = this.#store.setReaction(
+        found.id,
+        frame.reaction,
+        att.user,
+        frame.on,
+        new Date().toISOString(),
+      );
+      if (!changed) this.#error(ws, req, "full");
+      return changed ? found : null;
+    });
+    if (!row) return;
     await this.#ack(ws, req, row);
     const reactions = this.#store.reactionsFor([row.id]).get(row.id) ?? {};
     await this.#broadcast(
@@ -694,24 +768,35 @@ export class CourseChat extends DurableObject<Env> {
     /** Why, when moderation says (a retry's reasons); none from the owner's approve. */
     reasons?: readonly ModerationReason[];
     /**
-     * A re-read's: the words it read. It applies only while the message
-     * still says them and is up or being checked, so it never lands on an
-     * edit or lifts what the spam guard or reports kept out.
+     * The words it's about, a re-read's or the owner's: it applies only
+     * while the message still says them, so it never lands on an edit.
      */
-    retriedText?: string;
-  }): Promise<void> {
+    text?: string;
+    /**
+     * A re-read's: it applies only to a message that's up or being checked,
+     * so it never lifts what the spam guard or reports kept out.
+     */
+    retry?: true;
+  }): Promise<{ changedTo: string } | null> {
     this.#bind(target.termId, target.courseCode);
     const moderation = chatModeration(target.decision, target.reasons ?? []);
-    if (target.retriedText === undefined)
-      // The owner's own tools: what they say goes.
-      return this.#apply(target.messageId, moderation, undefined, {
-        lift: true,
-      });
     const row = this.#store.message(target.messageId);
-    if (row?.status !== "visible" && row?.status !== "checking") return;
-    await this.#apply(target.messageId, moderation, target.retriedText, {
-      help: offersHelpLine(target.decision, target.reasons ?? []),
-    });
+    if (!row) return null;
+    if (target.text !== undefined && row.body !== target.text)
+      // Deleted since: only its tombstone's left, with nothing to decide.
+      return row.deleted_at ? null : { changedTo: row.body };
+    if (target.retry && row.status !== "visible" && row.status !== "checking")
+      return null;
+    await this.#apply(
+      row.id,
+      moderation,
+      target.text,
+      target.retry
+        ? { help: offersHelpLine(target.decision, target.reasons ?? []) }
+        : // The owner's own tools: what they say goes.
+          { lift: true },
+    );
+    return null;
   }
 
   /** Drops a re-read waiting in moderation for this message: it's moot now. */
@@ -909,6 +994,7 @@ export class CourseChat extends DurableObject<Env> {
         "chat",
         chatTargetId(target.termId, target.courseCode, row.id),
       );
+      if (wasUp(row)) await this.#forgetNotified(row);
       if (row.status !== "visible") continue;
       await this.#broadcast(row.room_id, () => ({
         type: "deleted",
@@ -964,8 +1050,10 @@ export class CourseChat extends DurableObject<Env> {
     const row = this.#store.message(id);
     if (!row || (screenedText !== undefined && row.body !== screenedText))
       return;
-    // What the spam guard or reports kept out stays out, whatever a
-    // screening says; only the owner's own tools (`lift`) bring it back.
+    // What the owner removed stays removed, and what the spam guard or
+    // reports kept out stays out, whatever a screening says; only the
+    // owner's own tools (`lift`) change it.
+    if (!options.lift && row.status === "removed") return;
     if (
       moderation.state === "visible" &&
       !options.lift &&
@@ -999,19 +1087,44 @@ export class CourseChat extends DurableObject<Env> {
     if (!changed) return;
     if (status === "visible") await this.#published(after);
     else if (row.status === "visible") await this.#withdrawn(row);
+    // Not up, and not on its way back: an edit still being checked waits.
+    if ((status === "held" || status === "removed") && wasUp(row))
+      await this.#forgetNotified(row);
+  }
+
+  /** Nobody can open it any more, so nobody's bell counts it. */
+  async #forgetNotified(row: MessageRow): Promise<void> {
+    const parsed = parseRoomId(row.room_id);
+    if (!parsed) return;
+    await readGoneNotifications(
+      this.env.DB,
+      parsed.termId,
+      parsed.courseCode,
+      row.id,
+      new Date().toISOString(),
+    );
   }
 
   /** A message everyone in the room may now see. */
   async #published(row: MessageRow): Promise<void> {
     const [message] = await this.#render([row]);
     if (!message) return;
+    // Its names and rooms are read first: deleted or edited meanwhile, its
+    // old words don't go out after what took their place.
+    const current = () => {
+      const now = this.#store.message(row.id);
+      return now?.status === "visible" && now.body === row.body;
+    };
     await this.#broadcast(
       row.room_id,
       (other) =>
-        other.user === row.author_id ? null : { type: "message", message },
+        other.user === row.author_id || !current()
+          ? null
+          : { type: "message", message },
       { about: row.id },
     );
     await this.#recordVisible(row);
+    if (!current()) return;
     // Pushes go out after the room has the message (V2.md §8.4 step 4).
     this.ctx.waitUntil(this.#notify(row));
   }
@@ -1039,6 +1152,15 @@ export class CourseChat extends DurableObject<Env> {
         hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
       });
+      // Gone, or not posted after an edit, while that was written: read it,
+      // as those do.
+      const still = this.#store.message(row.id);
+      if (
+        !still ||
+        still.deleted_at ||
+        (still.status !== "visible" && still.status !== "checking")
+      )
+        await this.#forgetNotified(row);
     } catch (error) {
       console.warn({ chat: "notify failed", error: String(error) });
     }
@@ -1462,12 +1584,12 @@ export class CourseChat extends DurableObject<Env> {
     att: Attachment,
     room: RoomId,
     req: string,
-    now: number,
   ): Promise<{ course: ChatCourse; profile: ChatProfile } | null> {
     const [course, profile] = await Promise.all([
       this.#course(),
       this.#profile(att.user, 0),
     ]);
+    const now = Date.now();
     if (!profile?.active) {
       this.#error(ws, req, "signed-out");
       return null;
@@ -1498,6 +1620,25 @@ export class CourseChat extends DurableObject<Env> {
       return null;
     }
     return { course, profile };
+  }
+
+  /**
+   * One person's writes, one at a time: each waits on D1 before it touches
+   * the store, and D1 may answer a later frame first, which would swap two
+   * messages or leave on a reaction just taken off.
+   */
+  async #inTurn<T>(userId: string, write: () => Promise<T>): Promise<T> {
+    const turn = (this.#turns.get(userId) ?? Promise.resolve()).then(write);
+    const over = turn.then(
+      () => {},
+      () => {},
+    );
+    this.#turns.set(userId, over);
+    try {
+      return await turn;
+    } finally {
+      if (this.#turns.get(userId) === over) this.#turns.delete(userId);
+    }
   }
 
   /** Sends `slow-down` and returns true past a send limit. */

@@ -28,6 +28,7 @@ import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import { isComposing } from "./composing";
 import { showNote } from "./undo";
 import { useUnsent } from "./unsent";
 
@@ -179,8 +180,11 @@ export function Composer({
       </p>
     );
 
+  // A mention put in, or words put back, can run past the field's own limit.
+  const left = CHAT_TEXT_MAX - draft.length;
+  const sendable = text !== "" && left >= 0;
   const send = () => {
-    if (!text) {
+    if (!sendable) {
       field.current?.focus();
       return;
     }
@@ -203,7 +207,8 @@ export function Composer({
     field.current?.focus();
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (mentions.open && !e.nativeEvent.isComposing) {
+    const composing = isComposing(e);
+    if (mentions.open && !composing) {
       const n = mentions.matches.length;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -232,13 +237,11 @@ export function Composer({
       cancelReply();
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    if (e.key === "Enter" && !e.shiftKey && !composing) {
       e.preventDefault();
       send();
     }
   };
-  const left = CHAT_TEXT_MAX - draft.length;
-
   const listId = `${id}-mentions`;
   const optionId = (i: number) => `${id}-mention-${i}`;
   return (
@@ -355,10 +358,10 @@ export function Composer({
               size="icon"
               // Quiet until there's something to send, then the room's one
               // filled button.
-              variant={text ? "default" : "ghost"}
+              variant={sendable ? "default" : "ghost"}
               aria-label="Send"
-              aria-disabled={!text}
-              className={cn(!text && "text-muted")}
+              aria-disabled={!sendable}
+              className={cn(!sendable && "text-muted")}
               onClick={send}
             >
               <ArrowUp />
@@ -391,7 +394,9 @@ export function Composer({
           {typing}
         </span>
         {left <= SHOW_LEFT ? (
-          <span className="tnum shrink-0">{left} left</span>
+          <span className="tnum shrink-0">
+            {left < 0 ? `${-left} too many` : `${left} left`}
+          </span>
         ) : null}
       </div>
     </div>
@@ -431,6 +436,9 @@ function useMentions(
   const [selected, setSelected] = useState({ key: "", index: 0 });
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const draft = load ? mentionDraft(text, caret) : null;
+  // It was that "@", not every one typed where it stood: the next message
+  // often starts with one too.
+  if (draft === null && dismissedAt !== null) setDismissedAt(null);
   const loadRef = useRef(load);
   loadRef.current = load;
   const wanted = draft !== null && members === null;

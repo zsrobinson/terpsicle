@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useId } from "react";
+import { type ReactNode, useId } from "react";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
+import { lazyComponent } from "~/lib/lazy-component";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
@@ -19,16 +20,19 @@ import {
 } from "./sections";
 
 // Two lines load after the list: Settings' first load carries neither
-// Dexie nor the app's stores (scripts/check-bundle.ts).
-const SavedTravelSummary = lazy(() =>
-  import("~/features/travel/saved-travel").then((m) => ({
-    default: m.SavedTravelSummary,
-  })),
+// Dexie nor the app's stores (scripts/check-bundle.ts). Until they're here,
+// and if they can't be, the row says what it's for.
+const words = ({ fallback }: { fallback: string }) => fallback;
+const SavedTravelSummary = lazyComponent(
+  () =>
+    import("~/features/travel/saved-travel").then((m) => m.SavedTravelSummary),
+  words,
+  { Loading: words },
 );
-const WatchCountLine = lazy(() =>
-  import("~/features/alerts/watch-count").then((m) => ({
-    default: m.WatchCountLine,
-  })),
+const WatchCountLine = lazyComponent(
+  () => import("~/features/alerts/watch-count").then((m) => m.WatchCountLine),
+  words,
+  { Loading: words },
 );
 
 const TRAVEL_FALLBACK = "Your pace, extra time per trip and routes";
@@ -192,20 +196,12 @@ function AccountLine() {
 
 /** How many sections you're watching. */
 function SeatAlertsLine() {
-  return (
-    <Suspense fallback={WATCHING_FALLBACK}>
-      <WatchCountLine fallback={WATCHING_FALLBACK} />
-    </Suspense>
-  );
+  return <WatchCountLine fallback={WATCHING_FALLBACK} />;
 }
 
 /** "Typical pace · +2 min a trip · standard routes", as Problems' Walks say it. */
 function TravelLine() {
-  return (
-    <Suspense fallback={TRAVEL_FALLBACK}>
-      <SavedTravelSummary fallback={TRAVEL_FALLBACK} />
-    </Suspense>
-  );
+  return <SavedTravelSummary fallback={TRAVEL_FALLBACK} />;
 }
 
 function YourDataLine() {

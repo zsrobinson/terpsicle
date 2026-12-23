@@ -1,7 +1,7 @@
 // What reports/create needs from Reviews (docs/MODERATION.md §6): find a
 // review readers can see, and take it down when reports say so.
 import type { ReportTarget } from "../moderation/reports";
-import { countReport, getReview, hidePublished, isAuthor } from "./store";
+import { countReports, getReview, hidePublished, isAuthor } from "./store";
 
 export const reviewReportTarget: ReportTarget = {
   async find(db, ref, reporterId) {
@@ -20,6 +20,6 @@ export const reviewReportTarget: ReportTarget = {
       course: review.course,
     };
   },
-  counted: (db, ref, now) => countReport(db, ref, now),
+  counted: (db, ref, now) => countReports(db, ref, now),
   hide: (db, ref, now) => hidePublished(db, ref, now),
 };

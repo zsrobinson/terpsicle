@@ -17,6 +17,7 @@ import type {
   Wildcard,
 } from "~/core/schema";
 import {
+  FOUR_YEAR_MAX_ENTRIES,
   type FourYearCourseDetails,
   type FourYearCreditEntry,
   type FourYearDoc,
@@ -30,6 +31,7 @@ import { track } from "~/lib/analytics";
 import { newLocalId, nowIso } from "~/state/ids";
 import { loadIndexEntry } from "./data";
 import { activeDoc, useFourYear } from "./store";
+import { showPlanNote } from "./toasts";
 
 // Plan's actions as people name them: each one dispatches to the core
 // reducer with an id and the time, says what happened for the undo toast,
@@ -113,6 +115,14 @@ export function setFirstTerm(doc: FourYearDoc, firstTermId: TermId): void {
   );
 }
 
+/** A full plan takes no more: Add says why, as Import does. */
+function planFull(): null {
+  showPlanNote(
+    `A four-year plan holds up to ${FOUR_YEAR_MAX_ENTRIES} courses. Remove one to add another.`,
+  );
+  return null;
+}
+
 /** A course as someone adds it: its credits are Testudo's. */
 function courseEntry(code: CourseCode, term: FourYearTerm): FourYearEntry {
   return {
@@ -130,7 +140,7 @@ function courseEntry(code: CourseCode, term: FourYearTerm): FourYearEntry {
 /** How many courses a semester's line and its toast name before counting. */
 export const SHOWN_COURSES = 3;
 
-/** Adds a course to a semester; the new entry's id, or null when it didn't. */
+/** Adds a course to a semester; the new entry's id, or null when it's full. */
 export function addCourse(
   doc: FourYearDoc,
   code: string,
@@ -144,7 +154,7 @@ export function addCourse(
       `Added ${code} to ${fourYearTermLabel(term)}`,
     )
   )
-    return null;
+    return planFull();
   track("four_year_course_added", { via });
   return entry.id;
 }
@@ -156,6 +166,11 @@ export function addFromSchedule(
   codes: readonly CourseCode[],
   schedule: string,
 ): void {
+  // All of them or none: the toast names every one.
+  if (doc.entries.length + codes.length > FOUR_YEAR_MAX_ENTRIES) {
+    planFull();
+    return;
+  }
   const added = dispatch(
     {
       type: "add-entries",
@@ -168,7 +183,7 @@ export function addFromSchedule(
   if (added) track("four_year_course_added", { via: "schedule" });
 }
 
-/** Adds a placeholder to a semester; the new entry's id, or null. */
+/** Adds a placeholder to a semester; the new entry's id, or null when it's full. */
 export function addPlaceholder(
   doc: FourYearDoc,
   wildcard: Wildcard,
@@ -188,7 +203,7 @@ export function addPlaceholder(
       `Added ${entryName(entry)} to ${fourYearTermLabel(term)}`,
     )
   )
-    return null;
+    return planFull();
   track("four_year_wildcard_added", { kind: wildcard.kind });
   return entry.id;
 }

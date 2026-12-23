@@ -69,6 +69,12 @@ export function watchForUpdates(
       return;
     offered = worker;
     onUpdateReady(() => {
+      // Another tab had it take over since the offer: nothing is left to
+      // wait for, so this page only has to reload.
+      if (worker.state === "activating" || worker.state === "activated") {
+        window.location.reload();
+        return;
+      }
       let reloading = false;
       container.addEventListener("controllerchange", () => {
         if (reloading) return;

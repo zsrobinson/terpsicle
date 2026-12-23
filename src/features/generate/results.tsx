@@ -145,30 +145,30 @@ export function Results({
   }, [rows, request.items]);
   // Courses the person offered as choices that no plan could fit, so their
   // absence from the filters isn't a mystery.
-  const unfit = useMemo(() => {
-    const placed = new Set(
-      results.flatMap((r) => r.sections.map((k) => k.split("-")[0])),
-    );
-    return request.items.flatMap((item) =>
-      item.kind === "pick"
-        ? item.courses
-            .map((c) => c.courseCode)
-            .filter((code) => !placed.has(code))
-        : [],
-    );
-  }, [results, request.items]);
+  const unfit = useMemo(
+    () =>
+      request.items.flatMap((item) =>
+        item.kind === "pick"
+          ? item.courses
+              .map((c) => c.courseCode)
+              .filter((code) => result.unplaced.includes(code))
+          : [],
+      ),
+    [result.unplaced, request.items],
+  );
   // What each wildcard had to choose from, when that needs saying.
-  const notes = useMemo(() => {
-    const filled = new Set(
-      results.flatMap((r) => r.filled.map((f) => f.wildcard)),
-    );
-    return result.wildcards.flatMap((report) => {
-      const note =
-        wildcardNote(report, termName) ??
-        (filled.has(report.wildcard) ? null : unfitWildcardNote(report));
-      return note ? [{ id: report.wildcard, note }] : [];
-    });
-  }, [results, result.wildcards, termName]);
+  const notes = useMemo(
+    () =>
+      result.wildcards.flatMap((report) => {
+        const note =
+          wildcardNote(report, termName) ??
+          (result.unplaced.includes(report.wildcard)
+            ? unfitWildcardNote(report)
+            : null);
+        return note ? [{ id: report.wildcard, note }] : [];
+      }),
+    [result.wildcards, result.unplaced, termName],
+  );
   const visible = useMemo(
     () => (filter === null ? rows : rows.filter((r) => r.choiceKey === filter)),
     [rows, filter],

@@ -76,6 +76,12 @@ describe("MoreBlock", () => {
     expect(list.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: /^STAT400/ }));
     expect(onOpenCourse).toHaveBeenCalledWith("STAT400");
+    // Its job done, the list doesn't stay over the week.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Classes at this time" }),
+      ).toBeNull(),
+    );
   });
 
   it("works from the keyboard: Enter lists them, Escape hands focus back", async () => {

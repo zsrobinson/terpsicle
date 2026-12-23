@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -180,6 +180,48 @@ describe("CreditPanel", () => {
 });
 
 describe("course info", () => {
+  it("keeps what's typed while the picked course loads", async () => {
+    const source = courseIndexSource([
+      aCourseIndexEntry({ code: "CHEM131", title: "Chemistry I" }),
+      aCourseIndexEntry({ code: "MATH241", title: "Calculus III" }),
+    ]);
+    let arrive = () => {};
+    const slow = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    connectPublished({
+      ...source,
+      readJson: async (key, ...rest) => {
+        if (key.includes("MATH")) await slow;
+        return source.readJson(key, ...rest);
+      },
+    });
+    const honors = aFourYearEntry({
+      id: "entry_h",
+      code: "CHEM131H",
+      term: "202601",
+      credits: 3,
+      source: "transcript",
+    });
+    const user = open([honors], <CoursePanel code="CHEM131H" />);
+    const form = await screen.findByRole("form", { name: "Add course info" });
+    await user.type(within(form).getByLabelText("Counts as"), "math241");
+    await user.click(
+      await within(form).findByRole("option", { name: /^MATH241/ }),
+    );
+    const title = within(form).getByLabelText("Title");
+    await user.clear(title);
+    await user.type(title, "Mine");
+    await act(async () => arrive());
+    // MATH241 is in now: it's offered, and nothing typed is replaced.
+    expect(
+      await within(form).findByRole("button", {
+        name: "Use MATH241's credits and GenEds",
+      }),
+    ).toBeVisible();
+    expect(title).toHaveValue("Mine");
+  });
+
   it("says what a code Testudo doesn't list counts as", async () => {
     const honors = aFourYearEntry({
       id: "entry_h",

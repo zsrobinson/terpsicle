@@ -121,6 +121,54 @@ describe("a change from the account", () => {
     expect(store().undo()).toBe(false);
   });
 
+  it("undo doesn't bring back an untouched plan the arrival dropped", () => {
+    // Opening another term gives it a plan, in every step of history too.
+    rename(planB.id, "Other");
+    store().ensurePlan(archivedFixtureTermId);
+    const theirs = aPlan({
+      id: "plan_acct_02",
+      termId: archivedFixtureTermId,
+      name: "Summer",
+    });
+    applyRemoteChange(useWorkspace, {
+      plans: [[theirs.id, theirs]],
+      arrived: { terms: [theirs.termId], known: [theirs.id] },
+    });
+    expect(names()).toEqual(["Schedule A", "Other", "Summer"]);
+    store().undo();
+    expect(names()).toEqual(["Schedule A", "Schedule B", "Summer"]);
+    store().redo();
+    expect(names()).toEqual(["Schedule A", "Other", "Summer"]);
+  });
+
+  it("drops a step left with only another open tab: undo would do nothing", () => {
+    rename(planA.id, "Mine");
+    store().activatePlan(planB.termId, planB.id);
+    applyRemoteChange(useWorkspace, {
+      plans: [[planA.id, { ...planA, name: "Theirs" }]],
+    });
+    expect(store().undo()).toBe(false);
+  });
+
+  it("takes the notice of a change it replaced: its Undo would undo an older one", () => {
+    rename(planB.id, "Other");
+    rename(planA.id, "Mine");
+    applyRemoteChange(useWorkspace, {
+      plans: [[planA.id, { ...planA, name: "Theirs" }]],
+    });
+    expect(store().past.map((e) => e.label)).toEqual(["Renamed to Other"]);
+    expect(store().notice).toBeNull();
+
+    // Redo's, the same.
+    rename(planA.id, "Mine");
+    store().undo();
+    applyRemoteChange(useWorkspace, {
+      plans: [[planA.id, { ...planA, name: "Theirs again" }]],
+    });
+    expect(store().future).toEqual([]);
+    expect(store().notice).toBeNull();
+  });
+
   it("does nothing when nothing changes", () => {
     const before = store();
     applyRemoteChange(useWorkspace, { plans: [[planA.id, planA]] });

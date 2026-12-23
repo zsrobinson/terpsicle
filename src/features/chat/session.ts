@@ -37,14 +37,21 @@ export type ChatResult =
       retryAfter: number | null;
       /** When the owner's stop ends, if that's why. */
       until?: string;
+      /** A send that never left and shows nowhere: its words go back in the field. */
+      lost?: boolean;
     };
 
 type Requested = Extract<ChatClientFrame, { req: string }>;
+type SendFrame = Extract<ChatClientFrame, { type: "send" }>;
 
 interface Pending {
   frame: Requested;
   /** For history: whether it asked for older messages. */
   older: boolean;
+  /** For history: what the room listed when it asked. */
+  held: readonly ChatMessageId[];
+  /** It went out on an open socket: the server may have acted on it. */
+  sent: boolean;
   resolve: (result: ChatResult) => void;
 }
 
@@ -60,6 +67,13 @@ export const PAGE_SIZE = 50;
 export const FIND_PAGES_MAX = 5;
 /** At most one typing frame this often (the object drops extras anyway). */
 const TYPING_EVERY_MS = 3_000;
+
+/** Statuses the socket never comes back from, as what a request is told. */
+const ENDED: Partial<Record<SocketStatus, ChatErrorCode>> = {
+  "signed-out": "signed-out",
+  outdated: "old-client",
+  unavailable: "bad-frame",
+};
 
 /** A fresh request id: random, since a send's is its idempotency key. */
 export function newRequestId(): string {
@@ -130,8 +144,18 @@ export class CourseChatSession {
   readonly #typedAt = new Map<RoomId, number>();
   readonly #readUpTo = new Map<RoomId, ChatMessageId>();
   /** Deletes waiting out their undo, sent at once if the session closes. */
-  readonly #deletes = new Map<ChatMessageId, { room: RoomId }>();
+  readonly #deletes = new Map<
+    ChatMessageId,
+    {
+      room: RoomId;
+      onRefused: ((code: ChatErrorCode) => void) | undefined;
+    }
+  >();
+  readonly #sendDeletes = () => {
+    for (const id of [...this.#deletes.keys()]) void this.#deleteNow(id);
+  };
   readonly #live: LiveListener | undefined;
+  #closed = false;
 
   constructor(options: SessionOptions) {
     this.termId = options.termId;
@@ -139,6 +163,8 @@ export class CourseChatSession {
     this.#now = options.now ?? Date.now;
     this.#live = options.live;
     if (options.live) liveSessions.set(options.courseCode, this);
+    if (typeof window !== "undefined")
+      window.addEventListener("pagehide", this.#sendDeletes);
     this.#socket = new ChatSocket({
       termId: options.termId,
       courseCode: options.courseCode,
@@ -147,6 +173,8 @@ export class CourseChatSession {
       onStatus: (status) => {
         this.#live?.status(options.courseCode, status === "open");
         this.#set({ ...this.#snapshot, status });
+        const ended = ENDED[status];
+        if (ended) this.#settleAll(ended);
       },
       onWelcome: () => this.#welcomed(),
       ...(options.open ? { open: options.open } : {}),
@@ -186,6 +214,7 @@ export class CourseChatSession {
           type: "page",
           frame,
           older: pending?.older ?? false,
+          held: pending?.held ?? [],
         });
       pending?.resolve(
         frame.type === "error"
@@ -242,16 +271,66 @@ export class CourseChatSession {
 
   /** After every welcome: send what's unanswered again, and catch loaded lists up. */
   #welcomed() {
-    for (const { frame } of this.#pending.values()) this.#socket.send(frame);
+    for (const pending of this.#pending.values()) {
+      // Written before the room first opened: it shows from now.
+      if (pending.frame.type === "send") this.#showSending(pending.frame);
+      pending.sent = this.#socket.send(pending.frame) || pending.sent;
+    }
+    // Nothing answers a read, so one made while the socket was down or dying
+    // is lost without a word. Markers never go back: saying it twice is safe.
+    for (const [room, upTo] of this.#readUpTo)
+      this.#socket.send({ type: "read", room, upTo });
     const { lists } = this.#snapshot.conversation;
     for (const [room, list] of Object.entries(lists))
-      if (list.loaded) void this.#history(room, false);
+      if (list.loaded)
+        void this.#history(room, false).then(() => {
+          // `welcome` counted without the reads above.
+          const newest = newestInRoom(this.#snapshot.conversation, room);
+          if (newest && newest.id === this.#readUpTo.get(room))
+            this.#noneUnread(room);
+        });
   }
 
   #request(frame: Requested, older = false): Promise<ChatResult> {
+    const ended = ENDED[this.#snapshot.status];
+    if (ended)
+      return Promise.resolve({ ok: false, code: ended, retryAfter: null });
     return new Promise((resolve) => {
-      this.#pending.set(frame.req, { frame, older, resolve });
-      this.#socket.send(frame);
+      const pending: Pending = {
+        frame,
+        older,
+        held:
+          frame.type === "history"
+            ? listState(this.#snapshot.conversation, frame.room).ids
+            : [],
+        sent: false,
+        resolve,
+      };
+      this.#pending.set(frame.req, pending);
+      pending.sent = this.#socket.send(frame);
+    });
+  }
+
+  /** Answers everything waiting: no answer is coming. */
+  #settleAll(code: ChatErrorCode) {
+    // Newest first, so words put back in the field stack in the order written.
+    const waiting = [...this.#pending.values()].reverse();
+    this.#pending.clear();
+    for (const { resolve } of waiting)
+      resolve({ ok: false, code, retryAfter: null });
+  }
+
+  /** Your message on its way, once the room says who you are. */
+  #showSending({ req, room, text, replyTo }: SendFrame) {
+    const { you, byId } = this.#snapshot.conversation;
+    if (!you || localId(req) in byId) return;
+    this.#dispatch({
+      type: "sending",
+      req,
+      room,
+      text,
+      replyTo,
+      at: new Date(this.#now()).toISOString(),
     });
   }
 
@@ -320,21 +399,9 @@ export class CourseChatSession {
     replyTo: ChatMessageId | null = null,
   ): Promise<ChatResult> {
     const req = newRequestId();
-    this.#dispatch({
-      type: "sending",
-      req,
-      room,
-      text,
-      replyTo,
-      at: new Date(this.#now()).toISOString(),
-    });
-    const result = await this.#request({
-      type: "send",
-      req,
-      room,
-      text,
-      replyTo,
-    });
+    const frame: SendFrame = { type: "send", req, room, text, replyTo };
+    this.#showSending(frame);
+    const result = await this.#request(frame);
     if (result.ok && result.message)
       this.#dispatch({ type: "sent", req, message: result.message });
     else if (!result.ok)
@@ -344,6 +411,9 @@ export class CourseChatSession {
         code: result.code,
         ...(result.until ? { until: result.until } : {}),
       });
+    // Refused before the room opened: there's no row to say so or keep it.
+    if (!result.ok && !(localId(req) in this.#snapshot.conversation.byId))
+      return { lost: true, ...result };
     return result;
   }
 
@@ -400,20 +470,22 @@ export class CourseChatSession {
   /**
    * Hides your message now. `send` deletes it, once the Undo toast is gone
    * (it waits while Undo has focus); `undo` brings it back. Closing the
-   * session sends every delete still waiting.
+   * session, or the page, sends every delete still waiting. `onRefused`:
+   * the server said no, so the message is back.
    */
   deleteLater(
     room: RoomId,
     id: ChatMessageId,
-  ): { undo: () => void; send: () => void } {
+    onRefused?: (code: ChatErrorCode) => void,
+  ): { undo: () => void; send: () => Promise<void> } {
     this.#dispatch({ type: "hide", id });
-    this.#deletes.set(id, { room });
+    this.#deletes.set(id, { room, onRefused });
     return {
       undo: () => {
         if (!this.#deletes.delete(id)) return;
         this.#dispatch({ type: "unhide", id });
       },
-      send: () => void this.#deleteNow(id),
+      send: () => this.#deleteNow(id),
     };
   }
 
@@ -434,7 +506,10 @@ export class CourseChatSession {
       this.#dispatch({ type: "unhide", id });
     } else if (result.ok || result.code === "not-found")
       this.#dispatch({ type: "remove", id });
-    else this.#dispatch({ type: "unhide", id });
+    else {
+      this.#dispatch({ type: "unhide", id });
+      if (!this.#closed) waiting.onRefused?.(result.code);
+    }
   }
 
   async react(
@@ -449,20 +524,10 @@ export class CourseChatSession {
     if (on && message && !canAddReaction(message.reactions, reaction))
       return { ok: false, code: "full", retryAfter: null };
     // Shown at once; the ack (or the next reactions frame) settles it.
-    if (you && message) {
-      const who = message.reactions[reaction] ?? [];
-      const next = on
-        ? [...new Set([...who, you.directoryId])]
-        : who.filter((d) => d !== you.directoryId);
-      const { [reaction]: _old, ...rest } = message.reactions;
-      this.#dispatch({
-        type: "upsert",
-        message: {
-          ...message,
-          reactions: next.length > 0 ? { ...rest, [reaction]: next } : rest,
-        },
-      });
-    }
+    const had =
+      you !== null &&
+      (message?.reactions[reaction] ?? []).includes(you.directoryId);
+    if (you) this.#showReaction(id, reaction, you.directoryId, on);
     const result = await this.#request({
       type: "react",
       req: newRequestId(),
@@ -471,10 +536,46 @@ export class CourseChatSession {
       reaction,
       on,
     });
+    // Clicked again since: that click's answer is newer than this one.
+    if (result.ok && this.#reacting(id)) return result;
     if (result.ok && result.message)
       this.#dispatch({ type: "upsert", message: result.message });
-    else if (!result.ok && message) this.#dispatch({ type: "upsert", message });
+    // Only yours goes back: the rest of the message may have moved on.
+    else if (!result.ok && you)
+      this.#showReaction(id, reaction, you.directoryId, had);
     return result;
+  }
+
+  /** Whether a click on one of this message's reactions still waits for its answer. */
+  #reacting(id: ChatMessageId): boolean {
+    for (const { frame } of this.#pending.values())
+      if (frame.type === "react" && frame.id === id) return true;
+    return false;
+  }
+
+  /** Puts one person's reaction on the message as it is now, or takes it off. */
+  #showReaction(
+    id: ChatMessageId,
+    reaction: Reaction,
+    who: string,
+    on: boolean,
+  ) {
+    const message = this.#snapshot.conversation.byId[id];
+    if (!message) return;
+    const { [reaction]: before = [], ...rest } = message.reactions;
+    const others = before.filter((d) => d !== who);
+    const next = !on
+      ? others
+      : before.includes(who)
+        ? before
+        : [...before, who];
+    this.#dispatch({
+      type: "upsert",
+      message: {
+        ...message,
+        reactions: next.length > 0 ? { ...rest, [reaction]: next } : rest,
+      },
+    });
   }
 
   typing(room: RoomId): void {
@@ -489,20 +590,15 @@ export class CourseChatSession {
   /** Clears the room's unread count up to its newest message, once per message. */
   read(room: RoomId): void {
     const newest = newestInRoom(this.#snapshot.conversation, room);
-    if (!newest) return;
-    this.#noneUnread(room);
-    if (this.#readUpTo.get(room) === newest.id) return;
-    if (this.#socket.send({ type: "read", room, upTo: newest.id }))
-      this.#readUpTo.set(room, newest.id);
+    if (newest) this.readUpTo(room, newest.id);
   }
 
   /** Reads a room up to a message this session may not have loaded (the list's "Mark read"). */
-  readUpTo(room: RoomId, id: ChatMessageId): boolean {
+  readUpTo(room: RoomId, id: ChatMessageId): void {
     this.#noneUnread(room);
-    if (this.#readUpTo.get(room) === id) return true;
-    if (!this.#socket.send({ type: "read", room, upTo: id })) return false;
+    if (this.#readUpTo.get(room) === id) return;
     this.#readUpTo.set(room, id);
-    return true;
+    this.#socket.send({ type: "read", room, upTo: id });
   }
 
   #noneUnread(room: RoomId) {
@@ -520,14 +616,24 @@ export class CourseChatSession {
   }
 
   close(): void {
+    this.#closed = true;
+    if (typeof window !== "undefined")
+      window.removeEventListener("pagehide", this.#sendDeletes);
     // Deletes waiting out their undo leave now (a send is synchronous).
-    for (const id of [...this.#deletes.keys()]) void this.#deleteNow(id);
+    this.#sendDeletes();
     this.#socket.close();
     this.#live?.status(this.courseCode, false);
     if (liveSessions.get(this.courseCode) === this)
       liveSessions.delete(this.courseCode);
-    for (const pending of this.#pending.values())
-      pending.resolve({ ok: false, code: "bad-frame", retryAfter: null });
+    // Newest first, as in `#settleAll`.
+    for (const { sent, resolve } of [...this.#pending.values()].reverse())
+      resolve({
+        ok: false,
+        code: "bad-frame",
+        retryAfter: null,
+        // One that went out most likely arrived: only the rest are lost.
+        lost: !sent,
+      });
     this.#pending.clear();
     this.#listeners.clear();
   }

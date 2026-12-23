@@ -25,6 +25,7 @@ import {
   quickAddDue,
   quickAddFields,
   type TaskFields,
+  taskDateInWindow,
   weekStartOf,
   withoutWords,
 } from "~/core/todo";
@@ -322,6 +323,9 @@ export function TaskForm({
     ignore: settled,
   });
   const due = quickAddDue(parse, base);
+  // A time with no day of its own is due the next day it comes round.
+  const dated =
+    base.dueDate !== null || parse.parts.some((part) => part.kind === "date");
   const fields = quickAddFields(text, parse, base);
   const wordsClass = cn(WORDS, folded && "overflow-hidden whitespace-pre");
   const describedBy = useId();
@@ -370,6 +374,11 @@ export function TaskForm({
   const send = (event?: FormEvent) => {
     event?.preventDefault();
     if (!fields) return;
+    // Said here, with the words still in the field, to change the date.
+    if (!taskDateInWindow(fields.dueDate, today)) {
+      saveFailedNote("out-of-range", send);
+      return;
+    }
     onSubmit(fields, parse.parts.length > 0);
   };
 
@@ -476,10 +485,13 @@ export function TaskForm({
               pick(
                 {
                   dueTime: minutes,
-                  // A time's own day, once its words are gone.
-                  ...(dueDate === null && minutes !== null
-                    ? { dueDate: comingTime(minutes, now) }
-                    : {}),
+                  // Its words go, and would take that day with them.
+                  ...(dated
+                    ? {}
+                    : {
+                        dueDate:
+                          minutes === null ? dueDate : comingTime(minutes, now),
+                      }),
                 },
                 "time",
               )
@@ -513,10 +525,24 @@ export function useSendTask(week: ComposerWeek) {
   const saveTask = useSaveTask();
   const navigate = useNavigate();
   const eastern = useEasternLabel();
-  return (uid: string, fields: TaskFields, was?: TaskFields) => {
+  return (
+    uid: string,
+    fields: TaskFields,
+    {
+      was,
+      onRefused,
+    }: {
+      /** What the task being changed was. */
+      was?: TaskFields;
+      /** The server won't take it as it is: trying again wouldn't help. */
+      onRefused?: () => void;
+    } = {},
+  ) => {
     const save = () =>
       void saveTask(uid, fields).then((status) => {
-        if (status !== "saved") saveFailedNote(status, save);
+        if (status === "saved") return;
+        if (status !== "failed") onRefused?.();
+        saveFailedNote(status, save);
       });
     save();
     const { dueDate, dueTime, courseCode } = fields;
@@ -595,8 +621,14 @@ export function AddTask({
           course: fields.courseCode !== null,
           typed: read,
         });
+        const sent = useTyped.getState();
         clearTyped();
-        send(newTaskUid(), fields);
+        send(newTaskUid(), fields, {
+          // Its words go back where they were, unless there are others now.
+          onRefused: () => {
+            if (useTyped.getState().text.trim() === "") useTyped.setState(sent);
+          },
+        });
         onAdded?.();
       }}
     />
@@ -655,7 +687,7 @@ export function EditTask({
       onCancel={() => clearEdits(uid)}
       onSubmit={(fields) => {
         clearEdits(uid);
-        send(uid, fields, task);
+        send(uid, fields, { was: task });
         onClose();
       }}
     />

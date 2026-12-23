@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import {
   CHAT_REPORT_REASON_WORDS,
   type ChatItem,
@@ -48,6 +49,7 @@ import {
   type ReplyPreview,
 } from "~/core/schema";
 import { Avatar } from "~/features/auth/avatar";
+import { copyText } from "~/features/share/clipboard";
 import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import {
@@ -70,6 +72,7 @@ import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
+import { isComposing } from "./composing";
 import {
   noteFrequentReaction,
   readFrequentReactions,
@@ -98,10 +101,9 @@ const PickerBody = lazyComponent(
   // The picker's size while it comes, so it opens once, not twice.
   { Loading: () => <div className="h-90" /> },
 );
-const PickerSheet = lazyComponent(
+const PickerSheet = lazySurface(
   () => loadPicker().then((m) => m.EmojiPickerSheet),
-  () => null,
-  { Loading: null },
+  "The emoji",
 );
 
 /** "Frequently used" in a message's right-click menu, at most. */
@@ -422,8 +424,9 @@ function ReplyQuote({
 
 /** Copies a message's link, and says so. */
 function copyLink(item: ChatItem) {
-  void navigator.clipboard?.writeText(messageLink(item));
-  showNote("Link copied");
+  void copyText(messageLink(item)).then((copied) => {
+    if (copied) showNote("Link copied");
+  });
 }
 
 /** A message's menus' title, which heads their sheet on a phone. */
@@ -497,7 +500,7 @@ function MessageMenu({
       ) : null}
       <ActionMenuItem
         icon={<Copy aria-hidden="true" />}
-        onSelect={() => void navigator.clipboard?.writeText(item.text)}
+        onSelect={() => void copyText(item.text)}
       >
         Copy text
       </ActionMenuItem>
@@ -979,7 +982,7 @@ function Toolbar({
       >
         <ActionMenuItem
           icon={<Copy aria-hidden="true" />}
-          onSelect={() => void navigator.clipboard?.writeText(item.text)}
+          onSelect={() => void copyText(item.text)}
         >
           Copy text
         </ActionMenuItem>
@@ -1029,6 +1032,8 @@ function EditBox({
   const save = async () => {
     const trimmed = draft.trim();
     if (!trimmed || busy) return;
+    // Nothing changed, so there's nothing to call edited.
+    if (trimmed === text) return onCancel();
     setBusy(true);
     await onSave(trimmed);
     setBusy(false);
@@ -1037,7 +1042,7 @@ function EditBox({
     if (e.key === "Escape") {
       e.stopPropagation();
       onCancel();
-    } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    } else if (e.key === "Enter" && !e.shiftKey && !isComposing(e)) {
       e.preventDefault();
       void save();
     }

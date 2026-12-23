@@ -8,7 +8,8 @@ import { type RefObject, useEffect } from "react";
 // this stops the dismissing press itself.
 //
 // While a kit popup is open, a primary press that starts outside every open
-// popup, every floating layer and the popup's own toggle is a dismissing press:
+// popup, every floating layer, a dialog opened over it and the popup's own
+// toggle is a dismissing press:
 // each of its events (pointer, mouse, touch and the click) stops at its target,
 // so nothing on the page under it acts. Base UI's own listeners on that target
 // still run, so the popup still closes, and the press can't move focus
@@ -27,9 +28,24 @@ const entries = new Set<Entry>();
 const EXEMPT =
   '[data-floating], [data-popup-open][aria-haspopup][aria-expanded="true"]';
 
+/** The kit's dialog and what's around it (./dialog). */
+const DIALOG = '[data-slot="dialog-content"], [data-slot="dialog-overlay"]';
+
+/**
+ * Whether `dialog` opened over `popup` (the screenshot's editor, from the
+ * feedback popover), so it's in front of it. Each is drawn after what was
+ * open before it; a popup opened from inside a dialog comes after that dialog.
+ */
+function isOver(dialog: Element, popup: Element): boolean {
+  return Boolean(
+    popup.compareDocumentPosition(dialog) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+}
+
 /** Whether a press on `target` only dismisses an open kit popup. */
 export function isDismissingPress(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
+  const dialog = target.closest(DIALOG);
   let open = false;
   for (const { popup, toggle } of entries) {
     const element = popup.current;
@@ -38,6 +54,7 @@ export function isDismissingPress(target: EventTarget | null): boolean {
     if (!element?.isConnected || !element.hasAttribute("data-open")) continue;
     if (element.contains(target)) return false;
     if (toggle?.()?.contains(target)) return false;
+    if (dialog && isOver(dialog, element)) continue;
     open = true;
   }
   return open && !target.closest(EXEMPT);

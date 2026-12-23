@@ -10,13 +10,7 @@ import {
   MoreHorizontal,
   Plus,
 } from "lucide-react";
-import {
-  type CSSProperties,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useRef,
-} from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
@@ -34,6 +28,7 @@ import {
 } from "~/core/todo";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { crossLinkClicked } from "~/lib/cross-link";
+import { lazyComponent } from "~/lib/lazy-component";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -549,8 +544,10 @@ function Undated({ props }: { props: ViewProps }) {
  * reads notifications' settings and devices, whose client loads only when
  * something needs it (scripts/check-bundle.ts).
  */
-const Reminder = lazy(() =>
-  import("./reminder").then((m) => ({ default: m.Reminder })),
+const Reminder = lazyComponent(
+  () => import("./reminder").then((m) => m.Reminder),
+  () => null,
+  { Loading: null },
 );
 
 /** The week's classes in Schedule: its term, and the main plan to open. */
@@ -719,9 +716,7 @@ export function TodoSidebar({
       {phase === "ready" ? (
         <div className="shrink-0 border-hairline border-t empty:hidden">
           {elms ? <ElmsRow need={elms} /> : null}
-          <Suspense fallback={null}>
-            <Reminder />
-          </Suspense>
+          <Reminder />
         </div>
       ) : null}
     </div>

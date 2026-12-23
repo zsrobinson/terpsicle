@@ -75,7 +75,7 @@ Nobody should have to touch the app when a new semester appears.
 ### 3.1 Plans
 - Many named plans per term, stored locally (IndexedDB).
 - Tabs in the top bar (they overflow into a menu past ~5).
-- Every change is undoable (`⌘Z` and an Undo button in the pop-up message), so there are no confirmation dialogs anywhere. Stopping a seat watch has Undo too (§3.12).
+- Every change is undoable (`⌘Z` and an Undo button in the pop-up message), so there are no confirmation dialogs anywhere. Undoing or redoing a change in a term that isn't on screen says which ("Undone in Spring 2027"), and leaves the schedule you have open alone. Stopping a seat watch has Undo too (§3.12).
 - A new plan can start empty, as a copy of the current one, or from the generator.
 
 ### 3.2 Courses tab (formerly "Plan")
@@ -217,7 +217,7 @@ Generating **creates plans**; it doesn't edit one with a course on it. An empty 
   - **While it runs**, the results' header counts the combinations it has checked ("Generating  1,240 checked") beside Stop, and skeleton rows stand where the list will be. Nothing covers the calendar. (No "of N": the search prunes as it goes, so there's no honest total to count toward.)
   - **Offline**, it works on the saved catalog and says so above the form ("Offline · using the catalog from 2:10 PM").
 - **A result's details** list every course and section: title, section, instructor with their PlanetTerp rating when there is one, each meeting's days, times and room, seats, the wildcard it's for, and what changed from the open plan ("New", "Was 0101"). Then the walks between classes with their verdicts, and its problems. The one action, at the bottom, is **Add as Plan C** (the next default plan name): it opens the new plan, with Undo. While the open plan has no course, placed or bookmarked, it's **Add to Plan A** and fills that one, and the details compare with nothing. Either way the courses keep the colors the preview showed. There's no multi-select.
-- **When nothing fits:** one sentence ("No plan fits all five. CMSC351 and MATH240 always overlap.", the second part when two required courses can never share a week), then each one-click loosening as a row with what it would unlock ("Allow classes before 10am · 38 plans"; as many as its list then holds, same weeks merged, and "133+" when more fit than the list keeps), then the closest near-misses with their conflicts marked.
+- **When nothing fits:** one sentence ("No plan fits all five. CMSC351 and MATH240 always overlap.", the second part when two required courses can never share a week), then each one-click loosening as a row with what it would unlock ("Allow classes before 10am · 38 plans"; as many as its list then holds, same weeks merged, and "133+" when more fit than the list keeps), then the closest near-misses with their conflicts marked. A search cut short with nothing found says that instead ("No schedule found before the search stopped"): one may still fit.
 - It runs in a Web Worker, stays responsive, and stops at a budget with "showing the best 200".
 
 ### 3.10 Register (was Export until 2026-09-28)

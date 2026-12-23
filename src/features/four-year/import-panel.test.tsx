@@ -29,7 +29,11 @@ import { TooltipProvider } from "~/ui/tooltip";
 import { removeGrades } from "./actions";
 import { PlanFirstVisit } from "./first-visit";
 import { afterImportNote, ImportView } from "./import-panel";
-import { resetTranscriptImport, useTranscriptImport } from "./import-state";
+import {
+  resetTranscriptImport,
+  toggleRow,
+  useTranscriptImport,
+} from "./import-state";
 import {
   PlanModelProvider,
   type PlanNav,
@@ -395,6 +399,36 @@ describe("import", () => {
     expect(docs.find((d) => d.id === other.id)?.entries).toHaveLength(0);
   });
 
+  it.each([
+    ["Import was left", resetTranscriptImport],
+    ["a course was unticked", () => toggleRow("line:0")],
+  ])("adds nothing once %s while the course list loads", async (_, change) => {
+    const index = courseIndexSource([
+      aCourseIndexEntry({ code: "CHEM131", title: "Chemistry I" }),
+    ]);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    connectPublished({
+      ...index,
+      readJson: async (key, options) => {
+        if (key.startsWith("courses/search.")) await gate;
+        return index.readJson(key, options);
+      },
+    });
+    const { user, go } = await checked();
+    await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
+    expect(useTranscriptImport.getState().busy).toBe(true);
+    act(change);
+    await act(async () => release());
+    await waitFor(() =>
+      expect(useTranscriptImport.getState().busy).toBe(false),
+    );
+    // Long enough for an import that was still going to land.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(openDoc().entries).toHaveLength(0);
+    expect(go).not.toHaveBeenCalled();
+  });
+
   it("says it couldn't reach the server when offline, and imports nothing", async () => {
     const { user } = await checked();
     // Offline from here, with nothing of these departments saved: the
@@ -468,6 +502,34 @@ describe("import", () => {
     expect(openDoc().entries.map((e) => e.id)).toEqual(
       expect.arrayContaining(["entry_planned_1", "entry_typed_01"]),
     );
+  });
+
+  it("names a planned semester the transcript replaces, and keeps the others", async () => {
+    const planned = (id: string, term: string) =>
+      aFourYearEntry({ id, term, code: "CMSC351", source: "template" });
+    const view = await renderPanel({
+      entries: [
+        planned("entry_next", "202701"),
+        planned("entry_far", "202801"),
+      ],
+    });
+    await view.paste(
+      "Fall 2026\n    CMSC131 0101  OBJ-ORIENTED PROG I    4.00\n" +
+        "Spring 2027\n    PSYC100 0101  INTRO TO PSYCHOLOGY    3.00",
+    );
+    // What it says is what it does.
+    expect(
+      screen.getByText(/^This replaces Spring 2027\. .* other planned/),
+    ).toBeInTheDocument();
+    await view.user.click(
+      screen.getByRole("button", { name: "Add 2 courses" }),
+    );
+    await waitFor(() => expect(openDoc().entries).toHaveLength(3));
+    expect(
+      openDoc().entries.flatMap((e) =>
+        e.kind === "course" ? [`${e.term} ${e.code}`] : [],
+      ),
+    ).toEqual(["202608 CMSC131", "202701 PSYC100", "202801 CMSC351"]);
   });
 
   it("removes every grade afterwards in one step, with undo", async () => {

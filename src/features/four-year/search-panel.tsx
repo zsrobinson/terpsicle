@@ -39,6 +39,7 @@ import {
   type FourYearWildcardEntry,
   WILDCARD_CREDITS,
 } from "~/core/schema/four-year";
+import { PLAN_QUERY_MAX } from "~/core/schema/plan-url";
 import {
   isFiltering,
   NO_FILTERS,
@@ -309,7 +310,9 @@ export function SearchView() {
     written.current = urlQuery;
     setQuery(urlQuery);
   }, [urlQuery]);
-  const type = (next: string) => {
+  const type = (text: string) => {
+    // Past what the URL keeps, reading it back would empty the box.
+    const next = text.slice(0, PLAN_QUERY_MAX);
     setQuery(next);
     written.current = next;
     nav.go({ q: next === "" ? undefined : next }, { replace: true });
@@ -420,7 +423,9 @@ export function SearchView() {
   }, [active, pointed]);
 
   const addOffer = (wildcard: Wildcard) => {
-    showAdded(addPlaceholder(doc, wildcard, target));
+    const added = addPlaceholder(doc, wildcard, target);
+    if (!added) return;
+    showAdded(added);
     type("");
     if (!query.trim()) setFilters(NO_FILTERS);
   };

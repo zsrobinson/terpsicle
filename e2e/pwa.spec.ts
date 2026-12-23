@@ -272,6 +272,9 @@ test.describe("install prompt", () => {
       // Pages loaded in a loop: three times the one journey's budget
       // (scripts/e2e-budgets.ts).
       test.slow();
+      const uploaded = page.waitForResponse(
+        (r) => r.url().endsWith("/api/sync/push") && r.ok(),
+      );
       await watchesASeat(page);
       await expect(watchingToast(page)).toBeVisible({ timeout: 15_000 });
       const sheet = iphoneSetup(page);
@@ -284,17 +287,18 @@ test.describe("install prompt", () => {
       await expect(sheet).toContainText(
         "Open Terpsicle from your Home Screen. We'll ask once, right there.",
       );
-      // The new account's first sync has its own toast, about a second
-      // after the watch's: let it come first, or a scan reads it entering.
-      await expect(
-        liveToasts(page).filter({
-          hasText: "Your schedule is saved to your account",
-        }),
-      ).toBeVisible();
+      await uploaded;
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
         await scan(page, `the iPhone setup sheet (${colorScheme})`);
       }
+      // The new account's first sync says nothing over the answer to what
+      // they signed in to do.
+      await expect(
+        page.locator("[data-sonner-toast]", {
+          hasText: "Your schedule is saved to your account",
+        }),
+      ).toHaveCount(0);
       await page.emulateMedia({ colorScheme: "light" });
       await sheet.getByRole("button", { name: "Got it" }).click();
       await expect(sheet).toBeHidden();

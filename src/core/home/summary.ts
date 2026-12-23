@@ -7,6 +7,7 @@ import type {
   SeatWatch,
   TermId,
 } from "../schema";
+import { sectionKey } from "../schema";
 import type { FourYearDoc } from "../schema/four-year";
 import { type SeatsMap, seatCounts } from "../seats/seats";
 import { campusDate } from "../time/format";
@@ -117,7 +118,14 @@ export function planLine(
   if (!plan.courses.some((c) => c.sectionCode !== null)) return words;
   const parts = [words];
   if (credits) parts.push(credits);
-  const registered = plan.registered?.length ?? 0;
+  // A mark for a section you've since switched away from is still in the plan
+  // (docs/DATA.md §5), and isn't one of its sections.
+  const placed = new Set(
+    plan.courses.map(
+      (c) => c.sectionCode && sectionKey(c.courseCode, c.sectionCode),
+    ),
+  );
+  const registered = plan.registered?.filter((k) => placed.has(k)).length ?? 0;
   if (registered > 0) parts.push(`${registered} registered`);
   return parts.join(" · ");
 }

@@ -1,15 +1,8 @@
 import { cn } from "cn";
 import { Link2, Share2 } from "lucide-react";
-import {
-  lazy,
-  type ReactNode,
-  Suspense,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { create } from "zustand";
+import { lazySurface } from "~/components/lazy-surface";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { CopyButton } from "~/ui/copy-button";
@@ -39,8 +32,9 @@ import { PHONE_SLOT } from "./share-placeholder";
 // schedules, Plan's plans), and the same things open in a sheet. Except on
 // a shared schedule, which has no such menu: its icon stays (`phone`).
 
-const LazySheet = lazy(() =>
-  import("./share-sheet").then((m) => ({ default: m.ShareSheet })),
+const LazySheet = lazySurface(
+  () => import("./share-sheet").then((m) => m.ShareSheet),
+  "Share",
 );
 
 /** Share opened from a menu, on a phone. */
@@ -165,16 +159,14 @@ export function ShareButton({
 
   if (mobile && !phone)
     return used ? (
-      <Suspense fallback={null}>
-        <LazySheet
-          open={open}
-          onOpenChange={onOpenChange}
-          title={title}
-          describedBy={noteId}
-        >
-          {body}
-        </LazySheet>
-      </Suspense>
+      <LazySheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={title}
+        describedBy={noteId}
+      >
+        {body}
+      </LazySheet>
     ) : null;
 
   return (

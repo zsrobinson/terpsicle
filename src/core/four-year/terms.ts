@@ -179,15 +179,20 @@ export function defaultFirstTerm(today: IsoDate): TermId {
 
 /**
  * What "I started in" offers: falls and springs from six years back
- * (a fifth year, or a return after time off) to the coming fall.
+ * (a fifth year, or a return after time off) to the coming fall, and where
+ * the plan starts now (`current`), which may be outside them.
  */
-export function firstTermChoices(today: IsoDate): TermId[] {
-  const newest = defaultFirstTerm(today);
-  const oldest = `${Number(newest.slice(0, 4)) - 6}08`;
+export function firstTermChoices(today: IsoDate, current?: TermId): TermId[] {
+  const fall = defaultFirstTerm(today);
+  const year = Number(today.slice(0, 4));
+  // From August this year's fall has come: the next is what's coming.
+  const newest = `${Number(today.slice(5, 7)) >= 8 ? year + 1 : year}08`;
+  const oldest = `${Number(fall.slice(0, 4)) - 6}08`;
   const out: TermId[] = [];
   for (let term: TermId = oldest; term <= newest; term = nextSemester(term))
     out.push(term);
-  return out.reverse();
+  if (current !== undefined && !out.includes(current)) out.push(current);
+  return out.sort(compareFourYearTerms).reverse();
 }
 
 /**

@@ -377,7 +377,7 @@ describe("pulling", () => {
     const pulls = server.calls.filter((c) => c.kind === "pull");
     expect(pulls.slice(-2).map((c) => c.input)).toEqual([
       { since: 0 },
-      { since: SYNC_PULL_PAGE },
+      { since: SYNC_PULL_PAGE, fromStart: true },
     ]);
   });
 
@@ -579,6 +579,56 @@ describe("the first sign-in on a device", () => {
     expect(server.plans().has(planB.id)).toBe(true);
   });
 
+  it("a new device's first edits stay edits when the account's last change was a delete pruned since", async () => {
+    const a = track(await syncedDevice("a", server));
+    a.edit((t) => ({ ...t, plans: [planA, planB] }));
+    await a.settle();
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    await a.settle();
+    clock += 31 * 86_400_000;
+    server.prune(now());
+
+    const b = track(new Device("b", server));
+    await b.engine.start();
+    // Offline for the edit, so the next sync pulls before it pushes.
+    b.online = false;
+    b.editPlan(planA.id, { name: "Renamed" });
+    await b.settle();
+    b.online = true;
+    await b.engine.sync();
+    expect(b.names()).toEqual(["Renamed"]);
+    expect([...server.plans().values()].map((p) => p.name)).toEqual([
+      "Renamed",
+    ]);
+  });
+
+  it("joins an account of more than a page whose newer deletes were pruned", async () => {
+    const a = track(await syncedDevice("a", server));
+    const plans = Array.from({ length: SYNC_MAX_PLANS }, (_, i) =>
+      aPlan({ id: `plan_${String(i).padStart(4, "0")}_many`, order: i }),
+    );
+    const fourYear = ["one", "two"].map((name) =>
+      aFourYear({ id: `fouryear_${name}_0001`, name }),
+    );
+    a.edit((t) => ({ ...t, plans }));
+    await a.settle();
+    a.edit((t) => ({ ...t, fourYear, blocks: [aBlock()] }));
+    await a.settle();
+    // The newest rev is a delete, past the first page's last doc.
+    a.edit((t) => ({ ...t, fourYear: fourYear.slice(0, 1) }));
+    await a.settle();
+    clock += 31 * 86_400_000;
+    server.prune(now());
+    expect(server.prunedThrough).toBe(server.head);
+    expect(server.docs.size).toBeGreaterThan(SYNC_PULL_PAGE);
+
+    const b = track(new Device("b", server));
+    await b.engine.start();
+    expect(b.status()).toBe("saved");
+    expect(b.tables.plans).toHaveLength(SYNC_MAX_PLANS);
+    expect(b.tables.blocks).toEqual([aBlock()]);
+  });
+
   /**
    * What migrations/0025_sync_encryption.sql does to an account: its docs
    * go, and its head moves on one with every older rev counted as pruned,
@@ -751,6 +801,36 @@ describe("staying calm", () => {
 });
 
 describe("stopping", () => {
+  it("writes nothing back to a device cleared while a pull was on its way", async () => {
+    const other = track(await syncedDevice("other", server));
+    other.edit((t) => ({ ...t, plans: [planA, planB] }));
+    await other.settle();
+    for (const signedInBefore of [true, false]) {
+      const device = track(
+        new Device("shared", server, {
+          snapshot: {
+            ...EMPTY_SNAPSHOT,
+            userId: signedInBefore ? USER : null,
+          },
+        }),
+      );
+      const pull = server.pull.bind(server);
+      let cleared: Promise<void> | undefined;
+      vi.spyOn(server, "pull").mockImplementationOnce((input) => {
+        const answer = pull(input);
+        // "Sign out and remove plans from this device", before it arrives.
+        device.engine.stop();
+        cleared = device.storage.clearAll();
+        return answer;
+      });
+      await device.engine.start();
+      await cleared;
+      expect(device.storage.snapshot).toEqual(EMPTY_SNAPSHOT);
+      expect(device.applied).toEqual([]);
+      expect(device.notices).toEqual([]);
+    }
+  });
+
   it("says nothing after it stops, even from a step already under way", async () => {
     // A sign-out (or a page going away) while a step is reading what's
     // left to save: "Saved" arriving after "off" is a stale word, and the

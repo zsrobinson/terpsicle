@@ -26,6 +26,9 @@ export const runSeatsJob: Job = async (context) => {
         alertsSent += result.sent;
         alertsHeld += result.held;
         alertsFailed += result.failed;
+        // Not done with these counts: the next run goes over them again.
+        if (result.undecided)
+          throw new Error(`${result.undecided} left for the next run`);
       },
     });
     const counts = {

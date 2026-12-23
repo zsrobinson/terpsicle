@@ -58,7 +58,7 @@ Browser
 - **Crons stay within their limits** (`RESEARCH.md` §3):
   - Jobs under an hour apart get 30 s CPU, hourly-or-slower get 15 min, and memory is 128 MB.
   - Crawls fetch at concurrency ≤ 4 and parse **per department with a streaming parser** (htmlparser2), writing as they go. They never hold a whole term in memory.
-  - Waiting on network doesn't count as CPU time.
+  - Waiting on network doesn't count as CPU time, but every cron is killed after 15 minutes of wall time. A job's requests stop after 10 (`JOB_REQUESTS_MS`, `src/jobs/job.ts`), and what's left unread keeps its last data.
   - Jobs keep their memory in R2 under `_jobs/` (DATA.md §2.6): the seats job's diff baseline, the PlanetTerp grade rotation, routes already solved. So every run does a bounded amount of work.
 - **Ingest code is platform-agnostic.** It takes a `fetch` and a `BlobStore` interface, so the same code runs in the Worker (R2 binding), in Node scripts (local filesystem or R2), and in tests (in-memory).
 - **Routes run from a script, not a cron.** A Worker can't fetch the routing token from `maps.umd.edu`: Cloudflare answers **526** (invalid certificate) because UMD serves an incomplete TLS chain (verified 2026-09-25 from the edge; STATUS.md). `scripts/build-routes.ts` runs in Node with the two missing intermediates (`scripts/certs/umd-intermediates.pem`) from `.github/workflows/routes.yml`, weekly and on manual dispatch (an owner-approved exception to "Actions only for CI and deploy"). It writes to R2 through R2's S3 API. It's incremental: only new pairs, pairs whose entrances changed, and missing geometry are solved. A full build is about 230 requests and 3 minutes.

@@ -1,6 +1,20 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CalendarFormatError, parseCalendar, termCalendar } from "./calendar";
+import {
+  AcademicCalendarSchema,
+  calendarKey,
+  SCHEMA_VERSIONS,
+  TERMS_KEY,
+} from "~/core/schema";
+import { createMemoryBlobStore } from "./blob-store";
+import {
+  CalendarFormatError,
+  parseCalendar,
+  runCalendar,
+  termCalendar,
+} from "./calendar";
+import { createHttpClient } from "./http";
+import { readJson, silentLogger } from "./publish";
 
 const read = (path: string) =>
   readFileSync(
@@ -90,5 +104,62 @@ describe("provost calendar", () => {
     const bad =
       "Fall 2026 - Summer 2027 Events for the Fall Season Fall Date Event First Day of Classes Date August 31st (Tuesday)";
     expect(() => parseCalendar(bad)).toThrow(CalendarFormatError);
+  });
+});
+
+describe("calendar job", () => {
+  it("keeps a published calendar when the archived page can't be read", async () => {
+    const at = "2026-12-14T06:23:00.000Z";
+    const term = (id: string, name: string, season: string, year: number) => ({
+      id,
+      name,
+      season,
+      year,
+      status: "archived",
+      firstSeen: at,
+      lastSeen: at,
+    });
+    const store = createMemoryBlobStore({
+      [TERMS_KEY]: JSON.stringify({
+        schemaVersion: SCHEMA_VERSIONS.catalog,
+        generatedAt: at,
+        terms: [
+          term("203008", "Fall 2030", "fall", 2030),
+          term("202605", "Summer 2026", "summer", 2026),
+        ],
+      }),
+    });
+    let archiveDown = false;
+    const run = (now: string) =>
+      runCalendar({
+        http: createHttpClient({
+          fetch: async (url) =>
+            String(url).endsWith("/archived")
+              ? archiveDown
+                ? new Response("Not found", { status: 404 })
+                : new Response(read("calendar-archived.html"))
+              : new Response(read("calendar.md")),
+          sleep: async () => {},
+        }),
+        store,
+        now: new Date(now),
+        log: silentLogger,
+      });
+    const calendar = (id: string) =>
+      readJson(store, calendarKey(id), AcademicCalendarSchema);
+
+    await run(at);
+    const published = await calendar("202605");
+    expect(published?.status).toBe("published");
+
+    archiveDown = true;
+    const result = await run("2026-12-21T06:23:00.000Z");
+    expect(result.errors).toHaveLength(1);
+    expect(await calendar("202605")).toEqual(published);
+    // One that never was published still says so, freshly.
+    expect(await calendar("203008")).toMatchObject({
+      status: "not-published",
+      fetchedAt: "2026-12-21T06:23:00.000Z",
+    });
   });
 });

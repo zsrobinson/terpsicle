@@ -67,13 +67,18 @@ const CONFLICT = {
  * Builds the change from freshly read docs and pushes it; on a conflict,
  * reads again and builds it once more. `build` throws a ToolInputError for
  * a request that can't apply (no such plan, no such course).
+ *
+ * Docs save one by one, so a course can go in while its color meets a
+ * conflict: once the plan itself is in, the answer is that it saved.
  */
 export async function save(
   ctx: AccountToolContext,
   build: (docs: Docs) => Promise<Change> | Change,
 ): Promise<unknown> {
+  let saved: object | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const change = await build(await docsForChange(ctx.data, ctx.user.id));
+    if ("unchanged" in change && saved) break;
     if ("unchanged" in change)
       return { status: "unchanged", tellThem: change.unchanged };
     const docs = change.docs.map((d) => SyncPushDocSchema.parse(d));
@@ -86,8 +91,10 @@ export async function save(
       throw new ToolInputError(
         "They have as many plans as Terpsicle keeps. Deleting one they don't need makes room.",
       );
+    if (result.results.some((r) => r.kind !== "settings" && r.status === "ok"))
+      saved = change.answer as object;
   }
-  return CONFLICT;
+  return saved ? { status: "saved", ...saved } : CONFLICT;
 }
 
 const id = () => crypto.randomUUID();
@@ -293,9 +300,10 @@ export const PLAN_WRITE_TOOLS = [
         let section = null;
         if (input.section) {
           const key = readSectionKey(
-            input.section.includes("-")
-              ? input.section
-              : `${courseCode}-${input.section}`,
+            // The section alone, or with its course: "0101", "CMSC351 0101".
+            /^[A-Z0-9]{1,4}$/i.test(input.section.trim())
+              ? `${courseCode}-${input.section.trim()}`
+              : input.section,
           );
           const found = await findSection(ctx.env.DATA, plan.termId, key);
           if (!found || found.course.code !== courseCode)

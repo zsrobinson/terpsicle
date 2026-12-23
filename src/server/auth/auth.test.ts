@@ -15,7 +15,7 @@ import { GOOGLE_TOKEN_URL } from "./google";
 import { requireAdmin, requireUser } from "./guard";
 import { sweepLegacyPictures } from "./legacy-pictures";
 import { s256 } from "./pkce";
-import { getUser, userIdentities } from "./store";
+import { deleteUserSessions, getUser, userIdentities } from "./store";
 
 const ORIGIN = "https://terpsicle.com";
 const AUTH_SECRET = "test-auth-secret-0123456789abcdefghijklmnopq";
@@ -604,6 +604,59 @@ describe("sessions", () => {
     tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
   });
 
+  it("keeps the old session when the daily refresh can't save the new one", async () => {
+    const browser = new Browser(googleEnv());
+    await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+    tick(SESSION_REFRESH_AFTER_MS);
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("INSERT INTO sessions")) throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await browser
+      .post("/api/me")
+      .catch(() => {})
+      .finally(() => spy.mockRestore());
+    tick(61_000);
+    expect((await browser.me()).status).toBe("signed-in");
+    tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
+  });
+
+  it.each(["INSERT INTO sessions", "UPDATE sessions"])(
+    "leaves no session when they're all ended during a refresh, before its %s",
+    async (statement) => {
+      const browser = new Browser(googleEnv());
+      await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+      tick(SESSION_REFRESH_AFTER_MS);
+      const prepare = env.DB.prepare.bind(env.DB);
+      let ended = false;
+      // Signed out everywhere, just as the refresh writes.
+      const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+        const real = prepare(sql);
+        if (ended || !sql.includes(statement)) return real;
+        ended = true;
+        return {
+          bind: (...values: unknown[]) => ({
+            run: async () => {
+              await deleteUserSessions(env.DB, "testudo");
+              return real.bind(...values).run();
+            },
+          }),
+        } as unknown as D1PreparedStatement;
+      });
+      try {
+        await browser.me();
+        expect(ended).toBe(true);
+        expect(
+          await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first("n"),
+        ).toBe(0);
+      } finally {
+        spy.mockRestore();
+        tick(-SESSION_REFRESH_AFTER_MS);
+      }
+    },
+  );
+
   it("expires 30 days after the last refresh", async () => {
     const browser = new Browser(googleEnv());
     await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
@@ -677,6 +730,25 @@ describe("account deletion", () => {
       expect(
         await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first("n"),
       ).toBe(0);
+  });
+
+  it("says it's deleting though the connected apps' store is down", async () => {
+    const down = {
+      list: async () => {
+        throw new Error("KV down");
+      },
+    } as unknown as KVNamespace;
+    const browser = new Browser(googleEnv({ OAUTH_KV: down }));
+    await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+    // Their rows in D1 go first, which stops every app; the purge ends the
+    // rest in KV.
+    expect(
+      (await browser.post("/api/agents/disconnect", { id: "g" })).status,
+    ).toBe(200);
+    const response = await browser.post("/api/account/delete");
+    expect(await response.json()).toMatchObject({ status: "deleting" });
+    expect(browser.cookies.size).toBe(0);
+    expect((await getUser(env.DB, "testudo"))?.status).toBe("deleting");
   });
 
   it("is undone by signing in again within the week", async () => {

@@ -9,10 +9,12 @@ import {
   Plus,
 } from "lucide-react";
 import {
+  cloneElement,
   createContext,
   memo,
   type ReactNode,
   type RefCallback,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -21,6 +23,7 @@ import {
   useState,
 } from "react";
 import { EasternMark } from "~/components/eastern-mark";
+import { lazySurface } from "~/components/lazy-surface";
 import {
   GroupHeader,
   ListRow,
@@ -70,7 +73,7 @@ import {
   useMediaQuery,
 } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
-import { lazyComponent } from "~/lib/lazy-component";
+import { focusOnceDrawn } from "~/lib/focus-once-drawn";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
@@ -604,11 +607,17 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
 }
 
 /** A touch screen's row actions, loaded with the first tap. */
-const SectionSheet = lazyComponent(
+const SectionSheet = lazySurface(
   () => import("./section-sheet").then((m) => m.SectionSheet),
-  // The row keeps its button while the code comes, and if it can't.
-  ({ trigger }: SectionSheetProps) => trigger,
-  { Loading: ({ trigger }: SectionSheetProps) => trigger },
+  "That section's menu",
+  // The row keeps its button while the code comes, and to ask again.
+  function Without({ trigger, open, onOpenChange }: SectionSheetProps) {
+    return cloneElement(trigger, {
+      "aria-haspopup": useIsMobile() ? "dialog" : "menu",
+      "aria-expanded": open,
+      onClick: () => onOpenChange(true),
+    });
+  },
 );
 
 const SectionRow = memo(function SectionRow({
@@ -828,8 +837,21 @@ function TouchActions({
   // What the kit's menu says of its trigger once it's here: a sheet on a
   // phone, a menu from a tablet up.
   const phone = useIsMobile();
+  const cover = useRef<HTMLButtonElement>(null);
+  const change = useCallback((next: boolean) => {
+    setOpen(next);
+    // Its code didn't come. The row's button was drawn anew meanwhile, so
+    // focus goes back to it by hand, unless it's somewhere else by now.
+    const lost = (document.activeElement ?? document.body) === document.body;
+    if (!next && lost && !SectionSheet.arrived())
+      focusOnceDrawn(
+        () => cover.current,
+        (row) => row.focus({ preventScroll: true }),
+      );
+  }, []);
   const button = (onClick?: () => void) => (
     <button
+      ref={cover}
       type="button"
       {...(onClick
         ? { "aria-haspopup": phone ? "dialog" : "menu", "aria-expanded": open }
@@ -850,7 +872,7 @@ function TouchActions({
     <SectionSheet
       trigger={button()}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={change}
       courseCode={course.code}
       section={section}
       termId={termId}

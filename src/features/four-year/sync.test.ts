@@ -140,6 +140,56 @@ describe("Plan's sync", () => {
     expect(fake.docs.get("four-year:fouryear_mine_01")?.rev).toBe(rev + 1);
   });
 
+  it("pushes a change that was only stored with a later one", async () => {
+    const { dispatch } = useFourYear.getState();
+    const create = (id: string) =>
+      dispatch({ type: "create", id, firstTermId: "202608", now: NOW });
+    const full = () =>
+      vi
+        .spyOn(db.fourYear, "bulkPut")
+        .mockRejectedValueOnce(new DOMException("Full", "QuotaExceededError"));
+    create("fouryear_mine_01");
+    stop = startPlanSync("tstudent", vi.fn());
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+
+    // Storage is full for a rename, and for a new plan; sync finds neither.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refused = full();
+    dispatch({
+      type: "rename",
+      docId: "fouryear_mine_01",
+      name: "Mornings",
+      now: NOW,
+    });
+    await whenSaved();
+    refused.mockRejectedValueOnce(
+      new DOMException("Full", "QuotaExceededError"),
+    );
+    create("fouryear_mine_02");
+    await whenSaved();
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    refused.mockRestore();
+    vi.mocked(console.error).mockRestore();
+
+    // The next change stores all three, and the account gets them.
+    create("fouryear_mine_03");
+    await vi.waitFor(() => {
+      expect(
+        ["01", "02", "03"].map(
+          (n) =>
+            (
+              fake.docs.get(`four-year:fouryear_mine_${n}`)?.body as
+                | { name: string }
+                | null
+                | undefined
+            )?.name,
+        ),
+      ).toEqual(["Mornings", docs()[1]?.name, docs()[2]?.name]);
+    }, WAIT);
+    expect(docs()).toHaveLength(3);
+    expect(await db.fourYear.count()).toBe(3);
+  }, 30_000);
+
   it("pushes an edit made before the engine loaded, when handed it", async () => {
     useFourYear.getState().dispatch({
       type: "create",

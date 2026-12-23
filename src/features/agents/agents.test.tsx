@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,6 +90,33 @@ describe("ConsentPage", () => {
     const body = post?.[1]?.body as URLSearchParams;
     expect(body.get("decision")).toBe("allow");
     expect(body.getAll("scope").sort()).toEqual(["read", "todo:write"]);
+  });
+
+  it("can be answered again when Back from the app shows it as it was left", async () => {
+    vi.spyOn(agentsApi, "consent").mockResolvedValue({
+      status: "ok",
+      consent: CONSENT,
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ location: "https://claude.ai/cb?code=x" }),
+        ),
+    );
+    vi.spyOn(leave, "to").mockImplementation(() => {});
+    renderInRouter(
+      withQuery(<ConsentPage handle={"h".repeat(20)} error={undefined} />),
+    );
+    const allow = await screen.findByRole("button", { name: "Allow" });
+    await userEvent.setup().click(allow);
+    await waitFor(() => expect(leave.to).toHaveBeenCalled());
+    expect(allow).toBeDisabled();
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      );
+    });
+    expect(allow).toBeEnabled();
   });
 
   it("lets the person allow more than an app asked for, from read alone", async () => {

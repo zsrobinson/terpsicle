@@ -681,7 +681,17 @@ function WithTooltip({
       onOpenChange={(next, details) => {
         // Esc closes the tooltip and still reaches the page: a field or a
         // list that closes on Esc shouldn't need a second press.
-        if (details.reason === "escape-key") details.allowPropagation();
+        if (details.reason === "escape-key") {
+          details.allowPropagation();
+          // It takes that press only while its control is what you're on. One
+          // still up a moment after focus left it (a row that opened its
+          // details) goes, and the press is the page's.
+          if (!triggerRef.current?.matches(":hover, :focus, :focus-within")) {
+            details.cancel();
+            setOpen(false);
+            return;
+          }
+        }
         if (next) {
           if (!hover && details.reason === "trigger-hover") return;
           if (wordless && triggerRef.current && showsWords(triggerRef.current))

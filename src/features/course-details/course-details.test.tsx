@@ -1496,6 +1496,39 @@ describe("Course details", () => {
     );
   });
 
+  it("says a course's department didn't load, and loads it again when asked", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { user, queryClient } = await renderShell({
+      routes: [searchPanels, panels],
+    });
+    const bucket = createBucketDataSource(mockDataSource);
+    let down = true;
+    const source: DataSource = {
+      ...bucket,
+      readJson: async (key, options) => {
+        if (down && key.includes("/dept/CMSC."))
+          throw new DataError(key, "missing", "not there");
+        return bucket.readJson(key, options);
+      },
+    };
+    await act(async () => {
+      queryClient.clear();
+      useCatalog.getState().connect(queryClient, source);
+      await useCatalog.getState().loadTerms();
+    });
+    act(() => openCourse("CMSC351"));
+
+    expect(
+      await screen.findByText(
+        "Couldn't load CMSC351. Check your connection and try again.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByTestId("details-loading")).toBeNull();
+    down = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByTestId("sections");
+  });
+
   it("says a course isn't offered once its department loads, before the rest", async () => {
     await renderPlanTab([searchPanels, panels], "search");
     // A seat-alert link to a cancelled course: waiting on every department

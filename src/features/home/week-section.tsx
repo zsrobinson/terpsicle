@@ -9,6 +9,7 @@ import { dueTimeLabel } from "~/core/todo/list";
 import type { WeekStart } from "~/core/todo/weeks";
 import { TodoCheckbox } from "~/features/todo/todo-item";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -55,12 +56,14 @@ export function WeekSection({
       weekByClass(
         todo.items,
         todo.done,
-        weekOf(clock.today, weekStart),
+        weekOf(clock.dueToday, weekStart),
         todo.course,
       ),
-    [todo, clock.today, weekStart],
+    [todo, clock.dueToday, weekStart],
   );
   const check = useCheckOff(todo.done);
+  // A class's last check takes its box, and a check can move its row.
+  useKeptFocus({ row: "data-home-class", target: "input, a" });
   const ready = todo.phase === "ready";
   // Nothing due: the next visit leaves the part out from its first paint.
   useRememberRows("week", ready && todo.connected ? rows.length : null);
@@ -210,7 +213,7 @@ function ClassWeekRow({
 /** When the next item's due; late, in the warning's words and fill, as Todo has it. */
 function DueLine({ item, clock }: { item: TodoItem; clock: HomeClock }) {
   const eastern = useEasternLabel();
-  const due = weekDueWords(item, clock.now, clock.today, { eastern });
+  const due = weekDueWords(item, clock.now, clock.dueToday, { eastern });
   if (!due.relative)
     return (
       <span

@@ -37,6 +37,29 @@ export async function listAgents(
 }
 
 /**
+ * Ends a person's tokens in KV, once their rows in D1 are gone. Those rows
+ * are what stops an app, so KV failing here is logged and never answered as
+ * if nothing had happened: tokens left behind open nothing and lapse.
+ */
+export async function endTokens(
+  env: Pick<AgentsEnv, "OAUTH_KV">,
+  request: Request,
+  userId: string,
+  grantIds: readonly string[] | "all",
+): Promise<void> {
+  const origin = oauthOrigin(new URL(request.url));
+  if (!origin) return;
+  try {
+    await revokeGrants(env, origin, userId, grantIds);
+  } catch (error) {
+    console.error({
+      agents: "tokens not revoked",
+      error: error instanceof Error ? error.name : "unknown",
+    });
+  }
+}
+
+/**
  * Ends one connection now: its D1 row first, which /mcp checks on
  * every call with a token, then its tokens in KV. No undo: the app has to ask again.
  */
@@ -48,7 +71,6 @@ export async function disconnectAgent(
   const user = ctx.session?.user;
   if (!user) return apiError("unauthorized");
   await deleteGrant(env.DB, user.id, input.id);
-  const origin = oauthOrigin(new URL(ctx.request.url));
-  if (origin) await revokeGrants(env, origin, user.id, [input.id]);
+  await endTokens(env, ctx.request, user.id, [input.id]);
   return { status: "ok" };
 }

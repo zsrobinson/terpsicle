@@ -16,7 +16,9 @@ import {
   SIGNED_IN_KEY,
   syncBootHints,
 } from "~/lib/boot-hints";
+import { forgetChatDevice } from "~/lib/chat-device-keys";
 import { clientConfig } from "~/lib/config";
+import { sendWaitingWrites } from "~/ui/waiting-writes";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
 export { type AccountClient, setAccountClient } from "./me-query";
@@ -214,6 +216,7 @@ function answerState(answer: MeResult): Partial<AccountState> {
 function mirrorAnswer(answer: MeResult): void {
   rememberFlags(answer.flags);
   rememberStatus(answer.status);
+  if (answer.status === "signed-out") forgetChatDevice();
   // The frame snapshot's initials, never the name: letters and digits
   // only, since the head script puts them in CSS (~/lib/boot-hints).
   const mark =
@@ -283,6 +286,16 @@ export function setAccountQueryClient(next: QueryClient): void {
   if (known) useAccount.setState(answerState(known));
 }
 
+/**
+ * Asks again where every try failed. A page opened offline draws signed out,
+ * and has stopped asking by the time the connection is back. Nothing observes
+ * the query (./me-query), so its own refetch on reconnect never runs.
+ */
+export function askAgainIfFailed(): void {
+  if (queryClient?.getQueryState(meKey)?.status !== "error") return;
+  void useAccount.getState().load();
+}
+
 /** Resolves at the answer's next failure; `stop` stops listening. */
 function nextFailure(client: QueryClient) {
   let stop = (): void => {};
@@ -343,6 +356,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
     // Removing needs the sync steps first; a plain sign-out doesn't wait on
     // loading them (or fail when that fails offline).
     const hooks = removeLocal ? await signOutHooks() : null;
+    // First: a change made while these are answered still reaches the account.
+    await sendWaitingWrites();
     await hooks?.beforeSignOut({ removeLocal, userId });
     const endpoint = await pushEndpoint();
     await accountClient().auth.signOut({
@@ -362,6 +377,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
   },
 
   deleteAccount: async () => {
+    // A review being deleted would otherwise stay up for good, unnamed.
+    await sendWaitingWrites();
     const result = await accountClient().account.delete();
     set({ deleteAfter: result.deleteAfter });
     forgetWho();

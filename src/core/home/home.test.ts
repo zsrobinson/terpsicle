@@ -246,6 +246,13 @@ describe("words", () => {
       ),
     ).toBe("2 courses · 7 credits · 1 registered");
     expect(planLine({ courses: [] }, "0 credits")).toBe("No courses yet");
+    // Marked, then switched away from: not a section you have here.
+    expect(
+      planLine({
+        courses: [aPlanCourse()],
+        registered: ["CMSC351-0101", "CMSC351-0201"],
+      }),
+    ).toBe("1 course · 1 registered");
     // The credits leave a bookmark out, and so does the count beside them.
     const bookmark = aPlanCourse({ courseCode: "PHIL140", sectionCode: null });
     expect(planLine({ courses: [aPlanCourse(), bookmark] }, "3 credits")).toBe(

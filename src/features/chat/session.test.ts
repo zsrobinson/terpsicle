@@ -22,8 +22,11 @@ class FakeSocket implements SocketLike {
   sent: ChatClientFrame[] = [];
   listeners: Record<string, Listener[]> = {};
   constructor(readonly url: string) {}
+  /** The network under it is gone, and it doesn't know. */
+  dead = false;
   send(data: string) {
     if (data !== "ping") this.sent.push(JSON.parse(data) as ChatClientFrame);
+    else if (!this.dead) this.emit("message", { data: "pong" });
   }
   close() {
     this.readyState = 3;
@@ -407,6 +410,55 @@ describe("CourseChatSession", () => {
     ]);
   });
 
+  it("marks what you read while it was away read once it's back", async () => {
+    const socket = start();
+    socket.serve({
+      type: "message",
+      message: aChatMessage({ id: "message01" }),
+    });
+    socket.drop();
+    session.read(room);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    expect(back).not.toBe(socket);
+    back.open();
+    back.serve(welcome);
+    expect(back.sent.filter((f) => f.type === "read")).toEqual([
+      { type: "read", room, upTo: "message01" },
+    ]);
+  });
+
+  it("puts New over nothing you'd read before a reconnect", async () => {
+    const socket = start();
+    session.opened(room);
+    const read = aChatMessage({ id: "message01" });
+    const answer = (to: FakeSocket) =>
+      to.serve({
+        type: "page",
+        req: to.last("history")?.req ?? "",
+        room,
+        messages: [read],
+        more: false,
+      });
+    answer(socket);
+    socket.drop();
+    session.read(room);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    // The server hadn't heard you read it when it counted.
+    back.serve({
+      ...welcome,
+      rooms: [{ room, members: 3, unread: 1, writable: true }],
+    });
+    answer(back);
+    await vi.advanceTimersByTimeAsync(0);
+    session.opened(room);
+    expect(
+      session.getSnapshot().conversation.firstUnread[room],
+    ).toBeUndefined();
+  });
+
   it("sends typing at most every few seconds", async () => {
     const socket = start();
     session.typing(room);
@@ -414,6 +466,226 @@ describe("CourseChatSession", () => {
     await vi.advanceTimersByTimeAsync(3_000);
     session.typing(room);
     expect(socket.sent.filter((f) => f.type === "typing")).toHaveLength(2);
+  });
+
+  it("keeps trying a room that was open, however long it takes", async () => {
+    let socket = start();
+    socket.drop();
+    for (let i = 0; i < 20; i++) {
+      await vi.advanceTimersByTimeAsync(30_000);
+      socket = sockets.at(-1) as FakeSocket;
+      socket.drop();
+      expect(session.getSnapshot().status).toBe("connecting");
+    }
+    await vi.advanceTimersByTimeAsync(30_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    back.serve(welcome);
+    expect(session.getSnapshot().status).toBe("open");
+  });
+
+  it("asks less and less often a server that welcomes and then hangs up", async () => {
+    let socket = start();
+    const waits: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const opened = sockets.length;
+      socket.drop();
+      let waited = 0;
+      while (sockets.length === opened) {
+        await vi.advanceTimersByTimeAsync(1_000);
+        waited += 1;
+      }
+      waits.push(waited);
+      socket = sockets.at(-1) as FakeSocket;
+      socket.open();
+      socket.serve(welcome);
+    }
+    expect(waits).toEqual([1, 2, 5, 10, 30, 30]);
+    // Once it stays up, the next drop is an ordinary one.
+    await vi.advanceTimersByTimeAsync(10_000);
+    const opened = sockets.length;
+    socket.drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sockets).toHaveLength(opened + 1);
+  });
+
+  it("replaces a socket that says it's open and carries nothing", async () => {
+    const socket = start();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(session.getSnapshot().status).toBe("open");
+    // The network changes under it: the next ping gets no answer.
+    socket.dead = true;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(session.getSnapshot().status).toBe("connecting");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sockets).toHaveLength(2);
+  });
+
+  it("answers what's waiting when the socket won't come back", async () => {
+    const socket = start();
+    const sent = session.send(room, "hi");
+    socket.serve({
+      type: "error",
+      req: null,
+      code: "old-client",
+      retryAfter: null,
+    });
+    expect(await sent).toMatchObject({ ok: false, code: "old-client" });
+    expect(listed(session.getSnapshot().conversation, room)[0]).toMatchObject({
+      text: "hi",
+      local: { state: "failed", error: "old-client" },
+    });
+    expect(await session.send(room, "again")).toMatchObject({
+      ok: false,
+      code: "old-client",
+    });
+  });
+
+  it("shows what you wrote before the room opened, and says what never left", async () => {
+    sockets = [];
+    session = new CourseChatSession({
+      termId: fixtureTermId,
+      courseCode: "CMSC351",
+      rooms: [room],
+      open: (url) => {
+        const socket = new FakeSocket(url);
+        sockets.push(socket);
+        return socket;
+      },
+    });
+    const early = session.send(room, "early");
+    const socket = sockets[0] as FakeSocket;
+    socket.open();
+    socket.serve(welcome);
+    expect(listed(session.getSnapshot().conversation, room)).toMatchObject([
+      { text: "early", local: { state: "sending" } },
+    ]);
+    socket.serve({
+      type: "ack",
+      req: socket.last("send")?.req ?? "",
+      message: aChatMessage({ id: "message01", author: me, text: "early" }),
+    });
+    await early;
+    expect(listed(session.getSnapshot().conversation, room)).toHaveLength(1);
+
+    // One that went out may well have arrived; one that didn't is lost.
+    const out = session.send(room, "out");
+    window.dispatchEvent(new Event("offline"));
+    const never = session.send(room, "never");
+    session.close();
+    expect(await out).toMatchObject({ ok: false, lost: false });
+    expect(await never).toMatchObject({ ok: false, lost: true });
+  });
+
+  it("drops what was hidden or taken down while it was away", async () => {
+    const socket = start();
+    session.load(room);
+    const at = (n: number) => `2026-09-25T12:0${n}:00.000Z`;
+    const m = (n: number, text = `m${n}`) =>
+      aChatMessage({ id: `message0${n}`, text, createdAt: at(n) });
+    const answer = (to: FakeSocket, messages: ReturnType<typeof m>[]) =>
+      to.serve({
+        type: "page",
+        req: to.last("history")?.req ?? "",
+        room,
+        messages,
+        more: true,
+      });
+    answer(socket, [m(1), m(2), m(3), m(4)]);
+    socket.drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const again = sockets[1] as FakeSocket;
+    again.open();
+    again.serve(welcome);
+    // Sent while the page was on its way: it isn't on it, and stays.
+    again.serve({ type: "message", message: m(5) });
+    answer(again, [m(2)]);
+    expect(
+      listed(session.getSnapshot().conversation, room).map((x) => x.text),
+    ).toEqual(["m1", "m2", "m5"]);
+  });
+
+  it("keeps the last of quick clicks on a reaction, whatever order the answers show", async () => {
+    const socket = start();
+    const message = aChatMessage({ id: "message01", reactions: {} });
+    socket.serve({ type: "message", message });
+    const reactions = () =>
+      session.getSnapshot().conversation.byId.message01?.reactions;
+    const on = session.react(room, "message01", "👍", true);
+    const first = socket.last("react")?.req ?? "";
+    const off = session.react(room, "message01", "👍", false);
+    expect(reactions()).toEqual({});
+    socket.serve({
+      type: "ack",
+      req: first,
+      message: { ...message, reactions: { "👍": [me.directoryId] } },
+    });
+    await on;
+    // It doesn't come back for a moment: the second click's answer is coming.
+    expect(reactions()).toEqual({});
+    socket.serve({
+      type: "ack",
+      req: socket.last("react")?.req ?? "",
+      message: { ...message, reactions: { "👍": ["nhaddad"] } },
+    });
+    await off;
+    expect(reactions()).toEqual({ "👍": ["nhaddad"] });
+  });
+
+  it("takes back only your own reaction when it's refused", async () => {
+    const socket = start();
+    const message = aChatMessage({ id: "message01", text: "old words" });
+    socket.serve({ type: "message", message });
+    const reacted = session.react(room, "message01", "👍", true);
+    const edited = {
+      ...message,
+      text: "new words",
+      reactions: { "👍": ["nhaddad", me.directoryId] },
+    };
+    socket.serve({ type: "message", message: edited });
+    socket.serve({
+      type: "error",
+      req: socket.last("react")?.req ?? "",
+      code: "read-only",
+      retryAfter: null,
+    });
+    await reacted;
+    expect(session.getSnapshot().conversation.byId.message01).toMatchObject({
+      text: "new words",
+      reactions: { "👍": ["nhaddad"] },
+    });
+    // One that's gone meanwhile stays gone.
+    const late = session.react(room, "message01", "🎉", true);
+    socket.serve({ type: "deleted", room, id: "message01" });
+    socket.serve({
+      type: "error",
+      req: socket.last("react")?.req ?? "",
+      code: "not-found",
+      retryAfter: null,
+    });
+    await late;
+    expect(listed(session.getSnapshot().conversation, room)).toEqual([]);
+  });
+
+  it("sends a delete still waiting for Undo when the page goes, and says when one's refused", async () => {
+    const socket = start();
+    for (const id of ["message01", "message02"])
+      socket.serve({
+        type: "message",
+        message: aChatMessage({ id, author: me }),
+      });
+    session.deleteLater(room, "message01");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(socket.last("delete")).toMatchObject({ id: "message01" });
+    const refused = vi.fn();
+    session.deleteLater(room, "message02", refused).send();
+    socket.serve({
+      type: "error",
+      req: socket.last("delete")?.req ?? "",
+      code: "read-only",
+      retryAfter: null,
+    });
+    await vi.waitFor(() => expect(refused).toHaveBeenCalledWith("read-only"));
   });
 
   it("says someone's typing with the next key once it connects, whatever was typed before", () => {

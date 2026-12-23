@@ -3,11 +3,13 @@
 // decisions, reports, limits, the switch, and housekeeping. The models are
 // mocked; anonymity has its own file (anonymity.test.ts).
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { writeResultWords } from "~/core/reviews";
 import {
+  deptChunkKey,
   LatestReviewsSchema,
   type MyReview,
+  manifestKey,
   PageReviewsSchema,
   PlanetTerpReviewsResultSchema,
   PublicReviewSchema,
@@ -19,10 +21,18 @@ import {
   ReviewWriteResultSchema,
 } from "~/core/schema";
 import {
+  aCourse,
+  aDeptChunk,
+  aHistoryDept,
+  aHistoryOffering,
+  aManifest,
+  aManifestDepartment,
   anIdentity,
   anInstructor,
   aPlanetTerpDept,
   aReviewSubmitInput,
+  aSection,
+  FIXTURE_HASH,
 } from "~/fixtures";
 import { runDailyJob } from "~/jobs/daily";
 import { handleApi } from "../api/router";
@@ -43,7 +53,9 @@ import {
   now,
   openQueue,
   Person,
+  publishHistory,
   publishPlanetTerp,
+  queuedTextHash,
   resetTables,
   setClock,
 } from "./test-harness";
@@ -56,6 +68,19 @@ const cmscPlanetTerp = () =>
       kruskal: anInstructor({ slug: "kruskal", name: "Clyde Kruskal" }),
     },
     names: { "ada brandt": "brandt", "clyde kruskal": "kruskal" },
+  });
+
+/** The history of a department where one course had these instructors. */
+const taught = (code: string, instructors: string[]) =>
+  aHistoryDept({
+    dept: code.slice(0, 4),
+    courses: [
+      {
+        code,
+        title: null,
+        offerings: [aHistoryOffering({ instructors: [...instructors].sort() })],
+      },
+    ],
   });
 
 const signIn = (id: string, name = `Person ${id}`) =>
@@ -76,6 +101,15 @@ beforeEach(async () => {
   setClock("2027-02-10T15:00:00.000Z");
   await resetTables();
   await publishPlanetTerp(cmscPlanetTerp());
+  await publishHistory([
+    taught("CMSC351", [
+      "Ada Brandt",
+      "Clyde Kruskal",
+      "Imani Okafor",
+      ...Array.from({ length: 11 }, (_, i) => `Visiting Lecturer ${i}`),
+    ]),
+    taught("MATH140", ["Imani Okafor"]),
+  ]);
   author = await signIn("tstudent", "Test Student");
   reader = await signIn("tclassmate", "Test Classmate");
   admin = await signIn("tadmin", "Test Admin");
@@ -132,6 +166,7 @@ async function resolve(id: string, action: "approve" | "remove") {
   return ResolveResultSchema.parse(
     await admin.json("admin/moderation/resolve", {
       id,
+      textHash: await queuedTextHash(id),
       action,
       reason: action === "approve" ? "fine" : "targets-person",
     }),
@@ -140,6 +175,29 @@ async function resolve(id: string, action: "approve" | "remove") {
 
 const reviewRow = (id: string) =>
   env.DB.prepare("SELECT * FROM reviews WHERE id = ?1").bind(id).first();
+
+/**
+ * While the models read words with `reading` in them, `meanwhile` happens
+ * once; words with "zebra" in them are held.
+ */
+function whileReading(reading: string, meanwhile: () => Promise<unknown>) {
+  const answer = ai.run.getMockImplementation();
+  if (!answer) throw new Error("the harness mocks the models");
+  let once: Promise<unknown> | undefined;
+  ai.run.mockImplementation(async (model, input) => {
+    const words = JSON.stringify(input);
+    if (words.includes(reading)) {
+      once ??= meanwhile();
+      await once;
+    }
+    models(words.includes("zebra") ? "targets-person" : "clean");
+    return answer(model, input);
+  });
+  onTestFinished(() => {
+    ai.run.mockImplementation(answer);
+  });
+}
+const BAD = `${BODY_2} This one is about a zebra.`;
 
 describe("writing and reading", () => {
   it("publishes a clean review, and anyone can read it", async () => {
@@ -504,6 +562,72 @@ describe("the instructor registry", () => {
     expect(math?.instructorId).not.toBe(a?.instructorId);
   });
 
+  it("only adds someone Testudo lists, spelled as Testudo does", async () => {
+    const made = aReviewSubmitInput({ reviewedName: "Imani Okafor Is Unfair" });
+    expect(await author.submit(made)).toEqual({ status: "unknown-instructor" });
+    expect(await mine(author)).toEqual([]);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM instructors").first("n"),
+    ).toBe(0);
+
+    await author.submit({ ...made, reviewedName: "IMANI  okafor" });
+    await author.submit({
+      ...made,
+      reviewedName: "clyde KRUSKAL",
+      body: BODY_2,
+    });
+    expect((await mine(author)).map((r) => r.instructorName).sort()).toEqual([
+      "Clyde Kruskal",
+      "Imani Okafor",
+    ]);
+  });
+
+  it("adds someone in a term too new for the history", async () => {
+    const termId = "202701";
+    await env.DATA.put(
+      manifestKey(termId),
+      JSON.stringify(
+        aManifest({
+          termId,
+          departments: [
+            aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH }),
+          ],
+        }),
+      ),
+    );
+    await env.DATA.put(
+      deptChunkKey(termId, "CMSC", FIXTURE_HASH),
+      JSON.stringify(
+        aDeptChunk({
+          termId,
+          courses: [
+            aCourse({ sections: [aSection({ instructors: ["Noor Haddad"] })] }),
+          ],
+        }),
+      ),
+    );
+    const input = aReviewSubmitInput({ reviewedName: "Noor Haddad" });
+    expect(await author.submit(input)).toEqual({
+      status: "unknown-instructor",
+    });
+    expect(await author.submit({ ...input, termId })).toMatchObject({
+      status: "published",
+    });
+  });
+
+  it("names a PlanetTerp instructor as PlanetTerp does, not as a request says", async () => {
+    await author.submit(
+      aReviewSubmitInput({
+        instructorId: "kruskal",
+        reviewedName: "Somebody Else",
+      }),
+    );
+    expect((await mine(author))[0]).toMatchObject({
+      instructorId: "kruskal",
+      instructorName: "Clyde Kruskal",
+    });
+  });
+
   it("trusts a given id only if it's known, and lets a manual fix beat PlanetTerp", async () => {
     await author.submit(
       aReviewSubmitInput({
@@ -708,9 +832,120 @@ describe("moderation", () => {
     expect(retried).toMatchObject({ retried: 1, published: 1 });
     expect((await list()).reviews.map((r) => r.id)).toEqual([idOf(result)]);
   });
+
+  it("never publishes words the models held, however the first answer and an edit overlap", async () => {
+    whileReading(aReviewSubmitInput().body, async () => {
+      const [held] = await mine(author);
+      expect(await edit(author, held?.id ?? "", BAD)).toMatchObject({
+        status: "held",
+      });
+    });
+    expect(await author.submit(aReviewSubmitInput())).toMatchObject({
+      status: "held",
+      reason: "targets-person",
+    });
+    expect((await list()).reviews).toEqual([]);
+    expect(await openQueue(admin)).toMatchObject([{ text: BAD }]);
+  });
+
+  it("keeps a second edit in the owner's queue when the first is answered late", async () => {
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const second = `${aReviewSubmitInput().body} Now with a zebra.`;
+    whileReading(BODY_2, async () => {
+      expect(await edit(author, id, second)).toMatchObject({ status: "held" });
+    });
+    expect(await edit(author, id, BODY_2)).toMatchObject({ status: "held" });
+    expect((await list()).reviews[0]?.body).toBe(aReviewSubmitInput().body);
+    expect(await openQueue(admin)).toMatchObject([{ text: second }]);
+  });
+
+  it("never publishes an edit nobody has read, whatever a retry says of the old words", async () => {
+    models("down");
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    models("clean");
+    advance(5 * 60_000);
+    whileReading(BAD, async () => {
+      expect(await retryHeld(apiEnv(), { now: now() })).toMatchObject({
+        published: 0,
+        waiting: 1,
+      });
+      expect((await list()).reviews).toEqual([]);
+    });
+    expect(await edit(author, id, BAD)).toMatchObject({ status: "held" });
+    expect((await list()).reviews).toEqual([]);
+    expect(await openQueue(admin)).toMatchObject([{ text: BAD }]);
+  });
+
+  it("asks the owner again when the author edited what they approved", async () => {
+    models("targets-person");
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const [seen] = await openQueue(admin);
+    if (!seen) throw new Error("expected a queue item");
+    whileReading(BAD, async () => {
+      // The edit is stored, and its own check is still running.
+      expect(await resolve(seen.id, "approve")).toEqual({ status: "changed" });
+      expect((await list()).reviews).toEqual([]);
+      expect(await openQueue(admin)).toMatchObject([
+        { id: seen.id, text: BAD },
+      ]);
+    });
+    expect(await edit(author, id, BAD)).toMatchObject({ status: "held" });
+    expect(await resolve(seen.id, "approve")).toMatchObject({ status: "ok" });
+    expect((await list()).reviews).toMatchObject([{ body: BAD }]);
+  });
+
+  it("leaves nothing in the owner's queue of a review deleted while it was read", async () => {
+    whileReading(BAD, async () => {
+      const [held] = await mine(author);
+      await author.json("reviews/delete", { reviewId: held?.id });
+    });
+    expect(await author.submit(aReviewSubmitInput({ body: BAD }))).toEqual({
+      status: "not-found",
+    });
+    expect(await openQueue(admin)).toEqual([]);
+  });
+
+  it("leaves a review reported while its edit was read to the owner", async () => {
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    whileReading(BODY_2, () => report(reader, id, "threat"));
+    expect(await edit(author, id, BODY_2)).toEqual({ status: "under-review" });
+    expect((await list()).reviews).toEqual([]);
+    expect(await openQueue(admin)).toMatchObject([
+      { urgent: true, reasons: [{ code: "reported" }] },
+    ]);
+  });
 });
 
 describe("reports", () => {
+  it("still reaches the owner when the first try failed after the report was saved", async () => {
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const threat = { surface: "review", ref: id, reason: "threat", note: null };
+    /** D1, failing on the first batch after the report is saved: the queue's. */
+    const failing = new Proxy(env.DB, {
+      get(db, key) {
+        if (key === "batch")
+          return async (statements: D1PreparedStatement[]) => {
+            if (await db.prepare("SELECT 1 FROM reports").first())
+              throw new Error("D1 went away");
+            return db.batch(statements);
+          };
+        const value = Reflect.get(db, key);
+        return typeof value === "function" ? value.bind(db) : value;
+      },
+    });
+    await expect(
+      reader.call("reports/create", threat, { DB: failing }),
+    ).rejects.toThrow("D1 went away");
+    expect(await openQueue(admin)).toEqual([]);
+
+    expect(await report(reader, id, "threat")).toEqual({ status: "reported" });
+    expect(await openQueue(admin)).toMatchObject([
+      { targetId: id, urgent: true, reasons: [{ report: "threat" }] },
+    ]);
+    expect((await list()).reviews).toEqual([]);
+    expect(await reviewRow(id)).toMatchObject({ report_count: 1 });
+  });
+
   it("hides a review after three different people report it, until the owner decides", async () => {
     const id = idOf(await author.submit(aReviewSubmitInput()));
     expect(await report(author, id)).toEqual({ status: "own" });
@@ -860,6 +1095,38 @@ describe("limits", () => {
     expect(await retryHeld(apiEnv(), { now: now() })).toMatchObject({
       retried: 0,
     });
+    // Nor can an edit that passes: the owner sees the new words.
+    const edited = `${BODY_2} Burst 5, edited.`;
+    expect(await edit(reader, idOf(sixth), edited)).toMatchObject({
+      status: "held",
+      reason: "burst",
+    });
+    expect((await list()).reviews).toHaveLength(5);
+    expect(await openQueue(admin)).toMatchObject([
+      { id: item?.id, text: edited, reasons: [{ code: "burst" }] },
+    ]);
+  });
+
+  it("sends one of a burst to the owner even when it's edited while it's read", async () => {
+    for (let i = 0; i < 5; i++)
+      await (await signIn(`tburst${i}`)).submit(
+        aReviewSubmitInput({ body: `${BODY_2} Burst ${i}.` }),
+      );
+    const edited = `${BODY_2} Burst 5, edited.`;
+    whileReading("Burst 5.", async () => {
+      const [held] = await mine(reader);
+      expect(await edit(reader, held?.id ?? "", edited)).toMatchObject({
+        status: "held",
+        reason: "burst",
+      });
+    });
+    expect(
+      await reader.submit(aReviewSubmitInput({ body: `${BODY_2} Burst 5.` })),
+    ).toMatchObject({ status: "held", reason: "burst" });
+    expect((await list()).reviews).toHaveLength(5);
+    expect(await openQueue(admin)).toMatchObject([
+      { text: edited, reasons: [{ code: "burst" }] },
+    ]);
   });
 
   it("limits requests per person per hour", async () => {
@@ -887,6 +1154,7 @@ describe("the owner's stop (V2 §7.5 rule 3)", () => {
     ResolveResultSchema.parse(
       await admin.json("admin/moderation/resolve", {
         id,
+        textHash: await queuedTextHash(id),
         action: "remove",
         reason: "targets-person",
         authorAction: "stop",
@@ -1027,6 +1295,7 @@ describe("the owner's stop (V2 §7.5 rule 3)", () => {
     const { id, item } = await heldItem();
     const approveAndStop = await admin.call("admin/moderation/resolve", {
       id: item.id,
+      textHash: item.textHash,
       action: "approve",
       reason: "fine",
       authorAction: "stop",

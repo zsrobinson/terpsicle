@@ -810,13 +810,14 @@ export function MoreBlock({
   onOpenCourse: (courseCode: ClassEntry["courseCode"]) => void;
   nav?: NavProps;
 }) {
+  const [open, setOpen] = useState(false);
   const n = entry.items.length;
   const names = entry.items.map((e) =>
     e.kind === "class" ? e.courseCode : e.label,
   );
   const { lines, face, dots } = moreBlockText(entry, width, height, badge);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <WithTooltip label={names.join(", ")}>
         <PopoverTrigger
           render={
@@ -883,11 +884,11 @@ export function MoreBlock({
             <button
               key={item.key}
               type="button"
-              onClick={() =>
-                item.kind === "class"
-                  ? onOpenCourse(item.courseCode)
-                  : openBlock(item.blockId)
-              }
+              onClick={() => {
+                setOpen(false);
+                if (item.kind === "class") onOpenCourse(item.courseCode);
+                else openBlock(item.blockId);
+              }}
               data-private={item.kind === "block" ? "" : undefined}
               className={cn(
                 "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",

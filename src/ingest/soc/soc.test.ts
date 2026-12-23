@@ -453,6 +453,55 @@ describe("section normalization", () => {
   });
 });
 
+describe("odd values", () => {
+  // One field out of shape mustn't keep a whole department from publishing.
+  it("publishes the rest of the department around them", () => {
+    const html = (page: "dept" | "sections") =>
+      read(`soc/202705/${page}/GEOL.html`);
+    const page = parseDepartmentPage(
+      html("dept").replace(
+        /(class="course-title">)[^<]*/,
+        `$1${"Rocks ".repeat(50)}`,
+      ),
+    );
+    const course = page.courses.find((c) => c.code === "GEOL123");
+    course?.grading.push("Satisfactory/Unsatisfactory only");
+    const sections = parseSectionsPage(html("sections"));
+    const section = sections.find((s) => s.course === "GEOL123")?.sections[0];
+    if (!section) throw new Error("no GEOL123 section");
+    section.instructors = ["A".repeat(130)];
+    section.rows = [
+      {
+        days: "MWF",
+        start: "10:00am",
+        end: "10:50am",
+        building: "BLD-4 (off campus)",
+        room: "12",
+        type: null,
+        elms: false,
+        message: null,
+      },
+    ];
+    const { chunk } = buildDeptChunk("202705", "GEOL", page, sections);
+    // Nine on the page; one is the stray id "GEOL110`".
+    expect(chunk.courses).toHaveLength(8);
+    expect(
+      chunk.courses.find((c) => c.code === "GEOL123")?.sections[0]?.meetings,
+    ).toEqual([
+      {
+        timed: true,
+        days: ["M", "W", "F"],
+        start: 600,
+        end: 650,
+        kind: "lecture",
+        building: null,
+        room: null,
+        online: false,
+      },
+    ]);
+  });
+});
+
 describe("helpers", () => {
   it("parses day tokens into week order", () => {
     expect(parseDays("TuTh")).toEqual(["Tu", "Th"]);

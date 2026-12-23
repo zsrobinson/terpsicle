@@ -24,11 +24,13 @@ import {
 import { track } from "~/lib/analytics";
 import { refetchWhenRunSettles } from "~/lib/settle-run";
 import { ApiCallError } from "~/server/fns/api";
+import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 import {
   cachedFeed,
   cachedWeeks,
   type ElmsSync,
   editWeeks,
+  type ShowChange,
   todoClient,
   todoElmsQuery,
   todoKeys,
@@ -41,7 +43,8 @@ import {
 // settled, the weeks on screen are read again. Changes to one item (or one
 // course) run one at a time, in order (`scope`), so an older one can't land
 // after a newer one. They run outside components: a toast's Undo outlives
-// the row that made it.
+// the row that made it. Each keeps what it shows (`show`, in its context),
+// so a read that answers meanwhile has it too (./todo-queries).
 
 /**
  * Before a change shows: an answer on its way would land over it. Weeks
@@ -53,6 +56,17 @@ function holdWeeks(client: QueryClient): void {
     queryKey: todoKeys.weeks,
     predicate: (query) => query.state.data !== undefined,
   });
+}
+
+/**
+ * ELMS was just connected or disconnected: every answer still on its way is
+ * from before. ELMS's own would say the old state again, and a week loading
+ * for the first time would bring the old items (or none), and count as
+ * current. The weeks on screen are read again after either.
+ */
+function dropEarlierReads(client: QueryClient): void {
+  void client.cancelQueries({ queryKey: todoKeys.elms });
+  void client.cancelQueries({ queryKey: todoKeys.weeks });
 }
 
 /** Once the last change of a run has settled, the server's weeks. */
@@ -106,8 +120,9 @@ export function doneMutation(uid: string) {
     onMutate: ({ done }, { client }) => {
       holdWeeks(client);
       const before = doneNow(client, uid);
-      editWeeks(client, (list) => withDone(list, uid, done));
-      return { before };
+      const show: ShowChange = (list) => withDone(list, uid, done);
+      editWeeks(client, show);
+      return { before, show };
     },
     onError: (_error, { done }, context, { client }) => {
       if (context && doneNow(client, uid) === done)
@@ -141,8 +156,9 @@ export function hideMutation(key: string) {
     onMutate: ({ hidden }, { client }) => {
       holdWeeks(client);
       const before = hiddenNow(client, key);
-      editWeeks(client, (list) => withHidden(list, key, hidden));
-      return { before };
+      const show: ShowChange = (list) => withHidden(list, key, hidden);
+      editWeeks(client, show);
+      return { before, show };
     },
     onError: (_error, { hidden }, context, { client }) => {
       if (context && hiddenNow(client, key) === hidden)
@@ -206,8 +222,10 @@ export function saveTaskMutation(uid: string) {
         courseCode: fields.courseCode,
         ...ownTaskDue(fields.dueDate, fields.dueTime),
       });
-      putItem(client, uid, shown, before.done);
-      return { before, shown };
+      const show: ShowChange = (list, first) =>
+        withItem(list, first, uid, shown, before.done);
+      editWeeks(client, show);
+      return { before, shown, show };
     },
     onSuccess: (saved, _fields, context, { client }) => {
       if (itemNow(client, uid) === context.shown)
@@ -234,8 +252,10 @@ export function deleteTaskMutation(uid: string) {
     onMutate: (_variables: undefined, { client }) => {
       holdWeeks(client);
       const before = itemBefore(client, uid);
-      putItem(client, uid, null, false);
-      return { before };
+      const show: ShowChange = (list, first) =>
+        withItem(list, first, uid, null, false);
+      editWeeks(client, show);
+      return { before, show };
     },
     onError: (_error, _variables, context, { client }) => {
       if (context) putBack(client, uid, null, context.before);
@@ -288,7 +308,7 @@ export function disconnectMutation() {
     },
     onSuccess: (sent, _decided, _context, { client }) => {
       if (!sent) return;
-      holdWeeks(client);
+      dropEarlierReads(client);
       editWeeks(client, withoutElms);
       client.setQueryData<ElmsSync>(todoKeys.elms, { feed: null, note: null });
     },
@@ -317,6 +337,7 @@ export function connectMutation() {
     mutationFn: (url: string) => todoClient().connect({ url }),
     onSuccess: async (result, _url, _context, { client }) => {
       if (result.status !== "connected") return;
+      dropEarlierReads(client);
       client.setQueryData<ElmsSync>(todoKeys.elms, {
         feed: result.feed,
         note: null,
@@ -433,32 +454,53 @@ export function syncTodoNow(client: QueryClient): Promise<void> {
   return run(client, syncMutation(), undefined).catch(() => undefined);
 }
 
-/** A disconnect whose Undo is still open: its decision, and when it's done. */
-let waiting: {
-  decide: (decision: DisconnectDecision) => void;
-  settled: Promise<unknown>;
-} | null = null;
+/** A disconnect whose Undo is still open: its decision. */
+let waiting: { decide: (decision: DisconnectDecision) => void } | null = null;
 
-/** Shows ELMS disconnected now; the server hears once Undo's time is up. */
+/** When the last disconnect is done with, sent or undone. */
+let lastDisconnect: Promise<unknown> = Promise.resolve();
+
+/** One toast for disconnecting, up for as long as its Undo works. */
+const DISCONNECT_TOAST = "todo-disconnect";
+
+/** Shows ELMS disconnected now, with Undo; the server hears once its time is up. */
 export function disconnectElms(client: QueryClient): void {
   if (waiting) return;
+  // Before there's one waiting: it settles the last toast, if that's still up.
+  undoToast({
+    id: DISCONNECT_TOAST,
+    message: "ELMS disconnected",
+    description: "We'll delete the link and its deadlines in a few seconds.",
+    tooltip: "Keep ELMS connected",
+    onUndo: undoDisconnect,
+    onDone: confirmDisconnect,
+  });
   let decide: (decision: DisconnectDecision) => void = () => {};
   const decided = new Promise<DisconnectDecision>((resolve) => {
     decide = resolve;
   });
-  const settled = run(client, disconnectMutation(), decided).catch(
-    () => undefined,
+  const settled = run(client, disconnectMutation(), decided).catch(() =>
+    noteToast("Couldn't disconnect ELMS", {
+      description: "It's still connected. Check your connection and try again.",
+    }),
   );
-  waiting = { decide, settled };
+  waiting = { decide };
+  lastDisconnect = settled;
+  // Closing the tab ends Undo's window, on whichever page it finds it: the
+  // toast goes with you from /todo/connect.
+  window.addEventListener("pagehide", flushDisconnect);
 }
 
 /** Ends Undo's window: the first word counts. */
 function decideDisconnect(decision: DisconnectDecision): Promise<unknown> {
-  if (!waiting) return Promise.resolve();
-  const { decide, settled } = waiting;
+  // Decided already, but the server may not have answered yet.
+  if (!waiting) return lastDisconnect;
+  const { decide } = waiting;
   waiting = null;
+  window.removeEventListener("pagehide", flushDisconnect);
+  dismissToast(DISCONNECT_TOAST);
   decide(decision);
-  return settled;
+  return lastDisconnect;
 }
 
 /** Undo: ELMS stays connected, and nothing is sent. */
@@ -466,13 +508,13 @@ export function undoDisconnect(): void {
   void decideDisconnect("undo");
 }
 
-/** Undo's time is up: delete the link and its deadlines now. */
-export function confirmDisconnect(): void {
-  void decideDisconnect("remove");
+/** Undo's time is up: delete the link and its deadlines now. Resolves once that's settled. */
+export function confirmDisconnect(): Promise<unknown> {
+  return decideDisconnect("remove");
 }
 
-/** Sends a waiting disconnect at once (leaving the page). */
-export function flushDisconnect(): void {
+/** Sends a waiting disconnect at once (the tab is closing). */
+function flushDisconnect(): void {
   void decideDisconnect("closing");
 }
 
@@ -481,8 +523,8 @@ export async function connectElms(
   client: QueryClient,
   url: string,
 ): Promise<{ status: "connected" } | ConnectAnswer> {
-  // A disconnect still waiting on Undo goes first, or it would delete the
-  // link being connected now.
+  // A disconnect still waiting on Undo, or on the server, goes first, or it
+  // would delete the link being connected now.
   await decideDisconnect("remove");
   try {
     const result = await run(client, connectMutation(), url);
@@ -495,4 +537,5 @@ export async function connectElms(
 /** Test hook: no disconnect waiting. */
 export function resetTodoMutations(): void {
   waiting = null;
+  lastDisconnect = Promise.resolve();
 }

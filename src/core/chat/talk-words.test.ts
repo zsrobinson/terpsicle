@@ -30,6 +30,11 @@ describe("times", () => {
     expect(whenWords("2026-09-25T18:14:00.000Z", NOW)).toBe("2:14pm");
     expect(whenWords("2026-09-24T18:14:00.000Z", NOW)).toBe("Yesterday 2:14pm");
     expect(whenWords("2026-09-22T18:14:00.000Z", NOW)).toBe("Sep 22 2:14pm");
+    // Past a week, and from another year.
+    expect(whenWords("2026-09-01T18:14:00.000Z", NOW)).toBe("Sep 1 2:14pm");
+    expect(whenWords("2025-12-03T19:14:00.000Z", NOW)).toBe(
+      "Dec 3, 2025 2:14pm",
+    );
   });
 
   it("heads a message group as Discord does, from the time it's given", () => {

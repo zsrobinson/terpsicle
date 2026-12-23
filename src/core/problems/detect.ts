@@ -383,6 +383,14 @@ function sectionProblems(
 
 // ---------- all ----------
 
+/** A "changed" problem's fix, when what changed isn't when it meets. */
+const KEEP_CHANGES = "Keep changes";
+
+/** Whether a "changed" problem is about its times, not only who teaches it or how. */
+export function timesChanged(problem: Pick<Problem, "fix">): boolean {
+  return problem.fix?.label !== KEEP_CHANGES;
+}
+
 /** Every problem in the plan, in emission order within each kind, without fixes. */
 export function detectProblems(input: ProblemsInput): Detected[] {
   const { plan, index } = input;
@@ -421,7 +429,7 @@ export function detectProblems(input: ProblemsInput): Detected[] {
         label:
           d.parts.includes("meetings") || d.parts.includes("dates")
             ? "Keep new times"
-            : "Keep changes",
+            : KEEP_CHANGES,
       },
     };
   });

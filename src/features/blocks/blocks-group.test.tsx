@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CoursesPanel } from "~/features/courses/courses-panel";
 import { renderPlanTab } from "~/features/courses/testing";
@@ -105,6 +111,40 @@ describe("Courses' Blocks group", () => {
     // Back in Courses, where the new one is.
     await waitFor(() => expect(currentView().drill).toBeNull());
     expect(within(await group()).getByText("Gym")).toBeVisible();
+  });
+
+  it("adds one block for a double click on Add block", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    const form = await openForm(user);
+    await user.type(within(form).getByLabelText("Name"), "Practice");
+    // Both before Back lands, as a browser's do (its history is slower).
+    const add = within(form).getByRole("button", { name: "Add block" });
+    act(() => {
+      add.click();
+      add.click();
+    });
+    await waitFor(() => expect(currentView().drill).toBeNull());
+    expect(blocks().filter((b) => b.label === "Practice")).toHaveLength(1);
+    // The form is itself again the next time.
+    const again = await openForm(user);
+    await user.type(within(again).getByLabelText("Name"), "Lunch");
+    await user.click(within(again).getByRole("button", { name: "Add block" }));
+    expect(blocks().filter((b) => b.label === "Lunch")).toHaveLength(1);
+  });
+
+  it("a slower double click on Add block opens nothing in Courses", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    const form = await openForm(user);
+    await user.type(within(form).getByLabelText("Name"), "Practice");
+    await user.click(within(form).getByRole("button", { name: "Add block" }));
+    await waitFor(() => expect(currentView().drill).toBeNull());
+    // Back in Courses, a row is where the form's button was.
+    const row = await screen.findByRole("button", { name: "Add a block" });
+    fireEvent.click(row, { detail: 2 });
+    expect(currentView().drill).toBeNull();
+    // A click of its own opens the form.
+    fireEvent.click(row, { detail: 1 });
+    expect(currentView().drill).toEqual({ kind: "block", blockId: null });
   });
 
   it("won't add a block that ends before it starts", async () => {

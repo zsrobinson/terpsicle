@@ -61,7 +61,11 @@ function useRoomActions(courseCode: CourseCode, room: Room) {
   const leave = async () => {
     if (!(await unfollowCourse(courseCode)))
       return showNote(`We couldn't leave ${courseCode} chat.`, leave);
-    showUndo(`Left ${courseCode} chat`, () => void followCourse(courseCode));
+    const rejoin = async () => {
+      if ((await followCourse(courseCode)) !== "ok")
+        showNote(`We couldn't put ${courseCode} chat back.`, rejoin);
+    };
+    showUndo(`Left ${courseCode} chat`, () => void rejoin());
   };
   return {
     muted,

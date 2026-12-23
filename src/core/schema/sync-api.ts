@@ -158,13 +158,21 @@ function withoutUnknownKinds(docs: unknown): unknown {
 export const SyncPullInputSchema = z.strictObject({
   /** The cursor from the last page (0: everything). */
   since: RevSchema,
+  /**
+   * This page goes on with a pull that began at 0, so nothing the device
+   * knew can be missing: a tombstone pruned past `since` doesn't reset it.
+   */
+  fromStart: z.literal(true).optional(),
 });
 export type SyncPullInput = z.infer<typeof SyncPullInputSchema>;
 
 export const SyncPullResultSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("ok"),
-    /** Pull from here next: the last doc's rev, or `since` when none. */
+    /**
+     * Pull from here next: the last doc's rev while there's `more`, then the
+     * account's newest rev, which a pruned tombstone may have had.
+     */
     cursor: RevSchema,
     /**
      * Every doc (tombstones too) with a rev above `since`, ascending. A doc

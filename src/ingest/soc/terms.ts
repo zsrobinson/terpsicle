@@ -4,11 +4,22 @@ import {
   type Term,
   TermIdSchema,
   type TermsFile,
+  TermsFileSchema,
+  WireEnvelopeSchema,
 } from "~/core/schema";
 import type { RawTerm } from "./parse-index";
 
 // terms.json: every term ever seen, newest first. In Testudo's dropdown on
 // this run → active; dropped off → archived (SPEC §3.0, DATA.md §3.1).
+
+/**
+ * terms.json of any schema version: it holds past terms Testudo no longer
+ * lists, so a bump carries them over instead of starting again (DATA.md
+ * §2.3), and the seats job can still tell which terms to skip.
+ */
+export const AnyTermsFileSchema = TermsFileSchema.extend({
+  schemaVersion: WireEnvelopeSchema.shape.schemaVersion,
+});
 
 function yearOf(id: string, name: string): number {
   const fromName = /\b(\d{4})\b/.exec(name)?.[1];
@@ -19,7 +30,7 @@ function yearOf(id: string, name: string): number {
 }
 
 export function mergeTerms(
-  previous: TermsFile | null,
+  previous: Pick<TermsFile, "terms"> | null,
   dropdown: readonly RawTerm[],
   now: Date,
 ): TermsFile {
@@ -47,6 +58,6 @@ export function mergeTerms(
   return { schemaVersion: SCHEMA_VERSIONS.catalog, generatedAt: at, terms };
 }
 
-export function activeTermIds(file: TermsFile): string[] {
+export function activeTermIds(file: Pick<TermsFile, "terms">): string[] {
   return file.terms.filter((t) => t.status === "active").map((t) => t.id);
 }

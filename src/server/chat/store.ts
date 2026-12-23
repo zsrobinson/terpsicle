@@ -142,12 +142,24 @@ export async function openChat(
     .bind(userId, now.toISOString())
     .run();
   if ((marked.meta.changes ?? 0) === 0) return;
-  await refreshChatMembers(
-    data,
-    userId,
-    { planIds: await livePlanIds(data.db, userId), settings: true },
-    now,
-  );
+  try {
+    await refreshChatMembers(
+      data,
+      userId,
+      { planIds: await livePlanIds(data.db, userId), settings: true },
+      now,
+    );
+  } catch (error) {
+    // Marked but not filled, they'd be in no room until their plans next
+    // change: take the mark back, so the next try fills it.
+    await data.db
+      .prepare(
+        "UPDATE users SET chat_opened_at = NULL WHERE id = ?1 AND chat_opened_at = ?2",
+      )
+      .bind(userId, now.toISOString())
+      .run();
+    throw error;
+  }
 }
 
 /** The person's membership in a term, from their plans, without storing it. */
@@ -722,6 +734,28 @@ export async function readNotifications(
          AND seq <= ?5 AND read_at IS NULL`,
     )
     .bind(userId, termId, courseCode, roomId, seq, at)
+    .run();
+}
+
+/**
+ * Nobody can open a message any more (deleted, removed or not posted after
+ * an edit): its mentions and replies
+ * are read for everyone, so the bell never counts what the inbox can't show.
+ */
+export async function readGoneNotifications(
+  db: D1Database,
+  termId: TermId,
+  courseCode: CourseCode,
+  messageId: string,
+  at: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE notifications SET read_at = ?4
+       WHERE term_id = ?1 AND course_code = ?2 AND message_id = ?3
+         AND read_at IS NULL`,
+    )
+    .bind(termId, courseCode, messageId, at)
     .run();
 }
 

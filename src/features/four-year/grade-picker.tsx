@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
 import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import {
   GRADE_GRID,
   GRADE_LETTERS,
@@ -12,7 +13,6 @@ import {
 } from "~/core/four-year/grade-grid";
 import type { Grade } from "~/core/schema/transcript";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { lazyComponent } from "~/lib/lazy-component";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import {
   Popover,
@@ -35,10 +35,9 @@ import { RADIUS } from "~/ui/radius";
 // roving focus here is its own, and where a key goes is core's
 // (~/core/four-year/grade-grid).
 
-const GradeSheet = lazyComponent(
+const GradeSheet = lazySurface(
   () => import("./grade-sheet").then((m) => m.GradeSheet),
-  () => null,
-  { Loading: null },
+  "The grades",
 );
 
 /** A finger's press on a grade: loads the phone's sheet ahead of its click. */

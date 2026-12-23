@@ -1,8 +1,6 @@
 import { cn } from "cn";
 import { Bookmark } from "lucide-react";
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -39,6 +37,7 @@ import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useReadCourseNotifications } from "~/features/notifications/read-here";
 import { switchTerm } from "~/features/schedule/actions";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
+import { lazyComponent } from "~/lib/lazy-component";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCourseDept, useInstructors } from "~/state/data-hooks";
 import {
@@ -51,6 +50,7 @@ import {
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
+import { InlineError } from "~/ui/inline-error";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -68,10 +68,10 @@ import { Sections } from "./sections";
 
 // Loaded only while Chat is on and only for Chat's term (the one in
 // session): the scheduler's first load never carries it.
-const CourseChatEntry = lazy(() =>
-  import("~/features/chat/course-entry").then((m) => ({
-    default: m.CourseChatEntry,
-  })),
+const CourseChatEntry = lazyComponent(
+  () => import("~/features/chat/course-entry").then((m) => m.CourseChatEntry),
+  () => null,
+  { Loading: ChatPending },
 );
 
 /** The course drill-in (`/schedule/course/$code`). */
@@ -84,6 +84,8 @@ export function ScheduleCourseDetails() {
   // Its department first, ahead of the other ~200: no waiting on them.
   const dept = deptOf(entry.courseCode);
   useCourseDept(termId, dept);
+  const ensureDepts = useCatalog((s) => s.ensureDepts);
+  const stale = useCatalog((s) => s.appStale);
   // A watch can start before the course has loaded (on the way back from
   // signing in): the drill-in holds its ask's place from the start.
   usePushAskCard("seat-watch");
@@ -95,6 +97,21 @@ export function ScheduleCourseDetails() {
     catalog?.depts[dept] === "ready" ||
     (catalog?.manifest &&
       !catalog.manifest.departments.some((d) => d.code === dept));
+  // Its department was asked for and didn't come: waiting longer won't help.
+  if (termId && !course && !settled && catalog?.depts[dept] === "error")
+    return (
+      <PanelBody className="px-4">
+        <InlineError
+          message={
+            stale
+              ? `Terpsicle has been updated since this page opened. Reload to see ${entry.courseCode}.`
+              : `Couldn't load ${entry.courseCode}. Check your connection and try again.`
+          }
+          onRetry={() => void ensureDepts(termId, [dept])}
+          reload={stale}
+        />
+      </PanelBody>
+    );
   if (!termId || !catalog || (!course && !settled)) return <DetailsSkeleton />;
   if (!course)
     return (
@@ -287,6 +304,11 @@ function ColorMark({
   );
 }
 
+/** The room of Chat's button, until it's here. */
+function ChatPending() {
+  return <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
+}
+
 /** Chat's way in, while Chat is on and this is Chat's term. */
 function ChatWayIn({
   termId,
@@ -304,19 +326,20 @@ function ChatWayIn({
   // Its room from the first paint, as a skeleton of its button, while the
   // account says whether Chat is on and its code comes in: nothing under it
   // moves (docs/RULES.md §1).
-  const pending = <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
   if (!known && chatTermId === termId)
-    return <div className="mt-2">{pending}</div>;
+    return (
+      <div className="mt-2">
+        <ChatPending />
+      </div>
+    );
   if (!chatOn) return null;
   return (
-    <div className="mt-2 flex">
-      <Suspense fallback={pending}>
-        <CourseChatEntry
-          termId={termId}
-          courseCode={courseCode}
-          inPlan={inPlan}
-        />
-      </Suspense>
+    <div className="mt-2 flex empty:hidden">
+      <CourseChatEntry
+        termId={termId}
+        courseCode={courseCode}
+        inPlan={inPlan}
+      />
     </div>
   );
 }

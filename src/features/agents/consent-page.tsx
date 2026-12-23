@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type AgentScope,
   OFFERED_SCOPES,
@@ -104,6 +104,15 @@ function ConsentForm({
   );
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Back from the app can show this page as it was left, mid-send. Pressing
+  // again then says the request was used (the server's answer).
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setSending(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   // Posted with fetch: the app's CSP (`form-action 'self'`) would stop a
   // plain form's redirect back to the app (src/server/auth/oauth.ts).
   const lastSent = useRef<URLSearchParams | null>(null);

@@ -240,6 +240,7 @@ export function TaskCard({
   const card = (
     <TaskContextMenu item={item} props={props} via={via} onEdit={edit}>
       <TaskFace
+        data-item={item.uid}
         ref={face}
         data-testid="todo-chip"
         data-glide-item=""
@@ -289,6 +290,7 @@ export function TaskCard({
               render={
                 <button
                   type="button"
+                  data-item-open={item.uid}
                   aria-describedby={factsId}
                   className={OPENER}
                 />

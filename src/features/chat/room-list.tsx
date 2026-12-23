@@ -547,9 +547,17 @@ function RoomsFrom() {
           return showNote("We couldn't change your main schedule.", () =>
             pick(planId),
           );
+        const back = () =>
+          void useChatHome
+            .getState()
+            .setMainPlan(before)
+            .then((undone) => {
+              if (!undone)
+                showNote("We couldn't change your main schedule back.", back);
+            });
         showUndo(
           `${next.name} is your main schedule for ${term}`,
-          () => void useChatHome.getState().setMainPlan(before),
+          back,
           undefined,
           "Schedule, Plan, Todo and your calendar use it now.",
         );

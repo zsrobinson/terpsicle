@@ -113,8 +113,12 @@ export function startSync(host: SyncHost, userId: string): void {
     apply: (change) => {
       applying = true;
       try {
-        if (host.workspace) applyRemoteChange(host.workspace, change);
-        else if (host.fourYear && change.fourYear?.length)
+        const { workspace } = host;
+        if (workspace) {
+          const show = () => applyRemoteChange(workspace, change);
+          if (host.persistence.showSaved) host.persistence.showSaved(show);
+          else show();
+        } else if (host.fourYear && change.fourYear?.length)
           host.fourYear.apply(change.fourYear);
         if (change.settings) host.showPrefs(change.settings.prefs);
       } finally {
@@ -144,6 +148,8 @@ export function startSync(host: SyncHost, userId: string): void {
   const stopEdits = host.workspace
     ? host.workspace.subscribe((next, prev) => {
         if (applying || !next.hydrated || !prev.hydrated) return;
+        // Another tab's change, which that tab marked.
+        if (host.persistence.showingSaved?.()) return;
         engine.noteEdit(tablesOf(prev), tablesOf(next));
       })
     : host.fourYear
@@ -166,8 +172,11 @@ export function startSync(host: SyncHost, userId: string): void {
       if (message.type === "changed")
         void engine.reload(message.keys as DocKey[]);
       // This browser's plans are gone: nothing here should write them back.
-      else if (message.removedLocal) window.location.assign("/");
-      else host.reloadAccount();
+      else if (message.removedLocal) {
+        // Not even an answer that lands before the page goes.
+        engine.stop();
+        window.location.assign("/");
+      } else host.reloadAccount();
     };
 
   host.status.setState({ syncNow: () => void engine.sync() });

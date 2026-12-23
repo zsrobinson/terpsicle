@@ -71,7 +71,7 @@ import { openedBodyFor } from "../sync/testing";
 import { createWorker } from "../worker";
 import { CHAT_CLOSE, type CourseChat, chatScreening } from "./course-chat";
 import { chatTargetId } from "./moderation-handler";
-import { chatNotifier } from "./notify";
+import { chatNotifier, notifyChatMessage } from "./notify";
 
 const ORIGIN = "https://terpsicle.com";
 const TERM = "202701";
@@ -529,6 +529,57 @@ async function resetObject() {
 
 beforeEach(resetObject);
 
+/**
+ * Holds the course object's D1 reads of who's writing (each write's gate)
+ * until they're let go, one by one, in any order: what a slow answer does.
+ */
+async function holdGates() {
+  const held: (() => void)[] = [];
+  let holding = true;
+  await runInDurableObject(stub(), (instance) => {
+    const object = instance as unknown as { env: Env };
+    const db = env.DB;
+    object.env = new Proxy(object.env, {
+      get: (target, key) =>
+        key !== "DB"
+          ? Reflect.get(target, key)
+          : {
+              batch: (s: D1PreparedStatement[]) => db.batch(s),
+              prepare: (sql: string) => {
+                const statement = db.prepare(sql);
+                if (!holding || !/chat_blocked_until/.test(sql))
+                  return statement;
+                return {
+                  bind: (...values: unknown[]) => ({
+                    all: async () => {
+                      const answer = statement.bind(...values).all();
+                      await new Promise<void>((go) => held.push(go));
+                      return answer;
+                    },
+                  }),
+                };
+              },
+            },
+    });
+  });
+  return {
+    /** Waits until `n` reads are held. */
+    waiting: (n: number) =>
+      vi.waitFor(() => expect(held.length).toBeGreaterThanOrEqual(n)),
+    /** Lets the i-th held read answer. */
+    release: (i: number) =>
+      runInDurableObject(stub(), async () => {
+        held[i]?.();
+        await new Promise((r) => setTimeout(r, 20));
+      }),
+    releaseAll: () =>
+      runInDurableObject(stub(), () => {
+        holding = false;
+        for (const go of held) go();
+      }),
+  };
+}
+
 // ---------- the socket route ----------
 
 describe("GET /api/chat/socket", () => {
@@ -577,6 +628,34 @@ describe("GET /api/chat/socket", () => {
         }),
       ),
     ).toBe(426);
+  });
+
+  it("hangs up when it can't answer, so the app connects and asks again", async () => {
+    const student = await signIn("tstudent");
+    const { client } = await student.join([courseRoom]);
+    const { client: other } = await student.join([courseRoom]);
+    await runInDurableObject(stub(), (instance) => {
+      const object = instance as unknown as { env: Env };
+      const down = () => {
+        throw new Error("D1 went away");
+      };
+      object.env = new Proxy(object.env, {
+        get: (target, key) =>
+          key === "DB"
+            ? { prepare: down, batch: down }
+            : Reflect.get(target, key),
+      });
+    });
+    client.send({
+      type: "send",
+      req: "r1",
+      room: courseRoom,
+      text: "hello",
+      replyTo: null,
+    });
+    expect(await client.closed()).toBe(CHAT_CLOSE.failed);
+    // Only the socket that asked.
+    expect(other.closes).toEqual([]);
   });
 
   it("checks the term and course", async () => {
@@ -825,7 +904,8 @@ describe("sending", () => {
             category: "S11",
           },
         ]),
-        retriedText: text,
+        text,
+        retry: true,
       },
     );
     expect(
@@ -855,7 +935,8 @@ describe("sending", () => {
         ...decided([
           { code: "violence", source: "guard", action: "hold", category: "S1" },
         ]),
-        retriedText: "is the exam curved [retry]",
+        text: "is the exam curved [retry]",
+        retry: true,
       },
     );
     expect(
@@ -1005,7 +1086,7 @@ describe("sending", () => {
     await moderationHandlers(env).chat?.(
       chatTargetId(TERM, COURSE, id),
       "publish",
-      { ...decided(), retriedText: "is the exam curved [retry]" },
+      { ...decided(), text: "is the exam curved [retry]", retry: true },
     );
     await a.client.flush();
     expect(a.client.pending("moderation")).toEqual([]);
@@ -1245,6 +1326,156 @@ describe("a conversation", () => {
       text: "mine now",
     });
     expect((await b.client.error(theirs)).code).toBe("not-yours");
+  });
+
+  it("leaves a tombstone when the message went up while its delete was on its way", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    let answer = (_: ModerationResult) => {};
+    moderateSpy.mockImplementationOnce(
+      () =>
+        new Promise<ModerationResult>((r) => {
+          answer = r;
+        }),
+    );
+    const id =
+      (await a.client.sendText(courseRoom, "regret")).message?.id ?? "";
+    const gates = await holdGates();
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    await gates.waiting(1);
+    // The check passes while the delete waits on D1: classmates have it.
+    await runInDurableObject(stub(), () => answer(clean("publish")));
+    await b.client.next("message", (f) => f.message.id === id);
+    await gates.releaseAll();
+    await a.client.next("ack", (f) => f.req === req);
+    expect(
+      (await b.client.next("message", (f) => f.message.id === id)).message,
+    ).toMatchObject({ deleted: true, text: "" });
+  });
+
+  it("never sends classmates the words of a message deleted as it was being posted", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    // It isn't checked in time: moderation posts it later.
+    const id =
+      (await a.client.sendText(courseRoom, "wrong room [throw]")).message?.id ??
+      "";
+    await a.client.flush();
+    // Names are read again: the object woke with none.
+    await evictDurableObject(stub());
+    const gates = await holdGates();
+    const posting = stub().applyDecision({
+      termId: TERM,
+      courseCode: COURSE,
+      messageId: id,
+      decision: "publish",
+    });
+    await gates.waiting(1);
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    await gates.waiting(2);
+    await gates.release(1);
+    await a.client.next("ack", (f) => f.req === req);
+    await gates.releaseAll();
+    await posting;
+    await b.client.flush();
+    const got = b.client.frames.flatMap((f) =>
+      f.type === "message" && f.message.id === id ? [f.message.text] : [],
+    );
+    expect(got).toEqual([""]);
+  });
+
+  it("never brings back a deleted message with an edit made just before", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const phone = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "regret");
+    const gates = await holdGates();
+    const editing = a.client.req();
+    a.client.send({
+      type: "edit",
+      req: editing,
+      room: courseRoom,
+      id,
+      text: "reworded",
+    });
+    await gates.waiting(1);
+    const deleting = phone.client.req();
+    phone.client.send({ type: "delete", req: deleting, room: courseRoom, id });
+    await new Promise((r) => setTimeout(r, 50));
+    // The delete's read answers first, the edit's after.
+    await gates.release(1);
+    await gates.releaseAll();
+    await phone.client.next("ack", (f) => f.req === deleting);
+    await a.client.flush();
+    for (const { client } of [a, b])
+      expect(
+        (await client.history(courseRoom)).messages.map((m) => m.text),
+      ).not.toContain("reworded");
+  });
+
+  it("keeps one person's messages and reactions in the order they were made", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "hello");
+    const gates = await holdGates();
+    const reqs: string[] = [];
+    const send = (frame: Record<string, unknown>) => {
+      const req = a.client.req();
+      reqs.push(req);
+      a.client.send({ ...frame, req, room: courseRoom });
+    };
+    send({ type: "send", text: "one", replyTo: null });
+    send({ type: "send", text: "two", replyTo: null });
+    send({ type: "react", id, reaction: "👍", on: true });
+    send({ type: "react", id, reaction: "👍", on: false });
+    await gates.waiting(1);
+    await new Promise((r) => setTimeout(r, 100));
+    // The later ones' reads answer first.
+    for (const i of [3, 2, 1, 0]) await gates.release(i);
+    await gates.releaseAll();
+    for (const req of reqs) await a.client.next("ack", (f) => f.req === req);
+    const { messages } = await a.client.history(courseRoom);
+    expect(messages.map((m) => m.text)).toEqual(["hello", "one", "two"]);
+    expect(messages[0]?.reactions).toEqual({});
+    const times = messages.map((m) => m.createdAt);
+    expect(times).toEqual([...times].sort());
+    await b.client.flush();
+  });
+
+  it("keeps down what the owner removed, whatever a check still running says", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    let answer = (_: ModerationResult) => {};
+    moderateSpy.mockImplementationOnce(
+      () =>
+        new Promise<ModerationResult>((r) => {
+          answer = r;
+        }),
+    );
+    const id = (await a.client.sendText(courseRoom, "awful")).message?.id ?? "";
+    await moderationHandlers(env).chat?.(
+      chatTargetId(TERM, COURSE, id),
+      "remove",
+      decided([
+        {
+          code: "admin",
+          source: "admin",
+          action: "remove",
+          adminReason: "hate",
+        },
+      ]),
+    );
+    await a.client.next("moderation", (f) => f.moderation.state === "removed");
+    await runInDurableObject(stub(), () => answer(clean("publish")));
+    await a.client.flush();
+    expect((await b.client.history(courseRoom)).messages).toEqual([]);
   });
 
   it("fans a room's messages out to every list socket that names it, with counts at hello", async () => {
@@ -2339,7 +2570,8 @@ describe("reports", () => {
     // The cron's re-read passes the words it read: nothing changes.
     await moderationHandlers(env).chat?.(ref, "publish", {
       ...decided(),
-      retriedText: text,
+      text,
+      retry: true,
     });
     await a.client.flush();
     expect(a.client.pending("moderation")).toEqual([]);
@@ -2363,7 +2595,8 @@ describe("reports", () => {
         ...decided([
           { code: "violence", source: "guard", action: "hold", category: "S1" },
         ]),
-        retriedText: "hello all [retry]",
+        text: "hello all [retry]",
+        retry: true,
       },
     );
     await a.client.flush();
@@ -2938,6 +3171,18 @@ describe("chat routes", () => {
     ).toMatchObject([{ room: courseRoom, courseCode: COURSE, unread: 1 }]);
     expect(await stored("tclassmate")).toEqual([]);
 
+    // Their plans don't open the first time: the next try starts over.
+    const noKeys = {
+      ...testEnv(),
+      USER_KEYS: {
+        get: () => Promise.reject(new Error("R2 is down")),
+      },
+    } as unknown as Env;
+    await worker
+      .fetch(classmate.socketRequest(), noKeys, ctx)
+      .catch(() => null);
+    expect(await stored("tclassmate")).toEqual([]);
+
     // Opening a room opens Chat: their membership is filled, joined now.
     await classmate.join([courseRoom]);
     expect(await stored("tclassmate")).toMatchObject([
@@ -3365,6 +3610,116 @@ describe("mentions and replies", () => {
     ).toEqual([["chat-mention", 2, true]]);
   });
 
+  it("stops the bell counting a message its author deleted, and keeps the others", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const first = await published(a.client, courseRoom, "@Test Classmate hey");
+    const second = await published(
+      a.client,
+      courseRoom,
+      "@Test Classmate never mind",
+    );
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(2));
+    const inbox = async () => {
+      const page = NotificationsInboxResultSchema.parse(
+        await (await classmate.api("notifications/inbox", {})).json(),
+      );
+      return {
+        unread: page.unread,
+        items: page.items.map((i) => [i.body, i.count]),
+      };
+    };
+    const remove = async (id: string) => {
+      const req = a.client.req();
+      a.client.send({ type: "delete", req, room: courseRoom, id });
+      await a.client.next("ack", (f) => f.req === req);
+      await a.client.flush();
+    };
+    // The newest of the two gives the item its words: the other takes over.
+    await remove(second);
+    expect(await inbox()).toEqual({
+      unread: 1,
+      items: [["@Test Classmate hey", 1]],
+    });
+    await remove(first);
+    expect(await inbox()).toEqual({ unread: 0, items: [] });
+  });
+
+  it("stops the bell counting a message deleted while its mention was being written", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    let write = () => {};
+    const deleted = new Promise<void>((done) => {
+      write = done;
+    });
+    messageSpy.mockImplementation(async (...args) => {
+      await deleted;
+      return notifyChatMessage(...args);
+    });
+    // Not `published`: it waits for the mention to be written.
+    const ack = await a.client.sendText(courseRoom, "@Test Classmate oops");
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    await a.client.next("ack", (f) => f.req === req);
+    await a.client.flush();
+    write();
+    await vi.waitFor(async () => {
+      expect(await rows()).toHaveLength(1);
+      expect((await rows())[0]?.read_at).not.toBeNull();
+    });
+    const page = await (await classmate.api("notifications/inbox", {})).json();
+    expect(NotificationsInboxResultSchema.parse(page).unread).toBe(0);
+  });
+
+  it("stops the bell counting a message that's edited and then isn't posted, or is deleted", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const read = (id: string) =>
+      env.DB.prepare("SELECT read_at FROM notifications WHERE message_id = ?1")
+        .bind(id)
+        .first("read_at");
+    const held = await published(a.client, courseRoom, "@Test Classmate hey");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
+    await a.client.editText(
+      courseRoom,
+      held,
+      "@Test Classmate what's q3 [hold]",
+    );
+    await vi.waitFor(async () => expect(await read(held)).not.toBeNull());
+
+    // Deleted while its edit was being checked.
+    const deleted = await published(a.client, courseRoom, "@Test Classmate yo");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(2));
+    let answer = (_: ModerationResult) => {};
+    moderateSpy.mockReturnValue(
+      new Promise<ModerationResult>((done) => {
+        answer = done;
+      }),
+    );
+    await a.client.editText(courseRoom, deleted, "@Test Classmate yo yo");
+    expect(await read(deleted)).toBeNull();
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id: deleted });
+    await a.client.next("ack", (f) => f.req === req);
+    await vi.waitFor(async () => expect(await read(deleted)).not.toBeNull());
+    await runInDurableObject(stub(), () => answer(clean("publish")));
+  });
+
+  it("stops the bell counting the messages of someone whose account is deleted", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    await published(a.client, courseRoom, "@Test Classmate hey");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
+    await stub().purgeAuthor({
+      termId: TERM,
+      courseCode: COURSE,
+      userId: "tstudent",
+    });
+    expect((await rows())[0]?.read_at).not.toBeNull();
+  });
+
   it("reads mentions with the room", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
@@ -3444,11 +3799,18 @@ describe("the chat digest", () => {
       ).all();
       expect(results).toHaveLength(3);
     });
+    // The deleted one is read already, so the digest never looks at it.
+    await vi.waitFor(async () => {
+      const { results } = await env.DB.prepare(
+        "SELECT id FROM notifications WHERE read_at IS NULL",
+      ).all();
+      expect(results).toHaveLength(2);
+    });
 
     const now = new Date();
     expect(await sendChatDigests(digestEnv(), { now })).toEqual({
       emailed: 1,
-      notifications: 3,
+      notifications: 2,
     });
     expect(mail).toHaveLength(1);
     const [m] = mail;

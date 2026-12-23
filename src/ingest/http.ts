@@ -18,6 +18,17 @@ export interface HttpOptions {
   attempts?: number;
   /** Base backoff; doubles per retry. */
   backoffMs?: number;
+  /**
+   * How long one attempt may take, its body included. A connection that
+   * stalls would otherwise hold the job until Cloudflare kills it, reported
+   * nowhere.
+   */
+  timeoutMs?: number;
+  /**
+   * How long all of the client's requests may take together, from when it's
+   * made; after that they fail at once. Default: no limit (scripts).
+   */
+  budgetMs?: number;
   /** Injectable so tests don't wait. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -52,11 +63,19 @@ export function createHttpClient(options: HttpOptions): HttpClient {
     fetch,
     attempts = 4,
     backoffMs = 500,
+    timeoutMs = 120_000,
+    budgetMs,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   } = options;
   const stats = { requests: 0, retries: 0 };
+  const deadline = budgetMs === undefined ? null : Date.now() + budgetMs;
 
-  async function get(url: string, init: RequestInit = {}): Promise<Response> {
+  /** `read` is part of the attempt: a body that breaks off is asked for again. */
+  async function attemptAll<T>(
+    url: string,
+    init: RequestInit,
+    read: (response: Response) => T | Promise<T>,
+  ): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set("User-Agent", USER_AGENT);
     if (!headers.has("Accept-Encoding")) headers.set("Accept-Encoding", "gzip");
@@ -66,15 +85,25 @@ export function createHttpClient(options: HttpOptions): HttpClient {
         stats.retries++;
         await sleep(backoffMs * 2 ** (attempt - 1));
       }
+      const left = deadline === null ? timeoutMs : deadline - Date.now();
+      if (left <= 0) {
+        throw new Error(
+          `GET ${url} given up: the job's time for requests ran out${lastError ? ` (${describe(lastError)})` : ""}`,
+        );
+      }
       stats.requests++;
       let response: Response;
       try {
-        response = await fetch(url, { ...init, headers });
+        response = await fetch(url, {
+          ...init,
+          headers,
+          signal: AbortSignal.timeout(Math.min(timeoutMs, left)),
+        });
+        if (response.ok) return await read(response);
       } catch (error) {
         lastError = error;
         continue;
       }
-      if (response.ok) return response;
       const detail = (await response.text().catch(() => "")).slice(0, 200);
       lastError = new HttpError(url, response.status, detail.trim());
       if (!RETRYABLE.has(response.status)) break;
@@ -85,20 +114,20 @@ export function createHttpClient(options: HttpOptions): HttpClient {
     );
   }
 
+  const text = (url: string, init: RequestInit = {}) =>
+    attemptAll(url, init, (response) => response.text());
+
   return {
     stats,
-    get,
-    async text(url, init) {
-      return (await get(url, init)).text();
-    },
+    get: (url, init = {}) => attemptAll(url, init, (response) => response),
+    text,
     async json(url, init) {
-      const response = await get(url, init);
-      const text = await response.text();
+      const body = await text(url, init);
       try {
-        return JSON.parse(text);
+        return JSON.parse(body);
       } catch {
         throw new Error(
-          `GET ${url} returned invalid JSON: ${text.slice(0, 120)}`,
+          `GET ${url} returned invalid JSON: ${body.slice(0, 120)}`,
         );
       }
     },

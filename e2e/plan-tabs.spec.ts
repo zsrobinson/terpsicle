@@ -291,3 +291,20 @@ test("a seat-alert email's link opens that course in its term", async ({
   await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Summer 2026/ })).toBeVisible();
 });
+
+test("Enter on a schedule's new name keeps focus with the schedule, even where the name sends its tab behind the picker", async ({
+  page,
+}) => {
+  await openDemo(page);
+  const strip = page.getByRole("navigation", { name: "Schedules" });
+  for (const name of ["Mornings", "Mornings off with a long lunch every day"]) {
+    await strip.locator('[aria-current="true"]').dblclick();
+    await page.keyboard.type(name);
+    await page.keyboard.press("Enter");
+    await expect(strip).toContainText(name);
+    // Its tab, or its options where the tab has no room.
+    await expect(strip.locator("button:focus")).toHaveAccessibleName(
+      new RegExp(`^${name}`),
+    );
+  }
+});

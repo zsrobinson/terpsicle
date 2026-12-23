@@ -7,7 +7,7 @@ import { courseRoomId, type ResolveResult } from "~/core/schema";
 import type { AdminChatRemoveInput } from "~/core/schema/admin";
 import { loadChatTerm, NO_CLASSES } from "../chat/catalog";
 import { chatTargetId } from "../chat/moderation-handler";
-import { type AdminDeps, resolveQueueItem } from "../moderation/admin";
+import { type AdminDeps, decideQueueRow } from "../moderation/admin";
 import type { ModerationHandlerEnv } from "../moderation/handlers";
 import {
   queueOpenItem,
@@ -55,10 +55,11 @@ export async function removeChatMessage(
     }).run();
   const row = waiting ?? (await waitingRowFor(db, "chat", ref));
   if (!row) return { status: "not-found" };
-  return resolveQueueItem(
+  // The owner chose the message by its link, whatever it says by now.
+  return decideQueueRow(
     db,
+    row,
     {
-      id: row.id,
       action: "remove",
       reason: input.reason,
       ...(input.authorAction ? { authorAction: input.authorAction } : {}),

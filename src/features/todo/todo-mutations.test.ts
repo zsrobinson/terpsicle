@@ -1,6 +1,7 @@
 import { type QueryClient, QueryObserver } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TodoListResult } from "~/core/schema";
+import type { TodoFeedState, TodoListResult } from "~/core/schema";
 import { combineWeeks, type WeekList } from "~/core/todo";
 import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
 import { createTestQueryClient } from "~/state/query/testing";
@@ -21,6 +22,7 @@ import {
   type ElmsSync,
   setTodoClient,
   type TodoClient,
+  todoElmsQuery,
   todoKeys,
   todoWeekQuery,
 } from "./todo-queries";
@@ -166,6 +168,77 @@ describe("checking items off", () => {
   });
 });
 
+describe("a read that answers while a change is on its way", () => {
+  /** The server's answer from before any change, as a sync or a refocus reads it. */
+  const readAgain = () =>
+    queries.invalidateQueries({ queryKey: todoKeys.weeks, refetchType: "all" });
+
+  it("keeps the check, and still takes it back if it fails", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    const answer = deferred<{ status: "ok" }>();
+    client.done.mockReturnValueOnce(answer.promise);
+    const saving = setTodoDone(queries, "project", true);
+    await readAgain();
+    expect(list().done.has("project")).toBe(true);
+    answer.reject(new Error("offline"));
+    expect(await saving).toBe(false);
+    expect(list().done.has("project")).toBe(false);
+  });
+
+  it("keeps a hidden course, and a task added, moved or deleted", async () => {
+    const moved = anOwnTask({ uid: "own-dated-000001", dueDate: MON });
+    const client = fakeClient({
+      items: [project, moved, task],
+      done: [moved.uid],
+    });
+    await twoWeeks();
+    const never = deferred<never>().promise;
+    client.hideCourse.mockReturnValueOnce(never);
+    client.saveTask.mockReturnValue(never);
+    client.deleteTask.mockReturnValueOnce(never);
+    const fields = { courseCode: null, dueTime: null };
+    void hideTodoCourse(queries, "CMSC216", true);
+    void deleteTodoTask(queries, task.uid);
+    void saveTodoTask(queries, "own-new-00000001", {
+      ...fields,
+      title: "Read ch. 4",
+      dueDate: null,
+    });
+    void saveTodoTask(queries, moved.uid, {
+      ...fields,
+      title: "Lab report",
+      dueDate: "2026-10-07",
+    });
+    await readAgain();
+    expect([...list().hidden]).toEqual(["CMSC216"]);
+    expect(week(MON)?.items.map((i) => i.uid)).toEqual([
+      "project",
+      "own-new-00000001",
+    ]);
+    expect(
+      week(NEXT)
+        ?.items.map((i) => i.title)
+        .sort(),
+    ).toEqual(["Lab report", "Read ch. 4"]);
+    expect(week(NEXT)?.done).toEqual([moved.uid]);
+  });
+
+  it("keeps a check saved while a week was loading for the first time", async () => {
+    const client = fakeClient();
+    await queries.fetchQuery(todoWeekQuery(MON));
+    const old = await client.list();
+    const loading = deferred<typeof old>();
+    client.list.mockReturnValueOnce(loading.promise);
+    // Next week, asked for before the check; its answer is from before it too.
+    const next = queries.fetchQuery(todoWeekQuery(NEXT));
+    expect(await setTodoDone(queries, task.uid, true)).toBe(true);
+    loading.resolve(old);
+    await next;
+    expect(week(NEXT)?.done).toEqual([task.uid]);
+  });
+});
+
 describe("hiding a course", () => {
   it("hides it in every week at once, and shows it again on a failure", async () => {
     const client = fakeClient();
@@ -255,6 +328,97 @@ describe("ELMS", () => {
     );
     expect(client.disconnect).toHaveBeenCalledTimes(1);
     expect(list().items).toEqual([task]);
+  });
+
+  it("says once the disconnect is answered, which signing out waits for", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    disconnectElms(queries);
+    await confirmDisconnect();
+    expect(client.disconnect).toHaveBeenCalledTimes(1);
+    expect(queries.getQueryData<ElmsSync>(todoKeys.elms)?.feed).toBeNull();
+  });
+
+  it("says so when the server refuses the disconnect", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    client.disconnect.mockRejectedValueOnce(new Error("refused"));
+    disconnectElms(queries);
+    await confirmDisconnect();
+    expect(cachedFeed(queries)).not.toBeNull();
+    expect(toast.getToasts().at(-1)).toMatchObject({
+      title: "Couldn't disconnect ELMS",
+    });
+  });
+
+  it("sends a waiting disconnect as the tab closes, from any page", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    disconnectElms(queries);
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.waitFor(() => expect(client.disconnect).toHaveBeenCalledTimes(1));
+  });
+
+  it("stays disconnected when ELMS's sync answers after it", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    // Asked before the disconnect, and answered after: it still had a feed.
+    const answer = deferred<{ status: "fetched"; feed: TodoFeedState }>();
+    client.refresh.mockReturnValueOnce(answer.promise);
+    const syncing = queries
+      .fetchQuery({ ...todoElmsQuery(), staleTime: 0 })
+      .catch(() => undefined);
+    disconnectElms(queries);
+    confirmDisconnect();
+    await vi.waitFor(() => expect(queries.isMutating()).toBe(0));
+    answer.resolve({ status: "fetched", feed: aTodoFeedState() });
+    await syncing;
+    expect(cachedFeed(queries)).toBeNull();
+  });
+
+  it("forgets a week that was loading for the first time as it disconnected", async () => {
+    const client = fakeClient();
+    await queries.fetchQuery(todoWeekQuery(MON));
+    const old = await client.list();
+    const loading = deferred<typeof old>();
+    client.list.mockReturnValueOnce(loading.promise);
+    // Next week, read by the server before the disconnect reached it.
+    const next = queries.prefetchQuery(todoWeekQuery(NEXT));
+    disconnectElms(queries);
+    confirmDisconnect();
+    await vi.waitFor(() => expect(queries.isMutating()).toBe(0));
+    loading.resolve(old);
+    await next;
+    expect(list().items).toEqual([task]);
+  });
+
+  it("connects a new link only after a disconnect already on its way, and stays connected", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    const sent = deferred<{ status: "disconnected" }>();
+    client.disconnect.mockReturnValueOnce(sent.promise);
+    // Asked before the disconnect, answered while there was no feed.
+    const answer = deferred<{ status: "failed"; feed: null }>();
+    client.refresh.mockReturnValueOnce(answer.promise);
+    const syncing = queries
+      .fetchQuery({ ...todoElmsQuery(), staleTime: 0 })
+      .catch(() => undefined);
+    client.connect.mockResolvedValueOnce({
+      status: "connected",
+      feed: aTodoFeedState(),
+      items: [],
+    });
+    disconnectElms(queries);
+    // Undo's time is up, and the server's slow to answer.
+    confirmDisconnect();
+    const connecting = connectElms(queries, "https://elms.umd.edu/x");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(client.connect).not.toHaveBeenCalled();
+    sent.resolve({ status: "disconnected" });
+    expect(await connecting).toEqual({ status: "connected" });
+    answer.resolve({ status: "failed", feed: null });
+    await syncing;
+    expect(cachedFeed(queries)).not.toBeNull();
   });
 
   it("sends nothing on Undo", async () => {

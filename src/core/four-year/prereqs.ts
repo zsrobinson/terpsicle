@@ -3,7 +3,6 @@ import type {
   FourYearCourseEntry,
   FourYearDoc,
   FourYearEntry,
-  FourYearTerm,
 } from "../schema/four-year";
 import { countsAsCode, type FourYearCourses } from "./course-lookup";
 import { earnedNothing } from "./credits";
@@ -51,7 +50,7 @@ function prereqGroups(
 
 /**
  * Codes Testudo lets you take in the same semester: those after the word
- * "concurrent" in a clause of its sentence (between semicolons), as in "Must
+ * "concurrent" in a clause (between semicolons or full stops), as in "Must
  * have completed or be concurrently enrolled in GEOL120 or GEOL100". Only
  * those: "Minimum grade of C- in MATH140; and … concurrently enrolled in
  * PHYS161" and "Must have completed CMSC132 and be concurrently enrolled in
@@ -60,7 +59,7 @@ function prereqGroups(
 export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
   if (!sentence) return out;
-  for (const clause of sentence.split(";")) {
+  for (const clause of sentence.split(/;|\.(?=\s)/)) {
     const at = clause.search(/concurrent/i);
     if (at < 0) continue;
     for (const m of clause
@@ -71,12 +70,22 @@ export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   return out;
 }
 
-/** Whether a group may be met in the course's own semester. */
-function concurrentGroup(
+/**
+ * Whether `code` may meet a group from the course's own semester: one of the
+ * codes Testudo lets you take at the same time, not just one beside them
+ * ("completed CMSC131 or be concurrently enrolled in CMSC132").
+ */
+function meetsTogether(
+  code: CourseCode,
   group: readonly CourseCode[],
   together: ReadonlySet<CourseCode>,
+  lookup: FourYearCourses,
 ): boolean {
-  return group.some((c) => together.has(c));
+  return meetsGroup(
+    code,
+    group.filter((c) => together.has(c)),
+    lookup,
+  );
 }
 
 type Satisfier = { readonly entry: FourYearEntry; readonly code: CourseCode };
@@ -107,22 +116,21 @@ export function unmetPrereqGroups(
     lookup.courses.get(entry.code)?.prerequisite ?? null,
   );
   const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
-  return groups.filter((group) => {
-    const sameTermCounts = concurrentGroup(group, together);
-    return !others.some((s) => {
-      const order = compareFourYearTerms(s.entry.term, entry.term);
-      return (
-        (order < 0 || (order === 0 && sameTermCounts)) &&
-        meetsGroup(s.code, group, lookup)
-      );
-    });
-  });
+  return groups.filter(
+    (group) =>
+      !others.some((s) => {
+        const order = compareFourYearTerms(s.entry.term, entry.term);
+        return order === 0
+          ? meetsTogether(s.code, group, together, lookup)
+          : order < 0 && meetsGroup(s.code, group, lookup);
+      }),
+  );
 }
 
 /**
  * The first fall or spring where every group is met by an earlier column:
- * the semester after the latest of each group's earliest course (or that
- * course's own semester, where it may be taken at the same time). Null
+ * the semester after each group's earliest course (or that course's own
+ * semester, where it may be taken at the same time), the latest of them. Null
  * when a group has no course in the plan at all.
  */
 export function firstSemesterMeetingPrereqs(
@@ -139,20 +147,18 @@ export function firstSemesterMeetingPrereqs(
   if (first === null) return null;
   let target: TermId = first;
   for (const group of groups) {
-    let earliest: FourYearTerm | null = null;
-    for (const { entry: e, code } of others)
-      if (
-        meetsGroup(code, group, lookup) &&
-        (earliest === null || compareFourYearTerms(e.term, earliest) < 0)
-      )
-        earliest = e.term;
-    if (earliest === null) return null;
-    const need: TermId =
-      earliest === "before"
-        ? first
-        : concurrentGroup(group, together) && isSemester(earliest)
-          ? earliest
-          : nextSemester(earliest);
+    let need: TermId | null = null;
+    for (const { entry: e, code } of others) {
+      if (!meetsGroup(code, group, lookup)) continue;
+      const from: TermId =
+        e.term === "before"
+          ? first
+          : isSemester(e.term) && meetsTogether(code, group, together, lookup)
+            ? e.term
+            : nextSemester(e.term);
+      if (need === null || compareFourYearTerms(from, need) < 0) need = from;
+    }
+    if (need === null) return null;
     if (compareFourYearTerms(need, target) > 0) target = need;
   }
   return target;

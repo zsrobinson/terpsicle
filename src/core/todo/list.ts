@@ -22,22 +22,6 @@ import { matchFeedCourse, pickFeedCourse } from "./feed";
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
-/**
- * How far back the list reaches: open work that's past due, and the weeks
- * just behind this one, so Back rarely asks again.
- */
-export const TODO_LIST_PAST_DAYS = 28;
-/** How far ahead it reaches; with the past days, inside `todo/list`'s 120. */
-export const TODO_LIST_AHEAD_DAYS = 91;
-
-/** The dates `todo/list` is asked for, from `today`. */
-export function listRange(today: IsoDate): { from: IsoDate; to: IsoDate } {
-  return {
-    from: addDays(today, -TODO_LIST_PAST_DAYS),
-    to: addDays(today, TODO_LIST_AHEAD_DAYS),
-  };
-}
-
 /** The New York wall clock at an instant: its date and minutes after midnight. */
 export function newYorkClock(ms: number): { date: IsoDate; minutes: number } {
   for (const offset of [-300, -240]) {
@@ -148,20 +132,32 @@ export function courseKey(
   return itemCourse(item, planCourses) ?? item.courseLabel ?? NO_COURSE_KEY;
 }
 
-/**
- * Whether an item is in a course the person hid: its group's key, or any
- * course code it carries (a cross-listed item goes with either code, as the
- * server's "Due tomorrow" reads it).
- */
+/** Whether an item is in a course the person hid (`hidingKeys`). */
 export function isHiddenItem(
   item: Pick<TodoItem, "courseLabel" | "courseCode">,
   hidden: ReadonlySet<string>,
   planCourses: ReadonlySet<CourseCode>,
 ): boolean {
-  if (hidden.size === 0) return false;
-  if (hidden.has(courseKey(item, planCourses))) return true;
-  if (item.courseCode !== null && hidden.has(item.courseCode)) return true;
-  return matchFeedCourse(item.courseLabel).some((c) => hidden.has(c.code));
+  return hidingKeys(item, hidden, planCourses).length > 0;
+}
+
+/**
+ * What the person hid that hides this item: its group's key, or any course
+ * code it carries (a cross-listed item goes with either code, as the
+ * server's "Due tomorrow" reads it).
+ */
+export function hidingKeys(
+  item: Pick<TodoItem, "courseLabel" | "courseCode">,
+  hidden: ReadonlySet<string>,
+  planCourses: ReadonlySet<CourseCode>,
+): string[] {
+  if (hidden.size === 0) return [];
+  const keys = new Set([
+    courseKey(item, planCourses),
+    ...(item.courseCode === null ? [] : [item.courseCode]),
+    ...matchFeedCourse(item.courseLabel).map((c) => c.code),
+  ]);
+  return [...keys].filter((key) => hidden.has(key));
 }
 
 /**

@@ -148,6 +148,10 @@ export async function handleApi(
       origin: linkOrigin(url),
       waitUntil: (p) => ctx.waitUntil(p),
       ipHash: () => keyedHash(env.DATA, clientIp(request)),
+    }).catch((error: unknown) => {
+      // The watch is sealed: as for the routes below, without the secret.
+      if (error instanceof UserDataKeyMissing) return apiError("unavailable");
+      throw error;
     });
   if (name === EMAIL_OFF_ROUTE)
     return handleEmailOff(request, env, {
@@ -198,27 +202,24 @@ export async function handleApi(
       response.headers.append("Set-Cookie", session.setCookie);
     return response;
   };
-  if (session) {
-    if (r.auth === "admin" && !session.user.isAdmin)
-      return reply(apiError("forbidden"));
-    if (
-      r.perUserPerHour !== undefined &&
-      (await hit(env.DB, userLimitKey(session.user.id, name), window, now)) >
-        r.perUserPerHour
-    )
-      return reply(limited());
-  }
-
-  const input = await readInput(
-    request,
-    r.input,
-    r.maxBytes ?? DEFAULT_MAX_INPUT_BYTES,
-  );
-  if (input === null) return reply(apiError("invalid-input"));
-
-  let result: unknown;
-  try {
-    result = await r.handle(env, input, {
+  const answer = async (): Promise<Response> => {
+    if (session) {
+      if (r.auth === "admin" && !session.user.isAdmin)
+        return apiError("forbidden");
+      if (
+        r.perUserPerHour !== undefined &&
+        (await hit(env.DB, userLimitKey(session.user.id, name), window, now)) >
+          r.perUserPerHour
+      )
+        return limited();
+    }
+    const input = await readInput(
+      request,
+      r.input,
+      r.maxBytes ?? DEFAULT_MAX_INPUT_BYTES,
+    );
+    if (input === null) return apiError("invalid-input");
+    const result: unknown = await r.handle(env, input, {
       now,
       origin: linkOrigin(url),
       waitUntil: (p) => ctx.waitUntil(p),
@@ -228,12 +229,19 @@ export async function handleApi(
       moderationHandlers: options.moderationHandlers ?? moderationHandlers(env),
       authorActors: options.authorActors ?? authorActors(env),
     });
+    return result instanceof Response ? result : json(result);
+  };
+  try {
+    return reply(await answer());
   } catch (error) {
     // Synced data without its secret: closed, never read or written in plain
     // text (src/server/security/user-keys.ts).
     if (error instanceof UserDataKeyMissing)
       return reply(apiError("unavailable"));
-    throw error;
+    if (!session?.setCookie) throw error;
+    // Thrown past here, the new cookie would be lost with it and the person
+    // signed out: answer instead, and log what the runtime would have.
+    console.error({ api: name, error: String(error) });
+    return reply(apiError("unavailable"));
   }
-  return reply(result instanceof Response ? result : json(result));
 }

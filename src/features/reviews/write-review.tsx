@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { PenLine } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type ClassTaken,
@@ -12,7 +13,6 @@ import {
 } from "~/core/reviews";
 import type { CourseCode, InstructorId, MyReview } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
-import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
 import type { ReviewDraft, ReviewSubject } from "./composer";
 import { useAccountView, useReviewsLevel } from "./level";
@@ -28,10 +28,9 @@ import { useClassesTaken, useMineSettled } from "./your-classes";
 // empty until it's known which it says (owner, 2026-09-30: never a
 // stranger's words first).
 
-const Composer = lazyComponent(
+const Composer = lazySurface(
   () => import("./composer").then((m) => m.Composer),
-  () => null,
-  { Loading: null },
+  "The review form",
 );
 
 /** What the form is open on: a new review, or one of yours. */
@@ -97,6 +96,17 @@ export function useWriting(
   useEffect(() => {
     void Composer.preload();
   }, []);
+  const close = () => {
+    setWriting(null);
+    // The address stops asking, so a reload is only the page.
+    if (asked)
+      void navigate({
+        to: ".",
+        search: (s: Record<string, unknown>) => ({ ...s, write: undefined }),
+        replace: true,
+        resetScroll: false,
+      });
+  };
   return {
     open: setWriting,
     popup:
@@ -106,20 +116,9 @@ export function useWriting(
           editing={writing === "new" ? null : writing}
           draft={draft}
           onDraft={setDraft}
-          onClose={() => {
-            setWriting(null);
-            // The address stops asking, so a reload is only the page.
-            if (asked)
-              void navigate({
-                to: ".",
-                search: (s: Record<string, unknown>) => ({
-                  ...s,
-                  write: undefined,
-                }),
-                replace: true,
-                resetScroll: false,
-              });
-          }}
+          onClose={close}
+          open
+          onOpenChange={close}
         />
       ),
   };

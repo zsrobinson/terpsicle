@@ -262,6 +262,10 @@ const stats = (termId: TermId) => {
   }
   return s;
 };
+/** Per term, when the manifest last seen at rest was fetched (`tryFailed`). */
+const checkedAt = new Map<TermId, number>();
+/** Terms whose failed departments are being asked for again (`tryFailed`). */
+const retrying = new Set<TermId>();
 /** Observers on the terms and each term's manifest, stopped on `connect`. */
 const watching = new Map<string, () => void>();
 let onEvent: ((event: CatalogEvent) => void) | undefined;
@@ -483,6 +487,39 @@ export const useCatalog = create<CatalogState>()((set, get) => {
     if (moved) rebuild(termId, manifest);
   };
 
+  /**
+   * Departments that never came in, asked for once more with each manifest the
+   * server answers with: without this, one dropped request on the first load
+   * left its courses out of Search until a reload. In a term loaded whole,
+   * that's also a department the manifest moved on or added since.
+   *
+   * A file that's gone asks for the manifest itself (`deptChunkQuery`), so the
+   * manifests that come during a try don't count: two departments whose files
+   * are gone would otherwise set each other off without end.
+   */
+  const tryFailed = (termId: TermId, state: QueryState<Manifest>) => {
+    if (state.fetchStatus !== "idle" || retrying.has(termId)) return;
+    if (checkedAt.get(termId) === state.dataUpdatedAt) return;
+    checkedAt.set(termId, state.dataUpdatedAt);
+    const t = get().byTerm[termId];
+    const missing = (t?.manifest?.departments ?? []).flatMap(({ code }) => {
+      const load = t?.depts[code];
+      return load === "error" || (t?.settled && load === undefined)
+        ? [code]
+        : [];
+    });
+    if (missing.length === 0) return;
+    const { client, source } = get();
+    retrying.add(termId);
+    void loadDepts(termId, missing, "low").finally(() => {
+      // Connected again meanwhile: another page's tries.
+      if (!client || get().client !== client) return;
+      retrying.delete(termId);
+      const now = client.getQueryState(manifestQuery(source, termId).queryKey);
+      if (now) checkedAt.set(termId, now.dataUpdatedAt);
+    });
+  };
+
   /** The manifest query's latest outcome → the term on screen. */
   const syncManifest = (termId: TermId) => {
     const { client, source } = get();
@@ -492,7 +529,10 @@ export const useCatalog = create<CatalogState>()((set, get) => {
     );
     noteReach(state);
     if (state?.data)
-      void applyManifest(termId, state.data).then(() => catchUp(termId));
+      void applyManifest(termId, state.data).then(() => {
+        catchUp(termId);
+        tryFailed(termId, state);
+      });
     else if (state?.error && state.fetchStatus === "idle")
       manifestFailed(termId, state.error);
   };
@@ -717,6 +757,8 @@ export const useCatalog = create<CatalogState>()((set, get) => {
       background.clear();
       applying.clear();
       loadStats.clear();
+      checkedAt.clear();
+      retrying.clear();
       onEvent = options.onEvent;
       pollPlatform = options.poll;
       connectedAt = Date.now();

@@ -18,6 +18,8 @@ type Component<P> = (props: P) => ReactNode;
 export type LazyComponent<P> = Component<P> & {
   /** Fetches the code; settles once it's here or has failed. */
   preload: () => Promise<void>;
+  /** Whether the code is here. */
+  arrived: () => boolean;
 };
 
 const LOADING = "loading";
@@ -46,21 +48,23 @@ export function lazyComponent<P extends object>(
   };
   const snapshot = () => Loaded ?? (failed ? FAILED : LOADING);
 
+  const missing = () => {
+    // The next mount or `online` asks again.
+    loading = null;
+    failed = true;
+    notify();
+  };
+
   const preload = (): Promise<void> => {
     if (Loaded) return Promise.resolve();
-    loading ??= load().then(
-      (component) => {
-        Loaded = component;
-        failed = false;
-        notify();
-      },
-      () => {
-        // The next mount or `online` asks again.
-        loading = null;
-        failed = true;
-        notify();
-      },
-    );
+    loading ??= load().then((component) => {
+      // In a build, a chunk that didn't arrive resolves to nothing instead of
+      // rejecting: the head script takes the failure (./load-recovery).
+      if (!component) return missing();
+      Loaded = component;
+      failed = false;
+      notify();
+    }, missing);
     return loading;
   };
 
@@ -84,5 +88,5 @@ export function lazyComponent<P extends object>(
     const Ready = state;
     return <Ready {...props} />;
   }
-  return Object.assign(Lazy, { preload });
+  return Object.assign(Lazy, { preload, arrived: () => Loaded !== null });
 }

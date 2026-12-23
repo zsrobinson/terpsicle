@@ -66,29 +66,45 @@ export function withRemoteChange<W extends Workspace>(
 }
 
 /**
- * The plans the app made on its own that sync storage never saw, dropped
- * from the terms the account's plans arrived in (`RemoteChange.arrived`).
- * Only the workspace now: the app made them without an undo step.
+ * The plans the app made on its own that sync storage never saw, in the terms
+ * the account's plans arrived in (`RemoteChange.arrived`).
  */
-function withUnseenDefaultsDropped<W extends Workspace>(
-  w: W,
+function unseenDefaults(
+  plans: readonly Plan[],
   arrived: RemoteChange["arrived"],
-): W {
-  if (!arrived || arrived.terms.length === 0) return w;
-  const terms = new Set(arrived.terms);
-  const known = new Set(arrived.known);
-  const plans = w.plans.filter(
-    (p) => !terms.has(p.termId) || known.has(p.id) || !isUntouchedPlan(p),
+): ReadonlySet<LocalId> {
+  const terms = new Set(arrived?.terms);
+  const known = new Set(arrived?.known);
+  return new Set(
+    plans
+      .filter(
+        (p) => terms.has(p.termId) && !known.has(p.id) && isUntouchedPlan(p),
+      )
+      .map((p) => p.id),
   );
+}
+
+/**
+ * `w` without the `gone` plans, but for one a step of history has something in
+ * (a course added, then undone): redo still brings that back.
+ */
+function withoutDefaults<W extends Workspace>(
+  w: W,
+  gone: ReadonlySet<LocalId>,
+): W {
+  const plans = w.plans.filter((p) => !gone.has(p.id) || !isUntouchedPlan(p));
   return plans.length === w.plans.length ? w : { ...w, plans };
 }
 
+/**
+ * Whether two versions hold the same work. Which tab is open isn't work: undo
+ * leaves it alone where nothing else changed (`~/state/workspace-store`).
+ */
 function sameWorkspace(a: Workspace, b: Workspace): boolean {
   return (
     sameJson(a.plans, b.plans) &&
     sameJson(a.blocks, b.blocks) &&
     sameJson(a.colors, b.colors) &&
-    sameJson(a.activePlanByTerm, b.activePlanByTerm) &&
     sameJson(a.mainPlans, b.mainPlans)
   );
 }
@@ -97,16 +113,18 @@ function sameWorkspace(a: Workspace, b: Workspace): boolean {
  * A history stack (`past` or `future`, oldest first) with the change applied
  * to every step. `next` is the state that follows the stack's last step (the
  * workspace now, with the change applied). A step that no longer changes
- * anything, because all it did was replaced, is dropped.
+ * anything, because all it did was replaced, is dropped. `gone` are the plans
+ * the change's arrival drops, which every step has had since they were made.
  */
 export function rebaseHistory<E extends { before: Workspace }>(
   entries: readonly E[],
   change: RemoteChange,
   next: Workspace,
+  gone: ReadonlySet<LocalId> = new Set(),
 ): E[] {
   const mapped = entries.map((e) => ({
     ...e,
-    before: withRemoteChange(e.before, change),
+    before: withoutDefaults(withRemoteChange(e.before, change), gone),
   }));
   return mapped.filter((e, i) => {
     const after = i + 1 < mapped.length ? mapped[i + 1]?.before : next;
@@ -142,10 +160,9 @@ export function applyRemoteChange(
     activePlanByTerm: state.activePlanByTerm,
     mainPlans: state.mainPlans,
   };
-  const workspace = withUnseenDefaultsDropped(
-    withRemoteChange(current, change),
-    change.arrived,
-  );
+  const changed = withRemoteChange(current, change);
+  const gone = unseenDefaults(changed.plans, change.arrived);
+  const workspace = withoutDefaults(changed, gone);
   const settings = change.settings
     ? withSettingsDoc(
         {
@@ -161,10 +178,20 @@ export function applyRemoteChange(
       )
     : { travel: state.travel };
   if (workspace === current && settings.travel === state.travel) return;
+  const past = rebaseHistory(state.past, change, workspace, gone);
+  const future = rebaseHistory(state.future, change, workspace, gone);
+  // The latest change's own step went: its toast's button would step through
+  // an older one instead.
+  const undone = state.notice?.kind === "undo";
+  const last = (undone ? state.future : state.past).at(-1);
+  const stale =
+    last !== undefined &&
+    rebaseHistory([last], change, workspace, gone).length === 0;
   store.setState({
     ...workspace,
     travel: settings.travel,
-    past: rebaseHistory(state.past, change, workspace),
-    future: rebaseHistory(state.future, change, workspace),
+    past,
+    future,
+    ...(stale ? { notice: null } : {}),
   });
 }

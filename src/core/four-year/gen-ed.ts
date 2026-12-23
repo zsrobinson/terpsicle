@@ -1,4 +1,10 @@
-import type { CourseCode, GenEdCode, GenEdGroup, LocalId } from "../schema";
+import type {
+  CourseCode,
+  GenEdCode,
+  GenEdGroup,
+  GenEdOption,
+  LocalId,
+} from "../schema";
 import type {
   FourYearDoc,
   FourYearEntry,
@@ -224,13 +230,69 @@ function contributors(
   );
 }
 
+/** One group of a course that counts: what for, and what it could count for instead. */
+type Seat = {
+  pick: GenEdOption;
+  readonly options: readonly GenEdOption[];
+  /** The place it fills (`fillPlaces`); null when its category has enough. */
+  place: number | null;
+};
+
+/**
+ * Moves open groups so as few places as possible stay empty, by augmenting
+ * paths: a category needing two courses with at least one DSNL is a place for
+ * a DSNL and one for either. An empty place takes a group that can fill it,
+ * whose own place another can fill in turn; one that already counts for the
+ * category first, then planned courses before done ones.
+ */
+function fillPlaces(seats: Seat[]): void {
+  const places = GEN_ED_REQUIREMENTS.flatMap((r) =>
+    Array.from({ length: r.needed }, (_, i) =>
+      r.atLeast && i < r.atLeast.count ? [r.atLeast.code] : r.codes,
+    ),
+  );
+  const filled = new Set<number>();
+  for (const seat of seats) {
+    const at = places.findIndex(
+      (codes, i) => !filled.has(i) && codes.includes(seat.pick.code),
+    );
+    if (at < 0) continue;
+    seat.place = at;
+    filled.add(at);
+  }
+  const lastFirst = [...seats].reverse();
+  const fill = (at: number, tried: Set<number>): boolean => {
+    tried.add(at);
+    const fits = (o: GenEdOption) => places[at]?.includes(o.code) ?? false;
+    for (const seat of [
+      ...lastFirst.filter((s) => fits(s.pick)),
+      ...lastFirst.filter((s) => !fits(s.pick)),
+    ]) {
+      const option = fits(seat.pick) ? seat.pick : seat.options.find(fits);
+      if (!option) continue;
+      if (seat.place !== null)
+        if (tried.has(seat.place) || !fill(seat.place, tried)) continue;
+      seat.pick = option;
+      seat.place = at;
+      return true;
+    }
+    return false;
+  };
+  places.forEach((_, at) => {
+    if (!filled.has(at)) fill(at, new Set());
+  });
+}
+
 /**
  * Which category each course counts for. Every group applies; within a
  * group a course counts for one option: the person's choice where they made
  * one, else the option whose category is furthest from done, deciding done
  * courses first and then in term order. Choices and one-option groups are
- * placed before any open group, so an open option sees the whole plan.
- * Deterministic: the same doc always allocates the same way.
+ * placed before any open group, so an open option sees the whole plan. Where
+ * that leaves a category short that another way of splitting the open groups
+ * would meet, they're moved to it, planned courses before done ones, so a
+ * category isn't called short when the plan can meet it. Deterministic: the same doc always
+ * allocates the same way.
  */
 export function allocateGenEds(
   doc: Pick<FourYearDoc, "entries" | "grades">,
@@ -271,10 +333,20 @@ export function allocateGenEds(
         startedCodeCounts.set(code, (startedCodeCounts.get(code) ?? 0) + 1);
       statuses.set(c.entry.id, c.status);
     }
-    if (c.entry.kind !== "course") return;
-    const list = picks.get(c.entry.id) ?? [];
-    list[group] = { group, code, chosen, condition, counts };
-    picks.set(c.entry.id, list);
+    if (c.entry.kind === "course") {
+      const list = picks.get(c.entry.id) ?? [];
+      list[group] = { group, code, chosen, condition, counts };
+      picks.set(c.entry.id, list);
+    }
+    return counts;
+  };
+  /** Counts an open group's option (`by` 1), or takes it back (-1), while they're still being decided. */
+  const tally = (c: Contributor, code: GenEdCode, by: 1 | -1) => {
+    const list = members.get(genEdRequirementOf(code)?.id ?? "");
+    if (!c.counted || !list) return;
+    if (by === 1) list.push(c.entry.id);
+    else list.splice(list.lastIndexOf(c.entry.id), 1);
+    codeCounts.set(code, (codeCounts.get(code) ?? 0) + by);
   };
   const holds = (c: Contributor, condition: string | undefined) =>
     condition === undefined || conditionMet(condition, c.entry, doc);
@@ -291,13 +363,15 @@ export function allocateGenEds(
 
   // Pass 1: choices and groups with one option.
   const open: { c: Contributor; group: number }[] = [];
+  const seats: Seat[] = [];
   for (const c of all)
     c.groups.forEach((options, group) => {
       const choice = c.choices[String(group)];
       const chosen = options.find((o) => o.code === choice);
       const only = options.length === 1 ? options[0] : undefined;
       const fixed = chosen ?? only;
-      if (fixed)
+      if (!fixed) open.push({ c, group });
+      else if (
         place(
           c,
           group,
@@ -305,33 +379,61 @@ export function allocateGenEds(
           chosen !== undefined,
           fixed.condition ?? null,
           holds(c, fixed.condition),
-        );
-      else open.push({ c, group });
+        )
+      )
+        seats.push({ pick: fixed, options: [fixed], place: null });
     });
 
   // Pass 2: open groups, each to the option furthest from done.
-  for (const { c, group } of open) {
-    const options = c.groups[group] ?? [];
-    const candidates = options.filter(
+  const picked = open.map(({ c, group }): Seat | undefined => {
+    const candidates = (c.groups[group] ?? []).filter(
       (o) => holds(c, o.condition) && !usedBy(c.entry.id, o.code),
     );
     let best = candidates[0];
     for (const o of candidates.slice(1))
       if (best && need(o.code) > need(best.code)) best = o;
-    if (best) place(c, group, best.code, false, best.condition ?? null, true);
-    else {
-      // Nothing can count: show the first option, with its condition.
-      const first = options[0];
-      place(
-        c,
-        group,
-        first?.code ?? null,
-        false,
-        first?.condition ?? null,
-        false,
+    if (!best) return undefined;
+    tally(c, best.code, 1);
+    // What it may count for instead: never a category another of the
+    // course's groups could count for too, since a course counts for it once.
+    const alone = (o: GenEdOption) => {
+      const req = genEdRequirementOf(o.code);
+      return !c.groups.some(
+        (others, g) =>
+          g !== group && others.some((x) => genEdRequirementOf(x.code) === req),
       );
-    }
-  }
+    };
+    const seat: Seat = {
+      pick: best,
+      options: candidates.filter(alone),
+      place: null,
+    };
+    if (c.counted) seats.push(seat);
+    return seat;
+  });
+
+  open.forEach(({ c }, i) => {
+    const seat = picked[i];
+    if (seat) tally(c, seat.pick.code, -1);
+  });
+
+  // Pass 3: what's still short is filled from what can be moved.
+  fillPlaces(seats);
+
+  // Decided: each is placed for good, in the order the groups came.
+  open.forEach(({ c, group }, i) => {
+    // Nothing can count: show the first option, with its condition.
+    const pick = picked[i]?.pick;
+    const shown = pick ?? c.groups[group]?.[0];
+    place(
+      c,
+      group,
+      shown?.code ?? null,
+      false,
+      shown?.condition ?? null,
+      pick !== undefined,
+    );
+  });
 
   const progress = GEN_ED_REQUIREMENTS.map((requirement): GenEdProgress => {
     const entryIds = members.get(requirement.id) ?? [];

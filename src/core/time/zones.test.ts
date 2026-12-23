@@ -188,3 +188,21 @@ describe("sameClockAsNewYork", () => {
     expect(sameClockAsNewYork("America/Panama", summer)).toBe(false);
   });
 });
+
+describe("zonedToUtc: zones east of UTC", () => {
+  it("reads the repeated hour as the first one, and the skipped hour with the offset before it", () => {
+    // Berlin: 3am CEST becomes 2am CET on Oct 25, 2026; 2am becomes 3am on Mar 28, 2027.
+    expect(iso(zonedToUtc(wall(2026, 10, 25, 2, 30), "Europe/Berlin"))).toBe(
+      "2026-10-25T00:30:00.000Z",
+    );
+    expect(iso(zonedToUtc(wall(2026, 10, 25, 3, 0), "Europe/Berlin"))).toBe(
+      "2026-10-25T02:00:00.000Z",
+    );
+    expect(iso(zonedToUtc(wall(2027, 3, 28, 2, 30), "Europe/Berlin"))).toBe(
+      "2027-03-28T01:30:00.000Z",
+    );
+    expect(iso(zonedToUtc(wall(2027, 3, 28, 3, 0), "Europe/Berlin"))).toBe(
+      "2027-03-28T01:00:00.000Z",
+    );
+  });
+});

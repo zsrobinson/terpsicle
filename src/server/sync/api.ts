@@ -90,5 +90,7 @@ export async function pull(
 ): Promise<SyncPullResult | Response> {
   const user = ctx.session?.user;
   if (!user) return apiError("unauthorized");
-  return pullDocs(userDataForRequest(env, ctx.request), user.id, input.since);
+  return pullDocs(userDataForRequest(env, ctx.request), user.id, input.since, {
+    fromStart: input.fromStart,
+  });
 }

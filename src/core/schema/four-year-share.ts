@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { FourYearCourseDetailsSchema, FourYearTermSchema } from "./four-year";
+import {
+  FourYearCourseDetailsSchema,
+  FourYearCreditEntrySchema,
+  FourYearTermSchema,
+} from "./four-year";
 import { CourseCodeSchema, GenEdCodeSchema, TermIdSchema } from "./primitives";
 import { TranscriptViaSchema } from "./transcript";
 import { WildcardSchema } from "./wildcard";
@@ -49,7 +53,11 @@ const WildcardV1Schema = z.object({
 const CreditV1Schema = z.object({
   a: z.string().min(1).max(120),
   cr: CreditsSchema,
-  g: z.array(GenEdCodeSchema).max(8),
+  g: z.array(GenEdCodeSchema),
+  /** Its kind, Testudo's placeholder for it, and the UMD course it counts as (null: none). */
+  v: FourYearCreditEntrySchema.shape.via,
+  q: FourYearCreditEntrySchema.shape.equivalentPattern,
+  m: FourYearCreditEntrySchema.shape.countsAs,
 });
 
 export const FourYearShareEntryV1Schema = z.union([

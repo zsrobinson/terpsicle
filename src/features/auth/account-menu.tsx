@@ -77,15 +77,18 @@ export function AccountItems({
   onSignedOut: () => void;
 }) {
   const signOut = useAccount((s) => s.signOut);
+  const [working, setWorking] = useState<"sign-out" | "remove" | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const run = (removeLocal: boolean) => {
+    setWorking(removeLocal ? "remove" : "sign-out");
     setFailed(null);
     signOut({ removeLocal })
       .then(() => {
         track("signed_out", { removedLocal: removeLocal });
         onSignedOut();
       })
-      .catch((error: unknown) => setFailed(signOutFailure(error)));
+      .catch((error: unknown) => setFailed(signOutFailure(error)))
+      .finally(() => setWorking(null));
   };
   return (
     <>
@@ -108,18 +111,22 @@ export function AccountItems({
         keepOpen
         note={SIGN_OUT_NOTE}
         icon={<LogOut aria-hidden="true" className="text-muted" />}
+        disabled={working !== null}
         onSelect={() => run(false)}
       >
-        Sign out
+        {working === "sign-out" ? "Signing out…" : "Sign out"}
       </ActionMenuItem>
       <ActionMenuItem
         keepOpen
         note={`For a shared computer. ${REMOVE_NOTE}`}
         // Taken off this device, not deleted: they stay on the account.
         icon={<MonitorX aria-hidden="true" className="text-muted" />}
+        disabled={working !== null}
         onSelect={() => run(true)}
       >
-        Sign out and remove plans from this device
+        {working === "remove"
+          ? "Saving and removing…"
+          : "Sign out and remove plans from this device"}
       </ActionMenuItem>
       {failed ? (
         <ActionMenuText>

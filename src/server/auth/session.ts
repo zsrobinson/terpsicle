@@ -47,16 +47,28 @@ export async function startSession(
   userId: string,
   now: Date,
 ): Promise<string> {
+  return (await newSession(db, userId, now)).setCookie;
+}
+
+async function newSession(
+  db: D1Database,
+  userId: string,
+  now: Date,
+): Promise<{ sessionId: string; setCookie: string }> {
   const token = randomToken(32);
+  const sessionId = await sha256Hex(token);
   const at = now.toISOString();
   await insertSession(db, {
-    id_hash: await sha256Hex(token),
+    id_hash: sessionId,
     user_id: userId,
     created_at: at,
     last_seen_at: at,
     expires_at: sessionExpiresAt(now).toISOString(),
   });
-  return setCookie(SESSION_COOKIE, token, SESSION_TTL_MS / 1000);
+  return {
+    sessionId,
+    setCookie: setCookie(SESSION_COOKIE, token, SESSION_TTL_MS / 1000),
+  };
 }
 
 /** The session token's hash from the cookie, if it's well formed. */
@@ -124,6 +136,9 @@ export async function getSession(
     authTestMode: isTestMode(env, new URL(request.url)),
   });
   if (state === "refresh" && options.refresh) {
+    // The new one first: retired with nothing to take over, the old one's
+    // last minute would sign the person out.
+    const next = await newSession(env.DB, user.id, now);
     const won = await retireSession(
       env.DB,
       sessionId,
@@ -131,12 +146,9 @@ export async function getSession(
       now,
       replacedExpiresAt(new Date(session.expires_at), now),
     );
-    if (won)
-      return {
-        user: authUser,
-        sessionId,
-        setCookie: await startSession(env.DB, user.id, now),
-      };
+    if (won) return { user: authUser, sessionId, setCookie: next.setCookie };
+    // Another request refreshed it: its new session is the one in use.
+    await deleteSession(env.DB, next.sessionId);
   }
   return { user: authUser, sessionId };
 }

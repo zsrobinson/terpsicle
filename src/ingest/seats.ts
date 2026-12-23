@@ -22,7 +22,6 @@ import {
   SectionSnapshotSchema,
   seatsKey,
   TERMS_KEY,
-  TermsFileSchema,
 } from "~/core/schema";
 import type { BlobStore } from "./blob-store";
 import { contentHash } from "./hash";
@@ -36,8 +35,9 @@ import {
   writeJson,
 } from "./publish";
 import { fetchDepartmentPage, fetchSections } from "./soc/client";
+import { assertNoSharpDrop } from "./soc/drop";
 import { normalizeSections } from "./soc/normalize";
-import { activeTermIds } from "./soc/terms";
+import { AnyTermsFileSchema, activeTermIds } from "./soc/terms";
 import { parseSeatsStamp } from "./time";
 
 // The seats job (every 5 min, 30 s CPU; DATA.md §3.2–3.3): per active term,
@@ -60,6 +60,8 @@ const DeptStateSchema = z.object({
   courses: z.array(z.string()),
   /** Hash of the chunk's sections, to tell whether a crawl changed them. */
   sectionsHash: z.string(),
+  /** When this job last read the department, which times a held drop (drop.ts). */
+  readAt: z.string().optional(),
 });
 
 /** The seats job's memory between runs. Not served. */
@@ -71,6 +73,12 @@ const BaselineSchema = z.object({
   depts: z.record(z.string(), DeptStateSchema),
   /** Section key → JSON of its `SectionSnapshot`, for diffing. */
   snapshots: z.record(z.string(), z.string()),
+  /**
+   * The seats file's hash once `onSeatsPublished` finished with it. Missing
+   * when it failed or the run stopped first: the next run calls it again,
+   * whether or not the counts moved.
+   */
+  alertedHash: z.string().optional(),
 });
 type Baseline = z.infer<typeof BaselineSchema>;
 
@@ -85,7 +93,8 @@ export interface SeatsOptions {
   /**
    * Called after a term's new seats file is published (its counts changed),
    * with the previous file. The Worker sends seat alerts from here; a
-   * failure is recorded, never fatal.
+   * failure is recorded, never fatal, and the next run calls it again with
+   * the same file (`before` is then that file too).
    */
   onSeatsPublished?: (
     before: SeatsFile | null,
@@ -110,7 +119,7 @@ export interface SeatsResult {
 
 export async function runSeats(options: SeatsOptions): Promise<SeatsResult> {
   const { store } = options;
-  const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
+  const terms = await readJson(store, TERMS_KEY, AnyTermsFileSchema);
   if (!terms)
     throw new Error(`${TERMS_KEY} is missing; run the catalog job first`);
   const wanted = options.terms ? new Set(options.terms) : null;
@@ -126,6 +135,32 @@ export async function runSeats(options: SeatsOptions): Promise<SeatsResult> {
     }
   }
   return result;
+}
+
+/** Department pages tried for the stamp before the term is left for the next run. */
+const STAMP_TRIES = 3;
+
+/**
+ * Testudo's "Open Seats as of" text. It's on department pages only: the
+ * smallest is cheapest, and one that's broken mustn't hold up the term.
+ */
+async function readStamp(
+  http: HttpClient,
+  termId: string,
+  departments: readonly ManifestDepartment[],
+): Promise<string | null> {
+  const smallest = [...departments]
+    .sort((a, b) => a.courseCount - b.courseCount)
+    .slice(0, STAMP_TRIES);
+  let failure: unknown = null;
+  for (const dept of smallest) {
+    try {
+      return (await fetchDepartmentPage(http, termId, dept.code)).seatsAsOf;
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
 }
 
 function snapshotOf(section: Section): SectionSnapshot {
@@ -161,6 +196,7 @@ async function refreshTerm(
   errors: string[],
 ): Promise<SeatsTermResult> {
   const { http, store, now, log } = options;
+  const at = now.toISOString();
   const base: SeatsTermResult = {
     termId,
     status: "skipped",
@@ -169,15 +205,12 @@ async function refreshTerm(
     rewrittenDepartments: 0,
     failedDepartments: 0,
   };
-  const manifest = await readJson(store, manifestKey(termId), ManifestSchema);
+  const manifest = await readJson(store, manifestKey(termId), ManifestSchema, {
+    version: SCHEMA_VERSIONS.catalog,
+  });
+  // Also after a schema bump, until the catalog job republishes (DATA.md §2.3).
   if (!manifest || manifest.departments.length === 0) {
     return { ...base, reason: "no catalog yet" };
-  }
-  if (manifest.schemaVersion !== SCHEMA_VERSIONS.catalog) {
-    return {
-      ...base,
-      reason: "catalog schema version differs; waiting for the catalog job",
-    };
   }
   const baseline = await readJsonOrNull(
     store,
@@ -186,17 +219,49 @@ async function refreshTerm(
     log,
   );
 
-  // The stamp lives on department pages only; the smallest one is cheapest.
-  const probe = [...manifest.departments].sort(
-    (a, b) => a.courseCount - b.courseCount,
-  )[0];
-  // biome-ignore lint/style/noNonNullAssertion: departments is non-empty (checked above).
-  const stamp = (await fetchDepartmentPage(http, termId, probe!.code))
-    .seatsAsOf;
+  const stamp = await readStamp(http, termId, manifest.departments);
+  /** Whether the callback is done with this file; false when it failed. */
+  const publishedSeats = async (
+    before: SeatsFile | null,
+    after: SeatsFile,
+  ): Promise<boolean> => {
+    try {
+      await options.onSeatsPublished?.(before, after);
+      return true;
+    } catch (error) {
+      errors.push(
+        `${termId} seat alerts: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
+  };
+  /**
+   * Remembers that this file's alerts finished, unless a newer run has
+   * written the baseline since: alerts take a while, and its memory of the
+   * term stands.
+   */
+  const settleAlerts = (fullAt: string, hash: string) =>
+    updatePointer(store, baselineKey(termId), BaselineSchema, (current) =>
+      current?.fullAt === fullAt ? { ...current, alertedHash: hash } : null,
+    );
+  // After a schema bump the crawl publishes the term without seats, so an
+  // unmoved stamp isn't a reason to leave it that way.
   const fresh =
     baseline !== null &&
+    manifest.seats !== null &&
     now.getTime() - Date.parse(baseline.fullAt) < FULL_REFRESH_MS;
   if (!options.force && fresh && baseline?.stamp === stamp) {
+    const owed = manifest.seats?.hash;
+    if (options.onSeatsPublished && owed && baseline.alertedHash !== owed) {
+      const current = await readJsonOrNull(
+        store,
+        seatsKey(termId, owed),
+        SeatsFileSchema,
+        log,
+      );
+      if (current && (await publishedSeats(current, current)))
+        await settleAlerts(baseline.fullAt, owed);
+    }
     return {
       ...base,
       status: "unchanged",
@@ -223,6 +288,14 @@ async function refreshTerm(
   await mapLimit(manifest.departments, MAX_CONCURRENCY, async (dept) => {
     let state = baseline?.depts[dept.code];
     let chunk: DeptChunk | null = null;
+    // Not `seatsAsOf` when we have our own time: that's Testudo's stamp,
+    // which can be half a day old. With no counts yet (the term's first
+    // run), the catalog crawl was the last read.
+    const lastReadAt =
+      state?.readAt ??
+      dept.seatsAsOf ??
+      manifest.seats?.fetchedAt ??
+      manifest.catalogCrawledAt;
     try {
       if (!state || state.chunkHash !== dept.hash) {
         chunk = await loadChunk(store, termId, dept);
@@ -233,18 +306,28 @@ async function refreshTerm(
         };
       }
       const byCourse = new Map<string, Section[]>();
+      const counts: [string, SeatTuple][] = [];
       await fetchSections(http, termId, state.courses, (raw) => {
         const code = raw.course.toUpperCase();
         const normalized = normalizeSections(raw);
         // Strip fields the schema doesn't publish, so hashes match the chunk.
         byCourse.set(code, z.array(SectionSchema).parse(normalized.sections));
         for (const [section, tuple] of normalized.seats)
-          seats.set(`${code}-${section}`, tuple);
+          counts.push([`${code}-${section}`, tuple]);
       });
       const crawled = state.courses.map((code) => ({
         code,
         sections: byCourse.get(code) ?? [],
       }));
+      assertNoSharpDrop({
+        what: "sections",
+        before: dept.sectionCount,
+        after: crawled.reduce((n, c) => n + c.sections.length, 0),
+        lastReadAt,
+        now,
+      });
+      // Only now: a held or failed answer keeps all its previous counts.
+      for (const [key, tuple] of counts) seats.set(key, tuple);
       for (const course of crawled) {
         for (const section of course.sections) {
           snapshots[`${course.code}-${section.code}`] = JSON.stringify(
@@ -279,7 +362,7 @@ async function refreshTerm(
           sectionsHash: hash,
         };
       }
-      depts[dept.code] = state;
+      depts[dept.code] = { ...state, readAt: at };
     } catch (error) {
       failed++;
       const message = error instanceof Error ? error.message : String(error);
@@ -287,7 +370,7 @@ async function refreshTerm(
       log.error(`Kept previous seats for ${termId} ${dept.code}`, {
         error: message,
       });
-      if (state) depts[dept.code] = state;
+      if (state) depts[dept.code] = { ...state, readAt: lastReadAt };
     }
   });
 
@@ -311,7 +394,6 @@ async function refreshTerm(
     throw new Error("every department failed; left seats and changes alone");
   }
 
-  const at = now.toISOString();
   const newChanges = baseline
     ? diffSnapshots(baseline.snapshots, snapshots, crawledDepts, at)
     : [];
@@ -354,8 +436,13 @@ async function refreshTerm(
     manifest.changes?.hash ?? null,
   );
 
+  let superseded = false;
   await updatePointer(store, manifestKey(termId), ManifestSchema, (current) => {
     if (!current) return null;
+    // A slow run can finish after the next one: its counts are older, so the
+    // newer run's files, alerts and baseline stand.
+    superseded = current.seats !== null && current.seats.fetchedAt > at;
+    if (superseded) return null;
     return {
       ...current,
       generatedAt: at,
@@ -378,26 +465,28 @@ async function refreshTerm(
     } satisfies Manifest;
   });
 
-  if (seatsWrite.written && options.onSeatsPublished) {
-    try {
-      await options.onSeatsPublished(
-        previousSeats,
-        SeatsFileSchema.parse(seatsFile),
-      );
-    } catch (error) {
-      errors.push(
-        `${termId} seat alerts: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
+  if (superseded) return { ...base, reason: "a newer run published first" };
 
+  // Before the alerts, which take a while: a run that starts meanwhile, or
+  // after a crash there, would record the same changes again. The alerts
+  // are owed until they finish. An older file's hash isn't kept: once these
+  // counts have gone out, even partway, that file's would be news again.
+  const alerted = baseline?.alertedHash === seatsWrite.hash;
   await writeJson(store, baselineKey(termId), {
     createdAt: baseline?.createdAt ?? at,
     stamp,
     fullAt: at,
     depts,
     snapshots,
+    ...(alerted ? { alertedHash: seatsWrite.hash } : {}),
   } satisfies Baseline);
+
+  if (
+    options.onSeatsPublished &&
+    !alerted &&
+    (await publishedSeats(previousSeats, SeatsFileSchema.parse(seatsFile)))
+  )
+    await settleAlerts(at, seatsWrite.hash);
 
   return {
     ...base,

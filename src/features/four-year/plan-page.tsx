@@ -1,9 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
-  lazy,
   type ReactNode,
-  Suspense,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -12,7 +10,6 @@ import {
   useState,
 } from "react";
 import { PageBar } from "~/components/page-bar";
-import { ChunkLoadError } from "~/components/panel-load-boundary";
 import { movesDrawer } from "~/components/workbench/drawer-return";
 import {
   lazyDrawer,
@@ -44,12 +41,15 @@ import {
   useAccountPrefsSettled,
 } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
-import { useIsMobile } from "~/hooks/use-media-query";
+import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { holdTransitions } from "~/lib/view-transition";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
+import { InlineError } from "~/ui/inline-error";
+import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { StartPageSkeleton } from "~/ui/start-page";
@@ -85,6 +85,7 @@ import {
   PLAN_SIDEBAR_ID,
   planDrawerReturn,
   planDrawerSnap,
+  scrollToTerm,
   usePlanWorkbench,
 } from "./workbench-store";
 
@@ -105,15 +106,27 @@ const PlanDrawer = lazyDrawer(() =>
 // The first visit is its own chunk too, with Radix's select: someone who
 // already has a plan never loads it. It's a moment, not a place (it shows
 // until a plan exists, at any of Plan's URLs), so it isn't a route. A chunk
-// that doesn't arrive throws to the route's error state, which reloads.
-const PlanFirstVisit = lazy(() =>
-  import("./first-visit").then((m) => {
-    // Vite's loader resolves a failed chunk to nothing once load-recovery
-    // has taken the error.
-    if (!m) throw new ChunkLoadError(new Error("empty module"));
-    return { default: m.PlanFirstVisit };
-  }),
+// that doesn't arrive says so in its place: the route's error state would take
+// Plan's Undo with it, right after the last plan is deleted.
+const PlanFirstVisit = lazyComponent(
+  () => import("./first-visit").then((m) => m.PlanFirstVisit),
+  FirstVisitMissing,
+  {
+    Loading: () => <StartPageSkeleton label="Loading your four-year plans" />,
+  },
 );
+
+function FirstVisitMissing() {
+  return (
+    <ProductPage width="note">
+      <PageHeader title="Start your four-year plan" />
+      <InlineError
+        message="This page didn't load. Check your connection and try again."
+        onRetry={() => void PlanFirstVisit.preload()}
+      />
+    </ProductPage>
+  );
+}
 
 /** New York's date, for term status. */
 export function useToday(): IsoDate {
@@ -218,7 +231,10 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
  */
 function useWorkbenchFollowsUrl(nav: PlanNav) {
   const router = useRouter();
-  const { tab, course, credit } = nav.search;
+  const { tab, course, credit, semester } = nav.search;
+  // Where a link lands (Schedule's "View four-year plan"), read as it arrives.
+  const arrival = useRef(semester);
+  arrival.current = semester;
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
   const last = useRef<string | null>(null);
   const drill = course !== undefined || credit !== undefined;
@@ -249,6 +265,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
           ? {}
           : { drawerSnap: INITIAL_PLAN_WORKBENCH.drawerSnap }),
       });
+      if (arrival.current && window.matchMedia(MOBILE_QUERY).matches)
+        scrollToTerm(arrival.current);
       return;
     }
     if (!moved) return;
@@ -453,6 +471,7 @@ function useArrivalWithoutPlan(
   nav: PlanNav,
   today: IsoDate,
 ) {
+  const router = useRouter();
   const checked = useRef(false);
   const tab = nav.search.tab;
   const demo = nav.search.demo === "1";
@@ -461,13 +480,23 @@ function useArrivalWithoutPlan(
     checked.current = true;
     if (demo) {
       // The param goes either way, so a reload is the plan, not the demo.
-      nav.go({ demo: undefined }, { replace: true });
+      // From the address as it is now, not this view's (`nav`): a view tapped
+      // while the plans were read may still be loading, and carries it along.
+      void router.navigate({
+        to: ".",
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          demo: undefined,
+        }),
+        state: (prev: Record<string, unknown>) => prev,
+        replace: true,
+      } as never);
       if (!hasPlan) void openDemoPlan(defaultFirstTerm(today));
       return;
     }
     if (hasPlan) return;
     if (tab === "import") createDocForImport(defaultFirstTerm(today));
-  }, [ready, hasPlan, tab, today, demo, nav]);
+  }, [ready, hasPlan, tab, today, demo, router]);
 }
 
 /**
@@ -579,13 +608,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           {loading ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
-            <Suspense
-              fallback={
-                <StartPageSkeleton label="Loading your four-year plans" />
-              }
-            >
-              <PlanFirstVisit today={today} nav={nav} />
-            </Suspense>
+            <PlanFirstVisit today={today} nav={nav} />
           )}
         </>
       )}

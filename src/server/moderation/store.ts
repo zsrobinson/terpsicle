@@ -29,7 +29,7 @@ import {
   type StoredVerdict,
 } from "~/core/schema";
 import { type DecisionDay, DecisionDaySchema } from "~/core/schema/admin";
-import { randomToken } from "../crypto";
+import { randomToken, sha256Hex } from "../crypto";
 
 /** Closed items keep their text this long, for undo and context (V2 §9.4). */
 export const SNAPSHOT_DAYS = 30;
@@ -289,6 +289,26 @@ export function setQueueStatus(
     .bind(id, status, closedAt?.toISOString() ?? null);
 }
 
+/**
+ * A retry's row as it was when its text was read: an edit or a report since
+ * makes it another question, which that screening doesn't answer.
+ */
+const UNCHANGED =
+  "id = ?1 AND status = 'retry' AND json_extract(snapshot, '$.text') = ?2";
+
+export async function retryUnchanged(
+  db: D1Database,
+  id: string,
+  text: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT 1 AS found FROM moderation_queue WHERE ${UNCHANGED}`)
+    .bind(id, text)
+    .first();
+  return row !== null;
+}
+
+/** Keeps a retry's answer on its row, if the row's still the one it read. */
 export function updateRetryRow(
   db: D1Database,
   id: string,
@@ -301,10 +321,11 @@ export function updateRetryRow(
 ): D1PreparedStatement {
   return db
     .prepare(
-      "UPDATE moderation_queue SET status = ?2, snapshot = ?3, labels = ?4, urgent = ?5 WHERE id = ?1",
+      `UPDATE moderation_queue SET status = ?3, snapshot = ?4, labels = ?5, urgent = ?6 WHERE ${UNCHANGED}`,
     )
     .bind(
       id,
+      update.snapshot.text,
       update.status,
       JSON.stringify(update.snapshot),
       JSON.stringify(update.labels),
@@ -312,11 +333,56 @@ export function updateRetryRow(
     );
 }
 
-export function deleteQueueRow(
+/**
+ * Gives a waiting row the words its item says now, if it still has the ones
+ * that were read from it. What was made of the old words goes: where their
+ * problems were, and the scores.
+ */
+export function updateWaitingText(
+  db: D1Database,
+  row: ModerationQueueRow,
+  text: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE moderation_queue SET labels = ?4,
+         snapshot = json_set(snapshot, '$.text', ?3, '$.scores', json('{}'), '$.retries', 0)
+       WHERE id = ?1 AND status IN ('retry', 'open') AND json_extract(snapshot, '$.text') = ?2`,
+    )
+    .bind(
+      row.id,
+      row.snapshot?.text ?? "",
+      text,
+      JSON.stringify(row.labels.map(({ span: _, score: __, ...r }) => r)),
+    );
+}
+
+/**
+ * Closes an item the owner decided. If an edit was queued on it since (the
+ * author's new words, held again), it stays open for those.
+ */
+export function closeDecidedRow(
+  db: D1Database,
+  row: ModerationQueueRow,
+  now: Date,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE moderation_queue SET status = 'closed', closed_at = ?3
+       WHERE id = ?1 AND json_extract(snapshot, '$.text') IS ?2`,
+    )
+    .bind(row.id, row.snapshot?.text ?? null, now.toISOString());
+}
+
+/** Drops a retry's row once it's answered, if it's still the one it read. */
+export function deleteRetryRow(
   db: D1Database,
   id: string,
+  text: string,
 ): D1PreparedStatement {
-  return db.prepare("DELETE FROM moderation_queue WHERE id = ?1").bind(id);
+  return db
+    .prepare(`DELETE FROM moderation_queue WHERE ${UNCHANGED}`)
+    .bind(id, text);
 }
 
 /** Blanks the text of items closed more than SNAPSHOT_DAYS ago; returns how many. */
@@ -534,6 +600,7 @@ export async function toQueueItem(
     targetId: row.ref,
     course: row.snapshot?.course ?? null,
     text: row.snapshot?.text ?? null,
+    textHash: await sha256Hex(row.snapshot?.text ?? ""),
     reasons: row.labels,
     scores: row.snapshot?.scores ?? {},
     urgent: row.urgent,

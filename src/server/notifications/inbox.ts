@@ -483,25 +483,36 @@ export async function heldGroups(
   });
 }
 
+const TakenRowSchema = z.object({
+  id: z.string(),
+  created_at: z.string(),
+  read_at: z.string().nullable(),
+});
+
 /**
  * Takes a group's waiting push: clears its marks in one statement, so two
- * runs can't both send it. True when one of them is still unread (read
- * since, it sends nothing).
+ * runs can't both send it. The rows still unread, to mark again if the push
+ * can't be tried; none when it was read since, and sends nothing.
  */
 export async function takeHeldGroup(
   db: D1Database,
   userId: string,
   groupKey: string,
-): Promise<boolean> {
+): Promise<{ id: string; createdAt: string }[]> {
   const { results } = await db
     .prepare(
       `UPDATE notifications SET push_held_at = NULL
        WHERE user_id = ?1 AND group_key = ?2 AND push_held_at IS NOT NULL
-       RETURNING read_at`,
+       RETURNING id, created_at, read_at`,
     )
     .bind(userId, groupKey)
-    .all<{ read_at: string | null }>();
-  return results.some((r) => r.read_at === null);
+    .all();
+  return results.flatMap((r) => {
+    const row = TakenRowSchema.parse(r);
+    return row.read_at === null
+      ? [{ id: row.id, createdAt: row.created_at }]
+      : [];
+  });
 }
 
 /** A group's unread rows as one inbox item (as `inboxPage` makes it), or null. */

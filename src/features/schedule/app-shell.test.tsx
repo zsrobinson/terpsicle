@@ -3,10 +3,13 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildSearch } from "~/core/search/search";
+import { aBlock, archivedFixtureTermId } from "~/fixtures";
 import { useCatalog } from "~/state/catalog-store";
+import { plansInTerm } from "~/state/plan-ops";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
-import { switchSection } from "./actions";
+import { useWorkspace } from "~/state/workspace-store";
+import { switchSection, undo } from "./actions";
 import { useDrillEntry } from "./drill-entry";
 import { useFocusRequest } from "./focus-request";
 import { currentView, goTo, openDrill } from "./schedule-nav";
@@ -386,6 +389,30 @@ describe("AppShell", () => {
       expect(railTab("Search")).toHaveFocus();
       expect(currentView().tab).toBe("search");
     });
+  });
+
+  it("a term keeps a schedule to show after undoing an edit made before it was opened", async () => {
+    await renderShell();
+    const store = useWorkspace.getState;
+    const named = () => screen.findByRole("button", { name: "Schedule A" });
+    await named();
+    act(() =>
+      store().commit("Added Gym", (w) => ({
+        ...w,
+        blocks: [...w.blocks, aBlock({ termId: TEST_TERM_ID })],
+      })),
+    );
+    // A first visit gives the term its empty schedule, outside history.
+    act(() => useUi.getState().setLastTermId(archivedFixtureTermId));
+    await waitFor(() =>
+      expect(plansInTerm(store().plans, archivedFixtureTermId)).toHaveLength(1),
+    );
+
+    act(() => void undo("shortcut"));
+
+    expect(store().blocks).toEqual([]);
+    expect(plansInTerm(store().plans, archivedFixtureTermId)).toHaveLength(1);
+    expect(await named()).toBeVisible();
   });
 
   it("shortcuts don't fire while typing in a field", async () => {

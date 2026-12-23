@@ -99,6 +99,8 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await page.getByRole("menuitem", { name: "View four-year plan" }).click();
   await expect(page).toHaveURL(/\/plan\?semester=202701/);
   const back = page.getByRole("region", { name: "Spring 2027", exact: true });
+  // On a phone, the semesters over the drawer are scrolled to it.
+  if (isMobile) await expect(back).toBeInViewport({ ratio: 0.9 });
   const again = back.getByRole("link", { name: "View schedule" });
   await expect(again).toHaveAccessibleDescription(
     "0 of 2 have sections in Schedule A",

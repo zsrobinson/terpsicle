@@ -52,9 +52,14 @@ const COURSE_NUMBER = /^\d{3}[A-Z]?$/;
 /** "CHEM1XX", or "CHEM" + "1XX": a transfer equivalent that isn't one course. */
 const PATTERN = /^[A-Z]{4}[0-9X]{3}$/;
 const PATTERN_NUMBER = /^[0-9X]{3}$/;
-/** Section codes always have a digit ("0101", "FC01"); that keeps "DATA" a title word. */
-const SECTION = /^(?=.*\d)[A-Z0-9]{4}$/;
+/**
+ * Section codes always have a digit ("0101", "FC01"); that keeps "DATA" a
+ * title word. "20TH" is one too, in "20TH CENTURY EUROPE".
+ */
+const SECTION = /^(?=.*\d)(?!\d\d(?:ST|ND|RD|TH)$)[A-Z0-9]{4}$/;
 const DECIMAL = /^\d{1,3}\.\d{1,3}$/;
+/** As the credit columns print them ("3.00"): the 2.0 in "WEB 2.0" is a title's. */
+const COLUMN_NUMBER = /^\d{1,3}\.\d\d$/;
 const TERM_HEADING = /^(spring|summer|fall|winter)\s+(\d{4})(?:\s{2,}.*)?$/i;
 const BEFORE_HEADING =
   /^(transfer credit|transfer courses|advanced placement|ap credit|test credit|credit by exam)/i;
@@ -200,7 +205,10 @@ function readUmdLine(tokens: readonly Token[], term: TranscriptTerm): Read {
     at = 1;
   }
 
-  const firstNumber = rest.findIndex((t, i) => i >= at && DECIMAL.test(t.text));
+  const firstOf = (number: RegExp) =>
+    rest.findIndex((t, i) => i >= at && number.test(t.text));
+  const column = firstOf(COLUMN_NUMBER);
+  const firstNumber = column < 0 ? firstOf(DECIMAL) : column;
   if (firstNumber < 0) return UNREADABLE;
   const numbers: number[] = [];
   let after = firstNumber;
@@ -237,7 +245,8 @@ function readUmdLine(tokens: readonly Token[], term: TranscriptTerm): Read {
   if (mark === null && numbers.length >= 2) return UNREADABLE;
 
   const grade = mark !== null && isGrade(mark) ? mark : null;
-  const dropped = mark === "D" && sectionCode !== null;
+  // A course that earned credits is finished: its D is a grade.
+  const dropped = mark === "D" && sectionCode !== null && (earned ?? 0) === 0;
   const line: TranscriptLine = {
     term,
     code: lead.code,
@@ -330,13 +339,15 @@ function tailAt(tokens: readonly Token[], i: number): boolean {
  * Where an AP or transfer line's title ends: at a mark (a grade, NC, W)
  * followed by what can follow one, or, for credit printed without a grade,
  * at an equivalent, an evaluation code or the credits in a column of their
- * own. -1 when the line isn't shaped like credit.
+ * own. An "I" one space after the title is its numeral ("GENERAL CHEMISTRY
+ * I"), not an Incomplete. -1 when the line isn't shaped like credit.
  */
 function transferTitleEnd(tokens: readonly Token[]): number {
   for (let i = 1; i < tokens.length; i++) {
     const t = tokens[i];
     if (!t) break;
-    if (isTransferMark(t.text) && tailAt(tokens, i + 1)) return i;
+    if (isTransferMark(t.text) && tailAt(tokens, i + 1))
+      return t.text === "I" && !t.wide ? i + 1 : i;
     if (!t.wide) continue;
     const used = equivalentAt(tokens, i);
     if (used > 0 && tokens[i + used] !== undefined && tailAt(tokens, i + used))

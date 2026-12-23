@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Crop, EyeOff, RotateCcw } from "lucide-react";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useState } from "react";
 import {
   isUsableBox,
   type Point,
@@ -36,10 +36,14 @@ export function RedactEditor({
   onClose: () => void;
   onDone: (next: Shot) => void;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  // In state, not a ref: the dialog's portal draws the canvas a render after
+  // this component's first, and the picture is painted once it's there.
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [tool, setTool] = useState<Tool>("hide");
-  const [boxes, setBoxes] = useState<Rect[]>([]);
-  const [crop, setCrop] = useState<Rect | null>(null);
+  // Opened again, it goes on from the edits already made: the image it draws
+  // is the one before them, so without these a black-out would come off.
+  const [boxes, setBoxes] = useState<readonly Rect[]>(shot.boxes);
+  const [crop, setCrop] = useState<Rect | null>(shot.crop);
   const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,8 +54,7 @@ export function RedactEditor({
   const shownCrop = dragged && tool === "crop" ? dragged : crop;
 
   useEffect(() => {
-    const el = canvas.current;
-    if (el) paintEdits(el, shot.source, shownCrop, shownBoxes);
+    if (canvas) paintEdits(canvas, shot.source, shownCrop, shownBoxes);
   });
 
   const point = (event: PointerEvent<HTMLCanvasElement>): Point => {
@@ -141,7 +144,7 @@ export function RedactEditor({
           </WithTooltip>
         </div>
         <canvas
-          ref={canvas}
+          ref={setCanvas}
           width={image.width}
           height={image.height}
           aria-label="The screenshot. Drag on it to black out or crop."

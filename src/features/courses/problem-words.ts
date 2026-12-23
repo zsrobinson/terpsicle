@@ -1,3 +1,4 @@
+import { timesChanged } from "~/core/problems";
 import type {
   CourseCode,
   Message,
@@ -77,7 +78,7 @@ export function problemWords(
     case "cancelled":
       return [text("Cancelled")];
     case "changed":
-      return [text("Times changed")];
+      return [text(timesChanged(problem) ? "Times changed" : "Changed")];
     case "full":
     case "few-seats":
     case "no-set-times":

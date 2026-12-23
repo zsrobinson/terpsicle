@@ -15,7 +15,9 @@ import type { SyncStatusState } from "./status";
 /** What a page hands plan sync: the scheduler, Plan (`/plan`), or any page for the prefs. */
 interface SyncHostBase {
   db: TerpsicleDb;
-  persistence: Persistence;
+  persistence: Pick<Persistence, "enqueue" | "flushed" | "stop"> &
+    /** The scheduler's, whose store writes back what changes in it. */
+    Partial<Pick<Persistence, "showSaved" | "showingSaved">>;
   /** `useSyncStatus`. */
   status: {
     getState: () => SyncStatusState;

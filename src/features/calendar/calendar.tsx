@@ -828,6 +828,11 @@ function useGhostKeys({ model, current, ghostsFromOpenCourse }: CalendarView) {
         "[role=menu],[role=listbox],[role=dialog],[role=tablist],[data-slot=popover-content],[data-calendar-grid]",
       )
     );
+  // The section the arrows last stepped to, and where focus was.
+  const stepped = useRef<{
+    from: EventTarget | null;
+    to: string | null;
+  } | null>(null);
   useShortcut(
     [{ key: "ArrowUp" }, { key: "ArrowDown" }],
     (event) => {
@@ -840,6 +845,7 @@ function useGhostKeys({ model, current, ghostsFromOpenCourse }: CalendarView) {
         event.key === "ArrowUp" ? -1 : 1,
       );
       ui.setPreviewSection(next);
+      stepped.current = { from: event.target, to: next };
       return true;
     },
     enabled,
@@ -851,6 +857,17 @@ function useGhostKeys({ model, current, ghostsFromOpenCourse }: CalendarView) {
       const preview = useUi.getState().previewSection;
       const parsed = preview ? parseSectionKey(preview) : null;
       if (!parsed || parsed.courseCode !== model?.ghost?.courseCode)
+        return false;
+      // A pointer resting on a row previews too: Enter on a button or a link is
+      // that control's, unless the arrows stepped to this section from there.
+      const byArrows =
+        stepped.current?.to === preview &&
+        stepped.current?.from === event.target;
+      if (
+        !byArrows &&
+        event.target instanceof Element &&
+        event.target.closest("button,a[href],summary,[role=button]")
+      )
         return false;
       switchSection(parsed.courseCode, parsed.sectionCode, "keyboard");
       useUi.getState().setPreviewSection(null);
@@ -1059,6 +1076,19 @@ const Grid = memo(function Grid({
   // rather than starting a block. Blocks are drawn outside it.
   const browsing = openCode !== null;
   const canDrag = !readOnly && !pending && !browsing;
+
+  // Esc drops the drag. Captured, so the sidebar's Esc doesn't also go back.
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setDrag(null);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [dragging]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     // Touch scrolls the calendar; on phones, blocks come from Courses.

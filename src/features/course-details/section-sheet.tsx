@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRightLeft, Bell, Minus, Plus, Settings } from "lucide-react";
-import { type ReactElement, useEffect } from "react";
+import { type ButtonHTMLAttributes, type ReactElement, useEffect } from "react";
 import {
   type CourseCode,
   type Section,
@@ -62,7 +62,7 @@ function WatchInALine({ full }: { full: boolean }) {
 
 export interface SectionSheetProps {
   /** The row's button. */
-  trigger: ReactElement;
+  trigger: ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   courseCode: CourseCode;

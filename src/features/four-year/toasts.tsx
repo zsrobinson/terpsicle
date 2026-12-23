@@ -23,13 +23,27 @@ export function showPlanNote(label: string): void {
   });
 }
 
+/** The last notice shown: the store keeps it, and coming back to Plan isn't news. */
+let shown = 0;
+
+/** Plan was left: its toast goes unless it's back by then. */
+let leaving: ReturnType<typeof setTimeout> | undefined;
+
 export function PlanToasts() {
   const notice = useFourYear((s) => s.notice);
   // Leaving Plan takes its Undo with it: on another page (View schedule),
   // it would change a plan you can't see.
-  useEffect(() => () => void toast.dismiss(TOAST_ID), []);
+  // Not at once: StrictMode leaves and comes straight back, and a notice
+  // shown the first time is never shown again.
   useEffect(() => {
-    if (!notice) return;
+    clearTimeout(leaving);
+    return () => {
+      leaving = setTimeout(() => toast.dismiss(TOAST_ID));
+    };
+  }, []);
+  useEffect(() => {
+    if (!notice || notice.seq <= shown) return;
+    shown = notice.seq;
     const { undo, redo } = useFourYear.getState();
     if (notice.kind === "undo")
       toast("Undone", {

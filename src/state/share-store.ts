@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { buildCatalogIndex } from "~/core/catalog";
 import { planCourseColors } from "~/core/color";
 import type {
   CourseCode,
@@ -70,30 +69,32 @@ export interface SavedCopy {
  * the current catalog (DATA.md §8). Every course keeps the hue the shared view
  * painted it; blocks aren't imported, the person's own being per term. Missing
  * sections are dropped and returned so the caller can name them. Opens the new
- * plan and its term.
+ * plan and its term. Null, and nothing changes, when the catalog those courses
+ * are in didn't load: they aren't missing, just not here to copy.
  */
 export async function saveSharedCopy(
   payload: SharePayload,
-): Promise<SavedCopy> {
+): Promise<SavedCopy | null> {
   const { termId } = payload;
   const codes = [
     ...payload.sections.map((key) => key.slice(0, key.indexOf("-"))),
     ...(payload.saved ?? []),
   ];
   await useCatalog.getState().ensureDepts(termId, codes.map(deptOf));
-  const index = useCatalog.getState().byTerm[termId]?.index;
-  const { courses, dropped } = index
-    ? coursesFromShare(payload, index)
-    : { courses: [], dropped: [...codes] };
+  const catalog = useCatalog.getState().byTerm[termId];
+  const listed = catalog?.manifest?.departments;
+  if (!catalog || !listed) return null;
+  const wanted = new Set(codes.map(deptOf));
+  if (
+    listed.some((d) => wanted.has(d.code) && catalog.depts[d.code] !== "ready")
+  )
+    return null;
+  const { index } = catalog;
+  const { courses, dropped } = coursesFromShare(payload, index);
 
   // As the shared view painted them, from the same catalog.
   const shown = sharedPlanColors(
-    sharedViewPlan(
-      payload,
-      index ?? buildCatalogIndex(termId, []),
-      "shared-plan",
-      new Date(0).toISOString(),
-    ),
+    sharedViewPlan(payload, index, "shared-plan", new Date(0).toISOString()),
     payload,
     useWorkspace.getState().colors,
   );

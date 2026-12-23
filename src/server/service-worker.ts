@@ -332,8 +332,14 @@ export function installServiceWorker(
       const keep = !/no-store/i.test(
         response.headers.get("Cache-Control") ?? "",
       );
-      if (response.ok && keep && type.startsWith("text/html"))
-        await cache.put(key, await unmarked(response.clone()));
+      if (response.ok && keep && type.startsWith("text/html")) {
+        const copy = await unmarked(response.clone());
+        try {
+          await cache.put(key, copy);
+        } catch {
+          // No room on the device: the page still loads, from the network.
+        }
+      }
       return response;
     } catch (error) {
       // Offline: the last copy of this page, else the scheduler's (the
@@ -359,14 +365,18 @@ export function installServiceWorker(
     if (saved) return saved;
     const response = await doFetch(request);
     if (response.ok) {
-      await cache.put(request, response.clone());
-      const keys = await cache.keys();
-      // Oldest first (insertion order).
-      for (const old of keys.slice(
-        0,
-        Math.max(0, keys.length - config.maxAssets),
-      ))
-        await cache.delete(old);
+      try {
+        await cache.put(request, response.clone());
+        const keys = await cache.keys();
+        // Oldest first (insertion order).
+        for (const old of keys.slice(
+          0,
+          Math.max(0, keys.length - config.maxAssets),
+        ))
+          await cache.delete(old);
+      } catch {
+        // No room on the device: the file still loads, from the network.
+      }
     }
     return response;
   };
