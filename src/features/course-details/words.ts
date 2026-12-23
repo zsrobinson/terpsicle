@@ -166,6 +166,35 @@ export function saysMeetingKinds(course: Course): boolean {
 }
 
 /**
+ * Testudo's text a sentence at a time: only between an end mark and a capital
+ * or "(", so every word is kept as Testudo wrote it, parentheses and all.
+ */
+const SENTENCES = /(?<=[.!?)])\s+(?=[A-Z(])/;
+
+/** A sentence that only points at a link, which the catalog doesn't have. */
+const POINTS_AT_LINK = /\bclick here\b/i;
+
+/**
+ * A course's description without its "Click here for more course information.",
+ * which would be words to press that do nothing. `more` says to offer Testudo's
+ * page, where the link is.
+ */
+export function descriptionParts(description: string | null | undefined): {
+  text: string | null;
+  more: boolean;
+} {
+  if (!description) return { text: null, more: false };
+  const sentences = description
+    // "…see http://ter.ps/aie Click here for more": an address has no end mark.
+    .split(/\s+(?=Click here\b)/)
+    .flatMap((part) => part.split(SENTENCES));
+  const kept = sentences.filter((s) => !POINTS_AT_LINK.test(s));
+  if (kept.length === sentences.length)
+    return { text: description, more: false };
+  return { text: kept.join(" ").trim() || null, more: true };
+}
+
+/**
  * A section's notes as Testudo shows them, in two parts: the sentences that
  * limit who can register (`restriction`, the catalog's own split) and the rest.
  * A sentence that only points at a link ("please click here") is dropped, since
@@ -177,16 +206,14 @@ export function sectionNoteParts(
   restriction: string | null,
 ): { restriction: string | null; other: string | null; more: boolean } {
   if (!notes) return { restriction, other: null, more: false };
-  // Only between an end mark and a capital or "(": every word is kept as
-  // Testudo wrote it, parentheses and all.
-  const split = (text: string) => text.split(/(?<=[.!?)])\s+(?=[A-Z(])/);
-  const restricting = new Set(restriction ? split(restriction) : []);
+  const restricting = new Set(restriction ? restriction.split(SENTENCES) : []);
   let more = false;
-  const other = split(notes)
+  const other = notes
+    .split(SENTENCES)
     .map((s) => s.trim())
     .filter((s) => {
       if (!s) return false;
-      if (/\bclick here\b/i.test(s)) {
+      if (POINTS_AT_LINK.test(s)) {
         more = true;
         return false;
       }
