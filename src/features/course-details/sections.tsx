@@ -14,6 +14,7 @@ import {
   memo,
   type ReactNode,
   type RefCallback,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -72,6 +73,7 @@ import {
   useMediaQuery,
 } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
+import { focusOnceDrawn } from "~/lib/focus-once-drawn";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
@@ -609,8 +611,13 @@ const SectionSheet = lazySurface(
   () => import("./section-sheet").then((m) => m.SectionSheet),
   "That section's menu",
   // The row keeps its button while the code comes, and to ask again.
-  ({ trigger, onOpenChange }: SectionSheetProps) =>
-    cloneElement(trigger, { onClick: () => onOpenChange(true) }),
+  function Without({ trigger, open, onOpenChange }: SectionSheetProps) {
+    return cloneElement(trigger, {
+      "aria-haspopup": useIsMobile() ? "dialog" : "menu",
+      "aria-expanded": open,
+      onClick: () => onOpenChange(true),
+    });
+  },
 );
 
 const SectionRow = memo(function SectionRow({
@@ -830,8 +837,16 @@ function TouchActions({
   // What the kit's menu says of its trigger once it's here: a sheet on a
   // phone, a menu from a tablet up.
   const phone = useIsMobile();
+  const cover = useRef<HTMLButtonElement>(null);
+  const change = useCallback((next: boolean) => {
+    setOpen(next);
+    // Its code didn't come. The row's button was drawn anew meanwhile, so
+    // focus goes back to it by hand.
+    if (!next && !SectionSheet.arrived()) focusOnceDrawn(() => cover.current);
+  }, []);
   const button = (onClick?: () => void) => (
     <button
+      ref={cover}
       type="button"
       {...(onClick
         ? { "aria-haspopup": phone ? "dialog" : "menu", "aria-expanded": open }
@@ -852,7 +867,7 @@ function TouchActions({
     <SectionSheet
       trigger={button()}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={change}
       courseCode={course.code}
       section={section}
       termId={termId}

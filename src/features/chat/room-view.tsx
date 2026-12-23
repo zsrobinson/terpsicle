@@ -913,6 +913,11 @@ function Messages({
   /** How far down the list was at the last scroll. */
   const scrolled = useRef(0);
   const lastAt = useRef<string | null>(null);
+  /**
+   * What the list hasn't followed while a message's menu is open: a message,
+   * which isn't seen yet either, or only a change of size.
+   */
+  const held = useRef<"message" | "size" | null>(null);
   const sentByYou =
     last?.local !== undefined &&
     you !== null &&
@@ -926,7 +931,10 @@ function Messages({
       lastAt.current !== null &&
       last.createdAt > lastAt.current;
     if (last) lastAt.current = last.createdAt;
-    if (atBottom.current && menuOpenIn(el)) return;
+    if (atBottom.current && menuOpenIn(el)) {
+      if (newer) held.current = "message";
+      return;
+    }
     if (atBottom.current || sentByYou) {
       el.scrollTop = el.scrollHeight;
       atBottom.current = true;
@@ -979,6 +987,20 @@ function Messages({
     el.scrollTo({ top: el.scrollHeight, behavior: still ? "auto" : "smooth" });
   };
 
+  // Seen: the room is on screen, you're at the bottom, and the tab is visible.
+  const seen = useRef(() => {});
+  useLayoutEffect(() => {
+    seen.current = () => {
+      if (
+        loaded &&
+        atBottom.current &&
+        held.current !== "message" &&
+        document.visibilityState === "visible"
+      )
+        onSeen();
+    };
+  }, [loaded, onSeen]);
+
   // Anything that changes size under you (the pane, a note over the
   // composer, a reaction, a quote, the phone's keyboard) keeps the
   // latest message in view while you're at the bottom.
@@ -987,17 +1009,27 @@ function Messages({
     const inner = content.current;
     if (!el || !inner || typeof ResizeObserver === "undefined") return;
     const follow = () => {
-      if (menuOpenIn(el)) return;
+      if (menuOpenIn(el)) {
+        held.current ??= "size";
+        return;
+      }
       if (atBottom.current) el.scrollTop = el.scrollHeight;
       height.current = el.scrollHeight;
+      const unseen = held.current === "message";
+      held.current = null;
+      if (unseen && atBottom.current) seen.current();
     };
     const stick = new ResizeObserver(follow);
     stick.observe(el);
     stick.observe(inner);
-    // A menu closed: what came in meanwhile comes into view.
-    const closed = new MutationObserver(follow);
+    // A menu closed, or went with its message: what came in meanwhile comes
+    // into view.
+    const closed = new MutationObserver(() => {
+      if (held.current) follow();
+    });
     closed.observe(inner, {
       subtree: true,
+      childList: true,
       attributeFilter: ["data-menu-open", "aria-expanded"],
     });
     return () => {
@@ -1006,16 +1038,12 @@ function Messages({
     };
   }, []);
 
-  // Seen: the room is on screen, you're at the bottom, and the tab is visible.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new last message is seen again
   useEffect(() => {
-    if (!loaded) return;
-    const seen = () => {
-      if (atBottom.current && document.visibilityState === "visible") onSeen();
-    };
-    seen();
-    document.addEventListener("visibilitychange", seen);
-    return () => document.removeEventListener("visibilitychange", seen);
+    const look = () => seen.current();
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
   }, [loaded, lastId, onSeen]);
 
   const rows = items;
@@ -1065,10 +1093,13 @@ function Messages({
           const below = el.scrollHeight - el.scrollTop - el.clientHeight;
           atBottom.current = below < 48;
           scrolled.current = el.scrollTop;
-          if (atBottom.current && !was) {
+          // You went yourself: down to what the list was holding, or away.
+          const unseen = held.current === "message";
+          if (unseen) held.current = null;
+          if (atBottom.current && (unseen || !was)) {
             onSeen();
             setNewBelow(false);
-          }
+          } else if (unseen) setNewBelow(true);
           // More than a screen up: far enough to want a way back.
           setFar(below > el.clientHeight);
         }}

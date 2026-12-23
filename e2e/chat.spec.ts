@@ -1034,6 +1034,9 @@ async function openLongRoom(page: Page) {
     deleted: false,
   });
   let arrive: (text: string) => void = () => {};
+  let arrived = 0;
+  /** How far the page has said it's read, newest last. */
+  const read: string[] = [];
   await page.routeWebSocket(/\/api\/chat\/socket/, (ws) => {
     const server = ws.connectToServer();
     arrive = (text) =>
@@ -1041,7 +1044,7 @@ async function openLongRoom(page: Page) {
         JSON.stringify({
           type: "message",
           message: {
-            ...message(100),
+            ...message(100 + arrived++),
             text,
             createdAt: new Date().toISOString(),
           },
@@ -1050,6 +1053,7 @@ async function openLongRoom(page: Page) {
     ws.onMessage((data) => {
       if (data === "ping") return server.send(data);
       const frame = ChatClientFrameSchema.parse(JSON.parse(String(data)));
+      if (frame.type === "read") read.push(frame.upTo);
       if (frame.type !== "history") return server.send(data);
       const from = frame.before === null ? 50 : 0;
       ws.send(
@@ -1066,7 +1070,7 @@ async function openLongRoom(page: Page) {
   await page.goto(roomUrl(course, "0101"));
   const log = page.getByRole("log", { name: "Messages" });
   await expect(log.getByText(/^Message 99/)).toBeVisible({ timeout: 15_000 });
-  return { log, arrive: (text: string) => arrive(text) };
+  return { log, read, arrive: (text: string) => arrive(text) };
 }
 
 // Where the button is whole, and where it's half off the top: browsers that
@@ -1109,7 +1113,7 @@ test("a message coming in doesn't move the menu you have open", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "a phone's menu is a sheet, which the list can't move");
-  const { log, arrive } = await openLongRoom(page);
+  const { log, read, arrive } = await openLongRoom(page);
   await messageAction(
     log.locator('[data-message-id="long0099"]'),
     "More",
@@ -1126,10 +1130,36 @@ test("a message coming in doesn't move the menu you have open", async ({
   await expect(latest).not.toBeInViewport({ ratio: 1 });
   expect(await report.boundingBox()).toEqual(before);
   await expect(threat).toBeVisible();
-  // Closed, the list catches up.
+  // It's below what's on screen, so it isn't read.
+  expect(read).not.toContain("long0100");
+  // Closed, the list catches up, and it is.
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(latest).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => read.at(-1)).toBe("long0100");
+});
+
+test("scrolling away with a menu open still says a message came in", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's menu is a sheet, over the whole list");
+  const { log, read, arrive } = await openLongRoom(page);
+  await messageAction(
+    log.locator('[data-message-id="long0099"]'),
+    "More",
+    isMobile,
+  );
+  await expect(page.getByRole("menuitem", { name: "Report" })).toBeVisible();
+  arrive("one more while you choose");
+  await expect(log.getByText("one more while you choose")).toBeAttached();
+  await log.evaluate((el) => el.scrollBy(0, -300));
+  await page.keyboard.press("Escape");
+  const down = page.getByRole("button", { name: "New messages" });
+  await expect(down).toBeVisible();
+  expect(read).not.toContain("long0100");
+  await down.click();
+  await expect.poll(() => read.at(-1)).toBe("long0100");
 });
 
 test("the list resizes like the other workbenches' sidebars, and keeps its width", async ({

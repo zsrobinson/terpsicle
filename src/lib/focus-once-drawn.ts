@@ -35,8 +35,9 @@ if (typeof window !== "undefined")
     );
 
 /**
- * Focus in a toast (its Undo) was put there: no popup hands it back to one,
- * and a screen reader moves it without a press.
+ * Focus in a toast (its Undo) was put there: a menu never hands it back to
+ * one (`stillHere`, ~/ui/action-menu), and a screen reader moves it without a
+ * press.
  */
 const inToast = () =>
   Boolean(document.activeElement?.closest("[data-sonner-toaster]"));

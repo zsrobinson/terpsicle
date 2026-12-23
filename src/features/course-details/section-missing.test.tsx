@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { openCourse } from "~/features/courses/actions";
 import { renderPlanTab } from "~/features/courses/testing";
@@ -43,6 +43,7 @@ it("on a touch screen, a section's row says its menu didn't load, and opens it o
       "That section's menu didn't load. Check your connection and try again.",
     ),
   ).toBeInTheDocument();
+  await waitFor(async () => expect(await row()).toHaveFocus());
 
   chunks.here = true;
   await user.click(await row());
