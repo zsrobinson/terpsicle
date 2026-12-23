@@ -208,6 +208,8 @@ export const ReviewWriteResultSchema = z.discriminatedUnion("status", [
     status: z.literal("limit"),
     retryAfterSeconds: z.number().int().min(1),
   }),
+  /** Submit: Testudo lists nobody by that name in the course's department. */
+  z.strictObject({ status: z.literal("unknown-instructor") }),
   /** Edit: no review of yours with that id, or it was deleted or removed. */
   z.strictObject({ status: z.literal("not-found") }),
   /** Edit: readers reported it, and a person decides before it changes. */

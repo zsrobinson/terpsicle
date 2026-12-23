@@ -5,6 +5,7 @@
 // `auth: "admin"` in ./api-routes.ts (identity's session check).
 import { authorStopUntil } from "~/core/moderation";
 import type {
+  ModerationQueueRow,
   ModerationReason,
   QueueItem,
   QueueListInput,
@@ -13,11 +14,12 @@ import type {
   ResolveResult,
   UndoInput,
 } from "~/core/schema";
-import { randomToken } from "../crypto";
+import { randomToken, sha256Hex } from "../crypto";
 import { reviewQueueContexts } from "../reviews/store";
 import type { AuthorActors, ModerationHandlers } from "./handlers";
 import {
   activeAuthorStop,
+  closeDecidedRow,
   countOpen,
   getQueueRow,
   hasWaitingRow,
@@ -27,6 +29,7 @@ import {
   markAuthorStopUndone,
   setQueueStatus,
   toQueueItem,
+  updateWaitingText,
 } from "./store";
 
 export type { ModerationHandler, ModerationHandlers } from "./handlers";
@@ -77,6 +80,11 @@ const STOPPED: ModerationReason = {
   action: "remove",
 };
 
+/**
+ * The owner's decision on an open item, about the words they read
+ * (`textHash`). If the author has changed them since, nothing is decided and
+ * the item waits with the new ones.
+ */
 export async function resolveQueueItem(
   db: D1Database,
   input: ResolveInput,
@@ -84,10 +92,27 @@ export async function resolveQueueItem(
 ): Promise<ResolveResult> {
   const row = await getQueueRow(db, input.id);
   if (!row || row.status === "retry") return { status: "not-found" };
+  if (row.status === "closed") return { status: "already-decided" };
+  const text = row.snapshot?.text ?? "";
+  if ((await sha256Hex(text)) !== input.textHash) return { status: "changed" };
+  return decideQueueRow(db, row, input, deps, text);
+}
+
+/**
+ * Applies the owner's decision to a waiting item and records it. `text`: the
+ * words it's about; left out, it's about the item whatever it says.
+ */
+export async function decideQueueRow(
+  db: D1Database,
+  row: ModerationQueueRow,
+  input: Omit<ResolveInput, "id" | "textHash">,
+  deps: AdminDeps,
+  text?: string,
+): Promise<ResolveResult> {
   const decision = input.action === "approve" ? "publish" : "remove";
   // The feature acts first: if it fails, nothing is recorded and the owner
   // can try again.
-  await deps.handlers[row.surface]?.(row.ref, decision, {
+  const changed = await deps.handlers[row.surface]?.(row.ref, decision, {
     db,
     now: deps.now,
     reasons:
@@ -101,7 +126,14 @@ export async function resolveQueueItem(
             },
           ]
         : [],
+    ...(text !== undefined ? { text } : {}),
   });
+  if (changed) {
+    // Edited, and the edit's own check hasn't reached the queue: the owner
+    // reads the new words here instead.
+    await updateWaitingText(db, row, changed.changedTo).run();
+    return { status: "changed" };
+  }
   // Then the author, if asked: only the feature knows who, so it records
   // the stop under an id from here and answers only whether anyone was
   // there to stop (not a purged account or a sample).
@@ -119,7 +151,7 @@ export async function resolveQueueItem(
       : null;
   try {
     await db.batch([
-      setQueueStatus(db, row.id, "closed", deps.now),
+      closeDecidedRow(db, row, deps.now),
       ...(stop ? [insertAuthorStop(db, row.id, stop, deps.now)] : []),
       insertDecision(db, {
         surface: row.surface,

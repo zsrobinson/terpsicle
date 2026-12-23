@@ -900,6 +900,8 @@ function Messages({
   const lastId = last?.id;
   const firstId = items[0]?.id;
   const height = useRef(0);
+  /** How far down the list was at the last scroll. */
+  const scrolled = useRef(0);
   const lastAt = useRef<string | null>(null);
   const sentByYou =
     last?.local !== undefined &&
@@ -925,9 +927,13 @@ function Messages({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (!atBottom.current && height.current && el.scrollHeight > height.current)
-      el.scrollTop += el.scrollHeight - height.current;
+    const grown = height.current ? el.scrollHeight - height.current : 0;
     height.current = el.scrollHeight;
+    if (atBottom.current || grown <= 0) return;
+    // Chrome keeps your place itself (scroll anchoring), but not from the
+    // very top, and Safari never does. It has by now if it's going to: the
+    // height was just read. So this is only for when it hasn't.
+    if (el.scrollTop - scrolled.current < grown / 2) el.scrollTop += grown;
   }, [firstId]);
 
   // A jump: to the message, in the middle of the pane, lit for a moment,
@@ -1036,6 +1042,7 @@ function Messages({
           const was = atBottom.current;
           const below = el.scrollHeight - el.scrollTop - el.clientHeight;
           atBottom.current = below < 48;
+          scrolled.current = el.scrollTop;
           if (atBottom.current && !was) {
             onSeen();
             setNewBelow(false);

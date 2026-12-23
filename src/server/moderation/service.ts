@@ -47,6 +47,7 @@ import {
   retryUnchanged,
   setQueueStatus,
   updateRetryRow,
+  updateWaitingText,
   upsertQueueItem,
 } from "./store";
 
@@ -420,7 +421,8 @@ export async function retryHeld(
           db: env.DB,
           now: deps.now,
           reasons: c.reasons,
-          retriedText: s.text,
+          text: s.text,
+          retry: true,
         });
       } catch (error) {
         console.warn({
@@ -442,11 +444,21 @@ export async function retryHeld(
     }
     if (c.decision !== "hold") {
       try {
-        await handlers[row.surface]?.(row.ref, c.decision, {
+        const changed = await handlers[row.surface]?.(row.ref, c.decision, {
           db: env.DB,
           now: deps.now,
           reasons: c.reasons,
+          text: s.text,
+          retry: true,
         });
+        if (changed) {
+          // An edit whose own check hasn't answered yet: this answer isn't
+          // about it. The next run reads the new words, should that check
+          // never finish.
+          await updateWaitingText(env.DB, row, changed.changedTo).run();
+          report.waiting++;
+          continue;
+        }
       } catch (error) {
         console.warn({
           moderation: "retry handler error",

@@ -88,10 +88,11 @@ export type ConversationAction =
       readonly frame: Extract<ChatServerFrame, { type: "page" }>;
       readonly older: boolean;
       /**
-       * What the room listed when it was asked for: any of those a latest
-       * page should have and doesn't has gone meanwhile.
+       * What the room listed when it was asked for. A latest page with none
+       * of those doesn't join on, and one it should have and doesn't has
+       * gone meanwhile.
        */
-      readonly held?: readonly ChatMessageId[];
+      readonly held: readonly ChatMessageId[];
     }
   /** You opened the room: "New" starts at what came since you last read it. */
   | { readonly type: "opened"; readonly room: RoomId }
@@ -364,15 +365,21 @@ function applyPage(
   const list = state.lists[key] ?? EMPTY_LIST;
   const pageIds = frame.messages.map((m) => m.id);
   // A later latest page (after a reconnect) catches up. When it doesn't
-  // reach what's already listed, more arrived than a page holds: start the
-  // list over from it, since the old part no longer joins on.
+  // reach what was already listed, more arrived than a page holds: the old
+  // part no longer joins on, so the list starts over from the page, with what
+  // came since it was asked for and yours that haven't gone out.
   const catchUp = !older && list.loaded;
-  const gap =
-    catchUp &&
-    frame.more &&
-    list.ids.length > 0 &&
-    !pageIds.some((id) => list.ids.includes(id));
-  const lists = gap ? { ...state.lists, [key]: EMPTY_LIST } : state.lists;
+  const gap = catchUp && frame.more && !held.some((id) => pageIds.includes(id));
+  const old = new Set(held);
+  const lists = gap
+    ? {
+        ...state.lists,
+        [key]: {
+          ...EMPTY_LIST,
+          ids: list.ids.filter((id) => byId[id]?.local || !old.has(id)),
+        },
+      }
+    : state.lists;
   // "Load older" and a first page say whether older messages remain; a
   // catch-up leaves that as it was.
   const more = catchUp && !gap ? list.more : frame.more;
@@ -429,7 +436,7 @@ export function conversationReducer(
       };
     }
     case "page":
-      return applyPage(state, action.frame, action.older, action.held ?? []);
+      return applyPage(state, action.frame, action.older, action.held);
     case "opened":
       // Until its first page is in, that marks it.
       return state.lists[action.room]?.loaded

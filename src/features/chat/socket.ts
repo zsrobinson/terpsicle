@@ -58,6 +58,8 @@ const OPEN = 1;
 /** Keepalive, answered by the object without waking it: an unanswered one means the socket is dead. */
 const PING_EVERY_MS = 30_000;
 const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;
+/** Up this long, a connection is steady: the next drop starts the backoff over. */
+const STEADY_MS = 10_000;
 /** Close codes from src/server/chat/course-chat.ts (CHAT_CLOSE). */
 const SIGNED_OUT = 4003;
 
@@ -70,6 +72,7 @@ export class ChatSocket {
   #welcomed = false;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #ping: ReturnType<typeof setInterval> | null = null;
+  #steady: ReturnType<typeof setTimeout> | null = null;
   #closed = false;
   readonly #options: ChatSocketOptions;
   readonly #online = () => {
@@ -232,7 +235,11 @@ export class ChatSocket {
     if (!parsed.success) return;
     const frame = parsed.data;
     if (frame.type === "welcome") {
-      this.#attempt = 0;
+      // Not at once: a server that answers hello and then hangs up would be
+      // asked again every second.
+      this.#steady ??= setTimeout(() => {
+        this.#attempt = 0;
+      }, STEADY_MS);
       this.#welcomed = true;
       this.#setStatus("open");
       this.#options.onFrame(frame);
@@ -283,7 +290,9 @@ export class ChatSocket {
   #clearTimers() {
     if (this.#timer) clearTimeout(this.#timer);
     if (this.#ping) clearInterval(this.#ping);
+    if (this.#steady) clearTimeout(this.#steady);
     this.#timer = null;
     this.#ping = null;
+    this.#steady = null;
   }
 }

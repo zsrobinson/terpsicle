@@ -150,6 +150,8 @@ export function writeResultWords(
       return `You can't write reviews until ${stopEndWords(result.until)}.`;
     case "limit":
       return `You've written ${REVIEW_LIMITS.perWeek} reviews this week. You can write another in ${waitWords(result.retryAfterSeconds)}.`;
+    case "unknown-instructor":
+      return "Testudo doesn't list an instructor by that name, so we can't post a review of them.";
     case "not-found":
       return "That review's gone. It may have been deleted.";
     case "under-review":

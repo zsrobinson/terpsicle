@@ -135,6 +135,8 @@ export const CHAT_CLOSE = {
   deleted: 4002,
   /** The account is gone or signed out. */
   signedOut: 4003,
+  /** Something failed here before a frame was answered: ask again. */
+  failed: 1011,
 } as const;
 
 /** A message still `checking` after this long is screened again by the alarm. */
@@ -179,6 +181,13 @@ function requestIdOf(value: unknown): string | null {
   const req = ChatRequestIdSchema.safeParse(value.req);
   return req.success ? req.data : null;
 }
+
+/**
+ * Whether classmates see the message, or may have before an edit: only then
+ * can it have notified anyone.
+ */
+const wasUp = (row: MessageRow): boolean =>
+  row.status === "visible" || row.edited_at !== null;
 
 export class CourseChat extends DurableObject<Env> {
   readonly #store: ObjectStore;
@@ -245,6 +254,18 @@ export class CourseChat extends DurableObject<Env> {
     ws: WebSocket,
     message: string | ArrayBuffer,
   ): Promise<void> {
+    try {
+      await this.#answer(ws, message);
+    } catch (error) {
+      // D1 or R2 failed, so this frame gets no answer, and a socket that
+      // stays open would leave the app waiting for one. Hanging up makes it
+      // connect again and ask again; a send's request id stops a copy.
+      console.error({ chat: "frame failed", error: String(error) });
+      ws.close(CHAT_CLOSE.failed, "Try again.");
+    }
+  }
+
+  async #answer(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const att = this.#attachment(ws);
     if (!att) return ws.close(CHAT_CLOSE.signedOut, "Sign in again.");
     this.#bind(att.term, att.course);
@@ -529,11 +550,13 @@ export class CourseChat extends DurableObject<Env> {
     });
     if (!row) return;
     if (row.status !== "visible") {
-      // Only its author ever saw it: it went entirely.
+      // Nobody else sees it now: it went entirely.
       this.#sendFrame(ws, { type: "ack", req, message: null });
       const deleted: ChatServerFrame = { type: "deleted", room, id: row.id };
       for (const other of this.ctx.getWebSockets(att.user))
         if (other !== ws) this.#sendFrame(other, deleted);
+      // It may have been up, and named someone, before an edit.
+      if (wasUp(row)) await this.#forgetNotified(row);
       return;
     }
     // The room saw it: a tombstone keeps the record, without the text.
@@ -745,24 +768,35 @@ export class CourseChat extends DurableObject<Env> {
     /** Why, when moderation says (a retry's reasons); none from the owner's approve. */
     reasons?: readonly ModerationReason[];
     /**
-     * A re-read's: the words it read. It applies only while the message
-     * still says them and is up or being checked, so it never lands on an
-     * edit or lifts what the spam guard or reports kept out.
+     * The words it's about, a re-read's or the owner's: it applies only
+     * while the message still says them, so it never lands on an edit.
      */
-    retriedText?: string;
-  }): Promise<void> {
+    text?: string;
+    /**
+     * A re-read's: it applies only to a message that's up or being checked,
+     * so it never lifts what the spam guard or reports kept out.
+     */
+    retry?: true;
+  }): Promise<{ changedTo: string } | null> {
     this.#bind(target.termId, target.courseCode);
     const moderation = chatModeration(target.decision, target.reasons ?? []);
-    if (target.retriedText === undefined)
-      // The owner's own tools: what they say goes.
-      return this.#apply(target.messageId, moderation, undefined, {
-        lift: true,
-      });
     const row = this.#store.message(target.messageId);
-    if (row?.status !== "visible" && row?.status !== "checking") return;
-    await this.#apply(target.messageId, moderation, target.retriedText, {
-      help: offersHelpLine(target.decision, target.reasons ?? []),
-    });
+    if (!row) return null;
+    if (target.text !== undefined && row.body !== target.text)
+      // Deleted since: only its tombstone's left, with nothing to decide.
+      return row.deleted_at ? null : { changedTo: row.body };
+    if (target.retry && row.status !== "visible" && row.status !== "checking")
+      return null;
+    await this.#apply(
+      row.id,
+      moderation,
+      target.text,
+      target.retry
+        ? { help: offersHelpLine(target.decision, target.reasons ?? []) }
+        : // The owner's own tools: what they say goes.
+          { lift: true },
+    );
+    return null;
   }
 
   /** Drops a re-read waiting in moderation for this message: it's moot now. */
@@ -960,6 +994,7 @@ export class CourseChat extends DurableObject<Env> {
         "chat",
         chatTargetId(target.termId, target.courseCode, row.id),
       );
+      if (wasUp(row)) await this.#forgetNotified(row);
       if (row.status !== "visible") continue;
       await this.#broadcast(row.room_id, () => ({
         type: "deleted",
@@ -967,7 +1002,6 @@ export class CourseChat extends DurableObject<Env> {
         id: row.id,
       }));
       await this.#recordWithdrawn(row);
-      await this.#forgetNotified(row);
     }
     return { messages: gone.length };
   }
@@ -1053,7 +1087,9 @@ export class CourseChat extends DurableObject<Env> {
     if (!changed) return;
     if (status === "visible") await this.#published(after);
     else if (row.status === "visible") await this.#withdrawn(row);
-    if (status === "removed") await this.#forgetNotified(row);
+    // Not up, and not on its way back: an edit still being checked waits.
+    if ((status === "held" || status === "removed") && wasUp(row))
+      await this.#forgetNotified(row);
   }
 
   /** Nobody can open it any more, so nobody's bell counts it. */
@@ -1073,13 +1109,22 @@ export class CourseChat extends DurableObject<Env> {
   async #published(row: MessageRow): Promise<void> {
     const [message] = await this.#render([row]);
     if (!message) return;
+    // Its names and rooms are read first: deleted or edited meanwhile, its
+    // old words don't go out after what took their place.
+    const current = () => {
+      const now = this.#store.message(row.id);
+      return now?.status === "visible" && now.body === row.body;
+    };
     await this.#broadcast(
       row.room_id,
       (other) =>
-        other.user === row.author_id ? null : { type: "message", message },
+        other.user === row.author_id || !current()
+          ? null
+          : { type: "message", message },
       { about: row.id },
     );
     await this.#recordVisible(row);
+    if (!current()) return;
     // Pushes go out after the room has the message (V2.md §8.4 step 4).
     this.ctx.waitUntil(this.#notify(row));
   }
@@ -1107,9 +1152,14 @@ export class CourseChat extends DurableObject<Env> {
         hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
       });
-      // Deleted or removed while that was written: read it, as those do.
+      // Gone, or not posted after an edit, while that was written: read it,
+      // as those do.
       const still = this.#store.message(row.id);
-      if (!still || still.deleted_at || still.status === "removed")
+      if (
+        !still ||
+        still.deleted_at ||
+        (still.status !== "visible" && still.status !== "checking")
+      )
         await this.#forgetNotified(row);
     } catch (error) {
       console.warn({ chat: "notify failed", error: String(error) });

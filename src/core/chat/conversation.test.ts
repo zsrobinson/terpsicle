@@ -58,10 +58,16 @@ const welcome = (unread = 0) =>
     ],
   });
 
-const page = (messages: ChatMessage[], more = false, older = false) =>
+const page = (
+  messages: ChatMessage[],
+  more = false,
+  older = false,
+  held: string[] = [],
+) =>
   ({
     type: "page",
     older,
+    held,
     frame: {
       type: "page",
       req: "r1",
@@ -93,16 +99,61 @@ describe("conversationReducer", () => {
     // A catch-up after reconnecting adds what's new and keeps "more".
     state = conversationReducer(
       state,
-      page([msg("m4", 4), msg("m5", 5)], true),
+      page([msg("m4", 4), msg("m5", 5)], true, false, ids(state)),
     );
     expect(ids(state)).toEqual(["m1", "m2", "m3", "m4", "m5"]);
     expect(listState(state, room).more).toBe(false);
     // More arrived than a page holds: the list starts over from the new page.
     state = conversationReducer(
       state,
-      page([msg("m8", 8), msg("m9", 9)], true),
+      page([msg("m8", 8), msg("m9", 9)], true, false, ids(state)),
     );
     expect(ids(state)).toEqual(["m8", "m9"]);
+    expect(listState(state, room).more).toBe(true);
+  });
+
+  it("starts over from a page that doesn't join on, whatever came while it was asked for", () => {
+    const sending = (req: string) =>
+      ({
+        type: "sending",
+        req,
+        room,
+        text: "still here",
+        replyTo: null,
+        at: at(5),
+      }) as const;
+    let state = run(
+      welcome(),
+      page([msg("m1", 1), msg("m2", 2)]),
+      sending("r8"),
+      sending("r9"),
+    );
+    const held = [...listState(state, room).ids];
+    // Back online: one goes out, a classmate writes, and then the page comes.
+    state = conversationReducer(state, {
+      type: "sent",
+      req: "r8",
+      message: msg("m8", 8, { author: me }),
+    });
+    state = conversationReducer(
+      state,
+      frame({ type: "message", message: msg("m9", 9) }),
+    );
+    state = conversationReducer(
+      state,
+      page([msg("m7", 7), msg("m8", 8)], true, false, held),
+    );
+    // Not m1 and m2, with a hole after them that nothing says is there.
+    expect(ids(state)).toEqual(["m7", "m8", "m9", localId("r9")]);
+    expect(listState(state, room).more).toBe(true);
+  });
+
+  it("can load older messages of a room that was empty before a page's worth came", () => {
+    const state = run(
+      welcome(),
+      page([]),
+      page([msg("m8", 8), msg("m9", 9)], true),
+    );
     expect(listState(state, room).more).toBe(true);
   });
 

@@ -5,11 +5,10 @@ import {
   ChatMessageIdSchema,
   CourseCodeSchema,
   courseRoomId,
-  type ModerationReason,
   TermIdSchema,
 } from "~/core/schema";
 import { liftStopStatements } from "../auth/stops";
-import type { AuthorActor } from "../moderation/handlers";
+import type { AuthorActor, ModerationHandler } from "../moderation/handlers";
 import type { CourseChatNamespace } from "./course-chat";
 
 /** What a chat message is called in moderation: `<termId>:<courseCode>:<messageId>`. */
@@ -42,30 +41,28 @@ export function parseChatTargetId(
 
 /**
  * Chat's handler: the owner's own tools (the owner's `admin` reason makes a
- * removal "removed"), and chat's re-reads, which carry the text they read
- * (`retriedText`) so a stale answer never lands on newer words or a message
- * the spam guard or reports kept out.
+ * removal "removed"), and chat's re-reads (`retry`), which never land on a
+ * message the spam guard or reports kept out. Either carries the words it's
+ * about, so it never lands on newer ones.
  */
-export function chatModerationHandler(namespace: CourseChatNamespace) {
-  return async (
-    targetId: string,
-    decision: "publish" | "hold" | "remove",
-    ctx?: { reasons?: readonly ModerationReason[]; retriedText?: string },
-  ): Promise<void> => {
+export function chatModerationHandler(
+  namespace: CourseChatNamespace,
+): ModerationHandler {
+  return async (targetId, decision, { reasons, text, retry }) => {
     const target = parseChatTargetId(targetId);
     // Not one of ours (a malformed ref): nothing to deliver.
     if (!target) return;
     const stub = namespace.get(
       namespace.idFromName(courseRoomId(target.termId, target.courseCode)),
     );
-    await stub.applyDecision({
+    const changed = await stub.applyDecision({
       ...target,
       decision,
-      ...(ctx?.reasons ? { reasons: [...ctx.reasons] } : {}),
-      ...(ctx?.retriedText !== undefined
-        ? { retriedText: ctx.retriedText }
-        : {}),
+      reasons: [...reasons],
+      ...(text !== undefined ? { text } : {}),
+      ...(retry ? { retry } : {}),
     });
+    return changed ?? undefined;
   };
 }
 

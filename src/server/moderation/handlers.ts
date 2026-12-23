@@ -18,12 +18,22 @@ export interface HandlerContext {
    */
   reasons: readonly ModerationReason[];
   /**
-   * The text a retry decided about. Chat applies it only if the message
-   * still says that (an edit is screened on its own), and only to a message
-   * that's up or still being checked: a retry never lifts what the spam
-   * guard or reports kept out. Absent for the owner's decisions.
+   * The words the decision is about: what a retry read, or what the owner
+   * saw. It's applied only while the item still says them. Absent for an
+   * undo, and for a chat message removed by its link.
    */
-  retriedText?: string;
+  text?: string;
+  /**
+   * A retry's answer, not the owner's. Chat applies it only to a message
+   * that's up or still being checked: a retry never lifts what the spam
+   * guard or reports kept out.
+   */
+  retry?: true;
+}
+
+/** Nothing was applied: the item says something else by now. */
+export interface ItemChanged {
+  changedTo: string;
 }
 
 /**
@@ -37,7 +47,7 @@ export type ModerationHandler = (
   targetId: string,
   decision: "publish" | "hold" | "remove",
   ctx: HandlerContext,
-) => Promise<void>;
+) => Promise<ItemChanged | undefined>;
 
 export type ModerationHandlers = Partial<
   Record<"review" | "chat", ModerationHandler>

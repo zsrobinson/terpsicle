@@ -13,6 +13,8 @@ import {
   DeptChunkSchema,
   type DeptCode,
   deptChunkKey,
+  HISTORY_MANIFEST_KEY,
+  historyDeptKey,
   ManifestSchema,
   manifestKey,
   PLANETTERP_MANIFEST_KEY,
@@ -29,6 +31,11 @@ import {
   type TermId,
   TermsFileSchema,
 } from "~/core/schema";
+import {
+  type HistoryDept,
+  HistoryDeptSchema,
+  HistoryManifestSchema,
+} from "~/core/schema/history";
 
 /** A published file's JSON by key, or null when there's no such file. */
 export type ReadJson = (key: string) => Promise<unknown>;
@@ -176,6 +183,28 @@ export async function currentSeats(
   if (!seats || !tuple) return null;
   const [open, total, waitlist] = tuple;
   return { open, total, waitlist, asOf: seats.asOf };
+}
+
+// ---------- instructor history ----------
+
+/** Who taught what in a department, every term on record (DATA.md §3.5). Null when there's none. */
+export async function readHistoryDept(
+  from: Published,
+  dept: DeptCode,
+): Promise<HistoryDept | null> {
+  const read = readerOf(from);
+  const manifest = await readPublished(
+    read,
+    HISTORY_MANIFEST_KEY,
+    HistoryManifestSchema,
+  );
+  const entry = manifest?.departments.find((d) => d.code === dept);
+  if (!entry) return null;
+  return readPublished(
+    read,
+    historyDeptKey(dept, entry.hash),
+    HistoryDeptSchema,
+  );
 }
 
 // ---------- PlanetTerp ----------

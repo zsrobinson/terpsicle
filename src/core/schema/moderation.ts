@@ -323,6 +323,9 @@ export type ReviewQueueContext = z.infer<typeof ReviewQueueContextSchema>;
  * A held item as the owner sees it. There is no author: moderation never stores
  * one.
  */
+/** SHA-256 of an item's words, hex. */
+const TextHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
 export const QueueItemSchema = z.object({
   id: ModerationIdSchema,
   kind: ModerationKindSchema,
@@ -330,6 +333,8 @@ export const QueueItemSchema = z.object({
   course: CourseCodeSchema.nullable(),
   /** Null once blanked, 30 days after the item closed. */
   text: z.string().nullable(),
+  /** Names these words, for `ResolveInputSchema`. */
+  textHash: TextHashSchema,
   reasons: z.array(ModerationReasonSchema),
   scores: ModerationScoresSchema,
   urgent: z.boolean(),
@@ -377,6 +382,8 @@ export type AuthorAction = z.infer<typeof AuthorActionSchema>;
 export const ResolveInputSchema = z
   .strictObject({
     id: ModerationIdSchema,
+    /** The words the owner read (the item's `textHash`): the decision is about those. */
+    textHash: TextHashSchema,
     action: z.enum(["approve", "remove"]),
     reason: AdminReasonSchema,
     authorAction: AuthorActionSchema.optional(),
@@ -393,6 +400,10 @@ export type UndoInput = z.infer<typeof UndoInputSchema>;
 export const ResolveResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("ok"), item: QueueItemSchema }),
   z.object({ status: z.literal("not-found") }),
+  /** Resolve: the author changed the words since; the queue has the new ones. */
+  z.object({ status: z.literal("changed") }),
+  /** Resolve on an item that's closed: Undo reopens it. */
+  z.object({ status: z.literal("already-decided") }),
   /** Undo on an item that's still open, or whose ref was held again since. */
   z.object({ status: z.literal("nothing-to-undo") }),
 ]);

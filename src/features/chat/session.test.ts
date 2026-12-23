@@ -484,6 +484,31 @@ describe("CourseChatSession", () => {
     expect(session.getSnapshot().status).toBe("open");
   });
 
+  it("asks less and less often a server that welcomes and then hangs up", async () => {
+    let socket = start();
+    const waits: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const opened = sockets.length;
+      socket.drop();
+      let waited = 0;
+      while (sockets.length === opened) {
+        await vi.advanceTimersByTimeAsync(1_000);
+        waited += 1;
+      }
+      waits.push(waited);
+      socket = sockets.at(-1) as FakeSocket;
+      socket.open();
+      socket.serve(welcome);
+    }
+    expect(waits).toEqual([1, 2, 5, 10, 30, 30]);
+    // Once it stays up, the next drop is an ordinary one.
+    await vi.advanceTimersByTimeAsync(10_000);
+    const opened = sockets.length;
+    socket.drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sockets).toHaveLength(opened + 1);
+  });
+
   it("replaces a socket that says it's open and carries nothing", async () => {
     const socket = start();
     await vi.advanceTimersByTimeAsync(300_000);
@@ -578,6 +603,33 @@ describe("CourseChatSession", () => {
     expect(
       listed(session.getSnapshot().conversation, room).map((x) => x.text),
     ).toEqual(["m1", "m2", "m5"]);
+  });
+
+  it("keeps the last of quick clicks on a reaction, whatever order the answers show", async () => {
+    const socket = start();
+    const message = aChatMessage({ id: "message01", reactions: {} });
+    socket.serve({ type: "message", message });
+    const reactions = () =>
+      session.getSnapshot().conversation.byId.message01?.reactions;
+    const on = session.react(room, "message01", "👍", true);
+    const first = socket.last("react")?.req ?? "";
+    const off = session.react(room, "message01", "👍", false);
+    expect(reactions()).toEqual({});
+    socket.serve({
+      type: "ack",
+      req: first,
+      message: { ...message, reactions: { "👍": [me.directoryId] } },
+    });
+    await on;
+    // It doesn't come back for a moment: the second click's answer is coming.
+    expect(reactions()).toEqual({});
+    socket.serve({
+      type: "ack",
+      req: socket.last("react")?.req ?? "",
+      message: { ...message, reactions: { "👍": ["nhaddad"] } },
+    });
+    await off;
+    expect(reactions()).toEqual({ "👍": ["nhaddad"] });
   });
 
   it("takes back only your own reaction when it's refused", async () => {

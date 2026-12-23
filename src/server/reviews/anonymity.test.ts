@@ -215,11 +215,13 @@ describe("anonymity payloads (V2 §7.5)", () => {
     if (!first || !second) throw new Error("expected two queue items");
     await record("admin resolve (approve)", admin, "admin/moderation/resolve", {
       id: first.id,
+      textHash: first.textHash,
       action: "approve",
       reason: "fine",
     });
     await record("admin resolve (remove)", admin, "admin/moderation/resolve", {
       id: second.id,
+      textHash: second.textHash,
       action: "remove",
       reason: "hate",
       authorAction: "stop",
