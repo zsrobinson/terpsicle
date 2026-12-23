@@ -185,6 +185,30 @@ async function settle(
   return findings;
 }
 
+/** The text face's address, from the first page asked. */
+let faceHref: string | undefined;
+
+/**
+ * Puts the text face in the browser's cache, as every visit after the first
+ * has it. It's `font-display: optional` (src/styles/fonts.css), so a new
+ * browser draws a page in the stand-in where the face loses the race to the
+ * first paint, and a capture would show either one by chance.
+ * e2e/header-first-paint.spec.ts covers a first visit.
+ */
+async function haveTextFace(page: Page): Promise<void> {
+  if (!faceHref) {
+    const html = await (await page.request.get("/privacy")).text();
+    const link = /<link[^>]*rel="preload"[^>]*as="font"[^>]*>/.exec(html)?.[0];
+    faceHref = link && /href="([^"]+)"/.exec(link)?.[1];
+    if (!faceHref) throw new Error("/privacy preloads no font");
+  }
+  await page.goto("/robots.txt");
+  // As a font, not a fetch: the browser saves the two apart.
+  await page.evaluate(async (href) => {
+    await new FontFace("Geist", `url("${href}")`).load();
+  }, faceHref);
+}
+
 /** axe's violations as findings: one per rule and element. */
 async function axe(page: Page): Promise<Finding[]> {
   const violations = await axeViolations(page);
@@ -230,6 +254,7 @@ for (const screen of SCREENS)
       // The frame once the page has loaded, before the state's own steps.
       let loaded: Awaited<ReturnType<typeof settledFrame>> | undefined;
       try {
+        await haveTextFace(page);
         if (screen.signedIn) await signIn(page);
         if (screen.setup) await screen.setup(page);
         if (screen.fail)
@@ -354,6 +379,7 @@ for (const signedIn of [false, true])
     let first: { path: string; boxes: ReturnType<typeof frameBoxes> } | null =
       null;
     try {
+      await haveTextFace(page);
       if (signedIn) await signIn(page);
       for (const where of ACROSS_PRODUCTS) {
         await page.goto(where);

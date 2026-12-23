@@ -183,22 +183,34 @@ test("a return visit draws Today from what the last one read, without waiting fo
 }, async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
   await withDemoPlans(page);
+  // The code that reads Testudo's list and the calendars (from the disk
+  // or the network), which never comes on the second visit. The dev server
+  // names it by its path, a build by its file. The first visit's copy isn't
+  // for keeping: WebKit takes a saved one without asking the route.
+  let hold = false;
+  let held = false;
+  await page.route(
+    /\/src\/features\/home\/data\.ts|\/assets\/data-[\w-]{8}\.js$/,
+    async (route) => {
+      if (hold) {
+        held = true;
+        return;
+      }
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), "cache-control": "no-store" },
+      });
+    },
+  );
   await page.goto("/home");
   const classes = section(page, "Today").getByRole("list", {
     name: "Today's classes",
   });
   await expect(classes).toContainText("CMSC351");
-  // The code that reads Testudo's list and the calendars (from the disk
-  // or the network) never comes this time: Today comes from the last
-  // visit's, with the title, not after a first visit's 3-second hold.
-  // The dev server names it by its path, a build by its file.
-  let held = false;
-  await page.route(
-    /\/src\/features\/home\/data\.ts|\/assets\/data-[\w-]{8}\.js$/,
-    () => {
-      held = true;
-    },
-  );
+  // This time: Today comes from the last visit's, with the title, not after
+  // a first visit's 3-second hold.
+  hold = true;
   await page.addInitScript(() => {
     const seen: Record<string, number> = {};
     Object.assign(window, { seen });
