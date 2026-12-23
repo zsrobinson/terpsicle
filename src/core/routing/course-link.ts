@@ -8,7 +8,8 @@ import { TAB_PATHS } from "./schedule-location";
 // Where a course code goes (docs/PRODUCT-MODEL.md §2.6): a course opens in
 // the panel of the workbench that can act on it. Inside Plan that's Plan's
 // own drill-in, over the view you're on; anywhere else it's Schedule's, in
-// the course's term, over Search so Back stays in Schedule.
+// the course's term, over Courses: their own list, so Back stays in Schedule
+// and never opens a search they didn't make.
 
 /** Schedule's drill-in for a course, as router navigate options. */
 export function scheduleCourseLocation(
@@ -20,7 +21,7 @@ export function scheduleCourseLocation(
     to: "/schedule/course/$code" as const,
     params: { code },
     search: {
-      tab: "search" as const,
+      tab: "courses" as const,
       ...(termId ? { term: termId } : {}),
     },
     // Sections are the panel's top: no jump. The rest is where to land
@@ -82,7 +83,7 @@ export function scheduleCourseOverTab(code: CourseCode, tab: RailTab) {
  * Where a course code opens from a page at `pathname` (§2.6): Plan's
  * drill-in inside Plan, over the view on screen; Schedule's over the tab
  * on screen inside Schedule; anywhere else Schedule's, in `termId` (the
- * course's term where the page has one), over Search.
+ * course's term where the page has one), over Courses.
  */
 export function courseLocation(
   code: CourseCode,
