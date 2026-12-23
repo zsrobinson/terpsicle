@@ -1,0 +1,139 @@
+import { expect, type Page, test } from "@playwright/test";
+import { frameHydrated, pageHydrated } from "./account";
+import { signInNewUser } from "./test-user";
+
+// What you do while a page is still loading counts. A tab tapped takes you
+// there, whatever the page you're leaving then says about its own address: it
+// fixes it in place once its data is in (Chat opens your last room, Plan drops
+// the demo's param), and that once took the place of where the tap was going.
+// And a page scrolled before its code is in stays where it was scrolled.
+
+/**
+ * Holds every answer from an address until it's let go. A page's own code is
+ * its route's split part (`tsr-split`): the route itself comes with the app.
+ */
+async function hold(page: Page, url: RegExp, json?: unknown) {
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(url, async (route) => {
+    await held;
+    await (json ? route.fulfill({ json }) : route.continue());
+  });
+  return { asked: page.waitForRequest(url), letGo };
+}
+
+test("a product's tab clicked while Chat loads its rooms goes there", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone's /chat stays the list");
+  await signInNewUser(page, "/reviews");
+  const rooms = await hold(page, /\/api\/chat\/unread/, {
+    rooms: [
+      {
+        room: "202701:GEOL204",
+        courseCode: "GEOL204",
+        lastSeq: 3,
+        unread: 0,
+        lastMessageAt: "2026-12-01T12:00:00.000Z",
+        muted: false,
+      },
+    ],
+  });
+  const plan = await hold(page, /\/routes\/_app\/plan\..*tsr-split/);
+  await page.goto("/chat");
+  await frameHydrated(page);
+  await rooms.asked;
+
+  await page.locator('[data-product-tab="plan"]').click();
+  await expect(page).toHaveURL(/\/plan$/);
+  // Its rooms arrive while Plan's code is still on its way.
+  const answered = page.waitForResponse(/\/api\/chat\/unread/);
+  rooms.letGo();
+  await (await answered).finished();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  plan.letGo();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Start your four-year plan" }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/plan$/);
+});
+
+test("Plan's tab tapped while the demo opens goes to the view under the course", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the phone's tab bar");
+  // The mock app's published data, which Plan opens its plans after.
+  const data = await hold(page, /\/fixtures\/mock\/data-source/);
+  const view = await hold(page, /\/routes\/_app\/plan\.search.*tsr-split/);
+  await page.goto("/plan/course/CMSC131?demo=1&tab=search");
+  await frameHydrated(page);
+  await data.asked;
+
+  await page
+    .locator("[data-tab-bar]")
+    .getByRole("link", { name: /^Plan/ })
+    .click();
+  await expect(page).toHaveURL(/\/plan\/search/);
+  data.letGo();
+  // The page fixes its address with the view's code still on its way.
+  await expect(
+    page.getByRole("region", { name: "Fall 2026", exact: true }),
+  ).toBeAttached({ timeout: 20_000 });
+  view.letGo();
+  await expect(
+    page.getByRole("searchbox", { name: "Search courses" }),
+  ).toBeAttached({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/plan\/search/);
+});
+
+test("a page scrolled before its code is in stays there, and Back returns to it", {
+  tag: ["@critical", "@phone"],
+}, async ({ page, isMobile }) => {
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route("**/*", async (route) => {
+    if (route.request().resourceType() === "script") await held;
+    await route.continue();
+  });
+  // Held scripts hold its load event too.
+  await page.goto("/privacy", { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const scrolled = () => page.evaluate(() => Math.round(scrollY));
+  // The server's page streams in: long enough to scroll once it's here.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        scrollTo(0, 300);
+        return Math.round(scrollY);
+      }),
+    )
+    .toBe(300);
+
+  letGo();
+  await pageHydrated(page);
+  expect(await scrolled()).toBe(300);
+
+  // Another page starts at its top (Reviews' is long enough to show it; a
+  // phone's bar has no tabs here), and Back is where this one was left.
+  // By the mouse alone: Playwright's own click first scrolls the page to
+  // where a link in the sticky bar would rest, its top.
+  const link = await page
+    .locator('[data-slot="app-bar"]')
+    .getByRole("link", { name: isMobile ? /^Sign in/ : "Reviews" })
+    .first()
+    .boundingBox();
+  if (!link) throw new Error("no link to click");
+  await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+  await expect(page).toHaveURL(isMobile ? /\/signin/ : /\/reviews$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Privacy" }),
+  ).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(scrolled).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect.poll(scrolled).toBe(300);
+});

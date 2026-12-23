@@ -52,6 +52,7 @@ import {
   type CourseCode,
   type ReplyPreview,
 } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
 import { Avatar } from "~/features/auth/avatar";
 import { askForPush } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
@@ -280,6 +281,7 @@ export function RoomView({
   compact,
   back,
   pastTerm = null,
+  empty = false,
   onMessageShown,
   onSeen,
   onReconnect,
@@ -301,6 +303,11 @@ export function RoomView({
    * there's nothing to join and nothing to be told about.
    */
   pastTerm?: PastChatTerm | null;
+  /**
+   * The list already says nobody has written here: its words show without
+   * waiting for the socket, and no bars stand in for messages.
+   */
+  empty?: boolean;
   /** The link's message was shown (or couldn't be): it can leave the address. */
   onMessageShown: () => void;
   /** You've seen the room's newest message. */
@@ -324,9 +331,9 @@ export function RoomView({
     );
   }, [welcomed, readable]);
 
-  useEffect(() => {
-    if (!session || !readable) return;
-    session.load(room.id);
+  // Before the pane's own effect marks it read.
+  useLayoutEffect(() => {
+    if (session && readable) session.opened(room.id);
   }, [session, readable, room.id]);
 
   const items = useMemo(
@@ -347,7 +354,7 @@ export function RoomView({
   // Anyone can ask a course's own room; the others, once the socket lets you in.
   const joins = useQuery({
     ...roomJoinsQuery(room),
-    enabled: readable || room.kind === "course",
+    enabled: readable || empty || room.kind === "course",
   });
   const joinedNow = useJoined(room, joins);
   // A past term's room takes nobody new: its composer's place says why.
@@ -446,7 +453,7 @@ export function RoomView({
   const rulesSeen = useRulesSeen(courseCode);
   // The room draws in one go: its messages, and who joined between them.
   // Each arriving on its own moved the other.
-  const drawn = useDrawn(room.id, loaded, !joins.isPending);
+  const drawn = useDrawn(room.id, loaded || empty, !joins.isPending);
 
   // You've posted: the moment an answer is worth hearing about (V2 §6.7).
   // It asks once a message of yours is actually up, never after one that
@@ -469,17 +476,14 @@ export function RoomView({
       setAskWhenUp(null);
   }, [askWhenUp, askFor, helpCued]);
 
-  const disabledReason = !welcomed
-    ? null
-    : !readable
-      ? null
-      : // A past term's rooms are read-only by the object's own day
-        // (`pastChatTerms`): the page never offers to write in one.
-        pastTerm
-        ? pastTermRoomWords(pastTerm)
-        : !roomState.writable
-          ? "This room is read-only now. You can still read everything in it."
-          : null;
+  const disabledReason =
+    // A past term's rooms are read-only by the object's own day
+    // (`pastChatTerms`): the page never offers to write in one.
+    pastTerm && (readable || !welcomed)
+      ? pastTermRoomWords(pastTerm)
+      : roomState && !roomState.writable
+        ? "This room is read-only now. You can still read everything in it."
+        : null;
   // While the room connects, the composer is already there: a send waits in
   // the session and goes once the room's open.
   const connecting =
@@ -537,13 +541,13 @@ export function RoomView({
         }
       />
 
-      {!welcomed ? (
+      {!welcomed && !(connecting && empty) ? (
         connecting ? (
           <MessagesSkeleton />
         ) : (
           <Connecting status={status} onReconnect={onReconnect} />
         )
-      ) : !readable ? (
+      ) : welcomed && !readable ? (
         // Only by an old link.
         <RoomMoment
           title="This room isn't one of yours"
@@ -559,6 +563,7 @@ export function RoomView({
           quotes={quotes}
           jump={jump}
           loaded={drawn}
+          empty={empty}
           more={list?.more ?? false}
           firstUnread={firstUnread}
           you={conversation?.you ?? null}
@@ -791,6 +796,7 @@ function Messages({
   quotes,
   jump,
   loaded,
+  empty,
   more,
   firstUnread,
   you,
@@ -816,6 +822,8 @@ function Messages({
   /** The message to scroll to and light up, once it's listed. */
   jump: { id: ChatMessageId; at: number } | null;
   loaded: boolean;
+  /** Nobody has written here, as far as the list knows. */
+  empty: boolean;
   more: boolean;
   firstUnread: ChatMessageId | null;
   you: SessionSnapshot["conversation"]["you"];
@@ -958,7 +966,9 @@ function Messages({
   const joinsBefore = new Map<string | null, JoinGroup[]>();
   for (const g of groups)
     joinsBefore.set(g.before, [...(joinsBefore.get(g.before) ?? []), g]);
-  const youId = you?.directoryId ?? null;
+  // The account's, until the socket says who you are.
+  const account = useAccount((s) => s.user?.id ?? null);
+  const youId = you?.directoryId ?? account;
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -1029,7 +1039,9 @@ function Messages({
             <RoomStart room={room} />
           ) : null}
           {!loaded ? (
-            <MessagesSkeleton />
+            empty ? null : (
+              <MessagesSkeleton />
+            )
           ) : rows.length === 0 ? (
             <>
               <NoMessages
