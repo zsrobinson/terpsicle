@@ -776,6 +776,24 @@ describe("calendar", () => {
     expect(`CMSC351-${placedSection("CMSC351")}`).toBe(stepped);
   });
 
+  it("Enter presses a control the arrows were stepping from, once a pointer previews another section", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    await waitFor(() =>
+      expect(document.querySelectorAll("[data-ghost]")).not.toHaveLength(0),
+    );
+    const back = await screen.findByRole("button", { name: "Back to Courses" });
+    act(() => back.focus());
+    await user.keyboard("{ArrowDown}");
+    const stepped = useUi.getState().previewSection;
+    expect(stepped).toMatch(/^CMSC351-/);
+    act(() => useUi.getState().setPreviewSection("CMSC351-0201"));
+    expect(stepped).not.toBe("CMSC351-0201");
+    await user.keyboard("{Enter}");
+    expect(placedSection("CMSC351")).toBe("0301");
+    await waitFor(() => expect(currentView().drill).toBeNull());
+  });
+
   it("Esc drops a block being dragged, and the drag alone", async () => {
     const { user, calendar } = await renderDemo();
     const grid = calendar.querySelector<HTMLElement>("[data-calendar-grid]");

@@ -183,6 +183,9 @@ function searchFromKey() {
   return true;
 }
 
+/** Undo and redo are for your own schedules, which a shared one covers. */
+const ownOnScreen = () => useShare.getState().shared === null;
+
 /**
  * `/` and ⌘K search, `1`–`5` tabs, ⌘Z undo, ⇧⌘Z redo. Esc lives with the
  * sidebar.
@@ -201,13 +204,16 @@ function useShellShortcuts() {
       return true;
     },
   );
-  useShortcut({ key: "z", mod: true, shift: false }, () => undo("shortcut"));
+  useShortcut(
+    { key: "z", mod: true, shift: false },
+    () => ownOnScreen() && undo("shortcut"),
+  );
   useShortcut(
     [
       { key: "z", mod: true, shift: true },
       { key: "y", mod: true, shift: false },
     ],
-    () => redo(),
+    () => ownOnScreen() && redo(),
   );
 }
 

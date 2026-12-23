@@ -120,6 +120,25 @@ describe("UndoToasts", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
   });
 
+  it("answers a press where it was made, focus and all, though a newer note is in front", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    create("planAAAA");
+    await screen.findByText("Created an empty schedule");
+    act(() => noteToast("Copied 0301"));
+    await screen.findByText("Copied 0301");
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("button", { name: "Redo" })).toHaveFocus();
+    // A change from elsewhere still comes to the front.
+    create("planBBBB", "Copied Schedule A");
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-sonner-toast][data-front=true]"),
+      ).toHaveTextContent("Copied Schedule A"),
+    );
+  });
+
   it("offers Undo for a change made as the last toast leaves", async () => {
     render(<Page />);
     create("planAAAA");

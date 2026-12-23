@@ -74,7 +74,11 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   const mainId = useMainPlan(termId)?.id;
   const marked = useHasDrafts(termId) ? mainId : undefined;
   const catalog = useTermCatalog(termId);
-  const [renaming, setRenaming] = useState(false);
+  // The schedule being renamed. Another can open meanwhile (this one deleted
+  // on another device): the field goes, never on to name that one.
+  const [renamingId, setRenaming] = useState<string | null>(null);
+  const renaming = renamingId !== null && renamingId === activeId;
+  if (renamingId !== null && !renaming) setRenaming(null);
   // This browser's schedules aren't read yet: no name, as none is known, its
   // place held at the width it last had.
   const hydrated = useWorkspace((s) => s.hydrated);
@@ -91,13 +95,11 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   if (renaming && active)
     return (
       <RenameInput
-        // Another device can open another schedule: never its name on this one.
-        key={active.id}
         plan={active}
         onDone={(name, keyed) => {
           if (name !== null) renamePlan(active.id, name, "menu");
           focusAfter(keyed);
-          setRenaming(false);
+          setRenaming(null);
         }}
       />
     );
@@ -260,7 +262,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
             icon={<Pencil aria-hidden="true" />}
             onSelect={() => {
               sentFocus.current = true;
-              setRenaming(true);
+              setRenaming(active.id);
             }}
           >
             Rename {active.name}

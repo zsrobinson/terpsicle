@@ -350,7 +350,10 @@ test("Esc in Search's empty box goes back to where its key was pressed", async (
 
   // From nothing in particular, Search stays, and so does your place in it.
   await page.reload();
-  await expect(calendar(page).locator("[data-course]").first()).toBeVisible();
+  // A whole load again, given what the first one is (beforeEach).
+  await expect(calendar(page).locator("[data-course]").first()).toBeVisible({
+    timeout: 20_000,
+  });
   await page.keyboard.press("/");
   await expect(box).toBeFocused();
   await page.keyboard.press("Escape");
