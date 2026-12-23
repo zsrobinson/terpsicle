@@ -457,7 +457,9 @@ describe("seat alerts after new counts", () => {
       courseIndex: false,
     });
     const told: number[] = [];
-    const alerts = { down: true };
+    const alerts: { down: boolean; meanwhile?: () => Promise<void> } = {
+      down: true,
+    };
     const seats = (now: string, to = store) =>
       runSeats({
         http: t.http,
@@ -466,6 +468,7 @@ describe("seat alerts after new counts", () => {
         log: silentLogger,
         onSeatsPublished: async (_, after) => {
           if (alerts.down) throw new Error("D1_ERROR");
+          await alerts.meanwhile?.();
           told.push(Object.keys(after.seats).length);
         },
       });
@@ -506,6 +509,25 @@ describe("seat alerts after new counts", () => {
     // Back to the first counts: those watches have to see that too.
     alerts.down = false;
     t.edit.sections = (html) => html;
+    await seats("2026-12-05T20:15:00Z");
+    expect(told).toHaveLength(2);
+  });
+
+  it("aren't marked done on a newer run's counts by an older run finishing late", async () => {
+    const { t, told, alerts, seats } = await start();
+    alerts.down = false;
+    alerts.meanwhile = async () => {
+      // A newer run, with new counts, whose alerts stop partway.
+      delete alerts.meanwhile;
+      alerts.down = true;
+      t.edit.sections = (html) =>
+        html.replace(/(open-seats-count">\s*)\d+/, "$17");
+      await seats("2026-12-05T19:10:00Z");
+      alerts.down = false;
+      t.edit.sections = (html) => html;
+    };
+    await seats("2026-12-05T18:05:00Z");
+    expect(told).toHaveLength(1);
     await seats("2026-12-05T20:15:00Z");
     expect(told).toHaveLength(2);
   });
