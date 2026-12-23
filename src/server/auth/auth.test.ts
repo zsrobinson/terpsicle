@@ -15,7 +15,7 @@ import { GOOGLE_TOKEN_URL } from "./google";
 import { requireAdmin, requireUser } from "./guard";
 import { sweepLegacyPictures } from "./legacy-pictures";
 import { s256 } from "./pkce";
-import { getUser, userIdentities } from "./store";
+import { deleteUserSessions, getUser, userIdentities } from "./store";
 
 const ORIGIN = "https://terpsicle.com";
 const AUTH_SECRET = "test-auth-secret-0123456789abcdefghijklmnopq";
@@ -621,6 +621,41 @@ describe("sessions", () => {
     expect((await browser.me()).status).toBe("signed-in");
     tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
   });
+
+  it.each(["INSERT INTO sessions", "UPDATE sessions"])(
+    "leaves no session when they're all ended during a refresh, before its %s",
+    async (statement) => {
+      const browser = new Browser(googleEnv());
+      await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+      tick(SESSION_REFRESH_AFTER_MS);
+      const prepare = env.DB.prepare.bind(env.DB);
+      let ended = false;
+      // Signed out everywhere, just as the refresh writes.
+      const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+        const real = prepare(sql);
+        if (ended || !sql.includes(statement)) return real;
+        ended = true;
+        return {
+          bind: (...values: unknown[]) => ({
+            run: async () => {
+              await deleteUserSessions(env.DB, "testudo");
+              return real.bind(...values).run();
+            },
+          }),
+        } as unknown as D1PreparedStatement;
+      });
+      try {
+        await browser.me();
+        expect(ended).toBe(true);
+        expect(
+          await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first("n"),
+        ).toBe(0);
+      } finally {
+        spy.mockRestore();
+        tick(-SESSION_REFRESH_AFTER_MS);
+      }
+    },
+  );
 
   it("expires 30 days after the last refresh", async () => {
     const browser = new Browser(googleEnv());

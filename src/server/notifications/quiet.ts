@@ -11,6 +11,7 @@ import { pushConfig } from "../push/config";
 import { subscriptionsOf } from "../push/store";
 import {
   heldGroups,
+  holdPush,
   takeHeldGroup,
   unreadCount,
   unreadGroupItem,
@@ -32,12 +33,15 @@ export type QuietEnv = NotifyEnv & {
 /** Groups one run sends at most; the next run, 5 minutes on, takes the rest. */
 export const RELEASE_MAX = 500;
 
+/** A push that keeps failing is let go once its news is this old. */
+const HELD_AT_MOST_MS = 12 * 3_600_000;
+
 export interface ReleaseReport {
   /** Groups that were waiting and were taken. */
   groups: number;
   /** Pushes that reached at least one device. */
   sent: number;
-  /** Set when some couldn't be sent (an error, logged); the inbox has them. */
+  /** Set when some hit an error (logged): the next run tries them again. */
   failed?: number;
 }
 
@@ -50,28 +54,48 @@ export async function releaseHeldPushes(
   if (inQuietHours(options.now)) return report;
   const groups = await heldGroups(env.DB, RELEASE_MAX);
   for (const { userId, groupKey } of groups) {
-    if (!(await takeHeldGroup(env.DB, userId, groupKey))) continue;
-    report.groups += 1;
     // One person's failure (their key gone, say) doesn't keep the rest waiting.
+    let waiting: { id: string; createdAt: string }[] = [];
     try {
-      if (await releaseGroup(env, userId, groupKey, options)) report.sent += 1;
+      waiting = await takeHeldGroup(env.DB, userId, groupKey);
+      if (waiting.length === 0) continue;
+      report.groups += 1;
+      const sent = await releaseGroup(env, userId, groupKey, options, () => {
+        waiting = [];
+      });
+      if (sent) report.sent += 1;
     } catch (error) {
       report.failed = (report.failed ?? 0) + 1;
-      console.error({
-        notifications: "held push failed",
-        error: error instanceof Error ? error.name : "unknown",
-      });
+      logFailure(error);
+      const oldest = options.now.getTime() - HELD_AT_MOST_MS;
+      const again = waiting.filter((r) => Date.parse(r.createdAt) > oldest);
+      await holdPush(
+        env.DB,
+        userId,
+        again.map((r) => r.id),
+        options.now,
+      ).catch(logFailure);
     }
   }
   return report;
 }
 
-/** One group's push at 8am. True when a device took it. */
+const logFailure = (error: unknown) =>
+  console.error({
+    notifications: "held push failed",
+    error: error instanceof Error ? error.name : "unknown",
+  });
+
+/**
+ * One group's push at 8am. True when a device took it. `sending` is called
+ * just before it goes out: an error after that mustn't send it again.
+ */
 async function releaseGroup(
   env: QuietEnv,
   userId: string,
   groupKey: string,
   options: NotifyOptions,
+  sending: () => void,
 ): Promise<boolean> {
   const keys = deviceKeys(env, options);
   const row = await unreadGroupItem(keys, userId, groupKey);
@@ -108,6 +132,7 @@ async function releaseGroup(
   const id = await claimDelivery(env.DB, { ...claim, status: "failed" });
   if (id === null) return false;
   const badge = await unreadCount(env.DB, userId);
+  sending();
   const { sent, statuses } = await pushToDevices(
     env,
     config,
