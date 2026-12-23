@@ -111,7 +111,9 @@ export function SettingRow({
 /** "Hides 38 schedules" under a filter that's on, from the last run. */
 function hiddenNote(count: FilterCount | undefined): string | null {
   const n = countText(count);
-  return n ? `${n.charAt(0).toUpperCase()}${n.slice(1)} schedules` : null;
+  if (!count || !n) return null;
+  const word = count.removed === 1 && !count.atLeast ? "schedule" : "schedules";
+  return `${n.charAt(0).toUpperCase()}${n.slice(1)} ${word}`;
 }
 
 function TimeSetting({
@@ -510,9 +512,11 @@ export function FilterFields({
           />
           <SwitchSetting
             label={
-              blocks
-                ? `Keep my ${blockCount} blocks free`
-                : "Keep my blocks free"
+              blockCount === 1
+                ? "Keep my block free"
+                : blocks
+                  ? `Keep my ${blockCount} blocks free`
+                  : "Keep my blocks free"
             }
             checked={mustHaves.respectBlocks && blocks}
             disabled={!blocks}

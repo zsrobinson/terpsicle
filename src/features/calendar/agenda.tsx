@@ -75,6 +75,8 @@ const readWeekday = (now: number): Day => weekdayAt(new Date(now));
 
 interface AgendaProps {
   model: CalendarModel;
+  /** The day that's today, or null while the term isn't in session. */
+  today: Day | null;
   /** How much a half-open drawer covers, so the last class can scroll clear. */
   bottomInset: number;
   /** Course titles, from the term's catalog. */
@@ -87,6 +89,7 @@ interface AgendaProps {
 
 export function DayAgenda({
   model,
+  today,
   titleOf,
   registered,
   watched,
@@ -95,10 +98,9 @@ export function DayAgenda({
 }: AgendaProps) {
   const chosen = useUi((s) => s.agendaDay);
   const setDay = useUi((s) => s.setAgendaDay);
-  // Where it opens, and what's truly today: on a weekend it opens on
-  // Monday, which is then "Mon", never "Today".
-  const today = useWeekday();
-  const first = defaultAgendaDay(model.days, today);
+  // Where it opens, in any term. Only `today` says "Today": a weekend opens
+  // on Monday, which is then "Mon".
+  const first = defaultAgendaDay(model.days, useWeekday());
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
   // The walks come with the campus map. The list draws once they're in,

@@ -409,6 +409,8 @@ export function ClassBlock({
   // Summer sessions (and some fall and spring sections) meet for part of the
   // term; two can share a weekday and time without overlapping.
   const dates = entry.dates ? formatDateSpan(entry.dates) : null;
+  // Its strip of tools hangs under it, near other classes: the ring says whose.
+  const ringed = selected || changed || tools === true;
   // Without a code line, the row of "discussion" and marks goes too.
   return (
     <WithTooltip
@@ -441,7 +443,7 @@ export function ClassBlock({
         data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
         // Forced colors drop the ring (a box-shadow); styles.css draws a
         // thicker border instead.
-        data-selected={selected || changed ? "" : undefined}
+        data-selected={ringed ? "" : undefined}
         aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
         data-watching={watching ? "" : undefined}
         data-registered={registered ? "" : undefined}
@@ -452,12 +454,12 @@ export function ClassBlock({
           RADIUS.block,
           PAD_CLASS[face.pad],
           // In the course's own hue (`tintStyle`'s `--tw-ring-color`).
-          (selected || changed) && "ring-2",
+          ringed && "ring-2",
         )}
         style={{
           ...style,
           ...tintStyle(entry.color),
-          ...(selected || changed ? ringStyle(entry.color) : null),
+          ...(ringed ? ringStyle(entry.color) : null),
           paddingBlock: padY,
         }}
       >
@@ -1177,6 +1179,11 @@ export function Ghost({
         label={
           <span className="flex flex-col">
             <span>{ghostAction(entry, shown)}</span>
+            {entry.dates ? (
+              <span className="tnum opacity-70">
+                Meets {formatDateSpan(entry.dates)}
+              </span>
+            ) : null}
             <span className="opacity-70">{ghostWords(entry)}</span>
           </span>
         }
@@ -1226,6 +1233,7 @@ export function Ghost({
           {entry.sectionCodes.map((sectionCode) => {
             const key = sectionKey(parsed.courseCode, sectionCode);
             const times = entry.when[sectionCode] ?? [];
+            const dates = entry.datesOf[sectionCode];
             const clashes = entry.conflicts[sectionCode] ?? [];
             return (
               <ListRow
@@ -1253,11 +1261,14 @@ export function Ghost({
                   </span>
                   <span className="tnum block overflow-hidden text-muted text-xs">
                     <PhraseLine
-                      phrases={times.map((time, i) =>
-                        eastern && i === times.length - 1
-                          ? `${time}\u00a0ET`
-                          : time,
-                      )}
+                      phrases={[
+                        ...times.map((time, i) =>
+                          eastern && i === times.length - 1
+                            ? `${time}\u00a0ET`
+                            : time,
+                        ),
+                        ...(dates ? [formatDateSpan(dates)] : []),
+                      ]}
                     />
                   </span>
                   {clashes.length ? (

@@ -183,7 +183,7 @@ export function buildMcpServer(
     {
       title: "Check when courses are offered",
       description:
-        'For each course, whether it runs in each term: "yes"/"no" for terms Testudo lists, and "likely"/"unlikely"/"unknown" for later terms, read from its offering pattern over the last eight school years (every semester, fall only, every other spring, …). Use it to plan which semester to take a course in. Without terms, asks about the listed falls and springs and the next four.',
+        'For each course, whether it runs in each term: "yes"/"no" for terms Testudo lists and past terms on record ("unknown" for one that isn\'t), and "likely"/"unlikely"/"unknown" for later terms, read from its offering pattern over the last eight school years (every semester, fall only, every other spring, …). Use it to plan which semester to take a course in. Without terms, asks about the listed falls and springs and the next four.',
       inputSchema: CheckOfferingsInputSchema,
       annotations: ANNOTATIONS,
       _meta: PUBLIC_META,

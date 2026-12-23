@@ -20,7 +20,7 @@ import { openCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
 import { CourseMenu, courseRowId, WithCourseMenu } from "./course-menu";
 import { ProblemLine } from "./problem-line";
-import { mostSevere, problemWords } from "./problem-words";
+import { mostSevere, rowPhrases } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
 import {
   instructorsLabel,
@@ -75,12 +75,7 @@ export function PlacedRow({
   // "MWF 11–11:50am + F 12pm ET", said once, after the last of them.
   const zone =
     outside && section.meetings.some((m) => m.timed) ? "\u00a0ET" : "";
-  // A full section's seat line already says so: only the rest is a problem
-  // here.
-  const said = problems.flatMap((p) => {
-    const words = problemWords(p, courseCode);
-    return words ? [{ words, severity: p.severity, kind: p.kind }] : [];
-  });
+  const said = rowPhrases(problems, courseCode);
 
   const line = (name: string | null): LineForm => ({
     words: [sectionCode, name, `${sectionTimesWords(times)}${zone}`].join(

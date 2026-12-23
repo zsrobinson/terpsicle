@@ -59,11 +59,8 @@ export interface ReviewsState {
   /** Hides it here; `commitDelete` tells the server once Undo has passed. */
   startDelete: (id: ReviewId) => void;
   undoDelete: (id: ReviewId) => void;
-  /** `keepalive`: the page is closing, so the request must outlive it. */
-  commitDelete: (
-    id: ReviewId,
-    options?: { keepalive?: boolean },
-  ) => Promise<boolean>;
+  /** Its request outlives the page: closing it mustn't keep the review up. */
+  commitDelete: (id: ReviewId) => Promise<boolean>;
   report: (
     input: Omit<Extract<ReportCreateInput, { surface: "review" }>, "surface">,
   ) => Promise<ReportCreateResult>;
@@ -129,14 +126,14 @@ export function createReviewsStore(
 
       undoDelete: (id) => set((s) => ({ deleting: without(s.deleting, id) })),
 
-      commitDelete: async (id, { keepalive = false } = {}) => {
+      commitDelete: async (id) => {
         if (!get().deleting[id]) return false;
         try {
           await clientOf().reviews.delete(
             { reviewId: id },
-            keepalive
-              ? { fetcher: (url, init) => fetch(url, { ...init, keepalive }) }
-              : undefined,
+            {
+              fetcher: (url, init) => fetch(url, { ...init, keepalive: true }),
+            },
           );
         } catch {
           set((s) => ({ deleting: without(s.deleting, id) }));

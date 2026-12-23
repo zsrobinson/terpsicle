@@ -75,10 +75,10 @@ export function creditsKnown(
  * later attempt, unless Testudo says it's repeatable. Credit that counts as
  * a course is an attempt at it, so taking the course again replaces it.
  * With `statusOf`, an attempt that's only planned never replaces one that's
- * done (and earned something) or in progress: those credits are real now,
- * and the planned copy is the one that counts once (a sample plan's course
- * you've since taken, a retake you may not need). Nor does a finished one
- * that earned nothing (a failed or audited retake) replace one that did.
+ * done or in progress, unless its grade earned nothing: those credits are
+ * real now, and the planned copy is the one that counts once (a sample plan's
+ * course you've since taken, a retake you may not need). Nor does one that
+ * earned nothing (a failed or audited retake) replace one that did.
  */
 export function supersededAttempts(
   doc: Pick<FourYearDoc, "entries" | "grades">,
@@ -98,9 +98,8 @@ export function supersededAttempts(
       earlier &&
       statusOf &&
       statusOf(earlier.term) !== "planned" &&
-      !(statusOf(earlier.term) === "done" && earnedNothing(doc, earlier)) &&
-      (statusOf(entry.term) === "planned" ||
-        (statusOf(entry.term) === "done" && earnedNothing(doc, entry)))
+      !earnedNothing(doc, earlier) &&
+      (statusOf(entry.term) === "planned" || earnedNothing(doc, entry))
     ) {
       out.add(entry.id);
       continue;
@@ -111,7 +110,7 @@ export function supersededAttempts(
   return out;
 }
 
-/** Whether a finished entry's grade earned nothing. */
+/** Whether an entry's grade earned nothing. */
 export function earnedNothing(
   doc: Pick<FourYearDoc, "grades">,
   entry: FourYearEntry,
@@ -122,7 +121,9 @@ export function earnedNothing(
 
 /**
  * Entries that count toward credits and GenEds: all but attempts a later
- * one replaces and finished courses whose grade earned nothing.
+ * one replaces and courses whose grade earned nothing: finished ones, and
+ * ones with their grade in while the semester still counts as in progress. A
+ * planned course's grade is only a guess.
  */
 export function countedEntries(
   doc: Pick<FourYearDoc, "entries" | "grades">,
@@ -133,7 +134,7 @@ export function countedEntries(
   return doc.entries.filter(
     (e) =>
       !superseded.has(e.id) &&
-      !(statusOf(e.term) === "done" && earnedNothing(doc, e)),
+      !(statusOf(e.term) !== "planned" && earnedNothing(doc, e)),
   );
 }
 

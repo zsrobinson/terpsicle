@@ -377,6 +377,8 @@ test("the inbox shows what was sent, and a status change undoes", async ({
   const words = unique("The sidebar forgets its width");
   await page.goto(`/auth/test?return=${encodeURIComponent("/admin/feedback")}`);
   await page.getByRole("button", { name: "Sign in as Test Admin" }).click();
+  // Signed in and landed: a page opened before that is cut off by this one.
+  await page.waitForURL("**/admin/feedback**");
   const sent = await page.request.post("/api/feedback/send", {
     data: { kind: "bug", product: "schedule", path: "/schedule", text: words },
     headers: { Origin: baseURL ?? "" },

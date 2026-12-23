@@ -9,20 +9,24 @@ import { useSeatWatches } from "~/features/alerts/seat-watches";
 // (scripts/check-bundle.ts).
 
 /**
- * Renders `children` with the term's watches; null while they load or
- * can't (offline, the plan's line stands without them).
+ * Renders `children` with the term's watches; null while they load
+ * (`loading`) or can't (offline, or a failed ask: the plan's line stands
+ * without them).
  */
 export function WithSeatWatches({
   termId,
   children,
 }: {
   termId: TermId;
-  children: (watches: readonly SeatWatch[] | null) => ReactNode;
+  children: (
+    watches: readonly SeatWatch[] | null,
+    loading: boolean,
+  ) => ReactNode;
 }) {
-  const { data } = useSeatWatches();
+  const { data, isLoading } = useSeatWatches();
   const watches = useMemo(
     () => data?.filter((w) => w.termId === termId) ?? null,
     [data, termId],
   );
-  return children(watches);
+  return children(watches, isLoading);
 }

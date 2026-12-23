@@ -21,6 +21,7 @@ import {
   withItem,
   withoutElms,
 } from "~/core/todo";
+import { settingsKeys } from "~/features/notifications/settings-keys";
 import { track } from "~/lib/analytics";
 import { refetchWhenRunSettles } from "~/lib/settle-run";
 import { ApiCallError } from "~/server/fns/api";
@@ -342,6 +343,9 @@ export function connectMutation() {
         feed: result.feed,
         note: null,
       });
+      // The first connect turns the evening reminder on (V3.md §4). A change
+      // in Settings sends every switch, so an old copy would turn it off.
+      void client.invalidateQueries({ queryKey: settingsKeys.all });
       await client.invalidateQueries({ queryKey: todoKeys.weeks });
     },
   });

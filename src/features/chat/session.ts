@@ -93,8 +93,8 @@ export interface LiveListener {
     rooms: readonly { room: RoomId; unread: number }[],
   ): void;
   /**
-   * A message the room can see, as it arrived. `fresh`: just sent, rather
-   * than an edit or a moderation change.
+   * A message the room can see, as it arrived. `fresh`: new to the room,
+   * rather than an edit or a moderation change.
    */
   message(message: ChatMessage, fresh: boolean, you: string | null): void;
   /** Whether the socket is open: the list polls only for courses whose isn't. */
@@ -110,14 +110,6 @@ export interface SessionOptions {
   origin?: string;
   now?: () => number;
   live?: LiveListener;
-}
-
-/**
- * Whether a `message` frame is a message just sent: one the session hasn't
- * seen, never edited, and not a tombstone.
- */
-export function isFreshMessage(message: ChatMessage, known: boolean): boolean {
-  return !known && message.editedAt === null && !message.deleted;
 }
 
 /** The open sessions the list listens on, by course: "Mark read" reads through them. */
@@ -143,6 +135,8 @@ export class CourseChatSession {
   readonly #now: () => number;
   readonly #typedAt = new Map<RoomId, number>();
   readonly #readUpTo = new Map<RoomId, ChatMessageId>();
+  /** The room on screen, as `looking` last said. */
+  #looking: RoomId | null = null;
   /** Deletes waiting out their undo, sent at once if the session closes. */
   readonly #deletes = new Map<
     ChatMessageId,
@@ -241,7 +235,8 @@ export class CourseChatSession {
       )
         this.#live.message(
           frame.message,
-          isFreshMessage(frame.message, frame.message.id in conversation.byId),
+          // One that came in a page first was counted by its welcome.
+          frame.fresh === true && !(frame.message.id in conversation.byId),
           conversation.you?.directoryId ?? null,
         );
     }
@@ -276,6 +271,9 @@ export class CourseChatSession {
       if (pending.frame.type === "send") this.#showSending(pending.frame);
       pending.sent = this.#socket.send(pending.frame) || pending.sent;
     }
+    // A new socket knows of no room on screen.
+    if (this.#looking)
+      this.#socket.send({ type: "looking", room: this.#looking });
     // Nothing answers a read, so one made while the socket was down or dying
     // is lost without a word. Markers never go back: saying it twice is safe.
     for (const [room, upTo] of this.#readUpTo)
@@ -584,6 +582,16 @@ export class CourseChatSession {
     // after it opens says so, not the first one seconds later.
     if (this.#socket.send({ type: "typing", room }))
       this.#typedAt.set(room, now);
+  }
+
+  /**
+   * The room on screen in a visible tab, or null for none: what's said there
+   * needs no push. Said again after a reconnect.
+   */
+  looking(room: RoomId | null): void {
+    if (room === this.#looking) return;
+    this.#looking = room;
+    this.#socket.send({ type: "looking", room });
   }
 
   /** Clears the room's unread count up to its newest message, once per message. */

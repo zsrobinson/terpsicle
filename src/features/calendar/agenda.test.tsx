@@ -161,10 +161,23 @@ describe("a phone's day on a weekend", () => {
     expect(screen.queryByText("Today")).toBeNull();
   });
 
-  it("calls today today on a weekday", async () => {
-    // Wednesday, December 9, 2026.
+  it("opens on the weekday but calls nothing today before the term starts", async () => {
+    // Wednesday, December 9, 2026: Spring 2027 starts in January.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 9, 12));
+    await renderDemoPhone(null);
+    const wednesday = await screen.findByRole("radio", {
+      name: /^Wednesday, \d+ class(es)?$/,
+    });
+    expect(wednesday).toBeChecked();
+    expect(wednesday).toHaveTextContent("Wed");
+    expect(screen.queryByText("Today")).toBeNull();
+  });
+
+  it("calls today today on a weekday of the term", async () => {
+    // Wednesday, February 10, 2027.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 1, 10, 12));
     await renderDemoPhone(null);
     const wednesday = await screen.findByRole("radio", {
       name: /^Wednesday, today,/,

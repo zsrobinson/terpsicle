@@ -1949,6 +1949,12 @@
   z-index: 30;
 }
 
+/* And under an open menu, whose last rows (Move to…'s winter terms) reach the
+   foot of the page: it's what's being used, and it closes as it's picked from. */
+:root:has([data-slot="action-menu"]) [data-sonner-toaster] {
+  z-index: 30;
+}
+
 /* The page footer's height (product-page.tsx), so toasts sit above it. */
 :root:has([data-page-footer]) {
   --toast-footer: 2.5rem;

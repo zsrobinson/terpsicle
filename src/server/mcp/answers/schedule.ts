@@ -285,7 +285,7 @@ export async function generateSchedules(
       rank: i + 1,
       sections: plan.sections,
       leftOut: plan.skipped,
-      credits: s.credits,
+      credits: week.credits,
       daysOnCampus: s.daysOnCampus,
       firstClass: s.firstClass === null ? null : formatTime(s.firstClass),
       lastClassEnds: s.lastClass === null ? null : formatTime(s.lastClass),

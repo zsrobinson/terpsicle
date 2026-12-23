@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { messageToText } from "~/components/message-text";
 import type { Problem } from "~/core/schema";
 import { aProblem } from "~/fixtures";
-import { mostSevere, problemWords, severityTone } from "./problem-words";
+import {
+  mostSevere,
+  problemWords,
+  rowPhrases,
+  severityTone,
+} from "./problem-words";
 
 const words = (problem: Problem, courseCode: string) => {
   const message = problemWords(problem, courseCode);
@@ -28,6 +33,18 @@ describe("problemWords", () => {
     const short = connection("not-enough-time");
     expect(words(short, "STAT400")).toBe("Not enough time before CMSC351");
     expect(words(short, "CMSC351")).toBe("Not enough time after STAT400");
+  });
+
+  it("says a thing once where two days' walks to it differ", () => {
+    const short = connection("not-enough-time");
+    const phrases = rowPhrases(
+      [short, connection("tight-connection"), { ...short, id: "friday" }],
+      "CMSC351",
+    );
+    expect(phrases.map((p) => messageToText(p.words))).toEqual([
+      "Not enough time after STAT400",
+      "Tight connection from STAT400",
+    ]);
   });
 
   it("names what a course overlaps, a class or a block", () => {

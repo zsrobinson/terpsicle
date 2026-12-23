@@ -125,12 +125,15 @@ function connectionProblems(
   const groups = new Map<string, Connection[]>();
   for (const c of connections) {
     if (c.verdict !== "insufficient" && c.verdict !== "tight") continue;
-    const k = `${c.verdict}|${c.from.sectionKey}>${c.to.sectionKey}`;
+    // A discussion in another building, or at another time, is another walk:
+    // a line gives one walk's minutes, so it's only for the days that have it.
+    const k = `${c.verdict}|${c.from.sectionKey}>${c.to.sectionKey}|${c.walkMinutes}/${c.gapMinutes}`;
     const list = groups.get(k);
     if (list) list.push(c);
     else groups.set(k, [c]);
   }
   const out: Detected[] = [];
+  const ids = new Set<string>();
   for (const list of groups.values()) {
     const first = list[0];
     const fromRef = first && byKey.get(first.from.sectionKey);
@@ -141,6 +144,9 @@ function connectionProblems(
     const a = fromRef.course.code;
     const b = toRef.course.code;
     const days = sortDays(list.map((c) => c.day));
+    const pair = `${kind}:${fromRef.key}>${toRef.key}`;
+    const id = ids.has(pair) ? `${kind}:${first.id}` : pair;
+    ids.add(id);
     out.push(
       make(
         kind,
@@ -167,7 +173,7 @@ function connectionProblems(
         ],
         `${a}>${b}`,
         a === b ? [b] : [b, a],
-        `${kind}:${fromRef.key}>${toRef.key}`,
+        id,
       ),
     );
   }

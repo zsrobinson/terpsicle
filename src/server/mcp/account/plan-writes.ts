@@ -21,19 +21,25 @@ import {
   fourYearReducer,
 } from "~/core/four-year/reducer";
 import { readTermInput } from "~/core/mcp/terms";
+import { mainPlansAfterDelete } from "~/core/plans/main-plan";
 import {
   type PlanAction,
   type PlansState,
   plansReducer,
 } from "~/core/plans/reducer";
 import {
+  type MainPlans,
   type Plan,
   PlanNameSchema,
+  type SettingsDoc,
   type SyncPushDoc,
   SyncPushDocSchema,
   type TermId,
 } from "~/core/schema";
-import type { FourYearDoc } from "~/core/schema/four-year";
+import {
+  FOUR_YEAR_MAX_ENTRIES,
+  type FourYearDoc,
+} from "~/core/schema/four-year";
 import { McpTermSchema } from "~/core/schema/mcp";
 import { findCourse, findSection } from "../../published";
 import { push } from "../../sync/api";
@@ -110,6 +116,11 @@ function plansState(docs: Docs): PlansState {
   };
 }
 
+/** Each term's stored choice of main plan; `mainPlanFor` reads it. */
+function mainPlansOf(docs: Docs): Readonly<MainPlans> {
+  return docs.settings?.doc.mainPlans ?? {};
+}
+
 function planOf(docs: Docs, planId: string): Plan {
   const found = docs.plans.find((p) => p.doc.id === planId)?.doc;
   if (!found)
@@ -119,7 +130,7 @@ function planOf(docs: Docs, planId: string): Plan {
   return found;
 }
 
-/** The docs a plan action changed: plans saved or deleted, and settings for a new course color. */
+/** The docs a plan action changed: plans saved, and settings for a new course color. */
 function planChange(
   docs: Docs,
   action: PlanAction,
@@ -141,28 +152,66 @@ function planChange(
         body: plan,
       });
   }
-  for (const old of before.plans)
-    if (!next.plans.some((p) => p.id === old.id))
-      out.push({
-        kind: "plan",
-        id: old.id,
-        baseRev: rev.get(old.id) ?? 0,
-        body: null,
-      });
-  // A new course's color lives in the settings doc. Before its first save
-  // the app makes it, so a color alone isn't worth making one here.
-  if (docs.settings && next.colors !== before.colors)
-    out.push({
-      kind: "settings",
-      id: "settings",
-      baseRev: docs.settings.rev,
-      body: { ...docs.settings.doc, colors: { ...next.colors } },
-    });
+  // A new course's color lives in the settings doc.
+  if (next.colors !== before.colors)
+    out.push(...settingsChange(docs, { colors: { ...next.colors } }));
   return { docs: out, answer: answer(next) };
 }
 
-function mainOf(docs: Docs, termId: string): string | null {
-  return docs.settings?.doc.mainPlans[termId] ?? null;
+/**
+ * The settings doc with `patch`, to push. None before its first save: the app
+ * makes it, and a color or a main plan alone isn't worth making one here.
+ */
+function settingsChange(
+  docs: Docs,
+  patch: Partial<Pick<SettingsDoc, "colors" | "mainPlans">>,
+): SyncPushDoc[] {
+  if (!docs.settings) return [];
+  return [
+    {
+      kind: "settings",
+      id: "settings",
+      baseRev: docs.settings.rev,
+      body: { ...docs.settings.doc, ...patch },
+    },
+  ];
+}
+
+/**
+ * Deletes `plan`, passing main to the next tab as the app does. Docs save one
+ * by one, so the plan can go in while the settings meet a conflict: then
+ * `docs` no longer has it, and only main is left to pass on, unless another
+ * device has chosen a different one since.
+ */
+function deletePlanChange(docs: Docs, plan: Plan): Change {
+  const stored = docs.plans.find((p) => p.doc.id === plan.id);
+  const live = docs.plans.map((p) => p.doc);
+  const mainPlans = mainPlansOf(docs);
+  const next = mainPlansAfterDelete(
+    mainPlans,
+    stored ? live : [...live, plan],
+    plan.id,
+  );
+  const out: SyncPushDoc[] = [
+    ...(stored
+      ? [
+          {
+            kind: "plan" as const,
+            id: plan.id,
+            baseRev: stored.rev,
+            body: null,
+          },
+        ]
+      : []),
+    ...(next === mainPlans ? [] : settingsChange(docs, { mainPlans: next })),
+  ];
+  if (out.length === 0) return { unchanged: "That plan is already gone." };
+  return {
+    docs: out,
+    answer: {
+      deleted: { id: plan.id, name: plan.name, term: termLabel(plan.termId) },
+    },
+  };
 }
 
 const PlanId = z
@@ -209,7 +258,7 @@ export const PLAN_WRITE_TOOLS = [
           (next) => {
             const plan = next.plans.find((p) => p.id === planId);
             return {
-              plan: plan ? planView(plan, mainOf(docs, term.id)) : null,
+              plan: plan ? planView(plan, next.plans, mainPlansOf(docs)) : null,
             };
           },
           "Nothing changed.",
@@ -239,7 +288,8 @@ export const PLAN_WRITE_TOOLS = [
           (next) => ({
             plan: planView(
               next.plans.find((p) => p.id === plan.id) ?? plan,
-              mainOf(docs, plan.termId),
+              next.plans,
+              mainPlansOf(docs),
             ),
           }),
           `It's already called ${input.name}.`,
@@ -255,22 +305,14 @@ export const PLAN_WRITE_TOOLS = [
       "Delete one of the signed-in person's schedule plans, on every device. There's no undo from here: confirm with them first.",
     inputSchema: z.object({ plan_id: PlanId }),
     annotations: { ...WRITE, destructiveHint: true },
-    run: (ctx, input) =>
-      save(ctx, (docs) => {
-        const plan = planOf(docs, input.plan_id);
-        return planChange(
-          docs,
-          { type: "plan/delete", planId: plan.id },
-          () => ({
-            deleted: {
-              id: plan.id,
-              name: plan.name,
-              term: termLabel(plan.termId),
-            },
-          }),
-          "That plan is already gone.",
-        );
-      }),
+    run: (ctx, input) => {
+      // As first read: a retry may find it gone.
+      let plan: Plan | null = null;
+      return save(ctx, (docs) => {
+        plan ??= planOf(docs, input.plan_id);
+        return deletePlanChange(docs, plan);
+      });
+    },
   }),
   tool({
     name: "terpsicle_add_course",
@@ -278,7 +320,7 @@ export const PLAN_WRITE_TOOLS = [
     scope: "plans:write",
     routes: ["sync/push"],
     description:
-      "Add a course to one of the signed-in person's schedule plans, placed in a section (like CMSC351-0101) or saved for later when no section is given. A course already in the plan switches to that section. Check the week with umd_check_schedule first if it matters.",
+      "Add a course to one of the signed-in person's schedule plans, placed in a section (like CMSC351-0101) or saved for later when no section is given. A course already in the plan switches to that section; section null saves it for later, which takes away the one it had. Check the week with umd_check_schedule first if it matters.",
     inputSchema: z.object({
       plan_id: PlanId,
       course: z.string().min(1).max(20).describe("Like CMSC351."),
@@ -286,9 +328,10 @@ export const PLAN_WRITE_TOOLS = [
         .string()
         .min(1)
         .max(20)
+        .nullable()
         .optional()
         .describe(
-          "Like CMSC351-0101 or 0101. Omit to save the course for later.",
+          "Like CMSC351-0101 or 0101. Omit to add the course without one. Null takes a placed course out of its section and saves it for later.",
         ),
     }),
     annotations: WRITE,
@@ -297,6 +340,7 @@ export const PLAN_WRITE_TOOLS = [
       return save(ctx, async (docs) => {
         const plan = planOf(docs, input.plan_id);
         const term = termLabel(plan.termId);
+        const inPlan = plan.courses.some((c) => c.courseCode === courseCode);
         let section = null;
         if (input.section) {
           const key = readSectionKey(
@@ -314,24 +358,35 @@ export const PLAN_WRITE_TOOLS = [
             code: found.section.code,
             snapshot: snapshotOf(found.section),
           };
-        } else if (!(await findCourse(ctx.env.DATA, plan.termId, courseCode))) {
+        } else if (
+          !inPlan &&
+          !(await findCourse(ctx.env.DATA, plan.termId, courseCode))
+        ) {
           throw new ToolInputError(
             `Testudo doesn't list ${courseCode} in ${term}. umd_search_courses finds courses.`,
           );
         }
         return planChange(
           docs,
-          {
-            type: "course/add",
-            planId: plan.id,
-            courseCode,
-            section,
-            now: nowIso(ctx),
-          },
+          inPlan && input.section === null
+            ? {
+                type: "course/save-for-later",
+                planId: plan.id,
+                courseCode,
+                now: nowIso(ctx),
+              }
+            : {
+                type: "course/add",
+                planId: plan.id,
+                courseCode,
+                section,
+                now: nowIso(ctx),
+              },
           (next) => ({
             plan: planView(
               next.plans.find((p) => p.id === plan.id) ?? plan,
-              mainOf(docs, plan.termId),
+              next.plans,
+              mainPlansOf(docs),
             ),
           }),
           "The plan already has that.",
@@ -345,7 +400,7 @@ export const PLAN_WRITE_TOOLS = [
     scope: "plans:write",
     routes: ["sync/push"],
     description:
-      "Take a course out of one of the signed-in person's schedule plans, with its section. To keep it without a section, use terpsicle_add_course with no section.",
+      "Take a course out of one of the signed-in person's schedule plans, with its section. To keep it without a section, use terpsicle_add_course with section null.",
     inputSchema: z.object({
       plan_id: PlanId,
       course: z.string().min(1).max(20).describe("Like CMSC351."),
@@ -366,7 +421,8 @@ export const PLAN_WRITE_TOOLS = [
           (next) => ({
             plan: planView(
               next.plans.find((p) => p.id === plan.id) ?? plan,
-              mainOf(docs, plan.termId),
+              next.plans,
+              mainPlansOf(docs),
             ),
           }),
           `${courseCode} isn't in that plan.`,
@@ -411,7 +467,8 @@ export const PLAN_WRITE_TOOLS = [
           (next) => ({
             plan: planView(
               next.plans.find((p) => p.id === plan.id) ?? plan,
-              mainOf(docs, plan.termId),
+              next.plans,
+              mainPlansOf(docs),
             ),
           }),
           "Nothing changed.",
@@ -539,6 +596,13 @@ function fourYearChange(
   if (!stored)
     throw new ToolInputError(
       `They have no four-year plan ${docId}. terpsicle_get_four_year_plan lists them.`,
+    );
+  if (
+    action.type === "add" &&
+    stored.doc.entries.length >= FOUR_YEAR_MAX_ENTRIES
+  )
+    throw new ToolInputError(
+      `A four-year plan holds up to ${FOUR_YEAR_MAX_ENTRIES} courses. Remove one to add another.`,
     );
   const before: FourYearState = { docs: docs.fourYear.map((d) => d.doc) };
   const next = fourYearReducer(before, action);

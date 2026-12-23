@@ -20,6 +20,8 @@ import {
 //   of that page used, else the most recently kept page (every path serves
 //   the same app). So a new deploy is always picked up on the next online
 //   load, and there's no "stuck on an old version" state to escape.
+//   A copy names its own build's files, which go when a new version takes
+//   over; one whose files are gone can't start, so the next that can is used.
 //   The kept copy never says it was asked for signed in: opened offline
 //   after signing out, it would hold an empty account's place. This
 //   browser's own record says which it is (~/lib/boot-hints).
@@ -267,7 +269,8 @@ export function installServiceWorker(
   const PAGES = `terpsicle-pages-v${config.version}`;
   const PASS = /^\/(api|auth|avatars|data)(\/|$)/;
   const ASSETS = `terpsicle-assets-v${config.version}`;
-  const SHELL = `terpsicle-shell-v${config.version}-${config.build}`;
+  const SHELLS = `terpsicle-shell-v${config.version}-`;
+  const SHELL = `${SHELLS}${config.build}`;
   const origin = sw.location.origin;
 
   sw.addEventListener("install", (event) => {
@@ -295,21 +298,79 @@ export function installServiceWorker(
     if (data && data.type === config.skipWaitingMessage) void sw.skipWaiting();
   });
 
+  /** A build file from the first of these caches that has it. */
+  const keptFile = async (
+    file: Request | string,
+    names: readonly string[],
+  ): Promise<Response | undefined> => {
+    for (const name of names) {
+      const kept = await (await cacheStorage.open(name)).match(file);
+      if (kept) return kept;
+    }
+    return undefined;
+  };
+
+  /** Whether a kept page can start offline: these caches have every script and stylesheet it names. */
+  const starts = async (
+    kept: Response,
+    names: readonly string[],
+  ): Promise<boolean> => {
+    const html = await kept.text();
+    const files = html.match(/\/assets\/[^"'\s\\<>()]+\.(?:js|css)\b/g);
+    for (const file of new Set(files))
+      if (!(await keptFile(`${origin}${file}`, names))) return false;
+    return true;
+  };
+
+  /** Whether any kept page can start with only these caches. */
+  const anyStarts = async (names: readonly string[]): Promise<boolean> => {
+    const cache = await cacheStorage.open(PAGES);
+    for (const key of [...(await cache.keys())].reverse()) {
+      const kept = await cache.match(key);
+      if (kept && (await starts(kept, names))) return true;
+    }
+    return false;
+  };
+
+  /**
+   * The shell of the version before that something still needs: when no kept
+   * page is from this build yet (it took over before one loaded), the newest
+   * old shell a kept page starts with, so there's always one that opens
+   * offline. It goes the next time a version takes over.
+   */
+  const spareShell = async (
+    names: readonly string[],
+  ): Promise<string | undefined> => {
+    if (!names.includes(PAGES) || (await anyStarts([SHELL, ASSETS])))
+      return undefined;
+    const old = names.filter((n) => n.startsWith(SHELLS) && n !== SHELL);
+    for (const name of old.reverse())
+      if (await anyStarts([name, SHELL, ASSETS])) return name;
+    return undefined;
+  };
+
   sw.addEventListener("activate", (event) => {
     event.waitUntil(
       (async () => {
-        for (const name of await cacheStorage.keys())
-          if (
-            name.startsWith("terpsicle-") &&
-            name !== PAGES &&
-            name !== ASSETS &&
-            name !== SHELL
-          )
-            await cacheStorage.delete(name);
-        await sw.clients.claim();
+        try {
+          const names = await cacheStorage.keys();
+          const keep = [PAGES, ASSETS, SHELL, await spareShell(names)];
+          for (const name of names)
+            if (name.startsWith("terpsicle-") && !keep.includes(name))
+              await cacheStorage.delete(name);
+        } finally {
+          // Whatever the caches did: Reload waits for this (watchForUpdates).
+          await sw.clients.claim();
+        }
       })(),
     );
   });
+
+  /** Other builds' shells here: a spare one (`activate`), or the next version's, waiting. */
+  const otherShells = async (): Promise<string[]> =>
+    (await cacheStorage.keys()).filter(
+      (name) => name.startsWith(SHELLS) && name !== SHELL,
+    );
 
   /** A page as anyone would be given it: without the mark of a session. */
   const unmarked = async (response: Response): Promise<Response> => {
@@ -342,30 +403,33 @@ export function installServiceWorker(
       }
       return response;
     } catch (error) {
-      // Offline: the last copy of this page, else the scheduler's (the
-      // installed app's start page), else the page kept most recently (a put
-      // moves its entry to the end), since every path serves the same app.
-      const saved =
-        (await cache.match(key)) ??
-        (await cache.match(`${origin}${config.startUrl}`));
-      if (saved) return saved;
-      const newest = (await cache.keys()).at(-1);
-      const fallback = newest ? await cache.match(newest) : undefined;
-      if (fallback) return fallback;
+      // Offline: the last copy of this page, else the installed app's start
+      // page, else the page kept most recently (a put moves its entry to the
+      // end), since every path serves the same app: the first whose build's
+      // files are here too.
+      const files = [SHELL, ASSETS, ...(await otherShells())];
+      const newestFirst = [...(await cache.keys())].reverse();
+      let first: Response | undefined;
+      for (const url of [key, `${origin}${config.startUrl}`, ...newestFirst]) {
+        const saved = await cache.match(url);
+        if (!saved) continue;
+        if (await starts(saved.clone(), files)) return saved;
+        first ??= saved;
+      }
+      if (first) return first;
       throw error;
     }
   };
 
   const asset = async (request: Request): Promise<Response> => {
-    const shell = await cacheStorage.open(SHELL);
-    const precached = await shell.match(request);
-    if (precached) return precached;
-    const cache = await cacheStorage.open(ASSETS);
-    const saved = await cache.match(request);
+    const saved =
+      (await keptFile(request, [SHELL, ASSETS])) ??
+      (await keptFile(request, await otherShells()));
     if (saved) return saved;
     const response = await doFetch(request);
     if (response.ok) {
       try {
+        const cache = await cacheStorage.open(ASSETS);
         await cache.put(request, response.clone());
         const keys = await cache.keys();
         // Oldest first (insertion order).

@@ -22,6 +22,17 @@ export function seatCounts(
 }
 
 /**
+ * What an open-seats filter keeps, everywhere one is. An unknown count
+ * passes: we can't say the section is full.
+ */
+export function mayBeOpen(
+  seats: SeatsMap | null | undefined,
+  key: SectionKey,
+): boolean {
+  return seatCounts(seats, key)?.open !== 0;
+}
+
+/**
  * Low means "may fill before you register": 5 or fewer open seats, or 10% or
  * less of the section. The absolute floor decides small sections (a 20-seat
  * discussion with 5 left goes in one registration window); the share decides

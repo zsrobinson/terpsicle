@@ -144,12 +144,16 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
       // The first step is over all the same, so nothing waits on it forever.
       await vi.waitFor(() => expect(host.settled).toHaveBeenCalled(), WAIT);
       expect(uploaded).not.toHaveBeenCalled();
+      expect(useSyncStatus.getState().savedAt).toBeNull();
 
       server.current = fake;
+      const before = Date.now();
       uploaded.mockImplementation(() => expect(fake.plans().size).toBe(3));
       useSyncStatus.getState().syncNow?.();
       await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
       expect(uploaded).toHaveBeenCalledOnce();
+      // The save dot says how long ago that was.
+      expect(useSyncStatus.getState().savedAt).toBeGreaterThanOrEqual(before);
     } finally {
       window.removeEventListener(SYNC_UPLOADED_EVENT, uploaded);
     }
@@ -313,6 +317,7 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     stopSync();
     expect(status()).toBe("off");
     expect(useSyncStatus.getState().syncNow).toBeNull();
+    expect(useSyncStatus.getState().savedAt).toBeNull();
 
     // Signed out in this browser, a plan made meanwhile isn't dirty; the
     // next start joins the account afresh, so it goes up anyway.

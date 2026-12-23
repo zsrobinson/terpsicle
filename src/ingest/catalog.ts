@@ -79,6 +79,15 @@ export const BuildingRoomsSchema = z.object({
 });
 export type BuildingRooms = z.infer<typeof BuildingRoomsSchema>;
 
+/** A class seen in a building: one with no room yet keeps the room we know. */
+export function noteRoom(
+  codes: BuildingRooms["codes"],
+  code: string,
+  seen: BuildingRooms["codes"][string],
+): void {
+  codes[code] = { ...seen, room: seen.room ?? codes[code]?.room ?? null };
+}
+
 const orphansKey = (termId: string) =>
   `${JOBS_PREFIX}catalog/${termId}/orphans.json`;
 const OrphansSchema = z.object({ firstSeen: z.record(z.string(), z.string()) });
@@ -143,8 +152,11 @@ export async function runCatalog(
       BuildingRoomsSchema,
       log,
     );
+    const codes = { ...previous?.codes };
+    for (const [code, seen] of Object.entries(rooms))
+      noteRoom(codes, code, seen);
     await writeJson(store, BUILDING_ROOMS_KEY, {
-      codes: { ...(previous?.codes ?? {}), ...rooms },
+      codes,
     } satisfies BuildingRooms);
   }
 
@@ -308,7 +320,8 @@ async function crawlDepartment(
     sectionCount += course.sections.length;
     for (const section of course.sections) {
       for (const m of section.meetings) {
-        if (m.building) rooms[m.building] = { room: m.room, lastSeen: seenAt };
+        if (m.building)
+          noteRoom(rooms, m.building, { room: m.room, lastSeen: seenAt });
       }
     }
   }

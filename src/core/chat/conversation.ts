@@ -313,15 +313,20 @@ function takenDown(state: Conversation, id: ChatMessageId): Conversation {
   return { ...next, withdrawn: { ...next.withdrawn, [id]: was } };
 }
 
-/** A classmate's message just sent is one more you haven't read, until `read`. */
-function counted(state: Conversation, m: ChatMessage): Conversation {
+/**
+ * A classmate's message the room hadn't seen is one more you haven't read,
+ * until `read`.
+ */
+function counted(
+  state: Conversation,
+  { message: m, fresh }: Extract<ChatServerFrame, { type: "message" }>,
+): Conversation {
   const { [m.id]: was, ...withdrawn } = state.withdrawn;
   if (was && !(m.id in state.byId)) {
     const unread = (state.rooms[m.room]?.unread ?? 0) + (was.unread ? 1 : 0);
     return withUnread({ ...state, withdrawn }, m.room, unread);
   }
-  const sent = !(m.id in state.byId) && m.editedAt === null && !m.deleted;
-  if (!sent || isYours(state, m)) return state;
+  if (!fresh || m.id in state.byId || isYours(state, m)) return state;
   return withUnread(state, m.room, (state.rooms[m.room]?.unread ?? 0) + 1);
 }
 
@@ -401,7 +406,7 @@ function applyFrame(
         upsert(
           frame.message.deleted
             ? deletedSince(state, frame.message.id)
-            : counted(state, frame.message),
+            : counted(state, frame),
           frame.message,
         ),
         frame.message,

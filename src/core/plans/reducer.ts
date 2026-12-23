@@ -18,7 +18,7 @@ import type {
   SectionSnapshot,
   TermId,
 } from "../schema";
-import { sectionKey } from "../schema";
+import { parseSectionKey, sectionKey } from "../schema";
 import { tabsInTerm } from "./main-plan";
 import { cleanPlanName, copyName, nextPlanName } from "./naming";
 
@@ -218,16 +218,27 @@ function setRegistered(
       : kept;
   if (next.length === before.length && next.every((k, i) => k === before[i]))
     return state;
-  const { registered: _, ...rest } = plan;
-  const updated: Plan = {
-    ...rest,
-    ...(next.length > 0 ? { registered: next } : {}),
-    updatedAt: action.now,
-  };
+  const updated: Plan = { ...withMarks(plan, next), updatedAt: action.now };
   return {
     ...state,
     plans: state.plans.map((p) => (p === plan ? updated : p)),
   };
+}
+
+/** A plan with these Registered marks: no field when there are none. */
+function withMarks(plan: Plan, registered: SectionKey[]): Plan {
+  const { registered: _, ...rest } = plan;
+  return registered.length > 0 ? { ...rest, registered } : rest;
+}
+
+/** A plan with none of a course's sections marked Registered. */
+function withoutMarks(plan: Plan, courseCode: CourseCode): Plan {
+  return withMarks(
+    plan,
+    (plan.registered ?? []).filter(
+      (k) => parseSectionKey(k)?.courseCode !== courseCode,
+    ),
+  );
 }
 
 /** A plan with its own hue for a course set (`color`) or dropped (null). */
@@ -493,13 +504,17 @@ export function plansReducer(
           ? cs.filter((c) => c.courseCode !== action.courseCode)
           : cs,
       );
-      // Its hue here goes with it: added again, it's picked afresh.
+      // Its hue and Registered mark here go with it: added again, it's
+      // picked afresh, and nobody has said they're in it.
       if (removed === state) return state;
       return {
         ...removed,
         plans: removed.plans.map((p) =>
           p.id === action.planId
-            ? withPlanColor(p, action.courseCode, null)
+            ? withoutMarks(
+                withPlanColor(p, action.courseCode, null),
+                action.courseCode,
+              )
             : p,
         ),
       };

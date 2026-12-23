@@ -22,7 +22,6 @@ import {
   courseFilter,
   courseLevel,
   coversGenEds,
-  hasOpenSeats,
   isFiltering,
   matchesCredits,
   NO_FILTERS,
@@ -245,19 +244,22 @@ describe("filters", () => {
     expect(courseLevel("CMSC789A")).toBe(700);
   });
 
-  it("finds open seats in any section", () => {
+  it("open seats passes counts it doesn't know, as Generate does", () => {
     const c = aCourse({
       sections: [aSection({ code: "0101" }), aSection({ code: "0201" })],
     });
-    const full: Record<string, SeatTuple> = {
-      "CMSC351-0101": aSeatTuple({ open: 0 }),
-      "CMSC351-0301": aSeatTuple({ open: 5 }),
-    };
-    expect(hasOpenSeats(c, full)).toBe(false);
-    expect(hasOpenSeats(c, { "CMSC351-0201": aSeatTuple({ open: 1 }) })).toBe(
-      true,
-    );
-    expect(hasOpenSeats(c, null)).toBe(false);
+    const keeps = (seats: Record<string, SeatTuple> | null) =>
+      courseFilter({ ...NO_FILTERS, openSeats: true }, { seats, fit: null })(c);
+    // The term's counts haven't loaded.
+    expect(keeps(null)).toBe(true);
+    const none = aCourse({ sections: [] });
+    const open = { ...NO_FILTERS, openSeats: true };
+    expect(courseFilter(open, { seats: null, fit: null })(none)).toBe(true);
+    expect(courseFilter(open, { seats: {}, fit: null })(none)).toBe(false);
+    // They have, without one of its sections.
+    const full = aSeatTuple({ open: 0 });
+    expect(keeps({ "CMSC351-0101": full })).toBe(true);
+    expect(keeps({ "CMSC351-0101": full, "CMSC351-0201": full })).toBe(false);
   });
 
   it("combines everything into one predicate", () => {
@@ -536,6 +538,67 @@ describe("the words students use for a course", () => {
       "HIST200",
       "HIST111",
       "ARTH200",
+    ]);
+  });
+
+  it.each([
+    ["cs 131", "CMSC131"],
+    ["cs131", "CMSC131"],
+    ["compsci", "CMSC131"],
+    ["orgo", "CHEM231"],
+    ["orgo 2", "CHEM241"],
+    ["micro", "ECON200"],
+    ["psych", "PSYC100"],
+  ])("knows the nickname: %s → %s", (query, first) => {
+    expect(searchCourses(named, query)[0]).toBe(first);
+    expect(searchCourses(rows, query)[0]).toBe(first);
+  });
+
+  it("finds a course by one of its sections, however it's written", () => {
+    for (const query of [
+      "cmsc131 0101",
+      "cmsc 131 0101",
+      "CMSC131-0101",
+      "cmsc131 (fc01)",
+    ])
+      expect(searchCourses(named, query)[0], query).toBe("CMSC131");
+    // Not a course the term has: nothing says what was meant.
+    expect(searchCourses(named, "cmsc999 0101")).toEqual([]);
+  });
+
+  it("looks past what comes before a professor's name", () => {
+    const taught = createCourseSearch([
+      aCourse({
+        code: "CMSC330",
+        sections: [aSection({ instructors: ["Ada Hollis"] })],
+      }),
+    ]);
+    for (const query of ["dr hollis", "dr. hollis", "Prof. Hollis"])
+      expect(searchCourses(taught, query), query).toEqual(["CMSC330"]);
+  });
+
+  it("keeps what a nickname finds as typed, after what it stands for", () => {
+    const csi = createCourseSearch([
+      ...term,
+      aCourse({ code: "ENME427", title: "CSI Mechanical" }),
+    ]);
+    const found = searchCourses(csi, "cs");
+    expect(found[0]).toBe("CMSC131");
+    expect(found.at(-1)).toBe("ENME427");
+  });
+
+  it("puts a regular course before the topics and graduate courses its words fit as well", () => {
+    const words = createCourseSearch(
+      ["PHYS709", "PHYS798A", "PHYS371", "PHYS389", "PHYS171"].map((code) =>
+        aCourse({ code, title: "Modern Physics" }),
+      ),
+    );
+    expect(searchCourses(words, "physics")).toEqual([
+      "PHYS171",
+      "PHYS371",
+      "PHYS389",
+      "PHYS709",
+      "PHYS798A",
     ]);
   });
 

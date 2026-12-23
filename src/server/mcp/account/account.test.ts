@@ -4,7 +4,9 @@ import {
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import type { SyncPushDoc } from "~/core/schema";
+import { type SyncPushDoc, TODO_MAX_HIDDEN } from "~/core/schema";
+import { newYorkDateOf } from "~/core/time/zones";
+import { ownTaskDue } from "~/core/todo/tasks";
 import {
   aFourYear,
   aFourYearEntry,
@@ -659,14 +661,110 @@ describe("what a connected app can reach", () => {
     const uid = (JSON.parse(saved.text) as { item: { uid: string } }).item.uid;
 
     // A names B's task: nothing of B's changes.
-    await call(tokenA, "terpsicle_delete_task", { uid });
-    await call(tokenA, "terpsicle_set_task_done", { uid, done: true });
+    for (const [name, args] of [
+      ["terpsicle_delete_task", { uid }],
+      ["terpsicle_set_task_done", { uid, done: true }],
+      ["terpsicle_save_task", { uid, title: "A's now" }],
+    ] as const) {
+      const answer = await call(tokenA, name, args);
+      expect(answer.isError).toBe(true);
+      expect(answer.text).toContain(`they have no Todo item ${uid}`);
+    }
     const listB = await call(tokenB, "terpsicle_list_todo");
     expect(listB.text).toContain("B's task");
     expect(JSON.parse(listB.text).done).toEqual([]);
     expect((await call(tokenA, "terpsicle_list_todo")).text).not.toContain(
       "B's task",
     );
+  });
+
+  it("changes only what it's given of a task", async () => {
+    const person = await signIn("taskeditor");
+    const { access } = await connect(person, ["read", "todo:write"]);
+    const save = async (args: object) => {
+      const answer = await call(access, "terpsicle_save_task", args);
+      return answer.isError ? answer.text : JSON.parse(answer.text).item;
+    };
+    const dueDate = newYorkDateOf(Date.now() + 5 * 86_400_000);
+    const later = newYorkDateOf(Date.now() + 6 * 86_400_000);
+    const made = await save({
+      title: "Essay",
+      course: "ENGL101",
+      dueDate,
+      dueTime: "17:30",
+    });
+    const { uid } = made;
+    expect(await save({ uid, title: "Essay draft" })).toEqual({
+      ...made,
+      title: "Essay draft",
+    });
+    expect(await save({ uid, dueDate: later })).toMatchObject({
+      title: "Essay draft",
+      courseCode: "ENGL101",
+      ...ownTaskDue(later, 17 * 60 + 30),
+    });
+    expect(await save({ uid, dueTime: null })).toMatchObject({
+      dueDate: later,
+      dueAt: null,
+    });
+    expect(await save({ uid, dueTime: "09:00" })).toMatchObject(
+      ownTaskDue(later, 9 * 60),
+    );
+    // No date, no time.
+    expect(await save({ uid, dueDate: null, course: null })).toMatchObject({
+      title: "Essay draft",
+      courseCode: null,
+      dueDate: null,
+      dueAt: null,
+    });
+    expect(await save({ uid, dueTime: "09:00" })).toBe(
+      "A dueTime needs a dueDate.",
+    );
+    expect(await save({ dueDate })).toBe("A new task needs a title.");
+  });
+
+  it("says so when it hides a course that isn't there, or one too many", async () => {
+    const person = await signIn("hider");
+    const { access } = await connect(person, ["read", "todo:write"]);
+    for (const course of ["CMSC351", "MATH140"])
+      await call(access, "terpsicle_save_task", { title: "Read", course });
+    const hide = (key: string, hidden = true) =>
+      call(access, "terpsicle_hide_todo_course", { key, hidden });
+    const hiddenNow = async () =>
+      JSON.parse((await call(access, "terpsicle_list_todo")).text).hidden;
+
+    const wrong = await hide("cmsc 351");
+    expect(wrong.isError).toBe(true);
+    expect(wrong.text).toContain('is in "cmsc 351"');
+    expect((await hide("CMSC351")).isError).toBe(false);
+    expect(await hiddenNow()).toEqual(["CMSC351"]);
+
+    await env.DB.batch(
+      Array.from({ length: TODO_MAX_HIDDEN - 1 }, (_, i) =>
+        env.DB.prepare(
+          "INSERT INTO todo_hidden (user_id, course_key, hidden_at) VALUES (?1, ?2, ?3)",
+        ).bind(person.id, `Old club ${i}`, new Date().toISOString()),
+      ),
+    );
+    const full = await hide("MATH140");
+    expect(full.isError).toBe(true);
+    expect(full.text).toContain("100 courses");
+    expect((await hide("CMSC351")).isError).toBe(false);
+    // One whose items are gone can still be shown again.
+    expect((await hide("Old club 0", false)).isError).toBe(false);
+    expect((await hide("MATH140")).isError).toBe(false);
+    expect(await hiddenNow()).toContain("MATH140");
+  });
+
+  it("checks off the person's own items, over and over", async () => {
+    const person = await signIn("checker");
+    const { access } = await connect(person, ["read", "todo:write"]);
+    const saved = await call(access, "terpsicle_save_task", { title: "Read" });
+    const { uid } = JSON.parse(saved.text).item;
+    for (const done of [true, true, false, false])
+      expect(
+        (await call(access, "terpsicle_set_task_done", { uid, done })).isError,
+      ).toBe(false);
   });
 
   it("holds Todo's range to the route's own limit", async () => {

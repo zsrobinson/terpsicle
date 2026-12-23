@@ -23,23 +23,23 @@ export const CHAT_PREVIEW_CHARS = 120;
 export type ChatRecipient = {
   readonly userId: string;
   readonly type: ChatNotificationType;
-  /** False for someone looking at the course's chat now, or a reply in a room they muted. */
+  /** False for someone looking at the room now, or a reply in a room they muted. */
   readonly push: boolean;
 };
 
 /**
  * Who hears about a message: everyone it mentions, then the author of the
  * message it replies to (a mention wins: one notification each). Never its
- * author. Someone connected to the course's chat gets no push (they're
- * looking); a muted room sends no push for replies, but mentions still do
- * (you were named).
+ * author. Someone looking at the room gets no push; a muted room sends no
+ * push for replies, but mentions still do (you were named).
  */
 export function chatRecipients(m: {
   author: string;
   mentioned: readonly string[];
   /** The author of the message it answers, for a reply; null otherwise. */
   repliedTo: string | null;
-  connected: ReadonlySet<string>;
+  /** People with the room on their screen now. */
+  looking: ReadonlySet<string>;
   muted: ReadonlySet<string>;
 }): ChatRecipient[] {
   const out: ChatRecipient[] = [];
@@ -48,14 +48,14 @@ export function chatRecipients(m: {
       out.push({
         userId,
         type: "chat-mention",
-        push: !m.connected.has(userId),
+        push: !m.looking.has(userId),
       });
   const t = m.repliedTo;
   if (t !== null && t !== m.author && !out.some((r) => r.userId === t))
     out.push({
       userId: t,
       type: "chat-reply",
-      push: !m.connected.has(t) && !m.muted.has(t),
+      push: !m.looking.has(t) && !m.muted.has(t),
     });
   return out;
 }

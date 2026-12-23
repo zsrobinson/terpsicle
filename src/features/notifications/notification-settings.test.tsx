@@ -571,7 +571,13 @@ describe("NotificationSettingsSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("still removes a device as the page closes, with keepalive", async () => {
+  it.each([
+    [
+      "as the page closes",
+      () => void window.dispatchEvent(new Event("pagehide")),
+    ],
+    ["in the moment after its toast has gone", () => void toast.dismiss()],
+  ])("closing the page %s doesn't stop a removal", async (_when, end) => {
     api.devices.mockResolvedValue({ devices: [aDevice()] });
     api.remove.mockResolvedValue({ status: "ok" });
     const fetchSpy = vi
@@ -581,9 +587,8 @@ describe("NotificationSettingsSection", () => {
     const row = (await screen.findByText("iPhone · Safari")).closest("li");
     if (!row) throw new Error("no row");
     await user.click(within(row).getByRole("button", { name: "Remove" }));
-    act(() => {
-      window.dispatchEvent(new Event("pagehide"));
-    });
+    await screen.findByText("Removed iPhone · Safari");
+    act(end);
     await waitFor(() => expect(api.remove).toHaveBeenCalledOnce());
     const fetcher = api.remove.mock.calls[0]?.[1]?.fetcher;
     if (!fetcher) throw new Error("no fetcher");

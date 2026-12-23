@@ -1,4 +1,4 @@
-import { type Connection, parseSectionKey } from "~/core/schema";
+import { type Connection, type DateSpan, parseSectionKey } from "~/core/schema";
 import { DAY_LONG_NAMES, formatShortDate, spokenTimeRange } from "~/core/time";
 import { VERDICT_WORDS } from "~/core/travel";
 import {
@@ -17,6 +17,11 @@ function when(entry: { day: ClassEntry["day"]; start: number; end: number }) {
   return `${DAY_LONG_NAMES[entry.day]} ${spokenTimeRange(entry.start, entry.end)}`;
 }
 
+/** Summer sessions (and some sections) meet for part of the term. */
+function meetsWords(dates: DateSpan): string {
+  return `meets ${formatShortDate(dates.start)} to ${formatShortDate(dates.end)}`;
+}
+
 export function classLabel(entry: ClassEntry): string {
   const kind =
     entry.meetingKind === "discussion" || entry.meetingKind === "lab"
@@ -25,10 +30,7 @@ export function classLabel(entry: ClassEntry): string {
   const place = entry.online
     ? "online"
     : [entry.building, entry.room].filter(Boolean).join(" ");
-  // Summer sessions (and some sections) meet for part of the term.
-  const dates = entry.dates
-    ? `, meets ${formatShortDate(entry.dates.start)} to ${formatShortDate(entry.dates.end)}`
-    : "";
+  const dates = entry.dates ? `, ${meetsWords(entry.dates)}` : "";
   return `${entry.courseCode} ${entry.sectionCode}${kind}, ${when(entry)}${place ? `, ${place}` : ""}${dates}`;
 }
 
@@ -71,6 +73,7 @@ export function ghostName(
   { readOnly = false }: { readOnly?: boolean } = {},
 ): string {
   const facts: string[] = [];
+  if (entry.dates) facts.push(meetsWords(entry.dates));
   if (entry.sectionCodes.length <= 1)
     facts.push(entry.instructors || "instructor TBA");
   if (entry.full)

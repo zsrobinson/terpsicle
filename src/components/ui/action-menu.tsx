@@ -40,7 +40,6 @@ import { RADIUS } from "./radius";
 import { SEGMENT, SEGMENTS } from "./segments";
 import type { Sheet as SheetComponent } from "./sheet";
 import { quietTooltips, WithTooltip } from "./tooltip";
-import { useBackCloses } from "./use-back-closes";
 
 // One menu, two shapes (docs/COHESION.md): from `md` up it's a Base UI Menu
 // under its trigger; on phones the same items fill a sheet from the bottom
@@ -322,8 +321,6 @@ function MenuSheet({
     goingBack.current = true;
     setSub(null);
   };
-  // As its own row back does: out of a submenu first, then out of the sheet.
-  useBackCloses(open, () => (sub === null ? onOpenChange(false) : closeSub()));
   // Every opening starts on the menu's own list.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -348,6 +345,8 @@ function MenuSheet({
       <LazySheet
         open={open}
         onOpenChange={onOpenChange}
+        // As its own row back does: out of a submenu first, then the sheet.
+        onBack={() => (sub === null ? onOpenChange(false) : closeSub())}
         aria-labelledby={headingId}
         data-slot="action-sheet"
         // Focus starts on the chosen item (or the first).

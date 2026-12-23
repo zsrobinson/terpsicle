@@ -94,20 +94,44 @@ export function toPublicReview(row: ReviewRow): PublicReview {
   };
 }
 
+/**
+ * The order readers get reviews in: newest month first, then by id. An order
+ * by the minute would say which review went up a moment ago, which the month
+ * rounding hides (V2 §7.5).
+ */
+export function byMonthThenId(
+  a: Pick<PublicReview, "id" | "createdMonth">,
+  b: Pick<PublicReview, "id" | "createdMonth">,
+): number {
+  return (
+    b.createdMonth.localeCompare(a.createdMonth) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+
+/**
+ * One page of an instructor's reviews. The cursor is the last page's last
+ * review, which still says where to go on from if it's been taken down since.
+ */
 export async function listReviews(
   env: Pick<ReviewsEnv, "DB">,
   input: ReviewListInput,
 ): Promise<ReviewListResult> {
-  // One extra row says whether there's another page.
-  const rows = await listPublished(env.DB, {
-    ...input,
-    limit: input.limit + 1,
-  });
-  const page = rows.slice(0, input.limit);
-  const last = page.at(-1);
+  const [rows, cursor] = await Promise.all([
+    // All of them: the month is New York's, which SQL can't order by.
+    listPublished(env.DB, input),
+    input.cursor === null ? null : getReview(env.DB, input.cursor),
+  ]);
+  if (input.cursor !== null && !cursor) return { reviews: [], next: null };
+  const after = cursor && toPublicReview(cursor);
+  const left = rows
+    .map(toPublicReview)
+    .filter((r) => !after || byMonthThenId(after, r) < 0)
+    .sort(byMonthThenId);
+  const page = left.slice(0, input.limit);
   return {
-    reviews: page.map(toPublicReview),
-    next: rows.length > input.limit && last ? last.id : null,
+    reviews: page,
+    next: left.length > input.limit ? (page.at(-1)?.id ?? null) : null,
   };
 }
 

@@ -126,6 +126,10 @@ export interface GhostEntry extends Timed {
   overlay?: boolean;
   /** One phrase per meeting so the picker wraps only between them. */
   when: Readonly<Record<SectionCode, readonly string[]>>;
+  /** The part of the term it meets in; null for all of it, or a merge of several. */
+  dates: DateSpan | null;
+  /** Those dates by section, for the picker: only sections with their own. */
+  datesOf: Readonly<Record<SectionCode, DateSpan>>;
   color: CourseColor;
 }
 
@@ -298,6 +302,10 @@ function ghostEntries(input: CalendarInput): {
     const key = sectionKey(course.code, rep.code);
     const times = meetingTimes(rep);
     const when = Object.fromEntries(group.sections.map((s) => [s.code, times]));
+    // A group's sections share their dates too (`timeSignature`).
+    const datesOf = Object.fromEntries(
+      group.sections.flatMap((s) => (s.dates ? [[s.code, s.dates]] : [])),
+    );
     const full =
       input.seats !== null &&
       group.sections.every(
@@ -347,6 +355,8 @@ function ghostEntries(input: CalendarInput): {
         previewed: group === previewGroup,
         previewCode: group === previewGroup ? previewCode : null,
         when,
+        dates: rep.dates ?? null,
+        datesOf,
         color,
       });
     }
@@ -404,6 +414,10 @@ export function ghostLanesFor(colWidth: number): number {
   );
 }
 
+function sameDates(a: DateSpan | null, b: DateSpan | null): boolean {
+  return a?.start === b?.start && a?.end === b?.end;
+}
+
 /** Several ghosts drawn as one, picked from a popover like a time-identical group. */
 function mergeGhosts(
   ghosts: readonly GhostEntry[],
@@ -440,6 +454,10 @@ function mergeGhosts(
     previewCode: exact ? (previewed?.previewCode ?? null) : null,
     conflicts: Object.assign({}, ...ghosts.map((g) => g.conflicts)),
     when: Object.assign({}, ...ghosts.map((g) => g.when)),
+    dates: ghosts.every((g) => sameDates(g.dates, first.dates))
+      ? first.dates
+      : null,
+    datesOf: Object.assign({}, ...ghosts.map((g) => g.datesOf)),
   };
 }
 

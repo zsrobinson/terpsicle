@@ -59,6 +59,23 @@ describe("offering", () => {
     expect(view.recent.notOnRecord).toEqual([]);
   });
 
+  it("answers a past term from the record, never the pattern", () => {
+    const historyTerms = everyTerm();
+    historyTerms.delete("202101");
+    const facts = courseOfferingFacts({
+      ...input,
+      historyTerms,
+      // The one spring it ran, against its pattern.
+      indexOffered: new Map([["CMSC474", ["202608", "202401"]]]),
+    });
+    expect(facts.summary.pattern.kind).toBe("once-a-year");
+    expect(likelihood(facts, "202408")).toBe("yes");
+    expect(likelihood(facts, "202401")).toBe("yes");
+    expect(likelihood(facts, "202501")).toBe("no");
+    expect(likelihood(facts, "202101")).toBe("unknown");
+    expect(likelihood(facts, "201508")).toBe("unknown");
+  });
+
   it("counts a term no source has as unknown, never as not offered", () => {
     const historyTerms = everyTerm();
     historyTerms.delete("202101");

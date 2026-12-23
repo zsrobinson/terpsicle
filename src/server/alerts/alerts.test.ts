@@ -818,6 +818,62 @@ describe("delivering seat alerts dependably (DATA.md §7.1)", () => {
     }
   });
 
+  it("pushes on the retry when a run failed between the inbox row and the push", async () => {
+    const { testEnv } = makeEnv({
+      PUSH_ENABLED: "true",
+      VAPID_PUBLIC_KEY: TEST_VAPID_KEYS.publicKey,
+      VAPID_PRIVATE_KEY: TEST_VAPID_KEYS.privateKey,
+    } as Partial<ApiEnv>);
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    await writeSettings(
+      env.DB,
+      "tstudent",
+      {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        seatOpen: { push: true, email: false },
+      },
+      now(),
+    );
+    const pair = await generateKeyPair("ECDH", true);
+    await saveSubscription(userDataForJob(env), {
+      userId: "tstudent",
+      endpoint: "https://fcm.googleapis.com/fcm/send/phone",
+      p256dh: toBase64url(await exportPublicKey(pair.publicKey)),
+      auth: toBase64url(crypto.getRandomValues(new Uint8Array(16))),
+      label: "iPhone · Safari",
+      now: now(),
+    });
+    const push = vi.fn(async () => new Response(null, { status: 201 }));
+    const after = reopen(SECTION, 3, AS_OF);
+    const undo = await publishSeats(after);
+    try {
+      const prepare = env.DB.prepare.bind(env.DB);
+      const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+        if (sql.includes("FROM push_subscriptions"))
+          throw new Error("D1_ERROR");
+        return prepare(sql);
+      });
+      await notifySeatChanges(testEnv, mockSeats, after, {
+        now: now(),
+        fetch: push,
+      }).finally(() => spy.mockRestore());
+      expect(push).not.toHaveBeenCalled();
+      expect((await outbox()).results).toMatchObject([
+        { channel: "app", status: "retry" },
+      ]);
+      const again = () => retrySeatAlerts(testEnv, { now: now(), fetch: push });
+      tick(11);
+      expect(await again()).toMatchObject({ due: 1, sent: 1 });
+      expect(push).toHaveBeenCalledTimes(1);
+      tick(60);
+      expect(await again()).toMatchObject({ due: 0 });
+      expect(push).toHaveBeenCalledTimes(1);
+    } finally {
+      await undo();
+    }
+  });
+
   it("records an in-app alert as delivered once it's in the inbox", async () => {
     const { testEnv, sent } = makeEnv();
     const student = await signIn("tstudent", testEnv);

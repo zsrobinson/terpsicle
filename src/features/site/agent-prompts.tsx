@@ -14,6 +14,7 @@ import {
   RAN_WORDS,
   TEACHING,
 } from "~/core/mcp/samples";
+import { creditsLabel } from "~/core/plans/credits";
 import type { CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { MiniWeek } from "~/features/generate/mini-week";
@@ -269,8 +270,8 @@ function BuiltSchedule() {
   return (
     <>
       <p>
-        This one has the best-rated instructors: {BUILT.credits} credits, all on
-        Monday, Wednesday and Friday, done by 2:50pm.
+        This one has the best-rated instructors: {creditsLabel(BUILT.credits)},
+        all on Monday, Wednesday and Friday, done by 2:50pm.
       </p>
       <HairlineFrame>
         <div className="flex max-md:flex-col">

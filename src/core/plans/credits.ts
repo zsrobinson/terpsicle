@@ -24,9 +24,14 @@ export function planCredits(
   return { min, max };
 }
 
-/** "16 credits", "1 credit", "15–17 credits". */
-export function creditsLabel({ min, max }: Credits): string {
+/** The number alone, where a label already says credits: "16", "15–17". */
+export function creditsRange({ min, max }: Credits): string {
   const n = (x: number) => String(Math.round(x * 10) / 10);
-  if (min === max) return `${n(min)} ${min === 1 ? "credit" : "credits"}`;
-  return `${n(min)}–${n(max)} credits`;
+  return min === max ? n(min) : `${n(min)}–${n(max)}`;
+}
+
+/** "16 credits", "1 credit", "15–17 credits". */
+export function creditsLabel(credits: Credits): string {
+  const one = credits.min === 1 && credits.max === 1;
+  return `${creditsRange(credits)} ${one ? "credit" : "credits"}`;
 }

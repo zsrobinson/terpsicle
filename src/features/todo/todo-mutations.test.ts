@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TodoFeedState, TodoListResult } from "~/core/schema";
 import { combineWeeks, type WeekList } from "~/core/todo";
+import { settingsKeys } from "~/features/notifications/settings-keys";
 import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
 import { createTestQueryClient } from "~/state/query/testing";
 import {
@@ -315,6 +316,22 @@ describe("ELMS", () => {
     fakeClient({ feed: aTodoFeedState({ status: "broken" }) });
     await twoWeeks();
     expect(cachedFeed(queries)?.status).toBe("broken");
+  });
+
+  it("asks for the notification settings again: the first connect turns the reminder on", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    queries.setQueryData(settingsKeys.settings, "the reminder off");
+    const stale = () => queries.getQueryState(settingsKeys.settings);
+    client.connect.mockResolvedValueOnce({ status: "not-a-feed" });
+    await connectElms(queries, "https://elms.umd.edu/feeds/calendars/x.ics");
+    expect(stale()?.isInvalidated).toBe(false);
+    client.connect.mockResolvedValueOnce({
+      status: "connected",
+      feed: aTodoFeedState(),
+    });
+    await connectElms(queries, "https://elms.umd.edu/feeds/calendars/x.ics");
+    expect(stale()?.isInvalidated).toBe(true);
   });
 
   it("disconnects once Undo's time is up, and takes ELMS's items off every week", async () => {

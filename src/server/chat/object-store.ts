@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS messages (
   edited_at    TEXT,
   check_after  INTEGER,
   deleted_at   TEXT,
+  shown        INTEGER NOT NULL DEFAULT 0,
   UNIQUE (author_id, client_req),
   UNIQUE (room_id, seq)
 );
@@ -102,6 +103,8 @@ export const MessageRowSchema = z.object({
    * column (none were deleted that way).
    */
   deleted_at: z.string().nullable().default(null),
+  /** 1 once the room has been sent it, whatever has happened to it since. */
+  shown: z.number().int(),
 });
 export type MessageRow = z.infer<typeof MessageRowSchema>;
 
@@ -135,6 +138,12 @@ export class ObjectStore {
       .map((r) => String(r.name));
     if (!columns.includes("deleted_at"))
       this.sql.exec("ALTER TABLE messages ADD COLUMN deleted_at TEXT");
+    if (!columns.includes("shown"))
+      this.sql.exec(
+        `ALTER TABLE messages ADD COLUMN shown INTEGER NOT NULL DEFAULT 0;
+         UPDATE messages SET shown = 1
+         WHERE status = 'visible' OR held_reason = 'reported' OR edited_at IS NOT NULL`,
+      );
     // Objects made before reports hid messages per reader.
     this.sql.exec(HIDES);
     // Reactions stored as one of the old five words take their emoji. Where someone had both, the emoji row stays.
@@ -245,7 +254,9 @@ export class ObjectStore {
   }
 
   /** Stores a new message at the room's next seq; the room's row comes with its first. */
-  insertMessage(m: Omit<MessageRow, "seq" | "deleted_at">): MessageRow {
+  insertMessage(
+    m: Omit<MessageRow, "seq" | "deleted_at" | "shown">,
+  ): MessageRow {
     this.ensure();
     return this.storage.transactionSync(() => {
       const seq =
@@ -282,7 +293,32 @@ export class ObjectStore {
         m.edited_at,
         m.check_after,
       );
-      return { ...m, seq, deleted_at: null };
+      return { ...m, seq, deleted_at: null, shown: 0 };
+    });
+  }
+
+  /**
+   * Posts a message now, after everything said since it was written: at its
+   * old place, whoever has read the room past it would never see it. One
+   * nothing followed stays as it is.
+   */
+  postLast(row: MessageRow, at: string): MessageRow {
+    return this.storage.transactionSync(() => {
+      const last = this.lastSeq(row.room_id) ?? row.seq;
+      if (last === row.seq) return row;
+      const seq = last + 1;
+      this.sql.exec(
+        "UPDATE rooms SET last_seq = ? WHERE room_id = ?",
+        seq,
+        row.room_id,
+      );
+      this.sql.exec(
+        "UPDATE messages SET seq = ?, created_at = ? WHERE id = ?",
+        seq,
+        at,
+        row.id,
+      );
+      return { ...row, seq, created_at: at };
     });
   }
 
@@ -311,6 +347,11 @@ export class ObjectStore {
       checkAfter,
       id,
     );
+  }
+
+  /** The room has been sent it: it's never new to them again. */
+  markShown(id: string): void {
+    this.sql.exec("UPDATE messages SET shown = 1 WHERE id = ?", id);
   }
 
   /** Pushes a message's next recheck back, so a failing check isn't retried in a tight loop. */

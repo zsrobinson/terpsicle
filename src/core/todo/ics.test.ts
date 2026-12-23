@@ -470,6 +470,83 @@ describe("parseIcs: edges", () => {
     });
   });
 
+  it("lets a cancelled event take back the copies before it, whichever comes first", () => {
+    const event = (sequence: number, ...more: string[]) =>
+      vevent(
+        "UID:a",
+        "DTSTART:20261001T120000Z",
+        "SUMMARY:Review session",
+        `SEQUENCE:${sequence}`,
+        ...more,
+      );
+    const cancelled = (sequence: number) => event(sequence, "STATUS:CANCELLED");
+    const count = (...events: string[][]) => {
+      const parse = parseIcs(vcalendar(...events.flat()), "file");
+      expect(parse.skipped).toBe(0);
+      return parse.items.length;
+    };
+    expect(count(event(0), cancelled(1))).toBe(0);
+    expect(count(cancelled(1), event(0))).toBe(0);
+    // Put back on later.
+    expect(count(cancelled(1), event(2))).toBe(1);
+    // One needs no title or date to cancel.
+    expect(count(event(0), vevent("UID:a", "STATUS:CANCELLED"))).toBe(0);
+    // Another event's, and one date of a series, cancel nothing else.
+    expect(count(event(0), vevent("UID:b", "STATUS:CANCELLED"))).toBe(1);
+    expect(
+      count(
+        event(0, "RRULE:FREQ=WEEKLY"),
+        event(1, "RECURRENCE-ID:20261008T120000Z", "STATUS:CANCELLED"),
+      ),
+    ).toBe(1);
+  });
+
+  it("keeps an assignment whose override is cancelled", () => {
+    const url = "URL:https://umd.instructure.com/calendar#assignment_12";
+    const parse = parseIcs(
+      vcalendar(
+        ...vevent(
+          "UID:event-assignment-12",
+          "DTSTART:20261001T120000Z",
+          "SUMMARY:Project 2",
+          url,
+        ),
+        ...vevent(
+          "UID:event-assignment-override-9",
+          "DTSTART:20261003T120000Z",
+          "SUMMARY:Project 2 (1 student)",
+          "STATUS:CANCELLED",
+          url,
+        ),
+      ),
+    );
+    expect(parse.items.map((i) => i.uid)).toEqual(["event-assignment-12"]);
+  });
+
+  it("reads a recurring event as its first occurrence when another date moved", () => {
+    const series = vevent(
+      "UID:hours",
+      "DTSTART;TZID=America/New_York:20260908T090000",
+      "SUMMARY:Office hours",
+      "RRULE:FREQ=WEEKLY",
+    );
+    const moved = (sequence: number) =>
+      vevent(
+        "UID:hours",
+        "RECURRENCE-ID;TZID=America/New_York:20261103T090000",
+        "DTSTART;TZID=America/New_York:20261104T140000",
+        "SUMMARY:Office hours",
+        `SEQUENCE:${sequence}`,
+      );
+    const dates = (...events: string[][]) =>
+      parseIcs(vcalendar(...events.flat()), "file").items.map((i) => i.dueDate);
+    expect(dates(series, moved(0))).toEqual(["2026-09-08"]);
+    expect(dates(series, moved(1))).toEqual(["2026-09-08"]);
+    expect(dates(moved(1), series)).toEqual(["2026-09-08"]);
+    // The one date someone was invited to, with no series in the file.
+    expect(dates(moved(0))).toEqual(["2026-11-04"]);
+  });
+
   it("skips events with no UID, no title, a too-long UID, or an impossible date", () => {
     const parse = parseIcs(
       vcalendar(
@@ -615,6 +692,7 @@ describe("robustness", () => {
       "URL:not a url",
       "SEQUENCE:x",
       "STATUS:CANCELLED",
+      "RECURRENCE-ID:20261008T120000Z",
       " folded",
     );
     fc.assert(

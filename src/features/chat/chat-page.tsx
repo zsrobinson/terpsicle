@@ -36,6 +36,7 @@ import { bootSignedIn } from "~/lib/boot-hints";
 import { CHAT_LAST_ROOM_KEY } from "~/lib/chat-device-keys";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
+import { InlineError } from "~/ui/inline-error";
 import { type BackTo, PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
 import {
@@ -351,10 +352,17 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
     );
   }, [termId, opens, listed, courses, plans]);
   const sessions = useCourseSessions(termId, follows);
-  // A message in the room on screen is read as it lands.
+  // A message in the room on screen is read as it lands, while you can see it.
   useEffect(() => {
-    useChatHome.getState().setViewing(room);
-    return () => useChatHome.getState().setViewing(null);
+    const { setViewing } = useChatHome.getState();
+    const look = () =>
+      setViewing(document.visibilityState === "visible" ? room : null);
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      setViewing(null);
+    };
   }, [room]);
   const findCourse = (replace = false) =>
     setFinding((was) => ({ seq: was.seq + 1, replace }));
@@ -589,20 +597,25 @@ function CourseRoom({
   empty: boolean;
 }) {
   const course = useChatHome((s) => s.courses.get(courseCode) ?? null);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<"no-course" | "failed" | null>(null);
   useEffect(() => {
-    if (course) return;
+    if (course || missing) return;
     let live = true;
-    void useChatHome
+    useChatHome
       .getState()
       .ensureCourse(courseCode)
-      .then((found) => {
-        if (live && !found) setMissing(true);
-      });
+      .then(
+        (found) => {
+          if (live && !found) setMissing("no-course");
+        },
+        () => {
+          if (live) setMissing("failed");
+        },
+      );
     return () => {
       live = false;
     };
-  }, [course, courseCode]);
+  }, [course, courseCode, missing]);
   const tree = course ? roomsForCourse(termId, course) : null;
   const snapshot = useSessionSnapshot(session);
   const room = tree?.byId.get(roomId) ?? null;
@@ -648,7 +661,13 @@ function CourseRoom({
               back={mobile ? backToList : undefined}
               title={<span className="ident">{courseCode}</span>}
             />
-            {course === null ? (
+            {course === null && missing === "failed" ? (
+              <InlineError
+                centered
+                message={`We couldn't load ${courseCode}'s rooms. Check your connection and try again.`}
+                onRetry={() => setMissing(null)}
+              />
+            ) : course === null ? (
               <RoomMoment
                 title={`${courseCode} has no chat this term`}
                 line="It isn't in this term's catalog."

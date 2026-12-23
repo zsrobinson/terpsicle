@@ -154,10 +154,11 @@ export function chatSyncedQuery() {
 /** Who joined a room, and whether you joined its course yourself. */
 export interface RoomJoins {
   joins: readonly Join[];
-  following: boolean;
+  /** Null when the server couldn't say: the catalog doesn't have the course. */
+  following: boolean | null;
 }
 
-const NO_JOINS: RoomJoins = { joins: [], following: false };
+const NO_JOINS: RoomJoins = { joins: [], following: null };
 
 /** A room's joins, for its timeline's grouped lines. Asked again as you come back to the tab. */
 export function roomJoinsQuery(

@@ -33,6 +33,24 @@ describe("agent views", () => {
     ]);
   });
 
+  it("has the first tab as main with no choice, or a choice that's gone", () => {
+    const b = aPlan({ id: "plan_b", termId: "202701", order: 1 });
+    const a = aPlan({ id: "plan_a", termId: "202701", order: 0 });
+    const gone = { "202701": "plan_gone" };
+    for (const mainPlans of [{}, gone])
+      expect(plansView([b, a], mainPlans).map((p) => [p.id, p.main])).toEqual([
+        ["plan_a", true],
+        ["plan_b", false],
+      ]);
+    expect(
+      settingsView(aSettingsDoc({ mainPlans: gone }), [b, a]).mainPlans,
+    ).toEqual({ "202701": "plan_a" });
+    expect(settingsView(null, [b, a])).toEqual({
+      saved: false,
+      mainPlans: { "202701": "plan_a" },
+    });
+  });
+
   it("groups a four-year plan by semester and never carries a grade", () => {
     const course = aFourYearEntry({
       id: "e1",
@@ -61,8 +79,8 @@ describe("agent views", () => {
   });
 
   it("says when settings were never saved, and words blocks", () => {
-    expect(settingsView(null)).toEqual({ saved: false });
-    const view = settingsView(aSettingsDoc());
+    expect(settingsView(null, [])).toEqual({ saved: false, mainPlans: {} });
+    const view = settingsView(aSettingsDoc(), []);
     expect(view.saved && view.blocks[0]?.when).toMatch(/^MWF 12/);
   });
 });

@@ -14,7 +14,6 @@ import {
 import { createTestQueryClient } from "~/state/query/testing";
 import { connectChatData, listLive, useChatHome } from "./chat-home";
 import { chatLatestQuery } from "./queries";
-import { isFreshMessage } from "./session";
 import { chatUnreadQuery } from "./unread-query";
 
 // The list's side of the course sockets: each frame is written into the
@@ -155,21 +154,5 @@ describe("the list, live", () => {
     expect(useChatHome.getState().live).toEqual({ CMSC351: true });
     listLive.status("CMSC351", false);
     expect(useChatHome.getState().live).toEqual({ CMSC351: false });
-  });
-});
-
-describe("isFreshMessage", () => {
-  it("is a message just sent, not one coming again", () => {
-    expect(isFreshMessage(aChatMessage(), false)).toBe(true);
-    expect(
-      isFreshMessage(aChatMessage({ replyTo: "msg_root_001" }), false),
-    ).toBe(true);
-    expect(isFreshMessage(aChatMessage(), true)).toBe(false);
-    expect(isFreshMessage(aChatMessage({ editedAt: FIXTURE_NOW }), false)).toBe(
-      false,
-    );
-    expect(
-      isFreshMessage(aChatMessage({ text: "", deleted: true }), false),
-    ).toBe(false);
   });
 });
