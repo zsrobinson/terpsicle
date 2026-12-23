@@ -36,8 +36,8 @@ const course: CoursePageData = {
       teaching: true,
       planetTerp: { rating: 3.4, reviewCount: 210 },
       terpsicle: null,
+      grades: null,
       gpa: 2.6,
-      overallGpa: 2.7,
       lastTermId: "202608",
     },
     {
@@ -46,12 +46,12 @@ const course: CoursePageData = {
       teaching: false,
       planetTerp: { rating: 4.2, reviewCount: 61 },
       terpsicle: null,
+      grades: null,
       gpa: 3.1,
-      overallGpa: 3.2,
       lastTermId: "202501",
     },
   ],
-  terms: [],
+  gradesByTerm: [],
   terpsicle: null,
 };
 
@@ -71,6 +71,8 @@ const instructor: InstructorPageData = {
     { code: "CMSC250", grades: aGradeRecord(), students: 200 },
   ],
   course: null,
+  courseGrades: null,
+  gradesByTerm: [],
   gradesThrough: "202501",
   source: null,
   terpsicle: null,

@@ -62,6 +62,9 @@ describe("planetTerpTwin", () => {
     expect(twin("/reviews/mine")).toBeNull();
     expect(twin("/reviews/mine/")).toBeNull();
     expect(twin("/reviews/demo")).toBeNull();
+    // The demo's pages are up whether or not ours are.
+    expect(twin("/reviews/demo/cmsc351")).toBeNull();
+    expect(twin("/reviews/demo/kruskal")).toBeNull();
     expect(twin("/schedule")).toBeNull();
     expect(twin("/reviewsx")).toBeNull();
     expect(twin("/")).toBeNull();

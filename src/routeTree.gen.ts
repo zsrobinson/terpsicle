@@ -62,6 +62,10 @@ import { Route as ChatCourseIndexRouteImport } from './routes/chat.$course.index
 import { Route as ChatCourseRoomRouteImport } from './routes/chat.$course.$room'
 import { Route as PlanCourseCodeRouteImport } from './routes/plan.course.$code'
 import { Route as ReviewsCoursesCodeRouteImport } from './routes/reviews.courses.$code'
+import { Route as ReviewsDemoIndexRouteImport } from './routes/reviews.demo.index'
+import { Route as ReviewsDemoSlugRouteImport } from './routes/reviews.demo.$slug'
+import { Route as ReviewsDemoMineRouteImport } from './routes/reviews.demo.mine'
+import { Route as ReviewsDemoPolicyRouteImport } from './routes/reviews.demo.policy'
 import { Route as ReviewsInstructorsIdRouteImport } from './routes/reviews.instructors.$id'
 import { Route as ScheduleBlockBlockIdRouteImport } from './routes/schedule.block.$blockId'
 import { Route as ScheduleConnectionConnectionIdRouteImport } from './routes/schedule.connection.$connectionId'
@@ -333,6 +337,26 @@ const ReviewsCoursesCodeRoute = ReviewsCoursesCodeRouteImport.update({
   path: '/reviews/courses/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewsDemoIndexRoute = ReviewsDemoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ReviewsDemoRoute,
+} as any)
+const ReviewsDemoSlugRoute = ReviewsDemoSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ReviewsDemoRoute,
+} as any)
+const ReviewsDemoMineRoute = ReviewsDemoMineRouteImport.update({
+  id: '/mine',
+  path: '/mine',
+  getParentRoute: () => ReviewsDemoRoute,
+} as any)
+const ReviewsDemoPolicyRoute = ReviewsDemoPolicyRouteImport.update({
+  id: '/policy',
+  path: '/policy',
+  getParentRoute: () => ReviewsDemoRoute,
+} as any)
 const ReviewsInstructorsIdRoute = ReviewsInstructorsIdRouteImport.update({
   id: '/reviews/instructors/$id',
   path: '/reviews/instructors/$id',
@@ -385,7 +409,7 @@ export interface FileRoutesByFullPath {
   '/plan/search': typeof PlanSearchRoute
   '/plan/shared': typeof PlanSharedRoute
   '/reviews/$slug': typeof ReviewsSlugRoute
-  '/reviews/demo': typeof ReviewsDemoRoute
+  '/reviews/demo': typeof ReviewsDemoRouteWithChildren
   '/reviews/mine': typeof ReviewsMineRoute
   '/reviews/policy': typeof ReviewsPolicyRoute
   '/schedule/blocks': typeof ScheduleBlocksRoute
@@ -413,12 +437,16 @@ export interface FileRoutesByFullPath {
   '/chat/$course/$room': typeof ChatCourseRoomRoute
   '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
+  '/reviews/demo/$slug': typeof ReviewsDemoSlugRoute
+  '/reviews/demo/mine': typeof ReviewsDemoMineRoute
+  '/reviews/demo/policy': typeof ReviewsDemoPolicyRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
   '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof ScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
   '/chat/$course/': typeof ChatCourseIndexRoute
+  '/reviews/demo/': typeof ReviewsDemoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -442,7 +470,6 @@ export interface FileRoutesByTo {
   '/plan/search': typeof PlanSearchRoute
   '/plan/shared': typeof PlanSharedRoute
   '/reviews/$slug': typeof ReviewsSlugRoute
-  '/reviews/demo': typeof ReviewsDemoRoute
   '/reviews/mine': typeof ReviewsMineRoute
   '/reviews/policy': typeof ReviewsPolicyRoute
   '/schedule/blocks': typeof ScheduleBlocksRoute
@@ -470,12 +497,16 @@ export interface FileRoutesByTo {
   '/chat/$course/$room': typeof ChatCourseRoomRoute
   '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
+  '/reviews/demo/$slug': typeof ReviewsDemoSlugRoute
+  '/reviews/demo/mine': typeof ReviewsDemoMineRoute
+  '/reviews/demo/policy': typeof ReviewsDemoPolicyRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
   '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof ScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
   '/chat/$course': typeof ChatCourseIndexRoute
+  '/reviews/demo': typeof ReviewsDemoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -503,7 +534,7 @@ export interface FileRoutesById {
   '/plan/search': typeof PlanSearchRoute
   '/plan_/shared': typeof PlanSharedRoute
   '/reviews/$slug': typeof ReviewsSlugRoute
-  '/reviews/demo': typeof ReviewsDemoRoute
+  '/reviews/demo': typeof ReviewsDemoRouteWithChildren
   '/reviews/mine': typeof ReviewsMineRoute
   '/reviews/policy': typeof ReviewsPolicyRoute
   '/schedule/blocks': typeof ScheduleBlocksRoute
@@ -531,12 +562,16 @@ export interface FileRoutesById {
   '/chat/$course/$room': typeof ChatCourseRoomRoute
   '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
+  '/reviews/demo/$slug': typeof ReviewsDemoSlugRoute
+  '/reviews/demo/mine': typeof ReviewsDemoMineRoute
+  '/reviews/demo/policy': typeof ReviewsDemoPolicyRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
   '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof ScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
   '/chat/$course/': typeof ChatCourseIndexRoute
+  '/reviews/demo/': typeof ReviewsDemoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -593,12 +628,16 @@ export interface FileRouteTypes {
     | '/chat/$course/$room'
     | '/plan/course/$code'
     | '/reviews/courses/$code'
+    | '/reviews/demo/$slug'
+    | '/reviews/demo/mine'
+    | '/reviews/demo/policy'
     | '/reviews/instructors/$id'
     | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
     | '/chat/$course/'
+    | '/reviews/demo/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -622,7 +661,6 @@ export interface FileRouteTypes {
     | '/plan/search'
     | '/plan/shared'
     | '/reviews/$slug'
-    | '/reviews/demo'
     | '/reviews/mine'
     | '/reviews/policy'
     | '/schedule/blocks'
@@ -650,12 +688,16 @@ export interface FileRouteTypes {
     | '/chat/$course/$room'
     | '/plan/course/$code'
     | '/reviews/courses/$code'
+    | '/reviews/demo/$slug'
+    | '/reviews/demo/mine'
+    | '/reviews/demo/policy'
     | '/reviews/instructors/$id'
     | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
     | '/chat/$course'
+    | '/reviews/demo'
   id:
     | '__root__'
     | '/'
@@ -710,12 +752,16 @@ export interface FileRouteTypes {
     | '/chat/$course/$room'
     | '/plan/course/$code'
     | '/reviews/courses/$code'
+    | '/reviews/demo/$slug'
+    | '/reviews/demo/mine'
+    | '/reviews/demo/policy'
     | '/reviews/instructors/$id'
     | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
     | '/chat/$course/'
+    | '/reviews/demo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -739,7 +785,7 @@ export interface RootRouteChildren {
   OauthConsentRoute: typeof OauthConsentRoute
   PlanSharedRoute: typeof PlanSharedRoute
   ReviewsSlugRoute: typeof ReviewsSlugRoute
-  ReviewsDemoRoute: typeof ReviewsDemoRoute
+  ReviewsDemoRoute: typeof ReviewsDemoRouteWithChildren
   ReviewsMineRoute: typeof ReviewsMineRoute
   ReviewsPolicyRoute: typeof ReviewsPolicyRoute
   SettingsAccountRoute: typeof SettingsAccountRoute
@@ -1129,6 +1175,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewsCoursesCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reviews/demo/': {
+      id: '/reviews/demo/'
+      path: '/'
+      fullPath: '/reviews/demo/'
+      preLoaderRoute: typeof ReviewsDemoIndexRouteImport
+      parentRoute: typeof ReviewsDemoRoute
+    }
+    '/reviews/demo/$slug': {
+      id: '/reviews/demo/$slug'
+      path: '/$slug'
+      fullPath: '/reviews/demo/$slug'
+      preLoaderRoute: typeof ReviewsDemoSlugRouteImport
+      parentRoute: typeof ReviewsDemoRoute
+    }
+    '/reviews/demo/mine': {
+      id: '/reviews/demo/mine'
+      path: '/mine'
+      fullPath: '/reviews/demo/mine'
+      preLoaderRoute: typeof ReviewsDemoMineRouteImport
+      parentRoute: typeof ReviewsDemoRoute
+    }
+    '/reviews/demo/policy': {
+      id: '/reviews/demo/policy'
+      path: '/policy'
+      fullPath: '/reviews/demo/policy'
+      preLoaderRoute: typeof ReviewsDemoPolicyRouteImport
+      parentRoute: typeof ReviewsDemoRoute
+    }
     '/reviews/instructors/$id': {
       id: '/reviews/instructors/$id'
       path: '/reviews/instructors/$id'
@@ -1239,6 +1313,24 @@ const ScheduleRouteWithChildren = ScheduleRoute._addFileChildren(
   ScheduleRouteChildren,
 )
 
+interface ReviewsDemoRouteChildren {
+  ReviewsDemoSlugRoute: typeof ReviewsDemoSlugRoute
+  ReviewsDemoMineRoute: typeof ReviewsDemoMineRoute
+  ReviewsDemoPolicyRoute: typeof ReviewsDemoPolicyRoute
+  ReviewsDemoIndexRoute: typeof ReviewsDemoIndexRoute
+}
+
+const ReviewsDemoRouteChildren: ReviewsDemoRouteChildren = {
+  ReviewsDemoSlugRoute: ReviewsDemoSlugRoute,
+  ReviewsDemoMineRoute: ReviewsDemoMineRoute,
+  ReviewsDemoPolicyRoute: ReviewsDemoPolicyRoute,
+  ReviewsDemoIndexRoute: ReviewsDemoIndexRoute,
+}
+
+const ReviewsDemoRouteWithChildren = ReviewsDemoRoute._addFileChildren(
+  ReviewsDemoRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
@@ -1260,7 +1352,7 @@ const rootRouteChildren: RootRouteChildren = {
   OauthConsentRoute: OauthConsentRoute,
   PlanSharedRoute: PlanSharedRoute,
   ReviewsSlugRoute: ReviewsSlugRoute,
-  ReviewsDemoRoute: ReviewsDemoRoute,
+  ReviewsDemoRoute: ReviewsDemoRouteWithChildren,
   ReviewsMineRoute: ReviewsMineRoute,
   ReviewsPolicyRoute: ReviewsPolicyRoute,
   SettingsAccountRoute: SettingsAccountRoute,

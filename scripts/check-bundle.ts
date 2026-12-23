@@ -416,7 +416,10 @@ export const ROUTE_BUDGETS: readonly {
     "/reviews/$slug",
     "/reviews/mine",
     "/reviews/policy",
-    "/reviews/demo",
+    "/reviews/demo/",
+    "/reviews/demo/$slug",
+    "/reviews/demo/mine",
+    "/reviews/demo/policy",
   ].map((route) => ({
     route,
     budget: REVIEWS_BUDGET,
