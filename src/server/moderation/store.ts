@@ -289,6 +289,26 @@ export function setQueueStatus(
     .bind(id, status, closedAt?.toISOString() ?? null);
 }
 
+/**
+ * A retry's row as it was when its text was read: an edit or a report since
+ * makes it another question, which that screening doesn't answer.
+ */
+const UNCHANGED =
+  "id = ?1 AND status = 'retry' AND json_extract(snapshot, '$.text') = ?2";
+
+export async function retryUnchanged(
+  db: D1Database,
+  id: string,
+  text: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT 1 AS found FROM moderation_queue WHERE ${UNCHANGED}`)
+    .bind(id, text)
+    .first();
+  return row !== null;
+}
+
+/** Keeps a retry's answer on its row, if the row's still the one it read. */
 export function updateRetryRow(
   db: D1Database,
   id: string,
@@ -301,10 +321,11 @@ export function updateRetryRow(
 ): D1PreparedStatement {
   return db
     .prepare(
-      "UPDATE moderation_queue SET status = ?2, snapshot = ?3, labels = ?4, urgent = ?5 WHERE id = ?1",
+      `UPDATE moderation_queue SET status = ?3, snapshot = ?4, labels = ?5, urgent = ?6 WHERE ${UNCHANGED}`,
     )
     .bind(
       id,
+      update.snapshot.text,
       update.status,
       JSON.stringify(update.snapshot),
       JSON.stringify(update.labels),
@@ -312,11 +333,15 @@ export function updateRetryRow(
     );
 }
 
-export function deleteQueueRow(
+/** Drops a retry's row once it's answered, if it's still the one it read. */
+export function deleteRetryRow(
   db: D1Database,
   id: string,
+  text: string,
 ): D1PreparedStatement {
-  return db.prepare("DELETE FROM moderation_queue WHERE id = ?1").bind(id);
+  return db
+    .prepare(`DELETE FROM moderation_queue WHERE ${UNCHANGED}`)
+    .bind(id, text);
 }
 
 /** Blanks the text of items closed more than SNAPSHOT_DAYS ago; returns how many. */

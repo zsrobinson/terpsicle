@@ -38,12 +38,13 @@ import {
   blankOldSnapshots,
   decisionOf,
   decisionsFor,
-  deleteQueueRow,
+  deleteRetryRow,
   dropWaitingQueueItem,
   getWaitingRow,
   insertDecision,
   listRetryRows,
   queueOpenItem,
+  retryUnchanged,
   setQueueStatus,
   updateRetryRow,
   upsertQueueItem,
@@ -370,6 +371,12 @@ export async function retryHeld(
         activeAssignments: s.activeAssignments,
       },
     });
+    // Edited, reported or deleted while the models read it: this answer is
+    // about something else. What's waiting now gets its own.
+    if (!(await retryUnchanged(env.DB, row.id, s.text))) {
+      report.waiting++;
+      continue;
+    }
     const retries = s.retries + 1;
     // Chat: up or down, never the owner's. Still unread and tries left: wait.
     if (row.surface === "chat") {
@@ -407,7 +414,7 @@ export async function retryHeld(
       }
       await env.DB.batch([
         decisionStatement(env, row.surface, row.ref, c, deps.now),
-        deleteQueueRow(env.DB, row.id),
+        deleteRetryRow(env.DB, row.id, s.text),
       ]);
       if (c.decision !== "publish") report.removed++;
       else if (unread) report.gaveUp++;
@@ -432,7 +439,7 @@ export async function retryHeld(
       }
       await env.DB.batch([
         decisionStatement(env, row.surface, row.ref, c, deps.now),
-        deleteQueueRow(env.DB, row.id),
+        deleteRetryRow(env.DB, row.id, s.text),
       ]);
       if (c.decision === "publish") report.published++;
       else report.removed++;
