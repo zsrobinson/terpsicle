@@ -222,10 +222,13 @@ function useDefaultPlan(hold: boolean) {
   const hydrated = useWorkspace((s) => s.hydrated);
   const sharing = useShare((s) => s.shared !== null) || hold;
   const ensurePlan = useWorkspace((s) => s.ensurePlan);
+  // Watched, not only checked on arrival: undo can go back to before the term
+  // had a schedule (its empty one isn't in history, nor is a saved copy's).
+  const none = useWorkspace((s) => s.plans.every((p) => p.termId !== termId));
   useEffect(() => {
     // A shared link changes nothing until "Save a copy" (SPEC §3.11).
-    if (hydrated && termId && !sharing) ensurePlan(termId);
-  }, [hydrated, termId, sharing, ensurePlan]);
+    if (none && hydrated && termId && !sharing) ensurePlan(termId);
+  }, [none, hydrated, termId, sharing, ensurePlan]);
 }
 
 /**
