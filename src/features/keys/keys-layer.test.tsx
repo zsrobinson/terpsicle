@@ -1,4 +1,10 @@
 import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import {
   act,
   fireEvent,
   render,
@@ -116,4 +122,16 @@ describe("KeysLayer", () => {
     await wait(50);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+it("closes the list when the page changes under it", async () => {
+  const history = createMemoryHistory({ initialEntries: ["/todo", "/chat"] });
+  const root = createRootRoute({ component: Page });
+  const router = createRouter({ routeTree: root, history });
+  render(<RouterProvider router={router as never} />);
+  await screen.findByRole("button", { name: "Rename" });
+  fireEvent.keyDown(document.body, { key: "?", shiftKey: true });
+  await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+  act(() => history.back());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef } from "react";
 import { chordWords, groupShortcuts, type Shortcut } from "~/core/keys";
 import { track } from "~/lib/analytics";
@@ -17,6 +18,16 @@ const GROUPS = groupShortcuts(SHORTCUTS);
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => track("keys_shown", { via: "list" }), []);
+  // Back goes to another page, and this one's list doesn't come along: the
+  // layer it's in outlives the page.
+  const router = useRouter({ warn: false }) as
+    | ReturnType<typeof useRouter>
+    | undefined;
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => router?.history.subscribe(() => close.current()), [router]);
   const done = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
