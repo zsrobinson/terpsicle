@@ -147,7 +147,7 @@ async function seed() {
         ["CMSC474", "Computational Game Theory", 3, 3, []],
         ...MANY_DEPTS.map(
           (d): CourseSearchRow => [
-            `${d}100`,
+            `${d}498`,
             `Special Topics in ${d}`,
             3,
             3,

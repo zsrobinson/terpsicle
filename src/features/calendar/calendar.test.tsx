@@ -220,6 +220,23 @@ describe("calendar", () => {
     expect(await screen.findByText("Switched CMSC351 to 0201")).toBeVisible();
   });
 
+  it("rings the class whose tools are open, and only that one", async () => {
+    const { calendar, user } = await renderDemo();
+    const ringed = () =>
+      [...calendar.querySelectorAll("[data-selected]")].map((el) =>
+        el.getAttribute("data-at"),
+      );
+    const [block, another] = within(calendar).getAllByRole("button", {
+      name: /^CMSC351 0301/,
+    });
+    if (!block || !another) throw new Error("CMSC351 has two blocks or more");
+    expect(ringed()).toEqual([]);
+    await user.click(block);
+    expect(ringed()).toEqual([block.getAttribute("data-at")]);
+    await user.click(block);
+    expect(ringed()).toEqual([]);
+  });
+
   it("every ghost names its course, so a shared colour is never the only cue", async () => {
     const { calendar, user } = await renderDemo();
     const [block] = within(calendar).getAllByRole("button", {

@@ -409,6 +409,8 @@ export function ClassBlock({
   // Summer sessions (and some fall and spring sections) meet for part of the
   // term; two can share a weekday and time without overlapping.
   const dates = entry.dates ? formatDateSpan(entry.dates) : null;
+  // Its strip of tools hangs under it, near other classes: the ring says whose.
+  const ringed = selected || changed || tools === true;
   // Without a code line, the row of "discussion" and marks goes too.
   return (
     <WithTooltip
@@ -441,7 +443,7 @@ export function ClassBlock({
         data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
         // Forced colors drop the ring (a box-shadow); styles.css draws a
         // thicker border instead.
-        data-selected={selected || changed ? "" : undefined}
+        data-selected={ringed ? "" : undefined}
         aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
         data-watching={watching ? "" : undefined}
         data-registered={registered ? "" : undefined}
@@ -452,12 +454,12 @@ export function ClassBlock({
           RADIUS.block,
           PAD_CLASS[face.pad],
           // In the course's own hue (`tintStyle`'s `--tw-ring-color`).
-          (selected || changed) && "ring-2",
+          ringed && "ring-2",
         )}
         style={{
           ...style,
           ...tintStyle(entry.color),
-          ...(selected || changed ? ringStyle(entry.color) : null),
+          ...(ringed ? ringStyle(entry.color) : null),
           paddingBlock: padY,
         }}
       >

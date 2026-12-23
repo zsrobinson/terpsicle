@@ -104,6 +104,8 @@ export function useDrillFocus(
       // A kept layer already has its place. Refocusing before the drawer
       // finishes rising would center the row in the shorter details view.
       opener.focus({ preventScroll: active.contains(opener) });
+      // Back in a search field, what's typed next is the next search.
+      if (opener instanceof HTMLInputElement) opener.select();
       // One that's there but not drawn takes no focus, so the layer does.
       if (document.activeElement === opener) return;
     }

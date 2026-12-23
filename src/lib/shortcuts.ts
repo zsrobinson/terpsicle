@@ -129,8 +129,9 @@ export const searchKeyWords = (): string => modKey("K");
 
 /**
  * Takes the keyboard to a search field: what's in it is selected, so typing
- * replaces it, like a browser's address bar. Only for a shortcut: a click or
- * Tab into the field leaves the caret where it was.
+ * replaces it, like a browser's address bar. For a shortcut, and once a
+ * search has done its job (its course added, or opened and come back from):
+ * a click or Tab into the field leaves the caret where it was.
  */
 export function focusToReplace(field: HTMLInputElement | null): void {
   field?.focus();
