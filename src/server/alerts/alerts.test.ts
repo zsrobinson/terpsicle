@@ -952,6 +952,16 @@ describe("the one-click stop link", () => {
     expect((await post(url, testEnv)).status).toBe(200);
   });
 
+  it("answers unavailable, so the mail provider tries again, without the accounts' secret", async () => {
+    const { testEnv, sent } = makeEnv();
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    await run(testEnv, mockSeats, reopen(SECTION, 1, now().toISOString()));
+    const url = (sent[0]?.headers?.["List-Unsubscribe"] ?? "").slice(1, -1);
+    const { USER_DATA_KEY: _, ...without } = testEnv;
+    expect((await post(url, without as ApiEnv)).status).toBe(503);
+  });
+
   it("refuses a link for someone else's watch", async () => {
     const { testEnv } = makeEnv();
     const student = await signIn("tstudent", testEnv);
