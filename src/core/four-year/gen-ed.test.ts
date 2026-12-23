@@ -15,9 +15,10 @@ import {
   conditionMet,
   GEN_ED_REQUIREMENTS,
   type GenEdProgress,
+  genEdNeeded,
   genEdRequirementOf,
-  genEdState,
   genEdStatus,
+  genEdsMetLine,
   genEdTally,
   genEdTallyLine,
 } from "./gen-ed";
@@ -370,59 +371,40 @@ describe("allocateGenEds", () => {
   });
 });
 
-describe("genEdState", () => {
-  const [first] = GEN_ED_REQUIREMENTS;
-  if (!first) throw new Error("no requirements");
-  const none = { done: 0, inProgress: 0, planned: 0 };
-  const state = (
-    needed: number,
-    counts: Partial<typeof none>,
-    short: number,
-    atLeast: Partial<GenEdProgress> = {},
-  ) =>
-    genEdState({
-      requirement: { ...first, needed },
-      entryIds: [],
-      searchCodes: [],
-      ...none,
-      ...counts,
-      finished: (counts.done ?? 0) >= needed && short === 0,
-      underWay: false,
-      short,
-      shortAtLeast: 0,
-      ...atLeast,
-    });
+describe("genEdNeeded", () => {
+  const of = (code: Parameters<typeof genEdRequirementOf>[0]) => {
+    const requirement = genEdRequirementOf(code);
+    if (!requirement) throw new Error(`no ${code}`);
+    return requirement;
+  };
 
-  it("says what's still needed", () => {
-    expect(state(1, {}, 1)).toBe("Needed");
-    expect(state(2, {}, 2)).toBe("2 needed");
-    expect(state(2, { inProgress: 1 }, 1)).toBe("1 in progress, 1 needed");
-  });
-
-  it("says when it's covered, and by what", () => {
-    expect(state(2, { done: 1, planned: 1 }, 0)).toBe("1 complete, 1 planned");
-    expect(state(2, { planned: 2 }, 0)).toBe("2 planned");
-    expect(state(2, { done: 2, planned: 1 }, 0)).toBe("Complete");
+  it("says what's still needed, and nothing once it's met", () => {
+    const requirement = of("SCIS");
+    expect(genEdNeeded({ requirement, short: 2, shortAtLeast: 0 })).toBe(
+      "2 needed",
+    );
+    expect(genEdNeeded({ requirement, short: 1, shortAtLeast: 0 })).toBe(
+      "1 needed",
+    );
+    expect(genEdNeeded({ requirement, short: 0, shortAtLeast: 0 })).toBeNull();
   });
 
   it("names an at-least rule only while it's still short", () => {
-    const requirement = genEdRequirementOf("DSNL");
-    if (!requirement) throw new Error("no DSN");
-    const lab = (shortAtLeast: number) => ({ requirement, shortAtLeast });
-    expect(state(2, {}, 2, lab(1))).toBe("2 needed, at least 1 DSNL");
-    expect(state(2, { planned: 1 }, 1, lab(1))).toBe(
-      "1 planned, 1 DSNL needed",
-    );
+    const requirement = of("DSNL");
+    const lab = (short: number, shortAtLeast: number) =>
+      genEdNeeded({ requirement, short, shortAtLeast });
+    expect(lab(2, 1)).toBe("2 needed, 1 DSNL");
+    expect(lab(1, 1)).toBe("1 DSNL needed");
     // The lab is planned: either kind is left.
-    expect(state(2, { planned: 1 }, 1, lab(0))).toBe("1 planned, 1 needed");
-    expect(state(2, { planned: 2 }, 0, lab(0))).toBe("2 planned");
+    expect(lab(1, 0)).toBe("1 needed");
   });
 
-  it("isn't Complete on finished courses that miss the lab, even with one planned", () => {
+  it("isn't met by finished courses that miss the lab, until one's planned", () => {
     const noLab = [
       course("g100", "GEOL100", "202508"),
       course("g120", "GEOL120", "202601"),
     ];
+    const none = [{ finished: false, underWay: false, short: 1 }];
     const dsn = (entries: FourYearEntry[]) => {
       const { progress } = allocateGenEds(
         aFourYear({ entries }),
@@ -430,14 +412,20 @@ describe("genEdState", () => {
         statusOf,
       );
       const p = row(progress, "DSN");
-      return { state: genEdState(p), tally: genEdTally([p]) };
+      return {
+        needed: genEdNeeded(p),
+        met: genEdsMetLine([p, ...none]),
+        tally: genEdTally([p]),
+      };
     };
     expect(dsn(noLab)).toEqual({
-      state: "2 complete, 1 DSNL needed",
+      needed: "1 DSNL needed",
+      met: null,
       tally: { done: 0, planned: 0, of: 1 },
     });
     expect(dsn([...noLab, course("g110", "GEOL110", "202708")])).toEqual({
-      state: "2 complete, 1 planned",
+      needed: null,
+      met: "1 planned",
       tally: { done: 0, planned: 1, of: 1 },
     });
     expect(
@@ -445,7 +433,40 @@ describe("genEdState", () => {
         course("g110", "GEOL110", "202508"),
         course("g120", "GEOL120", "202601"),
       ]),
-    ).toEqual({ state: "Complete", tally: { done: 1, planned: 1, of: 1 } });
+    ).toEqual({
+      needed: null,
+      met: "1 complete",
+      tally: { done: 1, planned: 1, of: 1 },
+    });
+  });
+});
+
+describe("genEdsMetLine", () => {
+  const met = (finished: boolean, underWay: boolean) => ({
+    finished,
+    underWay,
+    short: 0,
+  });
+  const short = { finished: false, underWay: false, short: 1 };
+
+  it("counts what the plan meets, by how far along it is", () => {
+    expect(
+      genEdsMetLine([
+        met(true, true),
+        met(false, true),
+        met(true, true),
+        met(false, false),
+        short,
+      ]),
+    ).toBe("2 complete, 1 in progress, 1 planned");
+  });
+
+  it("says All once one word covers every category, and nothing for none", () => {
+    expect(genEdsMetLine([met(true, true), met(true, true)])).toBe(
+      "All 2 complete",
+    );
+    expect(genEdsMetLine([met(true, true), short])).toBe("1 complete");
+    expect(genEdsMetLine([short])).toBeNull();
   });
 });
 
@@ -462,7 +483,7 @@ describe("genEdStatus", () => {
       lookup,
       statusOf,
     );
-    expect(genEdState(row(progress, "DSN"))).toBe("1 complete, 1 in progress");
+    expect(genEdStatus(row(progress, "DSN"))).toBe("in-progress");
   });
 
   const statusOfDsn = (entries: FourYearEntry[]) =>

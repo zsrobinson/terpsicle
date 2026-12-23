@@ -15,7 +15,7 @@ import { PendingSheet } from "./pending-sheet";
 // It's here, not with Plan, because the Worker draws it in the page's first
 // HTML, from the chunk every route's loading state shares.
 
-/** A canvas's one column, its header's and its semesters'. */
+/** The canvas's one column. */
 export const PLAN_COLUMN = cn("mx-auto w-full px-4", PAGE_WIDTH.app);
 /** Before UMD, then a group per school year. */
 export const SEMESTER_GROUPS = "@container space-y-6";
@@ -212,8 +212,7 @@ export const BEFORE_COLUMNS = "grid grid-cols-1 gap-x-6 @lg:grid-cols-2";
  * Plan's page under the bar before its code or its plans are here. In a
  * browser that has a four-year plan (its last visit marked `<html>`,
  * ~/lib/boot-hints): past the rail, the sheet with its sidebar and the
- * semesters under the summary's line; on a phone, the summary and the
- * semesters. It ends at the window's foot, so the page never scrolls.
+ * semesters; on a phone, the semesters. It ends at the window's foot, so the page never scrolls.
  * Without one, the empty sheet the start page comes to, and what a phone
  * holds in its place (`start`). Decorative: what holds it says it's loading.
  */
@@ -254,12 +253,7 @@ export function PlanPending({ start }: { start?: ReactNode }) {
               </div>
             </div>
             <div className="min-w-0 flex-1">
-              <div className={PANEL_HEADER_ROW}>
-                <div className={cn(PLAN_COLUMN, "flex h-full items-center")}>
-                  <Skeleton className="h-3 w-64" />
-                </div>
-              </div>
-              <div className={cn(PLAN_COLUMN, "pt-4")}>
+              <div className={cn(PLAN_COLUMN, "pt-3 md:pt-2")}>
                 <SemestersSkeleton />
               </div>
             </div>

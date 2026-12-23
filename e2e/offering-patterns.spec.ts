@@ -187,7 +187,7 @@ test("Plan notes a spring-only course in a fall, and moves it", async ({
   await add(page, isMobile, "Fall 2027", "CMSC452");
   await add(page, isMobile, "Spring 2028", "CMSC434");
 
-  await page.goto("/plan/problems");
+  await page.goto("/plan");
   // A phone's drawer rests at peek on arrival (docs/decisions.md).
   if (isMobile) await raiseDrawer(page);
   // The shared problem list's row (~/components/problem-list).

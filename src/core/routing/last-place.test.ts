@@ -47,11 +47,11 @@ describe("topLevelOf", () => {
       search: {},
     });
     expect(
-      topLevelOf("plan", "/plan/problems", {
+      topLevelOf("plan", "/plan/search", {
         credit: "c1",
         semester: "202608",
       }),
-    ).toEqual({ pathname: "/plan/problems", search: { semester: "202608" } });
+    ).toEqual({ pathname: "/plan/search", search: { semester: "202608" } });
   });
 
   it("is a product's own page, without its filters", () => {

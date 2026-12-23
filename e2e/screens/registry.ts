@@ -296,9 +296,18 @@ async function openAccountMenu(page: Page) {
 /** Plan's fixed day (as its specs use): Fall 2026, eight semesters ahead. */
 const PLAN_CLOCK = "2026-09-26T16:00:00Z";
 
-/** The demo plan's credits, in the grid's summary line. */
+/** The demo plan's credits, at the head of Overview. */
 const sampleCredits = (page: Page) =>
   expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
+
+/** The same, as Search says it beside the semester it adds to. */
+const searchCredits = (page: Page) =>
+  expect(
+    page
+      .getByText("104 of 120 credits", { exact: true })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible(LOAD);
 
 /** The Computer Science demo plan (`/plan?demo=1`). */
 async function samplePlan(page: Page) {
@@ -307,15 +316,15 @@ async function samplePlan(page: Page) {
 }
 
 /**
- * A phone's Plan drawer at rest: at peek, naming the tool (Progress) and no
- * figure the summary line shows (docs/PRODUCT-MODEL.md §3, rubric 10).
+ * A phone's Plan drawer at rest: at peek, naming the tool (Overview) and the
+ * plan's credits, which nothing else on screen says.
  */
 async function drawerAtPeek(page: Page, viewport: Viewport) {
   if (viewport !== "phone") return;
   const drawer = page.locator("[data-workbench-drawer]");
   await expect(drawer).toHaveAttribute("data-snap", "peek", LOAD);
   await expect(page.locator("[data-drawer-peek]")).toHaveAccessibleName(
-    "Progress. Raise the panel",
+    "Overview, 104 of 120 credits. Raise the panel",
     LOAD,
   );
 }
@@ -1713,10 +1722,10 @@ export const SCREENS: readonly ScreenState[] = [
       await drawerAtPeek(page, viewport);
     },
   },
-  // Progress, the first tool, with the phone's drawer raised to show it.
+  // Overview, the first tool, with the phone's drawer raised to show it.
   {
     route: "/plan",
-    state: "Progress",
+    state: "Overview",
     kind: "filled",
     path: "/plan",
     clock: PLAN_CLOCK,
@@ -1833,10 +1842,10 @@ export const SCREENS: readonly ScreenState[] = [
   },
   // What can't be said without those files, and Try again.
   {
-    route: "/plan/problems",
+    route: "/plan",
     state: "courses fail",
     kind: "error",
-    path: "/plan/problems",
+    path: "/plan",
     clock: PLAN_CLOCK,
     setup: async (page) => {
       await samplePlan(page);
@@ -1847,7 +1856,9 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await text("Couldn't load its title")(page);
       await raiseDrawer(page, viewport);
-      await text("so we can't check the whole plan")(page);
+      await text("so we can't total your credits or check the whole plan")(
+        page,
+      );
     },
   },
   {
@@ -1868,20 +1879,37 @@ export const SCREENS: readonly ScreenState[] = [
     setup: longTitlePlan,
     ready: text(LONG_TITLE),
   },
-  ...(["search", "problems"] as const).map(
-    (tab): ScreenState => ({
-      route: `/plan/${tab}`,
-      state: "demo plan",
-      kind: "filled",
-      path: `/plan/${tab}`,
-      clock: PLAN_CLOCK,
-      setup: samplePlan,
-      ready: async (page, viewport) => {
-        await sampleCredits(page);
-        await raiseDrawer(page, viewport);
-      },
-    }),
-  ),
+  {
+    route: "/plan/search",
+    state: "demo plan",
+    kind: "filled",
+    path: "/plan/search",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page, viewport) => {
+      await searchCredits(page);
+      await raiseDrawer(page, viewport);
+    },
+  },
+  // A plan with nothing in it: every GenEd still needed, as Search's places
+  // to start.
+  {
+    route: "/plan/search",
+    state: "empty plan",
+    kind: "empty",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    ready: async (page) => {
+      await page
+        .getByRole("button", { name: "Start your plan", exact: true })
+        .click();
+      await expect(
+        page
+          .getByRole("list", { name: "GenEds you still need" })
+          .getByRole("listitem"),
+      ).toHaveCount(11, LOAD);
+    },
+  },
   // Search scoped to a semester, as its card's "Add a course" opens it.
   {
     route: "/plan/search",

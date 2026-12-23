@@ -11,11 +11,10 @@ import { signInContext } from "./test-user";
  */
 const LOAD = { timeout: 20_000 };
 
-// Plan's Progress draws its credits and GenEd rows where they'll stay, from
-// the first frame (docs/RULES.md §1): a figure or a state that
-// arrives with the catalog fills its place.
+// Overview draws each figure and row where it'll stay (docs/RULES.md §1):
+// what arrives with the catalog fills its place, and pushes nothing down.
 
-test("Progress's credits and GenEds paint where they stay", async ({
+test("Overview's credits, GenEds and problems stay where they're first drawn", async ({
   page,
   isMobile,
 }) => {
@@ -26,36 +25,41 @@ test("Progress's credits and GenEds paint where they stay", async ({
   await page.goto("/plan?demo=1");
   await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
 
-  // Every frame's rows, from the first, on a fresh load.
+  // Where each is in every frame, from the first, on a fresh load.
   await page.addInitScript(() => {
-    const seen: string[] = [];
-    (window as unknown as { frames: string[] }).frames = seen;
+    const places: Record<string, string[]> = {};
+    Object.assign(window, { places });
+    const note = (name: string, el: Element | null) => {
+      if (!el) return;
+      const { left, top } = el.getBoundingClientRect();
+      const at = `${Math.round(left)},${Math.round(top)}`;
+      places[name] ??= [];
+      if (!places[name].includes(at)) places[name].push(at);
+    };
     const tick = () => {
-      const at = (selector: string) =>
-        [...document.querySelectorAll(selector)]
-          .map((el) => {
-            const r = el.getBoundingClientRect();
-            return `${Math.round(r.right)},${Math.round(r.top)}`;
-          })
-          .join(" ");
-      const rows = at('[aria-label="Credits by kind"] > li');
-      const genEds = at('section[aria-label="GenEds"] li');
-      if (rows || genEds) seen.push(`credits ${rows} | GenEds ${genEds}`);
-      if (seen.length < 400) requestAnimationFrame(tick);
+      note("credits", document.querySelector('[data-figure="Credits"]'));
+      note("kinds", document.querySelector('[aria-label="Credits by kind"]'));
+      for (const name of ["GenEds", "Problems"]) {
+        const section = document.querySelector(`section[aria-label="${name}"]`);
+        note(name, section);
+        for (const li of section?.querySelectorAll("li") ?? [])
+          note(`${name}: ${li.textContent}`, li);
+      }
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
   await page.goto("/plan");
   await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
   await page.waitForTimeout(1500);
-  const frames = await page.evaluate(
-    () => (window as unknown as { frames: string[] }).frames,
+  const places = await page.evaluate(
+    () => (window as unknown as { places: Record<string, string[]> }).places,
   );
-  expect(frames.length).toBeGreaterThan(0);
-  const last = frames.at(-1);
-  // Each different frame, in order: one, the last.
-  const kinds = frames.filter((f, i) => i === 0 || f !== frames[i - 1]);
-  expect(kinds, `${kinds.length} layouts`).toEqual([last]);
+  expect(Object.keys(places)).toEqual(
+    expect.arrayContaining(["credits", "kinds", "GenEds", "Problems"]),
+  );
+  const moved = Object.entries(places).filter(([, at]) => at.length > 1);
+  expect(moved).toEqual([]);
 });
 
 /** The semesters' boxes in every frame from here on, and frames with none. */
@@ -244,37 +248,22 @@ test("a shared plan's empty semesters keep their height as they load", {
   expect(new Set(heights.map(String)).size, boxes.join("\n")).toBe(1);
 });
 
-test("the phone's summary says its GenEds are planned, on one line", {
+test("a phone's resting drawer says the plan's credits whole", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
-  test.skip(!isMobile, "a desktop's has room for the whole line");
+  test.skip(!isMobile, "a desktop's Overview is open beside the semesters");
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
   await page.goto("/plan?demo=1");
-  const summary = page.getByRole("region", { name: "Plan summary" });
-  await expect(summary.locator('[data-figure="GenEds"]')).toHaveText(
-    "All 11 GenEds planned",
-    LOAD,
-  );
+  const says = page
+    .locator("[data-drawer-peek]")
+    .getByText("104 of 120 credits", { exact: true });
+  await expect(says).toBeVisible(LOAD);
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    const line = await summary
-      .locator('[data-figure="GenEds"]')
-      .evaluate((el) => {
-        const range = document.createRange();
-        const last = [...el.childNodes].at(-1);
-        if (!last) return null;
-        range.selectNodeContents(last);
-        const words = range.getBoundingClientRect();
-        return {
-          says: last.textContent,
-          right: words.right,
-          wide: words.width,
-        };
-      });
-    expect(line?.says, `${width}`).toContain("planned");
-    // Drawn, not only said to a screen reader, and inside the page's edge.
-    expect(line?.wide, `${width}`).toBeGreaterThan(80);
-    expect(line?.right, `${width}`).toBeLessThanOrEqual(width - 16);
+    expect(
+      await says.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      `${width}`,
+    ).toBe(true);
   }
 });
 

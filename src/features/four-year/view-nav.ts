@@ -1,7 +1,7 @@
 import type { PlanTab } from "~/core/schema";
 import { CLOSE_DRILL, isDrilled, type PlanNav } from "./model";
-import { focusSearch } from "./search-panel";
-import { usePlanWorkbench } from "./workbench-store";
+import { focusSearch } from "./search-focus";
+import { showProblems, usePlanWorkbench } from "./workbench-store";
 
 // Moving between Plan's views, as the scheduler's rail and drawer do
 // (src/features/schedule/actions.ts `clickRailTab`, drawer-strip.tsx `chooseTool`). A view
@@ -25,13 +25,19 @@ function go(nav: PlanNav, tab: PlanTab, replace = false): void {
 }
 
 /**
- * A shortcut, or the bar's problem count: the view, where it can be seen. The
+ * A shortcut: the view, where it can be seen. The
  * search shortcut also selects what's in the box (`replace`).
  */
 export function openView(nav: PlanNav, tab: PlanTab, replace = false): void {
   usePlanWorkbench.getState().setSidebarOpen(true);
   raiseInPlace(nav, tab);
   go(nav, tab, replace);
+}
+
+/** The bar's problem count: Overview, at its problems. */
+export function openProblems(nav: PlanNav): void {
+  openView(nav, "overview");
+  showProblems();
 }
 
 /**
