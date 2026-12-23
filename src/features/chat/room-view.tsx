@@ -1017,7 +1017,10 @@ function Messages({
       height.current = el.scrollHeight;
       const unseen = held.current === "message";
       held.current = null;
-      if (unseen && atBottom.current) seen.current();
+      if (!unseen) return;
+      // Seen, or for the way back to say if you've gone further up.
+      if (atBottom.current) seen.current();
+      setNewBelow(!atBottom.current);
     };
     const stick = new ResizeObserver(follow);
     stick.observe(el);
@@ -1090,16 +1093,16 @@ function Messages({
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;
-          const below = el.scrollHeight - el.scrollTop - el.clientHeight;
+          // What the list is holding below isn't somewhere you scrolled from.
+          const end = held.current ? height.current : el.scrollHeight;
+          const below = end - el.scrollTop - el.clientHeight;
           atBottom.current = below < 48;
           scrolled.current = el.scrollTop;
-          // You went yourself: down to what the list was holding, or away.
-          const unseen = held.current === "message";
-          if (unseen) held.current = null;
-          if (atBottom.current && (unseen || !was)) {
+          // What the list is holding waits for the menu to close.
+          if (atBottom.current && !was && held.current !== "message") {
             onSeen();
             setNewBelow(false);
-          } else if (unseen) setNewBelow(true);
+          }
           // More than a screen up: far enough to want a way back.
           setFar(below > el.clientHeight);
         }}

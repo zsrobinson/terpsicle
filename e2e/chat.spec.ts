@@ -1073,6 +1073,17 @@ async function openLongRoom(page: Page) {
   return { log, read, arrive: (text: string) => arrive(text) };
 }
 
+/** Scrolls the log, and waits until the page has heard. */
+const scrollLog = (log: Locator, by: number) =>
+  log.evaluate(
+    (el, top) =>
+      new Promise<void>((done) => {
+        el.addEventListener("scroll", () => done(), { once: true });
+        el.scrollBy(0, top);
+      }),
+    by,
+  );
+
 // Where the button is whole, and where it's half off the top: browsers that
 // keep your place themselves do it in one and not the other.
 for (const [where, top] of [
@@ -1130,7 +1141,8 @@ test("a message coming in doesn't move the menu you have open", async ({
   await expect(latest).not.toBeInViewport({ ratio: 1 });
   expect(await report.boundingBox()).toEqual(before);
   await expect(threat).toBeVisible();
-  // It's below what's on screen, so it isn't read.
+  // It's below what's on screen, so it isn't read, nor by a nudge of the wheel.
+  await scrollLog(log, -4);
   expect(read).not.toContain("long0100");
   // Closed, the list catches up, and it is.
   await page.keyboard.press("Escape");
@@ -1153,7 +1165,8 @@ test("scrolling away with a menu open still says a message came in", async ({
   await expect(page.getByRole("menuitem", { name: "Report" })).toBeVisible();
   arrive("one more while you choose");
   await expect(log.getByText("one more while you choose")).toBeAttached();
-  await log.evaluate((el) => el.scrollBy(0, -300));
+  // Away, back to where you were, and away: none of it reads what's below.
+  for (const by of [-300, 300, -300]) await scrollLog(log, by);
   await page.keyboard.press("Escape");
   const down = page.getByRole("button", { name: "New messages" });
   await expect(down).toBeVisible();

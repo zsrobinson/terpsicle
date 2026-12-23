@@ -841,8 +841,10 @@ function TouchActions({
   const change = useCallback((next: boolean) => {
     setOpen(next);
     // Its code didn't come. The row's button was drawn anew meanwhile, so
-    // focus goes back to it by hand.
-    if (!next && !SectionSheet.arrived()) focusOnceDrawn(() => cover.current);
+    // focus goes back to it by hand, unless it's somewhere else by now.
+    const lost = (document.activeElement ?? document.body) === document.body;
+    if (!next && lost && !SectionSheet.arrived())
+      focusOnceDrawn(() => cover.current);
   }, []);
   const button = (onClick?: () => void) => (
     <button
