@@ -10,6 +10,7 @@ import { inlineScripts } from "./scripts/inline-scripts";
 import { pureSchemas } from "./scripts/pure-schemas";
 import { pwaManifest } from "./scripts/pwa-manifest";
 import { pwaPrecache } from "./scripts/pwa-precache";
+import { unusedLibraryCode } from "./scripts/unused-library-code";
 
 /**
  * Answers `GET /__checkout/<id>` with 200 only for this checkout's id, so
@@ -77,7 +78,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   // Vite bundles Web Workers apart from the page, with none of its settings.
   worker: {
-    plugins: () => [pureSchemas()],
+    plugins: () => [pureSchemas(), unusedLibraryCode()],
     rolldownOptions: { treeshake: browserTreeshake },
   },
   plugins: [
@@ -128,6 +129,7 @@ export default defineConfig(({ command, mode }) => ({
     react(),
     // What the browser never uses stays out of its download.
     pureSchemas(),
+    unusedLibraryCode(),
     // dist/bundle-graph.json for scripts/check-bundle.ts.
     bundleGraph(import.meta.dirname),
     // The service worker's precache list, from the client build (scripts/pwa-precache.ts).
