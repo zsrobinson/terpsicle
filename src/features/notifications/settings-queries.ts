@@ -130,7 +130,7 @@ export type RemoveDecision =
   | "undo"
   /** The toast went: the server hears. */
   | "remove"
-  /** The page is closing: the server hears, with `keepalive`. */
+  /** The page is closing: the server hears, and there's no one to tell. */
   | "closing";
 
 export interface RemoveDevice {
@@ -154,10 +154,10 @@ export function removeDeviceMutation() {
     mutationFn: async ({ device, decided }: RemoveDevice): Promise<boolean> => {
       const decision = await decided;
       if (decision === "undo") return false;
-      // A closing page still sends it.
-      const keepalive = decision === "closing";
+      // Closing the page doesn't stop it: not now, nor in the moment after
+      // the toast has gone.
       const fetcher: typeof fetch = (input, init) =>
-        fetch(input, { ...init, keepalive });
+        fetch(input, { ...init, keepalive: true });
       await notificationsApi.remove({ id: device.id }, { fetcher });
       return true;
     },
