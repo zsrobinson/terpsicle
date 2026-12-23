@@ -28,6 +28,8 @@ export interface PageBarState {
   readonly context: boolean;
   /** The scheduler's phone layout, which measures instead of using CSS. */
   readonly compact: boolean;
+  /** It's still loading: the bar keeps the places it held for it. */
+  readonly loading: boolean;
 }
 
 /** The bar's slots, for the page under it. */
@@ -46,6 +48,7 @@ export function PageBar({
   status,
   share,
   compact = false,
+  loading = false,
   heading,
 }: {
   /** After the divider: the term and plan, the week, the room's term. */
@@ -65,6 +68,8 @@ export function PageBar({
   share?: ReactNode;
   /** The scheduler's and Plan's phone layout, which measures instead of using CSS. */
   compact?: boolean;
+  /** Still loading, with nothing to put in yet: its places stay held. */
+  loading?: boolean;
   /**
    * The page's one h1, where the bar holds it: the product's name, unseen
    * because the tab bar or the named tab already shows where you are. The
@@ -81,9 +86,9 @@ export function PageBar({
   // Before paint, with the page's own commit: the bar never shows the page
   // before's shape, nor the loading one's, beside this page.
   useLayoutEffect(() => {
-    onPage?.({ context: hasContext, compact });
+    onPage?.({ context: hasContext, compact, loading });
     return () => onPage?.(null);
-  }, [onPage, hasContext, compact]);
+  }, [onPage, hasContext, compact, loading]);
   if (!slots?.context || !slots.end) return null;
   return (
     <>

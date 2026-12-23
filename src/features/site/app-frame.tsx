@@ -18,6 +18,10 @@ import {
   TermSlot,
 } from "~/features/schedule/term-slot";
 import { SharePlaceholder } from "~/features/share/share-placeholder";
+import {
+  TodoSaveDotPlaceholder,
+  TodoSyncPlaceholder,
+} from "~/features/todo/bar-places";
 import { useShownPath } from "./missing";
 
 // The frame every page but `/` stands in: the one top bar, then the page.
@@ -78,7 +82,7 @@ function FrameBar({
     select: (s) =>
       s.isLoading && !missing ? productAt(s.location.pathname) : current,
   });
-  const loadingSchedule = current === "schedule" && page === null;
+  const waiting = page === null || page.loading;
   const searches = searchesReviews(path);
   return (
     <AppBar
@@ -92,25 +96,24 @@ function FrameBar({
       feedback={missing ? "site" : feedbackProduct(path)}
       pathname={path}
       context={
-        loadingSchedule ? (
-          <ScheduleContextPlaceholder />
-        ) : isAdminPath(path) ? (
+        isAdminPath(path) ? (
           // The admin pages' titles are the queue's or the feedback's, and
           // never "Admin". Every other page off the products says its own
           // name (docs/RULES.md §2).
           <span className="emph-label text-sm">Admin</span>
         ) : null
       }
-      // A new page starts the search afresh.
-      wideContext={searches ? <BarSearch key={path} /> : undefined}
-      bootContext={page ? undefined : bootContextFor(path)}
-      actions={
-        loadingSchedule ? (
-          <ScheduleActionsPlaceholder />
-        ) : searches ? (
-          <PhoneSearchButton key={path} />
+      heldContext={
+        waiting && current === "schedule" ? (
+          <ScheduleContextPlaceholder />
         ) : undefined
       }
+      // A new page starts the search afresh.
+      wideContext={searches ? <BarSearch key={path} /> : undefined}
+      bootContext={waiting ? bootContextFor(path) : undefined}
+      actions={searches ? <PhoneSearchButton key={path} /> : undefined}
+      heldActions={waiting ? actionsPlaces(path) : undefined}
+      heldInset={waiting ? heldInset(path) : undefined}
       stays={path === "/reviews"}
       phoneTitle={phoneTitle(path)}
     />
@@ -169,12 +172,7 @@ const TERM_HERE =
  */
 function ScheduleContextPlaceholder() {
   return (
-    <div
-      inert
-      aria-hidden="true"
-      data-slot="bar-placeholder"
-      className="contents"
-    >
+    <Places>
       {/* A phone's bar has no term of its own: its plans menu says it,
           and so does a tablet's, but for a shared plan's (review
           round 17: the term switcher at 768px, then the plans control
@@ -185,19 +183,76 @@ function ScheduleContextPlaceholder() {
       <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
         <PlanTabsPlaceholder />
       </div>
-    </div>
+    </Places>
   );
 }
 
-/** Its problem count, save dot and Share, the same. */
-function ScheduleActionsPlaceholder() {
+/**
+ * What a workbench puts before the account, as empty places at its final
+ * size, so the bar's end is as wide from its first frame as it stays:
+ * Schedule's problem count, save dot and Share; the same for Plan where this
+ * browser has a four-year plan (its first visit has none of them); and
+ * Todo's sync and save dot where it was signed in last.
+ */
+function actionsPlaces(path: string): ReactNode {
+  if (productAt(path) === "schedule") return <WorkbenchPlaces />;
+  if (onPlanBoard(path))
+    return (
+      <div className="hidden [:root[data-boot-four-year]_&]:contents">
+        <WorkbenchPlaces />
+      </div>
+    );
+  if (path === "/todo")
+    return (
+      <Places className="hidden [:root[data-boot-account=in]_&]:contents">
+        <BarActions
+          status={<TodoSyncPlaceholder />}
+          save={<TodoSaveDotPlaceholder />}
+        />
+      </Places>
+    );
+  return undefined;
+}
+
+/** Seen, never pressed or read. */
+function Places({
+  className = "contents",
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <div
       inert
       aria-hidden="true"
       data-slot="bar-placeholder"
-      className="contents"
+      className={className}
     >
+      {children}
+    </div>
+  );
+}
+
+/** Plan's workbench: not a shared plan nor Import, which are pages you read. */
+function onPlanBoard(path: string): boolean {
+  return (
+    productAt(path) === "plan" &&
+    path !== "/plan/shared" &&
+    path !== "/plan/import"
+  );
+}
+
+/** A phone's Schedule and Plan bars start 4px nearer the edge (`compact`). */
+function heldInset(path: string): string | undefined {
+  if (productAt(path) === "schedule") return "max-md:pl-2";
+  if (onPlanBoard(path)) return "max-md:[:root[data-boot-four-year]_&]:pl-2";
+  return undefined;
+}
+
+function WorkbenchPlaces() {
+  return (
+    <Places>
       <BarActions
         status={<ProblemsSlot />}
         save={
@@ -213,6 +268,6 @@ function ScheduleActionsPlaceholder() {
           />
         }
       />
-    </div>
+    </Places>
   );
 }

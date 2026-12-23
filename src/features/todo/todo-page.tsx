@@ -50,6 +50,7 @@ import { InlineError } from "~/ui/inline-error";
 import { ProductPage } from "~/ui/product-page";
 import { StartPage } from "~/ui/start-page";
 import { noteToast } from "~/ui/toast";
+import { TodoSaveDotPlaceholder, TodoSyncPlaceholder } from "./bar-places";
 import {
   AgendaDay,
   AgendaSkeleton,
@@ -65,15 +66,10 @@ import {
   todoColorCodes,
   useSchedulerCourses,
 } from "./course-colors";
-import {
-  SyncLine,
-  SyncSheet,
-  TodoSyncButton,
-  TodoSyncPlaceholder,
-} from "./elms";
+import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
 import { ItemSheet } from "./item-sheet";
 import { SampleWeek } from "./sample";
-import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
+import { TodoSaveDot } from "./save-dot";
 import {
   type CourseRow,
   type ElmsNeed,
@@ -800,7 +796,7 @@ function TodoWorkbench({
           save={
             signedIn
               ? (phone: boolean) => <TodoSaveDot phone={phone} />
-              : status === "loading"
+              : status === "loading" && bootSignedIn()
                 ? () => <TodoSaveDotPlaceholder />
                 : undefined
           }

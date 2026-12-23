@@ -10,7 +10,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useState } from "react";
-import { SYNC_SLOT_CLASS, SyncSlotFace } from "~/components/workbench/status";
+import {
+  SYNC_SLOT_CLASS,
+  SyncSlotFace,
+} from "~/components/workbench/sync-slot";
 import type { TodoFeedState } from "~/core/schema";
 import { feedWords } from "~/core/todo";
 import { relativeWords } from "~/core/words";
@@ -19,6 +22,7 @@ import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { WithTooltip } from "~/ui/tooltip";
+import { SYNC_NAME } from "./bar-places";
 import { ConnectForm, ConnectSteps } from "./connect-form";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { syncTodoNow } from "./todo-mutations";
@@ -28,7 +32,7 @@ import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 
 // Todo's sync, in the family bar (the owner, 2026-09-29): "ELMS synced 3
 // minutes ago" under the week's dates, and the bar's sync slot
-// (~/components/workbench/status), where Schedule and Plan show plan sync.
+// (~/components/workbench/sync-slot), where Schedule and Plan show plan sync.
 // Todo syncs two ways, with ELMS and with our own server (your tasks and
 // checks), so the slot's popover (a sheet on a phone) says when each last
 // synced, has Sync now, and takes a new ELMS link, or the first one. Its
@@ -46,9 +50,6 @@ const NO_ANSWER = "ELMS didn't answer. We'll keep trying.";
 /** Sync now's answer when our own server didn't answer. */
 const NO_SERVER =
   "We couldn't reach Terpsicle. Check your connection and try again.";
-
-/** The slot's name and word, and its popover's name. */
-export const SYNC_NAME = "Sync";
 
 /** How Todo's sync is doing, for the bar's line and its slot. */
 type SyncState =
@@ -440,30 +441,6 @@ export function TodoSyncButton({
         />
       </PopoverContent>
     </Popover>
-  );
-}
-
-/**
- * The sync slot's place while the account answers, where this browser was
- * last signed in (the head script's mark, ~/lib/boot-hints): unseen, the
- * slot's own glyph and word, so nothing beside it moves when it arrives.
- */
-export function TodoSyncPlaceholder() {
-  const Icon = ICONS.loading;
-  return (
-    <span
-      aria-hidden="true"
-      data-testid="todo-sync-placeholder"
-      className={cn(
-        SYNC_SLOT_CLASS,
-        "pointer-events-none invisible hidden [:root[data-boot-account=in]_&]:flex",
-      )}
-    >
-      <SyncSlotFace
-        icon={<Icon size={15} strokeWidth={1.75} />}
-        word={SYNC_NAME}
-      />
-    </span>
   );
 }
 

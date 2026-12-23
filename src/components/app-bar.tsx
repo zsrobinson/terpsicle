@@ -45,9 +45,12 @@ export function AppBar({
   contextSlot,
   endSlot,
   context,
+  heldContext,
   wideContext,
   bootContext,
   actions,
+  heldActions,
+  heldInset,
   feedback,
   pathname,
   stays = false,
@@ -62,11 +65,16 @@ export function AppBar({
   /** Where the page's context goes, and its status, save dot and Share. */
   contextSlot?: Ref<HTMLDivElement>;
   endSlot?: Ref<HTMLDivElement>;
-  /**
-   * After the divider, where the address alone says it: the admin pages'
-   * name, or the places of a context still loading.
-   */
+  /** After the divider, where the address alone says it: the admin pages' name. */
   context?: ReactNode;
+  /**
+   * What stands in the slots while the page is still loading, at the size
+   * its own part will be: gone the moment that's in, in CSS (`HELD`).
+   */
+  heldContext?: ReactNode;
+  heldActions?: ReactNode;
+  /** The bar's own padding then, where the page's shape has another. */
+  heldInset?: string;
   /**
    * Context from `md` only (Reviews' search box): drawn at every width and
    * hidden below `md` by CSS, with the phone's title in its place, so the
@@ -105,7 +113,7 @@ export function AppBar({
   // has one: the product menu gives way to the product's context.
   const tabbed = tabBarAt(pathname) !== null;
   const compact = page?.compact ?? false;
-  const hasContext = page?.context || Boolean(context);
+  const hasContext = page?.context || Boolean(context ?? heldContext);
   const titled = tabbed && !hasContext;
   const scrolled = useScrolled(titled);
   const mobile = useIsMobile();
@@ -127,13 +135,15 @@ export function AppBar({
         "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center gap-2 overflow-x-clip border-hairline border-b px-3 pt-[calc(var(--safe-top)+1px)] md:gap-3 md:border-b-0 md:pt-(--safe-top)",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",
-        compact && "pl-2",
+        compact ? "pl-2" : heldInset,
       )}
     >
       <div
         data-bar-start=""
         className={cn(
-          "flex min-w-0 flex-1 items-center",
+          // The bar's height, not its contents': what comes later, taller,
+          // doesn't move it.
+          "flex min-w-0 flex-1 items-center self-stretch",
           compact ? "gap-1" : "gap-2 md:gap-3",
         )}
       >
@@ -168,7 +178,7 @@ export function AppBar({
         <div
           data-bar-context=""
           className={cn(
-            "flex min-w-0 flex-1 items-center",
+            "flex min-w-0 flex-1 items-center self-stretch",
             compact ? "gap-1" : "gap-2 md:gap-3",
             CONTEXT_COVERED,
           )}
@@ -176,11 +186,18 @@ export function AppBar({
           {hasContext || wideContext ? <Divider /> : null}
           {bootContext && !hasContext ? <Divider boot /> : null}
           {/* The page's own context (./page-bar), or the address's. */}
-          <div ref={contextSlot} className="contents" />
+          <div ref={contextSlot} data-bar-slot="" className="contents" />
           {context ? <BarContext>{context}</BarContext> : null}
+          {heldContext ? (
+            <div className={HELD}>
+              <BarContext>{heldContext}</BarContext>
+            </div>
+          ) : null}
           {bootContext && !hasContext ? (
-            <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
-              {bootContext}
+            <div className={HELD}>
+              <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
+                {bootContext}
+              </div>
             </div>
           ) : null}
           {wideContext ? (
@@ -221,7 +238,8 @@ export function AppBar({
         )}
       >
         <GlideFill deep />
-        <div ref={endSlot} className="contents" />
+        <div ref={endSlot} data-bar-slot="" className="contents" />
+        {heldActions ? <div className={HELD}>{heldActions}</div> : null}
         {actions}
         <AccountCluster
           feedback={feedback}
@@ -246,6 +264,14 @@ export function AppBar({
  */
 const CONTEXT_COVERED =
   "data-covered:[mask-image:linear-gradient(to_right,transparent_calc(var(--names-open)*1px-var(--spacing)*3),#000_calc(var(--names-open)*1px-var(--spacing)*3+min(24px,var(--names-open)*2px)))]";
+
+/**
+ * A loading page's places, beside the slot they stand in for. They give way
+ * to what fills it in CSS, not a render later: a page fits its part to the
+ * room as it mounts, and with both there it measured half (Todo's week lost
+ * its arrows for a frame).
+ */
+const HELD = "contents [[data-bar-slot]:not(:empty)~&]:hidden";
 
 /** The bar's one rule: between the products and the context. */
 function Divider({

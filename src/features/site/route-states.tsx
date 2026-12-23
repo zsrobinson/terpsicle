@@ -6,6 +6,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
+import { PageBar } from "~/components/page-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import { PendingSheet } from "~/components/workbench/pending-sheet";
@@ -238,6 +239,8 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   if (!isPage) return note;
   return (
     <Framed bare={place === "bare"}>
+      {/* Nothing in the bar, nor the places held for the page's own part. */}
+      <PageBar />
       <ProductPage width={column ?? "note"}>
         <PageHeader
           size={column ? "reading" : undefined}

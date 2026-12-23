@@ -574,7 +574,9 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
         // (`StartPage`). The moment before the plans are read is the
         // route's loading frame still, past the rail where there's a plan.
         <>
-          {loading ? <PageBar heading="Plan" /> : null}
+          {/* The first visit's bar has no part of its own: its title is
+              the page's, and it has nothing yet to share or fix. */}
+          <PageBar heading={loading ? "Plan" : undefined} loading={loading} />
           {loading ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
