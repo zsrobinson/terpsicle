@@ -275,7 +275,7 @@
                       "../*",
                       "../**"
                     ],
-                    "message": "src/server/fns is imported by the browser: only ~/core and zod (docs/STATUS.md)."
+                    "message": "src/server/fns is imported by the browser: only ~/core and zod (BUILD.md \u00a73)."
                   }
                 ]
               }
