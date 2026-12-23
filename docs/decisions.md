@@ -1024,7 +1024,7 @@ Revisit if: a feature ever shows one person's plan to someone else with grades i
 
 ### Plan's GPA counts every attempt, as UMD's does
 2026-12-07 · agent (on the owner's ask: "calculating GPA would be nice … double check with UMD policies") · one feature
-Plan's GPA follows UMD policy III-6.30(A) and the Registrar's repeat policy: letter grades' quality points over GPA credits, XF as an F, P, S, I, NG and AUD left out of both, "Before UMD" and transfer credit never counted, and every graded attempt at a repeated course counted, unlike credits, where the later attempt replaces the earlier. UMD's exceptions for repeats in a first semester or the first 24 credits need records a plan doesn't have. "Projected" adds grades typed for planned terms. Shown to two places, like Terpsicle's other GPAs (`src/core/four-year/gpa.ts`).
+Plan's GPA follows UMD policy III-6.30(A) and the Registrar's repeat policy: letter grades' quality points over GPA credits, XF as an F, P, S, I, NG and AUD left out of both, "Before UMD" and transfer credit never counted, and every graded attempt at a repeated course counted, unlike credits, where the later attempt replaces the earlier (unless it earned nothing). UMD's exceptions for repeats in a first semester or the first 24 credits need records a plan doesn't have. "Projected" adds grades typed for planned terms. Shown to two places, like Terpsicle's other GPAs (`src/core/four-year/gpa.ts`).
 Revisit if: people find Plan's GPA differs from their transcript's, or the import starts reading which repeats UMD excludes.
 
 ### Department colors: your picks follow you, the rest are worked out
