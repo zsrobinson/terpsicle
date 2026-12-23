@@ -74,7 +74,7 @@ export function TodaySection({
         <HomeNote>Nothing meets in the next two weeks.</HomeNote>
       ) : (
         <ClassList
-          label={lead.kind === "later" ? `${day}'s classes` : "Today's classes"}
+          label={lead.kind === "later" ? `Classes ${day}` : "Today's classes"}
           classes={lead.classes}
           statusOf={
             lead.kind === "later"
@@ -264,15 +264,10 @@ function ClassRow({
           {kind.long}
         </span>
       }
-      // On a phone the tag sits on the code's line, so the title under it
-      // has the row's whole width.
-      trail={
-        <span className="max-md:hidden">
-          <StatusTag status={status} />
-        </span>
-      }
     >
-      <span className="float-right ml-2 md:hidden">
+      {/* On the code's line, at the row's edge: on a phone the title under it
+          has the row's whole width. */}
+      <span className="float-right ml-2">
         <StatusTag status={status} />
       </span>
       <HomeCourseLink

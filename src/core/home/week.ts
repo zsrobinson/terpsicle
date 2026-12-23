@@ -130,14 +130,14 @@ export function startsInWords(start: Minutes, now: Minutes): string | null {
 }
 
 /**
- * "Tomorrow", "Monday", or a week off or more, "Monday, March 22": the day a
- * later list is for.
+ * "Tomorrow", "Monday", or a week off or more, after a break, "Back Monday,
+ * March 22": the day a later list is for, never read as today's own date.
  */
 export function laterDayWords(date: IsoDate, today: IsoDate): string {
   if (date === addDays(today, 1)) return "Tomorrow";
   return date < addDays(today, 7)
     ? DAY_LONG_NAMES[weekdayOf(date)]
-    : homeTitle(date);
+    : `Back ${homeTitle(date)}`;
 }
 
 /**

@@ -46,8 +46,11 @@ export type HomeDay = {
   readonly statusTerm: TermId | null;
   /** How today stands, where no class of today's is listed. */
   readonly note: string | null;
-  /** Its classes have ended and its finals or grades haven't: work can still be due. */
-  readonly over: boolean;
+  /**
+   * Where today's term is: its classes still to start, under way, or ended
+   * with finals and grades to come, when work can still be due.
+   */
+  readonly phase: "ahead" | "classes" | "finals";
 };
 
 const published = (calendar: AcademicCalendar | null) =>
@@ -97,16 +100,17 @@ export function homeDay({
   const calendar = termId === null ? null : calendarOf(termId);
   const waiting = termId === null || startsLater(termId, calendar, today);
   const over = !waiting && today > (published(calendar)?.classesEnd ?? today);
+  const phase = waiting ? "ahead" : over ? "finals" : "classes";
   const plan = planned(termId);
 
-  if (plan && !waiting && !over) {
+  if (plan && phase === "classes") {
     const day = classesOn(plan, today, calendar, travel, campus);
     if (day.kind === "classes" && day.classes.some((c) => c.end > minutes))
       return {
         lead: { kind: "today", classes: day.classes },
         statusTerm: termId,
         note: null,
-        over,
+        phase,
       };
     const later = nextClassDay(plan, today, calendar, travel, campus);
     return {
@@ -118,7 +122,7 @@ export function homeDay({
           : day.kind === "break"
             ? day.name
             : "No classes today",
-      over,
+      phase,
     };
   }
 
@@ -137,17 +141,17 @@ export function homeDay({
       },
       statusTerm,
       note: null,
-      over,
+      phase,
     };
   const next = tags.next;
   const forNext =
     next !== null &&
-    (waiting || over || passing || inRegistrationSeason(today, next));
+    (phase !== "classes" || passing || inRegistrationSeason(today, next));
   return {
     lead: { kind: "start", termId: forNext ? next : termId },
     statusTerm,
     note: null,
-    over,
+    phase,
   };
 }
 

@@ -117,9 +117,6 @@ function ClassWeekRow({
   onCheck: (item: TodoItem) => void;
 }) {
   const next = row.open[0] ?? null;
-  // One item says how it stands by its box; a finished class, by its words.
-  const counted = next !== null && row.total > 1;
-  const doneWords = `${row.done} of ${row.total} done`;
   const name = row.code ?? row.label ?? "Your tasks";
   return (
     <ListRow
@@ -144,24 +141,17 @@ function ClassWeekRow({
         )
       }
       secondary={next ? <DueLine item={next} clock={clock} /> : undefined}
-      trail={
-        counted ? (
-          <HomeMeter
-            value={row.done}
-            max={row.total}
-            words={doneWords}
-            color={color}
-            className="max-md:hidden"
-          />
-        ) : undefined
-      }
     >
-      {counted ? (
-        // On a phone the count sits on the class's line, so the item under it
-        // has the row's whole width.
-        <span className="tnum float-right ml-2 text-muted text-sm leading-6 md:hidden">
-          {doneWords}
-        </span>
+      {next && row.total > 1 ? (
+        // On the class's line, at the row's edge: on a phone the item under it
+        // has the row's whole width. One item says how it stands by its box.
+        <HomeMeter
+          value={row.done}
+          max={row.total}
+          words={`${row.done} of ${row.total} done`}
+          color={color}
+          className="float-right ml-3"
+        />
       ) : null}
       <p className="min-w-0 items-start gap-2 md:flex">
         {row.code ? (

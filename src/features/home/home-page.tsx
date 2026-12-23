@@ -207,8 +207,8 @@ export function HomePage() {
           ? { hasPlan: local.fourYear !== null }
           : null,
       nextTerm: tags.next ? { termId: tags.next, planned: nextPlanned } : null,
-      // Over, its rooms are winding down and nobody's joining.
-      now: day?.over ? null : tags.now,
+      // Outside its classes there's nobody to talk homework with.
+      now: day?.phase === "classes" ? tags.now : null,
     },
     account: { signedIn, signInOn: flags.signIn },
     dismissed,
@@ -262,7 +262,7 @@ export function HomePage() {
       />
     ) : null;
   // Through finals, work that's due is nearer than the term to come.
-  const leadLast = day?.over ?? false;
+  const leadLast = day?.phase === "finals";
 
   return (
     <SitePage layout="wide" footer={false}>

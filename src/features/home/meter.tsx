@@ -25,14 +25,14 @@ export function HomeMeter({
 }) {
   return (
     <span
-      // A block, not inline: an inline meter sits on its row's 24px line by
-      // its first line's baseline, which its placeholder doesn't have, so
-      // the two stood 2px apart (26px, then 28).
-      className={cn("flex flex-col items-end gap-1", className)}
+      className={cn("flex flex-col items-end", className)}
       data-home-meter=""
     >
-      <span className="tnum text-sm">{words}</span>
-      <MeterBar value={value} max={max} color={color} />
+      <span className="tnum text-muted text-sm leading-6">{words}</span>
+      {/* A phone has the words alone. */}
+      <span className="max-md:hidden">
+        <MeterBar value={value} max={max} color={color} />
+      </span>
     </span>
   );
 }

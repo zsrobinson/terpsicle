@@ -2,9 +2,8 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PenLine, X } from "lucide-react";
 import { useMemo } from "react";
-import { ClassName } from "~/components/class-row";
+import { ClassFacts, ClassName } from "~/components/class-row";
 import { courseDept } from "~/core/catalog/plan-diff";
-import { termLabel } from "~/core/catalog/terms";
 import {
   courseSlug,
   dismissedToReview,
@@ -200,10 +199,17 @@ function ReviewRow({
     <WithTooltip label={title ?? ""} wordless disabled={!title}>
       <ListRow
         as="li"
+        align="start"
         className={`${HOME_ROW} relative`}
         {...HOME_ROW_TARGET}
-        secondary={termLabel(r.termId)}
-        trail={<PenLine size={14} aria-hidden="true" className="text-muted" />}
+        secondary={
+          <ClassFacts termId={r.termId} instructor={r.name} title={title} />
+        }
+        trail={
+          <span className="flex h-6 items-center text-muted">
+            <PenLine size={14} aria-hidden="true" />
+          </span>
+        }
       >
         <Link
           to="/reviews/$slug"
@@ -248,10 +254,17 @@ function OutsideRow({
   return (
     <ListRow
       as="li"
+      align="start"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}
-      secondary={termLabel(r.termId)}
-      trail={<OutsideArrow />}
+      secondary={
+        <ClassFacts termId={r.termId} instructor={r.name} title={title} />
+      }
+      trail={
+        <span className="flex h-6 items-center">
+          <OutsideArrow />
+        </span>
+      }
       menu={
         <WithTooltip label={`Dismiss ${r.name} in ${r.course}`}>
           <Button
