@@ -5,13 +5,11 @@ import {
   courseWeek,
   finishesCourseWeek,
   isThisWeek,
-  isWeekend,
   shiftWeek,
   shortDayLabel,
   totalOf,
   weekDates,
   weekdayShort,
-  weekSpan,
   weekStartOf,
   weekTitle,
   weekTitleShort,
@@ -52,20 +50,7 @@ describe("weeks", () => {
     ]);
   });
 
-  it("know their weekend", () => {
-    expect(weekDates("2026-09-28").map(isWeekend)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      true,
-      true,
-    ]);
-  });
-
-  it("span Monday to Sunday, and move a week at a time", () => {
-    expect(weekSpan(TODAY)).toEqual({ from: "2026-09-28", to: "2026-10-04" });
+  it("move a week at a time", () => {
     expect(shiftWeek(TODAY, 1)).toBe("2026-10-05");
     expect(shiftWeek("2026-10-04", -1)).toBe("2026-09-21");
   });

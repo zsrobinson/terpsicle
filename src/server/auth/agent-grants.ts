@@ -71,18 +71,6 @@ export async function listGrants(
   return results.map((r) => grantFromRow(AgentGrantRowSchema.parse(r)));
 }
 
-/** The person's grant ids (the purge and Disconnect revoke these in KV). */
-export async function grantIdsOf(
-  db: D1Database,
-  userId: string,
-): Promise<string[]> {
-  const { results } = await db
-    .prepare("SELECT id FROM agent_grants WHERE user_id = ?1")
-    .bind(userId)
-    .all<{ id: unknown }>();
-  return results.flatMap((r) => (typeof r.id === "string" ? [r.id] : []));
-}
-
 /** Deletes every grant of the person's (deleting the account). */
 export async function deleteGrantsOf(
   db: D1Database,

@@ -452,15 +452,6 @@ export function listState(state: Conversation, room: RoomId): ChatList {
   return state.lists[room] ?? EMPTY_LIST;
 }
 
-/** Who's typing in a room now, not counting you. */
-export function typingIn(
-  state: Conversation,
-  room: RoomId,
-  now: number,
-): Typist[] {
-  return (state.typing[room] ?? []).filter((t) => t.until > now);
-}
-
 /**
  * When the next of a room's typists (`Conversation.typing`) stops showing,
  * epoch ms, or null when nobody is still showing: the room wakes then, not

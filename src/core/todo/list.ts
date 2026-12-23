@@ -302,14 +302,3 @@ export function feedWords(feed: TodoFeedState | null, now: number): FeedWords {
 
 /** Opening `/todo` asks ELMS again when the last read is older than this (V3 §3.5). */
 export const TODO_OPEN_REFRESH_MS = 10 * MINUTE_MS;
-
-/** Whether opening the list should ask ELMS again. */
-export function isStale(
-  feed: TodoFeedState | null,
-  now: number,
-  ms = TODO_OPEN_REFRESH_MS,
-): boolean {
-  if (!feed || feed.status === "broken") return false;
-  if (feed.lastSuccessAt === null) return true;
-  return now - Date.parse(feed.lastSuccessAt) > ms;
-}

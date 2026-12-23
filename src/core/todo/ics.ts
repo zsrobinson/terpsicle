@@ -158,13 +158,6 @@ export function canvasOverride(
   return id ? { uid: `event-assignment-${id}` } : null;
 }
 
-/** The assignment id in an ELMS item's URL, or null. */
-export function canvasAssignmentId(url: string | null): string | null {
-  return url === null
-    ? null
-    : (CANVAS_ASSIGNMENT_FRAGMENT.exec(url)?.[1] ?? null);
-}
-
 /** "Project 2 (1 student)" without the override's name; never empty. */
 function withoutOverrideName(title: string): string {
   const bare = title.replace(/\s*\([^()]*\)$/, "").trim();

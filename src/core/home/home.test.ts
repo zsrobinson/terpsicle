@@ -28,7 +28,6 @@ import {
   unreadByCourse,
 } from "./summary";
 import {
-  classesLeft,
   classesOn,
   classPlaceWords,
   isUnderWay,
@@ -193,32 +192,7 @@ describe("termStartNote", () => {
   });
 });
 
-describe("classesLeft and isUnderWay", () => {
-  const day = classesOn(
-    aPlan({
-      courses: [
-        placed("CMSC351", [aTimedMeeting({ start: 600, end: 650 })]),
-        placed("CMSC330", [aTimedMeeting({ start: 660, end: 710 })]),
-      ],
-    }),
-    WEDNESDAY,
-    null,
-    travel,
-    campus,
-  );
-  const classes = day.kind === "classes" ? day.classes : [];
-
-  it("drops classes that have ended and keeps the one under way", () => {
-    expect(classesLeft(classes, 620).map((c) => c.courseCode)).toEqual([
-      "CMSC351",
-      "CMSC330",
-    ]);
-    expect(classesLeft(classes, 650).map((c) => c.courseCode)).toEqual([
-      "CMSC330",
-    ]);
-    expect(classesLeft(classes, 720)).toEqual([]);
-  });
-
+describe("isUnderWay", () => {
   it("is under way from its start until its end", () => {
     const first = { start: 600, end: 650 };
     expect(isUnderWay(first, 599)).toBe(false);

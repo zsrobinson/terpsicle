@@ -8,7 +8,7 @@ import {
   parseGuardOutput,
   parsePolicyOutput,
 } from "./models";
-import { currentDecision, type ModerationEnv, moderate } from "./service";
+import { latestDecision, type ModerationEnv, moderate } from "./service";
 import {
   decisionsFor,
   getQueueRow,
@@ -118,8 +118,8 @@ describe("moderate", () => {
     // Moderation stores a reference, never an author.
     expect(Object.keys(row ?? {})).not.toContain("author");
     expect(
-      await currentDecision(env.DB, "review", input.context.targetId),
-    ).toBe("publish");
+      await latestDecision(env.DB, "review", input.context.targetId),
+    ).toMatchObject({ decision: "publish" });
     expect(
       (await listQueueRows(env.DB, "open", 100)).some(
         (r) => r.ref === input.context.targetId,

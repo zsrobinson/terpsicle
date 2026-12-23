@@ -1,7 +1,6 @@
 import {
   type Block,
   type Course,
-  type CourseCode,
   type MustHaves,
   type Relaxable,
   type Section,
@@ -234,9 +233,3 @@ function withRepresentativeFirst(
 export function meanOf(values: readonly (number | null)[]): number | null {
   return mean(values.filter((v): v is number => v !== null));
 }
-
-export type CourseCandidates = {
-  readonly courseCode: CourseCode;
-  readonly course: Course | null;
-  readonly groups: readonly SectionGroup[];
-};

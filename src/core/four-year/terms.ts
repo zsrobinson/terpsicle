@@ -104,15 +104,6 @@ export function firstSemesterOf(terms: Iterable<FourYearTerm>): TermId | null {
 }
 
 /**
- * The phone strip's name: "Before UMD", "Fall 2026". Whole, as the columns
- * say them: the strip scrolls, "Fa 2026" read as a typo (QA P5), and
- * "Before" alone read as cut off.
- */
-export function fourYearTermShortLabel(term: FourYearTerm): string {
-  return term === "before" ? "Before UMD" : termLabel(term);
-}
-
-/**
  * The academic year a term belongs to, by the year its fall starts: Fall
  * 2026, Winter 2027, Spring 2027 and Summer 2027 are all 2026.
  */

@@ -340,8 +340,6 @@ export function createDataReader(source: DataSource) {
       ),
   };
 }
-export type DataReader = ReturnType<typeof createDataReader>;
-
 /** The Worker's R2 files as a data source; a missing file reads as missing. */
 export function publishedSource(files: PublishedFiles): DataSource {
   return {

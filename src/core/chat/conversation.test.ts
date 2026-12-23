@@ -22,7 +22,6 @@ import {
   stillThere,
   TYPING_SHOWS_MS,
   typingEndsAt,
-  typingIn,
 } from "./conversation";
 import { chatMessageRef } from "./messages";
 import { replyQuote } from "./replies";
@@ -405,8 +404,12 @@ describe("conversationReducer", () => {
         who: { directoryId: "tstudent", name: me.name },
       }),
     );
-    expect(typingIn(state, room, NOW).map((t) => t.name)).toEqual([noor.name]);
-    expect(typingIn(state, room, NOW + TYPING_SHOWS_MS)).toEqual([]);
+    expect(state.typing[room]).toEqual([
+      expect.objectContaining({
+        name: noor.name,
+        until: NOW + TYPING_SHOWS_MS,
+      }),
+    ]);
   });
 
   it("stops showing someone typing when their message lands", () => {
@@ -418,7 +421,7 @@ describe("conversationReducer", () => {
       typing("samk", "Sam Kim"),
       frame({ type: "message", message: msg("m1", 1, { author: noor }) }),
     );
-    expect(typingIn(state, room, NOW).map((t) => t.name)).toEqual(["Sam Kim"]);
+    expect(state.typing[room]?.map((t) => t.name)).toEqual(["Sam Kim"]);
   });
 
   it("says when the next typist stops showing, so the room wakes then", () => {

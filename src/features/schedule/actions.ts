@@ -14,10 +14,8 @@ import {
   sectionKey,
   type Term,
   type TermId,
-  type Theme,
 } from "~/core/schema";
 import { track } from "~/lib/analytics";
-import { setThemePreference } from "~/lib/theme";
 import { type CatalogEvent, useCatalog } from "~/state/catalog-store";
 import { useGenerateDrafts } from "~/state/generate-drafts";
 import { useGenerateRun } from "~/state/generate-run-store";
@@ -273,12 +271,6 @@ export function trackCatalogEvent(event: CatalogEvent): void {
       reason: event.reason,
     });
   }
-}
-
-export function setTheme(theme: Theme): void {
-  useUi.getState().setTheme(theme);
-  setThemePreference(theme);
-  track("theme_changed", { preference: theme });
 }
 
 export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {

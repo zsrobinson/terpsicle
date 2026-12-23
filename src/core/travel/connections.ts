@@ -170,13 +170,3 @@ export function planConnections(
   }
   return out;
 }
-
-/** Connections grouped by day for a list, in week order. */
-export function connectionsByDay(
-  connections: readonly Connection[],
-): { day: Day; connections: Connection[] }[] {
-  return DAYS.flatMap((day) => {
-    const list = connections.filter((c) => c.day === day);
-    return list.length ? [{ day, connections: list }] : [];
-  });
-}
