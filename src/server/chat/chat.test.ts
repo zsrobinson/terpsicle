@@ -71,7 +71,7 @@ import { openedBodyFor } from "../sync/testing";
 import { createWorker } from "../worker";
 import { CHAT_CLOSE, type CourseChat, chatScreening } from "./course-chat";
 import { chatTargetId } from "./moderation-handler";
-import { chatNotifier } from "./notify";
+import { chatNotifier, notifyChatMessage } from "./notify";
 
 const ORIGIN = "https://terpsicle.com";
 const TERM = "202701";
@@ -3545,6 +3545,69 @@ describe("mentions and replies", () => {
     ).toEqual([["chat-mention", 2, true]]);
   });
 
+  it("stops the bell counting a message its author deleted, and keeps the others", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const first = await published(a.client, courseRoom, "@Test Classmate hey");
+    const second = await published(
+      a.client,
+      courseRoom,
+      "@Test Classmate never mind",
+    );
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(2));
+    const inbox = async () => {
+      const page = NotificationsInboxResultSchema.parse(
+        await (await classmate.api("notifications/inbox", {})).json(),
+      );
+      return {
+        unread: page.unread,
+        items: page.items.map((i) => [i.body, i.count]),
+      };
+    };
+    const remove = async (id: string) => {
+      const req = a.client.req();
+      a.client.send({ type: "delete", req, room: courseRoom, id });
+      await a.client.next("ack", (f) => f.req === req);
+      await a.client.flush();
+    };
+    // The newest of the two gives the item its words: the other takes over.
+    await remove(second);
+    expect(await inbox()).toEqual({
+      unread: 1,
+      items: [["@Test Classmate hey", 1]],
+    });
+    await remove(first);
+    expect(await inbox()).toEqual({ unread: 0, items: [] });
+  });
+
+  it("stops the bell counting a message deleted while its mention was being written", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    let write = () => {};
+    const deleted = new Promise<void>((done) => {
+      write = done;
+    });
+    messageSpy.mockImplementation(async (...args) => {
+      await deleted;
+      return notifyChatMessage(...args);
+    });
+    // Not `published`: it waits for the mention to be written.
+    const ack = await a.client.sendText(courseRoom, "@Test Classmate oops");
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    await a.client.next("ack", (f) => f.req === req);
+    await a.client.flush();
+    write();
+    await vi.waitFor(async () => {
+      expect(await rows()).toHaveLength(1);
+      expect((await rows())[0]?.read_at).not.toBeNull();
+    });
+    const page = await (await classmate.api("notifications/inbox", {})).json();
+    expect(NotificationsInboxResultSchema.parse(page).unread).toBe(0);
+  });
+
   it("reads mentions with the room", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
@@ -3624,11 +3687,18 @@ describe("the chat digest", () => {
       ).all();
       expect(results).toHaveLength(3);
     });
+    // The deleted one is read already, so the digest never looks at it.
+    await vi.waitFor(async () => {
+      const { results } = await env.DB.prepare(
+        "SELECT id FROM notifications WHERE read_at IS NULL",
+      ).all();
+      expect(results).toHaveLength(2);
+    });
 
     const now = new Date();
     expect(await sendChatDigests(digestEnv(), { now })).toEqual({
       emailed: 1,
-      notifications: 3,
+      notifications: 2,
     });
     expect(mail).toHaveLength(1);
     const [m] = mail;

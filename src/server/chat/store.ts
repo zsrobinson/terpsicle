@@ -737,6 +737,27 @@ export async function readNotifications(
     .run();
 }
 
+/**
+ * A message is gone for good (deleted or removed): its mentions and replies
+ * are read for everyone, so the bell never counts what the inbox can't show.
+ */
+export async function readGoneNotifications(
+  db: D1Database,
+  termId: TermId,
+  courseCode: CourseCode,
+  messageId: string,
+  at: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE notifications SET read_at = ?4
+       WHERE term_id = ?1 AND course_code = ?2 AND message_id = ?3
+         AND read_at IS NULL`,
+    )
+    .bind(termId, courseCode, messageId, at)
+    .run();
+}
+
 const ChatDataRowSchema = z.object({
   kind: z.enum(["room", "follow", "muted", "authored"]),
   term_id: z.string(),

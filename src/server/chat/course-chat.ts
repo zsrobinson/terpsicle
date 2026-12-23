@@ -76,6 +76,7 @@ import {
   markRead,
   memberCounts,
   planSections,
+  readGoneNotifications,
   readMarkers,
   readNotifications,
   readProfiles,
@@ -545,6 +546,7 @@ export class CourseChat extends DurableObject<Env> {
         except: ws,
         about: row.id,
       });
+    await this.#forgetNotified(row);
   }
 
   async #react(
@@ -1050,6 +1052,20 @@ export class CourseChat extends DurableObject<Env> {
     if (!changed) return;
     if (status === "visible") await this.#published(after);
     else if (row.status === "visible") await this.#withdrawn(row);
+    if (status === "removed") await this.#forgetNotified(row);
+  }
+
+  /** Nobody can open it any more, so nobody's bell counts it. */
+  async #forgetNotified(row: MessageRow): Promise<void> {
+    const parsed = parseRoomId(row.room_id);
+    if (!parsed) return;
+    await readGoneNotifications(
+      this.env.DB,
+      parsed.termId,
+      parsed.courseCode,
+      row.id,
+      new Date().toISOString(),
+    );
   }
 
   /** A message everyone in the room may now see. */
@@ -1090,6 +1106,10 @@ export class CourseChat extends DurableObject<Env> {
         hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
       });
+      // Deleted or removed while that was written: read it, as those do.
+      const still = this.#store.message(row.id);
+      if (!still || still.deleted_at || still.status === "removed")
+        await this.#forgetNotified(row);
     } catch (error) {
       console.warn({ chat: "notify failed", error: String(error) });
     }
