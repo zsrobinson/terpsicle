@@ -176,4 +176,36 @@ describe("turning it on here", () => {
     expect(screen.getByRole("switch")).toBeChecked();
     expect(notificationsApi.setSettings).not.toHaveBeenCalled();
   });
+
+  it("says when the change didn't save, as the switch goes back", async () => {
+    vi.mocked(notificationsApi.settings).mockResolvedValue({
+      status: "ok",
+      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: true } },
+      todoConnected: true,
+    } as Awaited<ReturnType<typeof notificationsApi.settings>>);
+    vi.mocked(notificationsApi.devices).mockResolvedValue({
+      devices: [device(true)],
+    } as Awaited<ReturnType<typeof notificationsApi.devices>>);
+    vi.mocked(notificationsApi.setSettings).mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
+    useAccount.setState({
+      status: "signed-in",
+      flags: { ...FLAGS_OFF, signIn: true, push: true, todo: true },
+      pushPublicKey: "key",
+    });
+    render(
+      <TooltipProvider>
+        <Reminder />
+      </TooltipProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("switch"));
+    expect(
+      await screen.findByText(
+        /^That didn't go through\. Check your connection/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("switch")).toBeChecked();
+  });
 });
