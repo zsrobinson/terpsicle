@@ -469,7 +469,7 @@ describe("seat watches by push (V2.md §6.5)", () => {
         // The watch's blind index, never the section it stands for.
         id: expect.stringMatching(
           new RegExp(
-            `^seat-open:tstudent:${fixtureTermId}:i1\\.[A-Za-z0-9_-]{43}:2026-10-01T15:05:00\\.000Z$`,
+            `^seat-open:tstudent:${fixtureTermId}:i1\\.[A-Za-z0-9_-]{43}:2026-10-01T15:00:00\\.000Z$`,
           ),
         ),
       },
@@ -836,6 +836,49 @@ describe("delivering seat alerts dependably (DATA.md §7.1)", () => {
     expect((await outbox()).results).toMatchObject([
       { channel: "app", status: "sent", attempts: 1 },
     ]);
+  });
+
+  it("sends one alert when two runs go over the same reopening at once", async () => {
+    const { testEnv, sent } = makeEnv();
+    testEnv.EMAIL = {
+      send: async (message: Sent) => {
+        await new Promise((done) => setTimeout(done, 100));
+        sent.push(message);
+        return { messageId: `msg-${sent.length}` };
+      },
+    } as unknown as SendEmail;
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    const after = reopen(SECTION, 3, AS_OF);
+    // The next run starts while this one's alerts are going out: it has the
+    // same counts, or newer ones.
+    await Promise.all([
+      run(testEnv, mockSeats, after),
+      run(testEnv, after, after),
+    ]);
+    expect(sent).toHaveLength(1);
+
+    await run(testEnv, mockSeats, mockSeats);
+    tick(60);
+    await Promise.all([
+      run(testEnv, mockSeats, reopen(SECTION, 2, "2026-10-01T16:00:00.000Z")),
+      run(testEnv, mockSeats, reopen(SECTION, 4, "2026-10-01T16:05:00.000Z")),
+    ]);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("alerts for a second reopening though Testudo's stamp hasn't moved", async () => {
+    const { testEnv, sent } = makeEnv();
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    const open = reopen(SECTION, 2, AS_OF);
+    const full = { ...mockSeats, asOf: AS_OF };
+    await run(testEnv, full, open);
+    tick(60);
+    await run(testEnv, open, full);
+    tick(60);
+    await run(testEnv, full, open);
+    expect(sent).toHaveLength(2);
   });
 
   it("does nothing while alerts are off", async () => {

@@ -246,27 +246,34 @@ export async function watchesInTerm(
   return out;
 }
 
+/**
+ * Records what a run saw, unless another run has recorded this watch since
+ * `row` was read: runs can overlap, and that one's counts are newer.
+ */
 export function recordCheck(
   db: D1Database,
-  row: Pick<WatchRow, "user_id" | "term_id" | "stored_key">,
+  row: Pick<WatchRow, "user_id" | "term_id" | "stored_key" | "last_checked_at">,
   open: number,
   now: string,
   notified: boolean,
 ): D1PreparedStatement {
-  return notified
-    ? db
-        .prepare(
-          `UPDATE seat_watches
-           SET last_open = ?4, last_checked_at = ?5, last_notified_at = ?5, last_notified_open = ?4
-           WHERE user_id = ?1 AND term_id = ?2 AND section_key = ?3`,
-        )
-        .bind(row.user_id, row.term_id, row.stored_key, open, now)
-    : db
-        .prepare(
-          `UPDATE seat_watches SET last_open = ?4, last_checked_at = ?5
-           WHERE user_id = ?1 AND term_id = ?2 AND section_key = ?3`,
-        )
-        .bind(row.user_id, row.term_id, row.stored_key, open, now);
+  const alerted = notified
+    ? ", last_notified_at = ?5, last_notified_open = ?4"
+    : "";
+  return db
+    .prepare(
+      `UPDATE seat_watches SET last_open = ?4, last_checked_at = ?5${alerted}
+       WHERE user_id = ?1 AND term_id = ?2 AND section_key = ?3
+         AND last_checked_at IS ?6`,
+    )
+    .bind(
+      row.user_id,
+      row.term_id,
+      row.stored_key,
+      open,
+      now,
+      row.last_checked_at,
+    );
 }
 
 /**
@@ -401,15 +408,17 @@ export type OutboxRow = z.infer<typeof OutboxRowSchema>;
 
 /**
  * One section alert, decided: written `pending` in the same batch that marks
- * its watch notified. The unique dedupe key keeps a retried run from
- * deciding it twice.
+ * its watch notified, and before it, so it's written only while the watch is
+ * as this run read it. An overlapping run that decided first, or a watch
+ * stopped meanwhile, leaves nothing to insert.
  */
 export function insertOutboxRow(
   db: D1Database,
   row: {
-    userId: string;
-    termId: string;
-    storedKey: string;
+    watch: Pick<
+      WatchRow,
+      "user_id" | "term_id" | "stored_key" | "last_checked_at"
+    >;
     channel: OutboxChannel;
     dedupeKey: string;
     batchKey: string;
@@ -420,16 +429,20 @@ export function insertOutboxRow(
     .prepare(
       `INSERT OR IGNORE INTO seat_alert_sends
          (user_id, term_id, section_key, channel, dedupe_key, status, sent_at, batch_key, attempts)
-       VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6, ?7, 0)`,
+       SELECT user_id, term_id, section_key, ?4, ?5, 'pending', ?6, ?7, 0
+       FROM seat_watches
+       WHERE user_id = ?1 AND term_id = ?2 AND section_key = ?3
+         AND last_checked_at IS ?8`,
     )
     .bind(
-      row.userId,
-      row.termId,
-      row.storedKey,
+      row.watch.user_id,
+      row.watch.term_id,
+      row.watch.stored_key,
       row.channel,
       row.dedupeKey,
       row.decidedAt,
       row.batchKey,
+      row.watch.last_checked_at,
     );
 }
 
