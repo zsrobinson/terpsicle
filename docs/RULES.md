@@ -82,6 +82,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 
 - **Heights**: 32px by default; 28px inside panels and bars; 36px for a page's or empty state's main action. One height per row of controls.
 - **Buttons**: `default` (filled, the product's hue) for the one primary action in a view; `outline` for other actions; `ghost` for actions inside rows and bars; `destructive` only at the moment of deleting, and `ghost-destructive` for a quiet Delete (a sheet's foot, with Undo). A menu item is `destructive` only when it deletes. Remove, Leave, Hide, Clear and Sign out are never red, and no page writes its own red on a button. At most one filled button in a view or popup.
+- **Delete sits apart.** In a menu it comes last of the actions, with a divider over it, so a press meant for its neighbour can't land on it. What has no Undo takes two presses on the same spot instead.
 - **Icon buttons** always have a tooltip naming them (and their shortcut). A control with visible words has no tooltip unless it adds the shortcut.
 - **Chips** toggle. Off: hairline border, muted words. On: hover fill, ink medium words and a check. A chip never changes width when toggled.
 - **Selects and inputs** are fields: a hairline border on paper, never a gray filled pill (which reads as disabled). Focus is the ring.

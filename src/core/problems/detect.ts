@@ -52,6 +52,11 @@ export type ProblemsInput = {
   /** Routes and off-campus codes; connection problems wait for the routes file. */
   readonly campus: CampusMap;
   readonly seats: SeatsMap | null;
+  /**
+   * The term is archived: its counts are where Testudo left them, so a section
+   * that's full or nearly full is nothing to act on, and no problem.
+   */
+  readonly seatsFrozen?: boolean;
   /** The changes file's entries, newest first; only adds when a change happened. */
   readonly changes?: readonly CatalogChange[];
   /**
@@ -427,7 +432,11 @@ export function detectProblems(input: ProblemsInput): Detected[] {
   );
   const registered = new Set(plan.registered ?? []);
   const perSection = placed.flatMap((r) =>
-    sectionProblems(r, input.seats, registered.has(r.key)),
+    sectionProblems(
+      r,
+      input.seatsFrozen ? null : input.seats,
+      registered.has(r.key),
+    ),
   );
   const all = [
     ...travel,

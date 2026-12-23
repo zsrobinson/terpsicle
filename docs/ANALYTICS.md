@@ -84,7 +84,7 @@ Autocapture, rage clicks and dead clicks skip private elements, feedback control
   | `search_filter_changed` | `filter`, `via`: `chip` · `typed` | Which filter chips earn their place on the line, and whether people type them as filter tokens ("DSNS ") or pick them. |
   | `search_sorted` | `sort`: `relevance` · `code` · `rating` · `seats` | Which orders people want beyond best match. |
   | `search_result_opened` | `position` | Whether ranking works: most opens should be in the first few results. |
-  | `course_details_tab` | `tab` | What people open on the course details page (one page, no tabs, since the UX review; the name stays for continuity): `instructors` for a group's Reviews, `grades` for "Grades ↓", `about` for "More about this course". |
+  | `course_details_tab` | `tab` | What people open on the course details page (one page, no tabs, since the UX review; the name stays for continuity): `instructors` for a group's Reviews, `grades` for "Grades ↓", `sections` for "3 sections ↓" in the facts, `about` for "More about this course". |
   | `course_added` | `via`: `details` · `ghost` | Where courses get into plans: course details' list, or a ghost on the calendar. |
 
   | `signin_started` | `from`: `topbar` · `settings` · `signin-page` · `undo` · `reviews` · `chat` · `todo` · `seat-watch` | Where people decide to sign in (the front door's pull), and how often Undo after deleting an account is used. `reviews`: from writing or reporting a review. `chat`: from signed-out `/chat`. `todo`: from signed-out `/todo` or `/todo/connect`. Home's Set up row opens `/signin`, so it counts as `signin-page`. |
@@ -117,7 +117,7 @@ Autocapture, rage clicks and dead clicks skip private elements, feedback control
   Todo's events never carry an item's or a task's title, course, date or link, nor anything from the feed. `/todo` is on the no-autocapture list, and titles and course names are `data-private`.
 
   | `four_year_created` | `source`: `empty` · `copy` · `import` · `template` | Which way into Plan people take. `import` counts the first visit's "Import your transcript", whether or not anything is imported; `transcript_imported` counts imports. `template` counts the first visit's "Start from a sample" and the Samples tab's "Start a new plan from it"; `template_applied` counts sample plans added. `empty` counts a new plan started from the plan menu. |
-  | `four_year_course_added` | `via`: `search` · `column` · `wildcard-resolve` | Whether search or a semester's "+ Add a course" is found, and how often placeholders become courses. |
+  | `four_year_course_added` | `via`: `search` · `column` · `wildcard-resolve` · `schedule` | Whether search or a semester's "+ Add a course" is found, and how often placeholders become courses. `schedule` counts a press of "Add them" on a semester's line about its schedule, however many it adds. |
   | `four_year_course_moved` | `via`: `drag` · `menu` | Whether drag is discovered, or people use "Move to…". |
   | `four_year_wildcard_added` / `four_year_wildcard_resolved` | `kind`: `pattern` · `gen-ed` | Whether placeholders earn their place. |
   | `four_year_problem_opened` / `four_year_problem_fix_applied` | `kind` (a `FourYearProblemKind`) | Whether prerequisite and credit problems help. |

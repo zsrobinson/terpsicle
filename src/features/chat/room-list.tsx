@@ -4,8 +4,10 @@ import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
+  type RefObject,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
@@ -139,6 +141,34 @@ function useLatestIn(
   return drawn || answered || (ready && waited);
 }
 
+/**
+ * Brings the open room's row into view, once per room, when you came to it
+ * from outside the list: a course's "View chat", a link, a notification. A
+ * row you can see any of stays where it is, so a press in the list, or a
+ * list you've scrolled since, never moves.
+ */
+function useOpenRowInView(
+  root: RefObject<HTMLElement | null>,
+  room: RoomId | null,
+  /** The rows as drawn: a joined course's come after the rest. */
+  list: readonly ChatListCourse[] | null,
+): void {
+  const shown = useRef<RoomId | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the row can arrive with any change to the list
+  useEffect(() => {
+    if (room === null) shown.current = null;
+    if (room === null || room === shown.current) return;
+    const row = root.current?.querySelector('[aria-current="page"]');
+    const view = row?.closest("[data-panel-body]")?.getBoundingClientRect();
+    // No height: a phone's list, hidden under the room.
+    if (!row || !view || view.height === 0) return;
+    shown.current = room;
+    const { top, bottom } = row.getBoundingClientRect();
+    if (bottom <= view.top || top >= view.bottom)
+      row.scrollIntoView({ block: "center" });
+  }, [root, room, list]);
+}
+
 export function RoomList({
   currentRoom,
   go,
@@ -190,9 +220,11 @@ export function RoomList({
     [list, scheduler],
   );
   const listed = latestIn && status === "ready" && list.length > 0;
+  const root = useRef<HTMLDivElement>(null);
+  useOpenRowInView(root, currentRoom, listed ? list : null);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={root} className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
         // A past term's list says which term it is, with the way back to

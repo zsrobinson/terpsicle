@@ -30,6 +30,7 @@ import {
   MIN_CALENDAR_END,
   MIN_CALENDAR_START,
 } from "~/core/time";
+import { openSections } from "~/features/courses/actions";
 import { CourseContextMenu } from "~/features/courses/course-menu";
 import { FirstVisit } from "~/features/courses/first-visit";
 import { switchSection, undo } from "~/features/schedule/actions";
@@ -1384,8 +1385,7 @@ const Grid = memo(function Grid({
                         ? undefined
                         : () => {
                             setTools(null);
-                            if (openCode !== entry.courseCode)
-                              openCourse(entry.courseCode);
+                            openSections(entry.courseCode);
                           }
                     }
                     badge={badge}
@@ -1524,7 +1524,7 @@ const Grid = memo(function Grid({
           courseCode={tools.courseCode}
           color={tools.color}
           placed
-          onSections={() => openCourse(tools.courseCode)}
+          onSections={() => openSections(tools.courseCode)}
           onClose={() => setTools(null)}
         />
       ) : null}

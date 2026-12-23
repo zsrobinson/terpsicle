@@ -47,6 +47,20 @@ const BOTH_VERSIONS =
 const YOURS = { owner: "Your", again: "your" };
 const THE_ACCOUNTS = { owner: "Your account's", again: "its", other: true };
 
+/**
+ * This device's work went up to the account under its own names, and that's
+ * all: nothing to act on. A new name, a kept copy or a four-year plan swapped
+ * for the account's is news, and says so whatever else is on screen.
+ */
+export function onlySaved(notice: SyncNotice): boolean {
+  return (
+    notice.kind === "first-sign-in" &&
+    notice.renamed.length === 0 &&
+    notice.copies.length === 0 &&
+    (notice.fourYear.open === null || notice.fourYear.uploaded === 0)
+  );
+}
+
 /** The toast for a notice, or null when there's nothing worth saying. */
 export function syncToast(notice: SyncNotice): SyncToast | null {
   switch (notice.kind) {

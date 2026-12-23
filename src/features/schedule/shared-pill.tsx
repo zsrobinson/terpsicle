@@ -22,7 +22,7 @@ export function SharedPill({
 }) {
   // The bar draws a shared link's own way from its first frame (the head
   // script sets this for a `?plan=` visit, ~/lib/boot-hints): its term
-  // read-only, and on a tablet the problem count and the save dot gone for
+  // read-only, and below `lg` the problem count and the save dot gone for
   // this pill's room (./top-bar). Opened in the app it's set here, and it
   // goes when the pill does, so the bar after it is your own again.
   useLayoutEffect(() => {
@@ -34,10 +34,14 @@ export function SharedPill({
     // The actions keep their size, so the label gives way: its icon alone
     // below 1280px (its words for a screen reader), where the bar's end drew
     // over Close, and "Save a copy" is "Save" below 1024px. On a phone the
-    // drawer's header says "Shared plan" right under it.
+    // resting drawer says "Shared schedule" and its term, so on the smallest
+    // the icon goes too: Share drew over Close.
     <div className="flex min-w-0 items-center gap-1.5">
       {/* The kit's badge, a pill like every other tag in the bar. */}
-      <Badge data-shared-tag="" className="min-w-0 bg-shared-soft text-shared">
+      <Badge
+        data-shared-tag=""
+        className="min-w-0 bg-shared-soft text-shared max-[359px]:sr-only"
+      >
         {/* A link, for where it came from: Share's own icon sits in the
             same bar (the redesign report: two Share icons on a phone). */}
         <Link2 aria-hidden="true" />

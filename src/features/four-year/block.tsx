@@ -42,6 +42,7 @@ import type {
 } from "~/core/schema/four-year";
 import type { Grade } from "~/core/schema/transcript";
 import { crossLinkClicked } from "~/lib/cross-link";
+import { focusOnceDrawn } from "~/lib/focus-once-drawn";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -99,31 +100,6 @@ export function gradeControl(entryId: string): HTMLElement | null {
   );
 }
 
-/** The focus `focusOnceDrawn` still owes: one at a time, the latest. */
-let owedFocus = 0;
-
-/**
- * Lets go of a focus still owed to a row. Opening a grade picker calls it:
- * reopened within a few frames of a pick, the picker had its focus taken
- * back to the row's grade behind it.
- */
-export function dropOwedFocus(): void {
-  cancelAnimationFrame(owedFocus);
-}
-
-/** Focuses what `find` finds once it's drawn, for a few frames. */
-function focusOnceDrawn(find: () => HTMLElement | null, frames = 30): void {
-  dropOwedFocus();
-  owedFocus = requestAnimationFrame(() => {
-    const control = find();
-    if (control) {
-      if (document.activeElement !== control) control.focus();
-      // The popup closing may hand focus back to where it opened: once more.
-      if (frames > 25) focusOnceDrawn(find, frames - 1);
-    } else if (frames > 0) focusOnceDrawn(find, frames - 1);
-  });
-}
-
 /**
  * Focuses a block's ⋯ button once it's drawn (after a move); on touch, which
  * has none, its row.
@@ -179,16 +155,12 @@ export function ProblemDescriptions() {
 }
 
 /** Focuses a semester's "Add a course" once it's drawn. */
-function focusAddButton(term: FourYearTerm, frames = 30): void {
-  requestAnimationFrame(() => {
-    const button = document.querySelector<HTMLElement>(
+function focusAddButton(term: FourYearTerm): void {
+  focusOnceDrawn(() =>
+    document.querySelector<HTMLElement>(
       `[data-term="${CSS.escape(term)}"] [data-add-course]`,
-    );
-    if (button) {
-      if (document.activeElement !== button) button.focus();
-      if (frames > 25) focusAddButton(term, frames - 1);
-    } else if (frames > 0) focusAddButton(term, frames - 1);
-  });
+    ),
+  );
 }
 
 /**

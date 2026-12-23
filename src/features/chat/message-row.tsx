@@ -507,12 +507,12 @@ function MessageMenu({
       >
         Copy link
       </ActionMenuItem>
-      <ActionMenuSeparator />
       {mine && writable && canEdit(item) ? (
         <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onEdit}>
           Edit
         </ActionMenuItem>
       ) : null}
+      <ActionMenuSeparator />
       {mine ? (
         <ActionMenuItem
           variant="destructive"
@@ -989,7 +989,6 @@ function Toolbar({
         >
           Copy link
         </ActionMenuItem>
-        <ActionMenuSeparator />
         {mine && writable && canEdit(item) ? (
           <ActionMenuItem
             icon={<Pencil aria-hidden="true" />}
@@ -998,6 +997,7 @@ function Toolbar({
             Edit
           </ActionMenuItem>
         ) : null}
+        <ActionMenuSeparator />
         {mine ? (
           <ActionMenuItem
             variant="destructive"

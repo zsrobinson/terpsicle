@@ -479,9 +479,12 @@ describe("an instructor's page", () => {
     expect(
       within(write).getByText(/Sign in with your UMD account to write it/),
     ).toBeInTheDocument();
-    expect(
-      await within(write).findByRole("link", { name: /^Sign in/ }),
-    ).toBeInTheDocument();
+    // Back with the form open (`?write`), not just on the page.
+    const signIn = await within(write).findByRole("link", { name: /^Sign in/ });
+    const start = new URL(signIn.getAttribute("href") ?? "", "https://x.test");
+    const back = new URL(start.searchParams.get("return") ?? "", start);
+    expect(back.pathname).toBe(window.location.pathname);
+    expect(back.searchParams.get("write")).toBeTruthy();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await fromMenu(user, "Report");

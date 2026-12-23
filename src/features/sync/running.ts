@@ -25,6 +25,11 @@ interface SyncHostBase {
   /** Asks /api/me again (the session ended, or another tab signed out). */
   reloadAccount: () => void;
   toast: (title: string, description?: string) => void;
+  /**
+   * The page is saying how what the person signed in to do went (a seat
+   * watch): a note that only says their work is saved would cover it.
+   */
+  answering?: () => boolean;
   /** Counts the first sign-in's union (`sync_first_sign_in`). */
   trackFirstSignIn: (counts: {
     uploaded: number;

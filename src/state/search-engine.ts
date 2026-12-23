@@ -101,7 +101,9 @@ export function useSearchIndex<T extends object>(
 
 /** A term's courses, as the index reads them. */
 const termDocs = (engine: SearchEngine, index: CatalogIndex) =>
-  [...index.courses.values()].map(engine.courseSearchDoc);
+  [...index.courses.values()].map((course) =>
+    engine.courseSearchDoc(course, index.deptNames),
+  );
 
 /**
  * A term's index. Pass the catalog's only once the whole term is in: each

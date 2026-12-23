@@ -9,6 +9,7 @@ import {
 import type { CourseCode, CourseColor, SectionCode } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { setCourseColor } from "~/features/schedule/actions";
+import { focusMovedRow, focusPastRow } from "~/lib/focus-once-drawn";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -21,7 +22,7 @@ import {
 import { buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { COURSE_ACTIONS } from "./action-names";
-import { bookmarkInstead, openCourse, removeCourse } from "./actions";
+import { bookmarkInstead, openSections, removeCourse } from "./actions";
 import { copySectionNumber } from "./copy-section";
 import { SectionName } from "./section-name";
 
@@ -33,6 +34,9 @@ export interface Placed {
   sectionCode: SectionCode;
   color: CourseColor;
 }
+
+/** A course's row in Courses, where focus goes to it (~/lib/focus-once-drawn). */
+export const courseRowId = (courseCode: CourseCode) => `course:${courseCode}`;
 
 /** A course's menu is titled for it: "CMSC131 0101" once placed. */
 function menuTitle(courseCode: CourseCode, placed: Placed | null) {
@@ -58,6 +62,7 @@ export function CourseMenu({
         <button
           type="button"
           aria-label={`Actions for ${courseCode}`}
+          data-row-of={courseRowId(courseCode)}
           className={cn(
             buttonVariants({ variant: "ghost", size: "icon-xs" }),
             // Above the row's button, which covers the whole row.
@@ -138,7 +143,7 @@ function MenuItems({
       <ActionMenuItem
         icon={<COURSE_ACTIONS.sections.icon aria-hidden className={ICON} />}
         tooltip={COURSE_ACTIONS.sections.tooltip(courseCode)}
-        onSelect={() => openCourse(courseCode)}
+        onSelect={() => openSections(courseCode)}
       >
         {placed ? COURSE_ACTIONS.sections.label : "Pick a section"}
       </ActionMenuItem>
@@ -176,6 +181,7 @@ function MenuItems({
             icon={<COURSE_ACTIONS.bookmark.icon aria-hidden className={ICON} />}
             tooltip={COURSE_ACTIONS.bookmark.tooltip(courseCode)}
             onSelect={() => {
+              if (!inPlace) focusMovedRow(courseRowId(courseCode));
               bookmarkInstead(courseCode, "menu");
             }}
           >
@@ -197,6 +203,11 @@ function MenuItems({
         icon={<COURSE_ACTIONS.remove.icon aria-hidden className={ICON} />}
         tooltip={COURSE_ACTIONS.remove.tooltip(courseCode)}
         onSelect={() => {
+          // The last one leaves "Add a course".
+          if (!inPlace)
+            focusPastRow(courseRowId(courseCode), () =>
+              document.querySelector<HTMLElement>("[data-add-row]"),
+            );
           removeCourse(courseCode, "menu", { inPlace });
         }}
       >

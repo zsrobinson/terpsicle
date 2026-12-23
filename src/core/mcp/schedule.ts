@@ -78,6 +78,8 @@ export function checkSchedule(input: {
   readonly courses: readonly Course[];
   readonly sections: readonly SectionKey[];
   readonly seats: SeatsMap | null;
+  /** The term is archived (`ProblemsInput`). */
+  readonly seatsFrozen?: boolean;
   readonly campus: CampusMap;
   readonly travel: TravelSettings;
   /** For a stable plan; the plan is never saved. */
@@ -96,6 +98,7 @@ export function checkSchedule(input: {
     travel: input.travel,
     campus: input.campus,
     seats: input.seats,
+    seatsFrozen: input.seatsFrozen,
   });
 
   const { credits, week, untimed } = scheduleWeek(placed);

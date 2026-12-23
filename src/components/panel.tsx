@@ -139,6 +139,15 @@ export function PanelSearchHeader({
 
 /** At most two sticky levels inside a PanelBody: a bar, then a group header. */
 const STICKY_LEVELS = 2;
+const STICKY_ROOM = `calc(${STICKY_LEVELS} * var(--band-height) + 4px)`;
+
+/**
+ * A jump to a section whose own bar sticks lands it at the panel's top: the
+ * scroll margin that gives back the room `PanelBody` keeps under its bars.
+ */
+export const JUMP_TO_TOP = {
+  scrollMarginTop: `calc(-1 * ${STICKY_ROOM})`,
+} as const;
 
 /** The scrolling part of a panel, under its header. */
 export function PanelBody({
@@ -182,7 +191,7 @@ export function PanelBody({
       // and group header above it (two bands), never under them
       // (WCAG 2.4.11).
       style={{
-        scrollPaddingTop: `calc(${STICKY_LEVELS} * var(--band-height) + 4px)`,
+        scrollPaddingTop: STICKY_ROOM,
         scrollPaddingBottom: 4,
       }}
     >
