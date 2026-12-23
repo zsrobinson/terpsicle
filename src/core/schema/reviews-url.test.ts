@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  ReviewsDemoSearchSchema,
   ReviewsHomeSearchSchema,
   ReviewsPageSearchSchema,
 } from "./reviews-url";
@@ -21,22 +20,16 @@ describe("Reviews' search params", () => {
     expect(ReviewsPageSearchSchema.parse({ course: ["a"] })).toEqual({});
   });
 
-  it("keeps the demo's filters, and drops one it doesn't know", () => {
+  it("keeps the filters, and drops one it doesn't know", () => {
     expect(
-      ReviewsDemoSearchSchema.parse({
-        instructor: "kruskal",
-        term: 202508,
+      ReviewsPageSearchSchema.parse({
+        sort: "highest",
         rating: "high",
-        yours: 1,
+        term: 202508,
       }),
-    ).toEqual({
-      instructor: "kruskal",
-      term: "202508",
-      rating: "high",
-      yours: "1",
-    });
+    ).toEqual({ sort: "highest", rating: "high", term: "202508" });
     expect(
-      ReviewsDemoSearchSchema.parse({ rating: "five", term: "fall", yours: 2 }),
+      ReviewsPageSearchSchema.parse({ rating: "five", term: "fall" }),
     ).toEqual({});
   });
 });

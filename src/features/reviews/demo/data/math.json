@@ -1,0 +1,6252 @@
+{
+  "dept": "MATH",
+  "instructors": {
+    "adams": ["Christian Adams", "professor", null, 0],
+    "adams_jeffrey": ["Jeffrey Adams", "professor", 4.444, 9],
+    "adhikari_arka": ["Arka Adhikari", "professor", 4.2, 5],
+    "aditya_kumar": ["Aditya Kumar", "professor", null, 0],
+    "aftab_junaid": ["Muhammad Junaid Aftab", "professor", 1, 1],
+    "alagic": ["Gorjan Alagic", "professor", 4, 5],
+    "alexander_brandon": ["Brandon Alexander", "professor", 4.857, 7],
+    "amaduzzi": ["Carlotta Amaduzzi", "professor", null, 0],
+    "andrews_oliver": ["Oliver Andrews", "professor", null, 0],
+    "antil": ["Harbir Antil", "professor", null, 0],
+    "antman": ["Stuart Antman", "professor", null, 0],
+    "antoszewski": ["Graham Antoszewski", "professor", null, 0],
+    "ashley_caleb": ["Caleb Ashley", "professor", null, 0],
+    "auslander": ["Joseph Auslander", "professor", null, 0],
+    "bachhuber_samuel": ["Samuel Bachhuber", "professor", 1.5, 2],
+    "baker_jack": ["Jack Baker", "professor", 4, 1],
+    "balady": ["Stephen Balady", "professor", null, 0],
+    "balan": ["Radu Balan", "professor", 2.833, 6],
+    "ballentine": ["Sean Ballentine", "professor", null, 0],
+    "banihashemi_seyed": ["Seyed Banihashemi", "professor", 5, 2],
+    "bao_huanchen": ["Huanchen Bao", "professor", 1, 1],
+    "becker_matthew": ["Matthew Becker", "professor", null, 0],
+    "bedrossian": ["Jacob Bedrossian", "professor", 4.75, 4],
+    "bedwell": ["Corry Bedwell", "professor", null, 0],
+    "bejleri": ["Dori Bejleri", "professor", 4.5, 2],
+    "belfedal": ["Nora Belfedal", "professor", null, 0],
+    "berg_kenneth": ["Kenneth Berg", "professor", 4.2, 5],
+    "berhanu_shiferaw": ["Shiferaw Berhanu", "professor", 4.16, 50],
+    "bethea": ["Kimberly Bethea", "professor", null, 0],
+    "bezejouh": ["Ben Bezejouh", "professor", 2.056, 18],
+    "bhatia": ["Manjit Bhatia", "professor", 3, 1],
+    "black_rebecca": ["Rebecca Black", "professor", null, 0],
+    "bloom": ["Samuel Bloom", "professor", 5, 1],
+    "blumenthal_alex": ["Alex Blumenthal", "professor", 4.667, 3],
+    "boleda": ["Alexis Boleda", "professor", null, 0],
+    "borthagaray": ["Juan Pablo Borthagaray", "professor", null, 0],
+    "botesteanu": ["Dana-Adriana Botesteanu", "professor", null, 0],
+    "bowen_diana": ["Diana Bowen", "professor", null, 0],
+    "boyle_mcblaine": ["McBlaine Boyle", "professor", 2.962, 26],
+    "braunfeld": ["Samuel Braunfeld", "professor", 4.714, 7],
+    "braza": ["Ramon Braza", "professor", 1, 1],
+    "breland": ["Leanna Breland", "ta", 5, 11],
+    "brosnan": ["Patrick Brosnan", "professor", 2.577, 52],
+    "brown-scott": ["Ingrid Brown-Scott", "professor", null, 0],
+    "bruckheim": ["Arthur Bruckheim", "professor", null, 0],
+    "bryant_morgan": ["Morgan Bryant", "professor", 3.5, 2],
+    "buckmaster_tristan": ["Tristan Buckmaster", "professor", null, 0],
+    "bui": ["Quan Bui", "professor", null, 0],
+    "buli": ["Tarik Buli", "professor", null, 0],
+    "burnett_sarah": ["Sarah Burnett", "professor", 5, 1],
+    "caldwell": ["Zaire Caldwell", "ta", 5, 2],
+    "cameron_maria": ["Maria Cameron", "professor", 2.294, 17],
+    "carfora": ["Kristin Carfora", "professor", null, 0],
+    "carlan": ["Veronica Carlan", "professor", 5, 1],
+    "castan": ["Thibaut Castan", "professor", 4, 2],
+    "castle_benjamin": ["Benjamin Castle", "professor", 5, 2],
+    "cedillos": ["Pablo Cedillos", "ta", 5, 18],
+    "cerrai": ["Sandra Cerrai", "professor", 3.667, 15],
+    "chadwick": ["Steven Chadwick", "professor", 3.696, 102],
+    "chattopadhyay_baidehi": ["Baidehi Chattopadhyay", "ta", 5, 2],
+    "chazan": ["Daniel Chazan", "professor", null, 0],
+    "chen_ke": ["Ke Chen", "professor", 4.177, 17],
+    "chen_lei": ["Lei Chen", "professor", 4.25, 8],
+    "chen_xuemei": ["Xuemei Chen", "professor", null, 0],
+    "chen_xuemiao": ["Xuemiao Chen", "professor", 5, 3],
+    "chi_jingren": ["Jingren Chi", "professor", 1.818, 11],
+    "chnaras": ["Foivos Chnaras", "ta", 5, 24],
+    "cho_heyrim": ["Heyrim Cho", "professor", 2, 3],
+    "cho_maxx": ["Maxx Cho", "professor", 5, 1],
+    "chopra_sahil": ["Sahil Chopra", "professor", null, 0],
+    "cifuentes": ["Jose Cifuentes", "professor", 5, 1],
+    "civan": ["Gokhan Civan", "professor", null, 0],
+    "cohen_joel": ["Joel Cohen", "professor", 2.421, 19],
+    "cohen_jonathan": ["Jonathan Cohen", "professor", null, 0],
+    "collier_brian": ["Brian Collier", "professor", null, 0],
+    "conant": ["Darcy Conant", "professor", 3, 2],
+    "conway_james": ["James Conway", "professor", 4.563, 112],
+    "cook_alice": ["Alice Cook", "professor", null, 0],
+    "coppola": ["Oscar Coppola", "professor", 2, 2],
+    "cremins": ["Casey Cremins", "professor", 2.909, 44],
+    "cristofaro-gardiner": ["Daniel Cristofaro-Gardiner", "professor", 5, 3],
+    "cui_ran": ["Ran Cui", "professor", null, 0],
+    "cui_yong": ["Yong Cui", "professor", 1.5, 8],
+    "czaja": ["Wojciech Czaja", "professor", 3.561, 41],
+    "daberkow": ["Julie Daberkow", "professor", 4.667, 12],
+    "dachman-soled": ["Dana Dachman-Soled", "professor", 3.25, 4],
+    "daly": ["Charles Daly", "professor", null, 0],
+    "darvas": ["Tamas Darvas", "professor", 4.533, 15],
+    "davie_kayla": ["Kayla Davie", "professor", 5, 1],
+    "de_rosa_antonio": ["Antonio De Rosa", "professor", null, 0],
+    "delgado": ["Javier Morales Delgado", "professor", 4.333, 3],
+    "dellatorre": ["Matthew Dellatorre", "professor", null, 0],
+    "dewitt": ["Jonathan DeWitt", "professor", 4.917, 12],
+    "dillery_peter": ["Peter Dillery", "professor", 4, 15],
+    "dimakis": ["Panagiotis Dimakis", "professor", 4.625, 24],
+    "dipasqua": ["Samuel Dipasqua", "professor", 4.667, 3],
+    "djima": ["Karamatou Yacoubou Djima", "professor", null, 0],
+    "doboszczak": ["Stefan Doboszczak", "professor", 4.411, 95],
+    "dobrosotskaya": ["Julia Dobrosotskaya", "professor", null, 0],
+    "dock_christopher": ["Christopher Dock", "professor", null, 0],
+    "dolgopyat": ["Dmitry Dolgopyat", "professor", 2.229, 35],
+    "dong_changguang": ["Changguang Dong", "professor", 2.25, 4],
+    "dong_dong": ["Dong Dong", "professor", 5, 5],
+    "doucette": ["Margaret Doucette", "professor", 3.75, 36],
+    "dovlatyan": ["Levon Dovlatyan", "professor", null, 0],
+    "du_xiumin": ["Xiumin Du", "professor", 4.8, 5],
+    "dumas_guillaume": ["Guillaume Dumas", "professor", 4.556, 9],
+    "dunlap_kevin": ["Kevin Dunlap", "professor", null, 0],
+    "dunnan": ["Barbie Dunnan", "professor", null, 0],
+    "dunsworth": ["Monica Dunsworth", "professor", null, 0],
+    "dykas": ["Nathan Dykas", "professor", null, 0],
+    "dziedzic_charles": ["Charles Dziedzic", "professor", 4.2, 5],
+    "ebrahimian": ["Roohollah Ebrahimian", "professor", 4.786, 84],
+    "elayavalli_srivatsav": [
+      "Srivatsav Kunnawalkam Elayavalli",
+      "professor",
+      1.667,
+      3
+    ],
+    "elemo": ["Rufus Elemo", "professor", 2, 1],
+    "emidih": ["Jeremiah Emidih", "professor", 3, 1],
+    "erickson_jacob": ["Jacob Erickson", "ta", 1, 8],
+    "feng_renjie": ["Renjie Feng", "professor", null, 0],
+    "fernandes": ["Jonathan Fernandes", "professor", 3.563, 192],
+    "fernandez_victoria": ["Victoria Fernandez", "professor", null, 0],
+    "fibich": ["Gadi Fibich", "professor", null, 0],
+    "fitzpatrick_patrick": ["Patrick Fitzpatrick", "professor", 4.778, 18],
+    "fleming_elizabeth": ["Elizabeth Fleming", "professor", null, 0],
+    "forman_nicholas": ["Nicholas Forman", "professor", null, 0],
+    "forni": ["Giovanni Forni", "professor", 1.941, 17],
+    "fouche": ["Kimberly Fouche", "professor", null, 0],
+    "franklin_debra": ["Debra Franklin", "professor", 4, 4],
+    "fritz_blake": ["Blake Fritz", "professor", null, 0],
+    "fructuoso": ["Martin Molina Fructuoso", "professor", 4.5, 2],
+    "gan_tingyue": ["Tingyue Gan", "professor", null, 0],
+    "gasarch": ["William Gasarch", "professor", 4.379, 29],
+    "gashi": ["Qendrim Gashi", "professor", 4.83, 47],
+    "gholampour": ["Amin Gholampour", "professor", 4.25, 60],
+    "gilles": ["S Gilles", "professor", null, 0],
+    "gilles_stephen": ["Stephen Gilles", "professor", null, 0],
+    "glaz": ["Harland Glaz", "professor", null, 0],
+    "glowacki": ["Clarice Glowacki", "professor", null, 0],
+    "goerner": ["Matthias Goerner", "professor", null, 0],
+    "goldman_william": ["William Goldman", "professor", 4.294, 17],
+    "goldschlager": ["Ben Goldschlager", "professor", 3.5, 4],
+    "gonzalez_abner_salgado": ["Abner Salgado Gonzalez", "professor", null, 0],
+    "gottesman": ["Daniel Gottesman", "professor", 2.45, 20],
+    "greenberg_zachary": ["Zachary Greenberg", "professor", 3, 6],
+    "grillakis": ["Manoussos Grillakis", "professor", 2.677, 99],
+    "grosser-clarkson": ["Dana Grosser-Clarkson", "professor", 5, 4],
+    "gruber_sean": ["Sean Gruber", "professor", 4.926, 108],
+    "gu_yu": ["Yu Gu", "professor", 3.25, 4],
+    "guardia": ["Marcel Guardia", "professor", null, 0],
+    "gudin": ["Dmitrii Gudin", "professor", 4.5, 4],
+    "gulick_denny": ["Denny Gulick", "professor", 3.906, 64],
+    "gulick_frances": ["Frances Gulick", "professor", 2.057, 53],
+    "gumel_abba": ["Abba Gumel", "professor", 3.833, 6],
+    "gunatilleka": ["Mestiyage Gunatilleka", "professor", 4.106, 179],
+    "gutierrez_rodrigo": ["Rodrigo Gutierrez", "professor", null, 0],
+    "guy_khalil": ["Khalil Guy", "professor", null, 0],
+    "haines": ["Thomas Haines", "professor", 4.5, 14],
+    "hall_dolly": ["Dolly Hall", "professor", 1, 1],
+    "halperin": ["Steve Halperin", "professor", 3.667, 18],
+    "hamilton_david": ["David Hamilton", "professor", 2.239, 67],
+    "hamilton_eric": ["Eric Hamilton", "professor", 4.833, 6],
+    "han_zengrui": ["Zengrui Han", "professor", null, 0],
+    "hanson_james": ["James Hanson", "professor", 2.939, 33],
+    "hasson": ["Hilaf Hasson", "professor", 3.5, 2],
+    "he_xuhua": ["Xuhua He", "professor", 5, 2],
+    "hebbar": ["Pratima Hebbar", "professor", null, 0],
+    "hein": ["Hans-Joachim Hein", "professor", null, 0],
+    "herrera_arana_francisco": [
+      "Francisco Arana Herrera",
+      "professor",
+      3.972,
+      36
+    ],
+    "hershkovits": ["Or Hershkovits", "professor", 5, 1],
+    "herzog": ["Brooke Herzog", "professor", null, 0],
+    "himmelsbach": ["Joshua Himmelsbach", "professor", 3, 4],
+    "hoganson_hannah": ["Hannah Hoganson", "professor", 5, 21],
+    "hopper": ["Jackson Hopper", "professor", 1.833, 6],
+    "huang_jonathan": ["Jonathan Huang", "professor", null, 0],
+    "huang_xiaoqi": ["Xiaoqi Huang", "professor", 3.813, 16],
+    "hultgren_jakob": ["Jakob Hultgren", "professor", 4, 8],
+    "hunt_brian": ["Brian Hunt", "professor", null, 0],
+    "hunter_ryan": ["Ryan Hunter", "professor", 4, 2],
+    "ibdah": ["Hussain Ibdah", "professor", 2.258, 31],
+    "imtiyas": ["Ishfaaq Mohammed Imtiyas", "ta", 4.1, 10],
+    "inbal": ["Jonathan Inbal", "professor", null, 0],
+    "iosip": ["Laura Iosip", "professor", 3.667, 3],
+    "iverson_joseph": ["Joseph Iverson", "professor", 5, 1],
+    "ivy_kelly": ["Kelly Ivy", "professor", 5, 1],
+    "jabin": ["Pierre-Emmanuel Jabin", "professor", 4, 1],
+    "jakobson": ["Michael Jakobson", "professor", 2, 30],
+    "jang_jiwoong": ["Jiwoong Jang", "professor", 3.613, 31],
+    "janus_nathan": ["Nathan Janus", "professor", 5, 5],
+    "jarchow": ["Marguerite Jarchow", "professor", 4.727, 11],
+    "ji_ran": ["Ran Ji", "professor", null, 0],
+    "jiang": ["Fushuai Jiang", "professor", 2.857, 35],
+    "jiang_weimin": ["Weimin Jiang", "professor", 5, 9],
+    "joglekar": ["Madhura Joglekar", "professor", null, 0],
+    "johnson_brandon": ["Brandon Johnson", "professor", 5, 2],
+    "johnson_elizabeth": ["Elizabeth Johnson", "professor", null, 0],
+    "jomuad": ["Amador Jomuad", "professor", 1, 6],
+    "joshua": ["Roy Joshua", "professor", 2.25, 4],
+    "kacar_ergun": ["Ergun Kacar", "professor", 4, 3],
+    "kaloshin": ["Vadim Kaloshin", "professor", 2.8, 10],
+    "kang_shujie": ["Shujie Kang", "professor", null, 0],
+    "kanigowski": ["Adam Kanigowski", "professor", 4.4, 10],
+    "katz_jonathan": ["Jonathan Katz", "professor", 3.727, 11],
+    "kawagoe": ["Kyle Kawagoe", "professor", 5, 1],
+    "kcenich": ["Stephen Kcenich", "professor", 4, 1],
+    "khurana": ["Archana Khurana", "professor", 4.636, 110],
+    "kirk": ["Ryan Kirk", "professor", null, 0],
+    "kirsch_ariella": ["Ariella Kirsch", "professor", null, 0],
+    "kolstoe_brandon": ["Brandon Kolstoe", "professor", 5, 3],
+    "koprowski": ["Paul Koprowski", "professor", null, 0],
+    "koralov": ["Leonid Koralov", "professor", 2.792, 24],
+    "kovacheva": ["Yordanka Kovacheva", "professor", 1.667, 6],
+    "kreisel": ["Michael Kreisel", "professor", null, 0],
+    "krell_michael": ["Michael Krell", "professor", 5, 1],
+    "kueker": ["David Kueker", "professor", null, 0],
+    "kuz": ["Elif Kuz", "professor", 3, 1],
+    "large_aaron": ["Aaron Large", "professor", 5, 5],
+    "laskowski": ["Michael Laskowski", "professor", 4.462, 13],
+    "latocca_mickael": ["Mickael Latocca", "professor", 1.818, 33],
+    "laun": ["Gregory Laun", "professor", null, 0],
+    "lauser": ["Benjamin Lauser", "professor", null, 0],
+    "lawrie": ["Andrew Lawrie", "professor", 4.125, 8],
+    "lee_michelle": ["Michelle Lee", "professor", null, 0],
+    "leo": ["Roberto De Leo", "professor", null, 0],
+    "levermore": ["Charles Levermore", "professor", 3.55, 40],
+    "levy": ["Doron Levy", "professor", 4, 6],
+    "lewis_lee_ann": ["Lee Ann Lewis", "professor", null, 0],
+    "li_haoran": ["Haoran Li", "professor", 4.667, 3],
+    "li_jialin": ["Jialin Li", "professor", null, 0],
+    "li_ying": ["Ying Li", "professor", null, 0],
+    "li_zhirui": ["Zhirui Li", "professor", null, 0],
+    "liang": ["Ling Liang", "professor", 4.875, 8],
+    "lipsman": ["Ronald Lipsman", "professor", null, 0],
+    "liss": ["Kyle Liss", "professor", null, 0],
+    "liu_jian-long": ["Jian-Long Liu", "professor", null, 0],
+    "liu_jianlong": ["Jianlong Liu", "professor", 4, 2],
+    "liu_shuo": ["Shuo Liu", "professor", null, 0],
+    "liu_yaxiong": ["Yaxiong Liu", "professor", 4, 6],
+    "long_terence": ["Terence Long", "professor", 4.442, 104],
+    "loyd": ["Kaitlyn Loyd", "professor", 4, 6],
+    "lucker_joshua": ["Joshua Lucker", "professor", 4.75, 4],
+    "lue": ["Kristyn Lue", "professor", null, 0],
+    "lyu": ["Yiming Lyu", "professor", null, 0],
+    "lyzinski_vincent": ["Vincent Lyzinski", "professor", 4.429, 7],
+    "macasieb": ["Melissa Macasieb", "professor", 3.091, 33],
+    "machedon": ["Matei Machedon", "professor", 3.739, 65],
+    "mackall": ["Eoin Mackall", "professor", 3.865, 37],
+    "manning_benjamin": ["Benjamin Manning", "professor", null, 0],
+    "manning_nathan": ["Nathan Manning", "professor", 3.327, 49],
+    "margetis": ["Dionisios Margetis", "professor", 4.481, 52],
+    "markakis": ["Ioannis Markakis", "professor", null, 0],
+    "markou": ["Ioannis Markou", "professor", null, 0],
+    "marshall_jonathan": ["Jonathan Marshall", "professor", null, 0],
+    "martin_william": ["William Martin", "professor", null, 0],
+    "martinez_randy": ["Randy Martinez", "professor", 4, 3],
+    "maschal": ["Robert Maschal", "professor", null, 0],
+    "mcconnell_nicholas": ["Nicholas McConnell", "professor", 1.333, 3],
+    "mcdermott_jermain": ["Jermain McDermott", "professor", 3.733, 15],
+    "mclaren": ["Karen McLaren", "professor", 3.714, 7],
+    "mellet": ["Antoine Mellet", "professor", 4.42, 69],
+    "melnick": ["Karin Melnick", "professor", 2.727, 11],
+    "menecio": ["Jocelyn Menecio", "professor", 1.933, 30],
+    "mercure": ["Timothy Mercure", "professor", null, 0],
+    "metcalf-burton_jules": ["Jules Metcalf-Burton", "professor", null, 0],
+    "michelato": ["Barbara Michelato", "professor", 2.041, 146],
+    "mills_keith": ["Keith Mills", "professor", 4.333, 6],
+    "milzman": ["Jesse Milzman", "professor", null, 0],
+    "mitra": ["Arnaja Mitra", "professor", 3.692, 39],
+    "moon_peter": ["Peter Moon", "professor", null, 0],
+    "moore_tiffany": ["Tiffany Moore", "professor", null, 0],
+    "motsch": ["Sebastien Motsch", "professor", null, 0],
+    "mukhopadhyay": ["Swarnava Mukhopadhyay", "professor", null, 0],
+    "murphy_james": ["James Murphy", "professor", null, 0],
+    "na_xuesen": ["Xuesen Na", "professor", null, 0],
+    "nandori": ["Peter Nandori", "professor", 4, 2],
+    "napp-avelli": ["Carolina Napp-Avelli", "professor", 3, 9],
+    "nerurkar": ["Mahesh Nerurkar", "professor", null, 0],
+    "nguyen": ["Dong Quan Nguyen", "professor", 4.643, 42],
+    "nguyen_huy": ["Huy Nguyen", "professor", 5, 14],
+    "njeunje": ["Franck Olivier Ndjakou Njeunje", "professor", 3, 5],
+    "nochetto": ["Ricardo Nochetto", "professor", 2, 4],
+    "novikov": ["Sergei Novikov", "professor", null, 0],
+    "nuriely_ayala": ["Ayala Nuriely", "professor", 4.75, 4],
+    "oden_eric": ["Eric Oden", "professor", null, 0],
+    "okoudjou": ["Kasso Okoudjou", "professor", 3.84, 25],
+    "okunev": ["Alexey Okunev", "professor", null, 0],
+    "orsetti_santuria": ["Santuria Orsetti", "professor", 4.571, 7],
+    "pal_koushik": ["Koushik Pal", "professor", null, 0],
+    "papadopoulos_aristomenis": [
+      "Aristomenis Papadopoulos",
+      "professor",
+      4.556,
+      9
+    ],
+    "papamanthou": ["Charalampos Papamanthou", "professor", 4, 1],
+    "paradela": ["Jaime Paradela", "professor", 3.484, 31],
+    "parekh_shalin": ["Shalin Parekh", "professor", 4.417, 12],
+    "pasten": ["Enrique Otarola Pasten", "professor", null, 0],
+    "pathan": ["Aayan Pathan", "professor", null, 0],
+    "pepper_turner": ["Turner Pepper", "professor", 5, 2],
+    "peszek": ["Jan Peszek", "professor", 5, 2],
+    "petersdorff": ["Tobias von Petersdorff", "professor", 3.438, 32],
+    "pilachowski": ["Timothy Pilachowski", "professor", 2.286, 168],
+    "pincus": ["David Pincus", "professor", 3.475, 40],
+    "pinsky": ["Mirna Pinsky", "professor", 1.385, 39],
+    "pirnapasov": ["Abror Pirnapasov", "professor", 3.75, 16],
+    "poikonen": ["Stefan Poikonen", "professor", null, 0],
+    "prasad_dipendra": ["Dipendra Prasad", "professor", 2, 1],
+    "preston": ["Scott Preston", "professor", 2.889, 18],
+    "qi_tong": ["Tong Qi", "professor", 5, 3],
+    "quah": ["John Quah", "professor", 1.222, 9],
+    "rahmati": ["Afrouz Rahmati", "professor", null, 0],
+    "ralston": ["Jacob Ralston", "professor", null, 0],
+    "ramachandran": ["Niranjan Ramachandran", "professor", 4.643, 28],
+    "ranellucci": ["Samuel Ranellucci", "professor", null, 0],
+    "rast": ["Richard Rast", "professor", 5, 1],
+    "reich": ["Steven Reich", "professor", null, 0],
+    "ren_yixin": ["Yixin Ren", "professor", null, 0],
+    "renn": ["Jacob Renn", "professor", null, 0],
+    "resman": ["Jayna Resman", "professor", 5, 1],
+    "rey_thomas": ["Thomas Rey", "professor", null, 0],
+    "richburg": ["Aquia Richburg", "professor", null, 0],
+    "roberts_raley": ["Raley Roberts", "professor", 5, 1],
+    "romero": ["Luis Royo Romero", "professor", 4.5, 4],
+    "rosca": ["Raluca Rosca", "professor", 2.081, 87],
+    "rosenberg_jonathan": ["Jonathan Rosenberg", "professor", 2.646, 48],
+    "rosendal": ["Christian Rosendal", "professor", 5, 2],
+    "rosenfield_ariel": ["Ariel Rosenfield", "professor", 4.333, 3],
+    "rostami": ["Sean Rostami", "professor", null, 0],
+    "rowland_todd": ["Todd Rowland", "professor", 2.955, 111],
+    "rozowski": ["Michael Rozowski", "professor", 5, 1],
+    "rubinstein": ["Yanir Rubinstein", "professor", 2.5, 4],
+    "ruiz": ["Domingo Ruiz", "professor", null, 0],
+    "russell_david": ["David Russell", "professor", null, 0],
+    "rustad": ["Jenny Rustad", "professor", null, 0],
+    "sadhukhan": ["Arghya Sadhukhan", "professor", 3, 2],
+    "safsten_clarke": ["Clarke Safsten", "professor", 4.625, 32],
+    "sahinoglu": ["Hatice Sahinoglu", "professor", 2.65, 123],
+    "salinger_matthew": ["Matthew Salinger", "professor", null, 0],
+    "sanders_bradford": ["Bradford Sanders", "professor", 5, 4],
+    "saric": ["Dragomir Saric", "professor", null, 0],
+    "sax_steven": ["Steven Sax", "professor", 4.571, 35],
+    "schafer": ["James Schafer", "professor", 3.625, 8],
+    "schildknecht": ["William Schildknecht", "professor", 4.923, 13],
+    "schlenoff": ["Craig Schlenoff", "professor", 4.849, 33],
+    "schram": ["Raymond Schram", "professor", 2.588, 17],
+    "schultz_jason": ["Jason Schultz", "professor", 4.927, 41],
+    "sehanobish": ["Arijit Sehanobish", "professor", 2, 6],
+    "senger": ["Andrew Senger", "professor", null, 0],
+    "seo_haeyun": ["Haeyun Seo", "professor", null, 0],
+    "shakipov": ["Mansur Shakipov", "professor", 3, 3],
+    "sharma_siddharth": ["Siddharth Sharma", "professor", 1.75, 8],
+    "shu": ["Ruiwen Shu", "professor", 4.667, 6],
+    "shukla_sudheer": ["Sudheer Shukla", "professor", 4.143, 14],
+    "simmons_tyler": ["Tyler Simmons", "professor", 5, 4],
+    "smithling": ["Brian Smithling", "professor", 4.5, 2],
+    "somarakis": ["Christoforos Somarakis", "professor", null, 0],
+    "song_shin": ["Shin Song", "professor", 3.762, 63],
+    "sorokanich": ["Stephen Sorokanich", "professor", 1, 1],
+    "srinivasan": ["Aravind Srinivasan", "professor", 3.882, 17],
+    "srivastava_rajat": ["Rajat Srivastava", "professor", null, 0],
+    "stepler": ["Isabelle Stepler", "ta", 5, 14],
+    "stock": ["Colleen Stock", "professor", null, 0],
+    "stoltz_angela": ["Angela Stoltz", "professor", null, 0],
+    "stone_jacqueline": ["Jacqueline Stone", "professor", 4.75, 12],
+    "sun_hechao": ["Hechao Sun", "professor", null, 0],
+    "szczekutowicz": ["Anna Szczekutowicz", "professor", 4.487, 78],
+    "tamvakis": ["Harry Tamvakis", "professor", 4.067, 15],
+    "taroudaki": ["Viktoria Taroudaki", "professor", null, 0],
+    "tcheuko": ["Lucas Tcheuko", "professor", null, 0],
+    "teixeira_ian": ["Ian Teixeira", "professor", 1, 1],
+    "telatovich": ["Adam Telatovich", "professor", 2.625, 8],
+    "terpos": ["Colleen Terpos", "professor", 2.35, 20],
+    "terry": ["Caroline Terry", "professor", 2, 1],
+    "thorsen": ["Tessa Thorsen", "ta", 5, 1],
+    "tian_bo": ["Bo Tian", "professor", 5, 1],
+    "torres_celine": ["Celine Torres", "professor", 1.333, 9],
+    "trevino": ["Rodrigo Trevino", "professor", 2.943, 35],
+    "trivisa": ["Konstantina Trivisa", "professor", 3, 4],
+    "truman": ["Kathryn Truman", "professor", 4.083, 24],
+    "valieva": ["Renata Valieva", "professor", null, 0],
+    "valle": ["David Reynoso Valle", "professor", null, 0],
+    "vannetta": ["Catherine VanNetta", "professor", null, 0],
+    "vilarrubi_gabriel": ["Gabriel Vilarrubi", "professor", null, 0],
+    "virani": ["Adil Virani", "professor", null, 0],
+    "viviani": ["William Viviani", "professor", null, 0],
+    "waldman_noah": ["Noah Waldman", "professor", null, 0],
+    "wang_alice": ["Alice Wang", "professor", 2.765, 17],
+    "wang_daochen": ["Daochen Wang", "professor", null, 0],
+    "wang_fei": ["Fei Wang", "professor", 5, 1],
+    "wang_weikun": ["Weikun Wang", "professor", 1.5, 2],
+    "washington_lawrence": ["Lawrence Washington", "professor", 4.857, 35],
+    "watson_kelly": ["Kelly Watson", "professor", null, 0],
+    "wei_qiaoling": ["Qiaoling Wei", "professor", null, 0],
+    "wellershoff_matthias": ["Matthias Wellershoff", "professor", 3.706, 17],
+    "welsh_matthew": ["Matthew Welsh", "professor", 4.412, 17],
+    "wentworth": ["Richard Wentworth", "professor", 3.321, 28],
+    "wertheimer_philip": ["Philip Wertheimer", "professor", null, 0],
+    "white_leah": ["Leah White", "ta", 5, 5],
+    "whitley_victoria": ["Victoria Whitley", "ta", 4.75, 4],
+    "williams_brett": ["Brett Williams", "professor", null, 0],
+    "williams_kendall": ["Kendall Williams", "professor", 3.134, 172],
+    "wilson_elizabeth": ["Elizabeth Wilson", "professor", null, 0],
+    "wilson_matt": ["Matt Wilson", "professor", 5, 3],
+    "wilson_matthew": ["Matthew Wilson", "professor", 4.546, 11],
+    "wilson_shelby": ["Shelby Wilson", "professor", null, 0],
+    "winkelnkemper": ["Horst Winkelnkemper", "professor", null, 0],
+    "wolpert_scott": ["Scott Wolpert", "professor", null, 0],
+    "wong_wiseley": ["Wiseley Wong", "professor", 4.336, 116],
+    "wray_valerie": ["Valerie Wray", "professor", 4, 1],
+    "wu_yaqi": ["Yaqi Wu", "professor", null, 0],
+    "wu_yijing": ["Yijing Wu", "professor", 3, 12],
+    "wyss-gallifent": ["Justin Wyss-Gallifent", "professor", 4.595, 348],
+    "xie_mengzi": ["Mengzi Xie", "professor", null, 0],
+    "xue_jinhang": ["Jinhang Xue", "professor", null, 0],
+    "xue_ke": ["Ke Xue", "professor", 3.5, 2],
+    "yancey": ["Kelly Yancey", "professor", null, 0],
+    "yang_haizhao": ["Haizhao Yang", "professor", 3.875, 8],
+    "yang_sewon": ["Sewon Yang", "professor", 5, 2],
+    "yang_shuo": ["Shuo Yang", "professor", null, 0],
+    "yashinski": ["Allan Yashinski", "professor", 4.637, 102],
+    "ye_anqi": ["Anqi Ye", "professor", null, 0],
+    "yeakel": ["Sarah Yeakel", "professor", 5, 2],
+    "yordanov": ["Alexander Yordanov", "professor", 4, 4],
+    "young_stephanie": ["Stephanie Young", "professor", null, 0],
+    "yu_wei-hsuan": ["Wei-Hsuan Yu", "professor", null, 0],
+    "yushutin": ["Vladimir Yushutin", "professor", 2.857, 7],
+    "zakharov": ["Arseny Zakharov", "professor", 5, 1],
+    "zavyalov": ["Bogdan Zavyalov", "professor", 4.333, 3],
+    "zelati": ["Michele Coti Zelati", "professor", null, 0],
+    "zelerowicz": ["Agnieszka Zelerowicz", "professor", 1.1, 10],
+    "zhang_boyu": ["Boyu Zhang", "professor", 2.421, 19],
+    "zhang_jianlu": ["Jianlu Zhang", "professor", null, 0],
+    "zhang_tao": ["Tao Zhang", "professor", null, 0],
+    "zhang_wujun": ["Wujun Zhang", "professor", null, 0],
+    "zhao_chenzhi": ["Chenzhi Zhao", "professor", null, 0],
+    "zhao_junyan": ["Junyan Zhao", "professor", 3.167, 30],
+    "zhao_lutian": ["Lutian Zhao", "professor", 4.739, 46],
+    "zhao_yue": ["Yue Zhao", "professor", null, 0],
+    "zhao_zehua": ["Zehua Zhao", "professor", 3, 2],
+    "zhou_jialu": ["Jialu Zhou", "professor", null, 0],
+    "zhou_jing": ["Jing Zhou", "professor", null, 0],
+    "zhu_yichun": ["Yichun Zhu", "professor", 5, 1],
+    "zhu_yihang": ["Yihang Zhu", "professor", 2.5, 2],
+    "zickert": ["Christian Zickert", "professor", 3.071, 14],
+    "zimmerman": ["Mary Ziegler Zimmerman", "professor", 4.5, 2],
+    "zomback": ["Jenna Zomback", "professor", 4.936, 31]
+  },
+  "names": {
+    "aayan pathan": "pathan",
+    "abba gumel": "gumel_abba",
+    "aditya kumar": "aditya_kumar",
+    "alexey okunev": "okunev",
+    "alice wang": "wang_alice",
+    "allan yashinski": "yashinski",
+    "amin gholampour": "gholampour",
+    "andrew lawrie": "lawrie",
+    "anna szczekutowicz": "szczekutowicz",
+    "antoine mellet": "mellet",
+    "aravind srinivasan": "srinivasan",
+    "archana khurana": "khurana",
+    "ariel rosenfield": "rosenfield_ariel",
+    "arka adhikari": "adhikari_arka",
+    "arnaja mitra": "mitra",
+    "ayala nuriely kimel": "nuriely_ayala",
+    "baidehi chattopadhyay": "chattopadhyay_baidehi",
+    "barbara michelato": "michelato",
+    "ben bezejouh": "bezejouh",
+    "ben goldschlager": "goldschlager",
+    "bogdan zavyalov": "zavyalov",
+    "boyu zhang": "zhang_boyu",
+    "carolina napp-avelli": "napp-avelli",
+    "christian adams": "adams",
+    "christian rosendal": "rosendal",
+    "christian zickert": "zickert",
+    "clarke safsten": "safsten_clarke",
+    "colleen terpos": "terpos",
+    "craig schlenoff": "schlenoff",
+    "dana dachman-soled": "dachman-soled",
+    "dana grosser-clarkson": "grosser-clarkson",
+    "daniel gottesman": "gottesman",
+    "david hamilton": "hamilton_david",
+    "david pincus": "pincus",
+    "dmitrii gudin": "gudin",
+    "dmitry dolgopyat": "dolgopyat",
+    "dong quan nguyen": "nguyen",
+    "gabriel vilarrubi": "vilarrubi_gabriel",
+    "giovanni forni": "forni",
+    "guillaume dumas": "dumas_guillaume",
+    "haizhao yang": "yang_haizhao",
+    "hannah hoganson": "hoganson_hannah",
+    "hatice sahinoglu": "sahinoglu",
+    "huy nguyen": "nguyen_huy",
+    "james conway": "conway_james",
+    "jason schultz": "schultz_jason",
+    "jialu zhou": "zhou_jialu",
+    "jiwoong jang": "jang_jiwoong",
+    "jonathan fernandes": "fernandes",
+    "jonathan rosenberg": "rosenberg_jonathan",
+    "julie daberkow": "daberkow",
+    "junyan zhao": "zhao_junyan",
+    "kaitlyn loyd": "loyd",
+    "karen mclaren": "mclaren",
+    "kathryn truman": "truman",
+    "kendall williams": "williams_kendall",
+    "kyle kawagoe": "kawagoe",
+    "leah white": "white_leah",
+    "leanna breland": "breland",
+    "manoussos grillakis": "grillakis",
+    "margaret doucette": "doucette",
+    "matthew wilson": "wilson_matthew",
+    "mestiyage gunatilleka": "gunatilleka",
+    "michael krell": "krell_michael",
+    "michael laskowski": "laskowski",
+    "muhammad aftab": "aftab_junaid",
+    "nicholas forman": "forman_nicholas",
+    "niranjan ramachandran": "ramachandran",
+    "noah waldman": "waldman_noah",
+    "nora belfedal": "belfedal",
+    "oliver andrews": "andrews_oliver",
+    "or hershkovits": "hershkovits",
+    "pablo cedillos": "cedillos",
+    "panagiotis dimakis": "dimakis",
+    "patrick brosnan": "brosnan",
+    "qendrim gashi": "gashi",
+    "raluca rosca": "rosca",
+    "ricardo nochetto": "nochetto",
+    "richard wentworth": "wentworth",
+    "roohollah ebrahimian": "ebrahimian",
+    "sandra cerrai": "cerrai",
+    "sean gruber": "gruber_sean",
+    "seyed banihashemi": "banihashemi_seyed",
+    "shiferaw berhanu": "berhanu_shiferaw",
+    "shin song": "song_shin",
+    "shuo liu": "liu_shuo",
+    "stefan doboszczak": "doboszczak",
+    "steven chadwick": "chadwick",
+    "steven sax": "sax_steven",
+    "sudheer shukla": "shukla_sudheer",
+    "tamas darvas": "darvas",
+    "terence long": "long_terence",
+    "thomas haines": "haines",
+    "timothy pilachowski": "pilachowski",
+    "todd rowland": "rowland_todd",
+    "vincent lyzinski": "lyzinski_vincent",
+    "william goldman": "goldman_william",
+    "wiseley wong": "wong_wiseley",
+    "wojciech czaja": "czaja",
+    "zaire caldwell": "caldwell",
+    "zengrui han": "han_zengrui"
+  },
+  "courses": [
+    {
+      "code": "MATH003",
+      "title": "Developmental Mathematics",
+      "credits": [3, 3],
+      "teaching": ["Colleen Terpos"],
+      "since": { "202608": ["Colleen Terpos", "Nicholas Forman"] },
+      "grades": [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 872, 333, 2601],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "alexander_brandon": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 25],
+          1,
+          "202108"
+        ],
+        "amaduzzi": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 26],
+          1,
+          "202008"
+        ],
+        "baker_jack": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 26, 280],
+          9,
+          "201908"
+        ],
+        "bethea": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4], 1, "201308"],
+        "brown-scott": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 2],
+          1,
+          "201408"
+        ],
+        "coppola": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 2, 26],
+          1,
+          "202408"
+        ],
+        "daly": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 1, 26], 1, "201908"],
+        "davie_kayla": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 2, 42],
+          1,
+          "202208"
+        ],
+        "forman_nicholas": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 16],
+          1,
+          "202508"
+        ],
+        "hamilton_eric": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 5, 89],
+          2,
+          "201608"
+        ],
+        "jarchow": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7, 129],
+          3,
+          "201408"
+        ],
+        "large_aaron": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 40],
+          2,
+          "202408"
+        ],
+        "lewis_lee_ann": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 18],
+          3,
+          "201608"
+        ],
+        "michelato": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 12, 40],
+          2,
+          "201808"
+        ],
+        "moore_tiffany": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 4],
+          1,
+          "201708"
+        ],
+        "orsetti_santuria": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1, 10],
+          1,
+          "201201"
+        ],
+        "resman": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 1, 30], 1, "202008"],
+        "russell_david": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 4, 38],
+          1,
+          "202108"
+        ],
+        "terpos": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 568, 221, 1529],
+          29,
+          "202601"
+        ],
+        "watson_kelly": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 7],
+          1,
+          "201508"
+        ],
+        "whitley_victoria": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 6, 49],
+          1,
+          "202308"
+        ],
+        "wilson_matt": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 5],
+          2,
+          "202108"
+        ],
+        "wilson_matthew": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 1, 9],
+          3,
+          "202308"
+        ]
+      }
+    },
+    {
+      "code": "MATH007",
+      "title": "Algebra for MATH 107",
+      "credits": [3, 3],
+      "teaching": ["Matthew Wilson"],
+      "since": { "202608": ["Matthew Wilson"] },
+      "grades": [
+        [9, 89, 9, 24, 74, 7, 6, 26, 5, 1, 5, 0, 12, 13, 6],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "franklin_debra": [
+          [9, 57, 5, 18, 52, 3, 3, 17, 2, 1, 2, 0, 7, 5, 4],
+          9,
+          "202401"
+        ],
+        "lucker_joshua": [
+          [0, 2, 1, 1, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202501"
+        ],
+        "njeunje": [[0, 4, 0, 1, 4, 2, 0, 0, 1, 0, 0, 0, 3, 0, 0], 1, "202201"],
+        "white_leah": [
+          [0, 2, 0, 1, 4, 1, 0, 3, 1, 0, 0, 0, 0, 1, 0],
+          1,
+          "202408"
+        ],
+        "wilson_matthew": [
+          [0, 9, 0, 1, 6, 0, 0, 3, 1, 0, 0, 0, 1, 3, 2],
+          1,
+          "202508"
+        ],
+        "wray_valerie": [
+          [0, 5, 0, 1, 5, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202408"
+        ]
+      }
+    },
+    {
+      "code": "MATH013",
+      "title": "Algebra for MATH 113",
+      "credits": [3, 3],
+      "teaching": ["Steven Sax"],
+      "since": { "202608": ["Steven Sax"] },
+      "grades": [
+        [25, 186, 21, 41, 275, 22, 38, 229, 25, 15, 106, 0, 123, 71, 4],
+        20,
+        "202601"
+      ],
+      "byInstructor": {
+        "bruckheim": [
+          [0, 5, 0, 0, 3, 1, 0, 6, 1, 0, 3, 0, 4, 1, 0],
+          1,
+          "201708"
+        ],
+        "bryant_morgan": [
+          [0, 3, 0, 0, 4, 0, 0, 3, 4, 0, 7, 0, 2, 0, 0],
+          1,
+          "202108"
+        ],
+        "franklin_debra": [
+          [6, 24, 2, 8, 33, 1, 8, 32, 3, 4, 7, 0, 15, 6, 0],
+          3,
+          "201608"
+        ],
+        "michelato": [
+          [0, 9, 0, 0, 15, 2, 0, 23, 3, 0, 12, 0, 22, 8, 1],
+          3,
+          "202201"
+        ],
+        "orsetti_santuria": [
+          [10, 70, 2, 0, 113, 0, 1, 83, 3, 0, 41, 0, 50, 27, 0],
+          8,
+          "201908"
+        ],
+        "richburg": [
+          [0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 1, 0, 1, 1, 0],
+          1,
+          "202308"
+        ],
+        "sax_steven": [
+          [4, 61, 14, 22, 70, 12, 14, 57, 7, 10, 21, 0, 17, 18, 2],
+          8,
+          "202601"
+        ],
+        "stepler": [[0, 2, 2, 1, 5, 0, 1, 2, 1, 0, 2, 0, 2, 3, 1], 1, "202408"]
+      }
+    },
+    {
+      "code": "MATH015",
+      "title": "Algebra for MATH 115",
+      "credits": [3, 3],
+      "teaching": ["Ben Bezejouh"],
+      "since": { "202608": ["Ben Bezejouh", "David Pincus"] },
+      "grades": [
+        [19, 91, 16, 32, 152, 28, 32, 210, 22, 11, 95, 8, 170, 84, 2],
+        17,
+        "202601"
+      ],
+      "byInstructor": {
+        "bezejouh": [
+          [11, 58, 5, 20, 100, 3, 13, 144, 0, 5, 67, 0, 116, 50, 2],
+          15,
+          "202601"
+        ],
+        "bruckheim": [
+          [0, 2, 0, 0, 2, 3, 0, 8, 7, 0, 0, 0, 2, 2, 0],
+          1,
+          "201608"
+        ],
+        "fouche": [
+          [0, 2, 1, 1, 10, 1, 0, 16, 0, 0, 6, 3, 8, 6, 0],
+          2,
+          "201408"
+        ],
+        "jarchow": [[0, 3, 0, 0, 6, 0, 0, 6, 0, 0, 9, 0, 4, 2, 0], 1, "201508"],
+        "kcenich": [[0, 0, 0, 0, 8, 0, 0, 5, 0, 0, 2, 0, 7, 3, 0], 1, "201308"],
+        "lucker_joshua": [
+          [4, 11, 4, 2, 6, 5, 4, 11, 4, 0, 0, 0, 0, 1, 0],
+          1,
+          "202408"
+        ],
+        "martinez_randy": [
+          [0, 7, 0, 0, 3, 0, 0, 6, 0, 0, 0, 0, 2, 3, 0],
+          1,
+          "202508"
+        ],
+        "mcdermott_jermain": [
+          [2, 3, 0, 4, 8, 0, 10, 4, 0, 2, 2, 0, 6, 3, 0],
+          2,
+          "202308"
+        ],
+        "njeunje": [
+          [1, 3, 5, 2, 6, 14, 4, 6, 8, 3, 2, 2, 12, 12, 0],
+          2,
+          "202108"
+        ],
+        "orsetti_santuria": [
+          [0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 4, 0, 8, 1, 0],
+          1,
+          "201601"
+        ],
+        "simmons_tyler": [
+          [1, 0, 1, 3, 2, 2, 1, 2, 3, 1, 3, 3, 5, 1, 0],
+          1,
+          "202308"
+        ]
+      }
+    },
+    {
+      "code": "MATH107",
+      "title": "Introduction to Math Modeling and Probability",
+      "credits": [3, 3],
+      "teaching": ["Julie Daberkow", "Ayala Nuriely Kimel"],
+      "since": {
+        "202605": ["Ayala Nuriely Kimel"],
+        "202608": [
+          "Ayala Nuriely Kimel",
+          "Jialu Zhou",
+          "Jianda Du",
+          "Julie Daberkow",
+          "Matthew Wilson"
+        ]
+      },
+      "grades": [
+        [90, 502, 111, 53, 425, 71, 28, 259, 52, 12, 112, 27, 189, 231, 45],
+        19,
+        "202601"
+      ],
+      "byInstructor": {
+        "bruckheim": [
+          [0, 1, 1, 0, 2, 1, 0, 1, 0, 0, 0, 0, 2, 0, 0],
+          1,
+          "201701"
+        ],
+        "burnett_sarah": [
+          [0, 3, 0, 1, 4, 0, 3, 2, 3, 0, 1, 1, 4, 7, 0],
+          1,
+          "201801"
+        ],
+        "caldwell": [
+          [2, 4, 0, 0, 2, 3, 0, 2, 1, 0, 2, 1, 3, 0, 0],
+          1,
+          "202508"
+        ],
+        "daberkow": [
+          [14, 127, 18, 8, 87, 11, 1, 46, 4, 2, 13, 1, 21, 45, 13],
+          19,
+          "202601"
+        ],
+        "dellatorre": [
+          [1, 10, 6, 0, 14, 4, 0, 7, 1, 0, 2, 0, 4, 5, 0],
+          1,
+          "201901"
+        ],
+        "dipasqua": [
+          [0, 15, 0, 0, 16, 3, 0, 13, 0, 0, 1, 3, 3, 4, 0],
+          1,
+          "201908"
+        ],
+        "dock_christopher": [
+          [0, 3, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2],
+          1,
+          "202001"
+        ],
+        "dziedzic_charles": [
+          [0, 15, 0, 5, 9, 4, 0, 11, 7, 0, 2, 1, 4, 8, 0],
+          1,
+          "202301"
+        ],
+        "franklin_debra": [
+          [7, 11, 1, 0, 12, 2, 0, 3, 0, 0, 1, 0, 1, 1, 2],
+          3,
+          "202101"
+        ],
+        "guy_khalil": [
+          [0, 3, 0, 0, 5, 0, 0, 5, 1, 0, 3, 0, 1, 1, 0],
+          1,
+          "202201"
+        ],
+        "herzog": [
+          [0, 13, 4, 0, 18, 3, 0, 9, 1, 0, 2, 0, 4, 4, 1],
+          1,
+          "201808"
+        ],
+        "himmelsbach": [
+          [3, 8, 1, 1, 8, 0, 2, 5, 0, 2, 5, 1, 5, 6, 0],
+          2,
+          "202501"
+        ],
+        "inbal": [[3, 10, 0, 0, 15, 2, 0, 9, 2, 0, 7, 0, 7, 5, 0], 1, "201708"],
+        "iosip": [[2, 0, 0, 0, 5, 1, 0, 10, 2, 0, 3, 0, 6, 14, 0], 1, "201701"],
+        "kacar_ergun": [
+          [3, 11, 2, 0, 7, 0, 0, 3, 1, 0, 5, 0, 5, 1, 0],
+          1,
+          "202308"
+        ],
+        "li_jialin": [
+          [1, 6, 2, 0, 5, 2, 0, 3, 2, 0, 6, 0, 11, 12, 0],
+          1,
+          "201701"
+        ],
+        "liss": [[0, 3, 3, 1, 6, 1, 0, 2, 0, 0, 1, 0, 4, 4, 0], 1, "201908"],
+        "nuriely_ayala": [
+          [16, 33, 16, 20, 29, 15, 3, 18, 6, 4, 6, 6, 15, 20, 0],
+          8,
+          "202601"
+        ],
+        "pinsky": [
+          [23, 42, 19, 9, 38, 9, 9, 19, 5, 2, 17, 7, 25, 38, 1],
+          5,
+          "202408"
+        ],
+        "qi_tong": [
+          [0, 20, 4, 0, 10, 1, 0, 5, 4, 0, 1, 0, 1, 4, 0],
+          1,
+          "202008"
+        ],
+        "rahmati": [
+          [0, 10, 3, 0, 15, 1, 0, 2, 2, 0, 4, 3, 10, 7, 0],
+          1,
+          "201808"
+        ],
+        "ren_yixin": [
+          [0, 11, 2, 0, 18, 0, 0, 11, 2, 0, 3, 0, 9, 3, 0],
+          1,
+          "201708"
+        ],
+        "rozowski": [
+          [0, 18, 5, 0, 12, 0, 0, 9, 0, 0, 1, 0, 2, 5, 0],
+          1,
+          "202108"
+        ],
+        "schildknecht": [
+          [0, 17, 4, 0, 14, 0, 0, 12, 1, 0, 4, 0, 0, 3, 3],
+          2,
+          "201708"
+        ],
+        "thorsen": [
+          [0, 15, 0, 0, 12, 0, 0, 5, 0, 0, 1, 0, 2, 1, 6],
+          1,
+          "202101"
+        ],
+        "valieva": [[2, 3, 1, 0, 2, 2, 0, 5, 0, 0, 1, 0, 3, 3, 0], 1, "202308"],
+        "whitley_victoria": [
+          [0, 59, 6, 0, 26, 2, 0, 12, 0, 0, 8, 0, 5, 10, 17],
+          3,
+          "202108"
+        ],
+        "wilson_matthew": [
+          [10, 8, 4, 8, 2, 1, 7, 5, 0, 1, 2, 0, 6, 4, 0],
+          2,
+          "202601"
+        ],
+        "xie_mengzi": [
+          [0, 4, 1, 0, 8, 0, 0, 5, 1, 0, 2, 1, 6, 3, 0],
+          1,
+          "202401"
+        ],
+        "xue_jinhang": [
+          [0, 5, 0, 0, 16, 0, 1, 12, 2, 1, 2, 2, 12, 4, 0],
+          1,
+          "201801"
+        ],
+        "yordanov": [
+          [3, 10, 6, 0, 4, 3, 2, 8, 4, 0, 4, 0, 8, 7, 0],
+          2,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH113",
+      "title": "College Algebra and Trigonometry",
+      "credits": [3, 3],
+      "teaching": ["Barbara Michelato"],
+      "since": {
+        "202605": ["Leanna Breland", "Trystan Denhard"],
+        "202608": ["Barbara Michelato", "Ben Bezejouh", "Steven Sax"]
+      },
+      "grades": [
+        [
+          269, 1786, 294, 447, 2423, 283, 304, 1688, 307, 125, 932, 40, 1173,
+          1374, 228
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "alexander_brandon": [
+          [10, 54, 4, 8, 68, 5, 9, 30, 12, 2, 12, 1, 37, 21, 20],
+          6,
+          "202008"
+        ],
+        "antoszewski": [
+          [1, 25, 8, 6, 18, 2, 3, 22, 3, 1, 8, 0, 10, 12, 1],
+          2,
+          "201608"
+        ],
+        "becker_matthew": [
+          [1, 16, 0, 6, 17, 3, 1, 3, 3, 1, 5, 0, 2, 4, 1],
+          1,
+          "201308"
+        ],
+        "bedwell": [[9, 7, 5, 7, 8, 7, 2, 0, 2, 1, 2, 0, 4, 7, 0], 1, "201608"],
+        "braza": [[1, 6, 9, 3, 20, 3, 5, 14, 0, 0, 1, 0, 0, 4, 0], 1, "201808"],
+        "bruckheim": [
+          [2, 1, 0, 1, 7, 1, 0, 2, 1, 0, 1, 0, 0, 3, 0],
+          1,
+          "201801"
+        ],
+        "bryant_morgan": [
+          [0, 3, 0, 0, 3, 3, 0, 9, 8, 0, 6, 3, 9, 10, 1],
+          1,
+          "202201"
+        ],
+        "bui": [[0, 1, 0, 2, 1, 0, 0, 0, 0, 1, 0, 0, 6, 7, 0], 1, "201501"],
+        "carfora": [
+          [5, 11, 7, 5, 20, 6, 3, 10, 3, 0, 3, 1, 7, 6, 0],
+          2,
+          "201701"
+        ],
+        "cho_maxx": [
+          [2, 11, 2, 3, 9, 3, 0, 10, 3, 0, 6, 1, 2, 1, 0],
+          1,
+          "201208"
+        ],
+        "chopra_sahil": [
+          [0, 19, 0, 3, 15, 0, 2, 8, 0, 0, 1, 0, 4, 4, 0],
+          1,
+          "201408"
+        ],
+        "civan": [[1, 11, 4, 0, 12, 0, 0, 9, 1, 0, 3, 0, 2, 8, 0], 1, "201208"],
+        "cohen_jonathan": [
+          [0, 7, 0, 0, 9, 2, 0, 8, 1, 0, 7, 0, 5, 13, 0],
+          1,
+          "201201"
+        ],
+        "conant": [
+          [2, 66, 9, 9, 97, 4, 1, 59, 6, 0, 21, 0, 38, 40, 106],
+          5,
+          "202101"
+        ],
+        "cui_yong": [
+          [0, 2, 0, 0, 15, 0, 0, 12, 1, 0, 7, 0, 10, 16, 0],
+          1,
+          "202108"
+        ],
+        "daly": [[3, 2, 3, 6, 3, 5, 0, 8, 1, 0, 0, 1, 9, 4, 0], 1, "201801"],
+        "davie_kayla": [
+          [0, 20, 0, 0, 20, 0, 0, 7, 1, 0, 3, 0, 5, 4, 0],
+          1,
+          "202008"
+        ],
+        "dellatorre": [
+          [5, 21, 7, 6, 5, 3, 4, 3, 1, 2, 2, 0, 1, 0, 0],
+          1,
+          "201408"
+        ],
+        "dipasqua": [
+          [0, 30, 0, 0, 36, 0, 0, 16, 3, 0, 13, 0, 5, 5, 0],
+          2,
+          "202108"
+        ],
+        "djima": [[1, 9, 5, 0, 14, 6, 0, 12, 0, 0, 6, 0, 1, 3, 0], 1, "201208"],
+        "dock_christopher": [
+          [1, 7, 6, 6, 7, 5, 4, 1, 4, 0, 2, 4, 9, 4, 0],
+          1,
+          "201808"
+        ],
+        "dovlatyan": [
+          [2, 25, 0, 1, 14, 0, 1, 7, 0, 2, 4, 0, 2, 3, 0],
+          1,
+          "201708"
+        ],
+        "dunlap_kevin": [
+          [3, 7, 1, 3, 11, 2, 7, 11, 2, 3, 3, 0, 21, 12, 0],
+          2,
+          "201901"
+        ],
+        "emidih": [
+          [0, 1, 0, 3, 9, 1, 1, 17, 4, 2, 4, 1, 12, 5, 0],
+          1,
+          "201601"
+        ],
+        "erickson_jacob": [
+          [0, 4, 0, 0, 7, 1, 0, 5, 3, 0, 4, 0, 17, 17, 0],
+          2,
+          "202201"
+        ],
+        "franklin_debra": [
+          [4, 16, 2, 2, 12, 4, 3, 8, 5, 0, 7, 0, 6, 4, 0],
+          5,
+          "201601"
+        ],
+        "fritz_blake": [
+          [1, 33, 4, 1, 34, 2, 0, 27, 11, 0, 10, 0, 12, 15, 23],
+          3,
+          "202008"
+        ],
+        "gilles": [[1, 7, 4, 6, 5, 4, 8, 4, 2, 3, 4, 0, 4, 5, 0], 1, "201708"],
+        "gilles_stephen": [
+          [3, 5, 0, 4, 14, 0, 0, 8, 9, 0, 3, 0, 6, 6, 0],
+          1,
+          "201608"
+        ],
+        "greenberg_zachary": [
+          [2, 16, 3, 3, 27, 2, 0, 17, 1, 0, 15, 0, 13, 11, 0],
+          2,
+          "201908"
+        ],
+        "gunatilleka": [
+          [0, 3, 0, 0, 6, 0, 0, 19, 2, 0, 7, 0, 8, 12, 0],
+          1,
+          "201501"
+        ],
+        "hall_dolly": [
+          [1, 8, 0, 6, 9, 1, 1, 4, 0, 0, 2, 0, 7, 10, 2],
+          1,
+          "201808"
+        ],
+        "hamilton_eric": [
+          [7, 32, 5, 6, 41, 1, 4, 17, 1, 0, 8, 0, 3, 4, 0],
+          2,
+          "201708"
+        ],
+        "hebbar": [[0, 4, 0, 1, 18, 4, 2, 9, 1, 1, 6, 1, 7, 7, 0], 1, "201601"],
+        "herzog": [
+          [2, 22, 4, 3, 37, 1, 6, 17, 3, 2, 13, 1, 15, 10, 24],
+          3,
+          "202001"
+        ],
+        "hopper": [
+          [0, 4, 0, 0, 24, 0, 0, 9, 2, 0, 6, 0, 11, 8, 0],
+          1,
+          "202108"
+        ],
+        "huang_jonathan": [
+          [4, 34, 11, 13, 27, 11, 4, 13, 4, 2, 6, 0, 0, 7, 0],
+          2,
+          "201608"
+        ],
+        "iosip": [
+          [0, 2, 1, 0, 9, 0, 0, 10, 1, 0, 13, 0, 13, 11, 0],
+          1,
+          "201508"
+        ],
+        "janus_nathan": [
+          [0, 5, 0, 1, 4, 1, 0, 10, 6, 0, 9, 0, 18, 8, 0],
+          1,
+          "202201"
+        ],
+        "ji_ran": [
+          [1, 8, 1, 0, 17, 4, 0, 11, 6, 0, 12, 0, 5, 5, 0],
+          2,
+          "201208"
+        ],
+        "joglekar": [
+          [0, 6, 0, 0, 9, 0, 2, 18, 4, 0, 7, 0, 5, 7, 0],
+          1,
+          "201401"
+        ],
+        "jomuad": [
+          [0, 16, 0, 5, 43, 5, 3, 23, 6, 0, 14, 0, 3, 16, 0],
+          3,
+          "202108"
+        ],
+        "kang_shujie": [
+          [0, 7, 2, 1, 15, 4, 2, 9, 0, 0, 6, 0, 4, 8, 0],
+          1,
+          "201508"
+        ],
+        "kirk": [[4, 10, 2, 5, 3, 3, 6, 5, 0, 1, 8, 0, 6, 7, 0], 1, "201508"],
+        "kolstoe_brandon": [
+          [0, 3, 2, 0, 4, 8, 0, 9, 3, 0, 7, 1, 18, 7, 0],
+          1,
+          "202201"
+        ],
+        "kreisel": [
+          [1, 31, 4, 7, 34, 4, 0, 14, 2, 0, 16, 0, 13, 10, 0],
+          2,
+          "201401"
+        ],
+        "kuz": [
+          [2, 54, 14, 35, 37, 10, 12, 26, 3, 8, 7, 0, 17, 20, 0],
+          4,
+          "201608"
+        ],
+        "liu_jian-long": [
+          [2, 10, 11, 3, 14, 6, 3, 18, 6, 5, 4, 2, 13, 18, 0],
+          2,
+          "201701"
+        ],
+        "liu_jianlong": [
+          [2, 3, 7, 6, 10, 5, 6, 3, 4, 2, 4, 1, 7, 10, 0],
+          1,
+          "201708"
+        ],
+        "long_terence": [
+          [0, 20, 0, 0, 28, 0, 11, 16, 0, 0, 7, 0, 3, 8, 0],
+          2,
+          "201508"
+        ],
+        "markakis": [
+          [2, 10, 1, 2, 19, 4, 3, 4, 4, 0, 4, 0, 4, 5, 0],
+          1,
+          "201708"
+        ],
+        "mcdermott_jermain": [
+          [0, 15, 0, 5, 29, 0, 4, 17, 3, 0, 0, 0, 2, 12, 0],
+          2,
+          "202008"
+        ],
+        "mclaren": [
+          [0, 5, 0, 3, 10, 3, 0, 1, 0, 0, 1, 0, 1, 4, 0],
+          1,
+          "201408"
+        ],
+        "menecio": [
+          [4, 118, 17, 6, 158, 7, 4, 92, 2, 0, 42, 0, 14, 38, 2],
+          8,
+          "202508"
+        ],
+        "metcalf-burton_jules": [
+          [0, 1, 1, 0, 3, 1, 0, 11, 3, 0, 5, 3, 7, 8, 2],
+          1,
+          "202201"
+        ],
+        "michelato": [
+          [8, 291, 19, 19, 407, 14, 11, 332, 44, 8, 230, 1, 295, 353, 12],
+          11,
+          "202601"
+        ],
+        "na_xuesen": [
+          [0, 25, 3, 1, 26, 2, 1, 9, 3, 0, 10, 1, 10, 14, 0],
+          2,
+          "201808"
+        ],
+        "njeunje": [
+          [3, 18, 4, 2, 14, 2, 3, 4, 1, 1, 2, 1, 2, 0, 0],
+          1,
+          "201608"
+        ],
+        "oden_eric": [
+          [0, 6, 2, 1, 8, 6, 3, 9, 2, 0, 4, 0, 9, 10, 0],
+          1,
+          "201908"
+        ],
+        "orsetti_santuria": [
+          [4, 15, 1, 2, 28, 0, 0, 30, 0, 0, 16, 1, 15, 20, 2],
+          6,
+          "202101"
+        ],
+        "pinsky": [
+          [1, 33, 4, 2, 18, 3, 2, 16, 0, 0, 9, 0, 1, 17, 0],
+          2,
+          "201801"
+        ],
+        "poikonen": [
+          [3, 17, 7, 5, 28, 3, 3, 24, 5, 1, 11, 0, 8, 8, 1],
+          2,
+          "201508"
+        ],
+        "ralston": [
+          [0, 6, 0, 0, 13, 0, 0, 8, 0, 0, 4, 0, 6, 10, 2],
+          1,
+          "201201"
+        ],
+        "reich": [[5, 15, 2, 2, 14, 3, 1, 8, 4, 0, 5, 0, 2, 3, 0], 1, "201608"],
+        "richburg": [
+          [0, 19, 0, 0, 24, 0, 0, 12, 1, 0, 1, 0, 0, 3, 1],
+          1,
+          "202008"
+        ],
+        "roberts_raley": [
+          [0, 5, 0, 0, 23, 4, 0, 17, 1, 0, 9, 0, 3, 6, 0],
+          1,
+          "202108"
+        ],
+        "rosca": [[0, 3, 0, 0, 8, 0, 0, 4, 1, 0, 3, 0, 3, 2, 0], 1, "201201"],
+        "russell_david": [
+          [3, 8, 1, 1, 7, 2, 1, 3, 2, 2, 5, 1, 7, 4, 0],
+          1,
+          "201901"
+        ],
+        "salinger_matthew": [
+          [0, 0, 0, 1, 1, 1, 1, 8, 5, 3, 0, 1, 10, 8, 0],
+          1,
+          "202201"
+        ],
+        "schram": [
+          [0, 8, 0, 0, 18, 0, 0, 11, 5, 0, 6, 0, 1, 11, 1],
+          1,
+          "202008"
+        ],
+        "sehanobish": [
+          [3, 14, 2, 0, 24, 3, 0, 21, 3, 0, 10, 0, 10, 15, 0],
+          2,
+          "201501"
+        ],
+        "seo_haeyun": [
+          [3, 7, 1, 2, 3, 0, 1, 3, 2, 0, 3, 3, 7, 6, 0],
+          1,
+          "201901"
+        ],
+        "shakipov": [
+          [0, 11, 0, 0, 21, 0, 0, 7, 1, 0, 6, 0, 9, 9, 0],
+          1,
+          "202108"
+        ],
+        "shukla_sudheer": [
+          [1, 7, 0, 5, 12, 0, 4, 10, 4, 0, 4, 0, 9, 6, 0],
+          1,
+          "202108"
+        ],
+        "song_shin": [
+          [1, 7, 2, 0, 10, 3, 1, 3, 0, 0, 3, 0, 1, 7, 0],
+          1,
+          "201801"
+        ],
+        "sorokanich": [
+          [0, 7, 0, 0, 13, 0, 0, 9, 5, 0, 17, 0, 0, 7, 1],
+          1,
+          "202108"
+        ],
+        "stone_jacqueline": [
+          [45, 155, 31, 17, 186, 36, 9, 105, 20, 7, 65, 7, 55, 111, 5],
+          13,
+          "201801"
+        ],
+        "sun_hechao": [
+          [0, 7, 5, 1, 8, 2, 1, 13, 0, 0, 9, 0, 5, 4, 0],
+          1,
+          "201301"
+        ],
+        "tcheuko": [
+          [1, 10, 7, 11, 18, 2, 5, 4, 1, 1, 2, 0, 1, 4, 0],
+          1,
+          "201408"
+        ],
+        "teixeira_ian": [
+          [0, 5, 1, 3, 13, 0, 1, 12, 0, 1, 3, 1, 11, 11, 0],
+          1,
+          "201808"
+        ],
+        "truman": [[0, 6, 1, 0, 16, 0, 1, 6, 0, 0, 1, 0, 1, 2, 0], 1, "201408"],
+        "valle": [
+          [1, 3, 0, 1, 15, 1, 1, 12, 3, 0, 1, 0, 13, 6, 1],
+          1,
+          "201601"
+        ],
+        "virani": [[0, 10, 0, 6, 7, 0, 3, 8, 0, 0, 3, 0, 7, 3, 0], 1, "201708"],
+        "wang_daochen": [
+          [1, 0, 4, 2, 9, 4, 0, 7, 4, 0, 5, 0, 12, 11, 0],
+          1,
+          "201808"
+        ],
+        "wertheimer_philip": [
+          [3, 15, 2, 4, 8, 1, 0, 7, 1, 2, 2, 0, 7, 2, 0],
+          1,
+          "201308"
+        ],
+        "wu_yaqi": [
+          [2, 7, 0, 2, 10, 1, 2, 6, 5, 0, 0, 0, 2, 12, 0],
+          1,
+          "201908"
+        ],
+        "xue_ke": [[5, 6, 4, 4, 12, 1, 0, 5, 3, 0, 4, 0, 2, 5, 0], 1, "201208"],
+        "yang_shuo": [
+          [2, 3, 2, 0, 13, 9, 0, 8, 3, 0, 2, 1, 5, 4, 0],
+          1,
+          "201701"
+        ],
+        "ye_anqi": [
+          [3, 7, 0, 0, 12, 0, 1, 10, 0, 0, 4, 0, 4, 10, 0],
+          1,
+          "201701"
+        ],
+        "young_stephanie": [
+          [0, 8, 2, 0, 21, 0, 0, 12, 0, 0, 5, 0, 7, 7, 0],
+          1,
+          "201401"
+        ],
+        "yu_wei-hsuan": [
+          [0, 21, 0, 0, 29, 0, 0, 8, 0, 0, 5, 0, 0, 7, 0],
+          1,
+          "201308"
+        ],
+        "zhang_tao": [
+          [1, 2, 1, 0, 15, 4, 2, 9, 1, 1, 10, 0, 4, 10, 0],
+          1,
+          "201508"
+        ],
+        "zhao_chenzhi": [
+          [0, 4, 0, 0, 7, 0, 0, 19, 0, 0, 8, 0, 13, 5, 1],
+          1,
+          "201601"
+        ],
+        "zhou_jing": [
+          [1, 4, 1, 2, 5, 4, 3, 6, 5, 0, 1, 0, 7, 10, 0],
+          1,
+          "201901"
+        ],
+        "zhu_yichun": [
+          [0, 0, 1, 1, 6, 1, 0, 5, 2, 1, 4, 0, 3, 3, 0],
+          1,
+          "201701"
+        ]
+      }
+    },
+    {
+      "code": "MATH115",
+      "title": "Precalculus",
+      "credits": [3, 3],
+      "teaching": ["Raluca Rosca"],
+      "since": {
+        "202605": ["Sean Gruber", "Sudheer Shukla"],
+        "202608": ["Ben Bezejouh", "David Pincus", "Sean Gruber"]
+      },
+      "grades": [
+        [
+          242, 841, 403, 360, 1158, 403, 297, 1118, 327, 113, 646, 57, 956, 940,
+          133
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "balady": [
+          [2, 29, 16, 6, 40, 19, 2, 30, 9, 0, 10, 2, 5, 22, 0],
+          3,
+          "201708"
+        ],
+        "ballentine": [
+          [0, 2, 1, 0, 3, 3, 3, 3, 3, 0, 3, 0, 2, 1, 0],
+          1,
+          "201808"
+        ],
+        "bethea": [[0, 0, 1, 0, 2, 3, 0, 8, 5, 1, 1, 2, 2, 7, 0], 1, "201208"],
+        "bezejouh": [
+          [3, 11, 0, 0, 24, 0, 0, 36, 0, 0, 17, 0, 41, 14, 7],
+          5,
+          "202501"
+        ],
+        "blumenthal_alex": [
+          [0, 2, 3, 5, 5, 3, 3, 4, 3, 2, 0, 1, 1, 0, 1],
+          1,
+          "201708"
+        ],
+        "braza": [[1, 2, 1, 2, 1, 3, 0, 0, 1, 0, 0, 0, 2, 2, 0], 1, "202008"],
+        "bruckheim": [
+          [0, 0, 2, 0, 5, 1, 0, 1, 2, 0, 1, 0, 4, 0, 0],
+          1,
+          "201808"
+        ],
+        "fouche": [[0, 5, 1, 1, 3, 2, 1, 3, 2, 3, 5, 2, 10, 4, 0], 3, "201401"],
+        "gruber_sean": [
+          [86, 310, 49, 52, 146, 20, 26, 95, 11, 11, 42, 1, 35, 43, 0],
+          5,
+          "202508"
+        ],
+        "gulick_frances": [
+          [1, 62, 40, 6, 262, 22, 7, 359, 17, 0, 193, 3, 255, 216, 5],
+          8,
+          "201508"
+        ],
+        "huang_jonathan": [
+          [1, 2, 7, 8, 6, 10, 4, 7, 8, 0, 6, 2, 2, 5, 0],
+          1,
+          "201408"
+        ],
+        "inbal": [[0, 2, 6, 3, 4, 2, 4, 6, 0, 0, 10, 0, 10, 2, 1], 1, "202108"],
+        "jarchow": [[0, 1, 0, 0, 1, 0, 0, 5, 0, 0, 0, 0, 3, 3, 0], 1, "201401"],
+        "lauser": [[0, 0, 0, 0, 8, 0, 0, 10, 0, 0, 6, 0, 3, 5, 0], 1, "201208"],
+        "leo": [[0, 2, 2, 1, 6, 0, 0, 5, 0, 0, 5, 0, 2, 3, 0], 1, "201208"],
+        "long_terence": [
+          [0, 10, 0, 8, 21, 0, 3, 17, 0, 0, 3, 0, 1, 5, 0],
+          1,
+          "201308"
+        ],
+        "menecio": [
+          [2, 12, 9, 10, 34, 12, 7, 17, 15, 1, 1, 6, 0, 10, 0],
+          4,
+          "202108"
+        ],
+        "rosca": [
+          [
+            113, 247, 212, 203, 408, 232, 187, 354, 192, 73, 261, 25, 456, 499,
+            103
+          ],
+          20,
+          "202601"
+        ],
+        "schildknecht": [
+          [0, 67, 0, 0, 50, 0, 0, 6, 0, 0, 0, 0, 0, 8, 0],
+          2,
+          "201908"
+        ],
+        "sehanobish": [
+          [0, 2, 3, 0, 5, 7, 3, 3, 6, 0, 10, 0, 12, 10, 0],
+          1,
+          "201608"
+        ],
+        "somarakis": [
+          [0, 5, 1, 1, 9, 3, 1, 19, 1, 0, 7, 0, 2, 10, 0],
+          1,
+          "201508"
+        ],
+        "vannetta": [
+          [0, 0, 2, 4, 3, 9, 3, 3, 2, 0, 1, 0, 0, 3, 0],
+          1,
+          "201708"
+        ],
+        "wang_weikun": [
+          [0, 2, 2, 2, 7, 3, 1, 3, 2, 0, 7, 0, 1, 3, 0],
+          1,
+          "201908"
+        ]
+      }
+    },
+    {
+      "code": "MATH120",
+      "title": "Elementary Calculus I",
+      "credits": [3, 3],
+      "teaching": [
+        "Hannah Hoganson",
+        "Anna Szczekutowicz",
+        "Mestiyage Gunatilleka",
+        "Ariel Rosenfield"
+      ],
+      "since": {
+        "202605": [
+          "Christian Adams",
+          "Clarke Safsten",
+          "Gabriel Vilarrubi",
+          "James Conway",
+          "Zaire Caldwell"
+        ],
+        "202608": [
+          "Dong Quan Nguyen",
+          "Jason Schultz",
+          "Kaitlyn Loyd",
+          "Mestiyage Gunatilleka",
+          "Qendrim Gashi",
+          "Timothy Pilachowski"
+        ]
+      },
+      "grades": [
+        [
+          1473, 4075, 1233, 1189, 2380, 692, 671, 1374, 537, 147, 465, 63, 831,
+          1295, 429
+        ],
+        19,
+        "202601"
+      ],
+      "byInstructor": {
+        "baker_jack": [
+          [0, 16, 0, 0, 9, 0, 0, 6, 0, 0, 4, 0, 0, 1, 0],
+          1,
+          "201908"
+        ],
+        "bezejouh": [
+          [0, 28, 2, 1, 53, 0, 0, 19, 1, 0, 9, 0, 8, 14, 0],
+          4,
+          "202108"
+        ],
+        "bloom": [
+          [0, 128, 97, 56, 57, 63, 44, 53, 51, 1, 24, 1, 39, 86, 2],
+          2,
+          "201901"
+        ],
+        "braunfeld": [
+          [18, 130, 82, 37, 80, 19, 9, 12, 8, 4, 2, 4, 11, 13, 34],
+          2,
+          "202101"
+        ],
+        "braza": [[1, 22, 2, 1, 17, 4, 2, 7, 0, 1, 2, 0, 2, 4, 0], 1, "201908"],
+        "castan": [
+          [16, 27, 0, 7, 54, 0, 15, 27, 0, 5, 16, 0, 14, 28, 0],
+          1,
+          "201901"
+        ],
+        "cho_heyrim": [
+          [25, 49, 39, 31, 49, 48, 22, 48, 35, 0, 15, 0, 11, 30, 0],
+          2,
+          "201708"
+        ],
+        "conway_james": [
+          [6, 5, 2, 2, 1, 4, 1, 1, 1, 0, 1, 1, 1, 6, 0],
+          1,
+          "202208"
+        ],
+        "dillery_peter": [
+          [7, 58, 33, 20, 22, 17, 18, 16, 10, 1, 10, 1, 12, 17, 0],
+          1,
+          "202308"
+        ],
+        "doboszczak": [
+          [20, 64, 35, 17, 20, 6, 1, 1, 1, 0, 1, 0, 3, 8, 45],
+          1,
+          "202001"
+        ],
+        "doucette": [
+          [8, 15, 23, 28, 24, 16, 12, 20, 13, 6, 8, 5, 18, 16, 0],
+          1,
+          "202601"
+        ],
+        "elemo": [[2, 4, 1, 0, 7, 3, 0, 4, 0, 0, 0, 0, 0, 4, 0], 1, "201808"],
+        "gashi": [
+          [167, 61, 32, 35, 20, 12, 6, 3, 5, 1, 1, 2, 3, 20, 0],
+          2,
+          "202508"
+        ],
+        "gruber_sean": [
+          [46, 225, 13, 25, 67, 11, 12, 32, 1, 4, 12, 1, 5, 12, 1],
+          2,
+          "202501"
+        ],
+        "gunatilleka": [
+          [199, 300, 141, 123, 136, 85, 77, 56, 63, 1, 41, 0, 38, 79, 52],
+          7,
+          "202508"
+        ],
+        "hasson": [
+          [112, 123, 61, 73, 117, 39, 52, 106, 46, 1, 0, 0, 73, 26, 1],
+          2,
+          "201801"
+        ],
+        "hoganson_hannah": [
+          [29, 108, 29, 28, 62, 18, 17, 44, 29, 2, 16, 10, 22, 24, 5],
+          2,
+          "202601"
+        ],
+        "huang_xiaoqi": [
+          [20, 31, 14, 15, 26, 9, 13, 17, 17, 5, 3, 1, 10, 14, 2],
+          1,
+          "202201"
+        ],
+        "kanigowski": [
+          [9, 164, 28, 26, 44, 15, 8, 23, 16, 0, 6, 3, 8, 23, 1],
+          2,
+          "202308"
+        ],
+        "khurana": [
+          [153, 255, 104, 101, 121, 65, 62, 68, 54, 16, 33, 6, 73, 102, 7],
+          6,
+          "202408"
+        ],
+        "kovacheva": [
+          [4, 20, 0, 22, 19, 0, 5, 0, 0, 0, 0, 0, 10, 12, 120],
+          1,
+          "202001"
+        ],
+        "latocca_mickael": [
+          [2, 29, 7, 7, 17, 6, 1, 18, 0, 0, 5, 0, 9, 3, 0],
+          1,
+          "202301"
+        ],
+        "long_terence": [
+          [0, 16, 0, 12, 21, 0, 2, 12, 0, 0, 6, 0, 1, 0, 0],
+          1,
+          "201708"
+        ],
+        "loyd": [
+          [4, 29, 20, 22, 38, 17, 12, 26, 18, 7, 6, 1, 7, 14, 6],
+          1,
+          "202601"
+        ],
+        "mackall": [
+          [1, 7, 14, 16, 15, 13, 13, 4, 5, 4, 5, 1, 4, 10, 44],
+          1,
+          "202101"
+        ],
+        "njeunje": [
+          [7, 76, 22, 16, 28, 11, 10, 13, 2, 2, 6, 1, 1, 11, 1],
+          3,
+          "202108"
+        ],
+        "petersdorff": [
+          [1, 19, 11, 4, 38, 8, 0, 27, 5, 0, 12, 2, 18, 26, 0],
+          1,
+          "201708"
+        ],
+        "pilachowski": [
+          [100, 823, 1, 146, 594, 2, 79, 339, 0, 39, 126, 1, 213, 401, 75],
+          18,
+          "202601"
+        ],
+        "pirnapasov": [
+          [51, 18, 31, 20, 19, 19, 18, 21, 7, 0, 0, 0, 16, 11, 1],
+          1,
+          "202501"
+        ],
+        "quah": [[0, 6, 5, 10, 18, 3, 5, 3, 5, 2, 3, 0, 3, 7, 1], 2, "202108"],
+        "safsten_clarke": [
+          [25, 54, 17, 26, 30, 11, 8, 26, 11, 9, 5, 1, 25, 24, 1],
+          1,
+          "202508"
+        ],
+        "sanders_bradford": [
+          [1, 9, 7, 0, 10, 1, 0, 1, 0, 0, 1, 0, 0, 5, 0],
+          1,
+          "201708"
+        ],
+        "schram": [
+          [0, 125, 6, 0, 55, 1, 0, 23, 1, 0, 11, 0, 16, 6, 1],
+          1,
+          "202108"
+        ],
+        "schultz_jason": [
+          [41, 141, 46, 21, 61, 9, 3, 21, 8, 0, 0, 0, 6, 23, 0],
+          3,
+          "202508"
+        ],
+        "washington_lawrence": [
+          [165, 458, 151, 96, 157, 71, 42, 87, 51, 0, 11, 0, 26, 43, 26],
+          6,
+          "202108"
+        ],
+        "williams_kendall": [
+          [8, 87, 0, 17, 44, 0, 11, 29, 11, 0, 5, 0, 13, 10, 0],
+          1,
+          "201908"
+        ],
+        "wolpert_scott": [
+          [1, 4, 8, 0, 16, 2, 0, 4, 1, 0, 5, 0, 7, 10, 0],
+          1,
+          "201708"
+        ],
+        "yeakel": [
+          [13, 39, 24, 12, 38, 19, 15, 39, 13, 3, 7, 7, 23, 41, 1],
+          2,
+          "201901"
+        ],
+        "zelerowicz": [
+          [4, 137, 0, 7, 104, 0, 2, 52, 0, 1, 41, 0, 28, 31, 0],
+          2,
+          "202201"
+        ],
+        "zomback": [
+          [11, 82, 9, 12, 39, 13, 12, 24, 14, 0, 4, 0, 3, 13, 0],
+          1,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "MATH121",
+      "title": "Elementary Calculus II",
+      "credits": [3, 3],
+      "teaching": ["Lawrence Frolov"],
+      "since": { "202608": ["Raluca Rosca"] },
+      "grades": [
+        [23, 83, 30, 43, 99, 15, 20, 42, 9, 5, 15, 3, 19, 50, 23],
+        19,
+        "202601"
+      ],
+      "byInstructor": {
+        "bachhuber_samuel": [
+          [0, 4, 0, 2, 12, 0, 2, 5, 0, 0, 0, 0, 1, 4, 0],
+          1,
+          "202201"
+        ],
+        "castle_benjamin": [
+          [0, 3, 1, 2, 1, 1, 2, 2, 2, 0, 0, 0, 0, 0, 0],
+          1,
+          "202401"
+        ],
+        "cho_maxx": [
+          [1, 3, 3, 2, 5, 3, 4, 4, 0, 0, 1, 3, 1, 3, 0],
+          1,
+          "201901"
+        ],
+        "kuz": [[3, 10, 1, 5, 6, 2, 3, 2, 2, 0, 0, 0, 2, 6, 0], 1, "201701"],
+        "li_haoran": [
+          [0, 3, 0, 0, 9, 0, 0, 3, 0, 0, 1, 0, 1, 2, 0],
+          1,
+          "201908"
+        ],
+        "li_ying": [
+          [3, 5, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15],
+          1,
+          "202001"
+        ],
+        "liss": [[1, 6, 1, 2, 4, 1, 0, 1, 1, 1, 1, 0, 0, 2, 6], 1, "202101"],
+        "liu_yaxiong": [
+          [0, 0, 0, 3, 6, 0, 0, 2, 0, 0, 1, 0, 1, 0, 0],
+          1,
+          "202408"
+        ],
+        "lyu": [[0, 6, 0, 0, 7, 0, 0, 7, 0, 0, 2, 0, 2, 5, 0], 1, "201708"],
+        "mcdermott_jermain": [
+          [1, 2, 0, 1, 2, 0, 0, 3, 0, 0, 1, 0, 0, 3, 1],
+          1,
+          "202101"
+        ],
+        "mitra": [[0, 5, 3, 3, 4, 1, 0, 0, 1, 1, 0, 0, 1, 4, 1], 1, "202501"],
+        "okunev": [[0, 5, 9, 4, 6, 3, 4, 1, 1, 2, 1, 0, 1, 3, 0], 2, "202601"],
+        "pepper_turner": [
+          [2, 1, 0, 4, 0, 1, 1, 1, 0, 1, 0, 0, 2, 1, 0],
+          1,
+          "202208"
+        ],
+        "petersdorff": [
+          [0, 3, 2, 0, 2, 1, 0, 1, 0, 0, 0, 0, 2, 3, 0],
+          1,
+          "202308"
+        ],
+        "pinsky": [[5, 1, 5, 0, 1, 0, 0, 4, 0, 0, 1, 0, 1, 1, 0], 1, "202301"],
+        "renn": [[3, 9, 1, 3, 5, 0, 1, 2, 0, 0, 4, 0, 0, 1, 0], 1, "201801"],
+        "rustad": [[1, 6, 1, 3, 7, 1, 0, 0, 1, 0, 1, 0, 1, 6, 0], 1, "201808"],
+        "sadhukhan": [
+          [1, 6, 3, 2, 8, 1, 3, 3, 1, 0, 0, 0, 1, 2, 0],
+          1,
+          "202008"
+        ],
+        "seo_haeyun": [
+          [2, 5, 0, 7, 2, 0, 0, 1, 0, 0, 1, 0, 2, 4, 0],
+          1,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "MATH135",
+      "title": "Discrete Mathematics for Life Sciences",
+      "credits": [4, 4],
+      "teaching": ["Arnaja Mitra"],
+      "since": { "202608": ["Anna Szczekutowicz", "Todd Rowland"] },
+      "grades": [
+        [419, 1357, 202, 413, 941, 91, 136, 376, 60, 12, 93, 6, 70, 134, 46],
+        16,
+        "202601"
+      ],
+      "byInstructor": {
+        "cho_heyrim": [
+          [5, 45, 7, 10, 53, 13, 4, 31, 4, 0, 2, 0, 3, 5, 0],
+          1,
+          "201808"
+        ],
+        "cremins": [
+          [6, 142, 31, 25, 143, 13, 16, 65, 4, 1, 20, 2, 12, 16, 24],
+          3,
+          "202001"
+        ],
+        "darvas": [
+          [20, 127, 18, 8, 86, 14, 6, 43, 3, 0, 14, 0, 10, 16, 0],
+          2,
+          "202308"
+        ],
+        "forni": [
+          [15, 36, 0, 15, 25, 0, 0, 24, 12, 0, 8, 0, 6, 4, 0],
+          1,
+          "202401"
+        ],
+        "hultgren_jakob": [
+          [18, 132, 102, 63, 71, 35, 13, 30, 17, 1, 11, 1, 6, 16, 18],
+          3,
+          "202201"
+        ],
+        "liang": [
+          [21, 53, 0, 11, 13, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202501"
+        ],
+        "mitra": [
+          [75, 151, 0, 41, 50, 0, 19, 7, 0, 0, 3, 0, 2, 9, 0],
+          3,
+          "202601"
+        ],
+        "nguyen": [
+          [28, 57, 0, 15, 25, 0, 3, 1, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "202508"
+        ],
+        "petersdorff": [
+          [0, 20, 14, 5, 26, 8, 6, 17, 4, 2, 8, 2, 8, 7, 1],
+          1,
+          "201901"
+        ],
+        "preston": [
+          [5, 61, 7, 15, 47, 3, 7, 19, 2, 4, 2, 1, 4, 11, 1],
+          1,
+          "202108"
+        ],
+        "rowland_todd": [
+          [8, 393, 12, 11, 325, 3, 6, 104, 13, 0, 12, 0, 8, 31, 2],
+          6,
+          "202508"
+        ],
+        "williams_kendall": [
+          [38, 76, 1, 35, 53, 2, 1, 18, 1, 0, 10, 0, 3, 7, 0],
+          1,
+          "202408"
+        ],
+        "zhao_lutian": [
+          [24, 64, 2, 34, 24, 0, 10, 14, 0, 1, 3, 0, 2, 4, 0],
+          2,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "MATH136",
+      "title": "Calculus for Life Sciences",
+      "credits": [4, 4],
+      "teaching": ["Colleen Terpos"],
+      "since": { "202608": ["Zengrui Han"] },
+      "grades": [
+        [96, 553, 141, 110, 317, 50, 33, 131, 44, 0, 17, 0, 16, 42, 23],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "cifuentes": [
+          [8, 24, 16, 10, 13, 4, 1, 8, 2, 0, 1, 0, 0, 5, 0],
+          2,
+          "202308"
+        ],
+        "cohen_joel": [
+          [0, 12, 9, 0, 8, 14, 0, 7, 6, 0, 3, 0, 0, 4, 1],
+          1,
+          "201908"
+        ],
+        "dong_changguang": [
+          [4, 58, 61, 43, 41, 16, 11, 16, 10, 0, 3, 0, 3, 13, 5],
+          5,
+          "202201"
+        ],
+        "ibdah": [
+          [18, 29, 3, 9, 23, 0, 8, 10, 3, 0, 5, 0, 6, 3, 0],
+          2,
+          "202301"
+        ],
+        "mitra": [
+          [35, 20, 6, 1, 15, 4, 0, 3, 1, 0, 0, 0, 0, 2, 0],
+          1,
+          "202508"
+        ],
+        "pirnapasov": [
+          [0, 69, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+          1,
+          "202408"
+        ],
+        "rowland_todd": [
+          [0, 196, 15, 2, 181, 2, 0, 71, 16, 0, 4, 0, 1, 11, 0],
+          4,
+          "202601"
+        ],
+        "shu": [[11, 12, 0, 9, 9, 0, 9, 11, 0, 0, 0, 0, 3, 2, 0], 1, "201901"],
+        "wang_weikun": [
+          [2, 11, 2, 9, 7, 2, 1, 0, 0, 0, 0, 0, 0, 0, 8],
+          1,
+          "202001"
+        ],
+        "wilson_shelby": [
+          [6, 71, 1, 2, 12, 0, 0, 1, 0, 0, 0, 0, 1, 0, 4],
+          1,
+          "202001"
+        ],
+        "zelerowicz": [
+          [0, 47, 24, 7, 4, 3, 0, 2, 0, 0, 1, 0, 0, 1, 4],
+          1,
+          "202101"
+        ]
+      }
+    },
+    {
+      "code": "MATH140",
+      "title": "Calculus I",
+      "credits": [4, 4],
+      "teaching": ["Sean Gruber", "Shin Song", "Aditya Kumar"],
+      "since": {
+        "202605": ["Baidehi Chattopadhyay", "Seyed Banihashemi"],
+        "202608": [
+          "Amin Gholampour",
+          "Arnaja Mitra",
+          "Craig Schlenoff",
+          "James Conway",
+          "Matthew Wilson",
+          "Steven Chadwick"
+        ]
+      },
+      "grades": [
+        [
+          794, 2606, 951, 1473, 3944, 1072, 1167, 2773, 890, 234, 1482, 127,
+          1791, 2011, 348
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ashley_caleb": [
+          [1, 4, 3, 3, 5, 3, 1, 2, 6, 0, 0, 0, 0, 4, 0],
+          1,
+          "201408"
+        ],
+        "balady": [
+          [6, 24, 14, 13, 24, 19, 24, 23, 15, 11, 10, 1, 26, 38, 1],
+          2,
+          "201701"
+        ],
+        "ballentine": [
+          [1, 1, 1, 3, 6, 4, 1, 3, 5, 0, 3, 0, 0, 6, 0],
+          1,
+          "201708"
+        ],
+        "brosnan": [
+          [6, 31, 19, 21, 38, 10, 3, 17, 9, 1, 13, 0, 10, 10, 0],
+          1,
+          "201608"
+        ],
+        "chadwick": [
+          [134, 403, 154, 252, 433, 131, 200, 286, 142, 9, 164, 0, 201, 219, 3],
+          12,
+          "202508"
+        ],
+        "chen_xuemiao": [
+          [3, 8, 4, 6, 3, 3, 0, 0, 0, 0, 0, 0, 4, 2, 18],
+          1,
+          "202001"
+        ],
+        "chi_jingren": [
+          [21, 33, 12, 25, 15, 16, 11, 27, 14, 20, 21, 19, 15, 27, 45],
+          2,
+          "202101"
+        ],
+        "cifuentes": [
+          [12, 31, 4, 15, 79, 9, 23, 66, 66, 1, 48, 0, 46, 52, 3],
+          2,
+          "202301"
+        ],
+        "cui_ran": [
+          [0, 4, 0, 0, 19, 0, 0, 13, 0, 0, 5, 0, 4, 5, 0],
+          2,
+          "201408"
+        ],
+        "doboszczak": [
+          [6, 3, 12, 14, 19, 17, 11, 7, 8, 4, 3, 0, 11, 12, 0],
+          1,
+          "201908"
+        ],
+        "dong_changguang": [
+          [0, 3, 3, 4, 8, 7, 2, 2, 1, 0, 0, 0, 2, 2, 0],
+          1,
+          "201808"
+        ],
+        "elemo": [[0, 0, 0, 0, 6, 0, 0, 15, 0, 0, 4, 0, 4, 5, 0], 1, "201808"],
+        "feng_renjie": [
+          [1, 7, 12, 13, 25, 19, 7, 19, 8, 2, 6, 3, 10, 14, 1],
+          1,
+          "201401"
+        ],
+        "fernandes": [
+          [13, 36, 9, 16, 14, 27, 15, 12, 10, 0, 9, 0, 6, 15, 1],
+          2,
+          "202501"
+        ],
+        "gan_tingyue": [
+          [0, 3, 3, 1, 4, 5, 2, 0, 1, 0, 2, 1, 0, 2, 0],
+          1,
+          "201708"
+        ],
+        "gholampour": [
+          [107, 130, 69, 40, 103, 52, 30, 55, 49, 0, 56, 15, 66, 64, 82],
+          4,
+          "202001"
+        ],
+        "greenberg_zachary": [
+          [4, 11, 17, 10, 25, 14, 15, 25, 16, 6, 12, 5, 8, 11, 2],
+          1,
+          "202108"
+        ],
+        "gruber_sean": [
+          [46, 96, 7, 26, 60, 8, 12, 39, 6, 3, 29, 3, 37, 21, 0],
+          1,
+          "202601"
+        ],
+        "gulick_denny": [
+          [17, 250, 69, 76, 465, 70, 51, 287, 25, 1, 120, 7, 125, 143, 10],
+          10,
+          "202208"
+        ],
+        "gulick_frances": [
+          [2, 74, 16, 19, 166, 16, 18, 129, 4, 1, 67, 1, 59, 71, 1],
+          4,
+          "201508"
+        ],
+        "gunatilleka": [
+          [29, 125, 85, 94, 140, 43, 70, 59, 33, 2, 55, 0, 34, 67, 66],
+          6,
+          "202108"
+        ],
+        "hamilton_david": [
+          [9, 36, 8, 0, 103, 4, 0, 155, 9, 1, 78, 6, 107, 101, 1],
+          3,
+          "201501"
+        ],
+        "hamilton_eric": [
+          [4, 34, 7, 7, 29, 6, 5, 12, 3, 0, 10, 0, 3, 5, 0],
+          4,
+          "201608"
+        ],
+        "hanson_james": [
+          [6, 16, 11, 10, 33, 3, 8, 11, 21, 4, 12, 6, 26, 13, 0],
+          1,
+          "202401"
+        ],
+        "herrera_arana_francisco": [
+          [6, 16, 0, 7, 24, 0, 6, 10, 0, 1, 7, 0, 6, 10, 0],
+          1,
+          "202501"
+        ],
+        "hunter_ryan": [
+          [5, 9, 14, 20, 37, 25, 25, 33, 15, 0, 44, 0, 32, 12, 0],
+          1,
+          "201801"
+        ],
+        "khurana": [
+          [4, 24, 12, 9, 24, 6, 17, 12, 13, 2, 9, 0, 12, 13, 0],
+          1,
+          "201901"
+        ],
+        "kirsch_ariella": [
+          [0, 1, 2, 4, 3, 4, 5, 6, 3, 0, 5, 0, 0, 1, 0],
+          1,
+          "201608"
+        ],
+        "koprowski": [
+          [0, 8, 0, 0, 15, 0, 0, 1, 0, 0, 2, 0, 1, 5, 0],
+          1,
+          "201208"
+        ],
+        "kovacheva": [
+          [3, 8, 16, 19, 15, 17, 8, 10, 6, 5, 4, 1, 5, 19, 1],
+          1,
+          "202008"
+        ],
+        "long_terence": [
+          [0, 20, 0, 10, 37, 0, 1, 21, 0, 0, 4, 0, 4, 5, 0],
+          3,
+          "201708"
+        ],
+        "mackall": [
+          [10, 16, 10, 34, 24, 28, 18, 13, 9, 3, 5, 1, 9, 18, 1],
+          2,
+          "202208"
+        ],
+        "manning_benjamin": [
+          [0, 3, 1, 1, 5, 0, 0, 7, 0, 0, 5, 0, 10, 2, 0],
+          1,
+          "201508"
+        ],
+        "manning_nathan": [
+          [2, 19, 17, 21, 55, 32, 21, 63, 36, 0, 39, 6, 68, 33, 0],
+          3,
+          "201808"
+        ],
+        "murphy_james": [
+          [1, 3, 1, 2, 4, 2, 1, 1, 2, 2, 3, 0, 2, 4, 0],
+          1,
+          "201308"
+        ],
+        "okoudjou": [
+          [20, 110, 50, 44, 219, 76, 51, 161, 33, 0, 76, 0, 71, 75, 0],
+          6,
+          "201708"
+        ],
+        "pilachowski": [
+          [17, 338, 13, 122, 575, 10, 97, 329, 7, 48, 103, 2, 180, 233, 23],
+          13,
+          "202508"
+        ],
+        "pinsky": [
+          [4, 19, 12, 8, 23, 14, 6, 14, 5, 0, 8, 2, 12, 33, 1],
+          1,
+          "202508"
+        ],
+        "renn": [[0, 3, 0, 1, 5, 0, 5, 8, 2, 0, 6, 0, 2, 2, 0], 1, "201708"],
+        "rosendal": [
+          [10, 12, 4, 13, 21, 24, 7, 23, 22, 5, 15, 7, 13, 30, 1],
+          1,
+          "201701"
+        ],
+        "rowland_todd": [
+          [0, 22, 5, 0, 31, 4, 0, 29, 25, 0, 2, 0, 5, 7, 0],
+          1,
+          "202508"
+        ],
+        "ruiz": [[0, 3, 0, 0, 16, 0, 0, 6, 0, 0, 1, 0, 1, 1, 0], 1, "201308"],
+        "sanders_bradford": [
+          [9, 75, 9, 30, 189, 12, 11, 164, 7, 1, 64, 0, 44, 78, 1],
+          6,
+          "201608"
+        ],
+        "schlenoff": [
+          [16, 18, 35, 26, 53, 38, 24, 32, 23, 0, 15, 6, 23, 26, 0],
+          9,
+          "202508"
+        ],
+        "sehanobish": [
+          [3, 5, 5, 4, 5, 4, 8, 11, 6, 0, 17, 0, 10, 23, 0],
+          3,
+          "201808"
+        ],
+        "song_shin": [
+          [16, 49, 28, 33, 44, 9, 9, 30, 17, 0, 9, 0, 8, 16, 0],
+          2,
+          "202501"
+        ],
+        "szczekutowicz": [
+          [15, 54, 15, 7, 33, 14, 10, 26, 17, 0, 16, 0, 15, 31, 0],
+          1,
+          "202508"
+        ],
+        "telatovich": [
+          [0, 1, 1, 5, 4, 3, 2, 3, 3, 0, 7, 0, 2, 4, 0],
+          1,
+          "201808"
+        ],
+        "wang_fei": [
+          [3, 24, 13, 16, 25, 14, 14, 20, 13, 0, 11, 0, 4, 12, 0],
+          1,
+          "201808"
+        ],
+        "williams_kendall": [
+          [47, 164, 46, 57, 222, 39, 77, 143, 23, 1, 77, 0, 133, 106, 32],
+          7,
+          "202408"
+        ],
+        "wilson_elizabeth": [
+          [12, 37, 27, 24, 89, 21, 24, 59, 17, 6, 25, 9, 40, 33, 1],
+          2,
+          "201308"
+        ],
+        "wilson_matthew": [
+          [0, 0, 2, 1, 0, 3, 0, 1, 1, 0, 0, 0, 2, 0, 0],
+          1,
+          "202508"
+        ],
+        "wong_wiseley": [
+          [5, 17, 11, 15, 33, 17, 21, 4, 20, 0, 17, 0, 34, 18, 2],
+          1,
+          "201801"
+        ],
+        "xue_ke": [[0, 4, 3, 4, 6, 7, 1, 4, 2, 0, 2, 0, 1, 1, 0], 1, "201808"],
+        "yu_wei-hsuan": [
+          [1, 2, 0, 4, 0, 7, 3, 4, 1, 0, 7, 0, 0, 2, 0],
+          1,
+          "201208"
+        ],
+        "zakharov": [
+          [0, 1, 0, 0, 10, 0, 0, 12, 0, 0, 4, 0, 4, 3, 0],
+          1,
+          "201608"
+        ],
+        "zhang_boyu": [
+          [3, 12, 7, 19, 23, 17, 19, 6, 8, 0, 4, 0, 2, 11, 0],
+          1,
+          "202408"
+        ],
+        "zhang_wujun": [
+          [1, 16, 9, 9, 24, 10, 12, 43, 8, 3, 26, 0, 9, 17, 0],
+          2,
+          "201508"
+        ],
+        "zhao_yue": [
+          [0, 2, 0, 1, 2, 0, 0, 15, 0, 0, 7, 0, 5, 2, 0],
+          1,
+          "201508"
+        ]
+      }
+    },
+    {
+      "code": "MATH141",
+      "title": "Calculus II",
+      "credits": [4, 4],
+      "teaching": [
+        "Matthew Wilson",
+        "Roohollah Ebrahimian",
+        "Kendall Williams",
+        "Steven Chadwick",
+        "Lawrence Frolov"
+      ],
+      "since": {
+        "202605": ["Dmitrii Gudin", "Muhammad Aftab", "Sean Gruber"],
+        "202608": [
+          "Ariel Rosenfield",
+          "Jonathan Fernandes",
+          "Junyan Zhao",
+          "Shin Song"
+        ]
+      },
+      "grades": [
+        [
+          731, 3028, 1193, 1456, 4085, 1448, 1087, 2865, 884, 218, 1440, 177,
+          1589, 1837, 575
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [3, 18, 22, 10, 25, 15, 19, 36, 9, 2, 5, 2, 6, 13, 1],
+          1,
+          "201601"
+        ],
+        "alexander_brandon": [
+          [3, 5, 4, 1, 9, 4, 2, 7, 2, 0, 1, 0, 3, 1, 0],
+          1,
+          "202108"
+        ],
+        "ashley_caleb": [
+          [1, 4, 2, 4, 7, 0, 2, 2, 2, 0, 2, 0, 2, 2, 0],
+          1,
+          "201408"
+        ],
+        "berg_kenneth": [
+          [2, 31, 0, 0, 55, 0, 0, 46, 0, 0, 24, 0, 12, 11, 0],
+          1,
+          "201201"
+        ],
+        "brosnan": [
+          [19, 43, 59, 53, 60, 71, 51, 54, 44, 20, 20, 13, 46, 46, 0],
+          3,
+          "202308"
+        ],
+        "chadwick": [
+          [69, 401, 108, 179, 395, 171, 130, 204, 128, 0, 128, 0, 76, 82, 102],
+          11,
+          "202601"
+        ],
+        "chi_jingren": [
+          [13, 17, 10, 19, 14, 6, 0, 3, 0, 0, 1, 0, 1, 3, 0],
+          1,
+          "202008"
+        ],
+        "chnaras": [[4, 4, 3, 1, 3, 4, 2, 3, 1, 0, 1, 1, 3, 2, 0], 1, "202508"],
+        "cho_maxx": [
+          [0, 1, 8, 0, 15, 6, 0, 10, 3, 1, 2, 3, 1, 8, 1],
+          2,
+          "201808"
+        ],
+        "conway_james": [
+          [40, 56, 52, 54, 76, 44, 34, 36, 34, 21, 12, 10, 12, 26, 2],
+          3,
+          "202601"
+        ],
+        "czaja": [
+          [0, 40, 6, 23, 85, 23, 40, 85, 35, 7, 50, 19, 118, 115, 1],
+          3,
+          "201508"
+        ],
+        "doboszczak": [
+          [16, 38, 55, 44, 62, 49, 30, 36, 19, 4, 35, 3, 15, 17, 0],
+          2,
+          "202401"
+        ],
+        "ebrahimian": [
+          [27, 44, 48, 37, 48, 61, 38, 45, 35, 21, 19, 20, 67, 60, 1],
+          3,
+          "202508"
+        ],
+        "fernandes": [
+          [60, 201, 26, 83, 81, 22, 36, 43, 15, 0, 30, 2, 26, 63, 0],
+          5,
+          "202508"
+        ],
+        "fructuoso": [
+          [1, 7, 0, 4, 7, 0, 1, 2, 0, 1, 0, 0, 0, 0, 0],
+          1,
+          "201908"
+        ],
+        "gholampour": [
+          [86, 128, 157, 82, 124, 154, 30, 82, 94, 3, 68, 24, 64, 83, 1],
+          8,
+          "202408"
+        ],
+        "goldschlager": [
+          [1, 5, 2, 7, 5, 2, 3, 4, 0, 1, 0, 0, 0, 2, 0],
+          1,
+          "202308"
+        ],
+        "gruber_sean": [
+          [11, 53, 16, 11, 57, 7, 3, 18, 1, 3, 6, 2, 3, 1, 0],
+          1,
+          "202501"
+        ],
+        "gulick_denny": [
+          [17, 239, 71, 62, 483, 62, 48, 327, 43, 0, 154, 7, 128, 135, 118],
+          10,
+          "202201"
+        ],
+        "gulick_frances": [
+          [1, 46, 8, 3, 153, 10, 5, 172, 6, 0, 117, 0, 131, 106, 2],
+          5,
+          "201601"
+        ],
+        "hamilton_david": [
+          [6, 90, 12, 9, 139, 8, 8, 137, 14, 11, 66, 20, 116, 116, 3],
+          4,
+          "201608"
+        ],
+        "hamilton_eric": [
+          [1, 15, 3, 3, 12, 4, 3, 12, 1, 0, 3, 0, 2, 1, 0],
+          2,
+          "201708"
+        ],
+        "herrera_arana_francisco": [
+          [2, 19, 6, 9, 15, 3, 9, 13, 8, 11, 0, 0, 7, 11, 0],
+          1,
+          "202408"
+        ],
+        "hultgren_jakob": [
+          [2, 10, 8, 3, 22, 9, 8, 25, 5, 0, 21, 0, 16, 11, 0],
+          1,
+          "201908"
+        ],
+        "ibdah": [[2, 0, 2, 1, 1, 8, 3, 0, 3, 3, 0, 0, 5, 0, 0], 1, "202208"],
+        "imtiyas": [
+          [0, 11, 5, 10, 14, 7, 7, 7, 9, 1, 1, 6, 5, 7, 0],
+          1,
+          "202108"
+        ],
+        "iosip": [[1, 8, 0, 3, 5, 0, 1, 2, 0, 0, 0, 0, 0, 4, 0], 1, "202008"],
+        "jiang_weimin": [
+          [7, 6, 3, 1, 4, 0, 1, 3, 0, 4, 0, 1, 0, 0, 0],
+          1,
+          "202508"
+        ],
+        "johnson_brandon": [
+          [1, 9, 5, 3, 3, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202008"
+        ],
+        "khurana": [
+          [22, 76, 26, 48, 92, 49, 27, 46, 19, 4, 37, 0, 40, 44, 1],
+          3,
+          "201801"
+        ],
+        "koprowski": [
+          [2, 8, 12, 12, 30, 19, 6, 17, 12, 5, 9, 5, 7, 14, 1],
+          2,
+          "201401"
+        ],
+        "li_zhirui": [
+          [2, 7, 1, 4, 6, 1, 1, 2, 0, 2, 1, 0, 1, 1, 0],
+          1,
+          "202408"
+        ],
+        "long_terence": [
+          [2, 31, 0, 12, 43, 0, 11, 21, 1, 0, 0, 0, 0, 5, 0],
+          4,
+          "201908"
+        ],
+        "mackall": [
+          [16, 11, 21, 16, 22, 18, 22, 16, 17, 3, 6, 4, 10, 11, 0],
+          1,
+          "202301"
+        ],
+        "manning_nathan": [
+          [6, 41, 32, 22, 79, 55, 15, 118, 47, 0, 49, 5, 54, 60, 54],
+          5,
+          "202001"
+        ],
+        "markou": [
+          [1, 5, 3, 0, 26, 3, 1, 18, 3, 0, 13, 2, 6, 8, 0],
+          4,
+          "201608"
+        ],
+        "martin_william": [
+          [0, 4, 0, 0, 10, 0, 0, 8, 0, 0, 5, 0, 0, 0, 0],
+          1,
+          "201208"
+        ],
+        "mukhopadhyay": [
+          [22, 28, 4, 31, 38, 0, 25, 21, 2, 0, 25, 1, 24, 20, 0],
+          1,
+          "201608"
+        ],
+        "okoudjou": [
+          [4, 25, 3, 5, 45, 10, 0, 41, 0, 0, 27, 0, 12, 16, 0],
+          1,
+          "201201"
+        ],
+        "paradela": [
+          [3, 9, 6, 6, 12, 3, 4, 4, 1, 2, 0, 0, 2, 0, 0],
+          1,
+          "202408"
+        ],
+        "parekh_shalin": [
+          [14, 30, 34, 39, 33, 33, 14, 12, 4, 0, 2, 0, 3, 12, 1],
+          2,
+          "202401"
+        ],
+        "pilachowski": [
+          [8, 183, 0, 68, 315, 0, 50, 225, 1, 22, 90, 0, 67, 106, 126],
+          9,
+          "202501"
+        ],
+        "pincus": [[9, 7, 8, 10, 5, 8, 8, 2, 5, 2, 0, 3, 3, 4, 0], 3, "202508"],
+        "pinsky": [[1, 10, 2, 2, 5, 3, 0, 6, 1, 0, 0, 0, 1, 5, 0], 2, "202408"],
+        "quah": [[0, 1, 1, 1, 4, 4, 2, 2, 1, 0, 1, 0, 2, 0, 0], 1, "202108"],
+        "rosenberg_jonathan": [
+          [3, 11, 3, 7, 51, 6, 3, 53, 7, 7, 20, 0, 24, 20, 0],
+          1,
+          "201208"
+        ],
+        "rowland_todd": [
+          [0, 177, 0, 0, 149, 0, 0, 66, 0, 0, 14, 0, 11, 24, 14],
+          3,
+          "202201"
+        ],
+        "sahinoglu": [
+          [14, 70, 51, 64, 53, 43, 35, 15, 15, 0, 12, 0, 20, 36, 0],
+          5,
+          "202408"
+        ],
+        "sanders_bradford": [
+          [19, 239, 42, 37, 380, 116, 23, 249, 23, 1, 125, 0, 104, 141, 3],
+          8,
+          "201808"
+        ],
+        "schultz_jason": [
+          [0, 7, 5, 4, 2, 0, 2, 3, 0, 0, 1, 0, 1, 1, 0],
+          1,
+          "202308"
+        ],
+        "shu": [
+          [31, 35, 0, 35, 36, 0, 28, 23, 0, 0, 0, 0, 2, 11, 3],
+          1,
+          "201808"
+        ],
+        "smithling": [
+          [10, 7, 15, 16, 19, 25, 18, 19, 18, 10, 4, 4, 13, 15, 2],
+          1,
+          "201908"
+        ],
+        "song_shin": [
+          [13, 86, 30, 36, 48, 19, 27, 20, 17, 1, 9, 0, 9, 21, 2],
+          2,
+          "202601"
+        ],
+        "szczekutowicz": [
+          [35, 116, 30, 50, 113, 32, 52, 71, 43, 0, 33, 0, 37, 38, 0],
+          3,
+          "202501"
+        ],
+        "telatovich": [
+          [1, 11, 8, 23, 24, 19, 8, 24, 8, 0, 32, 0, 18, 11, 0],
+          1,
+          "201901"
+        ],
+        "tian_bo": [[1, 2, 4, 1, 3, 3, 0, 2, 2, 0, 0, 0, 1, 1, 1], 1, "201908"],
+        "williams_kendall": [
+          [8, 36, 4, 13, 52, 13, 15, 30, 13, 0, 17, 0, 23, 38, 1],
+          2,
+          "202508"
+        ],
+        "wilson_elizabeth": [
+          [4, 20, 15, 13, 51, 22, 11, 34, 12, 2, 29, 5, 22, 26, 0],
+          2,
+          "201401"
+        ],
+        "wilson_matthew": [
+          [2, 29, 11, 15, 25, 11, 8, 12, 2, 2, 0, 0, 2, 2, 1],
+          1,
+          "202601"
+        ],
+        "wolpert_scott": [
+          [0, 34, 0, 0, 69, 0, 1, 57, 1, 0, 17, 0, 20, 22, 1],
+          1,
+          "201208"
+        ],
+        "wong_wiseley": [
+          [10, 18, 28, 26, 45, 48, 47, 42, 24, 0, 33, 0, 75, 69, 2],
+          2,
+          "201608"
+        ],
+        "wu_yijing": [
+          [1, 19, 18, 29, 24, 12, 16, 12, 5, 7, 4, 3, 6, 12, 126],
+          2,
+          "202101"
+        ]
+      }
+    },
+    {
+      "code": "MATH206",
+      "title": "Introduction to Matlab",
+      "credits": [1, 1],
+      "teaching": ["Terence Long"],
+      "since": { "202605": ["Terence Long"], "202608": ["Terence Long"] },
+      "grades": [
+        [6669, 2152, 620, 209, 371, 107, 47, 141, 61, 9, 43, 19, 190, 623, 46],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "long_terence": [
+          [1935, 302, 2, 29, 47, 1, 11, 26, 2, 0, 6, 0, 30, 112, 9],
+          6,
+          "202601"
+        ],
+        "wyss-gallifent": [
+          [
+            4734, 1850, 618, 180, 324, 106, 36, 115, 59, 9, 37, 19, 160, 511, 37
+          ],
+          23,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "MATH212",
+      "title": "Elements of Numbers and Operations",
+      "credits": [3, 3],
+      "teaching": [],
+      "since": { "202608": ["Carolina Napp-Avelli"] },
+      "grades": [
+        [120, 568, 66, 75, 313, 39, 28, 108, 14, 12, 29, 1, 29, 83, 9],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "becker_matthew": [
+          [2, 10, 6, 4, 10, 4, 1, 2, 1, 1, 1, 0, 0, 3, 0],
+          1,
+          "201301"
+        ],
+        "black_rebecca": [
+          [4, 27, 1, 2, 12, 2, 0, 15, 0, 0, 2, 0, 1, 6, 0],
+          2,
+          "201401"
+        ],
+        "bowen_diana": [
+          [3, 43, 6, 6, 11, 0, 3, 2, 1, 0, 0, 0, 0, 6, 1],
+          2,
+          "201901"
+        ],
+        "buli": [[6, 16, 1, 3, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4], 2, "202101"],
+        "dock_christopher": [
+          [3, 6, 0, 2, 4, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+          1,
+          "201908"
+        ],
+        "dunnan": [
+          [4, 52, 3, 7, 27, 1, 3, 4, 0, 3, 0, 0, 0, 3, 0],
+          3,
+          "201801"
+        ],
+        "dykas": [[0, 7, 1, 0, 13, 0, 0, 2, 1, 0, 0, 0, 3, 2, 0], 1, "201408"],
+        "fouche": [[0, 9, 0, 2, 8, 2, 2, 6, 0, 2, 3, 0, 5, 7, 1], 2, "201408"],
+        "glowacki": [
+          [2, 12, 3, 2, 7, 3, 0, 3, 0, 0, 3, 0, 0, 2, 0],
+          1,
+          "201401"
+        ],
+        "himmelsbach": [
+          [1, 10, 0, 1, 4, 0, 0, 3, 1, 0, 1, 0, 2, 0, 0],
+          1,
+          "202408"
+        ],
+        "ivy_kelly": [
+          [2, 19, 0, 0, 13, 1, 1, 1, 0, 0, 0, 0, 0, 0, 3],
+          2,
+          "202101"
+        ],
+        "johnson_elizabeth": [
+          [4, 7, 7, 3, 2, 1, 2, 0, 2, 0, 1, 0, 1, 5, 0],
+          1,
+          "201301"
+        ],
+        "krell_michael": [
+          [13, 17, 4, 1, 11, 1, 4, 1, 1, 1, 0, 0, 0, 2, 0],
+          3,
+          "202508"
+        ],
+        "laun": [[5, 14, 0, 0, 13, 0, 0, 7, 0, 0, 3, 0, 3, 4, 0], 1, "201208"],
+        "lue": [[6, 22, 1, 1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2, "202001"],
+        "marshall_jonathan": [
+          [1, 10, 4, 3, 8, 5, 0, 2, 1, 0, 0, 0, 0, 3, 0],
+          1,
+          "201201"
+        ],
+        "maschal": [
+          [6, 16, 4, 0, 7, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201601"
+        ],
+        "mclaren": [
+          [4, 60, 7, 6, 30, 4, 1, 12, 1, 0, 3, 0, 1, 13, 0],
+          6,
+          "201708"
+        ],
+        "napp-avelli": [
+          [19, 34, 5, 12, 25, 4, 2, 9, 3, 1, 1, 0, 5, 7, 0],
+          6,
+          "202501"
+        ],
+        "romero": [
+          [6, 41, 5, 8, 13, 1, 0, 2, 1, 1, 0, 1, 0, 4, 0],
+          3,
+          "202601"
+        ],
+        "rustad": [[0, 3, 0, 0, 5, 1, 1, 6, 0, 0, 1, 0, 3, 2, 0], 1, "201508"],
+        "sanders_bradford": [
+          [4, 9, 0, 2, 1, 0, 1, 2, 0, 0, 0, 0, 1, 0, 0],
+          1,
+          "201608"
+        ],
+        "stoltz_angela": [
+          [5, 22, 1, 1, 11, 1, 0, 3, 0, 0, 1, 0, 0, 3, 0],
+          2,
+          "201608"
+        ],
+        "taroudaki": [
+          [2, 7, 0, 0, 12, 2, 0, 1, 1, 0, 0, 0, 1, 1, 0],
+          1,
+          "201501"
+        ],
+        "williams_brett": [
+          [0, 22, 0, 0, 10, 0, 0, 3, 0, 1, 1, 0, 0, 0, 0],
+          1,
+          "201201"
+        ],
+        "wilson_matthew": [
+          [5, 23, 6, 3, 13, 2, 1, 2, 0, 0, 1, 0, 0, 2, 0],
+          2,
+          "202308"
+        ],
+        "wu_yaqi": [
+          [3, 14, 1, 0, 14, 0, 0, 6, 0, 0, 1, 0, 0, 1, 0],
+          1,
+          "202108"
+        ],
+        "zimmerman": [
+          [10, 24, 0, 4, 8, 2, 0, 3, 0, 0, 2, 0, 1, 3, 0],
+          3,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH213",
+      "title": "Elements of Geometry and Measurement",
+      "credits": [3, 3],
+      "teaching": [],
+      "since": { "202608": ["Nora Belfedal"] },
+      "grades": [
+        [128, 484, 70, 61, 280, 40, 18, 98, 14, 4, 32, 1, 20, 53, 18],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ballentine": [
+          [8, 20, 10, 5, 27, 6, 1, 10, 5, 0, 1, 0, 1, 6, 0],
+          2,
+          "201408"
+        ],
+        "boleda": [
+          [4, 44, 6, 3, 21, 5, 1, 8, 0, 0, 2, 0, 1, 3, 0],
+          2,
+          "201808"
+        ],
+        "botesteanu": [
+          [8, 3, 1, 3, 2, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+          1,
+          "201401"
+        ],
+        "buli": [[5, 8, 1, 0, 4, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0], 1, "201901"],
+        "carlan": [[6, 6, 0, 0, 4, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0], 1, "202108"],
+        "cook_alice": [
+          [4, 6, 0, 1, 4, 0, 0, 2, 0, 0, 0, 0, 0, 1, 1],
+          1,
+          "201601"
+        ],
+        "dipasqua": [
+          [25, 3, 6, 2, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0],
+          1,
+          "202208"
+        ],
+        "dunsworth": [
+          [0, 9, 3, 0, 5, 2, 0, 5, 1, 0, 2, 0, 0, 1, 0],
+          1,
+          "201801"
+        ],
+        "emidih": [[1, 4, 2, 0, 4, 3, 2, 5, 0, 0, 0, 1, 0, 1, 0], 1, "202308"],
+        "fernandez_victoria": [
+          [2, 8, 1, 1, 2, 1, 0, 3, 0, 0, 1, 0, 0, 0, 0],
+          1,
+          "202508"
+        ],
+        "gilles": [[1, 13, 3, 7, 9, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0], 1, "202008"],
+        "gruber_sean": [
+          [19, 35, 6, 2, 9, 4, 1, 1, 1, 0, 0, 0, 2, 2, 0],
+          4,
+          "202308"
+        ],
+        "iosip": [[2, 8, 1, 1, 12, 1, 0, 2, 0, 0, 1, 0, 0, 1, 7], 1, "202101"],
+        "long_terence": [
+          [0, 40, 0, 0, 23, 0, 1, 7, 0, 0, 4, 0, 3, 5, 0],
+          2,
+          "201301"
+        ],
+        "mcdermott_jermain": [
+          [3, 11, 1, 2, 8, 2, 1, 6, 1, 0, 0, 0, 0, 1, 0],
+          1,
+          "202201"
+        ],
+        "mclaren": [
+          [3, 81, 7, 5, 46, 4, 0, 21, 1, 0, 5, 0, 4, 9, 0],
+          6,
+          "202408"
+        ],
+        "mercure": [
+          [3, 12, 0, 3, 13, 0, 0, 4, 0, 0, 1, 0, 1, 5, 0],
+          1,
+          "201601"
+        ],
+        "napp-avelli": [
+          [20, 30, 3, 1, 12, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0],
+          3,
+          "202601"
+        ],
+        "pincus": [
+          [3, 39, 9, 13, 32, 3, 8, 10, 1, 2, 2, 0, 3, 9, 0],
+          3,
+          "201608"
+        ],
+        "pinsky": [[3, 15, 4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9], 1, "202001"],
+        "romero": [[0, 6, 0, 2, 6, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1], 1, "202501"],
+        "srivastava_rajat": [
+          [0, 25, 0, 3, 7, 1, 0, 3, 0, 0, 1, 0, 0, 2, 0],
+          1,
+          "201701"
+        ],
+        "stock": [[0, 29, 3, 2, 8, 4, 1, 2, 1, 0, 4, 0, 0, 2, 0], 1, "201308"],
+        "wilson_matthew": [
+          [8, 29, 3, 5, 18, 1, 0, 3, 0, 1, 5, 0, 1, 0, 0],
+          2,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "MATH214",
+      "title": "Elements of Probability and Statistics",
+      "credits": [3, 3],
+      "teaching": ["Karen McLaren"],
+      "since": { "202608": ["Karen McLaren"] },
+      "grades": [
+        [88, 266, 71, 57, 149, 30, 21, 36, 9, 6, 11, 0, 11, 22, 4],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ballentine": [
+          [4, 17, 10, 6, 10, 3, 3, 4, 2, 0, 1, 0, 0, 4, 0],
+          2,
+          "201508"
+        ],
+        "boleda": [
+          [0, 15, 3, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201801"
+        ],
+        "fernandes": [
+          [2, 1, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201901"
+        ],
+        "hamilton_eric": [
+          [0, 13, 5, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201701"
+        ],
+        "himmelsbach": [
+          [29, 46, 22, 18, 33, 13, 9, 10, 4, 6, 1, 0, 6, 8, 0],
+          5,
+          "201401"
+        ],
+        "kcenich": [[4, 5, 4, 4, 3, 4, 2, 0, 0, 0, 2, 0, 0, 0, 0], 1, "201408"],
+        "mclaren": [
+          [27, 100, 10, 16, 68, 7, 3, 17, 3, 0, 6, 0, 2, 5, 4],
+          13,
+          "202601"
+        ],
+        "milzman": [
+          [19, 15, 8, 1, 1, 1, 0, 2, 0, 0, 0, 0, 0, 2, 0],
+          2,
+          "201608"
+        ],
+        "pilachowski": [
+          [0, 10, 0, 4, 5, 0, 4, 2, 0, 0, 1, 0, 2, 1, 0],
+          1,
+          "201408"
+        ],
+        "sharma_siddharth": [
+          [1, 1, 8, 3, 3, 2, 0, 1, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "202008"
+        ],
+        "viviani": [
+          [0, 30, 0, 2, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          2,
+          "201901"
+        ],
+        "wilson_matthew": [
+          [2, 13, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202001"
+        ]
+      }
+    },
+    {
+      "code": "MATH240",
+      "title": "Introduction to Linear Algebra",
+      "credits": [4, 4],
+      "teaching": ["Guillaume Dumas", "Wiseley Wong", "Hatice Sahinoglu"],
+      "since": {
+        "202605": ["Shin Song", "Steven Chadwick"],
+        "202608": [
+          "Junyan Zhao",
+          "Lawrence Frolov",
+          "Raluca Rosca",
+          "Wiseley Wong"
+        ]
+      },
+      "grades": [
+        [
+          797, 1729, 1291, 1282, 1752, 1100, 1000, 1233, 773, 120, 560, 55, 672,
+          823, 357
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "bloom": [
+          [0, 21, 8, 12, 24, 20, 14, 5, 17, 0, 8, 0, 5, 12, 0],
+          1,
+          "201901"
+        ],
+        "blumenthal_alex": [
+          [3, 12, 19, 24, 18, 29, 37, 34, 33, 9, 0, 4, 8, 10, 0],
+          1,
+          "201808"
+        ],
+        "boyle_mcblaine": [
+          [18, 63, 39, 28, 133, 40, 10, 201, 20, 0, 71, 0, 39, 64, 5],
+          3,
+          "201301"
+        ],
+        "cameron_maria": [
+          [0, 3, 4, 0, 10, 1, 0, 1, 0, 0, 1, 0, 3, 4, 0],
+          1,
+          "201501"
+        ],
+        "castan": [
+          [11, 14, 23, 16, 19, 13, 13, 27, 9, 5, 3, 5, 7, 7, 0],
+          1,
+          "201808"
+        ],
+        "conway_james": [
+          [17, 47, 43, 37, 48, 33, 47, 32, 24, 5, 9, 2, 11, 16, 2],
+          2,
+          "202501"
+        ],
+        "doboszczak": [
+          [28, 48, 65, 45, 66, 24, 31, 28, 20, 8, 17, 3, 17, 36, 86],
+          2,
+          "202308"
+        ],
+        "feng_renjie": [
+          [10, 20, 28, 16, 38, 19, 9, 18, 7, 0, 8, 0, 4, 9, 0],
+          1,
+          "201308"
+        ],
+        "gumel_abba": [
+          [6, 5, 7, 3, 2, 2, 2, 2, 0, 0, 4, 0, 0, 3, 0],
+          1,
+          "202301"
+        ],
+        "gunatilleka": [
+          [9, 24, 14, 26, 26, 15, 32, 31, 17, 0, 13, 0, 9, 13, 1],
+          1,
+          "201908"
+        ],
+        "herrera_arana_francisco": [
+          [17, 36, 45, 27, 28, 31, 11, 7, 15, 1, 2, 1, 5, 14, 1],
+          1,
+          "202301"
+        ],
+        "hunter_ryan": [
+          [0, 3, 5, 4, 5, 3, 3, 5, 7, 0, 8, 0, 10, 8, 0],
+          1,
+          "201801"
+        ],
+        "iverson_joseph": [
+          [0, 40, 15, 13, 49, 15, 26, 45, 17, 10, 16, 6, 38, 24, 0],
+          1,
+          "201708"
+        ],
+        "jiang": [[1, 12, 8, 8, 11, 3, 8, 8, 6, 3, 5, 4, 7, 6, 0], 1, "202301"],
+        "khurana": [
+          [119, 184, 93, 90, 105, 42, 47, 47, 28, 5, 10, 2, 29, 16, 95],
+          4,
+          "202601"
+        ],
+        "long_terence": [
+          [23, 113, 9, 52, 119, 16, 38, 68, 5, 1, 45, 0, 35, 27, 1],
+          6,
+          "202508"
+        ],
+        "mackall": [
+          [17, 32, 33, 26, 26, 28, 13, 10, 20, 4, 1, 1, 4, 15, 1],
+          1,
+          "202008"
+        ],
+        "manning_nathan": [
+          [33, 86, 79, 78, 114, 82, 50, 84, 72, 2, 41, 20, 69, 116, 53],
+          7,
+          "202208"
+        ],
+        "mills_keith": [
+          [1, 0, 2, 1, 3, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0],
+          1,
+          "202508"
+        ],
+        "rosca": [
+          [76, 134, 132, 133, 206, 145, 116, 182, 93, 19, 117, 4, 110, 164, 3],
+          8,
+          "202601"
+        ],
+        "sahinoglu": [
+          [14, 95, 68, 49, 62, 50, 22, 25, 18, 0, 13, 0, 18, 18, 0],
+          2,
+          "202401"
+        ],
+        "song_shin": [
+          [21, 62, 41, 39, 44, 19, 17, 13, 14, 0, 0, 0, 7, 10, 0],
+          2,
+          "202508"
+        ],
+        "welsh_matthew": [
+          [1, 0, 2, 3, 5, 4, 2, 1, 3, 2, 0, 0, 1, 1, 0],
+          1,
+          "202208"
+        ],
+        "wong_wiseley": [
+          [121, 248, 171, 138, 202, 169, 121, 105, 104, 2, 77, 0, 76, 67, 10],
+          10,
+          "202601"
+        ],
+        "yashinski": [
+          [139, 309, 254, 238, 281, 178, 202, 166, 153, 1, 67, 0, 91, 101, 94],
+          8,
+          "202408"
+        ],
+        "zhao_zehua": [
+          [1, 6, 6, 3, 4, 1, 0, 0, 0, 0, 0, 0, 1, 3, 4],
+          1,
+          "202001"
+        ]
+      }
+    },
+    {
+      "code": "MATH241",
+      "title": "Calculus III",
+      "credits": [4, 4],
+      "teaching": [
+        "Alexey Okunev",
+        "Panagiotis Dimakis",
+        "Stefan Doboszczak",
+        "Jiwoong Jang"
+      ],
+      "since": {
+        "202605": ["Pablo Cedillos", "Shuo Liu", "Tianrui Sheng", "Zhi Liu"],
+        "202608": [
+          "David Hamilton",
+          "David Pincus",
+          "Jiwoong Jang",
+          "Kendall Williams",
+          "Manoussos Grillakis",
+          "Pablo Cedillos",
+          "Panagiotis Dimakis",
+          "Stefan Doboszczak"
+        ]
+      },
+      "grades": [
+        [
+          1515, 4004, 2047, 1819, 3656, 1550, 1216, 2178, 892, 221, 953, 155,
+          1071, 1355, 254
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "brosnan": [
+          [27, 55, 74, 63, 86, 48, 55, 55, 25, 22, 28, 10, 53, 32, 2],
+          4,
+          "202601"
+        ],
+        "conway_james": [
+          [110, 112, 89, 59, 78, 56, 40, 40, 25, 13, 4, 7, 14, 31, 0],
+          3,
+          "202508"
+        ],
+        "cremins": [
+          [25, 67, 25, 37, 101, 36, 40, 87, 50, 11, 39, 19, 47, 50, 2],
+          3,
+          "201901"
+        ],
+        "dewitt": [[8, 9, 5, 5, 7, 7, 1, 3, 5, 0, 2, 0, 0, 3, 0], 1, "202401"],
+        "doboszczak": [
+          [53, 149, 103, 58, 76, 66, 26, 43, 26, 6, 19, 6, 30, 28, 2],
+          3,
+          "202501"
+        ],
+        "ebrahimian": [
+          [151, 199, 192, 156, 156, 128, 85, 76, 48, 32, 30, 20, 57, 87, 53],
+          7,
+          "202501"
+        ],
+        "grillakis": [
+          [93, 184, 234, 214, 266, 205, 127, 119, 85, 1, 37, 0, 82, 115, 0],
+          8,
+          "202601"
+        ],
+        "hamilton_david": [
+          [61, 56, 12, 2, 76, 5, 0, 61, 17, 4, 28, 5, 39, 45, 1],
+          4,
+          "202201"
+        ],
+        "huang_xiaoqi": [
+          [7, 4, 2, 6, 0, 3, 2, 1, 1, 0, 0, 1, 0, 0, 0],
+          1,
+          "202208"
+        ],
+        "ibdah": [
+          [3, 19, 13, 6, 29, 5, 9, 5, 4, 4, 4, 2, 4, 7, 0],
+          1,
+          "202308"
+        ],
+        "jang_jiwoong": [
+          [44, 61, 60, 73, 50, 40, 23, 18, 22, 14, 10, 11, 14, 13, 0],
+          2,
+          "202601"
+        ],
+        "jiang": [
+          [13, 40, 25, 26, 58, 13, 22, 20, 14, 6, 12, 8, 8, 10, 2],
+          1,
+          "202308"
+        ],
+        "laskowski": [
+          [3, 22, 22, 6, 37, 20, 7, 51, 13, 0, 19, 0, 6, 11, 0],
+          1,
+          "201708"
+        ],
+        "long_terence": [
+          [31, 464, 5, 94, 419, 6, 80, 286, 5, 0, 115, 0, 98, 86, 14],
+          9,
+          "202308"
+        ],
+        "macasieb": [
+          [14, 77, 19, 28, 112, 24, 36, 94, 33, 5, 29, 5, 38, 42, 4],
+          3,
+          "201601"
+        ],
+        "machedon": [
+          [11, 111, 48, 30, 80, 29, 19, 53, 21, 0, 20, 0, 12, 20, 1],
+          2,
+          "202408"
+        ],
+        "margetis": [
+          [32, 154, 108, 0, 200, 112, 0, 108, 63, 0, 62, 3, 31, 68, 0],
+          4,
+          "201708"
+        ],
+        "markou": [
+          [5, 59, 0, 0, 78, 0, 0, 36, 0, 0, 25, 0, 18, 14, 0],
+          1,
+          "201508"
+        ],
+        "mcconnell_nicholas": [
+          [2, 0, 1, 1, 4, 1, 0, 2, 1, 0, 0, 0, 0, 0, 0],
+          1,
+          "202508"
+        ],
+        "mellet": [
+          [57, 115, 22, 45, 141, 22, 29, 149, 18, 0, 44, 1, 36, 38, 2],
+          3,
+          "202308"
+        ],
+        "mukhopadhyay": [
+          [0, 3, 2, 4, 4, 0, 5, 0, 4, 6, 0, 1, 3, 7, 0],
+          1,
+          "201501"
+        ],
+        "nandori": [
+          [0, 41, 14, 16, 61, 6, 13, 25, 17, 0, 13, 0, 5, 12, 0],
+          1,
+          "201608"
+        ],
+        "nerurkar": [
+          [22, 30, 25, 11, 23, 12, 12, 14, 7, 0, 4, 1, 4, 15, 0],
+          1,
+          "201208"
+        ],
+        "parekh_shalin": [
+          [9, 13, 9, 15, 14, 7, 6, 11, 6, 2, 1, 5, 0, 2, 0],
+          1,
+          "202401"
+        ],
+        "petersdorff": [
+          [0, 12, 0, 2, 19, 4, 2, 9, 0, 0, 2, 0, 9, 5, 0],
+          1,
+          "201401"
+        ],
+        "pilachowski": [
+          [0, 13, 0, 2, 6, 0, 1, 9, 0, 0, 5, 0, 7, 7, 0],
+          1,
+          "201508"
+        ],
+        "pincus": [
+          [3, 37, 21, 22, 16, 4, 6, 9, 3, 2, 0, 1, 1, 9, 0],
+          3,
+          "202508"
+        ],
+        "rosca": [
+          [8, 41, 27, 21, 55, 23, 14, 57, 14, 0, 42, 2, 22, 27, 0],
+          2,
+          "201408"
+        ],
+        "rosenberg_jonathan": [
+          [16, 8, 9, 11, 9, 11, 16, 11, 9, 1, 9, 0, 28, 20, 0],
+          2,
+          "202508"
+        ],
+        "rosendal": [
+          [7, 22, 13, 12, 32, 13, 18, 29, 27, 8, 9, 0, 13, 25, 1],
+          1,
+          "201708"
+        ],
+        "safsten_clarke": [
+          [9, 21, 4, 7, 3, 2, 1, 6, 2, 0, 1, 0, 1, 1, 0],
+          1,
+          "202408"
+        ],
+        "sahinoglu": [
+          [8, 38, 35, 30, 20, 27, 16, 8, 10, 0, 3, 0, 12, 10, 2],
+          1,
+          "202501"
+        ],
+        "welsh_matthew": [
+          [10, 40, 13, 11, 21, 7, 3, 0, 1, 0, 3, 0, 3, 3, 0],
+          1,
+          "202408"
+        ],
+        "williams_kendall": [
+          [47, 183, 35, 126, 314, 50, 100, 170, 41, 10, 100, 4, 74, 164, 40],
+          8,
+          "202508"
+        ],
+        "wilson_elizabeth": [
+          [4, 35, 8, 18, 35, 17, 6, 46, 25, 0, 6, 1, 7, 16, 0],
+          1,
+          "201208"
+        ],
+        "wong_wiseley": [
+          [112, 208, 139, 127, 118, 109, 89, 63, 48, 0, 65, 0, 76, 68, 50],
+          6,
+          "202008"
+        ],
+        "wu_yijing": [
+          [15, 13, 16, 10, 6, 13, 6, 7, 3, 4, 1, 6, 5, 6, 0],
+          1,
+          "202108"
+        ],
+        "wyss-gallifent": [
+          [
+            275, 1113, 509, 294, 681, 286, 156, 311, 119, 33, 108, 26, 122, 157,
+            77
+          ],
+          21,
+          "202308"
+        ],
+        "zhao_junyan": [
+          [14, 11, 8, 10, 11, 13, 12, 5, 8, 0, 10, 0, 16, 7, 0],
+          1,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "MATH243",
+      "title": "Introduction to Linear Algebra and Differential Equations",
+      "credits": [4, 4],
+      "teaching": ["Kyle Kawagoe", "Terence Long"],
+      "since": {
+        "202605": ["Leah White"],
+        "202608": ["Allan Yashinski", "Terence Long"]
+      },
+      "grades": [
+        [7, 140, 0, 33, 137, 0, 20, 93, 13, 0, 28, 0, 39, 16, 2],
+        5,
+        "202601"
+      ],
+      "byInstructor": {
+        "doboszczak": [
+          [0, 28, 0, 0, 45, 0, 0, 50, 0, 0, 17, 0, 10, 4, 0],
+          1,
+          "202601"
+        ],
+        "long_terence": [
+          [7, 112, 0, 33, 92, 0, 20, 43, 13, 0, 11, 0, 29, 12, 2],
+          5,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH246",
+      "title": "Differential Equations for Scientists and Engineers",
+      "credits": [3, 3],
+      "teaching": [
+        "David Hamilton",
+        "Kendall Williams",
+        "Kyle Kawagoe",
+        "Margaret Doucette"
+      ],
+      "since": {
+        "202605": [
+          "Ben Goldschlager",
+          "James Conway",
+          "Kendall Williams",
+          "Noah Waldman"
+        ],
+        "202608": ["Alice Wang", "Antoine Mellet", "Kendall Williams"]
+      },
+      "grades": [
+        [
+          908, 2678, 1186, 1274, 2865, 1039, 852, 1870, 674, 180, 668, 116, 775,
+          1271, 303
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [10, 17, 18, 20, 15, 27, 8, 5, 7, 0, 6, 0, 11, 11, 0],
+          1,
+          "201808"
+        ],
+        "cameron_maria": [
+          [7, 51, 12, 17, 76, 32, 22, 57, 22, 0, 50, 0, 21, 34, 2],
+          2,
+          "201308"
+        ],
+        "conway_james": [
+          [32, 38, 20, 30, 14, 21, 15, 6, 18, 5, 5, 1, 3, 15, 0],
+          1,
+          "202408"
+        ],
+        "cremins": [
+          [4, 52, 17, 15, 82, 20, 19, 96, 15, 1, 46, 0, 45, 56, 1],
+          5,
+          "201608"
+        ],
+        "doboszczak": [
+          [69, 89, 48, 45, 65, 25, 31, 40, 26, 13, 23, 6, 19, 14, 1],
+          2,
+          "202508"
+        ],
+        "doucette": [
+          [10, 43, 31, 22, 21, 5, 19, 16, 16, 3, 0, 1, 6, 4, 1],
+          1,
+          "202508"
+        ],
+        "ebrahimian": [
+          [118, 109, 79, 66, 81, 64, 55, 44, 36, 20, 20, 13, 26, 51, 29],
+          3,
+          "202101"
+        ],
+        "fibich": [
+          [10, 32, 8, 9, 47, 11, 11, 26, 5, 0, 7, 0, 12, 21, 0],
+          1,
+          "201601"
+        ],
+        "grillakis": [
+          [40, 82, 93, 87, 110, 94, 49, 54, 22, 1, 6, 0, 15, 39, 0],
+          4,
+          "202501"
+        ],
+        "hamilton_david": [
+          [53, 173, 15, 13, 153, 21, 24, 93, 32, 7, 36, 12, 61, 99, 72],
+          12,
+          "202601"
+        ],
+        "hanson_james": [
+          [41, 17, 33, 22, 33, 32, 21, 11, 23, 3, 6, 6, 5, 9, 4],
+          2,
+          "202301"
+        ],
+        "herrera_arana_francisco": [
+          [27, 71, 89, 77, 51, 45, 29, 16, 21, 1, 1, 7, 9, 7, 0],
+          3,
+          "202501"
+        ],
+        "jakobson": [
+          [45, 222, 59, 79, 312, 47, 49, 211, 26, 2, 57, 7, 65, 158, 63],
+          10,
+          "202401"
+        ],
+        "levermore": [
+          [84, 248, 151, 170, 370, 128, 104, 231, 53, 35, 77, 14, 70, 199, 4],
+          9,
+          "201908"
+        ],
+        "lipsman": [
+          [6, 43, 31, 29, 80, 43, 48, 121, 48, 26, 58, 4, 43, 67, 1],
+          4,
+          "201501"
+        ],
+        "long_terence": [
+          [5, 171, 11, 20, 70, 8, 8, 16, 4, 5, 6, 1, 7, 10, 66],
+          2,
+          "202001"
+        ],
+        "machedon": [
+          [43, 238, 93, 96, 230, 79, 66, 155, 54, 3, 31, 0, 61, 94, 0],
+          7,
+          "202601"
+        ],
+        "mellet": [
+          [61, 191, 32, 71, 203, 37, 35, 180, 26, 3, 66, 2, 48, 73, 0],
+          6,
+          "202408"
+        ],
+        "rosenberg_jonathan": [
+          [1, 23, 12, 17, 50, 9, 3, 29, 5, 0, 13, 0, 10, 25, 0],
+          2,
+          "202008"
+        ],
+        "shu": [
+          [15, 25, 0, 15, 15, 0, 9, 12, 0, 0, 0, 0, 4, 9, 1],
+          1,
+          "202008"
+        ],
+        "telatovich": [
+          [10, 51, 46, 21, 19, 26, 11, 16, 21, 0, 17, 0, 17, 17, 0],
+          1,
+          "201901"
+        ],
+        "trevino": [
+          [19, 31, 38, 29, 42, 47, 37, 43, 63, 17, 17, 18, 67, 39, 1],
+          4,
+          "202601"
+        ],
+        "wang_alice": [
+          [40, 19, 29, 31, 29, 21, 17, 24, 18, 9, 7, 5, 23, 33, 2],
+          11,
+          "202508"
+        ],
+        "wang_fei": [
+          [5, 49, 27, 25, 44, 29, 22, 15, 15, 0, 16, 0, 10, 9, 0],
+          1,
+          "201901"
+        ],
+        "washington_lawrence": [
+          [2, 2, 1, 4, 1, 1, 2, 6, 1, 2, 2, 1, 0, 3, 0],
+          1,
+          "202408"
+        ],
+        "williams_kendall": [
+          [62, 298, 48, 99, 236, 33, 57, 94, 18, 1, 32, 1, 32, 53, 51],
+          7,
+          "202601"
+        ],
+        "wilson_elizabeth": [
+          [5, 94, 58, 44, 154, 49, 23, 61, 17, 5, 21, 3, 22, 16, 1],
+          3,
+          "201501"
+        ],
+        "wyss-gallifent": [
+          [11, 52, 30, 20, 46, 23, 10, 16, 14, 3, 6, 2, 4, 3, 1],
+          2,
+          "201608"
+        ],
+        "yushutin": [
+          [6, 9, 6, 6, 15, 4, 4, 6, 1, 0, 4, 1, 2, 18, 0],
+          1,
+          "202108"
+        ],
+        "zickert": [
+          [2, 7, 3, 1, 18, 6, 2, 13, 4, 0, 3, 0, 9, 11, 0],
+          1,
+          "201608"
+        ]
+      }
+    },
+    {
+      "code": "MATH274",
+      "title": "History of Mathematics",
+      "credits": [3, 3],
+      "since": { "202608": ["Sean Gruber"] },
+      "grades": [
+        [38, 98, 39, 27, 42, 22, 6, 18, 8, 0, 3, 2, 9, 15, 24],
+        20,
+        "202508"
+      ],
+      "byInstructor": {
+        "chazan": [[1, 5, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201801"],
+        "long_terence": [
+          [4, 13, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 4],
+          1,
+          "202101"
+        ],
+        "rosca": [
+          [11, 34, 12, 5, 9, 2, 0, 5, 3, 0, 1, 0, 2, 6, 7],
+          6,
+          "202508"
+        ],
+        "rubinstein": [
+          [1, 2, 2, 0, 2, 3, 0, 2, 1, 0, 1, 0, 1, 4, 0],
+          2,
+          "202108"
+        ],
+        "trevino": [[3, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0], 1, "202408"],
+        "williams_kendall": [
+          [1, 14, 3, 11, 14, 5, 2, 2, 1, 0, 0, 2, 2, 1, 10],
+          4,
+          "202308"
+        ],
+        "winkelnkemper": [
+          [14, 21, 13, 6, 14, 12, 4, 8, 1, 0, 1, 0, 4, 3, 1],
+          5,
+          "201408"
+        ],
+        "wyss-gallifent": [
+          [3, 9, 3, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+          1,
+          "201601"
+        ]
+      }
+    },
+    {
+      "code": "MATH299B",
+      "title": "Selected Topics in Mathematics; Putnam Express",
+      "credits": [1, 1],
+      "since": { "202608": ["Roohollah Ebrahimian"] },
+      "grades": [
+        [51, 30, 19, 11, 15, 8, 1, 4, 1, 1, 0, 0, 2, 14, 5],
+        13,
+        "202508"
+      ],
+      "byInstructor": {
+        "ebrahimian": [
+          [51, 18, 16, 11, 11, 7, 1, 2, 1, 1, 0, 0, 1, 12, 5],
+          11,
+          "202508"
+        ],
+        "hunt_brian": [
+          [0, 12, 3, 0, 4, 1, 0, 2, 0, 0, 0, 0, 1, 2, 0],
+          2,
+          "201408"
+        ]
+      }
+    },
+    {
+      "code": "MATH299P",
+      "title": "Selected Topics in Mathematics; STIC: Advanced Poker Theory",
+      "credits": [1, 1],
+      "since": { "202608": ["Oliver Andrews"] },
+      "grades": [[0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], 1, "201808"],
+      "byInstructor": {
+        "washington_lawrence": [
+          [0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          1,
+          "201808"
+        ]
+      }
+    },
+    {
+      "code": "MATH310",
+      "title": "Introduction to Mathematical Proof",
+      "credits": [3, 3],
+      "teaching": [
+        "Kathryn Truman",
+        "Zengrui Han",
+        "Kendall Williams",
+        "Kevin Hu"
+      ],
+      "since": {
+        "202605": ["Shin Song"],
+        "202608": ["Jiwoong Jang", "Kathryn Truman", "Stefan Doboszczak"]
+      },
+      "grades": [
+        [210, 311, 196, 152, 302, 227, 99, 264, 159, 36, 131, 35, 236, 417, 82],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [4, 8, 6, 9, 12, 4, 1, 9, 2, 0, 3, 0, 3, 3, 1],
+          2,
+          "201901"
+        ],
+        "balady": [[2, 3, 4, 1, 3, 0, 0, 4, 1, 0, 2, 1, 1, 4, 0], 1, "201708"],
+        "bao_huanchen": [
+          [2, 2, 1, 4, 0, 2, 4, 3, 1, 2, 0, 0, 2, 6, 0],
+          1,
+          "201601"
+        ],
+        "bhatia": [[3, 1, 2, 0, 0, 6, 0, 5, 0, 0, 1, 0, 5, 3, 0], 1, "201701"],
+        "borthagaray": [
+          [1, 3, 2, 2, 4, 7, 1, 1, 3, 0, 1, 0, 2, 3, 0],
+          1,
+          "201801"
+        ],
+        "chadwick": [
+          [0, 5, 5, 1, 5, 2, 1, 4, 3, 0, 1, 0, 0, 2, 0],
+          1,
+          "201608"
+        ],
+        "cifuentes": [
+          [2, 2, 2, 4, 3, 4, 0, 1, 1, 0, 2, 0, 2, 4, 0],
+          1,
+          "202308"
+        ],
+        "conway_james": [
+          [3, 2, 3, 1, 1, 2, 2, 2, 2, 0, 0, 0, 1, 1, 1],
+          1,
+          "202301"
+        ],
+        "doboszczak": [
+          [4, 4, 2, 3, 3, 2, 2, 2, 3, 0, 0, 0, 2, 3, 0],
+          1,
+          "202601"
+        ],
+        "feng_renjie": [
+          [2, 2, 1, 2, 1, 6, 5, 3, 1, 0, 2, 2, 0, 2, 0],
+          1,
+          "201408"
+        ],
+        "gruber_sean": [
+          [5, 45, 11, 8, 11, 4, 3, 6, 5, 0, 1, 0, 2, 3, 0],
+          3,
+          "202508"
+        ],
+        "gunatilleka": [
+          [2, 3, 4, 4, 5, 4, 1, 3, 1, 0, 0, 0, 1, 4, 0],
+          1,
+          "202008"
+        ],
+        "halperin": [
+          [123, 59, 32, 10, 38, 30, 10, 37, 20, 8, 22, 11, 63, 60, 12],
+          19,
+          "202501"
+        ],
+        "han_zengrui": [
+          [4, 5, 6, 4, 9, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0],
+          1,
+          "202601"
+        ],
+        "kanigowski": [
+          [0, 9, 8, 15, 6, 2, 4, 1, 0, 0, 0, 0, 0, 3, 10],
+          2,
+          "202108"
+        ],
+        "long_terence": [
+          [0, 13, 0, 4, 29, 0, 2, 14, 0, 0, 2, 0, 0, 1, 0],
+          2,
+          "201901"
+        ],
+        "manning_nathan": [
+          [4, 24, 15, 15, 31, 17, 11, 34, 29, 0, 31, 4, 43, 83, 18],
+          12,
+          "202201"
+        ],
+        "melnick": [[1, 4, 0, 1, 2, 2, 0, 0, 0, 0, 0, 0, 2, 1, 0], 1, "202201"],
+        "rast": [
+          [4, 16, 2, 5, 14, 17, 5, 19, 12, 1, 12, 1, 7, 11, 0],
+          4,
+          "201601"
+        ],
+        "shu": [[6, 3, 0, 3, 4, 0, 1, 1, 0, 0, 0, 0, 1, 2, 9], 1, "202101"],
+        "trevino": [[1, 1, 3, 0, 1, 1, 2, 1, 1, 0, 2, 0, 3, 6, 0], 1, "202008"],
+        "truman": [
+          [30, 72, 71, 49, 79, 98, 33, 86, 52, 21, 33, 13, 67, 148, 31],
+          28,
+          "202601"
+        ],
+        "wang_fei": [
+          [1, 7, 6, 0, 5, 0, 0, 5, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "201708"
+        ],
+        "williams_kendall": [
+          [1, 7, 3, 4, 21, 9, 2, 12, 12, 0, 13, 2, 14, 44, 0],
+          5,
+          "202408"
+        ],
+        "yancey": [[2, 7, 3, 1, 2, 5, 4, 1, 2, 0, 1, 0, 3, 1, 0], 1, "201308"],
+        "yeakel": [[1, 1, 4, 0, 6, 2, 2, 4, 3, 1, 1, 0, 3, 2, 0], 1, "201701"],
+        "zhu_yihang": [
+          [0, 1, 0, 1, 1, 0, 2, 1, 0, 1, 0, 0, 1, 5, 0],
+          1,
+          "202208"
+        ]
+      }
+    },
+    {
+      "code": "MATH314",
+      "title": "Introduction to Probability, Data, Analysis and Statistics for Preservice Middle School Teachers",
+      "credits": [3, 3],
+      "since": { "202608": ["Michael Krell"] },
+      "grades": [
+        [40, 121, 28, 5, 17, 2, 0, 1, 0, 0, 0, 0, 0, 6, 0],
+        17,
+        "202501"
+      ],
+      "byInstructor": {
+        "carlan": [[2, 0, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202208"],
+        "fleming_elizabeth": [
+          [1, 60, 11, 3, 6, 1, 0, 1, 0, 0, 0, 0, 0, 2, 0],
+          4,
+          "201608"
+        ],
+        "gutierrez_rodrigo": [
+          [3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201208"
+        ],
+        "krell_michael": [
+          [2, 12, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          2,
+          "202401"
+        ],
+        "moon_peter": [
+          [8, 5, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          2,
+          "202108"
+        ],
+        "stoltz_angela": [
+          [5, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201601"
+        ],
+        "viviani": [
+          [19, 35, 4, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+          5,
+          "202001"
+        ],
+        "wilson_matthew": [
+          [0, 3, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "MATH315",
+      "title": "Algebra for Preservice Middle School Teachers",
+      "credits": [3, 3],
+      "teaching": ["Carolina Napp-Avelli"],
+      "grades": [
+        [38, 133, 35, 28, 62, 12, 4, 18, 2, 1, 2, 1, 0, 8, 5],
+        19,
+        "202508"
+      ],
+      "byInstructor": {
+        "mclaren": [
+          [8, 47, 6, 5, 26, 3, 2, 9, 1, 0, 0, 0, 0, 3, 0],
+          4,
+          "201508"
+        ],
+        "napp-avelli": [
+          [30, 86, 29, 23, 36, 9, 2, 9, 1, 1, 2, 1, 0, 5, 5],
+          15,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "MATH340",
+      "title": "Multivariable Calculus, Linear Algebra and Differential Equations I (Honors)",
+      "credits": [4, 4],
+      "since": { "202608": ["Niranjan Ramachandran", "Roohollah Ebrahimian"] },
+      "grades": [
+        [103, 189, 111, 78, 76, 49, 26, 32, 13, 1, 15, 0, 23, 38, 0],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "cho_heyrim": [
+          [4, 3, 3, 1, 5, 1, 2, 2, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "201508"
+        ],
+        "cremins": [
+          [1, 22, 0, 0, 6, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0],
+          1,
+          "201708"
+        ],
+        "ebrahimian": [
+          [28, 28, 31, 19, 10, 16, 5, 4, 2, 1, 3, 0, 1, 9, 0],
+          6,
+          "202508"
+        ],
+        "grillakis": [
+          [14, 13, 8, 6, 12, 3, 0, 5, 0, 0, 0, 0, 2, 1, 0],
+          2,
+          "201408"
+        ],
+        "hasson": [
+          [10, 10, 0, 7, 5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201608"
+        ],
+        "hunt_brian": [
+          [1, 1, 5, 2, 5, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201308"
+        ],
+        "jakobson": [
+          [2, 6, 1, 0, 8, 3, 0, 5, 1, 0, 2, 0, 2, 2, 0],
+          1,
+          "201208"
+        ],
+        "melnick": [[0, 8, 7, 5, 1, 3, 5, 0, 0, 0, 1, 0, 0, 0, 0], 1, "201408"],
+        "ramachandran": [
+          [24, 66, 27, 21, 8, 12, 10, 6, 6, 0, 1, 0, 8, 7, 0],
+          7,
+          "202408"
+        ],
+        "wentworth": [
+          [2, 7, 5, 5, 6, 0, 0, 1, 0, 0, 3, 0, 0, 2, 0],
+          1,
+          "201508"
+        ],
+        "wong_wiseley": [
+          [15, 18, 24, 11, 6, 9, 3, 5, 4, 0, 5, 0, 6, 12, 0],
+          5,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "MATH341",
+      "title": "Multivariable Calculus, Linear Algebra, Differential Equations II (Honors)",
+      "credits": [4, 4],
+      "teaching": ["James Conway", "Roohollah Ebrahimian"],
+      "grades": [
+        [101, 169, 99, 62, 78, 39, 19, 20, 5, 2, 5, 1, 6, 18, 15],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "cho_heyrim": [
+          [3, 2, 1, 5, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201601"
+        ],
+        "conway_james": [
+          [10, 14, 6, 2, 6, 3, 1, 1, 0, 1, 0, 0, 0, 0, 0],
+          2,
+          "202601"
+        ],
+        "dobrosotskaya": [
+          [3, 17, 2, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201301"
+        ],
+        "ebrahimian": [
+          [39, 32, 26, 19, 14, 6, 5, 4, 0, 1, 1, 1, 2, 9, 7],
+          7,
+          "202501"
+        ],
+        "grillakis": [
+          [3, 7, 4, 1, 7, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201701"
+        ],
+        "haines": [
+          [3, 10, 13, 6, 5, 1, 0, 2, 0, 0, 0, 0, 1, 0, 0],
+          2,
+          "202301"
+        ],
+        "hunt_brian": [
+          [1, 4, 3, 1, 5, 3, 1, 2, 0, 0, 1, 0, 1, 0, 0],
+          1,
+          "201401"
+        ],
+        "machedon": [
+          [2, 9, 3, 2, 8, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+          1,
+          "201701"
+        ],
+        "motsch": [[5, 6, 4, 3, 1, 4, 1, 1, 0, 0, 0, 0, 0, 0, 0], 1, "201201"],
+        "ramachandran": [
+          [15, 38, 23, 15, 10, 10, 8, 6, 2, 0, 1, 0, 2, 3, 5],
+          6,
+          "202501"
+        ],
+        "rosca": [[1, 10, 1, 0, 3, 2, 0, 1, 0, 0, 0, 0, 0, 1, 0], 1, "201301"],
+        "smithling": [
+          [2, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3],
+          1,
+          "202001"
+        ],
+        "wong_wiseley": [
+          [11, 13, 6, 4, 9, 3, 2, 3, 1, 0, 1, 0, 0, 3, 0],
+          2,
+          "202601"
+        ],
+        "wu_yijing": [
+          [1, 0, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202201"
+        ]
+      }
+    },
+    {
+      "code": "MATH401",
+      "title": "Applications of Linear Algebra",
+      "credits": [3, 3],
+      "teaching": [
+        "Shin Song",
+        "Panagiotis Dimakis",
+        "Tamas Darvas",
+        "Margaret Doucette"
+      ],
+      "since": {
+        "202605": ["Terence Long"],
+        "202608": ["Aditya Kumar", "Guillaume Dumas", "Haizhao Yang"]
+      },
+      "grades": [
+        [
+          557, 1271, 562, 382, 583, 244, 162, 319, 135, 17, 72, 10, 134, 233, 79
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [3, 52, 6, 7, 35, 2, 3, 25, 1, 0, 1, 0, 6, 15, 0],
+          5,
+          "201808"
+        ],
+        "antil": [[2, 3, 9, 1, 1, 4, 1, 4, 0, 0, 0, 0, 1, 3, 1], 1, "201201"],
+        "balady": [[0, 11, 3, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1], 1, "201801"],
+        "braunfeld": [
+          [4, 4, 4, 2, 5, 2, 3, 2, 3, 0, 0, 0, 1, 3, 0],
+          1,
+          "201808"
+        ],
+        "castan": [[6, 10, 1, 3, 6, 1, 0, 0, 1, 0, 0, 0, 0, 2, 0], 1, "201801"],
+        "chadwick": [
+          [5, 10, 0, 1, 6, 0, 2, 3, 3, 0, 0, 0, 0, 1, 0],
+          1,
+          "201601"
+        ],
+        "chen_ke": [
+          [2, 12, 6, 3, 6, 2, 3, 0, 0, 1, 0, 0, 0, 1, 0],
+          1,
+          "202401"
+        ],
+        "cifuentes": [
+          [6, 6, 0, 4, 7, 2, 2, 5, 2, 0, 1, 0, 2, 0, 0],
+          1,
+          "202401"
+        ],
+        "cremins": [
+          [3, 14, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201801"
+        ],
+        "czaja": [[0, 5, 4, 1, 5, 2, 1, 1, 0, 0, 3, 0, 3, 6, 0], 1, "201508"],
+        "darvas": [
+          [19, 20, 20, 7, 11, 4, 1, 6, 3, 0, 3, 0, 2, 2, 0],
+          3,
+          "202508"
+        ],
+        "delgado": [
+          [9, 35, 12, 13, 3, 4, 1, 0, 3, 0, 0, 0, 2, 4, 2],
+          3,
+          "202001"
+        ],
+        "dimakis": [
+          [6, 19, 2, 1, 3, 0, 1, 0, 1, 1, 0, 0, 2, 0, 0],
+          1,
+          "202408"
+        ],
+        "doboszczak": [
+          [9, 14, 4, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 3],
+          1,
+          "202001"
+        ],
+        "dong_dong": [
+          [3, 8, 8, 2, 6, 3, 1, 0, 0, 1, 0, 1, 0, 1, 0],
+          1,
+          "201901"
+        ],
+        "doucette": [
+          [3, 11, 4, 6, 1, 3, 0, 2, 0, 1, 0, 1, 2, 0, 0],
+          1,
+          "202501"
+        ],
+        "ebrahimian": [
+          [9, 9, 12, 7, 7, 5, 2, 3, 1, 2, 1, 0, 2, 4, 0],
+          2,
+          "202501"
+        ],
+        "fernandes": [
+          [6, 4, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0],
+          1,
+          "201908"
+        ],
+        "forni": [[2, 1, 2, 0, 4, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0], 1, "202308"],
+        "glaz": [[0, 15, 0, 0, 8, 0, 0, 6, 0, 0, 0, 0, 0, 3, 0], 1, "201208"],
+        "grillakis": [
+          [6, 18, 6, 10, 29, 8, 2, 5, 2, 0, 2, 0, 1, 4, 0],
+          3,
+          "201508"
+        ],
+        "guardia": [[1, 5, 6, 2, 9, 0, 2, 5, 0, 0, 0, 1, 0, 0, 0], 1, "201301"],
+        "huang_xiaoqi": [
+          [4, 13, 1, 1, 6, 0, 1, 2, 1, 0, 0, 0, 0, 1, 0],
+          1,
+          "202301"
+        ],
+        "iverson_joseph": [
+          [0, 1, 0, 3, 5, 4, 4, 4, 1, 1, 0, 0, 4, 2, 0],
+          1,
+          "201701"
+        ],
+        "jabin": [[2, 5, 4, 3, 8, 1, 1, 1, 4, 0, 0, 0, 1, 1, 0], 1, "201201"],
+        "jakobson": [
+          [9, 40, 8, 11, 51, 6, 2, 34, 1, 0, 7, 0, 8, 11, 10],
+          8,
+          "202301"
+        ],
+        "kaloshin": [
+          [4, 26, 1, 1, 22, 3, 0, 9, 0, 0, 0, 0, 2, 3, 0],
+          2,
+          "202501"
+        ],
+        "kanigowski": [
+          [2, 10, 1, 0, 10, 4, 1, 4, 0, 0, 0, 0, 1, 1, 0],
+          1,
+          "202308"
+        ],
+        "kovacheva": [
+          [3, 10, 6, 9, 2, 4, 3, 3, 0, 0, 0, 1, 0, 5, 3],
+          2,
+          "202108"
+        ],
+        "liang": [[0, 11, 7, 6, 4, 5, 1, 1, 1, 0, 1, 0, 0, 0, 0], 1, "202401"],
+        "liu_yaxiong": [
+          [16, 55, 25, 19, 14, 4, 2, 1, 0, 0, 0, 0, 1, 2, 0],
+          4,
+          "202601"
+        ],
+        "long_terence": [
+          [2, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3],
+          1,
+          "202001"
+        ],
+        "macasieb": [
+          [6, 8, 4, 9, 5, 1, 4, 4, 5, 0, 2, 0, 3, 3, 0],
+          2,
+          "201701"
+        ],
+        "manning_nathan": [
+          [12, 5, 8, 15, 8, 4, 12, 12, 10, 0, 1, 0, 3, 9, 0],
+          3,
+          "202208"
+        ],
+        "nandori": [[0, 7, 2, 4, 3, 2, 1, 4, 1, 0, 1, 0, 0, 2, 0], 1, "201608"],
+        "nguyen": [
+          [20, 28, 26, 12, 5, 14, 1, 1, 2, 1, 1, 0, 2, 11, 1],
+          1,
+          "202601"
+        ],
+        "nochetto": [
+          [3, 5, 6, 6, 4, 6, 9, 18, 6, 0, 0, 0, 11, 6, 0],
+          3,
+          "202208"
+        ],
+        "parekh_shalin": [
+          [3, 1, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+          1,
+          "202208"
+        ],
+        "pasten": [[3, 2, 3, 1, 3, 2, 1, 3, 1, 0, 2, 1, 1, 2, 0], 1, "201408"],
+        "peszek": [
+          [29, 11, 5, 4, 0, 3, 3, 0, 2, 1, 0, 0, 1, 0, 0],
+          2,
+          "201901"
+        ],
+        "petersdorff": [
+          [13, 43, 9, 8, 35, 5, 0, 13, 3, 0, 7, 0, 4, 4, 1],
+          3,
+          "202508"
+        ],
+        "rey_thomas": [
+          [8, 7, 6, 6, 4, 8, 8, 11, 9, 0, 2, 0, 1, 8, 1],
+          3,
+          "201401"
+        ],
+        "rosca": [
+          [71, 125, 62, 36, 18, 9, 4, 7, 3, 2, 0, 0, 7, 14, 7],
+          11,
+          "202501"
+        ],
+        "rostami": [[1, 6, 3, 3, 2, 2, 1, 4, 5, 0, 0, 0, 1, 2, 0], 1, "201201"],
+        "rowland_todd": [
+          [0, 63, 0, 0, 19, 0, 0, 3, 0, 0, 2, 0, 5, 4, 9],
+          3,
+          "202201"
+        ],
+        "rubinstein": [
+          [4, 8, 3, 5, 5, 5, 1, 5, 2, 1, 0, 0, 3, 5, 0],
+          2,
+          "202408"
+        ],
+        "schafer": [[0, 3, 2, 0, 2, 1, 2, 0, 2, 3, 0, 0, 1, 4, 0], 1, "201301"],
+        "song_shin": [
+          [1, 22, 6, 3, 4, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
+          1,
+          "202408"
+        ],
+        "torres_celine": [
+          [7, 1, 3, 3, 1, 0, 3, 2, 1, 1, 0, 1, 2, 5, 0],
+          1,
+          "202301"
+        ],
+        "trevino": [
+          [7, 6, 14, 2, 7, 7, 3, 5, 1, 0, 0, 0, 3, 6, 0],
+          2,
+          "202308"
+        ],
+        "wang_fei": [
+          [7, 10, 4, 3, 2, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201908"
+        ],
+        "wang_weikun": [
+          [2, 10, 2, 2, 4, 2, 1, 2, 0, 0, 0, 0, 1, 0, 0],
+          1,
+          "201908"
+        ],
+        "wei_qiaoling": [
+          [2, 2, 3, 3, 4, 6, 2, 2, 1, 1, 0, 0, 1, 2, 0],
+          1,
+          "201601"
+        ],
+        "wellershoff_matthias": [
+          [5, 0, 11, 2, 3, 4, 1, 3, 1, 0, 0, 0, 0, 2, 0],
+          1,
+          "202208"
+        ],
+        "wilson_matthew": [
+          [3, 24, 22, 14, 10, 7, 3, 0, 1, 0, 0, 0, 2, 4, 0],
+          1,
+          "202601"
+        ],
+        "wong_wiseley": [
+          [72, 66, 38, 26, 39, 25, 23, 15, 13, 0, 7, 0, 10, 15, 22],
+          10,
+          "202501"
+        ],
+        "wyss-gallifent": [
+          [29, 133, 38, 12, 27, 6, 5, 9, 1, 0, 8, 2, 2, 6, 1],
+          7,
+          "202108"
+        ],
+        "yang_haizhao": [
+          [10, 14, 7, 9, 9, 4, 3, 5, 4, 0, 0, 0, 0, 2, 0],
+          2,
+          "202601"
+        ],
+        "yashinski": [
+          [56, 117, 65, 39, 33, 24, 18, 21, 12, 0, 7, 0, 5, 11, 14],
+          10,
+          "202508"
+        ],
+        "zhang_jianlu": [
+          [5, 5, 10, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 0],
+          1,
+          "201801"
+        ],
+        "zhang_wujun": [
+          [5, 6, 5, 7, 12, 4, 7, 20, 10, 0, 4, 0, 9, 4, 0],
+          3,
+          "201401"
+        ],
+        "zhao_lutian": [
+          [15, 6, 8, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "202201"
+        ],
+        "zhao_zehua": [
+          [3, 17, 7, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "202008"
+        ]
+      }
+    },
+    {
+      "code": "MATH402",
+      "title": "Algebraic Structures",
+      "credits": [3, 3],
+      "teaching": ["William Goldman"],
+      "since": { "202608": ["Wiseley Wong"] },
+      "grades": [
+        [22, 70, 35, 43, 70, 32, 30, 58, 36, 5, 17, 2, 44, 47, 17],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "boyle_mcblaine": [
+          [0, 3, 0, 0, 2, 2, 0, 1, 2, 0, 1, 0, 1, 3, 0],
+          1,
+          "201508"
+        ],
+        "chadwick": [
+          [7, 17, 11, 19, 16, 13, 12, 22, 13, 3, 6, 0, 6, 9, 0],
+          7,
+          "202501"
+        ],
+        "cohen_joel": [
+          [1, 3, 7, 1, 4, 4, 1, 3, 3, 0, 4, 0, 3, 6, 0],
+          3,
+          "201608"
+        ],
+        "conway_james": [
+          [7, 10, 6, 3, 2, 3, 4, 2, 3, 1, 2, 0, 4, 0, 1],
+          2,
+          "202508"
+        ],
+        "gulick_frances": [
+          [0, 1, 0, 0, 6, 0, 2, 10, 2, 0, 0, 2, 8, 6, 2],
+          4,
+          "201708"
+        ],
+        "kovacheva": [
+          [2, 1, 0, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 2, 4],
+          1,
+          "202101"
+        ],
+        "rowland_todd": [
+          [0, 15, 0, 0, 12, 1, 1, 6, 2, 0, 0, 0, 5, 1, 0],
+          3,
+          "202401"
+        ],
+        "williams_kendall": [
+          [1, 5, 1, 3, 9, 3, 1, 3, 2, 0, 2, 0, 5, 7, 1],
+          2,
+          "202601"
+        ],
+        "winkelnkemper": [
+          [2, 4, 5, 6, 6, 3, 2, 3, 3, 0, 2, 0, 2, 1, 0],
+          2,
+          "201501"
+        ],
+        "yashinski": [
+          [1, 8, 3, 8, 8, 2, 6, 6, 4, 0, 0, 0, 3, 5, 1],
+          2,
+          "201901"
+        ],
+        "zickert": [[1, 3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 4, 3, 7], 1, "202001"]
+      }
+    },
+    {
+      "code": "MATH403",
+      "title": "Introduction to Abstract Algebra",
+      "credits": [3, 3],
+      "teaching": ["Patrick Brosnan", "Allan Yashinski"],
+      "since": { "202608": ["Amin Gholampour"] },
+      "grades": [
+        [138, 205, 108, 100, 152, 72, 66, 106, 66, 9, 30, 6, 62, 172, 50],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "bejleri": [[8, 7, 2, 2, 4, 4, 3, 0, 3, 0, 0, 0, 0, 1, 0], 1, "202508"],
+        "brosnan": [
+          [20, 23, 21, 25, 14, 10, 15, 19, 12, 5, 6, 3, 7, 22, 4],
+          7,
+          "202601"
+        ],
+        "chadwick": [
+          [0, 3, 2, 2, 7, 1, 3, 4, 1, 0, 0, 0, 1, 0, 0],
+          1,
+          "202601"
+        ],
+        "conway_james": [
+          [3, 8, 1, 4, 0, 3, 2, 4, 4, 0, 0, 0, 0, 7, 0],
+          1,
+          "202401"
+        ],
+        "dillery_peter": [
+          [1, 7, 2, 3, 7, 4, 2, 1, 1, 0, 0, 0, 1, 6, 0],
+          1,
+          "202501"
+        ],
+        "ebrahimian": [
+          [27, 13, 9, 7, 7, 6, 4, 5, 2, 1, 4, 1, 7, 25, 5],
+          5,
+          "202108"
+        ],
+        "gashi": [[8, 7, 5, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 1], 1, "202408"],
+        "gholampour": [
+          [19, 22, 14, 1, 20, 2, 2, 4, 4, 0, 2, 0, 7, 19, 22],
+          5,
+          "202308"
+        ],
+        "haines": [
+          [4, 11, 5, 7, 11, 6, 5, 4, 3, 0, 0, 0, 6, 15, 0],
+          3,
+          "201508"
+        ],
+        "he_xuhua": [
+          [2, 0, 1, 3, 2, 1, 1, 0, 2, 0, 0, 0, 1, 2, 0],
+          1,
+          "201708"
+        ],
+        "joshua": [[4, 0, 3, 1, 1, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0], 1, "202501"],
+        "macasieb": [
+          [1, 2, 0, 1, 1, 1, 0, 2, 1, 0, 0, 1, 3, 0, 0],
+          1,
+          "201508"
+        ],
+        "manning_nathan": [
+          [3, 3, 0, 0, 10, 5, 2, 8, 9, 0, 3, 0, 1, 9, 0],
+          2,
+          "201901"
+        ],
+        "pal_koushik": [
+          [0, 3, 2, 1, 4, 2, 1, 1, 0, 0, 0, 0, 1, 9, 1],
+          1,
+          "201301"
+        ],
+        "ramachandran": [
+          [9, 25, 13, 10, 11, 4, 3, 8, 3, 0, 2, 0, 4, 9, 3],
+          4,
+          "202201"
+        ],
+        "rosenberg_jonathan": [
+          [2, 6, 7, 4, 6, 0, 0, 2, 4, 0, 0, 0, 0, 3, 0],
+          1,
+          "202408"
+        ],
+        "schafer": [
+          [1, 14, 4, 4, 7, 5, 6, 13, 6, 1, 4, 0, 6, 13, 1],
+          3,
+          "201808"
+        ],
+        "wyss-gallifent": [
+          [11, 17, 4, 8, 9, 8, 7, 7, 2, 0, 2, 0, 1, 5, 12],
+          3,
+          "202208"
+        ],
+        "yashinski": [
+          [2, 6, 5, 3, 7, 4, 5, 8, 3, 0, 3, 0, 2, 8, 1],
+          2,
+          "202301"
+        ],
+        "zickert": [
+          [8, 23, 4, 12, 20, 2, 5, 14, 3, 2, 3, 1, 12, 12, 0],
+          5,
+          "202308"
+        ]
+      }
+    },
+    {
+      "code": "MATH404",
+      "title": "Field Theory",
+      "credits": [3, 3],
+      "teaching": ["Christian Zickert"],
+      "grades": [
+        [20, 38, 19, 15, 24, 9, 8, 9, 5, 0, 2, 0, 9, 24, 14],
+        13,
+        "202601"
+      ],
+      "byInstructor": {
+        "brosnan": [[6, 7, 8, 6, 5, 4, 2, 0, 1, 0, 0, 0, 3, 2, 1], 3, "202201"],
+        "haines": [[3, 11, 6, 3, 2, 0, 1, 1, 2, 0, 1, 0, 1, 5, 0], 2, "202601"],
+        "schafer": [[0, 7, 4, 1, 3, 3, 2, 2, 0, 0, 0, 0, 0, 1, 1], 2, "201901"],
+        "tamvakis": [
+          [8, 5, 1, 4, 7, 1, 3, 1, 1, 0, 1, 0, 4, 10, 5],
+          3,
+          "202501"
+        ],
+        "zickert": [[3, 8, 0, 1, 7, 1, 0, 5, 1, 0, 0, 0, 1, 6, 7], 3, "202401"]
+      }
+    },
+    {
+      "code": "MATH405",
+      "title": "Linear Algebra",
+      "credits": [3, 3],
+      "teaching": [
+        "Vincent Lyzinski",
+        "Amin Gholampour",
+        "Roohollah Ebrahimian",
+        "Qendrim Gashi"
+      ],
+      "since": {
+        "202608": ["Bogdan Zavyalov", "Christian Zickert", "Patrick Brosnan"]
+      },
+      "grades": [
+        [136, 262, 150, 117, 173, 112, 78, 102, 73, 5, 32, 11, 66, 184, 52],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [2, 26, 14, 2, 24, 0, 2, 8, 2, 0, 0, 0, 1, 8, 0],
+          3,
+          "202108"
+        ],
+        "auslander": [
+          [0, 1, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0],
+          1,
+          "201201"
+        ],
+        "bao_huanchen": [
+          [3, 5, 6, 1, 0, 0, 3, 2, 1, 0, 2, 1, 5, 2, 0],
+          1,
+          "201901"
+        ],
+        "berhanu_shiferaw": [
+          [7, 5, 0, 4, 1, 3, 0, 0, 1, 0, 3, 0, 0, 2, 0],
+          1,
+          "202401"
+        ],
+        "brosnan": [
+          [11, 12, 6, 3, 16, 10, 5, 5, 6, 0, 0, 0, 3, 10, 13],
+          4,
+          "202001"
+        ],
+        "cameron_maria": [
+          [3, 3, 5, 0, 5, 3, 1, 6, 0, 0, 1, 0, 3, 2, 0],
+          1,
+          "201408"
+        ],
+        "chadwick": [
+          [0, 4, 2, 4, 6, 5, 6, 5, 2, 0, 0, 0, 0, 0, 0],
+          1,
+          "202401"
+        ],
+        "conway_james": [
+          [3, 5, 8, 2, 2, 2, 2, 1, 1, 0, 2, 0, 1, 5, 0],
+          1,
+          "202601"
+        ],
+        "dillery_peter": [
+          [9, 17, 14, 8, 5, 0, 5, 6, 3, 0, 1, 0, 2, 19, 0],
+          2,
+          "202508"
+        ],
+        "ebrahimian": [
+          [14, 12, 15, 12, 8, 10, 7, 5, 3, 4, 1, 5, 4, 12, 3],
+          4,
+          "202508"
+        ],
+        "forni": [[1, 4, 3, 1, 2, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1], 1, "202008"],
+        "gashi": [[10, 5, 2, 3, 5, 4, 2, 0, 0, 0, 0, 0, 1, 2, 0], 1, "202601"],
+        "gholampour": [
+          [6, 13, 7, 4, 3, 4, 5, 3, 14, 0, 2, 3, 4, 13, 2],
+          3,
+          "201701"
+        ],
+        "kanigowski": [
+          [11, 32, 9, 11, 19, 19, 6, 11, 7, 1, 2, 0, 1, 8, 9],
+          5,
+          "202601"
+        ],
+        "laskowski": [
+          [10, 28, 13, 4, 21, 5, 0, 12, 2, 0, 0, 0, 5, 9, 2],
+          4,
+          "202501"
+        ],
+        "lee_michelle": [
+          [0, 6, 4, 6, 2, 2, 2, 1, 2, 0, 2, 0, 1, 6, 0],
+          1,
+          "201401"
+        ],
+        "long_terence": [
+          [4, 10, 0, 3, 7, 0, 3, 2, 1, 0, 0, 0, 2, 0, 0],
+          1,
+          "202408"
+        ],
+        "machedon": [
+          [3, 3, 3, 3, 0, 2, 1, 1, 2, 0, 0, 0, 2, 2, 0],
+          1,
+          "201908"
+        ],
+        "manning_nathan": [
+          [0, 1, 2, 0, 0, 1, 0, 2, 2, 0, 1, 2, 5, 1, 8],
+          1,
+          "202101"
+        ],
+        "prasad_dipendra": [
+          [2, 0, 2, 1, 2, 2, 1, 2, 1, 0, 2, 0, 3, 7, 0],
+          1,
+          "201708"
+        ],
+        "ramachandran": [
+          [3, 7, 8, 7, 2, 5, 0, 6, 3, 0, 0, 0, 3, 10, 1],
+          2,
+          "201301"
+        ],
+        "schafer": [[1, 2, 0, 0, 2, 4, 1, 1, 0, 0, 0, 0, 2, 2, 0], 1, "201801"],
+        "tamvakis": [
+          [10, 14, 3, 8, 10, 5, 11, 6, 5, 0, 2, 0, 7, 21, 1],
+          4,
+          "202408"
+        ],
+        "wilson_elizabeth": [
+          [1, 3, 2, 3, 2, 1, 0, 1, 1, 0, 0, 0, 0, 3, 0],
+          1,
+          "201301"
+        ],
+        "wong_wiseley": [
+          [3, 13, 6, 4, 4, 6, 3, 3, 1, 0, 4, 0, 4, 14, 2],
+          2,
+          "202601"
+        ],
+        "wyss-gallifent": [
+          [2, 3, 3, 3, 11, 2, 1, 2, 2, 0, 2, 0, 0, 0, 0],
+          1,
+          "202201"
+        ],
+        "yashinski": [
+          [15, 12, 10, 12, 4, 7, 5, 4, 6, 0, 2, 0, 3, 14, 10],
+          3,
+          "202501"
+        ],
+        "yeakel": [[2, 5, 1, 1, 2, 4, 0, 1, 4, 0, 1, 0, 1, 3, 0], 1, "201801"],
+        "zhu_yihang": [
+          [0, 8, 2, 3, 6, 4, 3, 4, 1, 0, 1, 0, 0, 2, 0],
+          1,
+          "202008"
+        ]
+      }
+    },
+    {
+      "code": "MATH406",
+      "title": "Introduction to Number Theory",
+      "credits": [3, 3],
+      "teaching": ["Thomas Haines", "Shin Song", "Dong Quan Nguyen"],
+      "since": {
+        "202605": ["Amin Gholampour"],
+        "202608": ["Giovanni Forni", "Niranjan Ramachandran", "Shin Song"]
+      },
+      "grades": [
+        [278, 539, 238, 194, 291, 172, 116, 203, 126, 19, 66, 6, 95, 250, 106],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [6, 6, 3, 4, 3, 1, 1, 1, 1, 0, 0, 0, 3, 0, 2],
+          1,
+          "201908"
+        ],
+        "bao_huanchen": [
+          [1, 4, 0, 3, 2, 2, 1, 3, 4, 0, 2, 0, 2, 5, 0],
+          1,
+          "201801"
+        ],
+        "bejleri": [[0, 5, 3, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 3, 0], 1, "202401"],
+        "bhatia": [
+          [16, 23, 7, 8, 14, 5, 5, 10, 2, 0, 3, 1, 1, 10, 1],
+          4,
+          "201908"
+        ],
+        "bloom": [[1, 1, 5, 4, 3, 3, 5, 1, 0, 0, 0, 0, 2, 2, 0], 1, "201901"],
+        "brosnan": [
+          [4, 6, 7, 5, 1, 3, 3, 2, 5, 0, 0, 0, 1, 8, 15],
+          2,
+          "202101"
+        ],
+        "chadwick": [
+          [0, 12, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 1, 2, 13],
+          1,
+          "202001"
+        ],
+        "chi_jingren": [
+          [3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 15],
+          1,
+          "202001"
+        ],
+        "cohen_joel": [
+          [2, 10, 4, 2, 9, 6, 0, 5, 4, 0, 3, 0, 4, 7, 1],
+          3,
+          "201701"
+        ],
+        "dillery_peter": [
+          [7, 14, 8, 6, 8, 9, 3, 1, 8, 3, 2, 0, 5, 8, 1],
+          3,
+          "202401"
+        ],
+        "ebrahimian": [
+          [5, 5, 3, 2, 0, 4, 4, 4, 2, 0, 0, 0, 0, 4, 0],
+          1,
+          "201601"
+        ],
+        "forni": [[1, 3, 1, 2, 6, 1, 1, 0, 0, 0, 0, 0, 1, 3, 7], 1, "202101"],
+        "gashi": [[11, 8, 6, 6, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0], 1, "202501"],
+        "gholampour": [
+          [3, 3, 6, 3, 4, 6, 3, 5, 5, 0, 6, 1, 2, 5, 0],
+          2,
+          "201901"
+        ],
+        "goldman_william": [
+          [18, 12, 15, 1, 4, 1, 0, 6, 1, 0, 0, 0, 0, 2, 1],
+          2,
+          "202308"
+        ],
+        "haines": [
+          [6, 27, 19, 18, 15, 11, 10, 4, 6, 1, 4, 0, 1, 15, 0],
+          5,
+          "202408"
+        ],
+        "he_xuhua": [
+          [1, 4, 3, 3, 1, 1, 3, 1, 1, 0, 0, 0, 2, 2, 0],
+          1,
+          "201601"
+        ],
+        "kanigowski": [
+          [6, 35, 9, 6, 8, 8, 4, 3, 3, 0, 0, 0, 1, 8, 10],
+          3,
+          "202108"
+        ],
+        "kovacheva": [
+          [2, 5, 2, 5, 7, 1, 0, 0, 0, 0, 0, 0, 0, 8, 0],
+          1,
+          "202008"
+        ],
+        "kueker": [[0, 7, 2, 0, 2, 3, 0, 6, 2, 0, 1, 0, 0, 3, 0], 1, "201201"],
+        "lee_michelle": [
+          [2, 6, 7, 6, 6, 8, 3, 1, 1, 0, 5, 0, 3, 3, 2],
+          1,
+          "201301"
+        ],
+        "macasieb": [
+          [1, 5, 2, 3, 1, 2, 2, 3, 2, 0, 1, 0, 2, 4, 0],
+          1,
+          "201201"
+        ],
+        "mackall": [[0, 4, 1, 3, 2, 3, 0, 0, 2, 1, 0, 1, 0, 0, 0], 1, "202301"],
+        "manning_nathan": [
+          [2, 9, 2, 1, 8, 0, 4, 8, 4, 0, 5, 0, 2, 8, 2],
+          2,
+          "202201"
+        ],
+        "mellet": [
+          [22, 19, 7, 6, 20, 2, 0, 25, 6, 3, 5, 0, 4, 18, 1],
+          5,
+          "202301"
+        ],
+        "nguyen": [[62, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 2, "202501"],
+        "pal_koushik": [
+          [3, 1, 3, 1, 3, 0, 0, 1, 1, 2, 1, 0, 2, 10, 0],
+          1,
+          "201201"
+        ],
+        "ramachandran": [
+          [9, 40, 9, 12, 16, 18, 11, 11, 4, 4, 2, 0, 5, 23, 1],
+          6,
+          "202008"
+        ],
+        "rosenberg_jonathan": [
+          [1, 9, 3, 0, 6, 1, 2, 7, 7, 0, 0, 0, 0, 6, 0],
+          2,
+          "202601"
+        ],
+        "rowland_todd": [
+          [0, 10, 0, 0, 13, 0, 0, 2, 0, 0, 0, 0, 2, 1, 7],
+          1,
+          "202101"
+        ],
+        "rubinstein": [
+          [3, 4, 1, 0, 2, 4, 0, 7, 5, 0, 3, 2, 6, 9, 2],
+          2,
+          "202101"
+        ],
+        "saric": [[0, 10, 0, 0, 4, 1, 1, 2, 2, 0, 2, 0, 0, 2, 0], 1, "201401"],
+        "schafer": [[0, 7, 1, 0, 4, 1, 0, 4, 6, 0, 0, 0, 2, 2, 0], 1, "201708"],
+        "song_shin": [
+          [18, 38, 18, 8, 10, 6, 1, 1, 0, 0, 0, 0, 1, 4, 0],
+          3,
+          "202601"
+        ],
+        "tamvakis": [
+          [9, 24, 8, 11, 19, 11, 9, 17, 8, 0, 0, 0, 7, 15, 0],
+          5,
+          "202508"
+        ],
+        "washington_lawrence": [
+          [4, 36, 8, 14, 21, 3, 6, 12, 1, 0, 1, 0, 1, 3, 3],
+          3,
+          "201808"
+        ],
+        "williams_kendall": [
+          [5, 9, 2, 4, 0, 0, 0, 4, 1, 0, 3, 0, 0, 1, 0],
+          1,
+          "202401"
+        ],
+        "wyss-gallifent": [
+          [11, 42, 11, 3, 19, 5, 1, 8, 1, 0, 5, 0, 3, 5, 21],
+          4,
+          "202301"
+        ],
+        "yashinski": [
+          [16, 34, 18, 20, 11, 12, 18, 11, 11, 0, 4, 0, 3, 6, 0],
+          5,
+          "202601"
+        ],
+        "yeakel": [[1, 2, 5, 1, 3, 1, 0, 0, 0, 0, 1, 0, 2, 1, 0], 1, "201608"],
+        "zhao_lutian": [
+          [2, 8, 12, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202208"
+        ],
+        "zhu_yihang": [
+          [1, 3, 1, 2, 2, 7, 0, 3, 3, 5, 0, 0, 2, 3, 0],
+          1,
+          "202108"
+        ],
+        "zickert": [[3, 8, 2, 1, 9, 9, 1, 8, 6, 0, 0, 0, 10, 6, 1], 3, "202508"]
+      }
+    },
+    {
+      "code": "MATH407",
+      "title": "Advanced Number Theory",
+      "credits": [3, 3],
+      "since": { "202608": ["Thomas Haines"] },
+      "grades": [[3, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2], 1, "202508"],
+      "byInstructor": {
+        "ramachandran": [
+          [3, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+          1,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "MATH410",
+      "title": "Advanced Calculus I",
+      "credits": [3, 3],
+      "teaching": [
+        "James Conway",
+        "Stefan Doboszczak",
+        "Shiferaw Berhanu",
+        "Terence Long",
+        "Michael Laskowski",
+        "Arka Adhikari",
+        "Sean Gruber"
+      ],
+      "since": {
+        "202605": ["Steven Chadwick"],
+        "202608": [
+          "Andrew Lawrie",
+          "James Conway",
+          "Kendall Williams",
+          "Kevin Hu",
+          "Sandra Cerrai",
+          "Stefan Doboszczak",
+          "Terence Long"
+        ]
+      },
+      "grades": [
+        [
+          268, 765, 324, 304, 654, 263, 205, 448, 227, 27, 191, 25, 191, 436,
+          147
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "bedrossian": [
+          [0, 12, 2, 3, 23, 3, 2, 4, 3, 0, 1, 0, 0, 8, 1],
+          2,
+          "201908"
+        ],
+        "berhanu_shiferaw": [
+          [1, 0, 0, 3, 0, 2, 1, 1, 1, 2, 0, 0, 3, 3, 0],
+          1,
+          "202208"
+        ],
+        "boyle_mcblaine": [
+          [5, 6, 0, 2, 13, 7, 1, 7, 0, 0, 9, 0, 1, 8, 0],
+          2,
+          "201601"
+        ],
+        "buckmaster_tristan": [
+          [2, 3, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          1,
+          "202301"
+        ],
+        "cerrai": [
+          [2, 18, 3, 11, 7, 5, 5, 12, 11, 0, 6, 0, 9, 21, 17],
+          4,
+          "202101"
+        ],
+        "chadwick": [
+          [11, 17, 11, 15, 17, 8, 9, 15, 9, 0, 2, 0, 4, 8, 20],
+          3,
+          "202508"
+        ],
+        "chen_lei": [
+          [8, 11, 4, 7, 3, 10, 2, 3, 5, 0, 0, 0, 1, 6, 1],
+          2,
+          "202208"
+        ],
+        "conway_james": [
+          [10, 10, 3, 7, 3, 6, 3, 6, 1, 1, 0, 1, 0, 6, 0],
+          2,
+          "202508"
+        ],
+        "cremins": [
+          [4, 11, 0, 0, 16, 0, 0, 4, 0, 0, 0, 0, 4, 2, 0],
+          2,
+          "201901"
+        ],
+        "dimakis": [
+          [0, 35, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202508"
+        ],
+        "doboszczak": [
+          [32, 52, 39, 22, 28, 21, 11, 23, 15, 3, 12, 1, 9, 11, 14],
+          9,
+          "202501"
+        ],
+        "dong_changguang": [
+          [1, 2, 0, 2, 3, 4, 2, 4, 0, 0, 2, 0, 2, 7, 0],
+          1,
+          "201908"
+        ],
+        "du_xiumin": [
+          [0, 8, 0, 3, 4, 0, 1, 0, 0, 0, 0, 0, 0, 2, 17],
+          1,
+          "202001"
+        ],
+        "ebrahimian": [
+          [8, 4, 7, 6, 3, 8, 2, 3, 4, 1, 1, 2, 2, 9, 0],
+          2,
+          "202208"
+        ],
+        "elayavalli_srivatsav": [
+          [2, 3, 6, 1, 0, 1, 3, 1, 4, 0, 0, 0, 2, 1, 1],
+          1,
+          "202601"
+        ],
+        "fitzpatrick_patrick": [
+          [2, 11, 0, 1, 8, 0, 1, 6, 1, 0, 1, 0, 0, 1, 0],
+          1,
+          "202008"
+        ],
+        "forni": [[1, 1, 3, 1, 6, 1, 4, 0, 0, 0, 0, 0, 0, 4, 0], 1, "201301"],
+        "gonzalez_abner_salgado": [
+          [2, 2, 2, 1, 0, 3, 0, 2, 5, 0, 1, 0, 4, 4, 0],
+          1,
+          "201301"
+        ],
+        "grillakis": [
+          [18, 32, 23, 27, 27, 16, 15, 9, 5, 0, 3, 0, 9, 13, 1],
+          7,
+          "202501"
+        ],
+        "gruber_sean": [
+          [4, 20, 0, 1, 4, 0, 2, 1, 0, 0, 0, 0, 0, 2, 1],
+          1,
+          "202508"
+        ],
+        "gu_yu": [[1, 7, 6, 0, 7, 3, 0, 5, 3, 0, 0, 0, 0, 0, 0], 1, "202601"],
+        "gulick_denny": [
+          [15, 89, 40, 22, 111, 34, 18, 77, 26, 0, 21, 2, 14, 36, 24],
+          16,
+          "202301"
+        ],
+        "hamilton_david": [
+          [11, 34, 13, 7, 32, 5, 1, 25, 18, 0, 17, 7, 15, 42, 2],
+          9,
+          "202408"
+        ],
+        "hasson": [[4, 5, 0, 5, 1, 1, 4, 0, 2, 0, 0, 0, 1, 3, 0], 1, "201608"],
+        "ibdah": [
+          [11, 11, 8, 8, 11, 1, 1, 4, 1, 0, 2, 0, 4, 6, 0],
+          2,
+          "202401"
+        ],
+        "joshua": [[1, 2, 1, 0, 1, 2, 1, 2, 0, 2, 2, 1, 0, 1, 0], 1, "202408"],
+        "kaloshin": [
+          [5, 10, 5, 5, 11, 5, 6, 7, 4, 0, 0, 0, 4, 2, 0],
+          1,
+          "202408"
+        ],
+        "khurana": [[5, 5, 1, 2, 7, 0, 6, 2, 2, 1, 0, 0, 1, 2, 1], 1, "202008"],
+        "koralov": [
+          [0, 18, 6, 0, 13, 7, 0, 11, 5, 0, 15, 0, 11, 38, 1],
+          6,
+          "202201"
+        ],
+        "laskowski": [
+          [2, 2, 3, 0, 4, 2, 0, 6, 3, 0, 2, 0, 3, 1, 0],
+          1,
+          "201508"
+        ],
+        "levermore": [
+          [8, 12, 2, 4, 13, 3, 10, 16, 6, 2, 12, 2, 12, 17, 0],
+          4,
+          "201908"
+        ],
+        "long_terence": [
+          [2, 42, 0, 8, 10, 0, 3, 1, 0, 0, 0, 0, 0, 1, 5],
+          2,
+          "202401"
+        ],
+        "machedon": [
+          [1, 4, 3, 3, 3, 0, 2, 1, 2, 0, 0, 0, 2, 2, 0],
+          1,
+          "201208"
+        ],
+        "mackall": [
+          [7, 11, 4, 1, 4, 3, 0, 1, 1, 0, 0, 0, 0, 3, 0],
+          1,
+          "202108"
+        ],
+        "manning_benjamin": [
+          [0, 8, 0, 0, 2, 0, 0, 2, 0, 0, 2, 0, 2, 2, 0],
+          1,
+          "201601"
+        ],
+        "manning_nathan": [
+          [2, 3, 0, 0, 3, 3, 1, 2, 2, 0, 1, 0, 2, 8, 1],
+          1,
+          "201708"
+        ],
+        "mellet": [[3, 4, 1, 7, 2, 1, 2, 3, 2, 0, 1, 0, 2, 4, 0], 1, "202008"],
+        "mukhopadhyay": [
+          [5, 9, 7, 3, 8, 2, 7, 6, 5, 3, 2, 0, 8, 10, 1],
+          3,
+          "201608"
+        ],
+        "nandori": [
+          [0, 13, 0, 5, 12, 2, 3, 10, 4, 0, 5, 0, 0, 6, 1],
+          2,
+          "201901"
+        ],
+        "nguyen_huy": [
+          [11, 15, 5, 5, 6, 0, 2, 8, 7, 0, 1, 1, 3, 7, 0],
+          2,
+          "202408"
+        ],
+        "okoudjou": [
+          [3, 11, 10, 7, 17, 6, 6, 5, 6, 0, 0, 0, 5, 12, 1],
+          3,
+          "201708"
+        ],
+        "papadopoulos_aristomenis": [
+          [3, 9, 3, 5, 4, 1, 3, 1, 0, 0, 1, 0, 0, 1, 0],
+          1,
+          "202601"
+        ],
+        "paradela": [
+          [4, 9, 0, 2, 6, 0, 5, 3, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "202601"
+        ],
+        "petersdorff": [
+          [0, 4, 0, 0, 2, 0, 0, 2, 1, 0, 3, 0, 4, 1, 0],
+          1,
+          "201801"
+        ],
+        "rosendal": [
+          [3, 3, 3, 7, 7, 5, 5, 5, 2, 3, 2, 1, 4, 5, 0],
+          3,
+          "202308"
+        ],
+        "senger": [[1, 12, 5, 2, 3, 3, 1, 2, 0, 0, 0, 0, 1, 2, 0], 1, "202601"],
+        "szczekutowicz": [
+          [9, 26, 11, 10, 12, 5, 5, 9, 8, 0, 5, 0, 3, 3, 1],
+          3,
+          "202501"
+        ],
+        "trevino": [
+          [17, 18, 13, 14, 14, 18, 6, 3, 5, 0, 1, 0, 4, 15, 0],
+          3,
+          "202508"
+        ],
+        "wang_fei": [
+          [1, 4, 6, 0, 11, 1, 0, 5, 3, 0, 0, 0, 0, 3, 0],
+          1,
+          "201801"
+        ],
+        "wentworth": [
+          [0, 6, 7, 5, 2, 1, 3, 1, 0, 0, 0, 0, 0, 8, 0],
+          1,
+          "201801"
+        ],
+        "williams_kendall": [
+          [4, 7, 4, 7, 9, 5, 5, 7, 4, 0, 16, 0, 11, 16, 30],
+          4,
+          "202601"
+        ],
+        "wilson_elizabeth": [
+          [2, 10, 5, 5, 10, 4, 6, 10, 6, 1, 1, 1, 5, 1, 0],
+          2,
+          "201308"
+        ],
+        "wyss-gallifent": [
+          [4, 32, 20, 11, 53, 17, 5, 47, 9, 0, 18, 2, 5, 18, 2],
+          5,
+          "201901"
+        ],
+        "yang_haizhao": [
+          [3, 3, 2, 3, 3, 4, 4, 4, 3, 1, 0, 0, 0, 1, 1],
+          1,
+          "202308"
+        ],
+        "zelati": [[1, 1, 0, 0, 5, 0, 0, 5, 4, 0, 5, 0, 0, 5, 0], 1, "201508"],
+        "zhang_boyu": [
+          [1, 4, 2, 4, 3, 2, 3, 3, 3, 0, 1, 0, 1, 2, 1],
+          1,
+          "202301"
+        ],
+        "zomback": [[1, 12, 7, 3, 7, 1, 1, 4, 0, 0, 0, 0, 0, 1, 0], 1, "202501"]
+      }
+    },
+    {
+      "code": "MATH411",
+      "title": "Advanced Calculus II",
+      "credits": [3, 3],
+      "teaching": ["Huy Nguyen", "Ricardo Nochetto"],
+      "since": { "202608": ["Antoine Mellet", "Christian Rosendal"] },
+      "grades": [
+        [87, 255, 106, 100, 223, 115, 82, 173, 89, 4, 58, 7, 64, 135, 53],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "berhanu_shiferaw": [
+          [5, 1, 0, 3, 4, 2, 1, 1, 0, 1, 0, 0, 1, 4, 0],
+          1,
+          "202501"
+        ],
+        "boyle_mcblaine": [
+          [3, 11, 8, 2, 5, 4, 3, 11, 0, 0, 7, 0, 0, 6, 0],
+          2,
+          "201301"
+        ],
+        "brosnan": [[4, 2, 2, 0, 7, 9, 1, 5, 4, 0, 0, 0, 1, 3, 1], 2, "201801"],
+        "chen_lei": [
+          [2, 8, 3, 4, 4, 2, 3, 0, 1, 0, 0, 0, 0, 1, 0],
+          1,
+          "202401"
+        ],
+        "czaja": [[0, 4, 4, 0, 9, 3, 0, 6, 0, 0, 1, 1, 3, 3, 0], 1, "201208"],
+        "ebrahimian": [
+          [0, 0, 1, 2, 0, 1, 3, 2, 3, 1, 0, 0, 2, 1, 0],
+          1,
+          "201508"
+        ],
+        "fitzpatrick_patrick": [
+          [0, 20, 0, 0, 19, 0, 0, 10, 0, 0, 6, 0, 2, 4, 1],
+          2,
+          "201701"
+        ],
+        "forni": [[1, 6, 3, 5, 5, 6, 2, 4, 1, 0, 0, 0, 2, 3, 2], 3, "202108"],
+        "goerner": [[1, 3, 0, 3, 6, 2, 0, 3, 0, 0, 2, 0, 1, 2, 0], 1, "201201"],
+        "grillakis": [
+          [12, 13, 11, 14, 26, 15, 13, 8, 1, 0, 1, 1, 0, 6, 1],
+          4,
+          "201901"
+        ],
+        "hamilton_david": [
+          [2, 2, 1, 0, 0, 3, 0, 4, 0, 0, 1, 2, 1, 0, 0],
+          1,
+          "201708"
+        ],
+        "koralov": [
+          [0, 25, 1, 0, 13, 7, 0, 17, 6, 0, 14, 0, 2, 12, 12],
+          4,
+          "202501"
+        ],
+        "machedon": [
+          [24, 66, 34, 24, 68, 36, 21, 44, 38, 1, 1, 0, 22, 30, 22],
+          16,
+          "202508"
+        ],
+        "manning_benjamin": [
+          [3, 3, 0, 1, 4, 2, 2, 0, 2, 0, 2, 0, 2, 5, 0],
+          1,
+          "201408"
+        ],
+        "mellet": [[6, 6, 8, 9, 4, 2, 8, 2, 3, 0, 5, 0, 3, 5, 0], 2, "202601"],
+        "mukhopadhyay": [
+          [0, 4, 0, 2, 0, 0, 3, 2, 1, 0, 1, 1, 0, 3, 0],
+          1,
+          "201401"
+        ],
+        "nguyen_huy": [
+          [14, 22, 0, 7, 10, 0, 0, 7, 4, 0, 1, 1, 0, 3, 0],
+          2,
+          "202601"
+        ],
+        "nochetto": [
+          [2, 9, 5, 4, 6, 4, 5, 10, 4, 0, 0, 0, 3, 6, 0],
+          3,
+          "202508"
+        ],
+        "schafer": [[1, 3, 1, 1, 4, 0, 1, 5, 0, 0, 1, 0, 2, 1, 0], 1, "201401"],
+        "wentworth": [
+          [1, 12, 11, 7, 3, 5, 2, 4, 1, 0, 1, 0, 0, 9, 0],
+          2,
+          "202401"
+        ],
+        "williams_kendall": [
+          [2, 15, 5, 7, 14, 4, 8, 8, 12, 1, 7, 0, 14, 14, 0],
+          6,
+          "202308"
+        ],
+        "wyss-gallifent": [
+          [3, 16, 6, 2, 10, 8, 2, 17, 6, 0, 5, 0, 1, 6, 14],
+          3,
+          "202101"
+        ],
+        "zelati": [[1, 2, 0, 3, 1, 0, 4, 3, 0, 0, 1, 0, 0, 0, 0], 1, "201601"]
+      }
+    },
+    {
+      "code": "MATH416",
+      "title": "Applied Harmonic Analysis: An Introduction to Signal Processing",
+      "credits": [3, 3],
+      "teaching": ["Wojciech Czaja"],
+      "since": { "202608": ["Wojciech Czaja"] },
+      "grades": [
+        [45, 116, 43, 38, 70, 20, 12, 38, 13, 3, 21, 2, 47, 93, 22],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "balan": [[2, 4, 3, 1, 2, 1, 0, 1, 0, 0, 2, 0, 4, 6, 0], 2, "201701"],
+        "boyle_mcblaine": [
+          [1, 3, 0, 4, 0, 1, 0, 1, 3, 0, 0, 0, 1, 7, 0],
+          1,
+          "201501"
+        ],
+        "chen_xuemei": [
+          [4, 4, 1, 6, 5, 3, 2, 0, 0, 2, 1, 0, 4, 13, 1],
+          3,
+          "201401"
+        ],
+        "czaja": [
+          [16, 74, 27, 20, 46, 10, 8, 28, 6, 1, 11, 1, 25, 43, 7],
+          16,
+          "202508"
+        ],
+        "doboszczak": [
+          [15, 13, 7, 5, 10, 4, 2, 5, 3, 0, 4, 1, 8, 8, 9],
+          3,
+          "202601"
+        ],
+        "dobrosotskaya": [
+          [0, 6, 2, 0, 3, 0, 0, 1, 0, 0, 0, 0, 3, 3, 0],
+          1,
+          "201201"
+        ],
+        "levermore": [
+          [3, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 4],
+          1,
+          "202001"
+        ],
+        "manning_benjamin": [
+          [0, 5, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1],
+          1,
+          "201508"
+        ],
+        "okoudjou": [[4, 3, 1, 2, 1, 1, 0, 2, 1, 0, 3, 0, 1, 6, 0], 1, "201801"]
+      }
+    },
+    {
+      "code": "MATH420",
+      "title": "Mathematical Modeling",
+      "credits": [3, 3],
+      "teaching": ["Abba Gumel"],
+      "grades": [
+        [21, 76, 31, 11, 35, 10, 0, 11, 0, 0, 4, 0, 7, 34, 4],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "balan": [
+          [7, 31, 13, 3, 15, 3, 0, 2, 0, 0, 2, 0, 2, 15, 4],
+          6,
+          "202601"
+        ],
+        "czaja": [[0, 6, 4, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 4, 0], 1, "201501"],
+        "gumel_abba": [
+          [2, 5, 0, 2, 2, 0, 0, 0, 0, 0, 2, 0, 0, 2, 0],
+          1,
+          "202501"
+        ],
+        "hunt_brian": [
+          [0, 11, 5, 2, 4, 4, 0, 3, 0, 0, 0, 0, 3, 3, 0],
+          2,
+          "201301"
+        ],
+        "levermore": [
+          [12, 23, 9, 3, 13, 1, 0, 6, 0, 0, 0, 0, 2, 10, 0],
+          5,
+          "202201"
+        ]
+      }
+    },
+    {
+      "code": "MATH423",
+      "title": "Linear Optimization",
+      "credits": [3, 3],
+      "teaching": ["Allan Yashinski", "Archana Khurana", "Anna Szczekutowicz"],
+      "since": {
+        "202605": ["Archana Khurana"],
+        "202608": ["Anna Szczekutowicz", "Archana Khurana", "James Conway"]
+      },
+      "grades": [
+        [35, 64, 26, 25, 41, 11, 16, 8, 11, 0, 1, 0, 3, 4, 1],
+        4,
+        "202601"
+      ],
+      "byInstructor": {
+        "chadwick": [
+          [2, 8, 2, 6, 8, 2, 4, 1, 2, 0, 0, 0, 0, 1, 0],
+          1,
+          "202501"
+        ],
+        "khurana": [
+          [25, 41, 9, 11, 23, 5, 8, 5, 5, 0, 1, 0, 3, 2, 1],
+          3,
+          "202601"
+        ],
+        "yashinski": [
+          [8, 15, 15, 8, 10, 4, 4, 2, 4, 0, 0, 0, 0, 1, 0],
+          2,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH424",
+      "title": "Introduction to the Mathematics of Finance",
+      "credits": [3, 3],
+      "teaching": ["Steven Chadwick"],
+      "since": { "202608": ["Dmitry Dolgopyat", "Steven Chadwick"] },
+      "grades": [
+        [33, 161, 76, 53, 114, 45, 19, 61, 19, 0, 14, 1, 19, 39, 38],
+        22,
+        "202601"
+      ],
+      "byInstructor": {
+        "chadwick": [
+          [3, 48, 34, 34, 34, 9, 7, 20, 9, 0, 7, 0, 9, 11, 5],
+          7,
+          "202508"
+        ],
+        "dolgopyat": [
+          [9, 10, 5, 2, 13, 6, 2, 7, 1, 0, 2, 0, 0, 3, 1],
+          2,
+          "202501"
+        ],
+        "margetis": [
+          [15, 38, 25, 5, 32, 20, 3, 18, 2, 0, 0, 0, 3, 10, 2],
+          6,
+          "202308"
+        ],
+        "petersdorff": [
+          [2, 21, 5, 2, 4, 3, 0, 3, 0, 0, 0, 1, 1, 3, 3],
+          2,
+          "201608"
+        ],
+        "saric": [[0, 7, 2, 4, 5, 0, 2, 3, 3, 0, 2, 0, 2, 1, 0], 1, "201308"],
+        "trivisa": [
+          [4, 13, 3, 3, 11, 4, 4, 8, 4, 0, 1, 0, 2, 2, 2],
+          2,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH430",
+      "title": "Euclidean and Non-Euclidean Geometries",
+      "credits": [3, 3],
+      "teaching": ["Shengzhen Ning"],
+      "since": { "202608": ["Shengzhen Ning"] },
+      "grades": [
+        [62, 170, 35, 58, 50, 28, 18, 34, 23, 1, 2, 4, 22, 56, 20],
+        28,
+        "202601"
+      ],
+      "byInstructor": {
+        "bloom": [[0, 0, 3, 0, 1, 0, 2, 1, 1, 0, 0, 0, 0, 3, 0], 1, "201808"],
+        "collier_brian": [
+          [0, 4, 1, 5, 0, 0, 0, 1, 1, 0, 0, 0, 0, 2, 0],
+          1,
+          "201901"
+        ],
+        "conway_james": [
+          [11, 7, 6, 8, 6, 1, 4, 2, 1, 0, 0, 1, 2, 1, 1],
+          2,
+          "202501"
+        ],
+        "cristofaro-gardiner": [
+          [4, 7, 1, 7, 5, 2, 2, 0, 2, 0, 0, 0, 1, 1, 1],
+          1,
+          "202508"
+        ],
+        "darvas": [[7, 8, 1, 1, 4, 1, 1, 6, 0, 0, 0, 0, 0, 4, 0], 2, "202301"],
+        "ebrahimian": [
+          [0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1],
+          1,
+          "201801"
+        ],
+        "goldman_william": [
+          [8, 10, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 9],
+          1,
+          "202001"
+        ],
+        "gruber_sean": [
+          [2, 27, 4, 2, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202601"
+        ],
+        "gulick_frances": [
+          [0, 4, 1, 0, 9, 4, 0, 10, 4, 0, 1, 3, 1, 7, 1],
+          3,
+          "201508"
+        ],
+        "long_terence": [
+          [12, 57, 3, 10, 1, 2, 2, 0, 0, 0, 0, 0, 3, 2, 0],
+          3,
+          "202408"
+        ],
+        "macasieb": [
+          [5, 6, 5, 8, 10, 3, 5, 10, 10, 0, 1, 0, 6, 11, 0],
+          4,
+          "201601"
+        ],
+        "melnick": [
+          [4, 14, 7, 14, 5, 11, 0, 0, 1, 0, 0, 0, 2, 9, 1],
+          4,
+          "202208"
+        ],
+        "pirnapasov": [
+          [0, 18, 0, 0, 5, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1],
+          1,
+          "202401"
+        ],
+        "rubinstein": [
+          [4, 2, 0, 1, 0, 1, 0, 0, 2, 0, 0, 0, 3, 11, 0],
+          1,
+          "201208"
+        ],
+        "trevino": [[3, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 3, 5], 1, "202101"]
+      }
+    },
+    {
+      "code": "MATH431",
+      "title": "Geometry for Computer Applications",
+      "credits": [3, 3],
+      "since": { "202608": ["William Goldman"] },
+      "grades": [
+        [47, 108, 41, 19, 34, 11, 7, 12, 6, 0, 4, 0, 8, 36, 1],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "collier_brian": [
+          [0, 6, 1, 2, 2, 3, 0, 0, 2, 0, 0, 0, 1, 5, 0],
+          1,
+          "201708"
+        ],
+        "goldman_william": [
+          [42, 92, 27, 8, 23, 6, 1, 6, 0, 0, 4, 0, 5, 21, 1],
+          10,
+          "202508"
+        ],
+        "schafer": [[0, 4, 0, 0, 0, 0, 3, 1, 1, 0, 0, 0, 0, 3, 0], 1, "201408"],
+        "wyss-gallifent": [
+          [5, 6, 13, 9, 9, 2, 3, 5, 3, 0, 0, 0, 2, 7, 0],
+          2,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "MATH432",
+      "title": "Introduction to Topology",
+      "credits": [3, 3],
+      "since": { "202608": ["Boyu Zhang"] },
+      "grades": [
+        [17, 46, 21, 15, 29, 6, 4, 23, 14, 0, 4, 1, 5, 47, 10],
+        13,
+        "202508"
+      ],
+      "byInstructor": {
+        "chadwick": [
+          [0, 6, 2, 1, 6, 1, 1, 4, 4, 0, 0, 0, 0, 4, 1],
+          1,
+          "202408"
+        ],
+        "cohen_joel": [
+          [1, 2, 2, 0, 0, 2, 0, 1, 2, 0, 0, 0, 0, 4, 0],
+          1,
+          "201208"
+        ],
+        "hoganson_hannah": [
+          [3, 11, 4, 2, 6, 0, 3, 2, 0, 0, 1, 0, 1, 2, 1],
+          1,
+          "202508"
+        ],
+        "schafer": [[1, 7, 2, 1, 6, 2, 0, 6, 0, 0, 1, 0, 0, 9, 2], 3, "202008"],
+        "tamvakis": [
+          [4, 1, 2, 3, 2, 0, 0, 1, 3, 0, 0, 0, 0, 2, 1],
+          1,
+          "201908"
+        ],
+        "yeakel": [[1, 4, 1, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0, 5, 1], 1, "201708"],
+        "zhang_boyu": [
+          [5, 5, 8, 2, 1, 0, 0, 1, 2, 0, 0, 0, 0, 10, 2],
+          2,
+          "202308"
+        ],
+        "zickert": [
+          [2, 10, 0, 6, 6, 1, 0, 5, 3, 0, 0, 0, 4, 11, 2],
+          3,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "MATH436",
+      "title": "Differential Geometry of Curves and Surfaces I",
+      "credits": [3, 3],
+      "since": { "202608": ["Richard Wentworth"] },
+      "grades": [
+        [18, 59, 16, 24, 13, 5, 4, 3, 1, 0, 3, 0, 5, 25, 2],
+        12,
+        "202508"
+      ],
+      "byInstructor": {
+        "cristofaro-gardiner": [
+          [6, 9, 4, 3, 1, 1, 1, 0, 0, 0, 0, 0, 3, 2, 0],
+          2,
+          "202308"
+        ],
+        "darvas": [[1, 1, 1, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 1, "202508"],
+        "long_terence": [
+          [1, 25, 0, 5, 1, 0, 1, 0, 0, 0, 0, 0, 0, 5, 0],
+          2,
+          "202108"
+        ],
+        "melnick": [[0, 2, 2, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 1, "201408"],
+        "rosenberg_jonathan": [
+          [1, 3, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 4, 1],
+          1,
+          "202008"
+        ],
+        "rubinstein": [
+          [4, 0, 4, 7, 1, 1, 0, 0, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "201308"
+        ],
+        "wentworth": [
+          [4, 14, 3, 5, 7, 0, 0, 2, 1, 0, 2, 0, 0, 11, 0],
+          3,
+          "202408"
+        ],
+        "yashinski": [
+          [1, 5, 2, 2, 0, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201808"
+        ]
+      }
+    },
+    {
+      "code": "MATH437",
+      "title": "Differential Forms",
+      "credits": [3, 3],
+      "teaching": ["Or Hershkovits"],
+      "grades": [
+        [26, 55, 18, 12, 17, 4, 3, 9, 2, 0, 1, 1, 4, 36, 17],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "chadwick": [
+          [0, 4, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          1,
+          "201801"
+        ],
+        "cristofaro-gardiner": [
+          [7, 4, 3, 3, 1, 1, 1, 2, 0, 0, 0, 0, 1, 4, 3],
+          2,
+          "202501"
+        ],
+        "darvas": [
+          [3, 13, 0, 2, 0, 0, 0, 1, 1, 0, 0, 1, 0, 12, 6],
+          3,
+          "202601"
+        ],
+        "goldman_william": [
+          [6, 3, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 6, 1],
+          1,
+          "201301"
+        ],
+        "hein": [[1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0], 1, "201601"],
+        "mellet": [[2, 4, 1, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0], 1, "201201"],
+        "novikov": [[2, 4, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1], 1, "201501"],
+        "schafer": [[0, 6, 3, 0, 2, 0, 0, 3, 0, 0, 0, 0, 0, 3, 1], 1, "201701"],
+        "wentworth": [
+          [1, 16, 5, 3, 2, 0, 2, 1, 0, 0, 0, 0, 2, 6, 4],
+          3,
+          "202201"
+        ]
+      }
+    },
+    {
+      "code": "MATH445",
+      "title": "Elementary Mathematical Logic",
+      "credits": [3, 3],
+      "since": { "202608": ["Roohollah Ebrahimian"] },
+      "grades": [
+        [19, 32, 22, 17, 31, 22, 14, 14, 15, 5, 6, 5, 8, 49, 4],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "braunfeld": [
+          [1, 3, 1, 0, 2, 0, 1, 1, 2, 0, 0, 0, 0, 6, 0],
+          1,
+          "201908"
+        ],
+        "ebrahimian": [
+          [3, 4, 3, 2, 2, 4, 2, 0, 3, 1, 0, 0, 4, 12, 0],
+          2,
+          "202008"
+        ],
+        "hanson_james": [
+          [9, 2, 5, 3, 3, 5, 0, 1, 0, 0, 1, 1, 0, 6, 1],
+          3,
+          "202308"
+        ],
+        "manning_nathan": [
+          [0, 1, 1, 1, 4, 2, 0, 2, 3, 0, 0, 0, 0, 2, 0],
+          1,
+          "201508"
+        ],
+        "pal_koushik": [
+          [1, 3, 3, 2, 1, 2, 2, 1, 3, 2, 0, 4, 1, 5, 0],
+          1,
+          "201208"
+        ],
+        "papadopoulos_aristomenis": [
+          [5, 3, 1, 3, 2, 0, 1, 2, 0, 0, 0, 0, 0, 2, 1],
+          1,
+          "202508"
+        ],
+        "terry": [[0, 7, 1, 5, 4, 4, 5, 2, 0, 0, 0, 0, 1, 9, 2], 2, "201708"],
+        "wyss-gallifent": [
+          [0, 4, 2, 0, 8, 2, 0, 4, 4, 0, 3, 0, 1, 3, 0],
+          1,
+          "201308"
+        ],
+        "zomback": [[0, 2, 4, 1, 4, 2, 1, 0, 0, 0, 0, 0, 0, 3, 0], 1, "202408"]
+      }
+    },
+    {
+      "code": "MATH446",
+      "title": "Axiomatic Set Theory",
+      "credits": [3, 3],
+      "teaching": ["Michael Laskowski"],
+      "grades": [
+        [8, 71, 23, 1, 29, 11, 0, 11, 4, 0, 1, 0, 11, 13, 22],
+        13,
+        "202601"
+      ],
+      "byInstructor": {
+        "kueker": [[0, 3, 2, 0, 2, 1, 0, 1, 3, 0, 0, 0, 0, 3, 3], 1, "201201"],
+        "laskowski": [
+          [8, 65, 19, 1, 27, 8, 0, 10, 1, 0, 1, 0, 10, 9, 19],
+          11,
+          "202601"
+        ],
+        "terry": [[0, 3, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 1, 0], 1, "201801"]
+      }
+    },
+    {
+      "code": "MATH452",
+      "title": "Introduction to Dynamics and Chaos",
+      "credits": [3, 3],
+      "since": { "202608": ["Margaret Doucette"] },
+      "grades": [
+        [23, 40, 24, 18, 21, 10, 1, 8, 7, 0, 1, 0, 7, 10, 6],
+        11,
+        "202501"
+      ],
+      "byInstructor": {
+        "dolgopyat": [
+          [2, 2, 3, 0, 2, 2, 0, 2, 1, 0, 0, 0, 1, 0, 0],
+          1,
+          "201908"
+        ],
+        "forni": [[0, 4, 7, 2, 4, 0, 0, 1, 1, 0, 0, 0, 0, 2, 0], 1, "201301"],
+        "gulick_denny": [
+          [1, 3, 0, 1, 5, 3, 0, 3, 0, 0, 0, 0, 2, 1, 1],
+          1,
+          "201508"
+        ],
+        "kaloshin": [
+          [0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2],
+          1,
+          "202501"
+        ],
+        "kanigowski": [
+          [0, 6, 2, 5, 0, 2, 0, 0, 1, 0, 0, 0, 2, 2, 0],
+          1,
+          "201808"
+        ],
+        "rosendal": [
+          [0, 3, 4, 1, 0, 3, 0, 1, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "201708"
+        ],
+        "rowland_todd": [
+          [0, 7, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+          1,
+          "202308"
+        ],
+        "trevino": [[2, 0, 2, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1], 1, "202208"],
+        "yancey": [[2, 2, 3, 3, 3, 0, 1, 0, 3, 0, 1, 0, 0, 0, 0], 1, "201408"],
+        "zelerowicz": [
+          [16, 5, 3, 4, 4, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1],
+          2,
+          "202201"
+        ]
+      }
+    },
+    {
+      "code": "MATH456",
+      "title": "Cryptography",
+      "credits": [3, 3],
+      "teaching": ["Sean Gruber", "Daniel Gottesman", "Dana Dachman-Soled"],
+      "since": {
+        "202605": ["Hatice Sahinoglu"],
+        "202608": ["Aravind Srinivasan", "Jonathan Rosenberg", "Shin Song"]
+      },
+      "grades": [
+        [211, 772, 241, 239, 563, 207, 108, 289, 114, 3, 28, 13, 66, 186, 148],
+        27,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [2, 45, 0, 0, 16, 3, 1, 7, 2, 0, 0, 0, 4, 6, 1],
+          2,
+          "202008"
+        ],
+        "alagic": [
+          [11, 29, 13, 21, 15, 10, 6, 10, 4, 0, 2, 1, 5, 12, 37],
+          3,
+          "202601"
+        ],
+        "dachman-soled": [
+          [19, 51, 13, 18, 49, 20, 9, 61, 31, 0, 5, 3, 19, 38, 29],
+          7,
+          "202601"
+        ],
+        "gasarch": [
+          [22, 153, 14, 33, 82, 2, 21, 19, 2, 0, 4, 0, 3, 9, 1],
+          4,
+          "202108"
+        ],
+        "gottesman": [
+          [17, 10, 20, 29, 28, 23, 8, 8, 13, 2, 0, 1, 2, 18, 0],
+          3,
+          "202508"
+        ],
+        "katz_jonathan": [
+          [9, 51, 24, 13, 105, 45, 19, 66, 9, 0, 2, 0, 7, 56, 1],
+          6,
+          "202201"
+        ],
+        "manning_nathan": [
+          [20, 10, 1, 4, 11, 2, 6, 8, 4, 0, 0, 0, 2, 13, 41],
+          2,
+          "202208"
+        ],
+        "papamanthou": [
+          [1, 2, 11, 8, 3, 7, 2, 1, 1, 1, 1, 1, 5, 7, 21],
+          1,
+          "202101"
+        ],
+        "ranellucci": [
+          [10, 5, 7, 5, 4, 3, 0, 2, 5, 0, 0, 0, 2, 4, 0],
+          1,
+          "201708"
+        ],
+        "rosenberg_jonathan": [
+          [3, 14, 14, 16, 28, 6, 2, 29, 11, 0, 1, 2, 3, 3, 0],
+          4,
+          "202308"
+        ],
+        "rowland_todd": [
+          [0, 51, 1, 0, 29, 0, 3, 4, 0, 0, 0, 1, 0, 2, 0],
+          2,
+          "202601"
+        ],
+        "sahinoglu": [
+          [0, 8, 7, 6, 6, 4, 2, 1, 3, 0, 0, 0, 1, 3, 0],
+          1,
+          "202508"
+        ],
+        "schafer": [[0, 4, 3, 1, 4, 2, 2, 4, 2, 0, 4, 1, 3, 1, 0], 1, "201201"],
+        "washington_lawrence": [
+          [52, 231, 65, 53, 129, 43, 10, 48, 13, 0, 1, 0, 4, 6, 17],
+          10,
+          "202301"
+        ],
+        "wong_wiseley": [
+          [19, 35, 15, 8, 12, 13, 2, 5, 4, 0, 6, 0, 2, 1, 0],
+          2,
+          "202501"
+        ],
+        "wyss-gallifent": [
+          [4, 19, 10, 5, 10, 7, 4, 4, 0, 0, 0, 1, 0, 0, 0],
+          1,
+          "202201"
+        ],
+        "yashinski": [
+          [15, 33, 15, 10, 11, 8, 6, 6, 7, 0, 1, 0, 1, 5, 0],
+          2,
+          "202408"
+        ]
+      }
+    },
+    {
+      "code": "MATH461",
+      "title": "Linear Algebra for Scientists and Engineers",
+      "credits": [3, 3],
+      "teaching": ["Allan Yashinski"],
+      "since": {
+        "202605": ["Aayan Pathan", "Jialu Zhou"],
+        "202608": ["Allan Yashinski"]
+      },
+      "grades": [
+        [
+          442, 1118, 672, 611, 1082, 490, 448, 581, 266, 25, 190, 18, 192, 270,
+          96
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [0, 37, 0, 0, 51, 0, 0, 21, 0, 0, 2, 0, 3, 4, 3],
+          1,
+          "201308"
+        ],
+        "balady": [
+          [3, 10, 11, 6, 5, 6, 3, 3, 6, 0, 0, 1, 3, 10, 0],
+          1,
+          "201801"
+        ],
+        "braunfeld": [
+          [21, 74, 21, 5, 7, 1, 0, 1, 0, 0, 0, 0, 1, 4, 17],
+          1,
+          "202001"
+        ],
+        "chen_xuemiao": [
+          [1, 4, 5, 5, 4, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1],
+          1,
+          "202008"
+        ],
+        "delgado": [[1, 4, 4, 4, 5, 2, 1, 1, 0, 1, 1, 1, 0, 5, 0], 1, "201808"],
+        "fernandes": [
+          [39, 46, 0, 7, 2, 0, 1, 0, 0, 0, 0, 0, 2, 1, 23],
+          1,
+          "202001"
+        ],
+        "grillakis": [
+          [53, 86, 101, 97, 106, 103, 61, 51, 37, 0, 13, 0, 23, 50, 4],
+          3,
+          "201901"
+        ],
+        "hanson_james": [
+          [4, 20, 17, 14, 13, 10, 7, 3, 3, 0, 1, 0, 1, 0, 1],
+          1,
+          "202201"
+        ],
+        "kovacheva": [
+          [1, 4, 1, 2, 1, 1, 1, 0, 1, 1, 2, 0, 3, 1, 0],
+          1,
+          "202108"
+        ],
+        "long_terence": [
+          [1, 120, 0, 16, 14, 0, 0, 7, 0, 0, 0, 0, 3, 5, 1],
+          1,
+          "202008"
+        ],
+        "macasieb": [
+          [11, 43, 15, 0, 43, 18, 4, 21, 6, 0, 4, 0, 15, 18, 0],
+          1,
+          "201208"
+        ],
+        "machedon": [
+          [3, 22, 14, 10, 19, 5, 4, 12, 3, 0, 1, 0, 2, 5, 2],
+          1,
+          "202108"
+        ],
+        "manning_benjamin": [
+          [2, 22, 18, 21, 32, 14, 15, 12, 5, 0, 8, 7, 3, 6, 0],
+          2,
+          "201501"
+        ],
+        "mellet": [
+          [57, 55, 34, 13, 113, 16, 14, 76, 13, 7, 18, 0, 18, 26, 3],
+          2,
+          "201908"
+        ],
+        "pal_koushik": [
+          [8, 26, 25, 24, 21, 25, 22, 22, 17, 5, 5, 2, 12, 19, 0],
+          1,
+          "201201"
+        ],
+        "petersdorff": [
+          [3, 6, 4, 1, 10, 0, 0, 2, 2, 0, 0, 0, 0, 2, 0],
+          1,
+          "201501"
+        ],
+        "rosca": [
+          [8, 19, 8, 15, 34, 8, 22, 52, 8, 1, 23, 0, 16, 15, 0],
+          2,
+          "201501"
+        ],
+        "shu": [[14, 16, 0, 14, 18, 0, 6, 6, 0, 0, 0, 0, 2, 2, 6], 1, "202101"],
+        "trivisa": [
+          [16, 70, 57, 40, 135, 30, 42, 63, 11, 3, 16, 5, 13, 15, 7],
+          3,
+          "201608"
+        ],
+        "wang_fei": [
+          [1, 3, 5, 1, 4, 9, 2, 2, 1, 0, 2, 0, 0, 0, 0],
+          1,
+          "201908"
+        ],
+        "yashinski": [
+          [169, 366, 303, 285, 371, 218, 215, 180, 134, 5, 85, 0, 65, 68, 27],
+          13,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH462",
+      "title": "Partial Differential Equations",
+      "credits": [3, 3],
+      "teaching": ["Antoine Mellet", "Manoussos Grillakis"],
+      "since": {
+        "202605": ["Allan Yashinski"],
+        "202608": ["Ricardo Nochetto"]
+      },
+      "grades": [
+        [75, 177, 71, 67, 125, 77, 35, 85, 46, 3, 15, 2, 56, 124, 39],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "antman": [[3, 1, 2, 2, 5, 0, 0, 0, 1, 0, 0, 0, 4, 5, 0], 1, "201308"],
+        "bedrossian": [
+          [0, 6, 2, 1, 5, 1, 1, 0, 2, 0, 0, 0, 0, 2, 1],
+          1,
+          "201508"
+        ],
+        "de_rosa_antonio": [
+          [4, 17, 0, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 2, 5],
+          1,
+          "202101"
+        ],
+        "doboszczak": [
+          [4, 8, 4, 0, 4, 3, 0, 2, 1, 0, 0, 0, 1, 0, 2],
+          1,
+          "202308"
+        ],
+        "forni": [[2, 3, 1, 3, 1, 2, 0, 1, 0, 0, 0, 0, 2, 4, 0], 1, "201608"],
+        "grillakis": [
+          [8, 15, 13, 19, 14, 17, 8, 12, 3, 0, 1, 0, 5, 19, 3],
+          6,
+          "202008"
+        ],
+        "hamilton_david": [
+          [9, 22, 3, 5, 8, 11, 3, 3, 7, 1, 2, 1, 2, 9, 5],
+          5,
+          "202601"
+        ],
+        "manning_benjamin": [
+          [1, 1, 0, 1, 0, 1, 1, 3, 0, 0, 1, 0, 0, 1, 2],
+          1,
+          "201301"
+        ],
+        "margetis": [
+          [1, 5, 6, 0, 12, 3, 0, 3, 0, 0, 1, 0, 1, 2, 1],
+          2,
+          "201808"
+        ],
+        "mellet": [
+          [16, 23, 6, 7, 22, 8, 0, 15, 2, 0, 7, 0, 7, 16, 2],
+          5,
+          "202508"
+        ],
+        "nochetto": [
+          [5, 16, 8, 4, 10, 10, 5, 16, 15, 0, 1, 0, 18, 29, 3],
+          7,
+          "202408"
+        ],
+        "petersdorff": [
+          [0, 10, 0, 0, 5, 0, 0, 5, 0, 0, 1, 0, 5, 3, 1],
+          1,
+          "201201"
+        ],
+        "trivisa": [
+          [7, 26, 8, 5, 15, 9, 7, 8, 8, 0, 0, 0, 3, 11, 9],
+          4,
+          "202301"
+        ],
+        "williams_kendall": [
+          [1, 4, 4, 1, 2, 3, 1, 3, 2, 0, 0, 0, 2, 2, 0],
+          1,
+          "202108"
+        ],
+        "yashinski": [
+          [13, 15, 11, 12, 15, 7, 6, 6, 3, 2, 1, 0, 2, 9, 3],
+          3,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "MATH463",
+      "title": "Complex Variables",
+      "credits": [3, 3],
+      "teaching": [
+        "Stefan Doboszczak",
+        "James Conway",
+        "Boyu Zhang",
+        "Richard Wentworth"
+      ],
+      "since": {
+        "202605": ["Terence Long"],
+        "202608": [
+          "Alexey Okunev",
+          "Allan Yashinski",
+          "David Hamilton",
+          "Shiferaw Berhanu"
+        ]
+      },
+      "grades": [
+        [150, 209, 75, 83, 169, 71, 49, 123, 65, 5, 46, 5, 55, 124, 35],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "balan": [[1, 3, 1, 1, 8, 2, 2, 3, 3, 0, 1, 0, 1, 5, 0], 1, "201301"],
+        "berhanu_shiferaw": [
+          [15, 9, 6, 4, 6, 4, 7, 6, 3, 0, 0, 1, 5, 10, 1],
+          3,
+          "202601"
+        ],
+        "boyle_mcblaine": [
+          [2, 5, 0, 0, 1, 1, 0, 1, 1, 0, 2, 0, 1, 3, 0],
+          1,
+          "201408"
+        ],
+        "braunfeld": [
+          [2, 1, 2, 5, 5, 1, 1, 3, 1, 0, 2, 0, 1, 3, 0],
+          1,
+          "201901"
+        ],
+        "brosnan": [[2, 3, 0, 0, 0, 2, 1, 2, 0, 0, 0, 1, 5, 1, 0], 1, "202408"],
+        "cerrai": [[0, 3, 1, 3, 4, 2, 1, 5, 1, 0, 0, 0, 1, 1, 0], 1, "201801"],
+        "chen_xuemiao": [
+          [2, 3, 1, 1, 2, 3, 3, 0, 0, 0, 1, 0, 0, 1, 0],
+          1,
+          "202201"
+        ],
+        "cremins": [
+          [0, 16, 0, 0, 4, 0, 0, 4, 0, 0, 2, 0, 2, 0, 0],
+          1,
+          "201201"
+        ],
+        "fitzpatrick_patrick": [
+          [0, 8, 0, 0, 9, 0, 0, 6, 0, 0, 2, 0, 0, 3, 0],
+          1,
+          "201508"
+        ],
+        "gholampour": [
+          [3, 7, 0, 4, 4, 3, 2, 3, 0, 0, 1, 0, 0, 2, 0],
+          1,
+          "202401"
+        ],
+        "grillakis": [
+          [3, 11, 5, 5, 9, 0, 1, 5, 5, 0, 1, 0, 4, 3, 1],
+          2,
+          "201908"
+        ],
+        "hamilton_david": [
+          [19, 15, 10, 0, 25, 3, 1, 10, 14, 0, 4, 0, 5, 33, 11],
+          9,
+          "202508"
+        ],
+        "jakobson": [
+          [3, 3, 1, 1, 7, 0, 0, 5, 2, 0, 1, 2, 4, 9, 3],
+          2,
+          "202001"
+        ],
+        "kaloshin": [
+          [2, 7, 3, 2, 7, 4, 2, 3, 0, 0, 0, 0, 0, 1, 0],
+          2,
+          "201808"
+        ],
+        "lawrie": [[16, 8, 1, 3, 0, 1, 0, 1, 2, 0, 0, 0, 0, 1, 1], 1, "202601"],
+        "margetis": [
+          [1, 8, 4, 0, 5, 6, 0, 1, 0, 0, 2, 0, 0, 3, 0],
+          1,
+          "201501"
+        ],
+        "mellet": [
+          [48, 55, 13, 25, 43, 10, 17, 34, 17, 5, 16, 0, 11, 21, 6],
+          11,
+          "202501"
+        ],
+        "rosca": [[0, 5, 6, 3, 4, 4, 2, 4, 4, 0, 2, 0, 1, 2, 1], 2, "201401"],
+        "wentworth": [
+          [6, 12, 5, 9, 10, 6, 3, 6, 2, 0, 1, 0, 2, 10, 0],
+          3,
+          "202508"
+        ],
+        "williams_kendall": [
+          [1, 4, 1, 1, 4, 2, 3, 9, 3, 0, 2, 0, 2, 0, 1],
+          1,
+          "202601"
+        ],
+        "winkelnkemper": [
+          [5, 7, 2, 2, 3, 5, 0, 2, 1, 0, 0, 0, 0, 1, 0],
+          1,
+          "201301"
+        ],
+        "yang_sewon": [
+          [3, 1, 6, 4, 2, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0],
+          1,
+          "202108"
+        ],
+        "yashinski": [
+          [16, 11, 7, 9, 6, 9, 2, 5, 3, 0, 6, 1, 6, 10, 10],
+          3,
+          "202301"
+        ],
+        "zickert": [[0, 4, 0, 1, 1, 1, 0, 5, 2, 0, 0, 0, 4, 1, 0], 1, "202601"]
+      }
+    },
+    {
+      "code": "MATH464",
+      "title": "Transform Methods",
+      "credits": [3, 3],
+      "teaching": ["Shiferaw Berhanu"],
+      "since": { "202608": ["Shiferaw Berhanu"] },
+      "grades": [
+        [45, 92, 42, 23, 79, 29, 19, 52, 18, 1, 33, 3, 32, 86, 23],
+        28,
+        "202601"
+      ],
+      "byInstructor": {
+        "antman": [[0, 6, 2, 1, 7, 0, 0, 3, 1, 0, 1, 0, 2, 5, 0], 1, "201301"],
+        "balan": [
+          [13, 23, 15, 9, 28, 14, 5, 27, 4, 0, 20, 2, 13, 34, 8],
+          10,
+          "202401"
+        ],
+        "berhanu_shiferaw": [
+          [10, 7, 4, 3, 3, 4, 4, 3, 2, 1, 1, 1, 5, 10, 3],
+          3,
+          "202601"
+        ],
+        "czaja": [[0, 4, 0, 0, 7, 1, 3, 2, 0, 0, 4, 0, 2, 1, 0], 1, "201708"],
+        "kaloshin": [
+          [1, 3, 3, 0, 3, 2, 1, 4, 1, 0, 0, 0, 0, 4, 0],
+          1,
+          "201901"
+        ],
+        "lawrie": [[11, 3, 0, 2, 2, 1, 0, 1, 0, 0, 0, 0, 0, 4, 1], 1, "202508"],
+        "levy": [[0, 18, 4, 0, 10, 0, 0, 7, 3, 0, 0, 0, 2, 9, 0], 2, "201501"],
+        "margetis": [
+          [3, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202208"
+        ],
+        "okoudjou": [
+          [1, 0, 2, 4, 3, 4, 1, 0, 0, 0, 0, 0, 3, 3, 0],
+          1,
+          "201601"
+        ],
+        "petersdorff": [
+          [6, 12, 6, 1, 3, 0, 1, 3, 5, 0, 3, 0, 2, 10, 11],
+          4,
+          "202201"
+        ],
+        "rowland_todd": [
+          [0, 9, 5, 2, 3, 3, 4, 1, 0, 0, 0, 0, 2, 3, 0],
+          2,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "MATH470",
+      "title": "Mathematics for Secondary Education",
+      "credits": [3, 3],
+      "teaching": ["Dana Grosser-Clarkson"],
+      "grades": [
+        [17, 134, 26, 15, 15, 8, 4, 4, 2, 1, 0, 0, 3, 2, 4],
+        11,
+        "202601"
+      ],
+      "byInstructor": {
+        "grosser-clarkson": [
+          [16, 120, 16, 5, 2, 1, 1, 2, 0, 0, 0, 0, 1, 2, 4],
+          8,
+          "202601"
+        ],
+        "vannetta": [
+          [0, 8, 10, 6, 7, 4, 2, 1, 0, 1, 0, 0, 1, 0, 0],
+          2,
+          "201708"
+        ],
+        "wilson_elizabeth": [
+          [1, 6, 0, 4, 6, 3, 1, 1, 2, 0, 0, 0, 1, 0, 0],
+          1,
+          "201208"
+        ]
+      }
+    },
+    {
+      "code": "MATH475",
+      "title": "Combinatorics and Graph Theory",
+      "credits": [3, 3],
+      "teaching": ["Wiseley Wong"],
+      "since": { "202608": ["Qendrim Gashi", "Wiseley Wong"] },
+      "grades": [
+        [68, 160, 67, 52, 100, 48, 22, 39, 37, 3, 27, 1, 36, 52, 15],
+        23,
+        "202601"
+      ],
+      "byInstructor": {
+        "adams_jeffrey": [
+          [1, 47, 1, 5, 36, 0, 0, 16, 3, 0, 5, 0, 3, 6, 0],
+          4,
+          "202108"
+        ],
+        "braunfeld": [
+          [6, 4, 1, 1, 2, 0, 0, 0, 1, 0, 0, 0, 1, 1, 5],
+          1,
+          "202101"
+        ],
+        "ebrahimian": [
+          [6, 5, 4, 3, 4, 4, 1, 0, 1, 2, 1, 1, 8, 8, 5],
+          2,
+          "202001"
+        ],
+        "wilson_elizabeth": [
+          [2, 10, 2, 4, 9, 3, 2, 1, 1, 0, 0, 0, 1, 1, 0],
+          1,
+          "201301"
+        ],
+        "wong_wiseley": [
+          [53, 94, 59, 39, 49, 41, 19, 22, 31, 1, 21, 0, 23, 36, 5],
+          15,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "MATH489",
+      "title": "Research Interactions in Mathematics; Research Interactions in Mathematics",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "MATH498A",
+      "title": "Selected Topics in Mathematics",
+      "credits": [1, 9],
+      "teaching": [],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "MATH498C",
+      "title": "Selected Topics in Mathematics; Graph Theory",
+      "credits": [3, 3],
+      "teaching": ["Wiseley Wong"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "MATH498T",
+      "title": "Selected Topics in Mathematics; Advanced Linear Optimization",
+      "credits": [3, 3],
+      "since": { "202608": ["Archana Khurana"] },
+      "grades": [[3, 4, 2, 3, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], 1, "202301"],
+      "byInstructor": {
+        "khurana": [[3, 4, 2, 3, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], 1, "202301"]
+      }
+    }
+  ]
+}

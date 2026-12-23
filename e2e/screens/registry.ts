@@ -141,9 +141,9 @@ export const STATE_WAIVERS: StateWaivers = {
   "/plan": { "signed out": NO_ACCOUNT },
   "/reviews/demo": {
     "signed out": NO_ACCOUNT,
-    loading: "it loads no data: everything on it comes with the page",
-    error: "it loads no data, so nothing on it can fail to load",
-    full: "its one course and its samples are fixed, and shown whole",
+    loading: "its data is in the app: a page shows once it's read",
+    error: "its data is in the app, so nothing on it can fail to load",
+    full: "its courses and its samples are fixed, and shown whole",
   },
 };
 
@@ -2328,67 +2328,113 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
+  // The demo, up whatever the flags say: the same pages over its own data.
   {
     route: "/reviews/demo",
-    state: "course",
+    state: "front page",
     kind: "filled",
     path: "/reviews/demo",
-    ready: heading("Algorithms", 1),
+    ready: heading("Reviews", 1),
   },
   {
-    route: "/reviews/demo",
-    state: "one instructor's grades",
+    route: "/reviews/demo/$slug",
+    state: "a course",
     kind: "filled",
-    path: "/reviews/demo?instructor=kruskal&term=202508",
-    ready: text("Everyone in CMSC351, all terms"),
+    path: "/reviews/demo/cmsc351",
+    ready: heading(/Algorithms$/, 1),
   },
   {
-    route: "/reviews/demo",
-    state: "instructor open",
+    route: "/reviews/demo/$slug",
+    state: "one term's grades",
     kind: "filled",
-    path: "/reviews/demo",
-    // Opened here, not by the address: a phone's sheet scales the page.
-    ready: async (page) => {
-      await page
-        .getByRole("list", { name: "Who's taught it" })
-        .getByRole("button", { name: "Clyde Kruskal" })
-        .click();
-      await heading("Clyde Kruskal", 2)(page);
-    },
+    path: "/reviews/demo/cmsc351?term=202508",
+    ready: heading(/Algorithms$/, 1),
   },
   {
-    route: "/reviews/demo",
+    route: "/reviews/demo/$slug",
+    state: "an instructor",
+    kind: "filled",
+    path: "/reviews/demo/kruskal",
+    ready: heading("Clyde Kruskal", 1),
+  },
+  {
+    route: "/reviews/demo/$slug",
+    state: "an instructor in a course",
+    kind: "filled",
+    path: "/reviews/demo/kruskal?course=CMSC351",
+    ready: text("Everyone in CMSC351"),
+  },
+  {
+    route: "/reviews/demo/$slug",
     state: "writing",
     kind: "filled",
-    path: "/reviews/demo",
+    path: "/reviews/demo/cmsc351",
     ready: async (page) => {
       await page.getByRole("button", { name: "Write a review" }).click();
-      await heading("Write a review", 2)(page);
-    },
-  },
-  {
-    route: "/reviews/demo",
-    state: "yours",
-    kind: "filled",
-    path: "/reviews/demo?yours=1",
-    ready: async (page) => {
       await expect(
-        page.getByRole("list", { name: "Your reviews" }),
+        page.getByRole("form", { name: "Write a review" }),
       ).toBeVisible(LOAD);
     },
   },
   {
-    route: "/reviews/demo",
-    state: "no matches",
+    route: "/reviews/demo/$slug",
+    state: "reporting",
+    kind: "filled",
+    path: "/reviews/demo/cmsc351",
+    ready: async (page) => {
+      await page
+        .getByRole("button", { name: "More for this review" })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "Report" }).click();
+      await expect(
+        page.getByRole("form", { name: "Report this review" }),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/reviews/demo/$slug",
+    state: "no reviews at this rating",
     kind: "empty",
-    path: "/reviews/demo?rating=low",
-    ready: heading("No sample reviews match", 3),
+    path: "/reviews/demo/cmsc351?rating=low",
+    ready: text("No reviews rated under 3 stars."),
+  },
+  {
+    route: "/reviews/demo/mine",
+    state: "yours",
+    kind: "filled",
+    path: "/reviews/demo/mine",
+    ready: async (page) => {
+      await expect(page.locator("article[data-review]").first()).toBeVisible(
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/reviews/demo/policy",
+    state: "filled",
+    kind: "filled",
+    path: "/reviews/demo/policy",
   },
   {
     route: "/reviews/$slug",
     state: "CMSC351",
     kind: "filled",
     path: "/reviews/cmsc351",
+  },
+  {
+    route: "/reviews/$slug",
+    state: "an instructor",
+    kind: "filled",
+    path: "/reviews/ashdown-keiko",
+    ready: heading("Keiko Ashdown", 1),
+  },
+  {
+    route: "/reviews/$slug",
+    state: "an instructor nobody's reviewed",
+    kind: "empty",
+    path: "/reviews/dario-castellano?course=CMSC426",
+    ready: heading("Dario Castellano", 1),
   },
   {
     route: "/reviews/mine",

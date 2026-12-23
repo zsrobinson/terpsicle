@@ -23,6 +23,20 @@ export function reviewsHomeHead(): PageHead {
   });
 }
 
+/**
+ * Any page of the demo at /reviews/demo: its own title, and never in a
+ * search engine, since its reviews are samples (docs/decisions.md).
+ */
+export function reviewsDemoHead(title = tabTitle("Reviews")): PageHead {
+  return pageHead({
+    title: title.replace(/( · Terpsicle)?$/, " (demo)$1"),
+    description:
+      "What course and instructor reviews could look like in Terpsicle.",
+    path: "/reviews/demo",
+    noindex: true,
+  });
+}
+
 // ---------- courses ----------
 
 export function courseTitle(data: CoursePageData): string {

@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowRight, PenLine } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { ClassFacts, ClassName } from "~/components/class-row";
 import {
+  type ClassTaken,
   classesToReview,
   courseSlug,
   instructorSlug,
@@ -18,25 +19,27 @@ import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
 import { useClassTitles } from "~/features/home/class-titles";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
-import { PageSection } from "~/ui/page-section";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { browserReader, loadPlanetTerp } from "./data";
 import { useAccountView, useReviewsLevel, useSignedIn } from "./level";
-import { TookSource, useClassesTaken, useMineSettled } from "./review-box";
+import { SampleBadge } from "./review-card";
 import { useMine } from "./reviews-section";
+import { useDemo, useReviewsRoutes } from "./site";
+import { TookSource, useClassesTaken, useMineSettled } from "./your-classes";
 
 // The narrow column of /reviews (owner, 2026-09-29: "a list of recent
 // professors you haven't reviewed, and below that a list of ones you
-// have"). Your classes, as the review box knows them (src/core/reviews/
+// have"). Your classes, as an instructor's page knows them (src/core/reviews/
 // took.ts): the four-year plan's past terms, and Schedule's for terms the
 // Schedule of Classes still lists, newest first, each a step from the
 // form. A class whose instructor your plans don't name goes to its
 // course's page, which asks who. Then your reviews, newest first. Signed
 // out, the classes are there to read about; signing in is asked on the page
-// you'd review from (owner, 2026-09-30). Quiet bands and notes, never a
-// banner.
+// you'd review from (owner, 2026-09-30). Plain rows and notes,
+// never a banner.
 
 /** Rows each list shows: the newest first. */
 const SHOWN = 6;
@@ -51,10 +54,11 @@ interface Row extends TookHere {
  * you've reviewed. Null until it's worked out (or while waiting).
  */
 export function useYourClasses(
+  taken: readonly ClassTaken[] | null,
   reviewed: ReadonlySet<string> | null,
 ): Row[] | null {
-  const taken = useClassesTaken();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const demo = useDemo();
   const keys = reviewed ? [...reviewed].sort().join("|") : null;
   useEffect(() => {
     if (keys === null || taken === null) return;
@@ -62,7 +66,7 @@ export function useYourClasses(
     void (async () => {
       const done = new Set(keys ? keys.split("|") : []);
       const found = classesToReview(taken, done).slice(0, SHOWN);
-      const reader = await browserReader();
+      const reader = demo?.reader ?? (await browserReader());
       const withIds = await Promise.all(
         found.map(async (r) => {
           const name = r.instructor;
@@ -78,7 +82,7 @@ export function useYourClasses(
     return () => {
       live = false;
     };
-  }, [keys, taken]);
+  }, [keys, taken, demo]);
   return rows;
 }
 
@@ -106,6 +110,8 @@ export function YourReviewsColumn() {
   const level = useReviewsLevel();
   const mine = useMine();
   const settled = useMineSettled();
+  const demo = useDemo();
+  const taken = useClassesTaken();
   const writing = level === "on";
   // Signed in, it waits for your reviews; signed out (as this browser last
   // was, while /api/me confirms), there are none to wait for.
@@ -118,14 +124,15 @@ export function YourReviewsColumn() {
     ? new Set(
         mineHere
           ? mine
-              .filter((r) => r.status !== "rejected")
+              .filter((r) => r.status !== "rejected" && !demo?.isSample(r.id))
               .map((r) => reviewedKey(r.course, r.reviewedName))
           : [],
       )
     : null;
-  const rows = useYourClasses(reviewed);
+  const rows = useYourClasses(taken, reviewed);
   const titleOf = useClassTitles(rows);
   const planListed = useAccount((s) => s.flags.plan);
+  const routes = useReviewsRoutes();
   const yours = view === "signed-in" ? reviewsByRecency(mine) : [];
   // Until it knows what to say, the section's shape: never the signed-out
   // words first (owner, 2026-09-30).
@@ -138,7 +145,7 @@ export function YourReviewsColumn() {
         aside={rows.length > 0 ? <ClassesFrom rows={rows} /> : undefined}
       >
         {rows.length > 0 ? (
-          <RowList as="ul" aria-label="Classes to review" className={BANDS}>
+          <RowList as="ul" aria-label="Classes to review" edge="column">
             {rows.map((r) => (
               <ClassRow
                 key={reviewedKey(r.course, r.instructor ?? "")}
@@ -148,7 +155,7 @@ export function YourReviewsColumn() {
               />
             ))}
           </RowList>
-        ) : mineHere && yours.length > 0 ? (
+        ) : mineHere && taken !== null && taken.length > 0 ? (
           <p className="text-muted">
             You've reviewed every class from your plans. Thanks.
           </p>
@@ -176,39 +183,34 @@ export function YourReviewsColumn() {
           size="reading"
           title="Your reviews"
           aside={
-            <WithTooltip label="Everything you've written, and where each stands">
-              <Link
-                to="/reviews/mine"
-                className="inline-flex items-center gap-1 font-medium text-muted text-xs hover:text-fg"
-              >
-                All
-                <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            </WithTooltip>
+            <Link to={routes.mine} className={SECTION_LINK}>
+              See all
+            </Link>
           }
         >
-          <RowList as="ul" aria-label="Your reviews" className={BANDS}>
+          <RowList as="ul" aria-label="Your reviews" edge="column">
             {yours.slice(0, SHOWN).map((r) => (
               <ListRow
                 key={r.id}
                 as="li"
-                className={BAND}
+                className="hover:bg-hover"
                 secondary={`${formatMonthYear(r.createdAt.slice(0, 7))} · ${reviewStanding(r).label}`}
+                trail={
+                  demo?.isSample(r.id) ? <SampleBadge id={r.id} /> : undefined
+                }
               >
-                <WithTooltip
-                  label={`Reviews of ${r.instructorName} in ${r.course}`}
+                <Link
+                  to={routes.page}
+                  params={{ slug: instructorSlug(r.instructorId) }}
+                  search={{ course: r.course }}
+                  className={cn(ROW_COVER, "block")}
                 >
-                  <Link
-                    to="/reviews/$slug"
-                    params={{ slug: instructorSlug(r.instructorId) }}
-                    search={{ course: r.course }}
-                    className={cn(ROW_COVER, "block truncate text-sm")}
-                  >
-                    <span className="font-medium">{r.instructorName}</span>{" "}
-                    <span className="text-muted">in</span>{" "}
-                    <span className="ident">{r.course}</span>
-                  </Link>
-                </WithTooltip>
+                  <ClassName
+                    course={r.course}
+                    instructor={r.instructorName}
+                    title={null}
+                  />
+                </Link>
               </ListRow>
             ))}
           </RowList>
@@ -217,19 +219,6 @@ export function YourReviewsColumn() {
     </>
   );
 }
-
-/**
- * The column's lists: each item its own soft band, no rules between
- * (owner, 2026-09-30: "no more separator lines between items but keep
- * visually distinct"). Their hover is the list's one gliding fill: a band
- * under the pointer drops its own for it. Pressed, it's the soft gray at
- * once (`hover:bg-hover`, styles.css).
- */
-const BANDS = "flex flex-col gap-2";
-const BAND = cn(
-  "relative border-b-0 bg-band px-3 hover:bg-hover",
-  RADIUS.rowMulti,
-);
 
 /** The column's shape while it finds out whose it is. */
 function ColumnPlaceholder() {
@@ -240,7 +229,7 @@ function ColumnPlaceholder() {
       className="flex flex-col gap-4"
     >
       <Skeleton className="h-7 w-1/2" />
-      <div className={BANDS}>
+      <div className="flex flex-col gap-2">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className={cn("h-14 w-full", RADIUS.rowMulti)} />
         ))}
@@ -263,18 +252,19 @@ function ClassRow({
   title: string | null;
   write: boolean;
 }) {
+  const routes = useReviewsRoutes();
   const name = row.instructor;
   const words = <ClassName {...row} title={title} />;
-  const className = cn(ROW_COVER, "block text-sm");
+  const className = cn(ROW_COVER, "block");
   return (
     <WithTooltip label={title ?? ""} wordless disabled={!title}>
       <ListRow
         as="li"
-        className={BAND}
+        className="hover:bg-hover"
         secondary={<ClassFacts {...row} title={title} ask />}
         trail={
           write ? (
-            <span className="flex items-center gap-1 font-medium text-fg text-xs">
+            <span className="flex items-center gap-1 text-fg">
               <PenLine size={13} aria-hidden="true" />
               Review
             </span>
@@ -283,7 +273,7 @@ function ClassRow({
       >
         {name && row.id ? (
           <Link
-            to="/reviews/$slug"
+            to={routes.page}
             params={{ slug: instructorSlug(row.id) }}
             search={
               write
@@ -296,7 +286,7 @@ function ClassRow({
           </Link>
         ) : (
           <Link
-            to="/reviews/$slug"
+            to={routes.page}
             params={{ slug: courseSlug(row.course) }}
             search={write && name ? { write: name } : {}}
             className={className}
