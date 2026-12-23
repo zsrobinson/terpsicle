@@ -1,6 +1,7 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share";
 import { signInContext, signInNewUser } from "./test-user";
+import { haveTextFace } from "./text-face";
 
 // The top bar (docs/RULES.md §2; docs/decisions.md, "The top bar has one
 // form per width"): everything in it fits on one line at every width, a
@@ -899,7 +900,7 @@ test("on a phone's shared schedule, Save a copy and close take their own taps", 
   });
   await page.goto(SHARED);
   await expect(save).toBeEnabled({ timeout: LOAD });
-  await page.evaluate(() => document.fonts.ready);
+  await haveTextFace(page);
   for (const width of [430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: 700 });
     // The problem count drew over Close, so a tap on it opened Problems;
