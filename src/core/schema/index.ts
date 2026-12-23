@@ -1,8 +1,10 @@
-// The shared data contract. Prose version: docs/DATA.md. Three families stay
-// out of this barrel, since every page loads it and zod objects don't
-// tree-shake: the admin panel's schemas (import ~/core/schema/admin),
-// Plan's four-year doc (import ~/core/schema/four-year) and notifications
-// (import ~/core/schema/notifications).
+// The shared data contract. Prose version: docs/DATA.md. A page loads only the
+// files whose schemas it uses (scripts/pure-schemas.ts), but all of what's used
+// anywhere in each: what the route tree checks (search params, enums) goes in
+// small files of its own (`*-url`, `*-enums`), since every page loads that.
+// Three families are imported from their own files instead of here: the admin
+// panel's (~/core/schema/admin), Plan's four-year doc
+// (~/core/schema/four-year) and notifications (~/core/schema/notifications).
 export * from "./api";
 export * from "./auth";
 export * from "./calendar";

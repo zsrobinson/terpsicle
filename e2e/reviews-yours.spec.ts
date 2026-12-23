@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { accountArea, pageHydrated } from "./account";
+import { accountArea, live, pageHydrated } from "./account";
 
 // Terpsicle Reviews in two columns (owner, 2026-09-29), on `pnpm dev:mock`:
 // the search as an autocomplete over the page, the smaller one in the family
@@ -174,7 +174,9 @@ test("past the front door, the bar has the search", async ({
   if (isMobile) {
     // A phone's bar has the magnifier; the search opens in a sheet.
     await expect(box).toBeHidden();
-    await bar(page).getByRole("button", { name: "Search reviews" }).click();
+    const search = bar(page).getByRole("button", { name: "Search reviews" });
+    await live(search);
+    await search.click();
     const sheet = page.getByRole("dialog", { name: "Search reviews" });
     box = sheet.getByRole("combobox", {
       name: "Search instructors and courses",

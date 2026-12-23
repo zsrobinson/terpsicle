@@ -11,8 +11,8 @@ the aggregate **Check, build, e2e** waits for it.
 
 Every **screen state** in `e2e/screens/registry.ts` is captured at a phone's
 size (390×844, touch) and a desktop's (1440×900), in light and dark, on
-`pnpm dev:mock`. Each capture is a fresh browser; signed-in states sign in a
-fresh test-mode person. On each capture, after the page has settled (data
+the mock data. Each capture is a fresh browser that already has the text
+face; signed-in states sign in a fresh test-mode person. On each capture, after the page has settled (data
 loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 
 | Check | Fails when |
@@ -105,7 +105,7 @@ on.
   seen; and known failures no longer seen. The same Markdown is in that
   job's log, and each shard prints its own part in its log ("This shard's
   findings"), for when the artifacts can't be downloaded.
-- **Pictures:** the `screens-1` … `screens-4` artifacts (one per shard).
+- **Pictures:** the `screens-<n>` artifacts (one per shard).
   Each has `phone/` and `desktop/` PNGs named
   `<route>--<state>--<size>--<theme>.png`, and `findings/` with the same
   name in JSON. A `frame-shift` there also has `frames`: the moved

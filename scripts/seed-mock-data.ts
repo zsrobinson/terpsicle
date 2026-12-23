@@ -23,39 +23,60 @@ interface LocalD1 {
 /** When the mock reviews were "stored": the fixtures' clock. */
 const SEEDED_AT = "2026-09-26T05:17:00.000Z";
 
-/** Replaces each mock instructor's reviews, as src/jobs/planetterp-reviews.ts does. */
+/**
+ * Replaces the mock instructors' reviews, as src/jobs/planetterp-reviews.ts
+ * does for real ones. Every row goes over as one JSON parameter: through
+ * wrangler's proxy each `prepare` and `bind` is a blocking round trip, and
+ * one an instructor and a review took 20 s of every mock server's start.
+ */
 async function seedPlanetTerpReviews(db: LocalD1): Promise<void> {
-  for (const p of mockPlanetTerpReviews) {
-    const { records, hash } = await planetTerpReviewRecords(p.slug, p.reviews);
-    await db.batch([
-      db
-        .prepare("DELETE FROM planetterp_reviews WHERE instructor_id = ?1")
-        .bind(p.slug),
-      ...records.map((r) =>
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO planetterp_reviews
-               (id, instructor_id, course, rating, expected_grade, body, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-          )
-          .bind(
-            r.id,
-            p.slug,
-            r.course,
-            r.rating,
-            r.expectedGrade,
-            r.body,
-            r.created,
+  const sets = await Promise.all(
+    mockPlanetTerpReviews.map(async (p) => ({
+      slug: p.slug,
+      ...(await planetTerpReviewRecords(p.slug, p.reviews)),
+    })),
+  );
+  await db.batch([
+    db
+      .prepare(
+        `DELETE FROM planetterp_reviews
+         WHERE instructor_id IN (SELECT value FROM json_each(?1))`,
+      )
+      .bind(JSON.stringify(sets.map((s) => s.slug))),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO planetterp_reviews
+           (id, instructor_id, course, rating, expected_grade, body, created_at)
+         SELECT value ->> 'id', value ->> 'slug', value ->> 'course',
+                value ->> 'rating', value ->> 'expectedGrade',
+                value ->> 'body', value ->> 'created'
+         FROM json_each(?1)`,
+      )
+      .bind(
+        JSON.stringify(
+          sets.flatMap(({ slug, records }) =>
+            records.map((r) => ({ slug, ...r })),
           ),
+        ),
       ),
-      db
-        .prepare(
-          `INSERT OR REPLACE INTO planetterp_review_sets
-             (instructor_id, hash, count, updated_at) VALUES (?1, ?2, ?3, ?4)`,
-        )
-        .bind(p.slug, hash, records.length, SEEDED_AT),
-    ]);
-  }
+    db
+      .prepare(
+        `INSERT OR REPLACE INTO planetterp_review_sets
+           (instructor_id, hash, count, updated_at)
+         SELECT value ->> 'slug', value ->> 'hash', value ->> 'count', ?2
+         FROM json_each(?1)`,
+      )
+      .bind(
+        JSON.stringify(
+          sets.map(({ slug, hash, records }) => ({
+            slug,
+            hash,
+            count: records.length,
+          })),
+        ),
+        SEEDED_AT,
+      ),
+  ]);
 }
 
 export async function seedMockData(): Promise<number> {

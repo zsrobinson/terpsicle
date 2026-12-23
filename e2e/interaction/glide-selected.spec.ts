@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { SCREENS } from "../screens/registry";
+import { addressOf, SCREENS } from "../screens/registry";
 import { signInNewUser } from "../test-user";
 
 // Review r9 (docs/RULES.md §8): the gliding fill faded out over the open
@@ -173,8 +173,8 @@ for (const colorScheme of ["light", "dark"] as const)
     );
     if (!state) throw new Error("no such state");
     await signInNewUser(page, "/privacy");
-    await state.setup?.(page);
-    await page.goto(state.path);
+    await state.setup?.(page, "desktop", colorScheme);
+    await page.goto(addressOf(state, "desktop", colorScheme));
     await state.ready?.(page, "desktop");
     const card = page.getByTestId("todo-chip").filter({
       has: page.getByRole("checkbox", { name: "Done: Project 2" }),

@@ -44,7 +44,7 @@ Admins are not configuration: see "Admins".
 
 ## Google Cloud setup (the owner)
 
-Done once, in the [Google Cloud console](https://console.cloud.google.com/), in a project named "Terpsicle" (STATUS.md records what's done):
+Done once, in the [Google Cloud console](https://console.cloud.google.com/), in a project named "Terpsicle":
 
 1. **Google Auth Platform → Branding.** App name "Terpsicle"; a user support email; the logo; home page `https://terpsicle.com`; privacy policy `https://terpsicle.com/privacy`; terms of service `https://terpsicle.com/terms`; authorized domain `terpsicle.com` (verify it in [Search Console](https://search.google.com/search-console) first); a developer contact email.
 2. **Audience.** User type **External**, then **Publish app** (In production). While it's in Testing, only 100 listed test users can sign in.
