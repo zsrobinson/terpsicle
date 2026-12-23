@@ -45,7 +45,8 @@ import {
   FIXTURE_NOW,
   semestersOnRecord,
 } from "~/fixtures";
-import { clearPublishedCache } from "./data";
+import { searchCoursesAnswer } from "./answers/catalog";
+import { clearPublishedCache, mcpData } from "./data";
 import { handleMcp, MCP_PATH, MCP_SERVER_CARD_PATH } from "./handler";
 
 // /mcp (docs/MCP.md): the public MCP server over the published files, as
@@ -388,6 +389,24 @@ describe("the tools", () => {
     });
     expect(open.value.results).toHaveLength(1);
     expect(open.value.nextOffset).toBe(1);
+    // Never a page the tool would refuse: past its last offset, narrow down.
+    const codes = Array.from(
+      { length: 600 },
+      (_, i) => `CMSC${100 + (i % 100)}${"ABCDEF"[Math.floor(i / 100)]}`,
+    );
+    const rows = codes.map((c): CourseSearchRow => [c, "Topics", 3, 3, []]);
+    const page = await searchCoursesAnswer(
+      {
+        ...mcpData(env.DATA),
+        courseSearchRows: async () => ({ hash: "many", rows }),
+        deptCourses: async () => codes.map((code) => aCourse({ code })),
+      },
+      { dept: "CMSC", limit: 15, offset: 495 },
+      new Date(FIXTURE_NOW),
+    );
+    expect(page.results).toHaveLength(15);
+    expect(page.nextOffset).toBeNull();
+    expect(page.note).toContain("Narrow");
     const nothing = await tool("umd_search_courses", {});
     expect(nothing.error).toContain("Give a query");
     const badGenEd = await tool("umd_search_courses", { gen_eds: ["XXXX"] });
