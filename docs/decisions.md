@@ -1129,6 +1129,11 @@ Revisit if: a production escape reveals a missing browser seam, or routine check
 The owner kept catching small UI slips by eye and wants them impossible to ship. A registry lists every route's states (`e2e/screens/registry.ts`); the Screens job captures each at phone and desktop sizes, light and dark, and fails on covered or clipped text, a second filled button per view, sideways scroll, axe, frame layout shift or CLS over 0.02, and anything but one `<h1>` (docs/QUALITY-GATE.md). It's a set of rules, not a comparison with saved pictures, so nothing needs approving. Findings a PR doesn't fix are listed as known failures with their reason, never by loosening a check. Agent defaults: 30% of a text's sample points under a painted element counts as covered; four shards with two workers each; no retries, since a finding isn't flake.
 Revisit if: the job's time or false findings start costing more than the slips it catches, or a design-critic review of the captures is added on top.
 
+### CI's browser tests run a build
+2026-12-23 · agent · process
+The critical journeys and Screens run on a build of the mock app (`pnpm preview:mock`), not `pnpm dev:mock`. The dev server compiled the app while the tests ran, which took about half of a shard's time and hid what only a build does: a tab bar chunk that failed to load took the page down with it, and nothing caught it. Locally the dev server stays the default, since a change shows at once; `E2E_BUILT=1` runs what CI runs.
+Revisit if: the mock build and the dev server start to differ in ways a test has to know about beyond a file's name.
+
 ### Local test servers skip the sign-in limits
 2026-10-05 · owner · process
 "sure, if that makes sense go for it." A full e2e run shares one IP and ran out of test sign-ins (60 an hour). `auth/test-sign-in` and `me` skip their per-IP limit only for a loopback host with a loopback (or no) client; deployed Workers never see that, so production and previews are limited as before (V2.md §12).
