@@ -195,19 +195,12 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 
 ### 7.2 Type
 
-- **Geist** for everything but codes, self-hosted (`@fontsource-variable/geist`), as the shell's Rhea components set it. (Ink used Bricolage Grotesque until 2026-12-05.)
-- **Geist Mono** for codes (course, section, building, gen-ed).
-- The scale is Rhea's own (docs/decisions.md, "Rhea's own type scale"), **in rem** (14px is `0.875rem`), so text follows the person's own size setting; layouts hold at 200% text. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
+- **Geist**, with **Geist Mono** for codes, both self-hosted from Fontsource. Sizes, weights and where each goes: `docs/RULES.md` §4. Sizes are **in rem**, so text follows the person's own size setting; layouts hold at 200% text. The marketing page's display headings have their own sizes (`marketing.css`).
 - **The wordmark:** lowercase "terpsicle", Geist 600, 17px, tracking -0.02em (the `wordmark` utility).
 
 ### 7.3 Shape and elevation
 
-- **Rhea's corners:** one base radius, 10px (`--radius: 0.625rem`), with steps around it (`rounded-sm` 6px … `rounded-4xl` 26px). Controls are `rounded-2xl` or pills, cards `rounded-[min(var(--radius-4xl),24px)]`, chips `rounded-md`.
-- **Soft shadows and rings:** what floats casts a small blurred shadow (`shadow-offset` for cards and buttons, `shadow-pop` for menus, popovers and toasts, `shadow-drawer` for a sheet's top edge) and has a 1px ring (`keyline`, a soft base-150; dark base-850). The ring draws an edge, not a meaning. A control whose outline is the control (a checkbox, a radio) uses `control-line`, held to 3:1 on every surface. Panels, rows and headers keep hairlines.
-- **The kit's shapes:** cards `rounded-2xl` with a ring; fields and selects `rounded-xl`; menus, popovers and the toast `rounded-2xl`, their rows `rounded-xl`; dialogs `rounded-3xl`; sheets and the phone drawer `rounded-t-3xl` on the card's surface; chips and tags are pills; a segmented control is a soft gray track with the current segment lifted onto paper.
-- **Hit areas:** controls look compact, and the `hit` utility gives each a 44×44 hit area (an invisible box centered on it), so a finger lands on it (docs/ACCESSIBILITY.md, "Touch targets").
-- **Buttons** (`src/components/ui/button.tsx`): Rhea's `rounded-2xl`, medium weight. Filled is the product's hue (`primary`; ink on Home and Settings), outline is paper with a `hairline-strong` edge; both carry the soft shadow. Hover changes the fill only. Pressing moves the button down a pixel. Focus is a 2px ink ring, 2px out, following the corners. Disabled buttons lose the shadow and fade. Ghost and link buttons stay flat, so a row of icon buttons isn't a row of boxes. Whatever hovers to the soft gray (ghost buttons, rows, tabs) also presses to it, at once, on every device, and fades out over 150ms when the finger lifts: a phone can't hover, so the press is its only sign (`src/styles.css`, "Press states").
-- **The phone drawer** has a hairline top edge and a soft shadow above it (`shadow-drawer`).
+Corners, shadows, buttons and controls are `docs/RULES.md` §3, §5 and §7. They grew out of shadcn's Rhea, as the owner's preset sets it (`b27GcrRo` in shadcn/create: style Rhea, neutral, default 10px radius, subtle menu accent, Lucide icons). Its classes are at `https://ui.shadcn.com/r/styles/base-rhea/<name>.json`; the kit no longer copies them.
 
 ### 7.4 Grain
 
@@ -232,7 +225,7 @@ Every page has the family bar (docs/COHESION.md §4): from 1100px, the five prod
 ### 7.7 Credits
 
 - Colors: [Flexoki](https://stephango.com/flexoki) by Steph Ango, MIT License.
-- Type: Bricolage Grotesque (The Bricolage Grotesque Project Authors) and Geist Mono (Vercel), both SIL Open Font License 1.1, self-hosted from Fontsource.
+- Type: Geist and Geist Mono (Vercel), both SIL Open Font License 1.1, self-hosted from Fontsource.
 - iPhone haptics: the native-switch trick from [`@haptics/core`](https://github.com/howdoiusekeyboard/haptics), Copyright (c) 2026 Howdoiusekeyboard, MIT License, rewritten in `src/components/ui/haptic.tsx`.
 
 ### 7.8 Hierarchy: two design languages (owner, 2026-09-29)
