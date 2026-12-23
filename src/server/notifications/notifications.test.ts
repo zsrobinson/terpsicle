@@ -17,6 +17,7 @@ import {
   type NotificationsInboxResult,
   type PushDevicesResult,
 } from "~/core/schema/notifications";
+import { runNotificationsJob } from "~/jobs/notifications";
 import { alertAdmins } from "../admin/alerts";
 import { type ApiEnv, handleApi } from "../api/router";
 import { type PurgeEnv, purgeDueAccounts } from "../auth/purge";
@@ -1317,6 +1318,25 @@ describe("quiet hours (V2.md §6.7)", () => {
     });
     expect(service.received).toHaveLength(2);
     expect((await held()).results).toEqual([]);
+  });
+
+  it("still alerts admins when the held pushes can't be read", async () => {
+    const prepare = env.DB.prepare.bind(env.DB);
+    const asked: string[] = [];
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      asked.push(sql);
+      if (sql.includes("push_held_at IS NOT NULL")) throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    at("08:00");
+    await runNotificationsJob({
+      env: testEnv as Env,
+      now: options().now,
+    }).finally(() => spy.mockRestore());
+    expect(asked.some((sql) => sql.includes("push_held_at IS NOT NULL"))).toBe(
+      true,
+    );
+    expect(asked.some((sql) => sql.includes("moderation_queue"))).toBe(true);
   });
 
   it("doesn't push a group again when the error came after it was sent", async () => {
