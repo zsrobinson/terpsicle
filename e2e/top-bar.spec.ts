@@ -200,7 +200,11 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     // while its HTML is still the server's.
     const hydration: string[] = [];
     page.on("console", (message) => {
-      if (message.type() === "error" && /hydrat/i.test(message.text()))
+      // A build's React says it by number (react.dev/errors).
+      if (
+        message.type() === "error" &&
+        /hydrat|React error #(418|421|422|423|425)\b/i.test(message.text())
+      )
         hydration.push(message.text().slice(0, 200));
     });
     await page.route(/\/tab-bar[^/]*\.(tsx|js)(\?|$)/, async (route) => {

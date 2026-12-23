@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ChatMessageIdSchema } from "./chat-url";
 import {
   type CourseCode,
   DirectoryIdSchema,
@@ -11,6 +12,8 @@ import { isReactionEmoji, normalizeReaction } from "./reactions";
 // Terpsicle Chat: room ids, messages, and the WebSocket protocol between the
 // app and a course's `CourseChat` Durable Object. Rooms themselves aren't
 // stored: `~/core/chat` derives them from the catalog.
+
+export * from "./chat-url";
 
 // ---------- room ids ----------
 
@@ -99,12 +102,6 @@ export function parseRoomId(id: string): ParsedRoomId | null {
 }
 
 // ---------- messages ----------
-
-/** Minted by the `CourseChat` object; unique within it. */
-export const ChatMessageIdSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{8,64}$/, "Expected a message id");
-export type ChatMessageId = z.infer<typeof ChatMessageIdSchema>;
 
 /** Longer messages are refused before moderation sees them. */
 export const CHAT_TEXT_MAX = 2000;

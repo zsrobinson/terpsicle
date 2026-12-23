@@ -1,3 +1,4 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { cn } from "cn";
 import {
   Component,
@@ -24,7 +25,8 @@ import { RouteDrawing } from "./route-drawing";
 // tiles (fixtures stay offline), so it draws the same path on a plain themed
 // background, as does a browser without WebGL.
 
-const loadLiveMap = () => import("./live-route-map");
+// Browser only, so the Worker's build leaves MapLibre out.
+const loadLiveMap = createClientOnlyFn(() => import("./live-route-map"));
 const LiveRouteMap = lazy(() =>
   loadLiveMap().then((m) => ({ default: m.LiveRouteMap })),
 );

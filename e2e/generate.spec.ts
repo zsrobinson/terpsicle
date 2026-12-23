@@ -378,6 +378,8 @@ test("a filter and a Required leave Filters where it is; a course added takes th
     await optional.first().click();
     await page.getByRole("option", { name: "Required" }).click();
     await expect(optional).toHaveCount(left - 1);
+    // Its menu fades out: the next course's has a Required of its own.
+    await expect(page.getByRole("option")).toHaveCount(0);
     expect(await top(), "after a Required").toBe(rest);
   }
   await expect(from).toBeVisible();

@@ -90,15 +90,12 @@ export function useDrillFocus(
     const opener = openers.current[open.length];
     openers.current.length = open.length;
     // Closed by going to another tool, where something has focus already (a
-    // search key, to Search's field): it stays there.
+    // search key, to Search's field): it stays there. Its opener is behind
+    // that tool, or there was none (a reload, a link).
     const at = document.activeElement;
-    if (
-      opener?.isConnected &&
-      opener.closest("[inert]") &&
-      at !== active &&
-      active.contains(at)
-    )
-      return;
+    const elsewhere =
+      !opener || (opener.isConnected && opener.closest("[inert]") !== null);
+    if (elsewhere && at !== active && active.contains(at)) return;
     if (
       opener instanceof HTMLElement &&
       opener.isConnected &&

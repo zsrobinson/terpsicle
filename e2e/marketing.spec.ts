@@ -317,17 +317,31 @@ test("scrolling past Reviews loads its code and none of its data", async ({
   page,
 }) => {
   const code: string[] = [];
+  const loaders: string[] = [];
   page.on("requestfinished", (request) => {
     const { pathname, search } = new URL(request.url());
-    if (/\/src\/routes\//.test(pathname) && /component/.test(search))
-      code.push(pathname);
+    // The dev server names a route's code by its path, a build by its file.
+    const name =
+      /^\/assets\/(.+)-[\w-]{8}\.js$/.exec(pathname)?.[1] ??
+      (/component/.test(search)
+        ? /\/src\/routes\/(?:.+\/)?([^/]+)\.tsx$/.exec(pathname)?.[1]
+        : undefined);
+    if (name) code.push(name);
   });
-  const codeOf = (file: string) =>
+  // A route's loader is a file of its own, by the same name in a build: only
+  // what's in it says which it is.
+  page.on("response", async (response) => {
+    const { pathname } = new URL(response.url());
+    if (!/^\/assets\/.+\.js$/.test(pathname)) return;
+    const text = await response.text().catch(() => "");
+    if (/export\s*\{[^}]*\bas loader\b/.test(text)) loaders.push(pathname);
+  });
+  const codeOf = (route: string) =>
     expect
-      .poll(() => code.some((path) => path.endsWith(`/${file}`)), {
+      .poll(() => code.filter((name) => name === route).length, {
         timeout: 20_000,
       })
-      .toBe(true);
+      .toBeGreaterThan(0);
   /** What Reviews reads, and the code that would read it. */
   const read: string[] = [];
   await page.goto("/?stay");
@@ -340,11 +354,12 @@ test("scrolling past Reviews loads its code and none of its data", async ({
   });
   await scrollToStep(page, 2);
   await expect(stageOf(page)).toHaveAttribute("data-stage", "2");
-  await codeOf("reviews.index.tsx");
+  await codeOf("reviews.index");
   // On past it: the next step's code has come too, and still nothing's read.
   await scrollToStep(page, 4);
-  await codeOf("plan.tsx");
+  await codeOf("plan");
   expect(read).toEqual([]);
+  expect(loaders).toEqual([]);
 
   // Reached for, it reads what it opens with, and the router can open it.
   await scrollToStep(page, 2);

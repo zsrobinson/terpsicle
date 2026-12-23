@@ -1,12 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
-import base from "./playwright.config";
+import base, { E2E_BUILT } from "./playwright.config";
 
 // The quality gate (docs/QUALITY-GATE.md): every state of every screen in
 // e2e/screens/registry.ts, at a desktop's and a phone's size, in light and
-// dark, on `pnpm dev:mock`. Its own CI job ("Screens"), sharded; never
+// dark, on the mock app (a build of it in CI). Its own CI job ("Screens"), sharded; never
 // tagged @critical. Pictures and findings go to test-results/screens/.
-const isCI = Boolean(process.env.CI);
 const servers = Array.isArray(base.webServer) ? base.webServer : [];
 
 // The states' clocks are College Park's (`clock` in the registry), and Home
@@ -26,14 +25,15 @@ export default defineConfig({
   // A finding is the page's, not flake: a second run would only double a
   // red run's time. A state that doesn't come up is a finding too.
   retries: 0,
-  workers: 2,
-  reporter: isCI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",
+  // CI's runners have four cores: one is the server's. Locally, machines
+  // are shared.
+  workers: process.env.CI ? 3 : 2,
   // Only the app: the seat-alert harness is for e2e/seat-watches.spec.ts.
   webServer: servers.slice(0, 1),
   projects: [
     {
       name: "warm-up",
-      testMatch: "warm-up.setup.ts",
+      testMatch: E2E_BUILT ? [] : "warm-up.setup.ts",
       use: { ...devices["Desktop Chrome"] },
     },
     {

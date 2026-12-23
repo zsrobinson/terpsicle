@@ -1,10 +1,6 @@
 import { z } from "zod";
-import {
-  ChatAuthorSchema,
-  ChatMessageIdSchema,
-  parseRoomId,
-  RoomIdSchema,
-} from "./chat";
+import { ChatAuthorSchema, parseRoomId, RoomIdSchema } from "./chat";
+import { ChatMessageIdSchema } from "./chat-url";
 import {
   CourseCodeSchema,
   IsoDateTimeSchema,
@@ -13,34 +9,6 @@ import {
 
 // Chat's JSON routes (docs/V2.md §8.5), all `auth: "user"`, and the socket
 // route's query. Messages themselves travel over the socket (./chat).
-
-// ---------- a room's search params ----------
-
-/**
- * `/chat/<COURSE>/<room>`'s search params (~/core/chat/room-paths): a
- * message to show in the room; `join=1` from the scheduler's "Join CMSC351
- * chat", which joins the course once you're signed in; and `term` from an
- * older link, where a term that isn't Chat's opens the list instead.
- */
-export const ChatRoomSearchSchema = z.object({
-  message: ChatMessageIdSchema.optional().catch(undefined),
-  /** An older link's thread: its first message, shown in the room. */
-  thread: ChatMessageIdSchema.optional().catch(undefined),
-  // The router may parse "1" as a number.
-  join: z
-    .union([z.literal(1), z.literal("1")])
-    .transform(() => 1 as const)
-    .optional()
-    .catch(undefined),
-  // The router reads a numeric `?term=` as a number: taken back as text.
-  term: z
-    .union([z.string(), z.number()])
-    .transform(String)
-    .pipe(TermIdSchema)
-    .optional()
-    .catch(undefined),
-});
-export type ChatRoomSearch = z.infer<typeof ChatRoomSearchSchema>;
 
 // ---------- what Chat keeps in the browser (localStorage) ----------
 

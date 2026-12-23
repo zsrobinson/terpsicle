@@ -280,8 +280,9 @@ describe("the top bar's account button", () => {
     // ⋯ beside it holds the rest: Settings, the theme, About.
     await user.click(screen.getByRole("button", { name: "More" }));
     const menu = await screen.findByRole("menu");
+    // The rows' code loads as the menu opens.
     expect(
-      within(menu).getByRole("menuitemradio", { name: "Dark" }),
+      await within(menu).findByRole("menuitemradio", { name: "Dark" }),
     ).toBeInTheDocument();
     // Signing in asks nobody to agree to anything (docs/decisions.md,
     // "Privacy and terms: plain words, nothing to accept"); both pages are
