@@ -1,0 +1,2012 @@
+{
+  "dept": "ECON",
+  "instructors": {
+    "abbasi": ["Hossein Abbasi", "professor", 3.648, 105],
+    "abraham": ["Katharine Abraham", "professor", 5, 1],
+    "acharya_sushant": ["Sushant Acharya", "professor", null, 0],
+    "aflagah": ["Fo Aflagah", "professor", null, 0],
+    "agness": ["Daniel Agness", "professor", 1, 1],
+    "agudelo": ["Alejandra Montoya Agudelo", "professor", 2, 1],
+    "alatas": ["Hamidah Alatas", "professor", null, 0],
+    "alberini": ["Anna Alberini", "professor", 2, 9],
+    "alikamar": ["Hossein Abbasi Alikamar", "professor", null, 0],
+    "ansted_ronda": ["Ronda Ansted", "professor", null, 0],
+    "aruoba": ["Sadik Aruoba", "professor", 2.667, 6],
+    "aruoba_boragan": ["Boragan Aruoba", "professor", null, 0],
+    "ayna": ["Bakican Ayna", "professor", null, 0],
+    "bailey_paul": ["Paul Bailey", "professor", null, 0],
+    "balderlou": ["Saharnaz Babaei Balderlou", "professor", null, 0],
+    "baschnagel": ["Charles Baschnagel", "professor", null, 0],
+    "belenkiy": ["Maksim Belenkiy", "professor", null, 0],
+    "berlinski": ["Nicolas Berlinski", "professor", null, 0],
+    "bo_hao": ["Hao Bo", "professor", null, 0],
+    "cai": ["Jing Cai", "professor", 4.8, 5],
+    "carneiro": ["Rafael Dix Carneiro", "professor", null, 0],
+    "castro": ["Andrew Castro", "professor", 3.333, 3],
+    "catilina": ["Eliane Catilina", "professor", null, 0],
+    "chan_hei": ["Hei Chan", "professor", null, 0],
+    "chao_john": ["John Chao", "professor", 3.5, 4],
+    "chao_yue": ["Yue Chao", "professor", null, 0],
+    "chatterjee": ["Mrinmoyee Chatterjee", "professor", 2.333, 3],
+    "chen_qian": ["Qi'an Chen", "ta", 5, 10],
+    "chen_shuqing": ["Shuqing Chen", "professor", 1, 2],
+    "chen_yiqun": ["Yiqun Chen", "professor", null, 0],
+    "choi_hyung_suk": ["Hyung Suk Choi", "professor", null, 0],
+    "clement": ["Cindy Clement", "professor", 3, 1],
+    "copelman": ["Martina Copelman", "professor", 3.514, 37],
+    "coriale": ["Kenneth Coriale", "professor", null, 0],
+    "coughlin": ["Peter Coughlin", "professor", 3.029, 34],
+    "cramton": ["Peter Cramton", "professor", 3.714, 7],
+    "cropper": ["Maureen Cropper", "professor", 4.947, 19],
+    "d'erasmo": ["Pablo D'Erasmo", "professor", null, 0],
+    "dayaratna": ["Kevin Dayaratna", "professor", 3, 4],
+    "de_leo_pierre": ["Pierre De Leo", "professor", 4.5, 2],
+    "deck": ["Leland Deck", "professor", null, 0],
+    "diaz_sergio": ["Sergio Rivera Diaz", "professor", null, 0],
+    "ding_tingting": ["Tingting Ding", "professor", null, 0],
+    "domotor": ["Erika Domotor", "professor", null, 0],
+    "drazen": ["Allan Drazen", "professor", 2.143, 14],
+    "drechsel": ["Thomas Drechsel", "professor", 3.3, 20],
+    "elias": ["Gabriela Mundaca Elias", "professor", null, 0],
+    "erturk": ["Nebahat Erturk", "professor", 4, 1],
+    "fang_ming": ["Ming Fang", "professor", null, 0],
+    "ferrier": ["Peyton Ferrier", "professor", null, 0],
+    "fetisova-canas": ["Olga Fetisova-Canas", "professor", 1, 4],
+    "filiz-ozbay": ["Emel Filiz Ozbay", "professor", null, 0],
+    "finkle": ["Aaron Finkle", "professor", 3.585, 53],
+    "galiani": ["Sebastian Galiani", "professor", 2.833, 6],
+    "gandhi": ["Alka Gandhi", "professor", 3.382, 76],
+    "garcia_gonzalo": ["Gonzalo Garcia", "professor", 5, 1],
+    "goldberg_jessica": ["Jessica Goldberg", "professor", 5, 2],
+    "gonzalez_nathalie": ["Nathalie Gonzalez", "professor", null, 0],
+    "gonzalez_ricardo_espinoza": [
+      "Ricardo Espinoza Gonzalez",
+      "professor",
+      null,
+      0
+    ],
+    "ham_john": ["John Ham", "professor", null, 0],
+    "hardy_bryan": ["Bryan Hardy", "professor", null, 0],
+    "hayek": ["Marianne Hayek", "professor", null, 0],
+    "hegland": ["Thomas Hegland", "professor", null, 0],
+    "hellerstein": ["Judith Hellerstein", "professor", 4, 10],
+    "hong_xing": ["Xing Hong", "professor", null, 0],
+    "hui": ["Shen Hui", "professor", null, 0],
+    "hulbert": ["Jason Hulbert", "professor", null, 0],
+    "hulten": ["Charles Hulten", "professor", 1.824, 17],
+    "isen_adam": ["Adam Isen", "professor", null, 0],
+    "jia_dun": ["Dun Jia", "professor", null, 0],
+    "jin_ginger": ["Ginger Jin", "professor", 5, 6],
+    "johnson_gentry": ["Gentry Johnson", "professor", null, 0],
+    "kalemli-ozcan": ["Sebnem Kalemli-Ozcan", "professor", null, 0],
+    "kaplan_ethan": ["Ethan Kaplan", "professor", 3.846, 13],
+    "kearney_melissa": ["Melissa Kearney", "professor", 2.824, 17],
+    "kim_jintae": ["Jintae Kim", "professor", 1, 1],
+    "kim_seho": ["Seho Kim", "professor", null, 0],
+    "kolliner": ["Daniel Kolliner", "professor", null, 0],
+    "korinek": ["Anton Korinek", "professor", null, 0],
+    "kuersteiner": ["Guido Kuersteiner", "professor", null, 0],
+    "kutscher": ["Macarena Kutscher", "professor", null, 0],
+    "laget": ["Edith Laget", "professor", null, 0],
+    "le_roy": ["William Le Roy", "professor", 4.583, 12],
+    "lee_eunhee": ["Eunhee Lee", "professor", 2.5, 2],
+    "lee_jaclyn": ["Jaclyn Lee", "professor", null, 0],
+    "lee_soohyung": ["Soohyung Lee", "professor", null, 0],
+    "leibtag": ["Ephraim Leibtag", "professor", null, 0],
+    "limao": ["Nuno Limao", "professor", 1, 1],
+    "linn_joshua": ["Joshua Linn", "professor", 4, 7],
+    "liu_yiyan": ["Yiyan Liu", "professor", null, 0],
+    "liu_zhenxun": ["Zhenxun Liu", "professor", null, 0],
+    "mao_chenyu": ["Chenyu Mao", "professor", 3, 2],
+    "masatlioglu": ["Yusuf Masatlioglu", "professor", null, 0],
+    "matamoros": ["Alberto Matamoros", "professor", 5, 2],
+    "meade": ["Douglas Meade", "professor", null, 0],
+    "mendis_udara": ["Udara Mendis", "ta", 2, 1],
+    "mitra_sankha": ["Sankha Mitra", "professor", null, 0],
+    "monroy_sergio": ["Sergio Garcia Monroy", "professor", null, 0],
+    "montgomery_nicholas": ["Nicholas Montgomery", "professor", 3.667, 6],
+    "montgomery_nick": ["Nick Montgomery", "professor", null, 0],
+    "moody": ["Erin Moody", "professor", 4.014, 73],
+    "moon_hyungsik": ["Hyungsik Moon", "professor", null, 0],
+    "murrell": ["Peter Murrell", "professor", 3.579, 19],
+    "nath": ["Shanjukta Nath", "professor", 3, 1],
+    "neri": ["John Neri", "professor", 3.379, 66],
+    "oh": ["Chaehyun Oh", "professor", null, 0],
+    "osun_elif": ["Elif Osun", "professor", 1, 1],
+    "ovadia": ["David Ovadia", "professor", null, 0],
+    "ozbay_erkut": ["Erkut Ozbay", "professor", 3.6, 10],
+    "paek": ["Yong Paek", "professor", null, 0],
+    "palazzo": ["Alessandra Palazzo", "professor", 3.5, 2],
+    "park_jongho": ["Jongho Park", "professor", null, 0],
+    "pedraza": ["Alvaro Pedraza", "professor", null, 0],
+    "perez_alvaro_la_parra": ["Alvaro La Parra Perez", "professor", null, 0],
+    "pham_quang": ["Quang Pham", "professor", null, 0],
+    "phillips_bruce": ["Bruce Phillips", "professor", null, 0],
+    "pintea": ["Mihaela Pintea", "professor", null, 0],
+    "ploeg": ["Michele Ver Ploeg", "professor", null, 0],
+    "pope_nolan": ["Nolan Pope", "professor", 5, 1],
+    "postnov": ["Sergey Postnov", "professor", null, 0],
+    "puknys": ["Liam Puknys", "professor", null, 0],
+    "ramesh": ["Shrayes Ramesh", "professor", null, 0],
+    "raychawdhuri": ["Andrew Raychawdhuri", "professor", null, 0],
+    "reck_daniel": ["Daniel Reck", "professor", 3.294, 17],
+    "rennane": ["Stephanie Rennane", "professor", null, 0],
+    "reznek": ["Arnold Reznek", "professor", null, 0],
+    "riquelme": ["Cristina Riquelme", "professor", null, 0],
+    "sabelhaus": ["John Sabelhaus", "professor", 4, 3],
+    "saffie": ["Felipe Saffie", "professor", null, 0],
+    "saltiel": ["Fernando Saltiel", "professor", null, 0],
+    "saraiva": ["Gustavo Saraiva", "professor", null, 0],
+    "sarna": ["Naveen Sarna", "professor", 2.925, 80],
+    "scandizzo": ["Stefania Scandizzo", "professor", 3.116, 147],
+    "schueller": ["Emily Schueller", "professor", 5, 1],
+    "schwab_robert": ["Robert Schwab", "professor", 3.724, 29],
+    "serrano": ["Matilde Angarita Serrano", "professor", null, 0],
+    "sever": ["Can Sever", "professor", null, 0],
+    "shea_john": ["John Shea", "professor", 4.318, 63],
+    "shpak_solomiya": ["Solomiya Shpak", "professor", 5, 2],
+    "stahnke": ["Richard Stahnke", "professor", null, 0],
+    "stevens_l": ["L Stevens", "professor", 4.214, 14],
+    "straub": ["John Straub", "professor", 3, 1],
+    "summers_matthew": ["Matthew Summers", "professor", null, 0],
+    "sweeting": ["Andrew Sweeting", "professor", 2.5, 4],
+    "tal": ["Aner Tal", "professor", null, 0],
+    "tang_lixin": ["Lixin Tang", "professor", null, 0],
+    "tao_xuezhen": ["Xuezhen Tao", "professor", null, 0],
+    "tonguc": ["Ozlem Tonguc", "professor", null, 0],
+    "tsakadze": ["Dali Tsakadze", "professor", null, 0],
+    "tu": ["Shunjie Tu", "professor", null, 0],
+    "turkgulu": ["Burak Turkgulu", "professor", null, 0],
+    "turner_lesley": ["Lesley Turner", "professor", null, 0],
+    "uribe-castro": ["Mateo Uribe-Castro", "professor", null, 0],
+    "urzua": ["Sergio Urzua", "professor", 2.833, 12],
+    "vegh": ["Carlos Vegh", "professor", null, 0],
+    "verma": ["Satyendra Verma", "professor", 2.714, 7],
+    "vincent": ["Daniel Vincent", "professor", 3.125, 16],
+    "vlaicu": ["Razvan Vlaicu", "professor", null, 0],
+    "wallis": ["John Wallis", "professor", 4, 22],
+    "wang_an": ["An Wang", "professor", null, 0],
+    "wang_shanxiao": ["Shanxiao Wang", "professor", null, 0],
+    "werling": ["Jeffrey Werling", "professor", null, 0],
+    "williams_roberton": ["Roberton Williams", "professor", 2, 6],
+    "wilson_riley": ["Riley Wilson", "professor", null, 0],
+    "xing_jingyi": ["Jingyi Xing", "professor", null, 0],
+    "xu_yang": ["Yang Xu", "professor", null, 0],
+    "yang_chenyu": ["Chenyu Yang", "professor", 3.133, 15],
+    "yang_luying": ["Luying Yang", "professor", 3.333, 3],
+    "yegane": ["Ece Yegane", "professor", 3, 1],
+    "yu_hsuan": ["Hsuan Yu", "professor", null, 0],
+    "yuan": ["Haishan Yuan", "professor", null, 0],
+    "yun_youngjin": ["Youngjin Yun", "professor", null, 0],
+    "zhao_yi": ["Yi Zhao", "professor", null, 0],
+    "zhou_yichen": ["Yichen Zhou", "professor", null, 0],
+    "zhu_ling": ["Ling Zhu", "professor", null, 0]
+  },
+  "names": {
+    "aaron finkle": "finkle",
+    "alberto matamoros": "matamoros",
+    "alka gandhi": "gandhi",
+    "andrew castro": "castro",
+    "andrew raychawdhuri": "raychawdhuri",
+    "andrew sweeting": "sweeting",
+    "aner tal": "tal",
+    "anna alberini": "alberini",
+    "bakican ayna": "ayna",
+    "boragan aruoba": "aruoba_boragan",
+    "chaehyun oh": "oh",
+    "chenyu yang": "yang_chenyu",
+    "dali tsakadze": "tsakadze",
+    "daniel agness": "agness",
+    "daniel reck": "reck_daniel",
+    "david ovadia": "ovadia",
+    "emel filiz ozbay": "filiz-ozbay",
+    "emily schueller": "schueller",
+    "erin moody": "moody",
+    "erkut ozbay": "ozbay_erkut",
+    "ethan kaplan": "kaplan_ethan",
+    "hamidah alatas": "alatas",
+    "hossein abbasi": "abbasi",
+    "jaclyn lee": "lee_jaclyn",
+    "jing cai": "cai",
+    "jingyi xing": "xing_jingyi",
+    "john chao": "chao_john",
+    "john shea": "shea_john",
+    "john wallis": "wallis",
+    "joshua linn": "linn_joshua",
+    "judith hellerstein": "hellerstein",
+    "katharine abraham": "abraham",
+    "l stevens": "stevens_l",
+    "liam puknys": "puknys",
+    "luying yang": "yang_luying",
+    "martina copelman": "copelman",
+    "matilde angarita serrano": "serrano",
+    "maureen cropper": "cropper",
+    "nicolas berlinski": "berlinski",
+    "nolan pope": "pope_nolan",
+    "peter murrell": "murrell",
+    "pierre de leo": "de_leo_pierre",
+    "quang pham": "pham_quang",
+    "roberton williams": "williams_roberton",
+    "ronda ansted": "ansted_ronda",
+    "saharnaz babaei balderlou": "balderlou",
+    "sankha mitra": "mitra_sankha",
+    "sergey postnov": "postnov",
+    "sergio garcia monroy": "monroy_sergio",
+    "sergio rivera diaz": "diaz_sergio",
+    "sergio urzua": "urzua",
+    "stefania scandizzo": "scandizzo",
+    "yusuf masatlioglu": "masatlioglu"
+  },
+  "courses": [
+    {
+      "code": "ECON111",
+      "title": "Thinking Like an Economist",
+      "credits": [3, 3],
+      "since": { "202608": ["Peter Murrell"] },
+      "grades": [
+        [61, 131, 234, 204, 243, 166, 157, 109, 65, 20, 22, 14, 37, 106, 9],
+        16,
+        "202508"
+      ],
+      "byInstructor": {
+        "murrell": [
+          [54, 125, 233, 201, 239, 162, 153, 107, 64, 20, 21, 14, 37, 102, 9],
+          16,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "ECON175",
+      "title": "Inequality: Determinants and Policy Remedies",
+      "credits": [3, 3],
+      "since": { "202608": ["Ethan Kaplan"] },
+      "grades": [
+        [85, 146, 178, 129, 134, 70, 34, 39, 21, 4, 6, 0, 36, 98, 41],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "kaplan_ethan": [
+          [72, 110, 145, 99, 101, 55, 28, 22, 18, 1, 0, 0, 22, 52, 12],
+          10,
+          "202508"
+        ],
+        "urzua": [[1, 9, 7, 6, 8, 7, 1, 12, 1, 0, 6, 0, 9, 40, 29], 3, "202301"]
+      }
+    },
+    {
+      "code": "ECON185",
+      "title": "Energy: Crisis or Breakthrough?",
+      "credits": [3, 3],
+      "teaching": ["Hossein Abbasi"],
+      "grades": [
+        [157, 176, 89, 30, 24, 26, 13, 7, 7, 3, 7, 3, 34, 30, 21],
+        7,
+        "202601"
+      ],
+      "byInstructor": {
+        "abbasi": [
+          [157, 176, 89, 30, 24, 26, 13, 7, 7, 3, 7, 3, 34, 30, 21],
+          7,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "ECON200",
+      "title": "Principles of Microeconomics",
+      "credits": [3, 3],
+      "teaching": ["Stefania Scandizzo"],
+      "since": {
+        "202605": ["Alberto Matamoros", "Emily Schueller"],
+        "202608": ["Erin Moody", "Hossein Abbasi", "Stefania Scandizzo"],
+        "202612": ["Alberto Matamoros"]
+      },
+      "grades": [
+        [
+          1258, 4279, 2532, 2723, 4891, 2105, 1819, 2903, 1297, 470, 1311, 279,
+          1085, 1368, 528
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "abbasi": [
+          [
+            200, 434, 536, 550, 714, 476, 359, 345, 236, 166, 143, 104, 198,
+            266, 5
+          ],
+          9,
+          "202508"
+        ],
+        "alikamar": [
+          [56, 82, 86, 105, 212, 106, 77, 137, 57, 38, 60, 21, 46, 72, 3],
+          2,
+          "201608"
+        ],
+        "clement": [
+          [66, 204, 130, 102, 137, 38, 35, 45, 17, 16, 17, 7, 44, 42, 300],
+          3,
+          "202001"
+        ],
+        "coughlin": [
+          [26, 138, 133, 138, 224, 93, 46, 80, 22, 9, 9, 4, 12, 28, 1],
+          3,
+          "201308"
+        ],
+        "hayek": [
+          [2, 62, 43, 49, 130, 32, 25, 57, 11, 14, 22, 4, 14, 10, 1],
+          1,
+          "201308"
+        ],
+        "hellerstein": [
+          [8, 53, 15, 19, 111, 22, 18, 94, 14, 0, 39, 0, 21, 26, 1],
+          1,
+          "201208"
+        ],
+        "moody": [
+          [
+            469, 1206, 605, 432, 1062, 450, 328, 710, 323, 28, 399, 15, 301,
+            351, 185
+          ],
+          12,
+          "202508"
+        ],
+        "scandizzo": [
+          [
+            223, 1086, 384, 733, 846, 334, 496, 501, 377, 155, 212, 87, 227,
+            284, 11
+          ],
+          10,
+          "202601"
+        ],
+        "schwab_robert": [
+          [
+            118, 712, 288, 311, 937, 279, 241, 564, 135, 0, 286, 1, 140, 179, 16
+          ],
+          6,
+          "201708"
+        ],
+        "straub": [
+          [9, 52, 62, 59, 182, 95, 54, 130, 33, 21, 26, 19, 7, 34, 0],
+          3,
+          "201308"
+        ]
+      }
+    },
+    {
+      "code": "ECON201",
+      "title": "Principles of Macroeconomics",
+      "credits": [3, 3],
+      "teaching": ["Alka Gandhi", "Saharnaz Babaei Balderlou"],
+      "since": {
+        "202605": ["Luying Yang", "Sergio Garcia Monroy"],
+        "202608": ["John Shea", "Saharnaz Babaei Balderlou"],
+        "202612": ["Sergio Garcia Monroy"]
+      },
+      "grades": [
+        [
+          1276, 2781, 1153, 1947, 3026, 882, 1510, 2117, 556, 233, 361, 84, 338,
+          594, 515
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "gandhi": [
+          [92, 225, 164, 207, 187, 108, 103, 84, 46, 29, 25, 7, 27, 35, 4],
+          4,
+          "202601"
+        ],
+        "neri": [
+          [237, 627, 24, 372, 817, 50, 398, 736, 131, 3, 143, 0, 90, 199, 205],
+          14,
+          "202001"
+        ],
+        "sarna": [
+          [
+            435, 894, 820, 843, 997, 600, 542, 523, 238, 183, 147, 73, 170, 169,
+            176
+          ],
+          22,
+          "202601"
+        ],
+        "shea_john": [
+          [457, 900, 55, 432, 857, 43, 373, 653, 86, 10, 14, 1, 24, 151, 127],
+          15,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "ECON230",
+      "title": "Applied Economic Statistics",
+      "credits": [3, 3],
+      "teaching": ["Pierre De Leo"],
+      "since": { "202608": ["Pierre De Leo"] },
+      "grades": [
+        [38, 96, 65, 78, 118, 55, 20, 50, 27, 5, 14, 3, 56, 67, 12],
+        20,
+        "202601"
+      ],
+      "byInstructor": {
+        "de_leo_pierre": [
+          [9, 56, 35, 35, 42, 22, 2, 12, 9, 0, 2, 1, 9, 13, 6],
+          10,
+          "202601"
+        ],
+        "gonzalez_nathalie": [
+          [3, 6, 3, 0, 4, 5, 2, 0, 3, 0, 0, 1, 3, 10, 1],
+          1,
+          "201908"
+        ],
+        "liu_zhenxun": [
+          [2, 7, 2, 7, 5, 4, 1, 2, 3, 1, 0, 1, 0, 4, 2],
+          2,
+          "202108"
+        ],
+        "verma": [
+          [24, 27, 25, 36, 67, 24, 15, 36, 12, 4, 12, 0, 44, 40, 3],
+          7,
+          "201901"
+        ]
+      }
+    },
+    {
+      "code": "ECON298B",
+      "title": "Special Topics in Economics; Rational Irrationality: What Behavioral Economics can teach us about Behavior and Beliefs",
+      "credits": [3, 3],
+      "teaching": ["Aner Tal"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "ECON300",
+      "title": "Methods and Tools for Economic Analysis",
+      "credits": [3, 3],
+      "teaching": ["Chenyu Yang"],
+      "since": { "202608": ["Chenyu Yang"] },
+      "grades": [
+        [176, 306, 199, 209, 361, 205, 150, 206, 143, 21, 103, 5, 73, 167, 3],
+        22,
+        "202601"
+      ],
+      "byInstructor": {
+        "chatterjee": [
+          [12, 8, 5, 3, 5, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202301"
+        ],
+        "cramton": [
+          [12, 94, 25, 21, 110, 23, 21, 81, 18, 0, 18, 0, 14, 24, 0],
+          3,
+          "201401"
+        ],
+        "gonzalez_ricardo_espinoza": [
+          [3, 3, 4, 7, 18, 13, 8, 5, 8, 3, 2, 0, 2, 5, 0],
+          2,
+          "201401"
+        ],
+        "montgomery_nicholas": [
+          [13, 36, 54, 66, 101, 75, 50, 60, 45, 16, 10, 4, 15, 53, 0],
+          6,
+          "201701"
+        ],
+        "montgomery_nick": [
+          [1, 3, 1, 3, 2, 6, 3, 4, 1, 2, 0, 1, 0, 2, 0],
+          1,
+          "202108"
+        ],
+        "ozbay_erkut": [
+          [29, 83, 41, 49, 62, 45, 41, 27, 46, 0, 64, 0, 20, 41, 1],
+          3,
+          "201508"
+        ],
+        "ramesh": [[2, 5, 4, 4, 7, 4, 1, 7, 3, 0, 2, 0, 0, 2, 0], 1, "201201"],
+        "tao_xuezhen": [
+          [3, 2, 6, 6, 3, 6, 8, 3, 2, 0, 0, 0, 1, 1, 0],
+          1,
+          "201408"
+        ],
+        "turkgulu": [
+          [8, 13, 7, 10, 19, 11, 4, 11, 11, 0, 1, 0, 15, 10, 1],
+          3,
+          "201501"
+        ],
+        "yang_chenyu": [
+          [93, 59, 52, 40, 34, 20, 14, 8, 9, 0, 6, 0, 6, 28, 1],
+          9,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "ECON305",
+      "title": "Intermediate Macroeconomic Theory and Policy",
+      "credits": [4, 4],
+      "teaching": ["Martina Copelman"],
+      "since": {
+        "202605": ["Andrew Castro", "Dali Tsakadze"],
+        "202608": ["Martina Copelman"],
+        "202612": ["Dali Tsakadze"]
+      },
+      "grades": [
+        [
+          191, 537, 277, 498, 880, 411, 537, 875, 423, 54, 195, 21, 210, 586,
+          276
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "copelman": [
+          [
+            69, 189, 222, 308, 364, 329, 295, 299, 318, 53, 53, 20, 86, 266, 188
+          ],
+          20,
+          "202601"
+        ],
+        "kim_seho": [
+          [3, 3, 3, 7, 9, 4, 5, 3, 1, 0, 0, 0, 1, 3, 4],
+          1,
+          "202308"
+        ],
+        "neri": [
+          [115, 309, 33, 146, 431, 67, 183, 497, 85, 0, 127, 0, 107, 266, 82],
+          15,
+          "202001"
+        ],
+        "sarna": [[0, 4, 4, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0], 1, "202408"]
+      }
+    },
+    {
+      "code": "ECON306",
+      "title": "Intermediate Microeconomic Theory & Policy",
+      "credits": [4, 4],
+      "teaching": ["Aaron Finkle"],
+      "since": {
+        "202605": ["Andrew Raychawdhuri", "Sankha Mitra"],
+        "202608": ["Aaron Finkle"],
+        "202612": ["Andrew Raychawdhuri"]
+      },
+      "grades": [
+        [
+          349, 885, 815, 796, 1071, 665, 460, 647, 332, 105, 191, 114, 379, 617,
+          308
+        ],
+        26,
+        "202601"
+      ],
+      "byInstructor": {
+        "chatterjee": [
+          [2, 2, 1, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202208"
+        ],
+        "coughlin": [
+          [9, 66, 115, 183, 234, 136, 106, 47, 22, 11, 7, 3, 9, 27, 2],
+          5,
+          "202408"
+        ],
+        "finkle": [
+          [
+            242, 501, 450, 450, 526, 390, 297, 396, 259, 93, 153, 110, 304, 429,
+            288
+          ],
+          20,
+          "202601"
+        ],
+        "hulten": [
+          [17, 190, 163, 54, 37, 32, 0, 10, 1, 0, 0, 0, 3, 20, 1],
+          3,
+          "201308"
+        ],
+        "kutscher": [
+          [4, 4, 7, 8, 6, 9, 8, 3, 0, 1, 2, 0, 1, 4, 0],
+          1,
+          "202108"
+        ],
+        "le_roy": [[0, 5, 5, 3, 2, 3, 1, 3, 2, 0, 1, 0, 2, 2, 4], 1, "202308"],
+        "verma": [
+          [75, 117, 74, 96, 266, 93, 48, 188, 48, 0, 28, 1, 60, 135, 13],
+          9,
+          "202008"
+        ]
+      }
+    },
+    {
+      "code": "ECON310",
+      "title": "European Economic History",
+      "credits": [3, 3],
+      "teaching": ["John Wallis"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "ECON311",
+      "title": "American Economic History Before the Civil War",
+      "credits": [3, 3],
+      "teaching": ["John Wallis"],
+      "grades": [
+        [22, 519, 9, 16, 1082, 23, 23, 597, 18, 0, 112, 0, 58, 115, 60],
+        24,
+        "202601"
+      ],
+      "byInstructor": {
+        "perez_alvaro_la_parra": [
+          [13, 14, 6, 16, 27, 19, 23, 8, 15, 0, 11, 0, 1, 11, 2],
+          4,
+          "201401"
+        ],
+        "summers_matthew": [
+          [7, 15, 3, 0, 2, 4, 0, 0, 3, 0, 0, 0, 4, 4, 0],
+          1,
+          "202008"
+        ],
+        "wallis": [
+          [2, 490, 0, 0, 1053, 0, 0, 589, 0, 0, 101, 0, 53, 100, 58],
+          20,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "ECON312",
+      "title": "American Economic History After the Civil War",
+      "credits": [3, 3],
+      "teaching": ["Alka Gandhi"],
+      "since": { "202608": ["Alka Gandhi"] },
+      "grades": [
+        [17, 56, 32, 37, 154, 39, 32, 146, 27, 20, 21, 8, 33, 38, 22],
+        13,
+        "202601"
+      ],
+      "byInstructor": {
+        "gandhi": [
+          [14, 25, 24, 33, 51, 36, 30, 50, 25, 19, 9, 8, 29, 29, 20],
+          11,
+          "202601"
+        ],
+        "mendis_udara": [
+          [3, 7, 8, 4, 3, 3, 2, 2, 2, 1, 0, 0, 2, 0, 1],
+          1,
+          "202108"
+        ],
+        "wallis": [
+          [0, 24, 0, 0, 100, 0, 0, 94, 0, 0, 12, 0, 2, 9, 1],
+          2,
+          "201301"
+        ]
+      }
+    },
+    {
+      "code": "ECON315",
+      "title": "Economic Development of Underdeveloped Areas",
+      "credits": [3, 3],
+      "since": {
+        "202605": ["Hamidah Alatas"],
+        "202608": ["Stefania Scandizzo"]
+      },
+      "grades": [
+        [59, 263, 129, 123, 206, 89, 42, 67, 42, 3, 11, 2, 15, 50, 153],
+        19,
+        "202601"
+      ],
+      "byInstructor": {
+        "fang_ming": [
+          [8, 2, 7, 5, 7, 3, 1, 0, 1, 0, 0, 0, 0, 2, 5],
+          1,
+          "202101"
+        ],
+        "hardy_bryan": [
+          [4, 12, 16, 11, 15, 15, 2, 2, 1, 0, 0, 0, 0, 1, 0],
+          2,
+          "201801"
+        ],
+        "nath": [
+          [37, 28, 40, 19, 18, 11, 8, 6, 7, 0, 1, 1, 5, 10, 13],
+          5,
+          "202101"
+        ],
+        "saltiel": [
+          [1, 11, 4, 3, 7, 4, 2, 2, 0, 0, 0, 0, 1, 3, 0],
+          1,
+          "201701"
+        ],
+        "scandizzo": [
+          [7, 196, 57, 79, 154, 50, 27, 53, 31, 3, 7, 1, 9, 33, 130],
+          17,
+          "202601"
+        ],
+        "werling": [[2, 12, 2, 3, 3, 6, 2, 4, 2, 0, 3, 0, 0, 1, 0], 1, "201401"]
+      }
+    },
+    {
+      "code": "ECON321",
+      "title": "Economic Statistics",
+      "credits": [3, 3],
+      "teaching": ["Alka Gandhi"],
+      "since": { "202608": ["Alka Gandhi"] },
+      "grades": [
+        [119, 335, 197, 220, 426, 176, 111, 185, 101, 42, 96, 29, 185, 158, 16],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "acharya_sushant": [
+          [2, 4, 4, 1, 9, 2, 0, 3, 1, 0, 1, 0, 0, 7, 0],
+          2,
+          "201301"
+        ],
+        "carneiro": [
+          [6, 13, 9, 16, 18, 13, 4, 7, 11, 0, 0, 1, 8, 14, 0],
+          2,
+          "201301"
+        ],
+        "catilina": [
+          [14, 59, 38, 21, 34, 16, 6, 12, 9, 0, 8, 0, 5, 5, 0],
+          2,
+          "201401"
+        ],
+        "chao_yue": [
+          [8, 7, 11, 7, 3, 4, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "201608"
+        ],
+        "dayaratna": [
+          [32, 38, 34, 26, 46, 18, 13, 9, 6, 2, 3, 0, 2, 12, 0],
+          2,
+          "201308"
+        ],
+        "finkle": [[3, 4, 2, 7, 4, 1, 3, 2, 0, 0, 0, 0, 1, 0, 0], 1, "201701"],
+        "galiani": [
+          [8, 18, 15, 11, 7, 6, 1, 0, 1, 0, 0, 0, 0, 2, 0],
+          1,
+          "201601"
+        ],
+        "gandhi": [
+          [17, 46, 47, 55, 66, 54, 36, 41, 31, 30, 27, 11, 77, 30, 9],
+          15,
+          "202601"
+        ],
+        "hulbert": [
+          [5, 46, 15, 16, 50, 22, 23, 43, 18, 9, 30, 9, 34, 10, 0],
+          3,
+          "201301"
+        ],
+        "kim_jintae": [
+          [2, 6, 2, 5, 6, 7, 1, 0, 1, 0, 2, 1, 1, 1, 7],
+          2,
+          "202001"
+        ],
+        "sweeting": [
+          [0, 5, 1, 5, 8, 5, 2, 2, 0, 0, 0, 0, 2, 1, 0],
+          1,
+          "201708"
+        ],
+        "verma": [
+          [6, 37, 6, 22, 79, 5, 13, 30, 5, 1, 14, 0, 13, 28, 0],
+          2,
+          "201508"
+        ]
+      }
+    },
+    {
+      "code": "ECON325",
+      "title": "Intermediate Macroeconomic Analysis",
+      "credits": [4, 4],
+      "teaching": ["L Stevens"],
+      "since": { "202605": ["Chaehyun Oh"], "202608": ["L Stevens"] },
+      "grades": [
+        [116, 287, 289, 361, 416, 305, 218, 249, 204, 40, 73, 8, 102, 223, 41],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "aruoba": [
+          [22, 52, 18, 49, 68, 49, 16, 21, 19, 0, 26, 0, 17, 41, 0],
+          3,
+          "201508"
+        ],
+        "belenkiy": [
+          [2, 5, 4, 4, 10, 4, 2, 5, 1, 0, 2, 2, 0, 13, 1],
+          2,
+          "201208"
+        ],
+        "copelman": [
+          [9, 22, 14, 30, 41, 41, 36, 45, 45, 9, 6, 0, 10, 12, 1],
+          2,
+          "201601"
+        ],
+        "drazen": [
+          [6, 27, 19, 35, 33, 26, 12, 26, 34, 0, 5, 4, 11, 17, 1],
+          2,
+          "201401"
+        ],
+        "gandhi": [
+          [3, 3, 7, 8, 10, 4, 7, 10, 8, 10, 5, 0, 16, 7, 0],
+          2,
+          "202201"
+        ],
+        "park_jongho": [
+          [4, 11, 2, 6, 9, 8, 3, 12, 3, 0, 0, 0, 0, 0, 0],
+          1,
+          "201608"
+        ],
+        "pintea": [
+          [4, 2, 16, 16, 34, 16, 17, 8, 5, 3, 3, 0, 3, 9, 0],
+          1,
+          "201208"
+        ],
+        "sever": [[1, 3, 5, 6, 5, 4, 7, 4, 2, 1, 0, 0, 1, 1, 0], 1, "201608"],
+        "stevens_l": [
+          [35, 136, 179, 174, 167, 101, 90, 83, 39, 17, 15, 1, 22, 89, 38],
+          19,
+          "202601"
+        ],
+        "turkgulu": [[2, 2, 3, 0, 1, 6, 5, 3, 8, 0, 0, 0, 5, 5, 0], 1, "201308"]
+      }
+    },
+    {
+      "code": "ECON326",
+      "title": "Intermediate Microeconomic Analysis",
+      "credits": [4, 4],
+      "teaching": ["Erin Moody"],
+      "since": { "202605": ["Sergey Postnov"], "202608": ["Erin Moody"] },
+      "grades": [
+        [282, 393, 362, 376, 423, 348, 259, 216, 151, 8, 31, 4, 60, 133, 40],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ding_tingting": [
+          [0, 14, 8, 13, 13, 5, 7, 8, 0, 0, 2, 0, 2, 7, 0],
+          1,
+          "201701"
+        ],
+        "ham_john": [
+          [13, 36, 27, 27, 33, 19, 23, 22, 6, 0, 11, 0, 3, 11, 1],
+          3,
+          "201408"
+        ],
+        "hellerstein": [
+          [4, 27, 18, 26, 31, 19, 5, 12, 9, 0, 4, 0, 1, 8, 1],
+          3,
+          "202408"
+        ],
+        "jin_ginger": [
+          [59, 116, 134, 110, 114, 130, 83, 60, 50, 5, 4, 0, 11, 23, 2],
+          10,
+          "202308"
+        ],
+        "kaplan_ethan": [
+          [115, 67, 56, 65, 69, 81, 44, 40, 31, 0, 0, 0, 16, 52, 4],
+          5,
+          "201608"
+        ],
+        "kearney_melissa": [
+          [21, 54, 35, 54, 74, 53, 41, 43, 21, 0, 8, 0, 11, 21, 3],
+          5,
+          "202401"
+        ],
+        "montgomery_nicholas": [
+          [4, 20, 18, 12, 7, 1, 7, 2, 2, 0, 1, 0, 6, 1, 27],
+          2,
+          "202101"
+        ],
+        "montgomery_nick": [
+          [1, 2, 8, 1, 4, 3, 7, 5, 2, 0, 0, 0, 0, 3, 0],
+          1,
+          "202201"
+        ],
+        "moody": [[18, 5, 4, 12, 2, 3, 5, 2, 8, 0, 1, 4, 3, 0, 0], 1, "202601"],
+        "reck_daniel": [
+          [9, 22, 15, 17, 27, 12, 7, 5, 1, 0, 0, 0, 2, 1, 2],
+          2,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "ECON327",
+      "title": "Behavioral Economics",
+      "credits": [3, 3],
+      "since": { "202608": ["Erkut Ozbay"] },
+      "grades": [
+        [79, 52, 43, 23, 26, 27, 20, 14, 16, 6, 10, 2, 3, 15, 18],
+        5,
+        "202508"
+      ],
+      "byInstructor": {
+        "ozbay_erkut": [
+          [79, 52, 43, 23, 26, 27, 20, 14, 16, 6, 10, 2, 3, 15, 18],
+          5,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "ECON330",
+      "title": "Money and Banking",
+      "credits": [3, 3],
+      "teaching": ["Saharnaz Babaei Balderlou"],
+      "since": {
+        "202605": ["Muhammad Khan", "Sergio Garcia Monroy"],
+        "202608": ["Saharnaz Babaei Balderlou"],
+        "202612": ["Matilde Angarita Serrano"]
+      },
+      "grades": [
+        [
+          318, 947, 678, 806, 1204, 385, 585, 1040, 240, 21, 232, 4, 173, 494,
+          244
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "copelman": [
+          [47, 168, 120, 72, 92, 90, 87, 65, 73, 17, 9, 3, 22, 86, 118],
+          6,
+          "202208"
+        ],
+        "drechsel": [
+          [94, 260, 503, 468, 351, 186, 140, 85, 15, 2, 0, 1, 11, 43, 1],
+          9,
+          "202601"
+        ],
+        "neri": [
+          [124, 407, 48, 219, 596, 89, 280, 734, 142, 2, 192, 0, 116, 305, 118],
+          15,
+          "202001"
+        ],
+        "shea_john": [
+          [25, 46, 0, 20, 59, 0, 21, 29, 0, 0, 1, 0, 1, 9, 2],
+          2,
+          "201308"
+        ]
+      }
+    },
+    {
+      "code": "ECON375",
+      "title": "Economics of Poverty and Discrimination",
+      "credits": [3, 3],
+      "teaching": ["Sergio Urzua"],
+      "grades": [
+        [1, 17, 14, 13, 20, 18, 10, 13, 5, 0, 5, 0, 2, 24, 0],
+        4,
+        "202508"
+      ],
+      "byInstructor": {
+        "ploeg": [[0, 8, 10, 6, 0, 10, 0, 4, 2, 0, 0, 0, 0, 1, 0], 1, "201208"],
+        "urzua": [[1, 9, 4, 7, 20, 8, 10, 9, 3, 0, 5, 0, 2, 23, 0], 3, "202508"]
+      }
+    },
+    {
+      "code": "ECON386",
+      "title": "Experiential Learning",
+      "credits": [3, 3],
+      "teaching": [],
+      "grades": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 315], 24, "202408"],
+      "byInstructor": {
+        "moody": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15], 3, "202408"]
+      }
+    },
+    {
+      "code": "ECON387",
+      "title": "Career Preparation for Economics Majors",
+      "credits": [2, 2],
+      "teaching": ["Ronda Ansted"],
+      "since": { "202608": ["Ronda Ansted"] },
+      "grades": [
+        [64, 380, 31, 17, 39, 8, 3, 10, 5, 1, 1, 1, 14, 19, 5],
+        16,
+        "202601"
+      ],
+      "byInstructor": {
+        "ansted_ronda": [
+          [37, 17, 9, 7, 2, 6, 1, 1, 3, 1, 0, 1, 5, 1, 0],
+          3,
+          "202601"
+        ],
+        "scandizzo": [
+          [27, 363, 22, 10, 37, 2, 2, 9, 2, 0, 1, 0, 9, 18, 5],
+          14,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "ECON396",
+      "title": "Independent Honors Study",
+      "credits": [3, 3],
+      "since": { "202608": ["Nolan Pope"] },
+      "grades": [
+        [7, 38, 21, 12, 6, 2, 0, 0, 1, 0, 0, 0, 0, 3, 0],
+        12,
+        "202508"
+      ],
+      "byInstructor": {
+        "limao": [[1, 7, 8, 6, 6, 1, 0, 0, 1, 0, 0, 0, 0, 2, 0], 5, "202108"],
+        "pope_nolan": [
+          [6, 22, 5, 4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          5,
+          "202508"
+        ],
+        "straub": [[0, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201308"],
+        "vegh": [[0, 5, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201208"]
+      }
+    },
+    {
+      "code": "ECON397",
+      "title": "Honors Thesis",
+      "credits": [3, 3],
+      "teaching": ["Nolan Pope"],
+      "grades": [[8, 42, 18, 6, 6, 0, 0, 0, 0, 0, 1, 0, 0, 2, 2], 12, "202601"],
+      "byInstructor": {
+        "kearney_melissa": [
+          [2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+          1,
+          "201201"
+        ],
+        "limao": [[3, 4, 9, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2], 4, "202101"],
+        "pope_nolan": [
+          [0, 22, 5, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          4,
+          "202601"
+        ],
+        "straub": [[1, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201401"],
+        "urzua": [[1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202501"],
+        "vegh": [[1, 5, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201301"]
+      }
+    },
+    {
+      "code": "ECON399",
+      "title": "Independent Study in Economics",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": [
+        [56, 50, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 162],
+        17,
+        "202408"
+      ],
+      "byInstructor": {
+        "copelman": [
+          [39, 19, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          5,
+          "202408"
+        ],
+        "goldberg_jessica": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 52],
+          5,
+          "202408"
+        ]
+      }
+    },
+    {
+      "code": "ECON401",
+      "title": "Current Issues in American Economic Policy",
+      "credits": [3, 3],
+      "since": { "202608": ["Katharine Abraham"] },
+      "grades": [
+        [37, 160, 104, 109, 141, 43, 37, 36, 21, 1, 4, 2, 11, 35, 18],
+        19,
+        "202508"
+      ],
+      "byInstructor": {
+        "abraham": [
+          [5, 20, 14, 18, 10, 12, 7, 2, 3, 0, 0, 0, 0, 2, 0],
+          5,
+          "202508"
+        ],
+        "coriale": [[3, 1, 3, 3, 6, 3, 0, 1, 1, 0, 0, 2, 1, 0, 0], 1, "201801"],
+        "hegland": [
+          [15, 20, 10, 11, 10, 5, 5, 3, 1, 0, 2, 0, 0, 6, 1],
+          4,
+          "201901"
+        ],
+        "kolliner": [
+          [5, 9, 10, 12, 17, 7, 2, 1, 1, 0, 0, 0, 2, 1, 0],
+          3,
+          "201908"
+        ],
+        "moody": [
+          [4, 68, 50, 38, 62, 11, 12, 13, 9, 1, 2, 0, 3, 8, 17],
+          9,
+          "202001"
+        ],
+        "phillips_bruce": [
+          [2, 22, 5, 18, 13, 2, 1, 4, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "201201"
+        ],
+        "sabelhaus": [
+          [3, 20, 12, 9, 23, 3, 10, 12, 6, 0, 0, 0, 5, 16, 0],
+          5,
+          "201608"
+        ]
+      }
+    },
+    {
+      "code": "ECON402",
+      "title": "Macroeconomic Models and Forecasting",
+      "credits": [3, 3],
+      "since": { "202608": ["Boragan Aruoba"] },
+      "grades": [
+        [56, 100, 63, 55, 56, 41, 24, 17, 13, 1, 7, 1, 21, 47, 44],
+        15,
+        "202408"
+      ],
+      "byInstructor": {
+        "aruoba": [
+          [9, 21, 19, 19, 20, 17, 11, 7, 4, 0, 5, 0, 10, 22, 0],
+          4,
+          "202108"
+        ],
+        "aruoba_boragan": [
+          [9, 20, 8, 18, 10, 10, 5, 5, 4, 1, 0, 0, 8, 11, 0],
+          3,
+          "202408"
+        ],
+        "garcia_gonzalo": [
+          [12, 14, 6, 6, 8, 7, 4, 4, 2, 0, 2, 1, 1, 6, 22],
+          3,
+          "202001"
+        ],
+        "meade": [
+          [22, 37, 23, 9, 13, 1, 0, 1, 0, 0, 0, 0, 0, 2, 0],
+          3,
+          "201401"
+        ],
+        "palazzo": [[4, 8, 7, 3, 5, 6, 4, 0, 3, 0, 0, 0, 2, 6, 22], 2, "202201"]
+      }
+    },
+    {
+      "code": "ECON406",
+      "title": "Advanced Microeconomics",
+      "credits": [3, 3],
+      "teaching": ["Yusuf Masatlioglu"],
+      "grades": [
+        [124, 101, 63, 93, 78, 44, 49, 38, 15, 6, 7, 3, 8, 12, 32],
+        12,
+        "202601"
+      ],
+      "byInstructor": {
+        "masatlioglu": [
+          [24, 53, 46, 46, 29, 29, 11, 8, 2, 0, 0, 0, 3, 4, 32],
+          6,
+          "202601"
+        ],
+        "ozbay_erkut": [
+          [100, 48, 17, 47, 49, 15, 38, 30, 13, 6, 7, 3, 5, 8, 0],
+          6,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "ECON410",
+      "title": "Comparative Economic Institutions",
+      "credits": [3, 3],
+      "since": { "202608": ["Peter Murrell"] },
+      "grades": [
+        [20, 23, 27, 21, 11, 17, 6, 5, 6, 1, 0, 1, 4, 5, 0],
+        9,
+        "202508"
+      ],
+      "byInstructor": {
+        "murrell": [
+          [20, 23, 27, 21, 11, 17, 6, 5, 6, 1, 0, 1, 4, 5, 0],
+          9,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "ECON414",
+      "title": "Game Theory",
+      "credits": [3, 3],
+      "teaching": ["Aaron Finkle"],
+      "since": {
+        "202605": ["Jaclyn Lee", "Quang Pham"],
+        "202608": ["David Ovadia"],
+        "202612": ["Quang Pham"]
+      },
+      "grades": [
+        [
+          235, 407, 231, 235, 266, 229, 160, 202, 160, 22, 101, 17, 109, 211, 95
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "catilina": [
+          [15, 24, 13, 2, 12, 7, 0, 4, 1, 0, 0, 0, 1, 2, 0],
+          2,
+          "201208"
+        ],
+        "chan_hei": [
+          [3, 4, 2, 2, 3, 1, 2, 6, 4, 0, 3, 0, 5, 1, 0],
+          1,
+          "201201"
+        ],
+        "coughlin": [
+          [10, 26, 36, 33, 28, 38, 32, 24, 16, 5, 8, 1, 10, 10, 0],
+          4,
+          "202601"
+        ],
+        "domotor": [
+          [9, 21, 5, 11, 9, 5, 7, 6, 5, 0, 5, 0, 1, 14, 18],
+          3,
+          "202201"
+        ],
+        "erturk": [
+          [15, 20, 13, 23, 12, 10, 8, 10, 8, 1, 0, 3, 10, 19, 35],
+          5,
+          "202101"
+        ],
+        "limao": [
+          [13, 21, 14, 18, 20, 17, 13, 27, 14, 3, 9, 7, 11, 20, 0],
+          3,
+          "201401"
+        ],
+        "liu_yiyan": [
+          [5, 10, 4, 4, 5, 2, 1, 1, 1, 0, 2, 0, 3, 3, 0],
+          1,
+          "201208"
+        ],
+        "moody": [
+          [26, 64, 21, 17, 43, 16, 7, 35, 18, 1, 17, 1, 14, 9, 2],
+          4,
+          "201801"
+        ],
+        "osun_elif": [
+          [2, 1, 5, 3, 3, 6, 2, 3, 3, 0, 0, 0, 1, 9, 0],
+          1,
+          "201901"
+        ],
+        "paek": [
+          [14, 14, 10, 10, 11, 10, 8, 7, 5, 4, 3, 1, 3, 15, 0],
+          3,
+          "201801"
+        ],
+        "saraiva": [
+          [4, 11, 26, 19, 32, 30, 27, 22, 25, 7, 2, 1, 8, 12, 4],
+          6,
+          "201808"
+        ],
+        "schwab_robert": [
+          [61, 118, 40, 37, 40, 44, 26, 38, 40, 0, 47, 0, 32, 60, 4],
+          7,
+          "202108"
+        ],
+        "tonguc": [
+          [12, 8, 6, 5, 10, 7, 7, 3, 1, 0, 1, 0, 2, 8, 1],
+          2,
+          "201501"
+        ],
+        "vincent": [
+          [31, 46, 26, 36, 31, 22, 16, 11, 8, 1, 1, 1, 3, 16, 1],
+          6,
+          "202508"
+        ],
+        "yegane": [
+          [4, 16, 8, 12, 5, 11, 3, 2, 6, 0, 3, 1, 4, 12, 30],
+          3,
+          "202101"
+        ]
+      }
+    },
+    {
+      "code": "ECON418A",
+      "title": "Economic Development of Selected Areas; Africa",
+      "credits": [3, 3],
+      "teaching": ["Daniel Agness"],
+      "grades": [[1, 2, 5, 8, 5, 3, 2, 2, 2, 0, 2, 0, 0, 3, 0], 1, "202601"],
+      "byInstructor": {
+        "agness": [[1, 2, 5, 8, 5, 3, 2, 2, 2, 0, 2, 0, 0, 3, 0], 1, "202601"]
+      }
+    },
+    {
+      "code": "ECON418C",
+      "title": "Economic Development of Selected Areas; China",
+      "credits": [3, 3],
+      "since": { "202608": ["Jing Cai"] },
+      "grades": [[8, 29, 16, 8, 6, 9, 5, 3, 0, 0, 0, 0, 1, 2, 5], 2, "202101"],
+      "byInstructor": {
+        "bo_hao": [[1, 7, 6, 2, 4, 9, 4, 3, 0, 0, 0, 0, 1, 2, 0], 1, "201608"],
+        "cai": [[7, 22, 10, 6, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 5], 1, "202101"]
+      }
+    },
+    {
+      "code": "ECON418L",
+      "title": "Economic Development of Selected Areas; Economic Development of Selected Areas: Latin America",
+      "credits": [3, 3],
+      "teaching": ["Martina Copelman"],
+      "grades": [
+        [10, 58, 27, 25, 29, 10, 11, 12, 2, 0, 2, 0, 0, 6, 0],
+        5,
+        "202601"
+      ],
+      "byInstructor": {
+        "copelman": [
+          [1, 20, 10, 15, 9, 10, 6, 3, 0, 0, 0, 0, 0, 1, 0],
+          2,
+          "202601"
+        ],
+        "uribe-castro": [
+          [9, 38, 17, 10, 20, 0, 5, 9, 2, 0, 2, 0, 0, 5, 0],
+          3,
+          "201901"
+        ]
+      }
+    },
+    {
+      "code": "ECON418M",
+      "title": "Economic Development of Selected Areas; Middle East",
+      "credits": [3, 3],
+      "since": { "202612": ["Hossein Abbasi"] },
+      "grades": [
+        [24, 33, 22, 22, 31, 16, 30, 18, 9, 0, 8, 0, 6, 11, 0],
+        5,
+        "201901"
+      ],
+      "byInstructor": {
+        "abbasi": [
+          [10, 19, 11, 14, 18, 8, 14, 8, 4, 0, 4, 0, 1, 6, 0],
+          3,
+          "201901"
+        ],
+        "alikamar": [
+          [10, 11, 7, 4, 9, 3, 11, 6, 3, 0, 4, 0, 3, 4, 0],
+          1,
+          "201601"
+        ]
+      }
+    },
+    {
+      "code": "ECON422",
+      "title": "Econometrics",
+      "credits": [3, 3],
+      "teaching": ["Maureen Cropper"],
+      "since": { "202608": ["Alka Gandhi", "Ethan Kaplan"] },
+      "grades": [
+        [190, 373, 227, 250, 365, 195, 177, 149, 80, 41, 59, 26, 104, 155, 62],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "alikamar": [
+          [5, 14, 5, 11, 20, 7, 9, 16, 6, 0, 5, 0, 2, 7, 0],
+          2,
+          "201601"
+        ],
+        "chao_john": [
+          [10, 20, 16, 12, 17, 14, 15, 7, 0, 0, 0, 0, 0, 4, 1],
+          3,
+          "201501"
+        ],
+        "chen_yiqun": [
+          [1, 5, 6, 2, 6, 3, 1, 2, 1, 2, 1, 1, 0, 7, 0],
+          1,
+          "201408"
+        ],
+        "cropper": [
+          [80, 135, 20, 25, 59, 7, 0, 6, 1, 0, 1, 0, 6, 1, 0],
+          7,
+          "202601"
+        ],
+        "gandhi": [
+          [26, 39, 44, 53, 56, 47, 51, 47, 38, 34, 28, 19, 55, 30, 56],
+          13,
+          "202508"
+        ],
+        "hong_xing": [
+          [7, 21, 16, 14, 24, 10, 10, 2, 0, 0, 1, 0, 4, 6, 0],
+          3,
+          "201608"
+        ],
+        "kaplan_ethan": [
+          [18, 22, 23, 20, 12, 15, 5, 2, 3, 0, 0, 0, 7, 8, 4],
+          5,
+          "202508"
+        ],
+        "moon_hyungsik": [
+          [2, 3, 3, 2, 4, 5, 4, 1, 7, 0, 0, 0, 1, 8, 0],
+          1,
+          "201201"
+        ],
+        "straub": [[2, 7, 5, 4, 5, 5, 1, 6, 0, 0, 0, 0, 0, 5, 0], 1, "201301"],
+        "tang_lixin": [
+          [1, 5, 4, 4, 4, 3, 4, 3, 0, 0, 0, 1, 2, 8, 0],
+          1,
+          "201308"
+        ],
+        "tu": [[8, 24, 2, 9, 10, 5, 6, 6, 3, 0, 0, 0, 2, 1, 0], 2, "201701"],
+        "urzua": [
+          [7, 18, 26, 20, 36, 27, 26, 23, 10, 2, 14, 3, 14, 47, 0],
+          8,
+          "201701"
+        ],
+        "vlaicu": [
+          [5, 29, 26, 41, 74, 22, 28, 7, 1, 0, 0, 0, 1, 5, 0],
+          5,
+          "201401"
+        ],
+        "yuan": [[4, 7, 7, 7, 5, 0, 0, 1, 0, 0, 2, 0, 1, 7, 0], 1, "201208"],
+        "yun_youngjin": [
+          [5, 4, 7, 5, 5, 3, 5, 1, 1, 0, 1, 0, 1, 0, 0],
+          1,
+          "201601"
+        ]
+      }
+    },
+    {
+      "code": "ECON423",
+      "title": "Advanced Topics in Econometrics",
+      "credits": [3, 3],
+      "teaching": ["John Chao"],
+      "since": { "202608": ["John Chao"] },
+      "grades": [
+        [142, 199, 87, 96, 140, 68, 29, 48, 16, 7, 10, 1, 17, 62, 39],
+        23,
+        "202601"
+      ],
+      "byInstructor": {
+        "chao_john": [
+          [52, 83, 30, 29, 32, 16, 4, 4, 0, 0, 0, 0, 3, 11, 12],
+          9,
+          "202601"
+        ],
+        "cropper": [
+          [56, 61, 12, 18, 39, 6, 2, 6, 1, 0, 0, 0, 0, 3, 24],
+          6,
+          "202308"
+        ],
+        "d'erasmo": [
+          [5, 12, 5, 5, 14, 8, 0, 14, 5, 0, 4, 0, 5, 14, 3],
+          3,
+          "201301"
+        ],
+        "kim_jintae": [
+          [5, 2, 2, 4, 8, 8, 7, 7, 0, 0, 2, 0, 2, 5, 0],
+          2,
+          "201908"
+        ],
+        "kuersteiner": [
+          [14, 16, 5, 16, 5, 10, 6, 5, 3, 6, 3, 1, 1, 1, 0],
+          3,
+          "201708"
+        ],
+        "stahnke": [
+          [0, 11, 17, 9, 16, 13, 3, 2, 0, 0, 0, 0, 0, 4, 0],
+          2,
+          "201901"
+        ],
+        "urzua": [
+          [2, 10, 12, 14, 19, 5, 4, 7, 5, 0, 1, 0, 5, 22, 0],
+          4,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "ECON424",
+      "title": "Applied Econometrics",
+      "credits": [3, 3],
+      "teaching": ["Hossein Abbasi"],
+      "since": { "202608": ["Hossein Abbasi"] },
+      "grades": [
+        [193, 410, 298, 292, 394, 255, 201, 206, 154, 27, 43, 16, 91, 184, 104],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "abbasi": [
+          [104, 161, 123, 120, 187, 119, 110, 110, 88, 15, 30, 12, 70, 114, 69],
+          19,
+          "202601"
+        ],
+        "aflagah": [
+          [9, 16, 13, 31, 30, 34, 20, 19, 14, 6, 2, 2, 6, 14, 0],
+          6,
+          "201901"
+        ],
+        "alikamar": [
+          [5, 13, 2, 3, 21, 8, 4, 12, 5, 0, 0, 0, 1, 4, 0],
+          1,
+          "201608"
+        ],
+        "bailey_paul": [
+          [2, 4, 9, 8, 8, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201201"
+        ],
+        "chao_yue": [
+          [17, 14, 4, 30, 23, 20, 30, 18, 9, 1, 2, 0, 2, 7, 0],
+          5,
+          "201901"
+        ],
+        "chen_qian": [
+          [4, 1, 2, 0, 0, 4, 2, 2, 3, 0, 0, 0, 2, 7, 0],
+          1,
+          "202108"
+        ],
+        "dayaratna": [
+          [7, 19, 15, 8, 12, 12, 5, 2, 5, 0, 2, 0, 0, 6, 1],
+          3,
+          "201601"
+        ],
+        "hui": [[6, 14, 18, 7, 6, 5, 5, 2, 3, 1, 1, 0, 2, 6, 0], 2, "201608"],
+        "mao_chenyu": [
+          [2, 5, 4, 1, 4, 3, 2, 1, 0, 0, 0, 0, 1, 3, 28],
+          2,
+          "202001"
+        ],
+        "rennane": [
+          [1, 17, 10, 5, 9, 4, 1, 3, 4, 1, 1, 1, 0, 1, 0],
+          2,
+          "201601"
+        ],
+        "reznek": [
+          [1, 17, 12, 10, 28, 7, 6, 5, 3, 1, 1, 0, 1, 5, 0],
+          2,
+          "201408"
+        ],
+        "riquelme": [
+          [1, 2, 6, 8, 3, 3, 2, 2, 2, 0, 1, 0, 3, 3, 6],
+          2,
+          "202101"
+        ],
+        "straub": [
+          [19, 79, 42, 25, 39, 18, 5, 21, 15, 0, 2, 0, 3, 5, 0],
+          5,
+          "201401"
+        ],
+        "wang_shanxiao": [
+          [6, 28, 16, 15, 10, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          2,
+          "201508"
+        ],
+        "zhao_yi": [[3, 7, 8, 9, 5, 3, 2, 0, 0, 0, 0, 0, 0, 1, 0], 1, "201601"],
+        "zhou_yichen": [
+          [6, 13, 14, 12, 9, 10, 7, 9, 3, 2, 1, 1, 0, 6, 0],
+          3,
+          "201301"
+        ]
+      }
+    },
+    {
+      "code": "ECON426",
+      "title": "Economics of Cost-Benefit Analysis",
+      "credits": [3, 3],
+      "since": { "202605": ["Bakican Ayna"], "202612": ["Bakican Ayna"] },
+      "grades": [
+        [12, 93, 81, 81, 115, 75, 41, 38, 13, 1, 5, 0, 12, 36, 43],
+        15,
+        "202301"
+      ],
+      "byInstructor": {
+        "agudelo": [
+          [1, 5, 6, 7, 4, 13, 0, 6, 0, 0, 0, 0, 1, 5, 5],
+          2,
+          "202101"
+        ],
+        "chen_shuqing": [
+          [1, 1, 3, 6, 5, 0, 6, 2, 0, 0, 0, 0, 2, 1, 0],
+          1,
+          "202201"
+        ],
+        "deck": [[1, 17, 19, 5, 8, 2, 2, 0, 1, 0, 0, 0, 1, 4, 0], 2, "201408"],
+        "fetisova-canas": [
+          [8, 17, 6, 6, 19, 9, 5, 11, 6, 0, 3, 0, 4, 7, 1],
+          4,
+          "201908"
+        ],
+        "johnson_gentry": [
+          [0, 32, 15, 9, 26, 14, 17, 7, 4, 1, 2, 0, 2, 9, 15],
+          6,
+          "202001"
+        ],
+        "leibtag": [
+          [1, 21, 32, 48, 53, 37, 11, 12, 2, 0, 0, 0, 2, 10, 22],
+          10,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "ECON427",
+      "title": "Experimental Economics",
+      "credits": [3, 3],
+      "teaching": ["Emel Filiz Ozbay"],
+      "grades": [
+        [79, 91, 57, 20, 6, 7, 2, 0, 0, 0, 0, 0, 1, 4, 2],
+        10,
+        "202601"
+      ],
+      "byInstructor": {
+        "filiz-ozbay": [
+          [79, 91, 57, 20, 6, 7, 2, 0, 0, 0, 0, 0, 1, 4, 2],
+          10,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "ECON432",
+      "title": "Applied Machine Learning",
+      "credits": [4, 4],
+      "since": { "202608": ["Hossein Abbasi"] },
+      "grades": [[29, 24, 12, 4, 2, 0, 1, 0, 0, 0, 0, 0, 2, 2, 0], 3, "202508"],
+      "byInstructor": {
+        "abbasi": [
+          [29, 24, 12, 4, 2, 0, 1, 0, 0, 0, 0, 0, 2, 2, 0],
+          3,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "ECON433",
+      "title": "Economics of Big Data",
+      "credits": [4, 4],
+      "teaching": ["Saharnaz Babaei Balderlou"],
+      "since": { "202608": ["Saharnaz Babaei Balderlou"] },
+      "grades": [
+        [123, 92, 63, 23, 9, 9, 4, 6, 3, 0, 0, 0, 5, 6, 4],
+        8,
+        "202601"
+      ],
+      "byInstructor": {
+        "jin_ginger": [
+          [123, 92, 63, 23, 9, 9, 4, 6, 3, 0, 0, 0, 5, 6, 4],
+          8,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "ECON435",
+      "title": "Financial Markets and the Macroeconomy",
+      "credits": [3, 3],
+      "grades": [
+        [40, 98, 117, 151, 212, 99, 106, 77, 40, 5, 26, 7, 26, 52, 26],
+        17,
+        "202001"
+      ],
+      "byInstructor": {
+        "choi_hyung_suk": [
+          [4, 4, 4, 4, 4, 4, 4, 4, 5, 0, 0, 0, 0, 0, 0],
+          1,
+          "201701"
+        ],
+        "elias": [[3, 2, 3, 4, 6, 4, 4, 4, 3, 2, 5, 2, 7, 8, 0], 2, "201308"],
+        "jia_dun": [[3, 1, 5, 4, 5, 2, 1, 6, 0, 0, 3, 0, 1, 1, 0], 1, "201508"],
+        "korinek": [
+          [1, 6, 6, 14, 6, 4, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+          1,
+          "201301"
+        ],
+        "pedraza": [
+          [3, 28, 15, 21, 66, 7, 8, 20, 3, 0, 4, 0, 4, 17, 0],
+          5,
+          "201401"
+        ],
+        "sever": [
+          [6, 6, 22, 21, 31, 13, 18, 22, 10, 1, 8, 5, 6, 10, 1],
+          5,
+          "201901"
+        ],
+        "stahnke": [
+          [0, 35, 47, 64, 65, 47, 34, 11, 6, 2, 4, 0, 4, 8, 24],
+          6,
+          "202001"
+        ],
+        "yu_hsuan": [
+          [8, 10, 8, 11, 15, 14, 21, 8, 11, 0, 1, 0, 2, 6, 0],
+          3,
+          "201608"
+        ]
+      }
+    },
+    {
+      "code": "ECON442",
+      "title": "Globalization and Capital Markets",
+      "credits": [3, 3],
+      "since": { "202608": ["Martina Copelman"] },
+      "grades": [
+        [70, 92, 82, 98, 99, 79, 50, 48, 37, 9, 11, 8, 39, 59, 20],
+        23,
+        "202508"
+      ],
+      "byInstructor": {
+        "copelman": [
+          [2, 13, 13, 23, 11, 9, 10, 3, 2, 1, 0, 0, 1, 2, 0],
+          3,
+          "202508"
+        ],
+        "elias": [
+          [3, 10, 6, 12, 13, 12, 7, 5, 5, 5, 4, 2, 12, 12, 0],
+          3,
+          "201308"
+        ],
+        "hardy_bryan": [
+          [2, 1, 1, 2, 3, 7, 2, 2, 1, 0, 0, 0, 1, 1, 0],
+          1,
+          "201501"
+        ],
+        "kalemli-ozcan": [
+          [21, 31, 25, 20, 32, 12, 2, 1, 0, 0, 0, 1, 2, 5, 9],
+          7,
+          "202401"
+        ],
+        "kim_jintae": [
+          [9, 1, 6, 6, 3, 5, 4, 5, 2, 2, 2, 0, 4, 3, 10],
+          3,
+          "202001"
+        ],
+        "saffie": [
+          [8, 11, 5, 7, 16, 6, 4, 8, 12, 1, 2, 4, 5, 9, 0],
+          3,
+          "201708"
+        ],
+        "wang_an": [
+          [19, 16, 18, 19, 14, 9, 9, 8, 1, 0, 0, 0, 2, 8, 0],
+          4,
+          "201601"
+        ],
+        "zhu_ling": [
+          [6, 9, 8, 9, 7, 19, 12, 16, 14, 0, 3, 1, 12, 19, 1],
+          6,
+          "201408"
+        ]
+      }
+    },
+    {
+      "code": "ECON443",
+      "title": "International Trade and Trade Policy in the New Global Economy",
+      "credits": [3, 3],
+      "teaching": ["Stefania Scandizzo"],
+      "grades": [
+        [40, 181, 101, 115, 177, 110, 71, 76, 55, 5, 14, 2, 31, 53, 52],
+        21,
+        "202508"
+      ],
+      "byInstructor": {
+        "galiani": [
+          [2, 4, 13, 8, 8, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202401"
+        ],
+        "laget": [[8, 6, 5, 5, 5, 8, 5, 2, 4, 1, 1, 0, 2, 1, 0], 2, "201501"],
+        "lee_eunhee": [
+          [8, 15, 5, 9, 17, 12, 7, 3, 2, 1, 0, 1, 4, 5, 11],
+          2,
+          "202108"
+        ],
+        "scandizzo": [
+          [16, 126, 37, 53, 103, 45, 27, 57, 43, 0, 13, 1, 20, 26, 41],
+          14,
+          "202508"
+        ],
+        "stahnke": [
+          [0, 11, 16, 25, 31, 26, 21, 6, 2, 2, 0, 0, 1, 13, 0],
+          2,
+          "201808"
+        ],
+        "xu_yang": [
+          [6, 19, 25, 15, 13, 17, 11, 8, 4, 1, 0, 0, 4, 8, 0],
+          4,
+          "201701"
+        ]
+      }
+    },
+    {
+      "code": "ECON454",
+      "title": "Public Finance and Public Policy",
+      "credits": [3, 3],
+      "since": { "202605": ["Nicolas Berlinski"], "202608": ["Daniel Reck"] },
+      "grades": [
+        [68, 195, 144, 132, 193, 104, 72, 91, 37, 4, 13, 1, 13, 41, 1],
+        18,
+        "202601"
+      ],
+      "byInstructor": {
+        "baschnagel": [
+          [3, 5, 2, 1, 11, 0, 0, 5, 3, 0, 0, 0, 1, 3, 0],
+          2,
+          "201208"
+        ],
+        "coriale": [
+          [18, 20, 22, 21, 31, 23, 14, 17, 7, 0, 2, 1, 3, 5, 1],
+          5,
+          "201708"
+        ],
+        "hulten": [
+          [18, 84, 47, 48, 72, 24, 13, 30, 1, 0, 2, 0, 1, 6, 0],
+          8,
+          "201508"
+        ],
+        "isen_adam": [
+          [1, 3, 2, 5, 5, 2, 1, 2, 2, 0, 1, 0, 0, 1, 0],
+          1,
+          "201808"
+        ],
+        "kearney_melissa": [
+          [8, 31, 38, 25, 33, 15, 23, 25, 4, 0, 6, 0, 4, 15, 0],
+          5,
+          "202501"
+        ],
+        "reck_daniel": [
+          [19, 21, 17, 20, 18, 27, 3, 1, 6, 0, 0, 0, 2, 3, 0],
+          3,
+          "202601"
+        ],
+        "turner_lesley": [
+          [1, 22, 11, 8, 19, 10, 14, 8, 9, 3, 2, 0, 2, 6, 0],
+          3,
+          "201601"
+        ],
+        "wilson_riley": [
+          [0, 9, 5, 4, 4, 3, 4, 3, 5, 1, 0, 0, 0, 2, 0],
+          1,
+          "201708"
+        ]
+      }
+    },
+    {
+      "code": "ECON455",
+      "title": "Economics of Education Policy",
+      "credits": [3, 3],
+      "teaching": ["Liam Puknys"],
+      "grades": [
+        [13, 31, 17, 27, 35, 10, 6, 5, 4, 0, 0, 1, 2, 3, 25],
+        5,
+        "202408"
+      ],
+      "byInstructor": {
+        "pope_nolan": [
+          [13, 31, 17, 27, 35, 10, 6, 5, 4, 0, 0, 1, 2, 3, 25],
+          5,
+          "202408"
+        ]
+      }
+    },
+    {
+      "code": "ECON456",
+      "title": "Law and Economics",
+      "credits": [3, 3],
+      "since": { "202608": ["Aaron Finkle"] },
+      "grades": [
+        [109, 209, 170, 149, 263, 183, 117, 124, 85, 11, 11, 6, 24, 54, 70],
+        23,
+        "202601"
+      ],
+      "byInstructor": {
+        "catilina": [
+          [35, 35, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 3, 0],
+          1,
+          "201401"
+        ],
+        "finkle": [
+          [69, 137, 138, 131, 218, 170, 98, 99, 64, 9, 7, 1, 13, 43, 70],
+          19,
+          "202601"
+        ],
+        "hulbert": [
+          [5, 37, 31, 16, 44, 12, 19, 25, 21, 2, 4, 5, 11, 8, 0],
+          3,
+          "201301"
+        ]
+      }
+    },
+    {
+      "code": "ECON461",
+      "title": "Economics of Regulation and Antitrust",
+      "credits": [3, 3],
+      "teaching": ["Andrew Sweeting"],
+      "since": { "202605": ["Jingyi Xing"], "202608": ["Andrew Sweeting"] },
+      "grades": [
+        [20, 61, 82, 54, 79, 39, 18, 15, 6, 1, 4, 1, 11, 14, 0],
+        9,
+        "202308"
+      ],
+      "byInstructor": {
+        "clement": [
+          [13, 48, 68, 44, 67, 28, 12, 12, 2, 1, 4, 1, 9, 7, 0],
+          6,
+          "201808"
+        ],
+        "ferrier": [[0, 4, 4, 3, 1, 3, 5, 3, 3, 0, 0, 0, 1, 3, 0], 1, "201208"],
+        "sweeting": [
+          [7, 9, 10, 7, 11, 8, 1, 0, 1, 0, 0, 0, 1, 4, 0],
+          2,
+          "202308"
+        ]
+      }
+    },
+    {
+      "code": "ECON470",
+      "title": "Labor Economics: Theory and Evidence",
+      "credits": [3, 3],
+      "teaching": ["Judith Hellerstein"],
+      "since": { "202605": ["Sergio Rivera Diaz"] },
+      "grades": [
+        [34, 103, 75, 78, 127, 86, 63, 79, 65, 1, 16, 0, 21, 35, 0],
+        16,
+        "202601"
+      ],
+      "byInstructor": {
+        "ham_john": [
+          [4, 7, 6, 2, 6, 1, 0, 0, 0, 0, 0, 0, 1, 5, 0],
+          1,
+          "201208"
+        ],
+        "hellerstein": [
+          [0, 61, 45, 41, 83, 52, 39, 61, 51, 0, 13, 0, 17, 21, 0],
+          10,
+          "202601"
+        ],
+        "kaplan_ethan": [
+          [9, 3, 5, 3, 2, 4, 4, 2, 4, 0, 0, 0, 0, 0, 0],
+          1,
+          "202401"
+        ],
+        "lee_soohyung": [
+          [12, 18, 15, 17, 22, 19, 16, 16, 7, 0, 3, 0, 2, 6, 0],
+          3,
+          "201501"
+        ],
+        "shpak_solomiya": [
+          [9, 14, 4, 15, 14, 10, 4, 0, 3, 1, 0, 0, 1, 3, 0],
+          2,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "ECON481",
+      "title": "Environmental Economics",
+      "credits": [3, 3],
+      "teaching": ["Roberton Williams"],
+      "grades": [
+        [52, 30, 24, 23, 21, 5, 5, 6, 0, 0, 1, 0, 0, 7, 2],
+        4,
+        "202508"
+      ],
+      "byInstructor": {
+        "cropper": [
+          [48, 29, 17, 22, 9, 3, 3, 4, 0, 0, 0, 0, 0, 4, 0],
+          3,
+          "202508"
+        ],
+        "deck": [[4, 1, 7, 1, 12, 2, 2, 2, 0, 0, 1, 0, 0, 3, 2], 1, "201401"]
+      }
+    },
+    {
+      "code": "ECON484",
+      "title": "The Economics of Climate Change",
+      "credits": [3, 3],
+      "teaching": ["Anna Alberini"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "ECON486",
+      "title": "Energy and Environmental Economics",
+      "credits": [3, 3],
+      "teaching": ["Joshua Linn"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "ECON499",
+      "title": "Independent Research in Economics",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": null,
+      "byInstructor": {}
+    }
+  ]
+}

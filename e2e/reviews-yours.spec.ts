@@ -3,21 +3,13 @@ import { accountArea, pageHydrated } from "./account";
 
 // Terpsicle Reviews in two columns (owner, 2026-09-29), on `pnpm dev:mock`:
 // the search as an autocomplete over the page, the smaller one in the family
-// bar past the front door, the review box that knows what you took, the
-// front door's narrow column of your classes, and the family bar's
-// product tabs folded to their marks.
+// bar past the front door, the line that knows what you took, and
+// the front door's narrow column of your classes.
 //
 // The demo's plan (Spring 2027, the mock term) is copied into Summer 2026, a
 // term that's over and that the Schedule of Classes still lists (only those
 // terms' schedules count), so its CMSC351 section, Keiko Ashdown's, is a
 // class you took.
-
-// Waits on PR 7 (Reviews): our Reviews pages are off in production
-// (docs/decisions.md, "Reviews link out to PlanetTerp"), these pages lost
-// their bar's account cluster to the sidebar's foot, and the owner's Dec 9
-// call makes Reviews a thin page inside Terpsicle, which rewrites this spec.
-// Red at 0ca37861 too; not run in CI (no @critical).
-test.fixme(true, "Reviews' own pages are rebuilt as a thin page in PR 7");
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -34,17 +26,20 @@ const bar = (page: Page) => page.locator("[data-slot=app-bar]");
 async function hydrated(page: Page) {
   await pageHydrated(page);
   await expect(
-    accountArea(page).getByRole("button", { name: /^(Sign in|Account: )/ }),
+    accountArea(page)
+      .getByRole("link", { name: "Sign in" })
+      .or(accountArea(page).getByRole("button", { name: /^Account: / })),
   ).toBeVisible();
 }
 
 /** The demo's main schedule on this device, copied into Summer 2026. */
 async function tookLastSummer(page: Page) {
   await page.goto("/schedule/courses?demo=1");
+  await pageHydrated(page);
+  // The demo's plans, saved to IndexedDB, which Reviews reads.
   await expect(
-    page.getByRole("banner").getByRole("button", { name: "Share" }),
-  ).toBeVisible();
-  // Saved to IndexedDB, which Reviews reads.
+    page.getByRole("button", { name: /^CMSC351 / }).first(),
+  ).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1000);
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -72,7 +67,6 @@ async function tookLastSummer(page: Page) {
   });
 }
 
-/** Signs in as a throwaway person, who has written nothing. */
 /** Signs in as a test person; resolves to where a sign-in lands (/reviews?signed-in=1). */
 async function signIn(page: Page, id: string): Promise<string> {
   const { status, landing } = await page.evaluate(async (userId) => {
@@ -199,7 +193,7 @@ test("past the front door, the bar has the search", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("the review box names the class you took, and the form starts from its term", async ({
+test("the page names the class you took, and the form starts from its term", async ({
   page,
   isMobile,
 }) => {
@@ -207,27 +201,23 @@ test("the review box names the class you took, and the form starts from its term
   await tookLastSummer(page);
   await signIn(page, "e2ereviewbox");
   await page.goto("/reviews/cmsc351");
-  const box = page.getByRole("region", {
-    name: "You took CMSC351 with Keiko Ashdown in Summer 2026",
-  });
-  await expect(box).toContainText("How did it go?");
-  await box.getByRole("button", { name: "Write a review" }).click();
+  const yours = page.getByRole("region", { name: "Your review" });
+  await expect(yours).toContainText(
+    "You took it with Keiko Ashdown in Summer 2026. How did it go?",
+  );
+  await yours.getByRole("button", { name: "Write a review" }).click();
   const form = page.getByRole("form", { name: "Write a review" });
   await expect(form).toContainText("Keiko Ashdown");
   await expect(form.getByLabel("When you took it")).toContainText(
     "Summer 2026",
   );
 
-  // Signed out, the box asks, and never guesses.
+  // Signed out, it never guesses, and the form asks for a sign-in.
   await page.context().clearCookies();
-  await page.goto("/reviews/ashdown-keiko?course=CMSC351");
-  await hydrated(page);
-  const asking = page.getByRole("region", {
-    name: /^Took CMSC351 with Keiko Ashdown\?$/,
-  });
-  await expect(asking).toContainText(
-    "Sign in with your UMD account to review it.",
-  );
+  await page.goto("/reviews/ashdown-keiko?course=CMSC351&write=1");
+  await expect(
+    page.getByText("Sign in with your UMD account", { exact: false }),
+  ).toBeVisible();
 });
 
 test("the front door's narrow column lists the classes you took", async ({
@@ -276,29 +266,6 @@ test("the front door's narrow column lists the classes you took", async ({
   ).toBeVisible();
 });
 
-test("a Reviews page names its product in the sidebar, and every product keeps its tooltip", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "phones have the tab bar");
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/reviews/cmsc351");
-  await hydrated(page);
-  // The top bar's product marks (e2e/family-bar.spec.ts).
-  const products = page
-    .locator('[data-slot="app-bar"]')
-    .getByRole("navigation", { name: "Products" });
-  await expect(products.getByRole("link", { name: "Reviews" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  for (const name of ["Schedule", "Chat", "Plan", "Todo"])
-    await expect(products.getByRole("link", { name })).toHaveAttribute(
-      "data-tooltip",
-      "",
-    );
-});
-
 test("a signed-in visitor never sees the signed-out copy, from the first paint", async ({
   page,
 }) => {
@@ -321,11 +288,10 @@ test("a signed-in visitor never sees the signed-out copy, from the first paint",
         ).trim();
         if (name.startsWith("Sign in")) seen.push(name);
       }
-      // What a stranger sees before the page knows you: the plain question
-      // ("Took CMSC351?") where your class goes, and the narrow column's
-      // signed-out title.
-      if (document.querySelector("[data-review-box='ask']"))
-        seen.push("the review box's question");
+      // What a stranger sees before the page knows you: the plain
+      // line where your class goes, and the narrow column's signed-out title.
+      if (document.querySelector("[data-your-review='ask']"))
+        seen.push("the line for someone we don't know");
       if (text.includes("Classes you took")) seen.push("Classes you took");
       // The theme toggle stands in the bar only for someone signed out.
       if (document.querySelector("[data-slot=app-bar] [aria-label*='theme' i]"))
@@ -356,7 +322,7 @@ test("a signed-in visitor never sees the signed-out copy, from the first paint",
       await expect(
         page.getByRole("heading", { name: "Review your classes" }),
       ).toBeVisible();
-    else await expect(page.locator("[data-review-box='took']")).toBeVisible();
+    else await expect(page.locator("[data-your-review='took']")).toBeVisible();
     expect(
       await page.evaluate(
         () => (window as unknown as { signedOutSeen: string[] }).signedOutSeen,
@@ -379,7 +345,4 @@ test("the course page's instructor filter opens their page with the course and o
   await expect(
     page.getByRole("heading", { name: /^Reviews in CMSC351/ }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "Course", exact: true }),
-  ).toHaveText(/CMSC351/);
 });

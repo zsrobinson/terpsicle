@@ -19,8 +19,8 @@ import {
 } from "~/core/reviews";
 import {
   type CourseCode,
-  type DeptCode,
   type InstructorId,
+  instructorNameKey,
   type MyReview,
   REVIEW_GRADES,
   type ReviewGrade,
@@ -32,7 +32,6 @@ import {
 import { newYorkClock } from "~/core/todo/list";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
-import { Card } from "~/ui/card";
 import { Textarea } from "~/ui/input";
 import { RatingInput } from "~/ui/rating-input";
 import {
@@ -45,21 +44,39 @@ import {
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { FormStatus } from "./form-status";
+import { useSignedIn } from "./level";
+import { ReviewsPopup } from "./popup";
+import { useMine } from "./reviews-section";
 import { useReviews } from "./reviews-store";
+import { SignInHere } from "./sign-in-prompt";
+import { useDemo, useReviewsRoutes } from "./site";
 
-// The review form (V2 §7.4): stars, when you took it, your grade (optional)
-// and your words. Stage 0 runs here first, so a link or a phone number comes
-// back at once with the specific fix; then the server checks it (a few
-// seconds: "Checking…"). A second review of the same class edits the first.
+// The review form (V2 §7.4), in a popup over the page you're reading: who
+// taught you or which course, where the page leaves one open; stars, when
+// you took it, your grade (optional) and your words. Stage 0 runs here
+// first, so a link or a phone number comes back at once with the specific
+// fix; then the server checks it (a few seconds: "Checking…"). A second
+// review of the same class edits the first.
 
-/** Who and what the review is about. */
-export interface ComposerTarget {
+/** Someone a review could be of. */
+export interface Reviewee {
   /** Null for an instructor PlanetTerp doesn't know: the server mints one. */
-  instructorId: InstructorId | null;
+  id: InstructorId | null;
   /** The name as Testudo (or PlanetTerp) prints it. */
-  reviewedName: string;
-  dept: DeptCode;
-  course: CourseCode;
+  name: string;
+  /** Muted words after it in the list: "Spring 2027". */
+  note?: string;
+}
+
+/** What a page's review form is for: one side is settled, the other asked. */
+export interface ReviewSubject {
+  instructors: readonly Reviewee[];
+  courses: readonly CourseCode[];
+  /** Already answered: the only choice, or what your plans say you took. */
+  instructor: string | null;
+  course: CourseCode | null;
+  /** When your plans say you took it: "When you took it" starts there. */
+  termId?: TermId | null;
 }
 
 const NOT_SAID = "not-said";
@@ -78,33 +95,75 @@ export interface ReviewFields {
   body: string;
 }
 
-/** Writes your review through the server, or edits the one you have. */
+/** Words kept while the form is closed, for the page's visit. */
+export type ReviewDraft = Partial<ReviewFields>;
+
+/**
+ * Writes a review through the server, or edits the one you have: `editing`
+ * when you asked to, or when what you pick turns out to be a class you've
+ * reviewed.
+ */
 export function Composer({
-  target,
-  existing,
-  termId: tookIn = null,
+  subject,
+  editing = null,
+  draft,
+  onDraft,
   onClose,
 }: {
-  target: ComposerTarget;
-  /** Your live review of this class: the form edits it. */
-  existing: MyReview | null;
-  /** When your plans say you took it: "When you took it" starts there. */
-  termId?: TermId | null;
+  subject: ReviewSubject;
+  /** Your live review: the form changes it, and asks nothing. */
+  editing?: MyReview | null;
+  draft: ReviewDraft | null;
+  /** What's typed so far; null once it's sent. */
+  onDraft: (draft: ReviewDraft | null) => void;
   onClose: () => void;
 }) {
+  const demo = useDemo() !== null;
+  const signedIn = useSignedIn();
+  const mine = useMine();
   const submit = useReviews((s) => s.submit);
   const edit = useReviews((s) => s.edit);
+  // The only choice there is goes without asking.
+  const [name, setName] = useState(
+    subject.instructor ?? only(subject.instructors)?.name ?? null,
+  );
+  const [course, setCourse] = useState(
+    subject.course ?? only(subject.courses) ?? null,
+  );
+  const existing =
+    editing ??
+    mine.find(
+      (r) =>
+        r.status !== "rejected" &&
+        r.course === course &&
+        name !== null &&
+        instructorNameKey(r.reviewedName) === instructorNameKey(name),
+    ) ??
+    null;
   const editingPublished = existing?.status === "published";
-  useEffect(() => track("review_form_opened", {}), []);
+  useEffect(() => {
+    if (!demo) track("review_form_opened", {});
+  }, [demo]);
 
   const send = async (
     fields: ReviewFields,
   ): Promise<ReviewFormFailure | null> => {
     let result: ReviewWriteResult;
     try {
-      result = existing
-        ? await edit({ reviewId: existing.id, ...fields })
-        : await submit({ ...target, ...fields });
+      if (existing) result = await edit({ reviewId: existing.id, ...fields });
+      else {
+        if (name === null || course === null) return null;
+        const who = subject.instructors.find(
+          (i) => instructorNameKey(i.name) === instructorNameKey(name),
+        );
+        result = await submit({
+          instructorId: who?.id ?? null,
+          reviewedName: name,
+          dept: course.slice(0, 4),
+          course,
+          ...fields,
+        });
+      }
     } catch {
       return {
         kind: "words",
@@ -118,14 +177,18 @@ export function Composer({
       result.status === "held" ||
       result.status === "rejected"
     ) {
-      if (!existing) track("review_submitted", { outcome: result.status });
+      if (!existing && !demo)
+        track("review_submitted", { outcome: result.status });
       noteToast(
-        result.status === "published"
-          ? existing
-            ? "Your edit is up."
-            : "Your review is up."
-          : writeResultWords(result, { editingPublished }),
+        demo
+          ? "Your review is up in this demo. It's gone when you reload."
+          : result.status === "published"
+            ? existing
+              ? "Your edit is up."
+              : "Your review is up."
+            : writeResultWords(result, { editingPublished }),
       );
+      onDraft(null);
       onClose();
       return null;
     }
@@ -135,34 +198,145 @@ export function Composer({
     };
   };
 
-  // A Card: one thing that opens in place, with its own action.
+  const asksWho = editing === null && subject.instructors.length > 1;
+  const asksCourse = editing === null && subject.courses.length > 1;
+  const about = editing
+    ? { name: editing.instructorName, course: editing.course }
+    : {
+        name: asksWho ? null : name,
+        course: asksCourse ? null : course,
+      };
   return (
-    <Card>
-      <ReviewForm
-        // A waiting edit is what you last wrote, so the form starts from it.
-        start={existing?.pendingEdit ?? existing ?? { termId: tookIn }}
-        editing={existing !== null}
-        who={
-          <div>
-            <h3 className="emph-heading text-base">
-              {existing ? "Edit your review" : "Write a review"}
-            </h3>
-            <p className="text-muted text-sm">
-              {target.reviewedName} ·{" "}
-              <span className="ident">{target.course}</span> · Readers won't see
-              who wrote it.
-            </p>
-          </div>
-        }
-        onSend={send}
-        onClose={onClose}
-        note={
-          editingPublished
-            ? "Your earlier words stay up while your edit is checked."
-            : undefined
-        }
-      />
-    </Card>
+    <ReviewsPopup
+      title={existing ? "Edit your review" : "Write a review"}
+      about={
+        <>
+          {about.name}
+          {about.name && about.course ? " · " : null}
+          {about.course ? <span className="ident">{about.course}</span> : null}
+          {about.name || about.course ? " · " : null}
+          Readers won't see who wrote it.
+        </>
+      }
+      onClose={onClose}
+    >
+      {signedIn !== true ? (
+        <SignInHere>Sign in with your UMD account to write it.</SignInHere>
+      ) : (
+        <ReviewForm
+          // What you've picked may be a class you've reviewed: then these
+          // are its words, not the ones you'd started.
+          key={existing?.id ?? "new"}
+          // A waiting edit is what you last wrote, so the form starts from it.
+          start={
+            existing?.pendingEdit ??
+            existing ??
+            draft ?? { termId: subject.termId ?? null }
+          }
+          editing={existing !== null}
+          onDraft={existing ? undefined : onDraft}
+          who={
+            asksWho ? (
+              <Pick
+                label="Who taught you?"
+                placeholder="Pick an instructor"
+                value={name}
+                options={subject.instructors.map((i) => ({
+                  value: i.name,
+                  label: i.name,
+                  note: i.note,
+                }))}
+                onPick={setName}
+              />
+            ) : asksCourse ? (
+              <Pick
+                label="Which course?"
+                placeholder="Pick a course"
+                value={course}
+                options={subject.courses.map((c) => ({
+                  value: c,
+                  label: c,
+                  ident: true,
+                }))}
+                onPick={setCourse}
+              />
+            ) : null
+          }
+          whoMissing={
+            existing
+              ? null
+              : name === null
+                ? "Pick who taught you first."
+                : course === null
+                  ? "Pick the course first."
+                  : null
+          }
+          onSend={send}
+          onClose={onClose}
+          note={
+            editingPublished && !demo
+              ? "Your earlier words stay up while your edit is checked."
+              : undefined
+          }
+        />
+      )}
+    </ReviewsPopup>
+  );
+}
+
+/** A list's one item, when it has only one. */
+const only = <T,>(items: readonly T[]): T | undefined =>
+  items.length === 1 ? items[0] : undefined;
+
+/** The form's one question about who or what, when the page can't say. */
+function Pick({
+  label,
+  placeholder,
+  value,
+  options,
+  onPick,
+}: {
+  label: string;
+  placeholder: string;
+  value: string | null;
+  options: readonly {
+    value: string;
+    label: string;
+    note?: string;
+    ident?: boolean;
+  }[];
+  onPick: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="emph-label text-sm">
+        {label}
+      </label>
+      <Select
+        // Not picked yet: controlled still, by a value no choice has.
+        value={value ?? ""}
+        onValueChange={(picked) => {
+          if (picked) onPick(String(picked));
+        }}
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent className="max-h-72">
+          {options.map((o) => (
+            <SelectItem
+              key={o.value}
+              value={o.value}
+              note={o.note}
+              className={o.ident ? "ident" : undefined}
+            >
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
@@ -177,9 +351,9 @@ export function ReviewForm({
   who,
   whoMissing = null,
   onSend,
+  onDraft,
   onClose,
   note,
-  policy = true,
 }: {
   start?: Partial<ReviewFields> | null;
   editing?: boolean;
@@ -189,12 +363,13 @@ export function ReviewForm({
   whoMissing?: string | null;
   /** Null once it's sent; else what to fix. */
   onSend: (fields: ReviewFields) => Promise<ReviewFormFailure | null>;
+  /** Hears of every change, so closing the form loses nothing. */
+  onDraft?: (draft: ReviewDraft) => void;
   onClose: () => void;
-  /** A line beside the buttons. */
+  /** A line over the buttons. */
   note?: string;
-  /** False where the policy's page isn't up (our pages are off). */
-  policy?: boolean;
 }) {
+  const routes = useReviewsRoutes();
   const [rating, setRating] = useState<number | null>(start?.rating ?? null);
   const [termId, setTermId] = useState<TermId | null>(start?.termId ?? null);
   const [grade, setGrade] = useState<ReviewGrade | null>(start?.grade ?? null);
@@ -212,6 +387,9 @@ export function ReviewForm({
   const [recentTerms] = useState(() =>
     reviewTermChoices(newYorkClock(Date.now()).date),
   );
+  useEffect(() => {
+    onDraft?.({ rating: rating ?? undefined, termId, grade, body });
+  }, [onDraft, rating, termId, grade, body]);
   const ids = {
     body: useId(),
     help: useId(),
@@ -266,15 +444,12 @@ export function ReviewForm({
         e.preventDefault();
         if (!sending) void send();
       }}
-      onKeyDown={(e) => {
-        // One already handled (a popup of its own) isn't for the form, which
-        // would close and take the words with it.
-        if (e.key === "Escape" && !sending && !e.defaultPrevented) onClose();
-      }}
     >
       {who}
 
       <RatingInput
+        // Its stars on the form's edge, their focus ring's room outside it.
+        className="-ml-1"
         value={rating}
         onChange={(next) => {
           setRating(next);
@@ -331,19 +506,14 @@ export function ReviewForm({
         >
           <span>
             {min} to {max.toLocaleString("en-US")} characters, about the
-            teaching and the course.
-            {policy ? (
-              <>
-                {" "}
-                <Link
-                  to="/reviews/policy"
-                  target="_blank"
-                  className="underline underline-offset-2 hover:text-fg"
-                >
-                  What's allowed
-                </Link>
-              </>
-            ) : null}
+            teaching and the course.{" "}
+            <Link
+              to={routes.policy}
+              target="_blank"
+              className="whitespace-nowrap underline underline-offset-2 hover:text-fg"
+            >
+              What's allowed
+            </Link>
           </span>
           <span className={cn(body.length > max && "text-fg")}>
             {body.length.toLocaleString("en-US")}
@@ -355,14 +525,8 @@ export function ReviewForm({
         <FormStatus id={ids.status} said={said}>
           {failure ? <FailureNote failure={failure} body={body} /> : null}
         </FormStatus>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="submit"
-            aria-disabled={sending}
-            aria-describedby={ids.status}
-          >
-            {sending ? "Checking…" : editing ? "Save changes" : "Post review"}
-          </Button>
+        {note ? <p className="pb-3 text-muted text-xs">{note}</p> : null}
+        <div className="flex items-center justify-end gap-2">
           <WithTooltip label="Close the form" shortcut="Esc">
             <Button
               type="button"
@@ -373,7 +537,13 @@ export function ReviewForm({
               Cancel
             </Button>
           </WithTooltip>
-          {note ? <span className="text-muted text-xs">{note}</span> : null}
+          <Button
+            type="submit"
+            aria-disabled={sending}
+            aria-describedby={ids.status}
+          >
+            {sending ? "Checking…" : editing ? "Save changes" : "Post review"}
+          </Button>
         </div>
       </div>
     </form>
@@ -383,7 +553,7 @@ export function ReviewForm({
 /**
  * One optional pick, "Rather not say" first. Memoized: a closed Select
  * still renders its items, and this keeps them out of every keystroke in the
- * review box.
+ * review itself.
  */
 export const OptionalPick = memo(function OptionalPick({
   id,

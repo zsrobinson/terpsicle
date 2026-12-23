@@ -1,9 +1,10 @@
-import { addGradeCounts, gradeSummary } from "../grades/grades";
+import { gradeSummary } from "../grades/grades";
 import {
   type Course,
   type CourseCode,
   type CourseIndexEntry,
   type DeptCode,
+  type GradeCounts,
   type GradeRecord,
   type InstructorId,
   type InstructorSlug,
@@ -13,6 +14,7 @@ import {
   type Term,
   type TermId,
 } from "../schema";
+import type { TermGrades } from "./grades-by-term";
 
 // What the public Reviews pages show before anyone signs in, built from the
 // published files (and, on the server, Terpsicle's own numbers). Route
@@ -41,13 +43,10 @@ export interface CourseInstructorRow {
   planetTerp: { rating: number | null; reviewCount: number } | null;
   /** Ours, every course; null when there are none (or Reviews is off). */
   terpsicle: TerpsicleNumbers | null;
-  /** Their average GPA in this course, from PlanetTerp's grade data. */
+  /** Their grades in this course, from PlanetTerp's data. */
+  grades: GradeCounts | null;
+  /** The average GPA of `grades`. */
   gpa: number | null;
-  /**
-   * Their average GPA across every course of theirs the department's file
-   * has: how they grade, as PlanetTerp's course pages show it.
-   */
-  overallGpa: number | null;
   /** The newest term they taught it: this term when teaching, else PlanetTerp's newest. */
   lastTermId: TermId | null;
 }
@@ -63,8 +62,8 @@ export interface CoursePageData {
   source: PlanetTerpSource | null;
   /** This term's instructors first, then the most-reviewed. */
   instructors: CourseInstructorRow[];
-  /** Who taught it in each term, newest first: `courseTermGroups` reads it. */
-  terms: CourseTerm[];
+  /** Its grades a term at a time; empty where nothing published has them. */
+  gradesByTerm: readonly TermGrades[];
   /** Terpsicle's reviews of this course; null when unknown or none. */
   terpsicle: TerpsicleNumbers | null;
 }
@@ -84,6 +83,7 @@ export interface CoursePageInput {
    * first: who taught it each term. Empty when the history has none.
    */
   offerings?: readonly TermInstructors[];
+  gradesByTerm?: readonly TermGrades[];
   /** Our numbers for each instructor (every course), when known. */
   ourNumbers?: Readonly<Record<InstructorId, TerpsicleNumbers>>;
 }
@@ -118,7 +118,7 @@ export function coursePageData(input: CoursePageInput): CoursePageData | null {
     gradesThrough: input.gradesThrough,
     source: input.source,
     instructors,
-    terms: courseTerms(instructors, offerings, ptDept, currentTermId),
+    gradesByTerm: input.gradesByTerm ?? [],
     terpsicle: input.terpsicle,
   };
 }
@@ -144,8 +144,8 @@ export function courseInstructorRows(
       teaching: true,
       planetTerp: null,
       terpsicle: null,
+      grades: null,
       gpa: null,
-      overallGpa: null,
       lastTermId: null,
     });
   }
@@ -164,8 +164,8 @@ export function courseInstructorRows(
         teaching: false,
         planetTerp: null,
         terpsicle: null,
+        grades: null,
         gpa: null,
-        overallGpa: null,
         lastTermId: null,
       });
     }
@@ -177,8 +177,8 @@ export function courseInstructorRows(
         teaching: false,
         planetTerp: null,
         terpsicle: null,
+        grades: null,
         gpa: null,
-        overallGpa: null,
         lastTermId: null,
       });
   for (const [key, row] of byKey) {
@@ -189,13 +189,13 @@ export function courseInstructorRows(
     }
     row.terpsicle = row.id ? (ourNumbers[row.id] ?? null) : null;
     const record = row.id ? grades?.byInstructor[row.id] : undefined;
+    row.grades = record?.counts ?? null;
     row.gpa = record ? gradeSummary(record.counts).averageGpa : null;
     const newest = [record?.latestTermId, historyTerm.get(key)]
       .filter((t) => t !== undefined)
       .sort((a, b) => b.localeCompare(a))[0];
     row.lastTermId =
       row.teaching && currentTermId ? currentTermId : (newest ?? null);
-    row.overallGpa = row.id ? overallGpa(ptDept, row.id) : null;
   }
   return [...byKey.values()].sort(
     (a, b) =>
@@ -205,102 +205,11 @@ export function courseInstructorRows(
   );
 }
 
-/** An instructor's average GPA over every course of theirs in a department's file. */
-function overallGpa(
-  ptDept: PlanetTerpDept | null,
-  id: InstructorId,
-): number | null {
-  const all = Object.values(ptDept?.courses ?? {}).flatMap((c) => {
-    const record = c.byInstructor[id];
-    return record ? [record.counts] : [];
-  });
-  return all.length > 0 ? gradeSummary(addGradeCounts(all)).averageGpa : null;
-}
-
 /** Who taught a course in one term, as the instructor history has it. */
 export interface TermInstructors {
   termId: TermId;
   /** Names as the source spells them. */
   instructors: readonly string[];
-}
-
-/** One term of `CoursePageData.terms`: who taught it then. */
-export interface CourseTerm {
-  /** Null for instructors with no term we or PlanetTerp know. */
-  termId: TermId | null;
-  /** Indexes into `instructors`, the most reviewed first. */
-  rows: number[];
-}
-
-/** Who taught a course in one term: a group of `courseTermGroups`. */
-export interface CourseTermGroup {
-  termId: TermId | null;
-  rows: CourseInstructorRow[];
-}
-
-/**
- * Who taught a course, term by term, newest first (owner, 2026-09-29:
- * PlanetTerp's course pages "group by term and show what professors taught
- * it"). Each term of our instructor history lists everyone who taught it
- * then, so an instructor appears under every term they taught. Whoever
- * teaches it now is under this term; anyone the history doesn't have (it
- * starts where PlanetTerp's grades and our copies of Testudo do) is under
- * the newest term PlanetTerp's grades know.
- */
-function courseTerms(
-  rows: readonly CourseInstructorRow[],
-  offerings: readonly TermInstructors[],
-  ptDept: PlanetTerpDept | null,
-  currentTermId: TermId | null,
-): CourseTerm[] {
-  const indexOf = (name: string) => {
-    const key = instructorNameKey(name);
-    const id = ptDept?.names[key] ?? null;
-    return rows.findIndex((r) =>
-      id ? r.id === id : r.id === null && instructorNameKey(r.name) === key,
-    );
-  };
-  const groups = new Map<TermId | null, Set<number>>();
-  const add = (termId: TermId | null, i: number) => {
-    const group = groups.get(termId) ?? new Set<number>();
-    group.add(i);
-    groups.set(termId, group);
-  };
-  const placed = new Set<number>();
-  for (const offering of offerings)
-    for (const name of offering.instructors) {
-      const i = indexOf(name);
-      if (i < 0) continue;
-      add(offering.termId, i);
-      placed.add(i);
-    }
-  rows.forEach((row, i) => {
-    if (row.teaching && currentTermId) add(currentTermId, i);
-    else if (!placed.has(i)) add(row.lastTermId, i);
-  });
-  const reviews = (i: number) => rows[i]?.planetTerp?.reviewCount ?? 0;
-  const name = (i: number) => rows[i]?.name ?? "";
-  return [...groups]
-    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : b.localeCompare(a)))
-    .map(([termId, group]) => ({
-      termId,
-      rows: [...group].sort(
-        (a, b) => reviews(b) - reviews(a) || name(a).localeCompare(name(b)),
-      ),
-    }));
-}
-
-/** A course page's terms, each with its instructors' rows. */
-export function courseTermGroups(
-  data: Pick<CoursePageData, "instructors" | "terms">,
-): CourseTermGroup[] {
-  return data.terms.map((term) => ({
-    termId: term.termId,
-    rows: term.rows.flatMap((i) => {
-      const row = data.instructors[i];
-      return row ? [row] : [];
-    }),
-  }));
 }
 
 export interface InstructorCourse {
@@ -324,6 +233,10 @@ export interface InstructorPageData {
   courses: InstructorCourse[];
   /** `?course=`, when it names a course. */
   course: CourseCode | null;
+  /** Everyone's grades in `course`, to hold theirs up against. */
+  courseGrades: GradeCounts | null;
+  /** Theirs in `course`, a term at a time, where that's known. */
+  gradesByTerm: readonly TermGrades[];
   gradesThrough: TermId | null;
   source: PlanetTerpSource | null;
   terpsicle: TerpsicleNumbers | null;
@@ -336,6 +249,8 @@ export interface InstructorPageInput {
   ptDepts: readonly PlanetTerpDept[];
   /** Their name from our registry (minted ids, or a Testudo name). */
   registryName: string | null;
+  /** `course`'s grades by term, everyone's. */
+  gradesByTerm?: readonly TermGrades[];
   gradesThrough: TermId | null;
   source: PlanetTerpSource | null;
   terpsicle: TerpsicleNumbers | null;
@@ -371,6 +286,14 @@ export function instructorPageData(
       (a, b) => b.students - a.students || (a.code < b.code ? -1 : 1),
     ),
     course: input.course,
+    courseGrades: input.course
+      ? (input.ptDepts.find((d) => d.courses[input.course ?? ""]?.all)?.courses[
+          input.course
+        ]?.all?.counts ?? null)
+      : null,
+    gradesByTerm: (input.gradesByTerm ?? []).filter(
+      (g) => g.instructorId === id,
+    ),
     gradesThrough: input.gradesThrough,
     source: input.source,
     terpsicle: input.terpsicle,

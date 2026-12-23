@@ -36,6 +36,14 @@ describe("publishedSource", () => {
         planetTerp: [],
         next: null,
       }),
+      latestReviews: async () => ({
+        terpsicle: null,
+        planetTerp: [],
+        instructors: {},
+      }),
+      totals: async () => null,
+      gradesByTerm: async () => [],
+      knownDepts: null,
     };
     expect(await loadPlanetTerp(reader, "CMSC")).toEqual({
       dept: null,

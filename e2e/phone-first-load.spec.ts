@@ -4,6 +4,10 @@ import { expect, test } from "@playwright/test";
 // the page draws its loading state, never a blank canvas, and the bar never
 // says "No problems" of a plan it hasn't checked yet.
 
+// A wider window's first frame is the bar over an empty sheet, by design
+// (RoutePending in src/features/site/route-states.tsx).
+test.skip(({ isMobile }) => !isMobile, "a phone's first load");
+
 test("a slow phone's first load shows the calendar's skeleton and never a false all-clear", {
   tag: "@phone",
 }, async ({ page, browserName, context }) => {

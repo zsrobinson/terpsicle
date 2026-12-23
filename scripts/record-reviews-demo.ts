@@ -1,164 +1,181 @@
-// Records the numbers behind Reviews' demo page (/reviews/demo) into
-// src/features/reviews/demo/data/course.json: one course's ratings, grades by
-// term and instructor, and who taught it. The ratings, everyone's course
-// totals and the history are our own published files; PlanetTerp's grades
-// API is asked once, here, since the published files don't keep grades by
-// term. Reviews' text is never read into the file.
+// Records the numbers behind Reviews' demo (/reviews/demo) into
+// src/features/reviews/demo/data: a few departments' courses, with who
+// teaches and taught them, their grades and ratings. All of it is Terpsicle's
+// own published files; nothing is asked of PlanetTerp. Two things those files
+// don't have, a course's own rating and its grades by term, were recorded for
+// CMSC351 when the demo was one page: cmsc351.json, which this leaves alone.
+// (`reviews/page` answers with a course's rating too, but over the newest few
+// reviews of each instructor while our pages are off, so it isn't one.)
 //
 //   pnpm tsx scripts/record-reviews-demo.ts
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { z } from "zod";
-import { addGradeCounts } from "../src/core/grades";
-import { ReviewsDemoCourseSchema } from "../src/core/reviews/demo-course";
+import type { z } from "zod";
+import { pickTerm } from "../src/core/catalog/terms";
 import {
-  GRADE_KEYS,
-  type GradeCounts,
+  COURSE_INDEX_MANIFEST_KEY,
+  CourseIndexDeptSchema,
+  CourseIndexManifestSchema,
+  courseIndexDeptKey,
+  DeptChunkSchema,
+  deptChunkKey,
   HISTORY_MANIFEST_KEY,
   historyDeptKey,
   instructorNameKey,
+  ManifestSchema,
+  manifestKey,
   PLANETTERP_MANIFEST_KEY,
   PlanetTerpDeptSchema,
+  PlanetTerpIndexSchema,
   PlanetTerpManifestSchema,
   planetTerpDeptKey,
+  planetTerpIndexKey,
+  TERMS_KEY,
+  TermsFileSchema,
 } from "../src/core/schema";
 import {
   HistoryDeptSchema,
   HistoryManifestSchema,
 } from "../src/core/schema/history";
+import {
+  type DemoDept,
+  DemoDeptSchema,
+  type DemoIndex,
+  DemoIndexSchema,
+} from "../src/features/reviews/demo/data/schema";
 import { isMain, ROOT } from "./lib/source-files";
 
-const CODE = "CMSC351";
-const TITLE = "Algorithms";
-const CREDITS = 3;
-const DEPT = CODE.slice(0, 4);
+const DEPTS = ["CHEM", "CMSC", "ECON", "MATH"];
+/** Graduate courses stay out: the demo is what an undergraduate looks up. */
+const isUndergraduate = (code: string) => Number(code.slice(4, 7)) < 500;
 const DATA = "https://terpsicle.com/data";
-const PLANETTERP_API = "https://planetterp.com/api/v1";
-const OUT = path.join(ROOT, "src/features/reviews/demo/data/course.json");
+const OUT = path.join(ROOT, "src/features/reviews/demo/data");
 
-async function read<T>(url: string, schema: z.ZodType<T>): Promise<T> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+async function read<T>(key: string, schema: z.ZodType<T>): Promise<T> {
+  const response = await fetch(`${DATA}/${key}`);
+  if (!response.ok) throw new Error(`${key} answered ${response.status}`);
   return schema.parse(await response.json());
 }
 
-const count = z.number().int().min(0);
-const GradeRowSchema = z.object({
-  professor: z.string().nullable(),
-  semester: z.string(),
-  ...(Object.fromEntries(GRADE_KEYS.map((k) => [k, count])) as Record<
-    (typeof GRADE_KEYS)[number],
-    typeof count
-  >),
-});
+const write = (name: string, value: unknown) =>
+  writeFileSync(path.join(OUT, name), `${JSON.stringify(value)}\n`);
 
 async function main() {
-  const manifest = await read(
-    `${DATA}/${PLANETTERP_MANIFEST_KEY}`,
-    PlanetTerpManifestSchema,
-  );
-  const history = await read(
-    `${DATA}/${HISTORY_MANIFEST_KEY}`,
-    HistoryManifestSchema,
-  );
-  const hashOf = (list: readonly { code: string; hash: string }[]) => {
-    const entry = list.find((d) => d.code === DEPT);
-    if (!entry) throw new Error(`No ${DEPT} file is published`);
-    return entry.hash;
-  };
-  const dept = await read(
-    `${DATA}/${planetTerpDeptKey(DEPT, hashOf(manifest.departments))}`,
-    PlanetTerpDeptSchema,
-  );
-  const taught = await read(
-    `${DATA}/${historyDeptKey(DEPT, hashOf(history.departments))}`,
-    HistoryDeptSchema,
-  );
-  const rows = await read(
-    `${PLANETTERP_API}/grades?course=${CODE}`,
-    z.array(GradeRowSchema),
-  );
-  const course = await read(
-    `${PLANETTERP_API}/course?name=${CODE}&reviews=true`,
-    // Only each review's number: the words stay on PlanetTerp.
-    z.object({ reviews: z.array(z.object({ rating: z.number() })) }),
-  );
+  const [terms, planetTerp, history, courses] = await Promise.all([
+    read(TERMS_KEY, TermsFileSchema),
+    read(PLANETTERP_MANIFEST_KEY, PlanetTerpManifestSchema),
+    read(HISTORY_MANIFEST_KEY, HistoryManifestSchema),
+    read(COURSE_INDEX_MANIFEST_KEY, CourseIndexManifestSchema),
+  ]);
+  const term = pickTerm(terms.terms, null);
+  const { gradesThrough, index: indexFile, source } = planetTerp;
+  if (!term || !gradesThrough || !indexFile)
+    throw new Error("The published files aren't whole");
+  const [catalog, index] = await Promise.all([
+    read(manifestKey(term.id), ManifestSchema),
+    read(planetTerpIndexKey(indexFile.hash), PlanetTerpIndexSchema),
+  ]);
+  if (!index.totals) throw new Error("The index has no totals");
+  const recorded: DemoIndex = DemoIndexSchema.parse({
+    recordedAt: new Date().toISOString(),
+    term: term.id,
+    gradesThrough,
+    latestReviewAt: source?.latestReviewAt ?? null,
+    totals: index.totals,
+  });
+  write("index.json", recorded);
 
-  const grades = new Map<
-    string,
-    { termId: string; instructor: string; counts: GradeCounts }
-  >();
-  for (const row of rows) {
-    const slug = row.professor && dept.names[instructorNameKey(row.professor)];
-    if (!slug) throw new Error(`Nobody is named ${row.professor}`);
-    const key = `${row.semester}|${slug}`;
-    const counts = GRADE_KEYS.map((k) => row[k]) as unknown as GradeCounts;
-    const had = grades.get(key);
-    grades.set(key, {
-      termId: row.semester,
-      instructor: slug,
-      counts: had ? addGradeCounts([had.counts, counts]) : counts,
-    });
+  for (const dept of DEPTS) {
+    const hash = (list: readonly { code: string; hash: string }[]) => {
+      const found = list.find((d) => d.code === dept);
+      if (!found) throw new Error(`No ${dept}`);
+      return found.hash;
+    };
+    const [pt, past, listed, now] = await Promise.all([
+      read(
+        planetTerpDeptKey(dept, hash(planetTerp.departments)),
+        PlanetTerpDeptSchema,
+      ),
+      read(historyDeptKey(dept, hash(history.departments)), HistoryDeptSchema),
+      read(
+        courseIndexDeptKey(dept, hash(courses.departments)),
+        CourseIndexDeptSchema,
+      ),
+      read(
+        deptChunkKey(term.id, dept, hash(catalog.departments)),
+        DeptChunkSchema,
+      ),
+    ]);
+    const kept: DemoDept["courses"] = [];
+    for (const entry of listed.courses) {
+      const { code } = entry;
+      const grades = pt.courses[code];
+      const current = now.courses.find((c) => c.code === code);
+      if (!isUndergraduate(code) || (!grades?.all && !current)) continue;
+      const since = Object.fromEntries(
+        (past.courses.find((c) => c.code === code)?.offerings ?? [])
+          .filter((o) => o.termId > gradesThrough && o.termId < term.id)
+          .map((o) => [o.termId, o.instructors] as const)
+          .filter(([, names]) => names.length > 0),
+      );
+      kept.push({
+        code,
+        title: entry.title,
+        credits: [entry.credits.min, entry.credits.max],
+        ...(current
+          ? {
+              teaching: [
+                ...new Set(current.sections.flatMap((s) => s.instructors)),
+              ],
+            }
+          : {}),
+        ...(Object.keys(since).length > 0 ? { since } : {}),
+        grades: grades?.all
+          ? [grades.all.counts, grades.all.semesters, grades.all.latestTermId]
+          : null,
+        byInstructor: Object.fromEntries(
+          Object.entries(grades?.byInstructor ?? {}).map(([slug, r]) => [
+            slug,
+            [r.counts, r.semesters, r.latestTermId],
+          ]),
+        ),
+      });
+    }
+    // Only the names and people these courses mention.
+    const named = new Set(
+      kept.flatMap((c) =>
+        [...(c.teaching ?? []), ...Object.values(c.since ?? {}).flat()].map(
+          instructorNameKey,
+        ),
+      ),
+    );
+    const names = Object.fromEntries(
+      Object.entries(pt.names).filter(([key]) => named.has(key)),
+    );
+    const people = new Set([
+      ...Object.values(names),
+      ...kept.flatMap((c) => Object.keys(c.byInstructor)),
+    ]);
+    const file = DemoDeptSchema.parse({
+      dept,
+      instructors: Object.fromEntries(
+        Object.entries(pt.instructors)
+          .filter(([slug]) => people.has(slug))
+          .map(([slug, i]) => [
+            slug,
+            [i.name, i.type, i.rating, i.reviewCount],
+          ]),
+      ),
+      names,
+      courses: kept,
+    } satisfies DemoDept);
+    write(`${dept.toLowerCase()}.json`, file);
+    console.log(`${dept}: ${kept.length} courses, ${people.size} instructors`);
   }
-
-  const lastTaught = new Map<string, string>();
-  const saw = (slug: string | undefined, termId: string) => {
-    if (slug && termId > (lastTaught.get(slug) ?? ""))
-      lastTaught.set(slug, termId);
-  };
-  for (const g of grades.values()) saw(g.instructor, g.termId);
-  for (const term of taught.courses.find((c) => c.code === CODE)?.offerings ??
-    [])
-    for (const name of term.instructors)
-      saw(dept.names[instructorNameKey(name)], term.termId);
-
-  const instructors = [...lastTaught].flatMap(([slug, last]) => {
-    const who = dept.instructors[slug];
-    if (!who) return [];
-    const courses = Object.entries(dept.courses)
-      .flatMap(([code, c]) => {
-        const record = c.byInstructor[slug];
-        return record ? [{ code, counts: record.counts }] : [];
-      })
-      .sort((a, b) => a.code.localeCompare(b.code));
-    return [
-      {
-        slug,
-        name: who.name,
-        rating: who.rating,
-        reviewCount: who.reviewCount,
-        lastTaught: last,
-        courses,
-      },
-    ];
-  });
-
-  const ratings = course.reviews.map((r) => r.rating);
-  const file = ReviewsDemoCourseSchema.parse({
-    code: CODE,
-    title: TITLE,
-    credits: CREDITS,
-    gradesThrough: manifest.gradesThrough,
-    rating:
-      Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 1000) /
-      1000,
-    reviewCount: ratings.length,
-    instructors: instructors.sort(
-      (a, b) =>
-        b.lastTaught.localeCompare(a.lastTaught) ||
-        a.name.localeCompare(b.name),
-    ),
-    grades: [...grades.values()].sort(
-      (a, b) =>
-        b.termId.localeCompare(a.termId) ||
-        a.instructor.localeCompare(b.instructor),
-    ),
-  });
-  mkdirSync(path.dirname(OUT), { recursive: true });
-  writeFileSync(OUT, `${JSON.stringify(file)}\n`);
-  console.log(
-    `Wrote ${path.relative(ROOT, OUT)}: ${file.instructors.length} instructors, ${file.grades.length} terms and instructors.`,
-  );
 }
 
-if (isMain(import.meta.url)) await main();
+if (isMain(import.meta.url))
+  main().catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

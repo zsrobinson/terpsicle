@@ -16,7 +16,6 @@ import {
   type TaughtOnlyPageData,
   taughtOnlyPageData,
 } from "~/core/reviews";
-import type { PageRequestContext } from "~/core/routing";
 import {
   type CourseCode,
   CourseCodeSchema,
@@ -31,6 +30,7 @@ import {
   type PlanetTerpDept,
   type PlanetTerpIndex,
   type PlanetTerpTotals,
+  type ReviewBand,
   type ReviewSort,
   type TermId,
 } from "~/core/schema";
@@ -46,11 +46,12 @@ import {
   loadPlanetTerp,
   loadPlanetTerpIndex,
   type Reader,
-  readerFor,
 } from "./data";
-import { reviewsClient } from "./reviews-store";
 
-// What each public Reviews route's loader returns (src/routes/_app/reviews.*).
+export { readerFor } from "./data";
+
+// What each public Reviews route's loader returns (src/routes/_app/reviews.*),
+// read through whichever `Reader` the route has: the real one, or the demo's.
 // The server's render hydrates with its own data, so its HTML and the page
 // agree, reviews and all; after a navigation in the browser the same loader
 // runs there, reading the published files and `reviews/page`. Our numbers
@@ -70,18 +71,19 @@ export function parseCourseParam(code: string): CourseCode | null {
 
 export async function loadCoursePage(
   code: CourseCode,
-  serverContext?: PageRequestContext,
+  reader: Reader,
 ): Promise<CoursePageData | null> {
-  const reader = await readerFor(serverContext);
   const dept = code.slice(0, 4);
-  const [entry, current, planetTerp, terpsicle, history] = await Promise.all([
-    loadCourseEntry(reader, code),
-    loadCurrentCourse(reader, code),
-    loadPlanetTerp(reader, dept),
-    reader.reviews?.courseNumbers(code) ?? null,
-    // Without it, "Who taught it" falls back to PlanetTerp's newest terms.
-    loadHistoryDept(reader, dept).catch(() => null),
-  ]);
+  const [entry, current, planetTerp, terpsicle, history, gradesByTerm] =
+    await Promise.all([
+      loadCourseEntry(reader, code),
+      loadCurrentCourse(reader, code),
+      loadPlanetTerp(reader, dept),
+      reader.reviews?.courseNumbers(code) ?? null,
+      // Without it, "Last taught" falls back to PlanetTerp's newest terms.
+      loadHistoryDept(reader, dept).catch(() => null),
+      reader.gradesByTerm(code),
+    ]);
   const offerings = courseOfferings(history, code);
   const ids = Object.keys(
     planetTerp.dept?.courses[code]?.byInstructor ?? {},
@@ -104,32 +106,29 @@ export async function loadCoursePage(
     source: planetTerp.source,
     terpsicle,
     offerings,
+    gradesByTerm,
     ourNumbers,
   });
 }
 
 // ---------- an instructor ----------
 
-/** Instructor → departments learned this visit, so "All courses" needs no index. */
-const knownDepts = new Map<InstructorId, DeptCode[]>();
-
 export async function loadInstructorPage(
   id: string,
   course: string | undefined,
-  serverContext?: PageRequestContext,
+  reader: Reader,
 ): Promise<InstructorPageData | null> {
   const parsedId = InstructorIdSchema.safeParse(id);
   if (!parsedId.success) return null;
   const instructorId = parsedId.data;
   const courseCode = course ? parseCourseParam(course) : null;
-  const reader = await readerFor(serverContext);
   const minted = MintedInstructorIdSchema.safeParse(instructorId).success;
 
   const registry = minted
     ? ((await reader.reviews?.instructor(instructorId)) ?? null)
     : null;
   const courseDept = courseCode?.slice(0, 4) ?? null;
-  const known = knownDepts.get(instructorId);
+  const known = reader.knownDepts?.get(instructorId);
   let depts: DeptCode[] = [
     ...(courseDept ? [courseDept] : []),
     ...(known ?? []),
@@ -155,14 +154,14 @@ export async function loadInstructorPage(
     course: courseCode,
     ptDepts: files,
     registryName: registry?.name ?? null,
+    gradesByTerm: courseCode ? await reader.gradesByTerm(courseCode) : [],
     gradesThrough: planetTerp.gradesThrough,
     source: planetTerp.source,
     terpsicle,
   };
   const data = instructorPageData(input);
   if (data) {
-    // The browser's visit only: a server isolate outlives nightly updates.
-    if (!serverContext) knownDepts.set(instructorId, data.depts);
+    reader.knownDepts?.set(instructorId, data.depts);
     return data;
   }
   // Nothing published could say who they are: a minted id in the browser,
@@ -189,6 +188,8 @@ function emptyInstructor(
     depts: [],
     courses: [],
     course,
+    courseGrades: null,
+    gradesByTerm: [],
     gradesThrough: null,
     source: null,
     terpsicle: null,
@@ -232,33 +233,33 @@ export type ReviewsPageLoad =
  */
 export async function loadReviewsPage(
   slug: string,
-  course: string | undefined,
-  serverContext?: PageRequestContext,
-  sort: ReviewSort = "latest",
+  {
+    course,
+    sort = "latest",
+    rating,
+  }: { course?: string; sort?: ReviewSort; rating?: ReviewBand },
+  reader: Reader,
 ): Promise<ReviewsPageLoad> {
   const code = courseFromSlug(slug);
   if (code) {
     if (slug !== courseSlug(code))
       return { kind: "moved", slug: courseSlug(code) };
     const [data, reviews] = await Promise.all([
-      loadCoursePage(code, serverContext),
-      readerFor(serverContext).then((r) =>
-        r.pageReviews({ instructorId: null, course: code, sort }),
-      ),
+      loadCoursePage(code, reader),
+      reader.pageReviews({ instructorId: null, course: code, sort, rating }),
     ]);
     return data
       ? { kind: "course", course: data, reviews }
       : { kind: "missing", what: "course" };
   }
-  const id = await resolveInstructor(slug, serverContext);
+  const id = await resolveInstructor(slug, reader);
   if (id === null) return { kind: "missing", what: "instructor" };
   if (instructorSlug(id) !== slug)
     return { kind: "moved", slug: instructorSlug(id) };
   const courseCode = course ? parseCourseParam(course) : null;
-  const reader = await readerFor(serverContext);
   const [data, first] = await Promise.all([
-    loadInstructorPage(id, course, serverContext),
-    reader.pageReviews({ instructorId: id, course: courseCode, sort }),
+    loadInstructorPage(id, course, reader),
+    reader.pageReviews({ instructorId: id, course: courseCode, sort, rating }),
   ]);
   // PlanetTerp doesn't know them: someone the course's history names.
   if ((!data || data.name === null) && courseCode) {
@@ -275,14 +276,12 @@ export async function loadReviewsPage(
 /** The instructor an address names; null when it can't be anyone. */
 async function resolveInstructor(
   slug: string,
-  serverContext: PageRequestContext | undefined,
+  reader: Reader,
 ): Promise<InstructorId | null> {
   // Addresses are lowercase, as PlanetTerp's slugs are: /reviews/Kruskal moves.
   const candidates = instructorIdCandidates(slug.toLowerCase());
   if (candidates.length <= 1) return candidates[0] ?? null;
-  const index = await loadPlanetTerpIndex(await readerFor(serverContext)).catch(
-    () => null,
-  );
+  const index = await loadPlanetTerpIndex(reader).catch(() => null);
   return (
     candidates.find((id) => index?.instructors[id] !== undefined) ??
     candidates[0] ??
@@ -363,19 +362,17 @@ export function searchResults(
 
 export async function loadReviewsHome(
   q: string | undefined,
-  serverContext?: PageRequestContext,
+  reader: Reader,
 ): Promise<ReviewsHomeData> {
-  const reader = await readerFor(serverContext);
   const [index, latest, planetTerp, findCourses] = await Promise.all([
     loadPlanetTerpIndex(reader).catch(() => null),
-    loadLatest(reader, serverContext),
+    // Offline, or D1 not answering, just means none to show.
+    reader.latestReviews(LATEST_SHOWN).catch(() => NO_LATEST),
     loadPlanetTerp(reader, "").catch(() => null),
     q?.trim() ? loadCourseFinder(reader).catch(() => NO_COURSES) : NO_COURSES,
   ]);
   // An index from before it counted them: the server counts the files.
-  const totals =
-    index?.totals ??
-    (await loadTotals(reader, serverContext).catch(() => null));
+  const totals = index?.totals ?? (await reader.totals().catch(() => null));
   return {
     mostTaken: index?.mostTaken ?? [],
     mostReviewed: index?.mostReviewed ?? [],
@@ -405,49 +402,20 @@ const NO_LATEST: LatestReviews = {
   instructors: {},
 };
 
-async function loadLatest(
-  reader: Reader,
-  serverContext: PageRequestContext | undefined,
-): Promise<LatestReviews> {
-  // Offline, or D1 not answering, just means none to show.
-  if (serverContext)
-    return serverContext.latestReviews(LATEST_SHOWN).catch(() => NO_LATEST);
-  return reader.memo("latest", () =>
-    reviewsClient()
-      .reviews.latest({ limit: LATEST_SHOWN })
-      .catch(() => NO_LATEST),
-  );
-}
-
-function loadTotals(
-  reader: Reader,
-  serverContext: PageRequestContext | undefined,
-): Promise<PlanetTerpTotals | null> {
-  if (serverContext) return serverContext.planetTerpTotals();
-  return reader.memo(
-    "totals",
-    async () => (await reviewsClient().reviews.totals()).totals,
-  );
-}
-
 // ---------- not found ----------
 
 export async function instructorSuggestions(
   typed: string,
-  serverContext?: PageRequestContext,
+  reader: Reader,
 ): Promise<Suggestion[]> {
-  const index = await loadPlanetTerpIndex(await readerFor(serverContext)).catch(
-    () => null,
-  );
+  const index = await loadPlanetTerpIndex(reader).catch(() => null);
   return index ? suggestInstructors(typed, index.instructors) : [];
 }
 
 export async function courseSuggestions(
   typed: string,
-  serverContext?: PageRequestContext,
+  reader: Reader,
 ): Promise<Suggestion[]> {
-  const rows = await loadCourseSearch(await readerFor(serverContext)).catch(
-    () => [],
-  );
+  const rows = await loadCourseSearch(reader).catch(() => []);
   return suggestCourses(typed, rows);
 }
