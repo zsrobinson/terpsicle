@@ -149,10 +149,22 @@ describe("labels and defaults", () => {
 
   it("offers falls and springs back six years, newest first", () => {
     const choices = firstTermChoices("2026-09-25");
-    expect(choices[0]).toBe("202608");
-    expect(choices[1]).toBe("202601");
+    expect(choices).toContain("202608");
+    expect(choices).toContain("202601");
     expect(choices.at(-1)).toBe("202008");
-    expect(choices).toHaveLength(13);
+    expect(choices).toHaveLength(15);
+  });
+
+  it("offers the spring or fall someone admitted now starts in", () => {
+    // Admitted in the fall for spring, and in the winter for fall.
+    expect(firstTermChoices("2026-11-20").slice(0, 2)).toEqual([
+      "202708",
+      "202701",
+    ]);
+    expect(firstTermChoices("2027-03-15")[0]).toBe("202708");
+    expect(firstTermChoices("2027-06-15")[0]).toBe("202708");
+    for (const today of ["2026-11-20", "2027-03-15", "2027-06-15"] as const)
+      expect(firstTermChoices(today)).toContain(defaultFirstTerm(today));
   });
 
   it("adds to the semester in progress, else the first planned one", () => {
