@@ -55,13 +55,6 @@ export function clockWords(iso: string): string {
   return CLOCK.format(new Date(iso)).replace(" ", "").toLowerCase();
 }
 
-/** "2:14pm" today, "Yesterday 2:14pm", "Sep 23 2:14pm". */
-export function whenWords(iso: string, now: string): string {
-  const day = dayWords(iso, now);
-  if (day === "Today") return clockWords(iso);
-  const short = day.includes(",") ? day.split(", ").pop() : day;
-  return `${short} ${clockWords(iso)}`;
-}
 
 const SHORT_WEEKDAY = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE,
@@ -80,6 +73,19 @@ export function listTimeWords(iso: string, now: string): string {
   if (ago === 1) return "Yesterday";
   if (ago < 7) return SHORT_WEEKDAY.format(new Date(iso));
   return SHORT_DATE.format(new Date(iso));
+}
+
+/** "2:14pm" today, "Yesterday 2:14pm", "Sep 23 2:14pm", or "Sep 23, 2025 2:14pm" from another year. */
+export function whenWords(iso: string, now: string): string {
+  const day = campusDay(iso);
+  const today = campusDay(now);
+  const ago = daysBetween(day, today);
+  const clock = clockWords(iso);
+  if (ago <= 0) return clock;
+  if (ago === 1) return `Yesterday ${clock}`;
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  const date = (sameYear ? SHORT_DATE : WITH_YEAR).format(new Date(iso));
+  return `${date} ${clock}`;
 }
 
 /** Consecutive messages by one person within this long share one header. */
