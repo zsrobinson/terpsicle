@@ -34,10 +34,10 @@ export function UndoToasts() {
   // Undo on another page would change plans nobody's saving.
   useEffect(() => () => dismissToast(TOAST_ID), []);
   useEffect(() => {
-    if (!notice) return;
     // A change without a toast of its own takes the last one's down: Undo
-    // undoes the newest change, not the one that toast names.
-    if (!notice.toast) return dismissToast(TOAST_ID);
+    // undoes the newest change, not the one that toast names. So does one the
+    // account replaced, which there's no undoing any more.
+    if (!notice?.toast) return dismissToast(TOAST_ID);
     // It had its toast. Focus coming or going holds that one where it is; once
     // it has left, neither that nor coming back to the scheduler says it again.
     const shown = lastShown?.seq === notice.seq ? lastShown.id : null;
