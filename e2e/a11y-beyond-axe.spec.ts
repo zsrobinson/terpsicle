@@ -571,7 +571,7 @@ test.describe("reflow", () => {
     await showPlanBoard(page);
     const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
     await expect(fall).toContainText("14 credits", { timeout: 20_000 });
-    // A grade, for a GPA: the last of the summary's facts.
+    // A grade, for a GPA.
     await fall.getByRole("button", { name: "Set a grade for MATH140" }).click();
     await page
       .getByRole("dialog", { name: "Grade for MATH140" })
@@ -588,12 +588,36 @@ test.describe("reflow", () => {
         ),
       );
       expect(sideways, `${width} wide`).toBe(false);
-      await expect(gpa).toBeInViewport({ ratio: 1 });
       // A semester's name whole beside its tag and credits, or over them.
       const name = fall.getByRole("heading", { name: "Fall 2026" });
       expect(
         await name.evaluate((h) => h.scrollWidth <= h.clientWidth),
         `Fall 2026's name at ${width}`,
+      ).toBe(true);
+    }
+    // The summary is the panel's: raised, its figures are whole. (At rest
+    // it's laid out behind the resting row, in the viewport but unseen.)
+    // All the way: at half, a phone this small shows a line of it.
+    const drawer = page.locator("[data-workbench-drawer]");
+    await page.locator("[data-drawer-peek]").click();
+    await expect(drawer).toHaveAttribute("data-snap", "half");
+    // By the keyboard: the grade's toast is over the handle.
+    await page.locator("[data-drawer-grabber]").press("Enter");
+    await expect(drawer).toHaveAttribute("data-snap", "full");
+    const summary = page.getByRole("region", { name: "Plan summary" });
+    const credits = summary.getByTestId("plan-credits");
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(credits).toBeInViewport({ ratio: 1 });
+      await expect(gpa).toBeInViewport({ ratio: 1 });
+      // The GPA beside it once broke "104 of 120" in two.
+      expect(
+        await credits.evaluate((el) => el.getClientRects().length),
+        `the credits' lines at ${width}`,
+      ).toBe(1);
+      expect(
+        await summary.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        `the summary at ${width}`,
       ).toBe(true);
     }
   });

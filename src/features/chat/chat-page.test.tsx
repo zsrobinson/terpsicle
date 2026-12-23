@@ -36,6 +36,7 @@ import {
   sectionRoomId,
   TERMS_KEY,
 } from "~/core/schema";
+import { AppFrame } from "~/features/site/app-frame";
 import {
   aChatAuthor,
   aChatMessage,
@@ -170,14 +171,16 @@ async function page(first: ChatView = {}) {
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
-        <Outlet />
+        <AppFrame>
+          <Outlet />
+        </AppFrame>
         <Toaster />
       </TooltipProvider>
     ),
   });
   const chat = createRoute({
     getParentRoute: () => root,
-    path: "$",
+    path: "/chat",
     component: function Chat() {
       const [view, setView] = useState(first);
       show = setView;
@@ -635,7 +638,7 @@ describe("ChatPage", () => {
     const { user } = await page();
     expect(
       await screen.findByRole("heading", {
-        name: "Your rooms come from your schedule",
+        name: /^No .*classes yet$/,
       }),
     ).toBeInTheDocument();
     // The first-visit template: View schedule filled, Find a course beside it.
@@ -808,7 +811,7 @@ describe("ChatPage", () => {
     const { go, user } = await page();
     expect(
       await screen.findByRole("heading", {
-        name: "Your rooms come from your schedule",
+        name: /^No .*classes yet$/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View schedule" })).toHaveAttribute(
@@ -1065,6 +1068,10 @@ describe("ChatPage, a message you haven't sent", () => {
     open(SECTION);
     await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
     expect(await field()).toHaveValue("");
+    // The room's row has it, so you can find your way back to it.
+    expect(screen.getByText("Draft:").parentElement).toHaveTextContent(
+      "Draft: anyone get 3b?",
+    );
     await user.type(await field(), "quiz friday?");
     open(EVERYONE);
     await screen.findByRole("region", { name: "CMSC351 · Everyone" });
@@ -1314,9 +1321,7 @@ describe("ChatPage, a past term's rooms", () => {
       docs: [],
     });
     await page();
-    expect(
-      await screen.findByText("Your rooms come from your schedule"),
-    ).toBeVisible();
+    expect(await screen.findByText(/classes yet$/)).toBeVisible();
     await waitFor(() =>
       expect(client.chat.unread).toHaveBeenCalledWith(
         { termId: fixtureTermId },

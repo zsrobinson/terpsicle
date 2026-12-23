@@ -17,6 +17,7 @@ import type { MeResult, MeUser } from "~/core/schema";
 import { fakeSeatWatchesClient } from "~/features/alerts/testing";
 import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
+import { AppFrame } from "~/features/site/app-frame";
 import { YourDataPage } from "~/features/your-data/your-data-page";
 import { aSeatWatch } from "~/fixtures";
 import { expectPrivateClicks } from "~/lib/analytics-test-utils";
@@ -94,8 +95,21 @@ const wrap = (node: ReactNode) =>
 
 /** A page in a router at `path`, as the app renders it: the family bar needs one. */
 async function inRouter(Page: () => ReactNode, path: string) {
+  const root = createRootRoute({
+    component: () => (
+      <AppFrame>
+        <Outlet />
+      </AppFrame>
+    ),
+  });
+  // Its own route, since the bar says where you are from it.
+  const page = createRoute({
+    getParentRoute: () => root,
+    path,
+    component: Page,
+  });
   const router = createRouter({
-    routeTree: createRootRoute({ component: Page }),
+    routeTree: root.addChildren([page]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const rendered = wrap(<RouterProvider router={router} />);

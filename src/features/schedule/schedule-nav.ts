@@ -334,10 +334,10 @@ const DRILL_PATHS: Record<DrillEntry["kind"], string> = {
 };
 
 /** Starts loading a route's chunk, unless it's here (the router keeps it). */
-function loadChunk(id: string): void {
-  const route = (router?.routesById as Record<string, AnyRoute> | undefined)?.[
-    id
-  ];
+function loadChunk(path: string): void {
+  const route = (
+    router?.routesByPath as Record<string, AnyRoute> | undefined
+  )?.[path];
   if (route) router?.loadRouteChunk(route)?.catch(() => {});
 }
 
@@ -457,7 +457,7 @@ export function returnTo(view: ScheduleView, pushed: boolean): boolean {
 
 /** Whether the current URL names a view, rather than being plain `/schedule`. */
 function onIndex(r: AnyRouter): boolean {
-  return routeAt(r, r.history.location.pathname).id === "/schedule/";
+  return routeAt(r, r.history.location.pathname).path === "/schedule/";
 }
 
 /**
@@ -574,7 +574,7 @@ function useTermAndPlanInUrl(r: AnyRouter, ready: boolean): void {
         r.options.parseSearch(r.history.location.search),
       );
     const onScheduler = () =>
-      routeAt(r, r.history.location.pathname).id?.startsWith("/schedule") ??
+      routeAt(r, r.history.location.pathname).path?.startsWith("/schedule") ??
       false;
 
     const follow = () => {

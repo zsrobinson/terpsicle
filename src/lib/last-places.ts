@@ -30,7 +30,7 @@ export function rememberPlaces(router: AnyRouter): () => void {
 }
 
 /**
- * The route every address no other route has (src/routes/$.tsx): a missing
+ * The route every address no other route has (src/routes/_app/$.tsx): a missing
  * page under a product's path is no place to come back to.
  */
 const MISSING = "/$";
@@ -39,7 +39,7 @@ function remember(router: AnyRouter, location: ParsedLocation): void {
   const product = productAt(location.pathname);
   if (!product) return;
   const [, , found] = router.getMatchedRoutes(location.pathname);
-  if (!found || found.id === MISSING) return;
+  if (!found || found.fullPath === MISSING) return;
   const place: Place = {
     pathname: location.pathname,
     search: location.search as Record<string, unknown>,

@@ -25,12 +25,6 @@ export type SignInFrom =
   | "todo"
   | "seat-watch";
 
-/** Where a sign-in should come back to: this page. */
-export function currentPath(): string {
-  const { pathname, search, hash } = window.location;
-  return `${pathname}${search}${hash}`;
-}
-
 /** What signing in uses, for the button's tooltip. */
 export function signInHint(testMode: boolean): string {
   return testMode

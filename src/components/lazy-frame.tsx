@@ -26,21 +26,26 @@ import { useTabBarPath } from "~/features/site/missing";
  * which could lose what's being typed (docs/decisions.md, "A frame whose code
  * didn't arrive stays as served"). A failed `lazy()` would reach the router's
  * failure state and take the page with it.
+ *
+ * In a build, a chunk that didn't arrive resolves to nothing instead of
+ * rejecting: the head script takes the failure (~/lib/load-recovery).
  */
-function untilLoaded<T>(load: () => Promise<T>, wait = 1000): Promise<T> {
-  return load().catch(
-    () =>
-      new Promise<T>((resolve) => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const retry = () => {
-          window.removeEventListener("online", retry);
-          clearTimeout(timer);
-          resolve(untilLoaded(load, Math.min(wait * 2, 30_000)));
-        };
-        window.addEventListener("online", retry);
-        if (navigator.onLine) timer = setTimeout(retry, wait);
-      }),
-  );
+function untilLoaded<T>(
+  load: () => Promise<T | undefined>,
+  wait = 1000,
+): Promise<T> {
+  const again = () =>
+    new Promise<T>((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const retry = () => {
+        window.removeEventListener("online", retry);
+        clearTimeout(timer);
+        resolve(untilLoaded(load, Math.min(wait * 2, 30_000)));
+      };
+      window.addEventListener("online", retry);
+      if (navigator.onLine) timer = setTimeout(retry, wait);
+    });
+  return load().then((loaded) => loaded ?? again(), again);
 }
 
 const TabBar = lazy(() =>

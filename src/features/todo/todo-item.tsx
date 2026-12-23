@@ -11,7 +11,7 @@ import type {
 import { modKey } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
 import { Checkbox } from "~/ui/checkbox";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { type JustChecked, trackRow, useJustChecked } from "./todo-undo";
@@ -180,6 +180,7 @@ export function TaskRow({
   done,
   haptic,
   onToggle,
+  onOpen,
   menu,
   ...row
 }: Omit<ComponentProps<"li">, "children"> & {
@@ -187,6 +188,8 @@ export function TaskRow({
   done: boolean;
   haptic: boolean;
   onToggle: () => void;
+  /** Opens its form. */
+  onOpen: () => void;
   /** Its ⋯. */
   menu: ReactNode;
 }) {
@@ -216,15 +219,18 @@ export function TaskRow({
       }
       menu={menu}
     >
-      <p
+      <button
+        type="button"
         data-private=""
+        onClick={onOpen}
         className={cn(
-          "break-words text-sm",
+          "block w-full break-words text-left text-sm",
+          ROW_COVER,
           done ? "text-muted line-through" : "text-fg",
         )}
       >
         {item.title}
-      </p>
+      </button>
     </ListRow>
   );
 }

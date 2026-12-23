@@ -8,6 +8,7 @@ import {
   EyeOff,
   Link2,
   MoreHorizontal,
+  Plus,
 } from "lucide-react";
 import {
   type CSSProperties,
@@ -20,7 +21,7 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
 import { courseColorTokens } from "~/core/color";
-import type { CourseCode, CourseColor, IsoDate, TermId } from "~/core/schema";
+import type { CourseColor, IsoDate, TermId } from "~/core/schema";
 import { formatShortDate } from "~/core/time";
 import {
   type CourseWeek,
@@ -52,7 +53,8 @@ import {
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
-import { Composer } from "./composer";
+import { WithTooltip } from "~/ui/tooltip";
+import { type ComposerWeek, PanelComposer, startTask } from "./composer";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { CourseDot } from "./todo-item";
 import { UndatedTask, type ViewProps } from "./todo-lists";
@@ -194,13 +196,12 @@ function DoneCount({ progress }: { progress: Progress }) {
   );
 }
 
-/** One line of the week: what it narrows to, its count, and its bar. */
+/** A course in the week: what it narrows to, its count, and its bar. */
 function WeekRow({
   name,
   action,
   code = false,
   color,
-  dot = true,
   picked,
   onPick,
   muted = false,
@@ -215,7 +216,6 @@ function WeekRow({
   /** A course code, not ELMS's own words for a course. */
   code?: boolean;
   color: CourseColor | null | undefined;
-  dot?: boolean;
   picked: boolean;
   onPick: () => void;
   muted?: boolean;
@@ -230,7 +230,7 @@ function WeekRow({
       aria-label={name}
       state={picked ? "current" : undefined}
       align="start"
-      lead={dot ? <CourseDot color={color} className="mt-1.5" /> : undefined}
+      lead={<CourseDot color={color} className="mt-1.5" />}
       className="max-md:py-3"
       {...rest}
     >
@@ -432,33 +432,41 @@ function WeekSection({
   if (phase === "failed" || (ready && rows.length === 0)) return null;
   return (
     <section aria-label={title} aria-busy={!ready || undefined}>
-      <SectionHeader level={2} title={title} />
+      <SectionHeader
+        level={2}
+        title={title}
+        count={ready && total.total > 0 ? doneOfWords(total) : undefined}
+        right={
+          course === null ? null : (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="-my-1 -mr-2"
+              onClick={() => onCourse(null)}
+            >
+              Show all
+            </Button>
+          )
+        }
+      />
+      {ready && total.total > 0 ? (
+        // Room before the courses: the open field (./composer) ends in it.
+        <div className="mx-4 mb-6">
+          <ProgressBar
+            progress={total}
+            label={`${title}, every course`}
+            confetti={{
+              identity: weekFirst,
+              colors: weekConfetti(rows),
+              size: "large",
+              quiet,
+              celebrated,
+            }}
+          />
+        </div>
+      ) : null}
       {ready ? (
         <RowList as="ul" aria-label="Courses">
-          {total.total > 0 ? (
-            <WeekRow
-              name="All courses"
-              color={null}
-              dot={false}
-              picked={course === null}
-              onPick={() => onCourse(null)}
-              count={<DoneCount progress={total} />}
-              bar={
-                <ProgressBar
-                  progress={total}
-                  label={`${title}, every course`}
-                  confetti={{
-                    identity: weekFirst,
-                    colors: weekConfetti(rows),
-                    size: "large",
-                    quiet,
-                    celebrated,
-                  }}
-                  className="mt-1"
-                />
-              }
-            />
-          ) : null}
           {rows.map((row) => (
             <CourseLine
               key={row.key}
@@ -474,7 +482,8 @@ function WeekSection({
         </RowList>
       ) : (
         <div aria-hidden="true">
-          {["w-24", "w-20", "w-20", "w-20"].map((width, i) => (
+          <Skeleton className="mx-4 mb-6 h-0.5" />
+          {["w-20", "w-20", "w-20"].map((width, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: they never reorder
             <ListRow key={i} lead={<Skeleton className="size-2" />}>
               <span className="flex h-5 items-center">
@@ -617,7 +626,8 @@ export interface TodoSidebarProps {
   onHide: (row: CourseRow, hide: boolean) => void;
   /** The weeks, and courses' weeks, whose confetti has gone. */
   celebrated: Set<string>;
-  courses: readonly CourseCode[];
+  /** What adding a task needs. */
+  week: ComposerWeek;
   elms: ElmsNeed;
   phase: TodoPhase;
 }
@@ -632,15 +642,13 @@ export function TodoSidebar({
   onCourse,
   onHide,
   celebrated,
-  courses,
+  week,
   elms,
   phase,
   phone = false,
-  onSaved,
 }: TodoSidebarProps & {
   /** In the drawer: tasks with no date are in the week's list instead. */
   phone?: boolean;
-  onSaved?: (date: IsoDate | null) => void;
 }) {
   const snap = useTodoWorkbench((s) => s.drawerSnap);
   const resting = phone && snap === "peek";
@@ -653,7 +661,24 @@ export function TodoSidebar({
       <PageHeader
         size="panel"
         title="Your tasks"
-        actions={<PanelMenu schedule={schedule} />}
+        actions={
+          <>
+            {/* A desktop has the field itself, right under. */}
+            {phone ? (
+              <WithTooltip label="Add a task">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Add a task"
+                  onClick={() => startTask()}
+                >
+                  <Plus aria-hidden="true" />
+                </Button>
+              </WithTooltip>
+            ) : null}
+            <PanelMenu schedule={schedule} />
+          </>
+        }
       />
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone asks
@@ -661,12 +686,7 @@ export function TodoSidebar({
         {phone ? null : (
           <PushAskCard moment="todo-connected" className="mx-4 mt-4" />
         )}
-        <Composer
-          courses={courses}
-          weekFirst={weekFirst}
-          onSaved={onSaved}
-          className="mx-4 mt-4 mb-6"
-        />
+        {phone ? null : <PanelComposer week={week} className="mx-4 my-4" />}
         <WeekSection
           rows={rows}
           weekFirst={weekFirst}

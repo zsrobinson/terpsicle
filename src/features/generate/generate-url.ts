@@ -53,17 +53,23 @@ const CHIP_KEYS = Object.keys(GenerateTabSearchSchema.shape).filter(
  * names some (a reload, a link), and on Back and Forward. A URL that names
  * none on arrival (an old bookmark) leaves the form's own; the app's own
  * moves already say the same thing as the store.
+ *
+ * Not until `ready`: this browser's plans and four-year plan have been read.
+ * Setting a filter saves the form whole, so before then it saved one with no
+ * courses in it, which the plan's never replaced.
  */
 export function useGenerateFromUrl(
   termId: TermId | null,
   plan: Plan | null,
-  semester: FourYearSemester | null = null,
+  semester: FourYearSemester | null,
+  ready: boolean,
 ) {
   const router = useRouter();
   useEffect(() => {
+    if (!ready) return;
     const adopt = (arriving: boolean) => {
       const { pathname, search } = router.history.location;
-      if (routeAt(router, pathname).id !== TAB_PATHS.generate) return;
+      if (routeAt(router, pathname).path !== TAB_PATHS.generate) return;
       const raw = router.options.parseSearch(search) as Record<string, unknown>;
       const term = ScheduleSearchSchema.parse(raw).term ?? termId;
       if (!term) return;
@@ -79,5 +85,5 @@ export function useGenerateFromUrl(
         if (action.type !== "PUSH" && action.type !== "REPLACE") adopt(false);
       },
     );
-  }, [router, termId, plan, semester]);
+  }, [router, termId, plan, semester, ready]);
 }

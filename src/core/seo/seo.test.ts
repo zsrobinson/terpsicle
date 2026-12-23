@@ -129,7 +129,7 @@ describe("the products' heads", () => {
     head.links.find((l) => l.rel === "canonical")?.href;
 
   it("gives the scheduler one canonical page, with words a search shows", () => {
-    for (const routeId of [
+    for (const route of [
       "/schedule",
       "/schedule/",
       "/schedule/search",
@@ -138,12 +138,12 @@ describe("the products' heads", () => {
       "/schedule/course/$code",
       undefined,
     ]) {
-      const head = scheduleHead({ routeId, shared: false });
+      const head = scheduleHead({ route, shared: false });
       expect(canonical(head)).toBe("https://terpsicle.com/schedule");
       expect(meta(head, "robots")).toBeUndefined();
       expect(head.links).toHaveLength(1);
     }
-    const head = scheduleHead({ routeId: "/schedule/", shared: false });
+    const head = scheduleHead({ route: "/schedule/", shared: false });
     expect(title(head)).toBe(
       "UMD class scheduler with walking times and seat watches · Terpsicle",
     );
@@ -158,12 +158,12 @@ describe("the products' heads", () => {
       "/schedule/export",
       "/schedule/register",
     ]);
-    for (const routeId of PERSONAL_SCHEDULE_ROUTES) {
-      const head = scheduleHead({ routeId, shared: false });
+    for (const route of PERSONAL_SCHEDULE_ROUTES) {
+      const head = scheduleHead({ route, shared: false });
       expect(content(meta(head, "robots"))).toBe("noindex");
       expect(head.links).toEqual([]);
     }
-    const shared = scheduleHead({ routeId: "/schedule/", shared: true });
+    const shared = scheduleHead({ route: "/schedule/", shared: true });
     expect(content(meta(shared, "robots"))).toBe("noindex");
     expect(shared.links).toEqual([]);
     expect(content(meta(shared, "description"))).toMatch(/^A class schedule/);
@@ -179,10 +179,8 @@ describe("the products' heads", () => {
   it("gives the scheduler one title on every URL, as one page to a search engine", () => {
     const titles = new Set(
       [...PERSONAL_SCHEDULE_ROUTES, "/schedule/", "/schedule/search"].flatMap(
-        (routeId) =>
-          [true, false].map((shared) =>
-            title(scheduleHead({ routeId, shared })),
-          ),
+        (route) =>
+          [true, false].map((shared) => title(scheduleHead({ route, shared }))),
       ),
     );
     expect(titles.size).toBe(1);
@@ -190,8 +188,8 @@ describe("the products' heads", () => {
 
   it("keeps every product's title and description to what a search shows", () => {
     for (const head of [
-      scheduleHead({ routeId: "/schedule/", shared: false }),
-      scheduleHead({ routeId: "/schedule/", shared: true }),
+      scheduleHead({ route: "/schedule/", shared: false }),
+      scheduleHead({ route: "/schedule/", shared: true }),
       planHead(),
       todoHead(),
     ]) {

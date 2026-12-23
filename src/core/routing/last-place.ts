@@ -97,6 +97,6 @@ function planTopLevel(
   for (const name of PLAN_OVER_VIEW) delete kept[name];
   if (onView) return { pathname, search: kept };
   // A course's drill-in (`/plan/course/CMSC351?tab=search`): the view under it.
-  const tab = PlanTabSchema.catch("progress").parse(search.tab);
+  const tab = PlanTabSchema.catch("overview").parse(search.tab);
   return { pathname: PLAN_VIEW_PATHS[tab], search: kept };
 }

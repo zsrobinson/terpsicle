@@ -52,7 +52,7 @@ export const WEEK_NAV_REM = 20;
 
 /**
  * Back, Today and Ahead: links, so each week is a URL. The route keeps the
- * course the week is narrowed to (src/routes/todo.index.tsx).
+ * course the week is narrowed to (src/routes/_app/todo.index.tsx).
  */
 export function WeekNav({
   anchor: asked,

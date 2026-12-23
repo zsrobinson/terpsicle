@@ -26,7 +26,6 @@
       "!src/routeTree.gen.ts",
       "!worker-configuration.d.ts",
       "!docs/review-answers.json",
-      "!assets",
       // Raw captured pages: golden inputs, never reformatted.
       "!src/ingest/__fixtures__"
     ]
@@ -276,7 +275,7 @@
                       "../*",
                       "../**"
                     ],
-                    "message": "src/server/fns is imported by the browser: only ~/core and zod (docs/STATUS.md)."
+                    "message": "src/server/fns is imported by the browser: only ~/core and zod (BUILD.md \u00a73)."
                   }
                 ]
               }

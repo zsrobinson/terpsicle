@@ -95,28 +95,25 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   ).toBeVisible();
 });
 
-test("a phone reaches Reviews from Home, and its rows lead to PlanetTerp", {
+test("a phone reaches Reviews from its tab bar, and its rows lead to PlanetTerp", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Home's Reviews part is a phone's");
+  test.skip(!isMobile, "the tab bar is a phone's");
   await page.goto("/home");
+  await pageHydrated(page);
+  // Home has settled: what it leads with is in, so nothing's still loading
+  // that a tap away would cut off.
+  await expect(
+    page.getByRole("link", { name: "Build your schedule" }),
+  ).toBeVisible({ timeout: 10_000 });
   // The tab bar's Reviews is our page too: Home and five products, none
   // outside.
   const bar = page.getByRole("navigation", { name: "Tab bar" });
   await expect(bar.getByRole("link")).toHaveCount(6);
-  await expect(bar.getByRole("link", { name: "Reviews" })).toHaveAttribute(
-    "href",
-    "/reviews",
-  );
-  await expect(bar.locator(`a[href="${PLANETTERP}"]`)).toHaveCount(0);
-  // The section's own link is the way to our page, as the bar's is from
-  // `md`: same tab, no arrow.
-  const reviews = page
-    .getByRole("region", { name: "To review" })
-    .getByRole("link", { name: "View reviews", exact: true });
+  const reviews = bar.getByRole("link", { name: "Reviews" });
   await expect(reviews).toHaveAttribute("href", "/reviews");
   await expect(reviews).not.toHaveAttribute("target");
-  await expect(reviews.locator("[data-outside-arrow]")).toHaveCount(0);
+  await expect(bar.locator(`a[href="${PLANETTERP}"]`)).toHaveCount(0);
   await reviews.tap();
   await expect(page).toHaveURL(/\/reviews$/);
   await expect(
@@ -252,18 +249,18 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
   );
   await expect(first).toHaveAttribute("target", "_blank");
   if (isMobile) {
-    // Its title has loaded, and "Review" and Dismiss leave it no room to say
-    // anything: under the name is the term alone, never a title cut to a word.
+    // The title goes after the term where it has room to say something, and
+    // on a narrower phone isn't there at all: never cut to a word.
     const row = rows.first();
-    await expect(row).toContainText("·");
     const shown = { useInnerText: true };
+    await expect(row).toContainText(/Spring 2027 · \w/, shown);
+    await page.setViewportSize({ width: 300, height: 844 });
     await expect(row).toContainText("Spring 2027", shown);
     await expect(row).not.toContainText("·", shown);
-    // With room, it's there.
-    await page.setViewportSize({ width: 480, height: 844 });
-    await expect(row).toContainText(/Spring 2027 · \w/, shown);
     await page.setViewportSize({ width: 390, height: 844 });
   }
+  // A mouse finds Dismiss on the row it's over; a phone always shows it.
+  if (!isMobile) await rows.first().hover();
   const dismiss = rows.first().getByRole("button", { name: /^Dismiss / });
   const label = await dismiss.getAttribute("aria-label");
   await dismiss.click();

@@ -53,7 +53,7 @@ export const AUTHORIZE_PATH = "/oauth/authorize";
 export const TOKEN_PATH = "/oauth/token";
 export const REGISTER_PATH = "/oauth/register";
 export const AS_METADATA_PATH = "/.well-known/oauth-authorization-server";
-/** The app's consent page (src/routes/oauth.consent.tsx). */
+/** The app's consent page (src/routes/_app/oauth.consent.tsx). */
 export const CONSENT_PAGE_PATH = "/oauth/consent";
 /** The MCP server, the one resource these tokens are for. */
 export const MCP_RESOURCE_PATH = "/mcp";

@@ -37,18 +37,11 @@ Not saved: for unknown or section-less course ids, the sections endpoint returns
 | File | Query | Covers |
 |---|---|---|
 | `professor-kruskal-reviews.json` | `/professor?name=Clyde%20Kruskal&reviews=true` | 111 reviews: `{professor, course (nullable), review, rating 1–5, expected_grade (free text), created (ISO UTC)}`. |
-| `professor-hamilton.json` | `/professor?name=Douglas%20Hamilton` | Name collision: two professors share this name (slugs `hamilton`, `hamilton_douglas`), and the endpoint returns only one. Key professors by `slug`. |
-| `professor-not-found.json` | `/professor?name=Nobody%20Here` | HTTP 400 `{"error":"professor not found"}`. |
 | `course-CMSC351.json`, `course-ENGL101.json` | `/course?name=…` | `average_gpa`, `professors` (with repeats), `description` with `<b>` labels, `geneds` always null. |
 | `grades-CMSC351.json` | `/grades?course=CMSC351` | 84 rows across 201201–202501. Keys `A+`…`D-`, `F`, `W`, `Other`. Not paginated. |
-| `grades-CMSC351-kruskal-202501.json` | `…&professor=Clyde%20Kruskal&semester=202501` | Section `"501"` (not zero-padded). |
 | `grades-no-params.json` | `/grades` | HTTP 400: needs `course` or `professor`. |
 | `grades-course-not-found.json` | `/grades?course=CMSC999` | HTTP 400 `{"error":"course not found"}`: the only 400 that means "no grades" (captured 2026-09-26). |
-| `professors-limit100-offset0.json` | `/professors?limit=100&offset=0` | List shape without reviews; `average_rating` null when there are no reviews. |
 | `professors-reviews-limit10-offset3000.json` | `/professors?limit=10&offset=3000&reviews=true` | List with embedded reviews (the nightly diff source). |
-| `professors-limit101.json` | `/professors?limit=101` | HTTP 400 `limit parameter must be no more than 100`. |
-| `courses-limit20-offset0.json` | `/courses?limit=20&offset=0` | Course list. Not alphabetical. |
-| `search-kruskal.json` | `/search?query=kruskal` | `[{type, name, slug}]`. |
 
 ## `provost/`
 
@@ -62,7 +55,6 @@ Not saved: for unknown or section-less course ids, the sections endpoint returns
 | File | Source | Notes |
 |---|---|---|
 | `building-all-search.json` | `https://services9.arcgis.com/1rOwFRpAwrxe0rBl/arcgis/rest/services/BuildingAllSearch/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json` | 332 buildings, attributes only (the footprint version is 847 KB). `BUILDINGID` is a zero-padded string ("039"); `BLDG_NUM` is an int and is null for Hillel (973) and Vehicle Wash (817, which appears twice). `POINT_X/Y` are WGS84 centroids. |
-| `building-public.json` | `https://services9.arcgis.com/1rOwFRpAwrxe0rBl/arcgis/rest/services/CampusMapDefault_NoInsite/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json` | The layer UMD's own map uses. It has a **`BLDG_CODE`** field: 95 codes on 317 rows, and `BRD` sits on 5 buildings. Agrees with the popup on 54 of 55 shared codes (GLF: 166 here vs 165 in the popup), and 16 of our codes are missing, including newer buildings. `POINT_X` is broken (state-plane feet) in 311 rows, so take coordinates from BuildingAllSearch. It's a bulk cross-check, not the primary source. |
 | `code-map.json` | derived | 71 SOC codes seen in any listed term, mapped to `{number, name (SOC popup), arcgisName, lon, lat, source: soc-popup/inferred, meetings, terms}`. Four are `inferred` because the popup fails (BMS, CHI, HIL, EDUC). Seed for `buildings.json`. |
 | `code-map-unresolved.json` | derived | 10 codes and why: TBA; off campus (BLD2/3/4, BSE4 = Shady Grove; DC; BA); unknown (SEN, PWS, 4MLK). |
 
@@ -70,14 +62,11 @@ Not saved: for unknown or section-less course ids, the sections endpoint returns
 
 | File | Request | Notes |
 |---|---|---|
-| `umd-intermediates.pem` | chain served by `gis.umd.edu` | "InCommon Intermediate CA - OVG2C" (expires 2029-04-07) plus the cross-signed "emSign Root TLS CA - G1" (expires 2039-07-09). Node needs **both** in `NODE_EXTRA_CA_CERTS` to reach `maps.umd.edu`. |
 | `tokens.redacted.js` | `https://maps.umd.edu/api/PortalToken/tokens.js` | `var tokenJSON = {portaltrue: {"40": {credentials: [{token, expires, resources}]}}}`, with a "Last update" comment. Token REDACTED. |
-| `naserver-DynamicRouting.json`, `closest-facility-layer.json` | `…/DynamicRouting/NAServer?f=json`, `…/NAServer/Closest%20Facility?f=json` | Only Route and Closest Facility layers; no OD cost matrix. Impedance `Length`, network `Sidewalk_ND`, no `serviceLimits`. |
-| `entrances-{432,406,039,088,085}.json` | `…/DynamicRouting/MapServer/13/query` (outSR 4326) | IRB 6, CSI 3, VMH 7, EGR 4, IPT 2 entrances. `entrances-432-wkid102100.json` is the same query in web mercator. |
-| `cf-432-406-{standard,accessible}[-wkid102100].json` | `solveClosestFacility` | IRB→CSI: 196.96 ft in both modes, 9 vertices. |
+| `entrances-{432,406,085}.json` | `…/DynamicRouting/MapServer/13/query` (outSR 4326) | IRB 6, CSI 3, IPT 2 entrances. |
+| `cf-432-406-{standard,accessible}.json` | `solveClosestFacility` | IRB→CSI: 196.96 ft in both modes, 9 vertices. |
 | `cf-039-088-{standard,accessible}.json` | | VMH→EGR (Martin Hall): 3,689 ft standard and 4,266 ft accessible; ~135 vertices. The accessible result includes "No Facilities found" messages for some incidents. |
 | `cf-085-084-{standard,accessible}.json` | | IPT→MTH: standard OK; accessible fails with HTTP 200 `{"error":{"code":400,…"No solution found."}}`. |
-| `cf-batch-039-to-20-standard-nolines.json` | CF with 7 incidents × 101 facilities (20 buildings), `defaultTargetFacilityCount=101`, `outputLines=esriNAOutputLineNone` | 665 routes, 0.65 s: the batched distance call. |
 | `route-multi-039-to-20-standard.json` | `…/NAServer/Route/solve` with 40 stops grouped by `RouteName` | 20 routes with geometry in one call (0.35 s). Lengths match CF exactly. |
 
 ## `golden/`: expected parser output

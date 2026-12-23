@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import { frameHydrated } from "../account";
 import { axeViolations } from "../axe";
 import { newTestUserId } from "../test-user";
@@ -88,6 +88,37 @@ const firstLine = (error: unknown) =>
     ?.trim()
     .slice(0, 300) ?? "";
 
+/** Waits for half a second with no request under way, as `networkidle` does. */
+type Idle = (timeout: number) => Promise<void>;
+
+/**
+ * Never answers what matches `hold`, for a loading state. Playwright's
+ * `networkidle` counts those requests too and would always time out, so this
+ * gives the wait that leaves them out.
+ */
+async function holdRequests(page: Page, hold: string): Promise<Idle> {
+  const underWay = new Set<Request>();
+  let changed = Date.now();
+  const note = (change: () => void) => {
+    change();
+    changed = Date.now();
+  };
+  page.on("request", (r) => note(() => underWay.add(r)));
+  page.on("requestfinished", (r) => note(() => underWay.delete(r)));
+  page.on("requestfailed", (r) => note(() => underWay.delete(r)));
+  await page.route(hold, (route) => {
+    note(() => underWay.delete(route.request()));
+    return new Promise(() => {});
+  });
+  return (timeout) =>
+    expect
+      .poll(() => underWay.size === 0 && Date.now() - changed >= 500, {
+        intervals: [100],
+        timeout,
+      })
+      .toBe(true);
+}
+
 /**
  * Waits until the page has stopped changing: data loaded, the app
  * hydrated, skeletons gone, fonts in, and entry animations finished.
@@ -116,15 +147,15 @@ async function barHydrated(page: Page): Promise<void> {
 
 async function settle(
   page: Page,
-  { loading = false }: { loading?: boolean } = {},
+  { loading = false, idle }: { loading?: boolean; idle?: Idle } = {},
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   await page.waitForLoadState("load");
   // Seat polling and Chat's socket keep a page busy forever; a short wait
   // is enough for the first data.
-  await page
-    .waitForLoadState("networkidle", { timeout: 5_000 })
-    .catch(() => {});
+  await (
+    idle?.(5_000) ?? page.waitForLoadState("networkidle", { timeout: 5_000 })
+  ).catch(() => {});
   if ((await page.locator('[data-slot="app-bar"]').count()) > 0)
     await barHydrated(page).catch((error: unknown) =>
       findings.push({
@@ -185,6 +216,30 @@ async function settle(
   return findings;
 }
 
+/** The text face's address, from the first page asked. */
+let faceHref: string | undefined;
+
+/**
+ * Puts the text face in the browser's cache, as every visit after the first
+ * has it. It's `font-display: optional` (src/styles/fonts.css), so a new
+ * browser draws a page in the stand-in where the face loses the race to the
+ * first paint, and a capture would show either one by chance.
+ * e2e/header-first-paint.spec.ts covers a first visit.
+ */
+async function haveTextFace(page: Page): Promise<void> {
+  if (!faceHref) {
+    const html = await (await page.request.get("/privacy")).text();
+    const link = /<link[^>]*rel="preload"[^>]*as="font"[^>]*>/.exec(html)?.[0];
+    faceHref = link && /href="([^"]+)"/.exec(link)?.[1];
+    if (!faceHref) throw new Error("/privacy preloads no font");
+  }
+  await page.goto("/robots.txt");
+  // As a font, not a fetch: the browser saves the two apart.
+  await page.evaluate(async (href) => {
+    await new FontFace("Geist", `url("${href}")`).load();
+  }, faceHref);
+}
+
 /** axe's violations as findings: one per rule and element. */
 async function axe(page: Page): Promise<Finding[]> {
   const violations = await axeViolations(page);
@@ -230,21 +285,22 @@ for (const screen of SCREENS)
       // The frame once the page has loaded, before the state's own steps.
       let loaded: Awaited<ReturnType<typeof settledFrame>> | undefined;
       try {
+        await haveTextFace(page);
         if (screen.signedIn) await signIn(page);
         if (screen.setup) await screen.setup(page);
         if (screen.fail)
           await page.route(screen.fail, (route) => route.abort("failed"));
-        // Never answered: the request stays under way for the capture.
-        if (screen.hold)
-          await page.route(screen.hold, () => new Promise(() => {}));
+        const idle = screen.hold
+          ? await holdRequests(page, screen.hold)
+          : undefined;
         const loading = screen.kind === "loading";
         await page.goto(screen.path);
-        findings.push(...(await settle(page, { loading })));
+        findings.push(...(await settle(page, { loading, idle })));
         loaded = await settledFrame(page).catch(() => undefined);
         if (screen.ready) {
           await screen.ready(page, viewport);
           // What the state's own content brought in.
-          findings.push(...(await settle(page, { loading })));
+          findings.push(...(await settle(page, { loading, idle })));
         }
       } catch (error) {
         findings.push({
@@ -354,6 +410,7 @@ for (const signedIn of [false, true])
     let first: { path: string; boxes: ReturnType<typeof frameBoxes> } | null =
       null;
     try {
+      await haveTextFace(page);
       if (signedIn) await signIn(page);
       for (const where of ACROSS_PRODUCTS) {
         await page.goto(where);

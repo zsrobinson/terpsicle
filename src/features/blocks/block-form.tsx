@@ -5,7 +5,8 @@ import { PanelBody, PanelFooter } from "~/components/panel";
 import { BlockLabelSchema, DAYS, type Day } from "~/core/schema";
 import { DAY_LONG_NAMES, formatTime, sortDays } from "~/core/time";
 import { Button } from "~/ui/button";
-import { CHIP_COLUMN, Chip, ChipRadioGroup } from "~/ui/chip";
+import { CHIP_COLUMN, Chip } from "~/ui/chip";
+import { ChipRadioGroup } from "~/ui/chip-radio-group";
 import { Input } from "~/ui/input";
 import {
   Select,

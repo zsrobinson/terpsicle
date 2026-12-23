@@ -11,8 +11,8 @@ the aggregate **Check, build, e2e** waits for it.
 
 Every **screen state** in `e2e/screens/registry.ts` is captured at a phone's
 size (390×844, touch) and a desktop's (1440×900), in light and dark, on
-`pnpm dev:mock`. Each capture is a fresh browser; signed-in states sign in a
-fresh test-mode person. On each capture, after the page has settled (data
+the mock data. Each capture is a fresh browser that already has the text
+face; signed-in states sign in a fresh test-mode person. On each capture, after the page has settled (data
 loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 
 | Check | Fails when |
@@ -22,7 +22,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `primary` | More than one filled button (the kit's `Button` with its default look, `data-variant="default"`) in one view: the page, or one open dialog, menu or popup. |
 | `hscroll` | The page scrolls sideways once loaded, or a phone zoomed out while it loaded (fixed bars jump); the finding names what sticks out. |
 | `axe` | Any violation of `e2e/axe.ts`'s rules (WCAG 2.2 AA and best practices, color contrast included), in that theme. |
-| `frame-shift` | The top bar or the phone's tab bar moved at all after it was painted. |
+| `frame-shift` | The top bar or the phone's tab bar moved at all after it was painted, other than within a second of a press (the state's own steps: starting a plan brings its controls into the bar). |
 | `frame-same` | The bar, its start (the wordmark and product tabs) or its account cluster isn't where and as wide as it was at the first paint, give or take a pixel (`docs/PRODUCT-MODEL.md` §2.2). Two more runs per size hold it across the products: a page of each product, Home and Settings, signed out and signed in, where only the start's width (the current product's pill) may differ. |
 | `cls` | Layout shift without recent input, from navigation to settled, totals over 0.02. |
 | `h1` | The page doesn't have exactly one level-1 heading. |
@@ -105,7 +105,7 @@ on.
   seen; and known failures no longer seen. The same Markdown is in that
   job's log, and each shard prints its own part in its log ("This shard's
   findings"), for when the artifacts can't be downloaded.
-- **Pictures:** the `screens-1` … `screens-4` artifacts (one per shard).
+- **Pictures:** the `screens-<n>` artifacts (one per shard).
   Each has `phone/` and `desktop/` PNGs named
   `<route>--<state>--<size>--<theme>.png`, and `findings/` with the same
   name in JSON. A `frame-shift` there also has `frames`: the moved

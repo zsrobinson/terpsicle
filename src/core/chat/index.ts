@@ -13,6 +13,7 @@ export * from "./past-terms";
 export * from "./replies";
 export * from "./retention";
 export * from "./room-paths";
+export * from "./room-start";
 export * from "./rooms";
 export * from "./talk-words";
 export * from "./words";

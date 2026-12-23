@@ -2,7 +2,7 @@ import { type ReactNode, useEffect } from "react";
 import { signInPagePath } from "~/core/auth/return-path";
 import { useAccount } from "~/features/auth/account-store";
 import { NotFoundPage } from "~/features/site/not-found-page";
-import { SitePage } from "~/features/site/site-page";
+import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 
 // The browser's half of "admins only" (V2 §4.8). The Worker already answers
@@ -34,8 +34,8 @@ export function AdminGate({
   // Until /api/me answers (or while leaving for sign-in): the frame, and a
   // page in the shape of what's coming.
   return (
-    <SitePage layout="app">
+    <ProductPage width="app">
       <PageSkeleton label="Loading the admin pages" />
-    </SitePage>
+    </ProductPage>
   );
 }

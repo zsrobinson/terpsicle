@@ -85,15 +85,15 @@ One package at the root: one `package.json`, one Biome config, one Vitest config
 ```
 .
 ├── CLAUDE.md
-├── docs/                       SPEC, DESIGN, BUILD, DATA, V2, V3, decisions, COHESION, per-area docs (AUTH, MODERATION, ANALYTICS, …), STATUS, PLAN (history)
+├── docs/                       SPEC, DESIGN, BUILD, DATA, V2, V3, decisions, COHESION, per-area docs (AUTH, MODERATION, ANALYTICS, …), STATUS
 ├── reference/                  prototype + v1 snippets: read-only, excluded from build/lint/tests
 ├── config/                     tracked settings the Worker bundles (admins.txt)
 ├── src/
 │   ├── server.ts               Worker entry: { fetch, scheduled }
-│   ├── routes/                 TanStack file routes, one per page and view: / (marketing), /home, /schedule/* (each rail tab and drill-in), /reviews/*, /chat, /plan/*, /todo/*, /settings, /signin, /privacy, /terms, /admin/*
+│   ├── routes/                 TanStack file routes, one per page and view: / (marketing), /home, /schedule/* (each rail tab and drill-in), /reviews/*, /chat, /plan/*, /todo/*, /settings, /signin, /privacy, /terms, /admin/*. All but / are under `_app/`, whose layout (`_app.tsx`) draws the one top bar
 │   ├── features/<name>/        one folder per feature, every product's (course-details, generate, reviews, chat, four-year for Plan, todo, notifications, pwa, …)
 │   │   └── schedule/           the scheduler's shell: top bar, rail, sidebar + drill-in, drawer, calendar region, its URL state and actions (README.md)
-│   ├── components/             views every product shares: the family bar (app-bar), product menu, theme toggle, panel pieces, brand/ (Mark, Wordmark, logo), workbench/
+│   ├── components/             views every product shares: the family bar (app-bar) and a page's part of it (page-bar), product menu, theme toggle, panel pieces, brand/ (Mark, Wordmark, logo), workbench/
 │   │   └── ui/                 the page kit and the Base UI controls every product composes (docs/COHESION.md)
 │   ├── hooks/                  React hooks every product shares (use-media-query, use-scrolled)
 │   ├── lib/                    non-view code every product shares: analytics, the activity log, config, theme, shortcuts, products and cross-links, head scripts, brand/ marks and tokens, the TanStack Query client
@@ -105,7 +105,7 @@ One package at the root: one `package.json`, one Biome config, one Vitest config
 │   ├── server/                 the Worker: the JSON API (api/), one folder per area (auth, chat, reviews, todo, …), and fns/, the browser's typed client for it
 │   └── fixtures/               deterministic mock term + builders (aCourse, aSection, aPlan, …)
 ├── scripts/                    Node CLIs: run ingest locally, build routes, record parser fixtures, seed R2, import checks
-├── e2e/                        Playwright specs (against dev:mock)
+├── e2e/                        Playwright specs (on the mock data)
 ├── wrangler.jsonc
 ├── env/                        Vite client env files (.env, .env.mock, .env.development)
 ├── migrations/                 D1 migrations
@@ -167,7 +167,7 @@ Path aliases: `~/core`, `~/ingest`, `~/features/*`, `~/components/*`, `~/hooks/*
 | Parsers | SOC, PlanetTerp and provost calendar against **saved real pages** in `src/ingest/__fixtures__/` (`scripts/record-fixtures.ts` refreshes them) | goldens change only deliberately |
 | Jobs and server (workers pool) | cron handlers against in-memory fetch mocks, writing to a local R2; seat-alert subscribe, dedupe, confirm, unsubscribe-with-confirmation, emails via a mock sender | seat alerts are e2e-tested before the feature flag turns on |
 | Components | calendar layout (overlaps, ghost grouping and cap, Saturday column, async strip), section rows, filter chips, drawer | critical states covered |
-| e2e (Playwright on `dev:mock`) | first visit → search → hover ghosts → open course → switch via ghost → fix a problem → export codes; generate → save 2 plans; share link → save a copy; drag a block; travel pace change updates pills; undo; mobile drawer at 390px | selected critical desktop and phone journeys in CI; full suite on demand (docs/TESTING.md) |
+| e2e (Playwright on the mock data) | first visit → search → hover ghosts → open course → switch via ghost → fix a problem → export codes; generate → save 2 plans; share link → save a copy; drag a block; travel pace change updates pills; undo; mobile drawer at 390px | selected critical desktop and phone journeys in CI; full suite on demand (docs/TESTING.md) |
 | Performance | generator (7 courses × 20 sections) < 200 ms; search keystroke < 16 ms; first load < 1.5 MB compressed; each cron within its CPU limit on a recorded full term | timing benchmarks on demand; bundle totals advisory, never-eager rules required |
 
 **Bundle budgets.** `pnpm check:bundle` (`scripts/check-bundle.ts`, after `pnpm build`) totals each entry route's eager JS and CSS, gzip -9, and prints it against a guide size. It fails only when a module that must load on demand is eager; a total over its guide is a note, not a failure (the owner, 2026-09-26: page size shouldn't hold up merges). The guides:
@@ -179,7 +179,7 @@ Path aliases: `~/core`, `~/ingest`, `~/features/*`, `~/components/*`, `~/hooks/*
 | `/settings`, `/signin`, `/privacy`, `/terms` | 215 KB | 193 KB (v2 routes) |
 
 What `/` loads on first use, not up front (each has a rule in `MARKETING_NEVER_EAGER`). Its first load is its search ranking, and it shows none of the app's frame:
-- **The router's loading, failure and 404 states**, which draw the family bar with its menus, the bell and Feedback (`src/features/site/lazy-route-states.tsx`). The server renders them from a static import. Every other page preloads their files from its head (`<link rel="modulepreload">`, the list from `scripts/pwa-precache.ts`) and takes them up at boot; `/` fetches them when a navigation starts.
+- **The router's loading, failure and 404 states**, which bring the family bar with its menus, the bell and Feedback where the frame isn't there yet (`src/features/site/lazy-route-states.tsx`). The server renders them from a static import. Every other page preloads their files from its head (`<link rel="modulepreload">`, the list from `scripts/pwa-precache.ts`) and takes them up at boot; `/` fetches them when a navigation starts.
 - **The account menu**, for a signed-in visitor at `/?stay`; "Sign in" holds its place, unseen, until it's here (`marketing/frame.tsx`).
 - **Tooltips**, on the first mouse move, key press or focus (`components/lazy-tooltip.tsx`; the root carries only their shared delay, `~/ui/tooltip-provider`). A finger never opens one, so on a phone they only arrive later, with the demos and the toasts.
 - **Toasts** (sonner), mounted once the browser is idle (`src/routes/__root.tsx`).
@@ -191,7 +191,7 @@ Code loaded on first use never fails the page: `~/lib/lazy-component` shows a st
 The browser's build treats every module under `src/` as free of side effects on import (`vite.config.ts`), so a barrel brings only what's used from it: `~/core/schema` no longer carries every schema. Code that must run on import belongs in a module whose exports are used (docs/decisions.md); `scripts/check-imports.ts` flags a bare `import "~/…"` outside tests.
 
 What the scheduler loads after its first load, not in it (each has a rule in `SCHEDULE_NEVER_EAGER`, so it can't drift back):
-- **Every tab and drill-in**, each its own route whose component the router splits into a chunk (`src/routes/schedule.*.tsx`): a block's form, Generate and Register with what only they use (the generator's Comlink client, `.ics`, Base UI's Select) have rules; Courses, Search, Problems and course details load with the first view that shows them (`/schedule/courses` on a first visit, `/schedule/course/$code` from an email), which `check:bundle` measures with `/schedule`. The other tools' code and course details' come once the term is in, so a first tap has them (`FollowsTheView`, `src/features/schedule/README.md`, "Speed"). Where the browser saves data (`~/lib/saves-data`) they come on first use instead, or just before it: hovering or focusing a rail tab (a touch on a drawer tab, hovering a travel pill) preloads the route everywhere. Until it's there the panel's skeleton shows, and a chunk that can't load says so in the panel, with Reload.
+- **Every tab and drill-in**, each its own route whose component the router splits into a chunk (`src/routes/_app/schedule.*.tsx`): a block's form, Generate and Register with what only they use (the generator's Comlink client, `.ics`, Base UI's Select) have rules; Courses, Search, Problems and course details load with the first view that shows them (`/schedule/courses` on a first visit, `/schedule/course/$code` from an email), which `check:bundle` measures with `/schedule`. The other tools' code and course details' come once the term is in, so a first tap has them (`FollowsTheView`, `src/features/schedule/README.md`, "Speed"). Where the browser saves data (`~/lib/saves-data`) they come on first use instead, or just before it: hovering or focusing a rail tab (a touch on a drawer tab, hovering a travel pill) preloads the route everywhere. Until it's there the panel's skeleton shows, and a chunk that can't load says so in the panel, with Reload.
 - **The phone drawer** (Base UI's Drawer, `src/components/workbench/drawer.tsx`). `app-shell.tsx` loads it only at the phone width, starting as soon as the app's code runs, so it arrives alongside the data; a resting edge holds its place meanwhile. Its sizes live in `drawer-heights.ts` for the shell and the calendar. Chat's room info sheet loads on phones only too, so Base UI's Drawer (beyond the sheet indent every page has) is never in a first load (`check-bundle.ts`).
 - **MiniSearch.** `~/state/search-engine` loads it and builds each list's index in steps: the term's once the term is in (with data saved, when Search or Generate first opens), Plan's when its Search opens. Eager code imports `~/core/search/filters` and `~/core/search/summary`, never the `~/core/search` barrel, which would pull it back in.
 - MapLibre, the generator's worker and the mock fixtures, as before (`NEVER_EAGER`).
@@ -212,85 +212,7 @@ Builders make one-off variants trivial.
 
 ## 6. Milestones
 
-Each milestone ends green and deployed. The orchestrator checks the acceptance criteria before moving on.
-
-**M0: Foundations**
-- Root package: pnpm, TypeScript, Biome with boundary rules, Vitest projects, Playwright.
-- CI and deploy workflows.
-- `src/fixtures` skeleton.
-- TanStack Start + `@cloudflare/vite-plugin` with the custom `src/server.ts`.
-- `wrangler.jsonc` with the R2, D1 and cron bindings.
-- Create the Cloudflare resources.
-- Deploy to **terpsicle.com** (Worker custom domain, plus `www` → apex). Don't touch `bitcamp.terpsicle.com` or any other DNS record.
-- Accepted when `pnpm check` passes, CI is green on a PR, and https://terpsicle.com serves the shell.
-
-**M1: Core domain** (pure)
-- Schema, time, travel legs, fit, problems.
-- Plan reducer with undo.
-- Share codec, ics, catalog diff, search scoring.
-- Generator (the recipe in `RESEARCH.md` §2): relaxations, near-misses, "pick N of these", equivalents merged.
-
-**M2: Ingest and jobs**
-- SOC adapter with golden tests and delivery inference.
-- PlanetTerp (+/−/W grades).
-- Buildings join.
-- Routes: distances plus geometries, standard and accessible, incremental (a script in GitHub Actions; see §2).
-- Academic calendar.
-- Publisher: chunks, manifest, seats, changes.
-- Cron handlers.
-- Accepted when the real Spring 2027 catalog is in R2, validates, and refreshes on schedule.
-
-**M3: Shell and calendar** (fixtures)
-- Top bar with plans (tabs, menu, rename, `+` → Empty / Copy / Generate…).
-- Labeled rail; clicking the active tab collapses the sidebar.
-- Drill-in with breadcrumb; mobile bottom drawer; themes; tooltip layer with shortcuts; undo toast; persistence.
-- Calendar:
-  - fills the viewport height (hour height derived from the available space, with a readable minimum), with nothing below the grid;
-  - layout and side-by-side overlaps (no red outline);
-  - tints and the per-course color picker;
-  - Saturday column and async strip;
-  - dashed ghosts (merged when time-identical, capped at ~12);
-  - hover and keyboard preview;
-  - travel pills;
-  - drag to add a block.
-
-**M4: Sidebar features** (fixtures)
-- Courses: first-visit screen with two equal paths (build it yourself / generate plans), saved for later.
-- Search: one-line filter chips, hover ghosts.
-- Course details: collapsible instructor groups in section order, "N fit", fit words, seat meter and freshness, instructor cards, PlanetTerp-style grade bars.
-- Problems.
-- Travel: settings, "How?", connections, connection details with the **real route map**.
-- Blocks.
-- Export: checklist with backups, codes, share link, .ics.
-- Shared-link pill view.
-
-**M5: Generate**
-- Its own tab, plus the `+` and first-visit entry points.
-- Required/optional/pick N, must-haves, ranking and custom weights.
-- Results with thumbnails and merged equivalents; preview and drill-in; save one or many as plans.
-- Relaxations and near-misses. No sparkles icon.
-
-**M6: Live data**
-- `/data/*` from R2 with caching.
-- Manifest diffing and the IndexedDB cache.
-- Seat polling and the freshness label.
-- Catalog-change problems.
-- Term switcher from `terms.json` (active and past terms, default = newest fall/spring), plans per term, archived terms read-only for seats.
-- Live data vs. fixtures is one config flag.
-
-**M7: Backend features**
-- On-demand review summaries with Workers AI: generated on the first open, stored in R2, concurrent first requests coalesced, a daily generation cap, hidden on failure, the sparkles icon. (Removed 2026-09-29 by the owner.)
-- Seat alerts: D1, subscribe/confirm/unsubscribe with confirmation, dedupe, cron emails. Flagged until tested end to end.
-
-**M8: Polish and launch**
-- Accessibility pass.
-- Empty, loading and error states.
-- Performance budgets.
-- Copy pass against `SPEC.md` §3.13.
-- A visual comparison against `reference/prototype/screenshots`.
-- Final e2e and a production deploy.
-
-**Parallelism after M0:** M1, M2 and M3 run concurrently and meet at `src/core/schema`. M4 splits into one subagent per feature. M5 needs M1. M6 and M7 need M2.
+M0 (foundations) to M8 (launch) are done; their lists and acceptance criteria are in Git history. What each part must do is in `SPEC.md`, and what's happening now is in `docs/STATUS.md`.
 
 ---
 
