@@ -148,9 +148,16 @@ test("Generate's courses move with the arrows too, past the list each row's Requ
   await expect(required.nth(1)).toBeVisible({ timeout: LOAD });
   await required.nth(0).focus();
   await page.keyboard.press("ArrowDown");
-  await expect(required.nth(1)).toBeFocused();
+  // To the next course itself, which Enter opens.
+  const course = page
+    .getByTestId(/^gen-course-/)
+    .nth(1)
+    .getByRole("button")
+    .first();
+  await expect(course).toBeFocused();
   const list = page.getByRole("listbox");
   await expect(list).toHaveCount(0);
+  await required.nth(1).focus();
   // Enter, Space and Alt+Down open it, as they open any select
   // (docs/ACCESSIBILITY.md, "Focus").
   for (const key of ["Enter", "Space", "Alt+ArrowDown"]) {

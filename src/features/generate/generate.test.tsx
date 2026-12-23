@@ -353,6 +353,39 @@ describe("Generate", () => {
     expect(useUi.getState().hoverCourse).toBe("STAT400");
   });
 
+  it("opens a course from its row, and comes back to the form as it was", async () => {
+    const { user, router } = await renderGenerate();
+    act(() => setCourses("CMSC351", "STAT400"));
+    const row = within(screen.getByTestId("gen-course-STAT400"));
+    // Its own controls stay theirs.
+    await user.click(row.getByRole("combobox", { name: "STAT400: required" }));
+    await user.click(await screen.findByRole("option", { name: "Optional" }));
+    expect(currentPath()).toBe("/schedule/generate");
+
+    await user.click(row.getByRole("button", { name: /^STAT400/ }));
+    await waitFor(() =>
+      expect(currentPath()).toMatch(/^\/schedule\/course\/STAT400/),
+    );
+    act(() => router.history.back());
+    await waitFor(() => expect(currentPath()).toBe("/schedule/generate"));
+    expect(
+      row.getByRole("combobox", { name: "STAT400: optional" }),
+    ).toBeVisible();
+  });
+
+  it("lights up only the rows that open something", async () => {
+    await renderGenerate();
+    act(() => setCourses("STAT400", "CMSC999"));
+    expect(screen.getByTestId("gen-course-STAT400")).not.toHaveAttribute(
+      "data-glide-still",
+    );
+    const missing = await screen.findByText(/^Not offered in/);
+    const row = screen.getByTestId("gen-course-CMSC999");
+    expect(row).toContainElement(missing);
+    expect(row).toHaveAttribute("data-glide-still");
+    expect(within(row).queryByRole("button", { name: /^CMSC999/ })).toBeNull();
+  });
+
   it("stops a course's title at two lines, whole to a screen reader and in its tooltip", async () => {
     await renderGenerate();
     act(() => setCourses("STAT400"));

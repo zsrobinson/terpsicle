@@ -47,6 +47,31 @@ describe("GlideFill", () => {
     expect(fill(container)).toHaveAttribute("data-shown", "false");
   });
 
+  it("lets go over a row that does nothing, which the arrow keys still reach", () => {
+    const { container } = render(
+      <ul className={GLIDE_GROUP}>
+        <GlideFill />
+        <li data-glide-item="">
+          <button type="button">Opens</button>
+        </li>
+        <li data-glide-item="" data-glide-still="">
+          <span>Any level</span>
+          <button type="button">Required</button>
+        </li>
+      </ul>,
+    );
+    const opens = screen.getByRole("button", { name: "Opens" });
+    fireEvent.pointerMove(opens, { pointerType: "mouse" });
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    fireEvent.pointerMove(screen.getByText("Any level"), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+    opens.focus();
+    fireEvent.keyDown(opens, { key: "ArrowDown" });
+    expect(screen.getByRole("button", { name: "Required" })).toHaveFocus();
+  });
+
   it("never draws for a finger", () => {
     const { container } = render(<Group />);
     fireEvent.pointerMove(screen.getByRole("button", { name: "One" }), {
