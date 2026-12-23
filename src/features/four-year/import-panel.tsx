@@ -26,8 +26,12 @@ import {
   type GenEdCode,
   type TranscriptSkipReason,
 } from "~/core/schema";
-import type { FourYearDoc, FourYearTerm } from "~/core/schema/four-year";
-import { countWords } from "~/core/words";
+import type {
+  FourYearDoc,
+  FourYearTerm,
+  FourYearTermStatus,
+} from "~/core/schema/four-year";
+import { countWords, listWords } from "~/core/words";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { modKey } from "~/lib/shortcuts";
@@ -481,6 +485,29 @@ export function afterImportNote(
   return `${parts.join(" and ")}; Problems can remove ${them}`;
 }
 
+/**
+ * What adding these rows replaces of what the plan has: its done and
+ * in-progress semesters, and a later one the transcript shows you registered
+ * for. Null when the plan has nothing there.
+ */
+function replacedByImport(
+  doc: FourYearDoc,
+  included: readonly TranscriptRow[],
+  statusOf: (term: FourYearTerm) => FourYearTermStatus,
+): string | null {
+  const planned = new Set(
+    included.map((r) => r.line.term).filter((t) => statusOf(t) === "planned"),
+  );
+  const terms = [...new Set(doc.entries.map((e) => e.term))];
+  const parts = [
+    ...(terms.some((t) => statusOf(t) !== "planned")
+      ? ["your done and in-progress semesters"]
+      : []),
+    ...terms.filter((t) => planned.has(t)).map((t) => fourYearTermLabel(t)),
+  ];
+  return parts.length > 0 ? listWords(parts) : null;
+}
+
 /** The steps, each a section of the page. */
 function ImportSteps() {
   const { doc, columns, statusOf } = useModel();
@@ -517,7 +544,7 @@ function ImportSteps() {
   const recognized = parse?.recognized === true;
   const included = rows.filter((r) => rowIncluded(r, checks));
   const pending = pendingChoices(rows, checks);
-  const replacing = doc.entries.some((e) => statusOf(e.term) !== "planned");
+  const replacing = replacedByImport(doc, included, statusOf);
 
   const client = useQueryClient();
   const run = async () => {
@@ -655,9 +682,9 @@ function ImportSteps() {
             {/* What adding does, right over the button that does it. */}
             {replacing ? (
               <p className="text-muted text-xs">
-                This replaces your done and in-progress semesters. Courses you
-                added yourself stay unless the transcript has them, and planned
-                semesters stay as they are.
+                This replaces {replacing}. Courses you added yourself stay
+                unless the transcript has them, and other planned semesters stay
+                as they are.
               </p>
             ) : null}
             {/* While Testudo's "or"s wait for a pick, the button's job is to
