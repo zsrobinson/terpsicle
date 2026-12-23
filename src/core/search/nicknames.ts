@@ -19,6 +19,7 @@ const NICKNAMES: ReadonlyMap<string, string> = new Map([
   ["poli sci", "gvpt"],
   ["polisci", "gvpt"],
   ["psych", "psyc"],
+  ["stats", "stat"],
   ["orgo", "organic chemistry"],
   ["ochem", "organic chemistry"],
   ["o chem", "organic chemistry"],
@@ -28,6 +29,12 @@ const NICKNAMES: ReadonlyMap<string, string> = new Map([
   ["discrete math", "discrete structures"],
   ["linalg", "linear algebra"],
   ["diffeq", "differential equations"],
+  ["public speaking", "oral communication"],
+  ["freshman writing", "academic writing"],
+  ["freshman english", "academic writing"],
+  ["us history", "american history"],
+  ["weight lifting", "strength training"],
+  ["weight training", "strength training"],
 ]);
 
 /** The department a nickname in one word stands for ("cs" → "cmsc"), or null. */

@@ -350,6 +350,38 @@ describe("one engine for every search box", () => {
     expect(find("intro to psychology")[0]).toBe("PSYC100");
   });
 
+  it("opens an intro to a department on its first courses", () => {
+    // Spring 2027's titles: the first course rarely says "Introduction".
+    const term = [
+      ["ANTH240", "Introduction to Archaeology", "Anthropology"],
+      ["ARCH170", "Design Thinking and Architecture", "Architecture"],
+      ["BSCI160", "Principles of Ecology", "Biological Sciences Program"],
+      ["ECON200", "Principles of Microeconomics", "Economics"],
+      ["ECON644", "Empirical Analysis: Introduction", "Economics"],
+      ["STAT100", "Elementary Statistics", "Statistics and Probability"],
+      ["STAT198", "Special Topics in Statistics", "Statistics and Probability"],
+      [
+        "STAT464",
+        "Introduction to Biostatistics",
+        "Statistics and Probability",
+      ],
+    ] as const;
+    const search = createCourseSearch(
+      term.map(([code, title]) => aCourse({ code, title })),
+      new Map(term.map(([code, , name]) => [code.slice(0, 4), name])),
+    );
+    const first = (query: string) => searchCourses(search, query)[0];
+    for (const q of ["intro to stats", "intro stat", "intro to statistics"])
+      expect(first(q), q).toBe("STAT100");
+    for (const q of ["intro to econ", "introduction to economics"])
+      expect(first(q), q).toBe("ECON200");
+    expect(first("intro to biology")).toBe("BSCI160");
+    // ARCH is Architecture, however the word starts.
+    expect(first("intro to archaeology")).toBe("ANTH240");
+    // The rest still follow, special topics where relevance puts them.
+    expect(searchCourses(search, "intro to stats")).toContain("STAT464");
+  });
+
   it("lists a pattern's courses in code order, suffixes included", () => {
     for (const q of ["cmsc4xx", "CMSC4XX", "cmsc4x", "cmsc 4xx"])
       expect(find(q)).toEqual(["CMSC420", "CMSC498A", "CMSC499A"]);
