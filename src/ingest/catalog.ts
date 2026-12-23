@@ -11,8 +11,6 @@ import {
   SCHEMA_VERSIONS,
   seatsKey,
   TERMS_KEY,
-  TermsFileSchema,
-  WireEnvelopeSchema,
 } from "~/core/schema";
 import type { BlobStore } from "./blob-store";
 import { publishCourseIndex } from "./course-index";
@@ -35,7 +33,7 @@ import {
 } from "./soc/client";
 import { assertNoSharpDrop } from "./soc/drop";
 import type { RawCourseSections } from "./soc/parse-sections";
-import { activeTermIds, mergeTerms } from "./soc/terms";
+import { AnyTermsFileSchema, activeTermIds, mergeTerms } from "./soc/terms";
 
 // The catalog job (DATA.md §2–3): Testudo's term list → terms.json, then per
 // active term every department page plus its sections → one hashed chunk per
@@ -80,14 +78,6 @@ export const BuildingRoomsSchema = z.object({
   ),
 });
 export type BuildingRooms = z.infer<typeof BuildingRoomsSchema>;
-
-/**
- * terms.json of any schema version: it holds past terms Testudo no longer
- * lists, so a bump carries them over instead of starting again (DATA.md §2.3).
- */
-const AnyTermsFileSchema = TermsFileSchema.extend({
-  schemaVersion: WireEnvelopeSchema.shape.schemaVersion,
-});
 
 const orphansKey = (termId: string) =>
   `${JOBS_PREFIX}catalog/${termId}/orphans.json`;

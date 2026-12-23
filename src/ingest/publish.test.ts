@@ -151,6 +151,33 @@ describe("http client", () => {
     expect(http.stats).toEqual({ requests: 2, retries: 1 });
   }, 2000);
 
+  it("stops asking once the job's time for requests is up", async () => {
+    let calls = 0;
+    const http = createHttpClient({
+      fetch: (_, init) => {
+        calls++;
+        return new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(init.signal?.reason),
+          );
+        });
+      },
+      sleep: async () => {},
+      attempts: 1000,
+      timeoutMs: 20,
+      budgetMs: 70,
+    });
+    await expect(http.text("https://example.test/slow")).rejects.toThrow(
+      /slow given up: the job's time for requests ran out/,
+    );
+    const asked = calls;
+    expect(asked).toBeGreaterThan(1);
+    await expect(http.text("https://example.test/next")).rejects.toThrow(
+      /ran out/,
+    );
+    expect(calls).toBe(asked);
+  }, 2000);
+
   it("asks again when the connection drops partway through the body", async () => {
     let calls = 0;
     const http = createHttpClient({

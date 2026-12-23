@@ -24,6 +24,11 @@ export interface HttpOptions {
    * nowhere.
    */
   timeoutMs?: number;
+  /**
+   * How long all of the client's requests may take together, from when it's
+   * made; after that they fail at once. Default: no limit (scripts).
+   */
+  budgetMs?: number;
   /** Injectable so tests don't wait. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -59,9 +64,11 @@ export function createHttpClient(options: HttpOptions): HttpClient {
     attempts = 4,
     backoffMs = 500,
     timeoutMs = 120_000,
+    budgetMs,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   } = options;
   const stats = { requests: 0, retries: 0 };
+  const deadline = budgetMs === undefined ? null : Date.now() + budgetMs;
 
   /** `read` is part of the attempt: a body that breaks off is asked for again. */
   async function attemptAll<T>(
@@ -78,13 +85,19 @@ export function createHttpClient(options: HttpOptions): HttpClient {
         stats.retries++;
         await sleep(backoffMs * 2 ** (attempt - 1));
       }
+      const left = deadline === null ? timeoutMs : deadline - Date.now();
+      if (left <= 0) {
+        throw new Error(
+          `GET ${url} given up: the job's time for requests ran out${lastError ? ` (${describe(lastError)})` : ""}`,
+        );
+      }
       stats.requests++;
       let response: Response;
       try {
         response = await fetch(url, {
           ...init,
           headers,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(Math.min(timeoutMs, left)),
         });
         if (response.ok) return await read(response);
       } catch (error) {

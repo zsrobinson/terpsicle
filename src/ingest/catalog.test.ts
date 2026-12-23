@@ -7,7 +7,6 @@ import {
   deptChunkKey,
   ManifestSchema,
   manifestKey,
-  SCHEMA_VERSIONS,
   TERMS_KEY,
   TermsFileSchema,
 } from "~/core/schema";
@@ -110,31 +109,32 @@ describe("catalog crawl", () => {
       firstSeen: "2026-03-01T00:00:00.000Z",
       lastSeen: "2026-09-01T00:00:00.000Z",
     };
+    const seats = (now: string) =>
+      runSeats({
+        http: createHttpClient({ fetch: testudo([]), sleep: async () => {} }),
+        store,
+        now: new Date(now),
+        log: silentLogger,
+      });
+    await seats("2026-12-05T18:55:00Z");
     const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
-    const bumpedTerms = JSON.stringify({
-      ...terms,
-      schemaVersion: 99,
-      terms: [...(terms?.terms ?? []), archived],
-    });
+    await store.put(
+      TERMS_KEY,
+      JSON.stringify({
+        ...terms,
+        schemaVersion: 99,
+        terms: [...(terms?.terms ?? []), archived],
+      }),
+    );
     for (const key of [manifestKey(TERM), COURSE_INDEX_MANIFEST_KEY])
       await store.put(key, JSON.stringify({ schemaVersion: 99 }));
 
     // Until the crawl, the seats job skips the term.
-    await store.put(
-      TERMS_KEY,
-      JSON.stringify({ ...terms, schemaVersion: SCHEMA_VERSIONS.catalog }),
-    );
-    const seats = await runSeats({
-      http: createHttpClient({ fetch: testudo([]), sleep: async () => {} }),
-      store,
-      now: new Date("2026-12-05T19:00:00Z"),
-      log: silentLogger,
-    });
-    expect(seats.errors).toEqual([]);
-    expect(seats.terms.map((t) => t.status)).toEqual(["skipped"]);
-    await store.put(TERMS_KEY, bumpedTerms);
+    const waiting = await seats("2026-12-05T19:00:00Z");
+    expect(waiting.errors).toEqual([]);
+    expect(waiting.terms.map((t) => t.status)).toEqual(["skipped"]);
 
-    const result = await run("2026-12-05T20:00:00Z");
+    const result = await run("2026-12-05T19:05:00Z");
     expect(result.errors).toEqual([]);
     const next = await readJson(store, TERMS_KEY, TermsFileSchema);
     expect(next?.terms.map((t) => [t.id, t.firstSeen])).toEqual([
@@ -150,5 +150,10 @@ describe("catalog crawl", () => {
         CourseIndexManifestSchema,
       ),
     ).not.toBeNull();
+
+    // Seats come back on the next run, though Testudo's stamp hasn't moved.
+    await seats("2026-12-05T19:10:00Z");
+    const seated = await readJson(store, manifestKey(TERM), ManifestSchema);
+    expect(seated?.seats?.fetchedAt).toBe("2026-12-05T19:10:00.000Z");
   });
 });

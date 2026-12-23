@@ -4,9 +4,8 @@
 // minutes. A sudden drop is held back like a failed read (DATA.md §2.4).
 
 /**
- * A drop still there this long after the last good read is what Testudo
- * means, so it's published. Long, because a kept department's `seatsAsOf` is
- * Testudo's stamp, which can be hours old overnight, when it reloads.
+ * A drop still there this long after our last good read is what Testudo
+ * means, so it's published. Long, because its nightly reload can take hours.
  */
 export const DROP_HOLD_MS = 12 * 3600 * 1000;
 
