@@ -20,6 +20,7 @@ import {
   consecutivePairs,
   isStop,
 } from "../travel/connections";
+import { walkPhrase, walkWarning } from "../travel/walk-words";
 
 // Home's "Today" (docs/V3.md §1.5): the classes of the term in session's
 // main plan that meet on a date, read from the plan's own snapshots, so it
@@ -154,17 +155,6 @@ export function classesOn(
   return { kind: "classes", classes };
 }
 
-/**
- * The classes still to come, or under way, at `minutes` after midnight:
- * what "Today" lists. A class that has ended drops off.
- */
-export function classesLeft(
-  classes: readonly TodayClass[],
-  minutes: Minutes,
-): TodayClass[] {
-  return classes.filter((c) => c.end > minutes);
-}
-
 /** Whether a class is under way at `minutes`. */
 export function isUnderWay(
   c: Pick<TodayClass, "start" | "end">,
@@ -183,32 +173,37 @@ export function classPlaceWords(
 }
 
 /**
- * The walk in a few words: "About 8 min walk from IRB", with "Tight" first when
- * it takes most of the gap and "Not enough time" when it takes more. Never
- * red: it's information.
+ * The walk in a few words, the longest first, for a line to say the one that
+ * fits: "About 8 min walk from IRB", and where it's tight or longer than the
+ * gap, "Tight: about 8 min walk from IRB, 10 min between". Where from comes
+ * first: the class above can be another one (online, or off campus).
  */
-export function walkWords(walk: TodayWalk): string {
-  if (walk.verdict === "no-route")
-    return `No route on UMD's map from ${walk.from}`;
-  if (walk.minutes === null) return `From ${walk.from}`;
-  // Terpsicle's estimate, never a fact (docs/design/hybrid.md, "Labels on
-  // everything that isn't Testudo's"): "about", in words a screen reader
-  // says as they're shown, where the day's agenda draws "~".
-  const base = `${walk.minutes} min walk from ${walk.from}`;
-  if (walk.verdict === "tight") return `Tight: about ${base}`;
-  if (walk.verdict === "insufficient")
-    return `Not enough time: about ${base}, ${walk.gapMinutes} min between`;
-  return `About ${base}`;
+export function walkWords(walk: TodayWalk): [string, ...string[]] {
+  const { verdict, minutes, from } = walk;
+  if (verdict === "no-route") return [`No route on UMD's map from ${from}`];
+  if (minutes === null) return [`From ${from}`];
+  return walkWarning(verdict)
+    ? [
+        walkPhrase({ minutes, verdict, from, gap: walk.gapMinutes }),
+        walkPhrase({ minutes, verdict, from, gap: null }),
+        walkPhrase({ minutes, verdict, gap: null }),
+      ]
+    : [walkPhrase({ minutes, from, gap: null })];
 }
 
-/** How far ahead "Today" looks for the next day with classes. */
-export const NEXT_CLASS_DAY_MAX = 7;
+/** How far ahead Home looks for the next day with classes: past a week's break. */
+export const NEXT_CLASS_DAY_MAX = 14;
+
+/** A day and the classes the plan has on it. */
+export type DayOfClasses = {
+  readonly date: IsoDate;
+  readonly classes: readonly TodayClass[];
+};
 
 /**
- * The next day after `today` that the plan has classes, within a week:
- * what "Today" shows once today's are over ("Tomorrow", "Monday"). Null
- * when there's none that soon (a break, the term's end). The calendar
- * decides breaks, as for today.
+ * The next day after `today` that the plan has classes, within two weeks:
+ * what Home leads with once today's are over. Null when there's none that
+ * soon. The calendar decides breaks, as for today.
  */
 export function nextClassDay(
   plan: Pick<Plan, "courses">,
@@ -216,7 +211,7 @@ export function nextClassDay(
   calendar: AcademicCalendar | null,
   travel: TravelSettings,
   campus: CampusMap,
-): { date: IsoDate; classes: readonly TodayClass[] } | null {
+): DayOfClasses | null {
   for (let i = 1; i <= NEXT_CLASS_DAY_MAX; i += 1) {
     const date = addDays(today, i);
     const day = classesOn(plan, date, calendar, travel, campus);

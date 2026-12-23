@@ -7,13 +7,13 @@ import type {
   Subject,
 } from "~/core/schema";
 import { parseSectionKey, SEVERITY_ORDER } from "~/core/schema";
+import { shortOnTime } from "~/core/travel/walk-words";
 import type { Tone } from "~/lib/emphasis";
 
-// A problem in a few words, from one course's point of view, for its row in
-// the Courses tab: "Tight connection to ECON200", "Overlaps Lunch". The row
-// says what's wrong instead of a bare ⚠ that sends people to Problems to find
-// out (UX-REVIEW §4.4; recognition over recall). Full and few-seat problems
-// get no words: the row's seat words already say "Open 0" or "Open 3", in color.
+// A problem in a few words, from one course's point of view, for its row in the
+// Courses tab: "Tight connection to ECON200", "Overlaps Lunch". Full and
+// few-seat problems get no words: the row's seat words already say "Open 0" or
+// "Open 3", in color.
 
 const courseOf = (s: Subject | undefined): CourseCode | null => {
   if (!s) return null;
@@ -28,6 +28,11 @@ const course = (courseCode: CourseCode): MessagePart => ({
   kind: "course",
   courseCode,
 });
+
+const short = (direction: "before" | "after", code: CourseCode): Message => {
+  const [words, courseCode] = shortOnTime(direction, code);
+  return [text(words), course(courseCode)];
+};
 
 /** The words for `problem` on `courseCode`'s row, or null for none. */
 export function problemWords(
@@ -45,11 +50,11 @@ export function problemWords(
       if (from === courseCode && to && to !== courseCode)
         return tight
           ? [text("Tight connection to "), course(to)]
-          : [text("Not enough time to get to "), course(to)];
+          : short("before", to);
       if (to === courseCode && from && from !== courseCode)
         return tight
           ? [text("Tight connection from "), course(from)]
-          : [text("Not enough time after "), course(from)];
+          : short("after", from);
       return [text(tight ? "Tight connection" : "Not enough time")];
     }
     case "overlap": {

@@ -37,6 +37,7 @@ import {
   HistoryDeptSchema,
   HistoryManifestSchema,
 } from "~/core/schema/history";
+import type { FindRows } from "~/core/search/find-rows";
 import { clientConfig } from "~/lib/config";
 import {
   createDataReader,
@@ -294,14 +295,35 @@ export function loadCourseSearch(
   return reader.memo("course-search", async () => {
     const manifest = await courseIndexManifest(reader);
     if (!manifest) return [];
+    const { hash } = manifest.search;
+    if (keptRows?.hash === hash) return keptRows.rows;
     const file = await readParsed(
       reader.source,
-      courseSearchKey(manifest.search.hash),
+      courseSearchKey(hash),
       CourseSearchFileSchema,
       "courses",
     );
+    keptRows = { hash, rows: file.courses };
     return file.courses;
   });
+}
+
+/**
+ * The search file's rows while its hash is the published one. A server
+ * isolate's renders share them, and so the search's index over them
+ * (`rowFinder`), which takes a tenth of a second to build.
+ */
+let keptRows: { hash: string; rows: readonly CourseSearchRow[] } | null = null;
+
+/** The search over those rows, ranked as Schedule's search ranks. */
+export async function loadCourseFinder(reader: Reader): Promise<FindRows> {
+  // The index's code (MiniSearch) loads with the first search, never with
+  // the page (scripts/check-bundle.ts).
+  const [{ rowFinder }, rows] = await Promise.all([
+    import("~/core/search/find-rows"),
+    loadCourseSearch(reader),
+  ]);
+  return rowFinder(rows);
 }
 
 /**
@@ -444,5 +466,6 @@ export function useLoaded<T>(
 /** Tests start from nothing cached, reading `source` (the fixtures' files). */
 export function setReviewsDataSource(source: DataSource | null): void {
   cache.clear();
+  keptRows = null;
   opened = source ? Promise.resolve(source) : null;
 }

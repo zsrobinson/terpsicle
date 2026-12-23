@@ -2,25 +2,22 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { cn } from "cn";
 import { HapticTap } from "./haptic";
 
-// One switch (docs/COHESION.md §3, Phase 2), on Base UI's: a `role="switch"`
-// button whose children are its label, with the track and knob at the end,
-// so the whole row is the control. Base UI keeps a hidden checkbox beside
-// it for forms. It replaces the two copies of the knob in travel settings
-// and notification settings.
+// One switch, on Base UI's: a `role="switch"` button whose children are its
+// label, with the track and knob at the end, so the whole row is the control.
+// Base UI keeps a hidden checkbox beside it for forms.
 
 /**
  * - `checked` and `onCheckedChange` as Base UI's, less the event details.
  * - `unavailable`: shown off and `aria-disabled`, but still focusable and
  *   hoverable, so its tooltip can say why ("Coming soon"). A `disabled`
  *   switch would hide that.
- * - `haptic`: a tick on iPhone when a finger toggles it (on by default;
- *   `~/ui/haptic`). Nothing on a desktop.
+ *
+ * A finger toggling it ticks on iPhone (`~/ui/haptic`).
  */
 function Switch({
   checked,
   onCheckedChange,
   unavailable = false,
-  haptic = true,
   className,
   children,
   ...props
@@ -31,7 +28,6 @@ function Switch({
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   unavailable?: boolean;
-  haptic?: boolean;
   className?: string;
 }) {
   const on = checked && !unavailable;
@@ -47,8 +43,7 @@ function Switch({
         if (!unavailable) onCheckedChange(next);
       }}
       className={cn(
-        "flex items-center gap-2 text-left transition-colors",
-        haptic && "relative",
+        "relative flex items-center gap-2 text-left transition-colors",
         className,
       )}
       {...props}
@@ -74,7 +69,7 @@ function Switch({
         />
       </span>
       {/* A switch that can't change doesn't tick. */}
-      {haptic && !unavailable && !props.disabled ? <HapticTap /> : null}
+      {!unavailable && !props.disabled ? <HapticTap /> : null}
     </SwitchPrimitive.Root>
   );
 }

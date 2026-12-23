@@ -5,10 +5,10 @@ import type {
   ChatLatestMessage,
   ChatUnreadRoom,
   CourseCode,
-  CourseSearchRow,
   RoomId,
   TermId,
 } from "~/core/schema";
+import type { FindRows } from "~/core/search/find-rows";
 import { retryApi } from "~/server/fns/api";
 import { chatApi } from "~/server/fns/chat-api";
 import { chatClient } from "./chat-client";
@@ -233,18 +233,18 @@ export async function mentionable(
 }
 
 /**
- * Every course's code and title, any term (the course index's search
- * file, ./chat-reads), for finding any course's room. Loaded on first use,
+ * A search over every course's code and title, any term (the course index's
+ * search file, ./chat-reads), for finding any course's room. Loaded on first use,
  * so /chat's first load doesn't carry every course; built over the file's
  * own query, which keeps its freshness and stays saved on this device, so
  * this copy is kept for the page. The file's reads retry themselves; it
  * reads the disk offline instead of pausing.
  */
-export function chatCourseRowsQuery() {
+export function chatCourseFinderQuery() {
   return queryOptions({
-    queryKey: ["chat", "course-rows"],
-    queryFn: async ({ client }): Promise<readonly CourseSearchRow[]> =>
-      (await import("./chat-reads")).readCourseSearch(client),
+    queryKey: ["chat", "course-finder"],
+    queryFn: async ({ client }): Promise<FindRows> =>
+      (await import("./chat-reads")).readCourseFinder(client),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
     networkMode: "always",

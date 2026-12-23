@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import { type ComponentProps, Fragment, type ReactNode } from "react";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
 import { PANEL_HEADER_ROW, PageHeader } from "~/ui/page-header";
@@ -10,21 +11,21 @@ import { WithTooltip } from "~/ui/tooltip";
 // shared by every product; panels import them from here or from ~/ui.
 export { GroupHeader, ListRow } from "~/ui/list-row";
 
-// The anatomy every sidebar panel shares (docs/UX-REVIEW.md §2.3):
+// The anatomy every sidebar panel shares:
 //
-//   PanelHeader (48px, or the Back bar in a drill-in), outside the scroll
-//   PanelBody: the one scroll area
-//     SectionHeader: the one section label, sticky at top-0,
-//       "Sections  3 of 14 fit  …"
-//       GroupHeader nested (~/ui): sticky under it, collapsible
-//       ("▾ Grace Kowalczyk …")
+//     PanelHeader (48px, or the Back bar in a drill-in), outside the scroll
+//     PanelBody: the one scroll area
+//       SectionHeader: the one section label, sticky at top-0
+//         GroupHeader (~/ui): sticky under it, collapsible
 //         ListRow (~/ui) …
-//     SectionHeader: every section, forms too ("Filters"), the same label
-//   PanelFooter (optional): sticky at the bottom, the panel's primary action
+//     PanelFooter (optional): pinned at the bottom, the panel's primary action
 //
-// Space and the label carry the hierarchy: 24px between sections, no rules
-// and no tinted bands. At most two sticky levels inside a PanelBody: a
-// section, then a group.
+// On a phone the lit tool in the drawer's strip is the title, so a tool's own
+// header isn't drawn (`tool`), and what it carried besides is the body's first
+// line (`PanelFacts`).
+//
+// Space and the label carry the hierarchy: 24px between sections, no rules and
+// no tinted bands. At most two sticky levels inside a PanelBody.
 
 /**
  * The 48px header at the top of a tab panel, one line: a title, its facts or
@@ -37,12 +38,19 @@ export function PanelHeader({
   status,
   right,
   lead,
+  tool = false,
 }: {
   title: ReactNode;
   /**
-   * Counts after the title ("16 credits", "5 courses"), joined by " · ".
-   * The first is never cut: a later one goes out of sight first, whole, then
-   * the title shortens.
+   * The header is the tool's own name over it: on a phone, where the strip
+   * right above says it, it's for a screen reader alone, and its facts and
+   * actions go in the body as `PanelFacts`.
+   */
+  tool?: boolean;
+  /**
+   * Counts after the title ("16 credits", "5 courses"), joined by " · ". The
+   * first is never cut: a later one goes out of sight first, then the title
+   * shortens.
    */
   facts?: readonly ReactNode[];
   /** How many facts are never cut, where it's more than the first. */
@@ -53,6 +61,8 @@ export function PanelHeader({
   /** A `BackButton` before the title, for a view that steps back in the panel. */
   lead?: ReactNode;
 }) {
+  const phone = useIsMobile();
+  if (tool && phone) return <h2 className="sr-only">{title}</h2>;
   return (
     <PageHeader
       size="panel"
@@ -67,10 +77,42 @@ export function PanelHeader({
 }
 
 /**
+ * On a phone, the first line of a tool's body: the counts its header has on a
+ * desktop, and its ⋯ at the end. It scrolls away with what it counts.
+ */
+export function PanelFacts({
+  facts,
+  right,
+}: {
+  facts: readonly ReactNode[];
+  right?: ReactNode;
+}) {
+  const phone = useIsMobile();
+  if (!phone) return null;
+  return (
+    <div
+      data-panel-facts=""
+      className="tnum flex min-h-9 items-center gap-2 px-4 text-muted text-xs"
+    >
+      {/* Not a paragraph: a count on its way is a skeleton's block. */}
+      <div className="min-w-0 flex-1 truncate">
+        {facts.map((fact, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fact's place is what it is
+          <Fragment key={i}>
+            {i > 0 ? <MetaSep /> : null}
+            {fact}
+          </Fragment>
+        ))}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+/**
  * Search's header, in Schedule and in Plan: the field is the header, in the
- * band every tool's title sits in, so the rule under it stays put as you
- * switch tools. The title is there for screen readers; on screen the tab and
- * the field have said it.
+ * band every tool's title sits in, so the rule under it stays put as you switch
+ * tools. The title is there for screen readers.
  */
 export function PanelSearchHeader({
   title,
@@ -104,6 +146,7 @@ export function PanelBody({
   labelledBy,
   className,
   children,
+  ...handlers
 }: {
   /**
    * A stop for Tab, so the keyboard can scroll it: for a panel that may
@@ -114,9 +157,13 @@ export function PanelBody({
   labelledBy?: string;
   className?: string;
   children: ReactNode;
-}) {
+} & Pick<
+  ComponentProps<"div">,
+  "onPointerDown" | "onPointerUp" | "onPointerCancel"
+>) {
   return (
     <div
+      {...handlers}
       // The phone drawer measures this to pick a height that shows it.
       data-panel-body=""
       tabIndex={focusable ? 0 : undefined}
@@ -125,12 +172,10 @@ export function PanelBody({
         : undefined)}
       className={cn(
         "scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain",
-        // No reserved scrollbar gutter: it cost every row 11px with classic
-        // scrollbars (rows wrapped, rules stopped short of the header's). A
-        // panel that comes to scroll (Generate's "More filters") narrows once
-        // instead (the owner, review round 5).
-        focusable &&
-          "outline-none focus-visible:outline-2 focus-visible:outline-fg focus-visible:-outline-offset-2",
+        // No reserved scrollbar gutter: it costs every row 11px with classic
+        // scrollbars. A panel that comes to scroll narrows once instead. The
+        // ring sits inside its own edge, where nothing clips it.
+        focusable && "focus-visible:-outline-offset-2",
         className,
       )}
       // A row focused while scrolling stops clear of the sticky Sections bar
@@ -148,11 +193,9 @@ export function PanelBody({
 
 /**
  * The one section label (docs/RULES.md §4): its title, a muted count and
- * anything at its right, with an optional line under it saying what the
- * section does. 24px from the section above it (styles.css,
- * `data-section-header`). `sticky` pins it to the top of the PanelBody.
- * Where the three don't fit, the count gives way first, then the title, and
- * the action never does; what's cut has its words in a tooltip.
+ * anything at its right, with an optional line under it saying what the section
+ * does. `sticky` pins it to the top of the PanelBody. Where the three don't
+ * fit, the count gives way first, then the title, and the action never does.
  */
 export function SectionHeader({
   title,
@@ -228,23 +271,9 @@ export function SectionHeader({
 }
 
 /**
- * A small section label ("Bookmarked"): the same band as `SectionHeader`.
- * Kept so panels migrate on their own schedule.
- */
-export function PanelLabel({
-  children,
-  right,
-}: {
-  children: ReactNode;
-  right?: ReactNode;
-}) {
-  return <SectionHeader title={children} right={right} />;
-}
-
-/**
  * What a list or panel says when it's empty or can't load: a line or two, and
- * maybe one action. No illustrations. A product's first visit is the kit's
- * `EmptyState` (src/components/ui/empty-state.tsx) instead.
+ * maybe one action. A product's first visit is the kit's `EmptyState`
+ * (src/components/ui/empty-state.tsx) instead.
  */
 export function PanelNote({
   children,
@@ -264,9 +293,9 @@ export function PanelNote({
 }
 
 /**
- * The bottom of a panel, pinned while its body scrolls: the one place for
- * the panel's primary action ("Generate plans", "Add as Plan C"). Put it
- * after the PanelBody, not inside it.
+ * The bottom of a panel, pinned while its body scrolls: the one place for the
+ * panel's primary action ("Generate plans"). Put it after the PanelBody, not
+ * inside it.
  */
 export function PanelFooter({
   children,
@@ -306,10 +335,17 @@ export function MetaSep() {
  * What a tab shows until its feature registers a panel: its title over the
  * kit's row skeleton, with no copy about what's coming.
  */
-export function PanelSkeleton({ title }: { title: string }) {
+export function PanelSkeleton({
+  title,
+  tool = false,
+}: {
+  title: string;
+  /** A tool's panel, not a drill-in's (`PanelHeader`). */
+  tool?: boolean;
+}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="panel-skeleton">
-      <PanelHeader title={title} />
+      <PanelHeader title={title} tool={tool} />
       <RowSkeleton label={`Loading ${title}`} />
     </div>
   );

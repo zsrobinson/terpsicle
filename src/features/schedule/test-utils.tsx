@@ -15,6 +15,7 @@ import {
 import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useContext, useState } from "react";
+import { onTestFinished } from "vitest";
 import {
   canonicalScheduleLocation,
   TAB_PATHS,
@@ -27,13 +28,14 @@ import {
   ScheduleSearchSchema,
   SearchTabSearchSchema,
 } from "~/core/schema/schedule-url";
-import type { DrillEntry, DrillKind } from "~/state/drill";
+import { useCatalog } from "~/state/catalog-store";
+import type { DrillKind } from "~/state/drill";
 import { loadStores } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { AppShell, type AppShellProps } from "./app-shell";
-import { goTo, openDrill } from "./schedule-nav";
+import { goTo } from "./schedule-nav";
 
 /** Components for the scheduler's routes, as its route files give them. */
 export interface ShellRoutes {
@@ -143,17 +145,15 @@ export function showTab(tab: RailTab): void {
   });
 }
 
-/** Opens a drill-in over the current tab, as `openCourse` and friends do. */
-export function showDrill(entry: DrillEntry): void {
-  act(() => openDrill(entry));
-}
-
 /** The shell on the stub catalog with nothing saved yet, plus the toaster. */
 export async function renderShell({
   routes = {},
   path = "/schedule/courses",
+  termLoading = false,
   ...props
 }: AppShellProps & {
+  /** The term's departments are still coming in (`TermCatalog.settled`). */
+  termLoading?: boolean;
   routes?: ShellRoutes | readonly ShellRoutes[];
   /** Where the shell opens. */
   path?: string;
@@ -166,6 +166,11 @@ export async function renderShell({
 }> {
   // The shell's query client is the catalog's, as the router's is in the app.
   const queryClient = await loadStores();
+  if (termLoading) {
+    const { ensureTerm } = useCatalog.getState();
+    useCatalog.setState({ ensureTerm: () => new Promise(() => {}) });
+    onTestFinished(() => useCatalog.setState({ ensureTerm }));
+  }
   const user = userEvent.setup();
   const router = createScheduleRouter(mergeRoutes(routes), path);
   current = router;

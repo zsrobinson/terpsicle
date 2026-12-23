@@ -2,11 +2,9 @@ import type { Course, DeptCode, PlanetTerpDept } from "../schema";
 import { instructorNameKey, sectionKey } from "../schema";
 import { type SeatsMap, seatCounts } from "../seats/seats";
 
-// Sorting Search's results (owner, 2026-09-28: "by a professor's average
-// rating or the number of open seats"). Only data already on the client:
-// the term's seats file, and whichever departments' PlanetTerp files are
-// loaded. A course with nothing to sort by goes after the rest, in the
-// order it had.
+// Sorting Search's results. Only data already on the client: the term's seats
+// file, and whichever departments' PlanetTerp files are loaded. A course with
+// nothing to sort by goes after the rest, in the order it had.
 
 export const SEARCH_SORTS = ["relevance", "code", "rating", "seats"] as const;
 export type SearchSort = (typeof SEARCH_SORTS)[number];

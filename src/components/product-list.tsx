@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useAccount } from "~/features/auth/account-store";
 import { listedProducts, productLink } from "~/lib/products";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Mark } from "./brand/mark";
 
@@ -11,16 +11,12 @@ import { Mark } from "./brand/mark";
 // page). The shell's, not a feature's, like the menu: each product's 30px
 // mark beside its name and what it's for, never a pull into one product.
 
-/** A row's one link, answering for the whole row (it's `relative`). */
-const ROW_LINK = "after:absolute after:inset-0";
-
 /** Each product, with its mark and what you'd find there. */
 export function ProductList() {
   const flags = useAccount((s) => s.flags);
   // Which products are listed waits for the account's flags (or what this
-  // browser last saw of them): drawn before, the list grew a row as they
-  // came and moved 58px (review round 18, the missing page). Nothing is
-  // under it, so drawing it then moves nothing.
+  // browser last saw of them): drawn before, the list would grow a row as they
+  // come. Nothing is under it, so drawing it then moves nothing.
   const known = useAccount(
     (s) => s.status !== "loading" || s.lastKnown !== null,
   );
@@ -48,12 +44,12 @@ export function ProductList() {
                 <a
                   href={link.href}
                   {...OUTSIDE_TAB}
-                  className={cn(ROW_LINK, "emph-label")}
+                  className={cn(ROW_COVER, "emph-label")}
                 >
                   {words}
                 </a>
               ) : (
-                <Link to={link.href} className={cn(ROW_LINK, "emph-label")}>
+                <Link to={link.href} className={cn(ROW_COVER, "emph-label")}>
                   {words}
                 </Link>
               )}

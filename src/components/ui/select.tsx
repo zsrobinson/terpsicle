@@ -7,7 +7,6 @@ import { HapticTap } from "./haptic";
 import {
   MENU_CHECK,
   MENU_CHECK_ROOM,
-  MENU_SEPARATOR,
   POPUP_CARD,
   POPUP_LAYER,
   POPUP_MOTION,
@@ -110,13 +109,13 @@ function SelectTrigger({
       className={cn(
         // A field (docs/RULES.md §7): a hairline border on paper and the focus ring.
         "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-bg text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
-        "hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
+        "hover:border-hairline-strong hover:bg-hover-weak focus-ring aria-expanded:bg-hover-weak disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
         "data-[size=default]:h-8 data-[size=default]:px-2.5 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm",
         // On phones, 44px, and small is 36px with a 44px hit area, like the
         // Button sizes beside it. Scoped by size like the heights above, so
         // it outranks them.
-        "max-md:data-[size=default]:h-11 max-md:data-[size=sm]:hit max-md:data-[size=sm]:h-9",
+        "finger:data-[size=default]:h-11 finger:data-[size=sm]:hit max-md:data-[size=sm]:h-9",
         "*:data-[slot=select-value]:truncate",
         className,
       )}
@@ -149,15 +148,13 @@ function SelectContent({
   useDismissOnly(popup);
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
+      <SelectPositioner
         // The list opens under the trigger, not over it (macOS-style).
         alignItemWithTrigger={false}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
+        collisionPadding={collisionPadding}
       >
         <SelectPrimitive.Popup
           ref={popup}
@@ -175,23 +172,47 @@ function SelectContent({
           <GlideFill />
           <SelectPrimitive.List>{children}</SelectPrimitive.List>
         </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
+      </SelectPositioner>
     </SelectPrimitive.Portal>
+  );
+}
+
+/** As `MenuPositioner`: measures the bar only while the list is open. */
+function SelectPositioner({
+  collisionPadding,
+  ...props
+}: SelectPrimitive.Positioner.Props) {
+  return (
+    <SelectPrimitive.Positioner
+      {...POSITIONER}
+      className={POPUP_LAYER}
+      collisionPadding={underBar(collisionPadding)}
+      {...props}
+    />
   );
 }
 
 function SelectItem({
   className,
   children,
+  note,
   ...props
-}: SelectPrimitive.Item.Props & { value: string }) {
+}: SelectPrimitive.Item.Props & {
+  value: string;
+  /**
+   * Muted words after the option's own, in the list only (the trigger
+   * shows the option alone): "didn't teach" beside a term an instructor
+   * has no grades in. Words, so it never rests on a look alone.
+   */
+  note?: React.ReactNode;
+}) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
         // Its highlight is the list's gliding fill
         // (`GlideFill`); a finger, which the fill skips, gets its own.
-        "relative flex min-h-8 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
+        "relative flex min-h-8 finger:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
         MENU_CHECK_ROOM,
         // The chosen option is medium beside its check (docs/RULES.md).
         "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-selected:font-medium data-disabled:opacity-50",
@@ -200,6 +221,11 @@ function SelectItem({
       {...props}
     >
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      {note ? (
+        <span className="ml-auto whitespace-nowrap text-muted text-xs">
+          {note}
+        </span>
+      ) : null}
       <span className={MENU_CHECK}>
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="size-4" />
@@ -211,24 +237,4 @@ function SelectItem({
   );
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: SelectPrimitive.Separator.Props) {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn(MENU_SEPARATOR, className)}
-      {...props}
-    />
-  );
-}
-
-export {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-};
+export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue };

@@ -18,8 +18,8 @@ import {
   type Viewport,
 } from "./device";
 import { pageProcessMemory } from "./host-memory";
-import { saveImage } from "./media";
-import { call, FIND, INSTALL, PROBE } from "./page-scripts";
+import { cornerColor, saveImage } from "./media";
+import { call, FIND, INSTALL, PROBE, WATCH } from "./page-scripts";
 
 /** An element on the page: a CSS selector, optionally narrowed by label. */
 export interface Target {
@@ -56,11 +56,23 @@ export interface Step {
 export interface StepOptions {
   /** The drawer should be at rest: check it sits at its snap. */
   settled?: boolean;
+  /** This page scrolls (Reviews, the marketing page): only a workbench's
+   * window has to stay put. */
+  pageScrolls?: boolean;
   /** Extra checks for this step. */
   expect?: (probe: Probe) => Check[];
+  /** The phone's status bar should be drawn on the page's own paper. */
+  statusBar?: boolean;
   /** Skip the screenshot (bursts that only need the probe). */
   noScreenshot?: boolean;
 }
+
+/** Thrown by a scenario that can't mean anything on this deployment. */
+export class Skip extends Error {}
+
+/** The scheduler is up: its drawer and its calendar. */
+const SHELL =
+  "!!document.querySelector('[data-workbench-drawer]') && !!document.querySelector('[data-calendar-scroll]')";
 
 export class Lab {
   readonly steps: Step[] = [];
@@ -93,14 +105,55 @@ export class Lab {
   }
 
   /** Waits for the app shell and the drawer, then starts recording. */
-  async ready(timeout = 30_000): Promise<void> {
-    const ok = await this.waitFor(
-      "!!document.querySelector('[data-workbench-drawer]') && !!document.querySelector('[data-calendar-scroll]')",
-      timeout,
-      "the app shell",
-    );
-    if (!ok) throw new Error("the app didn't load");
+  // (A minute: Safari has sat 30 s on a page that hadn't begun to arrive.)
+  async ready(timeout = 60_000): Promise<void> {
+    const ok = await this.waitFor(SHELL, timeout, "the app shell");
+    if (!ok) {
+      // Safari has sat on the last page (the lab's /robots.txt) for over a
+      // minute after being sent here, twice in some 60 scenarios
+      // (2026-12-21), and then came. Asked once more rather than losing the
+      // scenario; the action log says so.
+      const stuck = await this.device.evaluate<boolean>(
+        "location.pathname === '/robots.txt'",
+      );
+      if (!stuck) throw new Error("the app didn't load");
+      this.log("navigated again", { after: timeout });
+      await this.device.navigate(this.url);
+      if (!(await this.waitFor(SHELL, timeout, "the app shell")))
+        throw new Error("the app didn't load, asked twice");
+    }
     await this.install();
+  }
+
+  /**
+   * Waits for a page of its own kind (not the scheduler) to be up, then
+   * starts recording. Also after a move that may load a page afresh (sign-in,
+   * the marketing page's links into the app before their code is here): what
+   * comes next is compared with this load.
+   */
+  async arrive(selector: string, what: string, timeout = 30_000) {
+    const ok = await this.waitFor(
+      `document.querySelector(${JSON.stringify(selector)})`,
+      timeout,
+      what,
+    );
+    if (!ok) throw new Error(`${what} didn't come`);
+    this.labId = "";
+    await this.install();
+  }
+
+  /** Follows an element's top in the frame trace (page-scripts.ts, WATCH). */
+  async watch(selector: string): Promise<void> {
+    await this.device.evaluate(call(WATCH, selector));
+  }
+
+  /** The phone's own Back. */
+  async back(): Promise<void> {
+    this.log(
+      "back",
+      (await this.device.whereKeysGo?.().catch(() => null)) ?? {},
+    );
+    await this.device.back();
   }
 
   async wait(ms: number): Promise<void> {
@@ -222,9 +275,13 @@ export class Lab {
     this.actions = [];
     this.steps.push(step);
     try {
-      if (this.screenshots && !options.noScreenshot)
+      const png =
+        this.screenshots && !options.noScreenshot
+          ? await this.device.screenshot()
+          : null;
+      if (png)
         step.screenshot = saveImage(
-          await this.device.screenshot(),
+          png,
           path.join(
             this.dir,
             `${String(index).padStart(2, "0")}-${slug(name)}`,
@@ -241,17 +298,57 @@ export class Lab {
       const ctx: StepContext = {
         labId: this.labId,
         settled: options.settled ?? false,
+        pageScrolls: options.pageScrolls ?? false,
       };
       step.checks = [
         ...stepChecks(probe, ctx),
         ...traceChecks(probe.frames),
         ...(options.expect?.(probe) ?? []),
+        ...(png && options.statusBar && this.device.engine === "ios"
+          ? await this.statusBar(png)
+          : []),
+        ...(png ? await this.screenShowsPage() : []),
       ];
       if (!probe.installed) await this.install();
     } catch (error) {
       step.error = error instanceof Error ? error.message : String(error);
     }
     return step;
+  }
+
+  /**
+   * Safari 26 takes its status bar's color from the page: from a fixed or
+   * sticky element at the screen's edge, else the body's. `theme-color` no
+   * longer counts, so nothing in the page's own numbers shows a wrong one.
+   */
+  private async statusBar(png: Buffer): Promise<Check[]> {
+    const paper = await this.device.evaluate<string>(
+      "getComputedStyle(document.body).backgroundColor",
+    );
+    const want = (paper.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const got = cornerColor(png);
+    if (!got || want.length < 3) return [];
+    return [
+      expectation(
+        "status-bar-on-paper",
+        got.every((v, i) => Math.abs(v - (want[i] ?? 0)) <= 12),
+        `the status bar is rgb(${got.join(", ")}), the page ${paper}`,
+      ),
+    ];
+  }
+
+  /** The step's picture is of the page, not something the phone put over it. */
+  private async screenShowsPage(): Promise<Check[]> {
+    if (!this.device.screenCovered) return [];
+    const cover = await this.device.screenCovered().catch(() => null);
+    return [
+      expectation(
+        "screen-shows-the-page",
+        cover === null,
+        cover ? `the screen shows ${cover}` : "it does",
+        "warn",
+      ),
+    ];
   }
 
   /** Several steps right after an action, to catch motion mid-way. */

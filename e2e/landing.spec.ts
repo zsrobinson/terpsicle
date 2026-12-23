@@ -1,10 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openFeedback } from "./account";
+import { openFeedback, pageHydrated } from "./account";
+import { withDemoPlans } from "./demo-plans";
+import { settledOnSchedule } from "./schedule-calendar";
 
 // `/` and the pages around the scheduler (docs/V2.md §1–§2): first visits
-// see the marketing page; anyone with a saved plan or a session goes straight
-// to /schedule without the marketing page showing first; `/?stay` always
-// shows it.
+// see the marketing page, and Back from the app returns to it; anyone with
+// something of their own saved, or a session, goes straight to /schedule
+// without the marketing page showing first; `/?stay` always shows it.
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -24,8 +26,16 @@ const marketingHeading = (page: Page) =>
 const scheduler = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
-/** Resolves once the scheduler has saved its first plan and set the flag. */
+/** The scheduler's own schedule, on screen: what a first visit to it makes. */
+const firstSchedule = (page: Page) =>
+  page
+    .getByText("Schedule A", { exact: true })
+    .filter({ visible: true })
+    .first();
+
+/** Resolves once this browser holds courses and the scheduler has set the flag. */
 async function returning(page: Page): Promise<void> {
+  await withDemoPlans(page);
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("terpsicle:returning")),
@@ -56,46 +66,97 @@ async function sawMarketing(page: Page): Promise<boolean> {
   return page.evaluate(() => sessionStorage.getItem("saw-marketing") === "1");
 }
 
-test("a first visit sees the marketing page; after that, / opens the scheduler", {
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a first visit reads the marketing page, looks at the scheduler, and Back returns to the page (motion: ${reducedMotion})`, {
+    tag: "@critical",
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await expect(marketingHeading(page)).toBeVisible();
+    await expect(page).toHaveTitle(
+      "Terpsicle: the UMD class scheduler, with reviews, chats and more",
+    );
+    // Still shown once the app has hydrated: the check never runs twice.
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("html")).not.toHaveAttribute("data-landing");
+    await expect(marketingHeading(page)).toBeVisible();
+
+    // The facts section's button, so there's a place on the page to return to.
+    const entries = await page.evaluate(() => history.length);
+    const view = page.getByRole("link", { name: "View schedule" }).last();
+    await view.scrollIntoViewIfNeeded();
+    await expect(view).toBeInViewport();
+    const read = await page.evaluate(() => scrollY);
+    expect(read).toBeGreaterThan(500);
+    await view.click();
+    await settledOnSchedule(page);
+    // One step on, however many addresses it settled through.
+    expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+    await expect(scheduler(page)).toBeVisible();
+    // The empty schedule the scheduler makes isn't theirs.
+    await expect(firstSchedule(page)).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(view).toBeInViewport();
+    await expect
+      .poll(() => page.evaluate((y) => Math.abs(scrollY - y), read))
+      .toBeLessThan(80);
+    // Forward and Back again: neither is ever sent on.
+    await page.goForward();
+    await expect(scheduler(page)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(marketingHeading(page)).toBeAttached();
+    // And one more leaves the site.
+    await page.goBack();
+    await expect(page).toHaveURL("about:blank");
+  });
+}
+
+test("with a schedule of their own, / opens the scheduler", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/");
-  await expect(marketingHeading(page)).toBeVisible();
-  await expect(page).toHaveTitle(
-    "Terpsicle: the UMD class scheduler, with reviews, chats and more",
-  );
-  // Still shown once the app has hydrated: the check never runs twice.
-  await page.waitForLoadState("networkidle");
-  await expect(page.locator("html")).not.toHaveAttribute("data-landing");
-  await expect(marketingHeading(page)).toBeVisible();
-
-  // The hero's button (the facts section repeats it).
-  await page.getByRole("link", { name: "View schedule" }).first().click();
-  await expect(page).toHaveURL(/\/schedule$/);
-  await expect(scheduler(page)).toBeVisible();
-  // The scheduler saved a plan and set the returning flag.
   await returning(page);
-
   await page.addInitScript(watchForMarketing);
+  // The redirect carries the query along; the scheduler's own address, once
+  // settled, doesn't.
+  const redirected = page.waitForRequest(
+    (request) =>
+      request.isNavigationRequest() &&
+      request.url().endsWith("/schedule?utm_source=flyer"),
+  );
   await page.goto("/?utm_source=flyer");
-  await expect(page).toHaveURL(/\/schedule\?utm_source=flyer$/);
+  await redirected;
+  await settledOnSchedule(page);
   await expect(scheduler(page)).toBeVisible();
   expect(await sawMarketing(page)).toBe(false);
+});
+
+test("a page loaded by Back shows the marketing page, whatever's saved", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(marketingHeading(page)).toBeVisible();
+  // Opened as its own page, so Back loads `/` anew.
+  await returning(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(marketingHeading(page)).toBeVisible();
 });
 
 test("without the returning flag, saved plans still skip the marketing page", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/schedule");
   await returning(page);
   await page.evaluate(() => localStorage.removeItem("terpsicle:returning"));
 
   await page.addInitScript(watchForMarketing);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
   await expect(scheduler(page)).toBeVisible();
   expect(await sawMarketing(page)).toBe(false);
-  // Counting plans put the flag back for next time.
+  // Finding them put the flag back for next time.
   expect(
     await page.evaluate(() => localStorage.getItem("terpsicle:returning")),
   ).toBe("1");
@@ -122,7 +183,6 @@ test("a session cookie goes straight to the scheduler", {
 test("/?stay shows the marketing page, even to someone returning", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.goto("/schedule");
   await returning(page);
   await signIn(page);
   await page.goto("/?stay");
@@ -131,10 +191,10 @@ test("/?stay shows the marketing page, even to someone returning", {
 });
 
 for (const [path, heading, title] of [
-  ["/reviews", "Reviews", "UMD course and instructor reviews · Terpsicle"],
+  ["/reviews", "Reviews", "Reviews: UMD courses and instructors · Terpsicle"],
   ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
-  ["/terms", "Terms", "Terms · Terpsicle"],
+  ["/terms", "Terms of use", "Terms of use · Terpsicle"],
 ] as const) {
   test(`${path} is its own page, outside the scheduler`, async ({ page }) => {
     await page.goto(path);
@@ -177,13 +237,37 @@ test("/privacy and /terms show the contact address in words, never whole", async
   await page.goto("/privacy");
   await expect(
     page.getByText(
-      "We don't sell or share your data, and analytics are anonymous.",
+      "We don't sell or share your data or link analytics to your account.",
     ),
   ).toBeVisible();
   // "Email us" builds the mailto: only on click, so the hydrated page
   // doesn't hold the address either.
   await expect(page.getByRole("button", { name: "Email us" })).toBeVisible();
   expect(await page.content()).not.toContain(address);
+});
+
+// "Terms of use" is long enough that the footer's four links wrapped there.
+test("/terms on the narrowest phone: the footer on one line, and its name in the bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/terms");
+  await pageHydrated(page);
+  const links = page.getByRole("contentinfo").getByRole("link");
+  await expect(links).toHaveCount(4);
+  const lines = await links.evaluateAll((all) =>
+    all.map((link) => {
+      const words = document.createRange();
+      words.selectNodeContents(link);
+      return words.getClientRects().length;
+    }),
+  );
+  expect(lines).toEqual([1, 1, 1, 1]);
+  // Scrolled past its title, the bar names the page by the same words.
+  await links.last().scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-slot=app-bar] [data-page-name]")).toHaveText(
+    "Terms of use",
+  );
 });
 
 // The terms sit beside the privacy page in every reading page's footer.
@@ -195,10 +279,10 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
 }) => {
   await page.goto("/privacy");
   const footer = page.getByRole("contentinfo");
-  await footer.getByRole("link", { name: "Terms" }).click();
+  await footer.getByRole("link", { name: "Terms of use" }).click();
   await expect(page).toHaveURL(/\/terms$/);
   await expect(
-    page.getByRole("heading", { name: "Terms", level: 1 }),
+    page.getByRole("heading", { name: "Terms of use", level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByText("There's nothing to sign or accept."),
@@ -240,7 +324,7 @@ test("an unknown path says so and offers the products", {
     .getByRole("navigation", { name: "Where to go" })
     .getByRole("link", { name: "Schedule" })
     .click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
 });
 
 test("a dead address that names a course offers it", async ({ page }) => {

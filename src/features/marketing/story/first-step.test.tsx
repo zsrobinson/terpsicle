@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAccount } from "~/features/auth/account-store";
+import { InRouter } from "~/ui/test-utils";
 import { TooltipProvider } from "~/ui/tooltip";
 import { currentStep } from "./screen";
 import { Story } from "./story";
@@ -29,7 +30,9 @@ describe("the story's steps on first load", () => {
   it("mark exactly one step, Schedule, on the first render", () => {
     render(
       <TooltipProvider>
-        <Story />
+        <InRouter>
+          <Story />
+        </InRouter>
       </TooltipProvider>,
     );
     const steps = screen.getByRole("navigation", { name: "Steps" });
@@ -46,7 +49,9 @@ describe("the story's steps on first load", () => {
   it("mark Schedule in the server's HTML", () => {
     const html = renderToString(
       <TooltipProvider>
-        <Story />
+        <InRouter>
+          <Story />
+        </InRouter>
       </TooltipProvider>,
     );
     const doc = new DOMParser().parseFromString(html, "text/html");

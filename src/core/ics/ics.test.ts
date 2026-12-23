@@ -10,13 +10,8 @@ import {
 } from "~/fixtures";
 import { sectionRef } from "../catalog/catalog-index";
 import type { Course } from "../schema";
-import {
-  addDays,
-  eachDate,
-  easternOffsetMinutes,
-  easternToUtc,
-  weekdayOf,
-} from "./dates";
+import { easternOffsetMinutes } from "../time/eastern";
+import { addDays, eachDate, easternToUtc, weekdayOf } from "./dates";
 import {
   buildIcs,
   escapeText,

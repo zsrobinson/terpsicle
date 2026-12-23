@@ -7,26 +7,26 @@ import {
   paintedColor,
 } from "./color";
 
-// Review r10 made a course's color something it gets once, when added, and
-// keeps (`nextCourseColor`). Before, round 9 worked every schedule's colors
-// out afresh on each paint: a course with no stored color, or a stored
-// retired one (cyan, teal, lime, indigo), painted whatever the rest of its
-// schedule left it. So that nobody's schedule changes color the day the
-// new rule ships, the first load after it stores, for every such course, the
-// color round 9 painted it with (`freezeCourseColors`). The resolver below
-// is round 9's, kept only for that one migration: nothing paints with it.
+// A course's color is something it gets once, when added, and keeps
+// (`nextCourseColor`). An older build worked every schedule's colors out afresh
+// on each paint, so a course with no stored color, or a stored retired one
+// (cyan, teal, lime, indigo), painted whatever the rest of its schedule left
+// it. So that nobody's schedule changes color, the first load after that build
+// stores, for every such course, the color it was painted with
+// (`freezeCourseColors`). The old resolver below is kept only for that one
+// migration: nothing paints with it.
 
 /**
- * The stored colors with every course on a plan given the color round 9
- * painted it with, where that isn't what's stored: a course with no color,
- * or a retired id. Stored palette colors stay as they are, so a second run
- * changes nothing; the same object comes back when nothing changes.
+ * The stored colors with every course on a plan given the color the old build
+ * painted it with, where that isn't what's stored: a course with no color, or a
+ * retired id. Stored palette colors stay as they are, so a second run changes
+ * nothing; the same object comes back when nothing changes.
  *
  * Colors are per course, not per plan, so a course two plans painted
- * differently (a saved cyan beside a blue on one, not the other) can keep
- * only one: the first plan's in `plans`. The caller lists the plans people
- * look at first (each term's open plan, then its main plan, then the most
- * recently changed: `freezeOrder`).
+ * differently (a saved cyan beside a blue on one, not the other) can keep only
+ * one: the first plan's in `plans`. The caller lists the plans people look at
+ * first (each term's open plan, then its main plan, then the most recently
+ * changed: `freezeOrder`).
  */
 export function freezeCourseColors(
   plans: readonly Pick<Plan, "courses">[],
@@ -78,7 +78,7 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
-/** Round 9's pick for a course with no color while one was free. */
+/** The old pick for a course with no color while one was free. */
 function round9Default(
   courseCode: CourseCode,
   colorsInPlan: Iterable<CourseColor>,
@@ -110,9 +110,9 @@ function round9Default(
 }
 
 /**
- * Round 9's colors for one schedule, in three passes: stored palette
- * colors; stored retired ids, in code order, on their stand-in or the
- * nearest free hue; the rest in list order.
+ * The old colors for one schedule, in three passes: stored palette colors;
+ * stored retired ids, in code order, on their stand-in or the nearest free hue;
+ * the rest in list order.
  */
 function round9Colors(
   keys: readonly CourseCode[],
@@ -161,7 +161,7 @@ function round9Colors(
   return out;
 }
 
-/** Round 9's seventh-or-later color, when all six were taken. */
+/** The old seventh-or-later color, when all six were taken. */
 function round9Repeat(
   key: CourseCode,
   order: readonly CourseCode[],
@@ -205,7 +205,7 @@ function round9Repeat(
   return best;
 }
 
-/** Each course's timed meeting days, as round 9 read them. */
+/** Each course's timed meeting days, as the old resolver read them. */
 function round9Days(
   courses: readonly {
     courseCode: CourseCode;

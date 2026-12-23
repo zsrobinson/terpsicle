@@ -4,8 +4,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type TermTags, termTags } from "~/core/catalog/term-tag";
+import { chatTerm, type TermTags, termTags } from "~/core/catalog/term-tag";
 import { type ItemCourse, planDepts } from "~/core/home";
+import { takingClassesIn } from "~/core/plans/main-plan";
 import type {
   AcademicCalendar,
   CourseCode,
@@ -14,16 +15,18 @@ import type {
   IsoDate,
   Minutes,
   Plan,
+  TermId,
   TodoItem,
 } from "~/core/schema";
-import { userClock } from "~/core/time";
+import { campusMinutesOn, userClock } from "~/core/time";
 import { courseKey, isHiddenItem, itemCourse } from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
 import {
   type SchedulerCourses,
-  todoCourseColors,
+  todoColorCodes,
+  todoCourseColorsWith,
   useSchedulerCourses,
 } from "~/features/todo/course-colors";
 import {
@@ -39,13 +42,14 @@ import {
   weekPhase,
 } from "~/features/todo/use-todo";
 import { FLAGS_KEY } from "~/lib/boot-hints";
-import type { PlanCatalog } from "./data";
+import type { HomeCalendars, PlanCatalog } from "./data";
 import { type HomeLocal, readHomeLocal } from "./local";
 import {
   homeCalendarsQuery,
   homeCampusQuery,
   planCatalogQuery,
 } from "./queries";
+import { readHomeSnapshot, rememberHome } from "./snapshot";
 
 // Home's shared state: the clock, what's on the device, and the published
 // files every part reads (./queries.ts). Local first: the device's plans
@@ -54,17 +58,23 @@ import {
 export interface HomeClock {
   now: number;
   /**
-   * The person's own date and minutes after midnight: the day the
-   * scheduler's agenda calls today too (`userClock`, review r10).
+   * The person's own date: the day the scheduler's agenda calls today too
+   * (`userClock`, review r10).
    */
   today: IsoDate;
+  /**
+   * Where campus's clock is, in minutes after `today`'s midnight: what
+   * today's class times, which are campus's, are compared with. The
+   * person's own minutes had a phone in Los Angeles an hour from a class
+   * that had ended (`campusMinutesOn`).
+   */
   minutes: Minutes;
 }
 
 /** Home's clock at `now`; `timeZone` for tests, else this device's. */
 export function clockAt(now: number, timeZone?: string): HomeClock {
-  const { date, minutes } = userClock(now, timeZone);
-  return { now, today: date, minutes };
+  const today = userClock(now, timeZone).date;
+  return { now, today, minutes: campusMinutesOn(today, now) };
 }
 
 /** The person's clock, a minute at a time: classes drop off as they end. */
@@ -108,26 +118,74 @@ export interface HomeTerms {
   /** Now and Next: from the seasons at first, then the academic calendars. */
   tags: TermTags;
   calendars: readonly AcademicCalendar[];
+  /** The terms Testudo lists; null until its list is read (or if it can't be). */
+  listed: readonly TermId[] | null;
+  /**
+   * Chat's term (`chatTerm`, as Chat's list has it) once Testudo's list is
+   * read; Now, else Next, from the seasons until then.
+   */
+  chatTerm: TermId | null;
   /** The calendars have been asked for (loaded, or failed to). */
   settled: boolean;
+  /**
+   * The terms are known: asked for, or remembered from the last visit
+   * (Home's snapshot), which a return visit paints from at once.
+   */
+  known: boolean;
 }
 
-/** Now and Next today, and the calendars they came from. */
-export function useHomeTerms(today: IsoDate): HomeTerms {
+/**
+ * Now and Next today, Chat's term, and the calendars they came from. Chat's
+ * term reads which terms you have a class in from this device's plans
+ * (`local`, the synced copy when signed in), as Chat's list does.
+ */
+export function useHomeTerms(
+  today: IsoDate,
+  local: Pick<HomeLocal, "plans" | "mainPlans"> | null,
+): HomeTerms {
   // A new day keeps the day before's calendars on screen until its own load.
   const query = useQuery({
     ...homeCalendarsQuery(today),
     placeholderData: keepPreviousData,
   });
-  const list = query.data ?? NO_CALENDARS;
+  // The last visit's answer, until this visit's own comes.
+  const [remembered] = useState(() => readHomeSnapshot().terms ?? null);
+  const { terms, calendars } = query.data ?? remembered ?? NO_CALENDARS;
   // Asked for today: loaded, or failed to (not the day before's, shown meanwhile).
   const settled = query.isFetched && !query.isPlaceholderData;
-  return useMemo(
-    () => ({ tags: termTags(today, list), calendars: list, settled }),
-    [today, list, settled],
-  );
+  const answer = settled ? query.data : undefined;
+  useEffect(() => {
+    if (!answer || answer.terms.length === 0) return;
+    rememberHome((s) => ({
+      ...s,
+      terms: {
+        terms: answer.terms.map(({ id, status }) => ({ id, status })),
+        calendars: [...answer.calendars],
+      },
+    }));
+  }, [answer]);
+  const known = settled || remembered !== null;
+  return useMemo(() => {
+    const tags = termTags(today, calendars);
+    return {
+      tags,
+      calendars,
+      listed: terms.length > 0 ? terms.map((t) => t.id) : null,
+      chatTerm:
+        terms.length > 0
+          ? chatTerm(
+              today,
+              terms,
+              calendars,
+              takingClassesIn(local?.plans ?? [], local?.mainPlans ?? {}),
+            )
+          : (tags.now ?? tags.next),
+      settled,
+      known,
+    };
+  }, [today, terms, calendars, settled, known, local]);
 }
-const NO_CALENDARS: readonly AcademicCalendar[] = [];
+const NO_CALENDARS: HomeCalendars = { terms: [], calendars: [] };
 
 /**
  * Walking distances: undefined until they load (or while they aren't
@@ -147,6 +205,8 @@ export interface HomeTodo {
   connected: boolean;
   /** How an item files under a course, as Todo files it. */
   course: ItemCourse;
+  /** The courses Todo colors, hidden ones too: its colors go by them. */
+  colorCodes: ReadonlySet<CourseCode>;
   scheduler: SchedulerCourses;
   retry: () => void;
 }
@@ -182,6 +242,7 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
         code: itemCourse(item, plan),
         label: item.courseLabel,
       }),
+      colorCodes: todoColorCodes(all, plan),
       scheduler,
       retry,
     };
@@ -191,16 +252,25 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
 /**
  * One color per course across Home, Todo's way: the scheduler's color,
  * else a distinct default, so a class's tag in Today and in This week match.
+ * Todo's courses wear exactly the colors they have in Todo (`todoCodes`,
+ * empty until Todo's list is in); the page's others can't change them.
  */
 export function useHomeColors(
   codes: readonly CourseCode[],
+  todoCodes: ReadonlySet<CourseCode>,
   scheduler: SchedulerCourses,
 ): Readonly<Record<CourseCode, CourseColor>> {
   const key = [...new Set(codes)].sort().join(",");
-  // The codes (`key`) decide the colors, not the array: a new array each render.
+  const todoKey = [...todoCodes].sort().join(",");
+  // The codes (the keys) decide the colors, not the arrays: new ones each render.
   return useMemo(
-    () => todoCourseColors(key ? key.split(",") : [], scheduler.colors),
-    [key, scheduler.colors],
+    () =>
+      todoCourseColorsWith(
+        todoKey ? todoKey.split(",") : [],
+        key ? key.split(",") : [],
+        scheduler.colors,
+      ),
+    [key, todoKey, scheduler.colors],
   );
 }
 

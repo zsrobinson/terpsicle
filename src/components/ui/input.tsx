@@ -3,17 +3,17 @@ import { Search, X } from "lucide-react";
 import type * as React from "react";
 import { WithTooltip } from "./tooltip";
 
-// One field for every product (docs/COHESION.md §3, Phase 2), replacing five
-// text inputs and four search boxes: one height scale (32px on a desktop,
-// 44px on phones, where the text is 16px so iOS doesn't zoom; styles.css),
-// a field (docs/RULES.md §7): a hairline border on paper, never a gray fill,
-// which reads as disabled; hover deepens the border, and focus is the ring
-// with a soft halo around it.
+// One field for every product (docs/RULES.md §7): 32px on a desktop, 44px on
+// phones, where the text is 16px so iOS doesn't zoom. A hairline border on
+// paper, never a gray fill, which reads as disabled.
 
 const FIELD_LOOK =
-  "rounded-lg border border-hairline bg-bg text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] hover:border-hairline-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
+  "rounded-lg border border-hairline bg-bg text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] hover:border-hairline-strong focus-ring aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
 
 const FIELD = `h-11 w-full min-w-0 ${FIELD_LOOK} md:h-8`;
+
+/** On a touch screen at any width, as tall as on a phone. */
+const TOUCH_FIELD = "md:pointer-coarse:h-11";
 
 /** A text field. Label it: a `<label>`, or `aria-label` when there's no room. */
 function Input({
@@ -25,7 +25,7 @@ function Input({
     <input
       type={type}
       data-slot="input"
-      className={cn(FIELD, "px-2.5", className)}
+      className={cn(FIELD, TOUCH_FIELD, "px-2.5", className)}
       {...props}
     />
   );
@@ -57,7 +57,6 @@ function SearchField({
   large = false,
   value,
   onClear,
-  clearLabel = "Clear the search",
   hint,
   size = "regular",
   ...props
@@ -69,13 +68,12 @@ function SearchField({
    */
   large?: boolean;
   /**
-   * `band`: in a panel header's 48px band (`PanelSearchHeader`). On a phone
-   * the box is 36px, for its ring to fit, and what you tap is still 44px.
+   * A page's one main thing (Reviews' search): the kit's largest control, 36px
+   * with 16px text from a tablet up, as a `Button` at `lg`.
    */
   size?: "regular" | "band";
   /** Shows Clear while there's text. Esc in the field is the caller's. */
   onClear?: () => void;
-  clearLabel?: string;
   /** In Clear's place while the field is empty: its shortcut (`<Kbd>/</Kbd>`). */
   hint?: React.ReactNode;
 }) {
@@ -85,9 +83,9 @@ function SearchField({
       data-slot="search-field"
       className={cn(
         FIELD,
-        "flex items-center gap-2 pl-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 has-disabled:opacity-50",
+        "flex items-center gap-2 pl-2.5 focus-ring-within has-disabled:opacity-50",
         large && "md:h-9 md:text-base",
-        size === "band" && "max-md:h-9",
+        size === "band" ? "max-md:h-9" : TOUCH_FIELD,
         className,
       )}
     >
@@ -103,10 +101,10 @@ function SearchField({
         {...props}
       />
       {onClear && hasText ? (
-        <WithTooltip label={clearLabel}>
+        <WithTooltip label="Clear the search">
           <button
             type="button"
-            aria-label={clearLabel}
+            aria-label="Clear the search"
             onClick={onClear}
             className="flex size-11 shrink-0 items-center justify-center text-muted hover:text-fg md:size-7"
           >
@@ -114,10 +112,8 @@ function SearchField({
           </button>
         </WithTooltip>
       ) : hint ? (
-        // A shortcut means nothing without a keyboard (QA S11: Plan's "/" on
-        // a phone), so a touch screen, and a phone's layout whatever its
-        // pointer (review round 10, as Problems' "Press 3" in round 7),
-        // keep just the edge's spacer.
+        // A shortcut means nothing without a keyboard, so a touch screen, and a
+        // phone's layout whatever its pointer, keep just the edge's spacer.
         <>
           <span className="flex shrink-0 items-center pr-2 max-md:hidden pointer-coarse:hidden">
             {hint}
@@ -132,21 +128,16 @@ function SearchField({
   );
 }
 
-/**
- * The field's classes alone, for an input the kit's `Input` can't be (an
- * inline rename that takes `autoFocus` and its own key handling still can;
- * this is for one that must stay a bare element).
- */
+/** The field's classes alone, for an input that must stay a bare element. */
 const FIELD_CLASS = FIELD;
 
 /**
- * A field that holds more than its text (Chat's composer: the reply it
- * answers over it, Send inside it): a container's 12px corner around 8px
- * controls in 4px of padding, the ring on the box. Its text area is
- * `FIELD_BOX_TEXT`.
+ * A field that holds more than its text (Chat's composer, with Send inside it):
+ * a container's 12px corner around 8px controls in 4px of padding, the ring on
+ * the box. Its text area is `FIELD_BOX_TEXT`.
  */
 const FIELD_BOX =
-  "rounded-xl border border-hairline bg-bg p-1 text-sm transition-[box-shadow,border-color] hover:border-hairline-strong has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/30";
+  "rounded-xl border border-hairline bg-bg p-1 text-sm transition-[box-shadow,border-color] hover:border-hairline-strong focus-ring-within";
 
 const FIELD_BOX_TEXT =
   "field-sizing-content min-w-0 flex-1 resize-none bg-transparent text-fg outline-hidden placeholder:text-muted";

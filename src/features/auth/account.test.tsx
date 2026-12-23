@@ -19,6 +19,7 @@ import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
 import { YourDataPage } from "~/features/your-data/your-data-page";
 import { aSeatWatch } from "~/fixtures";
+import { expectPrivateClicks } from "~/lib/analytics-test-utils";
 import { api } from "~/server/fns/api";
 import { setSeatWatchesApi } from "~/state/query/seat-watches";
 import { createTestQueryClient } from "~/state/query/testing";
@@ -185,6 +186,15 @@ afterEach(() => {
 });
 
 describe("the top bar's account button", () => {
+  it("keeps the account name off click events", async () => {
+    await loaded(signedIn({ ...USER, name: "Jane Doe" }));
+    wrap(<AccountButton />);
+    expectPrivateClicks(
+      screen.getByRole("button", { name: /^Account: Jane Doe/ }),
+      "Jane Doe",
+    );
+  });
+
   it("holds its place while loading, then More alone where signing in is off", async () => {
     wrap(<AccountButton />);
     // Nobody knows yet: the control's box, quiet, and nothing to press.
@@ -199,21 +209,36 @@ describe("the top bar's account button", () => {
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
-  // Before any menu opens: closing one quiets tooltips for a moment.
-  it("tells you on Todo that you'll need your ELMS calendar link", async () => {
+  // The button's words say it (docs/RULES.md §7); the page it opens says
+  // what signing in adds where you came from.
+  it("tells you on the way in from Todo that you'll need your ELMS calendar link", async () => {
     await loaded({
       status: "signed-out",
       flags: flags({ signIn: true }),
     });
-    window.history.replaceState(null, "", "/todo");
-    const user = userEvent.setup();
-    wrap(<AccountButton />);
-    await user.hover(screen.getByRole("link", { name: "Sign in" }));
+    await inRouter(
+      () => <SignInPage error={undefined} returnTo="/todo?view=week" />,
+      "/signin",
+    );
     expect(
-      await screen.findByRole("tooltip", {
-        name: "Sign in, then paste your ELMS calendar link to see every deadline in one list.",
-      }),
+      screen.getByText(
+        "Sign in, then paste your ELMS calendar link to see every deadline in one list.",
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("goes nowhere on the sign-in page itself, and Tab passes it by", async () => {
+    await loaded({
+      status: "signed-out",
+      flags: flags({ signIn: true }),
+    });
+    const user = userEvent.setup();
+    wrap(<AccountButton signInPage />);
+    const here = screen.getByRole("link", { name: "Sign in" });
+    expect(here).toHaveAttribute("aria-current", "page");
+    expect(here).not.toHaveAttribute("href");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "More" })).toHaveFocus();
   });
 
   it("invites signing in with an outline Sign in, to /signin and back to this page", async () => {
@@ -228,13 +253,6 @@ describe("the top bar's account button", () => {
     // An outline, never filled (docs/PRODUCT-MODEL.md §2.5).
     expect(link).not.toHaveClass("bg-primary");
     expect(link).toHaveClass("border");
-    await user.hover(link);
-    // What signing in adds here, in Schedule.
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "Sign in to keep your schedules on every device and watch for a seat when a section's full.",
-      }),
-    ).toBeInTheDocument();
     // jsdom can't navigate: keep the click on the page.
     window.addEventListener("click", (event) => event.preventDefault(), {
       once: true,
@@ -259,7 +277,7 @@ describe("the top bar's account button", () => {
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");
     expect(
-      within(menu).getByRole("menuitem", { name: "Terms" }),
+      within(menu).getByRole("menuitem", { name: "Terms of use" }),
     ).toHaveAttribute("href", "/terms");
     // Settings works signed out (your data, in this browser), and About is
     // here at every desktop width, not only below 1100px.
@@ -303,7 +321,7 @@ describe("the top bar's account button", () => {
       ["About Terpsicle", "/?stay"],
       ["Use with AI agents", "/agents"],
       ["Privacy", "/privacy"],
-      ["Terms", "/terms"],
+      ["Terms of use", "/terms"],
     ] as const)
       expect(within(menu).getByRole("menuitem", { name })).toHaveAttribute(
         "href",
@@ -333,7 +351,7 @@ describe("the top bar's account button", () => {
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");
     expect(
-      within(menu).getByRole("menuitem", { name: "Terms" }),
+      within(menu).getByRole("menuitem", { name: "Terms of use" }),
     ).toHaveAttribute("href", "/terms");
     await user.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
     expect(client.auth.signOut).toHaveBeenCalledWith({ removeLocal: false });
@@ -603,16 +621,18 @@ describe("/settings", () => {
     expect(history.length).toBe(1);
   });
 
-  it("names the section in the bar's crumb: Settings › Account", async () => {
+  it("says the section on its page, with the one way back in the bar", async () => {
     await loaded(signedIn());
     await account();
+    expect(
+      screen.getByRole("heading", { name: "Account", level: 1 }),
+    ).toBeInTheDocument();
+    // The bar waits for the title to scroll away before it says the name.
     const crumb = familyBar().querySelector("[data-crumb]");
-    expect(crumb).not.toBeNull();
-    expect(crumb?.textContent).toBe("SettingsAccount");
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
+    expect(crumb).toHaveTextContent(/^Settings$/);
+    const back = screen.getByRole("link", { name: "Settings" });
+    expect(familyBar()).toContainElement(back);
+    expect(back).toHaveAttribute("href", "/settings");
   });
 
   it("shows the Google profile read-only, with where to change it", async () => {
@@ -699,6 +719,13 @@ describe("/settings", () => {
     const client = await loaded(signedIn());
     const user = userEvent.setup();
     await account();
+    // What each leaves is on the page, not in a tooltip.
+    expect(
+      screen.getByText("Your schedules and plans stay on this device."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Your schedules and plans stay on your account\./),
+    ).toBeVisible();
     await user.click(
       screen.getByRole("button", {
         name: "Sign out and remove plans from this device",

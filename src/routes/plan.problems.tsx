@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ProblemsView } from "~/features/four-year/problems-panel";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Plan's Problems view (V3 §2.8), in the sidebar, in its own chunk.
+// The problems were a view of their own until Overview took them in: an old
+// link lands there, with its semester.
 export const Route = createFileRoute("/plan/problems")({
-  staticData: { planView: "problems" },
-  component: ProblemsView,
+  beforeLoad: () => {
+    throw redirect({ to: "/plan", search: (prev) => prev, replace: true });
+  },
 });

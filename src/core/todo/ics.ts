@@ -1,7 +1,12 @@
 import type { FeedItem, FeedSource, IcsParse, IsoDate } from "../schema";
+import {
+  NEW_YORK,
+  newYorkDateOf,
+  resolveZone,
+  zonedToUtc,
+} from "../time/zones";
 import { feedItemKind, matchFeedCourse, splitFeedTitle } from "./feed";
 import { isElmsUrl } from "./link";
-import { NEW_YORK, newYorkDateOf, resolveZone, zonedToUtc } from "./zones";
 
 // A small RFC 5545 reader for ELMS (Canvas) calendar feeds and the .ics files
 // people drop in (docs/V3.md §3.6, §3.7). No library: we need VEVENT's UID,
@@ -151,13 +156,6 @@ export function canvasOverride(
   if (!CANVAS_OVERRIDE_UID.test(uid) || url === null) return null;
   const id = CANVAS_ASSIGNMENT_FRAGMENT.exec(url)?.[1];
   return id ? { uid: `event-assignment-${id}` } : null;
-}
-
-/** The assignment id in an ELMS item's URL, or null. */
-export function canvasAssignmentId(url: string | null): string | null {
-  return url === null
-    ? null
-    : (CANVAS_ASSIGNMENT_FRAGMENT.exec(url)?.[1] ?? null);
 }
 
 /** "Project 2 (1 student)" without the override's name; never empty. */

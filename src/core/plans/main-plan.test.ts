@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aPlan, fixtureTermId } from "~/fixtures";
+import { aPlan, aPlanCourse, fixtureTermId } from "~/fixtures";
 import {
   hasDrafts,
   isMainPlan,
@@ -7,6 +7,7 @@ import {
   mainPlansAfterDelete,
   mainPlansBeforeMove,
   tabsInTerm,
+  takingClassesIn,
   withMainPlan,
 } from "./main-plan";
 
@@ -144,5 +145,37 @@ describe("tabsInTerm", () => {
       planB,
       planC,
     ]);
+  });
+});
+
+describe("takingClassesIn", () => {
+  const taken = (termId: string) =>
+    aPlan({
+      id: `plan_taken_${termId}`,
+      termId,
+      courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" })],
+    });
+  const empty = aPlan({ id: "plan_empty_001", termId: "202612", courses: [] });
+
+  it("is the terms whose main schedule has a course", () => {
+    const taking = takingClassesIn([taken(TERM), taken(OTHER_TERM), empty], {});
+    expect(taking(TERM)).toBe(true);
+    expect(taking(OTHER_TERM)).toBe(true);
+    // A winter schedule with nothing on it isn't a winter class.
+    expect(taking("202612")).toBe(false);
+    expect(taking("202705")).toBe(false);
+  });
+
+  it("reads the main schedule, not a draft beside it", () => {
+    const winter = aPlan({
+      id: "plan_winter_01",
+      termId: "202612",
+      order: 1,
+      courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" })],
+    });
+    expect(takingClassesIn([empty, winter], {})("202612")).toBe(false);
+    expect(
+      takingClassesIn([empty, winter], { "202612": winter.id })("202612"),
+    ).toBe(true);
   });
 });

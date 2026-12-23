@@ -393,7 +393,7 @@ function NoteBox({
               autoFocus
               placeholder="This should…"
               className={cn(
-                "w-full resize-y border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40",
+                "w-full resize-y border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus-ring outline-hidden",
                 RADIUS.control,
               )}
             />

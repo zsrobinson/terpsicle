@@ -2,7 +2,7 @@ import { DAYS, type Day } from "../schema";
 import { dayIndex } from "./format";
 
 // Busy time as bitmasks of 5-minute slots (RESEARCH §2's generator recipe),
-// shared by "Fits my plan" (core/fit) and the generator (M5).
+// shared by "Fits my plan" (core/fit) and the generator.
 //
 // A mask covers the whole day (288 slots = 9 words) for all seven days, so a
 // clash check is at most 63 ANDs with no range bookkeeping. Times that aren't

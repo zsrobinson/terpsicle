@@ -40,13 +40,13 @@ export { useInstructors };
 
 const CLOCK_TICK_MS = 30_000;
 
-/** A clock that ticks every `ms`, for relative times ("2 minutes ago"). */
-export function useNow(ms = CLOCK_TICK_MS): number {
+/** A clock that ticks every `CLOCK_TICK_MS`, for relative times ("2 minutes ago"). */
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), ms);
+    const id = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
     return () => clearInterval(id);
-  }, [ms]);
+  }, []);
   return now;
 }
 
@@ -122,9 +122,8 @@ export function useSeatsFreshness(
       asOf,
     };
   }
-  // Counts the manifest has, still coming: nothing yet, so the line comes
-  // once, as it stays ("Seats unknown" first, then 46px wider, review
-  // round 17).
+  // Counts the manifest has, still coming: nothing yet, so the line comes once,
+  // as it stays, rather than as "Seats unknown" first.
   if (!catalog.seats && catalog.manifest.seats && !offline)
     return { state: "loading", text: "", asOf: null };
   if (!catalog.seats || !asOf) {
@@ -162,12 +161,11 @@ export interface CatalogFreshness {
 }
 
 /**
- * Whether a course's details (title, credits, text, its sections' times and
- * rooms) may be behind Testudo, and since when (docs/ACCURACY.md): its
- * department couldn't be read on the last crawl (`catalogAsOf`), the crawl
- * itself is late, or this device is offline with a saved copy. Null when
- * they're as fresh as the crawl, which is most of the time: then nothing
- * needs saying.
+ * Whether a course's details may be behind Testudo, and since when
+ * (docs/ACCURACY.md): its department couldn't be read on the last crawl
+ * (`catalogAsOf`), the crawl itself is late, or this device is offline with a
+ * saved copy. Null when they're as fresh as the crawl: then nothing needs
+ * saying.
  */
 export function useCatalogFreshness(
   termId: TermId | null,
@@ -240,9 +238,9 @@ export function useCampus(load = true): {
 }
 
 /**
- * Loads the department a course is in ahead of the rest of the term, and its
- * PlanetTerp file beside it, so the course's details show as soon as those
- * two arrive rather than after the whole catalog (DATA.md §5.1).
+ * Loads the department a course is in, and its PlanetTerp file, ahead of the
+ * rest of the term, so the course's details don't wait for the whole catalog
+ * (DATA.md §5.1).
  */
 export function useCourseDept(termId: TermId | null, dept: DeptCode): void {
   const client = useCatalog((s) => s.client);
@@ -289,9 +287,9 @@ function loadedFiles(
 
 /**
  * A department's Terpsicle review numbers (V2 §7.6), loaded on first use
- * through the query cache (./query/review-numbers.ts). Null while loading, when nothing is published for it, when the file
- * didn't load (PlanetTerp's numbers then stand alone), and whenever
- * `enabled` is false (`REVIEWS_ENABLED` off).
+ * (./query/review-numbers.ts). Null while loading, when nothing is published
+ * for it, when the file didn't load (PlanetTerp's numbers then stand alone),
+ * and whenever `enabled` is false (`REVIEWS_ENABLED` off).
  */
 export function useTerpsicleReviews(
   dept: DeptCode | null,
@@ -397,11 +395,10 @@ export function useRouteGeometry(
 
 /**
  * The seat poll (DATA.md §5.1 step 5) for the term on screen: its manifest
- * every minute while the page is visible, by one tab of this browser, and
- * again on coming back or reconnecting once it's stale; all Query's
+ * every minute while the page is visible, by one tab of this browser
  * (`pollTerm`, ./query/catalog-poll.ts). Archived terms don't poll: their
- * manifest is checked once per page. When the server publishes a newer
- * data format, the page reloads the next time it's shown (DATA.md §2.3).
+ * manifest is checked once per page. When the server publishes a newer data
+ * format, the page reloads the next time it's shown (DATA.md §2.3).
  */
 export function useCatalogPolling(termId: TermId | null) {
   const archived = useCatalog(

@@ -20,6 +20,7 @@ import type { DrillTarget } from "~/core/schema";
 import {
   type CourseDetailsTab,
   CourseDetailsTabSchema,
+  parseSectionKey,
 } from "~/core/schema/primitives";
 import {
   GenerateTabSearchSchema,
@@ -31,6 +32,7 @@ import {
 import { filterParams } from "~/core/search/url";
 import { useSearchStore } from "~/features/search/search-store";
 import { track } from "~/lib/analytics";
+import { indexOf } from "~/lib/history-index";
 import { useCatalog } from "~/state/catalog-store";
 import type { DrillEntry } from "~/state/drill";
 import { restorableTarget, sameDrillSubject } from "~/state/drill";
@@ -48,13 +50,13 @@ import {
   viewName,
 } from "./schedule-view";
 
-// Going places in the scheduler. Each tab and drill-in is a route, so a move
-// is a router navigation and Back and Forward are the router's history
-// (src/features/schedule/README.md, "URL state"). This file adds what the router doesn't
-// know: which params a tab carries back (Search's text, Generate's results),
-// the short name Back is labeled with, a base view under a link straight to
-// a drill-in, and the term and open plan, which are saved app state the URL
-// also carries.
+// Going places in the scheduler. Each tab and drill-in is a route, so a move is
+// a router navigation and Back and Forward are the router's history
+// (src/features/schedule/README.md, "URL state"). This file adds what the
+// router doesn't know: which params a tab carries back (Search's text,
+// Generate's results), the short name Back is labeled with, a base view under a
+// link straight to a drill-in, and the term and open plan, which are saved app
+// state the URL also carries.
 
 let router: AnyRouter | null = null;
 
@@ -88,6 +90,12 @@ export function currentView(): ScheduleView {
   return view ?? { tab: useUi.getState().lastTab, drill: null };
 }
 
+/** A stale option should never look like the person's original schedule. */
+export function showMissingOption(): void {
+  useGenerateRun.setState({ view: "form", missingOption: true });
+  goTo({ tab: "generate", drill: null }, { replace: true });
+}
+
 /** The term on screen, once the term list is in (the shared plan's aside). */
 function ownTermId(): string | null {
   const { terms } = useCatalog.getState();
@@ -107,6 +115,17 @@ function currentShared(): ScheduleSearch {
 
 function currentState(): ScheduleHistoryState {
   return ScheduleHistoryStateSchema.parse(router?.history.location.state);
+}
+
+/** The current entry's place in the history. */
+export function historyIndex(): number {
+  return indexOf(router?.history.location.state);
+}
+
+/** The same place in the sidebar: tab and drill-in, whatever its sub-tab. */
+export function isSameView(a: ScheduleView, b: ScheduleView): boolean {
+  if (a.tab !== b.tab || !a.drill !== !b.drill) return false;
+  return !a.drill || !b.drill || sameDrillSubject(a.drill, b.drill);
 }
 
 /** Search's text and chips as last left in a term, for its tab's URL. */
@@ -193,6 +212,8 @@ export interface GoOptions {
   replace?: boolean;
   /** Params to change on the way (a term, a plan). */
   shared?: Partial<ScheduleSearch>;
+  /** Part of the page arriving, not a move: the drawer stays at rest. */
+  arrival?: boolean;
 }
 
 /**
@@ -217,9 +238,16 @@ export function goTo(view: ScheduleView, options: GoOptions = {}): void {
   // to: the first move from it (a tab tapped before saved state loaded)
   // takes its place.
   const replace = options.replace || same || onIndex(router);
+  const arrival = options.arrival ? true : undefined;
   const state: ScheduleHistoryState = replace
-    ? { ...here, inApp: true, detailsTab }
-    : { inApp: true, backLabel: from.label, backMono: from.mono, detailsTab };
+    ? { ...here, inApp: true, detailsTab, arrival }
+    : {
+        inApp: true,
+        backLabel: from.label,
+        backMono: from.mono,
+        detailsTab,
+        arrival,
+      };
   void router.navigate({
     ...(location as object),
     replace,
@@ -231,14 +259,48 @@ export function goTo(view: ScheduleView, options: GoOptions = {}): void {
 /**
  * Shows a drill-in view first put over its tab's own view: a link from
  * outside, or the view a plain `/schedule` reopens, so Back stays in the app.
+ * Where Back already does (the entry before is another of the app's pages:
+ * Chat, the landing story, a product's tab), the view takes this entry's
+ * place alone, so Back returns to where it was opened from.
  */
 function goToWithBase(view: ScheduleView): void {
   if (!router) return;
-  goTo({ tab: view.tab, drill: null }, { replace: true });
+  // The router numbers a tab's entries from 0, the page's first.
+  if (indexOf(router.history.location.state) > 0) {
+    if (onIndex(router)) goTo(view, { replace: true, arrival: true });
+    else markInApp({ arrival: view.drill ? true : undefined });
+    return;
+  }
+  goTo({ tab: view.tab, drill: null }, { replace: true, arrival: true });
   if (!view.drill) return;
   // The history batches writes in one tick into one; the base must land.
   router.history.flush();
-  goTo(view);
+  goTo(view, { arrival: true });
+}
+
+/**
+ * Marks the entry as the app's, exactly as it is (Search hasn't read its
+ * text yet), and as its page's arrival where `arrival` says so.
+ */
+function markInApp({ arrival }: { arrival?: true }): void {
+  if (!router) return;
+  void router.navigate({
+    to: router.history.location.pathname,
+    search: (prev: object) => prev,
+    replace: true,
+    state: (prev: object) => ({ ...prev, inApp: true, arrival }),
+    resetScroll: false,
+  } as never);
+}
+
+/** The history entry was written as its page arrived (`GoOptions.arrival`). */
+export function isArrival(state: unknown): boolean {
+  return ScheduleHistoryStateSchema.parse(state).arrival === true;
+}
+
+/** The entry being moved to now is an arrival's. */
+export function arrivingNow(): boolean {
+  return router ? isArrival(router.history.location.state) : false;
 }
 
 /**
@@ -271,16 +333,26 @@ const DRILL_PATHS: Record<DrillEntry["kind"], string> = {
   "generated-plan": RESULT_PATH,
 };
 
+/** Starts loading a route's chunk, unless it's here (the router keeps it). */
+function loadChunk(id: string): void {
+  const route = (router?.routesById as Record<string, AnyRoute> | undefined)?.[
+    id
+  ];
+  if (route) router?.loadRouteChunk(route)?.catch(() => {});
+}
+
 /**
  * Starts loading a kind of drill-in's route chunk, on intent, before there's
  * a particular one to open (hovering a travel pill).
  */
 export function preloadDrill(kind: DrillEntry["kind"]): void {
-  if (!router) return;
-  const route = (router.routesById as unknown as Record<string, AnyRoute>)[
-    DRILL_PATHS[kind]
-  ];
-  if (route) router.loadRouteChunk(route)?.catch(() => {});
+  loadChunk(DRILL_PATHS[kind]);
+}
+
+/** Starts loading every tool's chunk, and a course's details'. */
+export function preloadViews(): void {
+  for (const path of Object.values(TAB_PATHS)) loadChunk(path);
+  preloadDrill("course");
 }
 
 /** The drill-in views the sidebar has mounted, innermost last (sidebar-stack.tsx). */
@@ -301,10 +373,10 @@ export function openDrill(entry: DrillEntry): void {
     if (tab) goTo({ tab: view.tab, drill: entry }, { replace: true });
     return;
   }
-  // One course's details for another (or one connection for another) takes
-  // its place, keeping its Back to the tab: looking through five courses
-  // doesn't leave five entries to walk back through (the owner, Dec 9).
-  // Something deeper (a course's connection) still pushes.
+  // One course's details for another (or one connection for another) takes its
+  // place, keeping its Back to the tab: looking through five courses doesn't
+  // leave five entries to walk back through. Something deeper (a course's
+  // connection) still pushes.
   goTo(
     { tab: view.tab, drill: entry },
     { replace: view.drill?.kind === entry.kind },
@@ -331,6 +403,9 @@ export function closeToTab(): void {
   if (view.drill) goTo({ tab: view.tab, drill: null });
 }
 
+/** A Back that hasn't landed after this long isn't going to. */
+export const BACK_LANDS_WITHIN_MS = 1000;
+
 /** Until then, a Back already sent to the browser hasn't landed yet. */
 let backLandsBy = 0;
 
@@ -341,15 +416,43 @@ let backLandsBy = 0;
  * there's nothing to go back from.
  */
 export function goBack(): boolean {
-  if (!router || !currentView().drill) return false;
-  if (!currentState().backLabel || !router.history.canGoBack())
-    return closeDrill();
+  if (!currentView().drill) return false;
+  return browserBack() !== "none" || closeDrill();
+}
+
+/**
+ * The browser's Back, when the entry before is the app's: `sent`, or
+ * `landing` when one already sent hasn't landed, so this one sends nothing.
+ */
+function browserBack(): "sent" | "landing" | "none" {
+  if (!router || !currentState().backLabel || !router.history.canGoBack())
+    return "none";
   // A second Esc before the first lands would go back twice, maybe out of
   // the app.
-  if (performance.now() < backLandsBy) return true;
-  backLandsBy = performance.now() + 1000;
+  if (performance.now() < backLandsBy) return "landing";
+  backLandsBy = performance.now() + BACK_LANDS_WITHIN_MS;
   router.history.back();
-  return true;
+  return "sent";
+}
+
+/**
+ * Takes back an entry this page just pushed that turned out to say nothing
+ * new (a filter menu's visit that ended where it began): the browser's Back,
+ * when the entry before is the app's. False when it sent nothing.
+ */
+export function dropLastEntry(): boolean {
+  return browserBack() === "sent";
+}
+
+/**
+ * Leaves a view for the one it was opened from: the browser's Back where
+ * opening it `pushed` an entry, so Forward returns to it. False when that
+ * started nothing: another Back is still landing.
+ */
+export function returnTo(view: ScheduleView, pushed: boolean): boolean {
+  const back = pushed ? browserBack() : "none";
+  if (back === "none") goTo(view, { replace: !pushed });
+  return back !== "landing";
 }
 
 /** Whether the current URL names a view, rather than being plain `/schedule`. */
@@ -383,18 +486,10 @@ export function useScheduleNavigation(view: ScheduleView): void {
     const shared = ScheduleSearchSchema.parse(location.search);
     if (shared.term) setDeepLink(shared.term);
     const opened = withJump(viewAt(r, location), location.hash);
-    // A generated plan's results aren't saved: it's dropped below instead.
+    // Generate restores an option in place or replaces it with its form.
     if (opened?.drill && opened.drill.kind !== "generated-plan")
       goToWithBase(opened);
-    // Marked as the app's, exactly as it is: Search hasn't read its text yet.
-    else if (opened)
-      void r.navigate({
-        to: r.history.location.pathname,
-        search: (prev: object) => prev,
-        replace: true,
-        state: (prev: object) => ({ ...prev, inApp: true }),
-        resetScroll: false,
-      } as never);
+    else if (opened) markInApp({});
     return history;
   }, [r]);
 
@@ -416,15 +511,24 @@ export function useScheduleNavigation(view: ScheduleView): void {
 
   const drill = view.drill;
   const run = useGenerateRun((s) => s.status);
+  const termsFailed = useCatalog((s) => s.termsState === "error");
   useEffect(() => {
     if (drill?.kind !== "generated-plan") return;
     if (run.kind === "loading" || run.kind === "running") return;
+    // Generate mounts under its details. On a fresh page let it read the
+    // saved draft and rerun it before deciding whether the option is gone.
+    if (
+      run.kind === "idle" &&
+      view.tab === "generate" &&
+      drill.resultId.split(",").every(parseSectionKey) &&
+      !termsFailed
+    )
+      return;
     const here =
       run.kind === "done" &&
       run.result.results.some((x) => x.id === drill.resultId);
-    // After a reload: results aren't saved, so the details are gone.
-    if (!here) goTo({ tab: view.tab, drill: null }, { replace: true });
-  }, [drill, run, view.tab]);
+    if (!here) showMissingOption();
+  }, [drill, run, view.tab, termsFailed]);
 
   // Generate's results after a reload: gone too, so the form shows.
   const generate = useTabSearch("generate");

@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   defaultViewTransition,
   historyFollower,
+  holdTransitions,
   settleViewTransitions,
   supportsTypedViewTransitions,
   viewTransitionTypes,
 } from "./view-transition";
 
 // The browser's side of the router's view transitions: typed ones only,
-// the type on <html> while one runs, and a course row sharing its name with
-// the header it opens. The type rules themselves are
+// the type on <html> while one runs, and none where something else moves. The type rules themselves are
 // ~/core/routing/view-transition's.
 
 const at = (
@@ -105,73 +105,44 @@ describe("with transition types", () => {
     expect(started).toHaveLength(0);
   });
 
-  it("shares a name between the pressed row and the header, one at a time", async () => {
-    document.body.innerHTML = `<a data-vt-course="CMSC351" href="#">CMSC351</a>`;
-    const row = document.querySelector<HTMLElement>("[data-vt-course]");
-    // happy-dom lays nothing out: give the row a box on screen.
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      x: 0,
-      y: 100,
-      top: 100,
-      bottom: 140,
-      left: 0,
-      right: 300,
-      width: 300,
-      height: 40,
-      toJSON: () => ({}),
-    });
-    row?.click();
-    navigate(at("/reviews", 3), at("/reviews/cmsc351", 4));
-    expect(row?.style.viewTransitionName).toBe("course");
-    await Promise.resolve();
-    started.at(-1)?.finish();
-    await vi.waitFor(() => expect(row?.style.viewTransitionName).toBe(""));
+  it("starts none where the drawer moves instead, and asks only of a push or Back", () => {
+    const when = vi.fn(() => true);
+    const stop = holdTransitions(when);
+    navigate(at("/schedule/courses", 3), at("/schedule/course/CMSC351", 4));
+    expect(when).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "push",
+        to: expect.objectContaining({ pathname: "/schedule/course/CMSC351" }),
+      }),
+    );
+    expect(started).toHaveLength(0);
+    stop();
+    navigate(at("/schedule/course/CMSC351", 4), at("/schedule/courses", 3));
+    expect(started).toHaveLength(1);
+    started[0]?.finish();
   });
 
-  it("names the row that was pressed when a course is listed twice", async () => {
-    document.body.innerHTML = `<a data-vt-course="CMSC351" id="a" href="#">CMSC351</a><a data-vt-course="CMSC351" id="b" href="#">CMSC351</a>`;
+  /** The marketing page's sample, `top` px down a 768px window. */
+  function sampleAt(top: number) {
+    document.body.innerHTML = `<main><div data-vt-sample></div></main>`;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       x: 0,
-      y: 100,
-      top: 100,
-      bottom: 140,
+      y: top,
+      top,
+      bottom: top + 500,
       left: 0,
-      right: 300,
-      width: 300,
-      height: 40,
+      right: 600,
+      width: 600,
+      height: 500,
       toJSON: () => ({}),
     });
-    document.querySelector<HTMLElement>("#b")?.click();
-    navigate(at("/reviews", 5), at("/reviews/cmsc351", 6));
-    expect(
-      document.querySelector<HTMLElement>("#a")?.style.viewTransitionName,
-    ).toBe("");
-    expect(
-      document.querySelector<HTMLElement>("#b")?.style.viewTransitionName,
-    ).toBe("course");
-    // A later transition starts clean, whatever the last one left named.
-    navigate(at("/reviews/cmsc351", 6), at("/reviews", 7));
-    expect(
-      document.querySelector<HTMLElement>("#b")?.style.viewTransitionName,
-    ).toBe("");
-    await Promise.resolve();
-    for (const t of started) t.finish();
-  });
+    return document.querySelector<HTMLElement>("[data-vt-sample]");
+  }
 
-  it("forgets a render step when the router's next navigation has none", () => {
-    document.body.innerHTML = `<a data-vt-course="CMSC351" href="#">CMSC351</a>`;
-    const row = document.querySelector<HTMLElement>("[data-vt-course]");
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      x: 0,
-      y: 100,
-      top: 100,
-      bottom: 140,
-      left: 0,
-      right: 300,
-      width: 300,
-      height: 40,
-      toJSON: () => ({}),
-    });
+  it("grows the marketing page's sample into the app, on a desktop too", async () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: false,
+    } as MediaQueryList);
     const router = {
       resolved: new Set<() => void>(),
       subscribe(_event: string, fn: () => void) {
@@ -180,14 +151,99 @@ describe("with transition types", () => {
       },
     };
     settleViewTransitions(router as unknown as AnyRouter);
-    row?.click();
-    navigate(at("/reviews", 8), at("/reviews/cmsc351", 9));
-    // The next navigation has no transition (search params only)…
-    navigate(at("/reviews/cmsc351", 9), at("/reviews/cmsc351", 9, { x: 1 }));
-    document.body.innerHTML += `<h1 data-vt-course="CMSC351">CMSC351</h1>`;
-    // …so its render doesn't name a second element.
+    const sample = sampleAt(100);
+    expect(navigate(at("/", 10), at("/schedule", 11))).toEqual(["enter"]);
+    expect(sample?.style.viewTransitionName).toBe("app");
+    expect(document.body.style.viewTransitionName).toBe("");
+    // The app rendered: the name is its page's now, and only its.
     for (const fn of router.resolved) fn();
-    expect(document.querySelector("h1")?.style.viewTransitionName).toBe("");
+    expect(sample?.style.viewTransitionName).toBe("");
+    expect(document.body.style.viewTransitionName).toBe("app");
+    await Promise.resolve();
+    started.at(-1)?.finish();
+    await vi.waitFor(() =>
+      expect(document.body.style.viewTransitionName).toBe(""),
+    );
+  });
+
+  it("opens the app at once with no sample on screen to grow", () => {
+    const sample = sampleAt(-400);
+    expect(navigate(at("/", 12), at("/schedule", 13))).toBe(false);
+    expect(sample?.style.viewTransitionName).toBe("");
+    sampleAt(700);
+    expect(navigate(at("/", 12), at("/schedule", 13))).toBe(false);
+    document.body.innerHTML = "";
+    expect(navigate(at("/", 12), at("/schedule", 13))).toBe(false);
+    expect(document.documentElement.dataset.vtType).toBeUndefined();
+  });
+
+  /** The window's scroll, which Safari may move on its own. */
+  function windowScroll() {
+    const at = { y: 0 };
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => at.y);
+    vi.spyOn(window, "scrollX", "get").mockReturnValue(0);
+    vi.spyOn(window, "scrollTo").mockImplementation(((
+      options: ScrollToOptions,
+    ) => {
+      at.y = options.top ?? at.y;
+    }) as typeof window.scrollTo);
+    const scroll = (y: number) => {
+      at.y = y;
+      window.dispatchEvent(new Event("scroll"));
+    };
+    return { at, scroll };
+  }
+
+  it("keeps the window where the router put it while the new page shows", async () => {
+    const { at: place, scroll } = windowScroll();
+    // The router scrolled the new page to its top inside the update.
+    navigate(at("/reviews", 16), at("/reviews/demo", 17));
+    await vi.waitFor(() => expect(started).toHaveLength(1));
+    await Promise.resolve();
+    // Safari puts back where the old page was as it shows the new one.
+    scroll(50);
+    expect(place.y).toBe(0);
+    started.at(-1)?.finish();
+    await vi.waitFor(() =>
+      expect(document.documentElement.dataset.vtType).toBeUndefined(),
+    );
+    // Then the page scrolls as it's scrolled.
+    scroll(80);
+    expect(place.y).toBe(80);
+  });
+
+  it("leaves the window to a newer navigation's transition", async () => {
+    const { at: place, scroll } = windowScroll();
+    navigate(at("/reviews", 18), at("/reviews/demo", 19));
+    await Promise.resolve();
+    await Promise.resolve();
+    // Back, to where the router put the window on /reviews.
+    place.y = 300;
+    navigate(at("/reviews/demo", 19), at("/reviews", 18));
+    await Promise.resolve();
+    await Promise.resolve();
+    started[0]?.finish();
+    scroll(320);
+    expect(place.y).toBe(300);
+    started[1]?.finish();
+  });
+
+  it("forgets a render step when the router's next navigation has none", () => {
+    const router = {
+      resolved: new Set<() => void>(),
+      subscribe(_event: string, fn: () => void) {
+        this.resolved.add(fn);
+        return () => this.resolved.delete(fn);
+      },
+    };
+    settleViewTransitions(router as unknown as AnyRouter);
+    sampleAt(100);
+    expect(navigate(at("/", 14), at("/schedule", 15))).toEqual(["enter"]);
+    // The next navigation has no transition (search params only)…
+    navigate(at("/schedule", 15), at("/schedule", 15, { x: 1 }));
+    // …so its render doesn't name the page.
+    for (const fn of router.resolved) fn();
+    expect(document.body.style.viewTransitionName).toBe("");
   });
 });
 
@@ -319,6 +375,18 @@ describe("historyFollower", () => {
     expect(started).toHaveLength(1);
     await started[0]?.update();
     expect(view.path()).toBe("/schedule/search");
+  });
+
+  it("forgets a swipe that a sheet blocked, so the next move still animates", () => {
+    const view = follow(search);
+    // Safari's swipe Back, which an open sheet blocks; the router steps
+    // forward again, with no swipe.
+    const swipe = new PopStateEvent("popstate");
+    Object.defineProperty(swipe, "hasUAVisualTransition", { value: true });
+    window.dispatchEvent(swipe);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    view.go(course("CMSC131"));
+    expect(started.map((s) => s.types)).toEqual([["push"]]);
   });
 
   it("gives a waiting move up to a later one, which starts from where the view is", async () => {

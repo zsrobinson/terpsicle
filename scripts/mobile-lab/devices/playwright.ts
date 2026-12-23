@@ -124,6 +124,11 @@ class PlaywrightDevice implements Device {
     await this.p.goto(url);
   }
 
+  async back(): Promise<void> {
+    // Not page.goBack(), which waits for a load a router's Back never does.
+    await this.p.evaluate("(history.back(), true)");
+  }
+
   async tap(at: Point): Promise<void> {
     await this.p.touchscreen.tap(at.x, at.y);
   }
@@ -163,6 +168,7 @@ class PlaywrightDevice implements Device {
         `(() => {
           let el = document.elementFromPoint(${from.x}, ${from.y});
           while (el && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+          el = el || document.scrollingElement;
           if (el) el.scrollBy({ top: ${from.y - to.y} });
         })()`,
       );

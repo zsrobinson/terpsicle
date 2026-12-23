@@ -33,6 +33,12 @@ on:
         description: Screenshot each step (off only to test whether screenshots cause a crash)
         type: boolean
         default: true
+      android_image:
+        description: "Android system image (its Chrome is the one tested): 37.0, 36, 34 …"
+        default: "37.0"
+      ios_version:
+        description: "iOS in the Simulator, as macos-15 has it: 26.2, 18.5 …"
+        default: "26.2"
   workflow_call:
     inputs:
       url:
@@ -53,6 +59,12 @@ on:
       screenshots:
         type: boolean
         default: true
+      android_image:
+        type: string
+        default: "37.0"
+      ios_version:
+        type: string
+        default: "26.2"
 
 concurrency:
   group: mobile-lab-${{ github.run_id }}
@@ -113,6 +125,7 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           browser: webkit
+          fonts: "true"
       # Screenshots as small JPEGs and recordings at 360px (scripts/mobile-lab/media.ts).
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
@@ -179,9 +192,15 @@ jobs:
         run: echo "RUN_NAME=$(date -u +%Y-%m-%dT%H%M)-android-${{ github.run_id }}" >> "$GITHUB_ENV"
       - name: Run the scenarios
         id: lab
+        # Inside the job's limit, so a run that hangs still uploads what it
+        # has, and fails rather than ends cancelled.
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          # The image's Chrome never updates itself, so an old image tests a
+          # browser nobody has: Android 14's was Chrome 113, two years behind
+          # the CSS the app is written in. Move this on with Android.
+          api-level: ${{ inputs.android_image }}
           # Google APIs images ship Chrome and read its command-line file,
           # which is how Playwright turns on remote debugging.
           target: google_apis
@@ -208,7 +227,14 @@ jobs:
         run: |
           { echo "### Mobile lab: $RUN_NAME"; cat "mobile-lab-results/$RUN_NAME/RESULT" 2>/dev/null || true; echo; echo "Screenshots, recordings and summary.json: $ARTIFACT_URL"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Result
+        if: always()
+        env:
+          RAN: ${{ steps.lab.outcome }}
         run: |
+          if [ "$RAN" != success ]; then
+            echo "::error::The Android scenarios didn't finish ($RAN). $RUN_NAME/RESULT in the run's mobile-lab artifact says how far they got."
+            exit 1
+          fi
           if [ -e mobile-lab-failed ]; then
             echo "::error::Mobile lab checks failed on Android. See $RUN_NAME/README.md in the run's mobile-lab artifact."
             exit 1
@@ -219,7 +245,10 @@ jobs:
     needs: plan
     if: contains(needs.plan.outputs.engines, 'ios')
     runs-on: macos-15
-    timeout-minutes: 60
+    # Every scenario with recordings is ~50 minutes after ~7 of setup
+    # (run 51024137952). The step's own limit ends a hang as a failure, with
+    # its results uploaded, before the job's would cancel it.
+    timeout-minutes: 100
     env:
       URL: ${{ needs.plan.outputs.url }}
       SCENARIOS: ${{ needs.plan.outputs.scenarios }}
@@ -227,7 +256,9 @@ jobs:
       VIDEO: ${{ needs.plan.outputs.video || '--no-video' }}
       SCREENSHOTS: ${{ needs.plan.outputs.screenshots || '--screenshots' }}
       SOURCE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      IOS_DEVICE: iPhone 16
+      # iPhone 17 came with iOS 26; the 18 runtimes have the 16.
+      IOS_DEVICE: ${{ startsWith(inputs.ios_version, '18') && 'iPhone 16' || 'iPhone 17' }}
+      IOS_VERSION: ${{ inputs.ios_version }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -254,12 +285,13 @@ jobs:
         run: echo "RUN_NAME=$(date -u +%Y-%m-%dT%H%M)-ios-${{ github.run_id }}" >> "$GITHUB_ENV"
       - name: Run the scenarios
         id: lab
+        timeout-minutes: 85
         run: |
           set +e
           pnpm tsx scripts/mobile-lab/run.ts --engine ios --url "$URL" --out "mobile-lab-results/$RUN_NAME" --source "$SOURCE" ${SCENARIOS:+--only "$SCENARIOS"} --repeat "$REPEAT" "$VIDEO" "$SCREENSHOTS"
           echo "status=$?" >> "$GITHUB_OUTPUT"
           # Safari's page process: crashes, memory pressure and jetsam kills.
-          xcrun simctl spawn booted log show --last 60m --style compact \
+          xcrun simctl spawn booted log show --last 90m --style compact \
             --predicate 'process == "com.apple.WebKit.WebContent" AND (eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "memory" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "terminat")' \
             > "mobile-lab-results/$RUN_NAME/webcontent-log.txt" 2>&1 || true
       - uses: actions/upload-artifact@v7
@@ -278,7 +310,13 @@ jobs:
         run: |
           { echo "### Mobile lab: $RUN_NAME"; cat "mobile-lab-results/$RUN_NAME/RESULT" 2>/dev/null || true; echo; echo "Screenshots, recordings and summary.json: $ARTIFACT_URL"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Result
-        if: steps.lab.outputs.status != '0'
+        if: always() && steps.lab.outputs.status != '0'
+        env:
+          RAN: ${{ steps.lab.outcome }}
         run: |
-          echo "::error::Mobile lab checks failed on iOS. See $RUN_NAME/README.md in the run's mobile-lab artifact."
+          if [ "$RAN" != success ]; then
+            echo "::error::The iOS scenarios didn't finish ($RAN). $RUN_NAME/RESULT in the run's mobile-lab artifact says how far they got."
+          else
+            echo "::error::Mobile lab checks failed on iOS. See $RUN_NAME/README.md in the run's mobile-lab artifact."
+          fi
           exit 1

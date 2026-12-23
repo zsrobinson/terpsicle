@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
 import { scan } from "./axe";
+import { keyboard } from "./phone-keyboard";
 import { liveToasts } from "./toasts";
 
 // Asking to turn on notifications at the moment (V2.md §6.7, "Asking") on
@@ -92,6 +93,7 @@ const askCard = (page: Page, name: string) =>
 
 test("asks after your first Chat post, above the composer, and remembers Not now", async ({
   page,
+  isMobile,
 }, info) => {
   test.slow();
   const course = courseFor(info);
@@ -99,9 +101,11 @@ test("asks after your first Chat post, above the composer, and remembers Not now
   await syncPlan(page, course);
   await page.goto(`/chat/${course}/everyone`);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
-  // Someone new sees "Posting here" over the composer; their first post
-  // closes it, and that's when the ask comes, in the same place.
-  const postingHere = page.getByRole("region", { name: "Posting here" });
+  // Someone new sees the posting note under the composer; their first post
+  // ends it, and that's when the ask comes.
+  const postingHere = page.getByText(
+    "Your name is on everything you post here",
+  );
   await expect(postingHere).toBeVisible();
 
   // Nothing asks on the way in: only once you've posted.
@@ -109,8 +113,17 @@ test("asks after your first Chat post, above the composer, and remembers Not now
   await expect(card).toHaveCount(0);
   const field = page.getByRole("textbox", { name: /^Message/ });
   const tag = `${info.project.name}-${Date.now().toString(36)}`;
+  // A phone's keyboard leaves the screen to the messages: it asks once
+  // you're done writing.
+  if (isMobile) await keyboard(page, 300);
   await field.fill(`anyone studying for the midterm? ${tag}`);
   await field.press("Enter");
+  if (isMobile) {
+    await expect(postingHere).toHaveCount(0, { timeout: 15_000 });
+    await expect(card).toBeHidden();
+    await field.blur();
+    await keyboard(page, 0);
+  }
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(postingHere).toHaveCount(0);
   await expect(card).toContainText(

@@ -51,7 +51,10 @@ export type WeekItem = {
 
 export type MeetingItem = WeekItem & { readonly source: MeetingSource };
 
-const itemsBySection = new WeakMap<Section, readonly MeetingItem[]>();
+/** What a section's classes on the week are drawn from. */
+export type SectionTimes = Pick<Section, "code" | "meetings" | "dates">;
+
+const itemsBySection = new WeakMap<SectionTimes, readonly MeetingItem[]>();
 
 /**
  * One item per day of each timed meeting, in meeting order. Memoized per
@@ -60,7 +63,7 @@ const itemsBySection = new WeakMap<Section, readonly MeetingItem[]>();
  */
 export function sectionWeekItems(
   courseCode: CourseCode,
-  section: Section,
+  section: SectionTimes,
 ): readonly MeetingItem[] {
   // A section object belongs to exactly one course, so it alone is the key.
   const cached = itemsBySection.get(section);
@@ -120,6 +123,43 @@ export function blockWeekItems(block: Block): WeekItem[] {
 /** Whether a section has at least one meeting with set days and times. */
 export function hasSetTimes(section: Section): boolean {
   return section.meetings.some((m) => m.timed);
+}
+
+/**
+ * Testudo's own words for a section it lists with no meetings at all
+ * (`meetings: []`), said wherever its times would be. Verbatim, its period
+ * too: what Testudo says is never ours to reword.
+ */
+export const TESTUDO_NO_TIMES = "Contact department or instructor for details.";
+
+/**
+ * Why a section has no set time: Testudo's row says only "Contact department
+ * or instructor for details." (`contact-department`), it's online on its own
+ * schedule, or its times aren't set yet.
+ */
+export type NoTimesReason = "contact-department" | "online" | "times-tba";
+
+/** Null while the section has a set time. */
+export function noTimesReason(section: Section): NoTimesReason | null {
+  if (hasSetTimes(section)) return null;
+  if (section.meetings.length === 0) return "contact-department";
+  return section.delivery === "online-async" ||
+    section.delivery === "online-sync"
+    ? "online"
+    : "times-tba";
+}
+
+/**
+ * Why no section of a course can be drawn on a week, or null while one can
+ * (or it has none). Where its sections differ, the plainest that's true of all.
+ */
+export function courseNoTimes(course: {
+  sections: readonly Section[];
+}): NoTimesReason | null {
+  const reasons = new Set(course.sections.map(noTimesReason));
+  const [first] = reasons;
+  if (first === undefined || reasons.has(null)) return null;
+  return reasons.size === 1 ? first : "times-tba";
 }
 
 /** Half-open time overlap: a class ending at 10:00 doesn't overlap one starting at 10:00. */

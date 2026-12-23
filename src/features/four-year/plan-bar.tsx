@@ -10,6 +10,7 @@ import {
   Plus,
   Redo2,
   RefreshCw,
+  Share2,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
+import { openShare } from "~/features/share/share-button";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { modKey } from "~/lib/shortcuts";
 import {
@@ -53,7 +55,6 @@ import {
 } from "./model";
 import { PlanShare } from "./share";
 import { useFourYear } from "./store";
-import { planToolShortcut } from "./views";
 
 // Plan's bar (V3 §2.13): the family bar (~/components/app-bar), as the scheduler's.
 // Its context is the open plan's name with its ▾ menu (switch, Rename,
@@ -61,11 +62,10 @@ import { planToolShortcut } from "./views";
 // (V3 §2.3); on a phone the menu is a sheet (the kit's ActionMenu), since
 // its submenu of first semesters has no room there. Its status is where the
 // plan is saved (the save dot, as in Schedule's and Todo's bars: this
-// browser, or the account while signed in) and the problems, which open the
-// Problems view; then Share. Each slot holds its place from the first paint
-// (docs/PRODUCT-MODEL.md §2.2). The credits aren't here: the summary line
-// over the semesters is their one home (§2.2, "Credits leave Four-year's
-// bar"), and on a phone the bar is the plan's name alone (§3).
+// browser, or the account while signed in) and the problems, which open
+// Overview at its list of them; then Share. Each slot holds its place from the first paint
+// (docs/PRODUCT-MODEL.md §2.2). The credits and the GPA aren't here:
+// Overview is their one home, and on a phone the bar is the plan's name alone.
 
 function RenameField({
   doc,
@@ -215,7 +215,7 @@ function UndoRedo({ className }: { className?: string }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
   return (
-    <div className={cn("flex shrink-0 items-center", className)}>
+    <div className={cn("flex shrink-0 items-center max-md:gap-2", className)}>
       <WithTooltip label="Undo" shortcut={modKey("Z")}>
         <Button
           variant="ghost"
@@ -327,7 +327,8 @@ function DocSheet({ onRename }: { onRename: () => void }) {
             RADIUS.control,
           )}
         >
-          <span className="min-w-0 truncate font-medium text-sm">
+          {/* Cut short, never gone: at 200% text it was a chevron alone. */}
+          <span className="min-w-[min(3rem,40px)] truncate font-medium text-sm">
             {doc.name}
           </span>
           <ChevronDown
@@ -374,6 +375,11 @@ function DocSheet({ onRename }: { onRename: () => void }) {
       >
         New four-year plan
       </ActionMenuItem>
+      {/* The bar's Share, which a phone's bar has no room for
+          (~/features/share/share-button). */}
+      <ActionMenuItem icon={<Share2 aria-hidden="true" />} onSelect={openShare}>
+        Share {doc.name}
+      </ActionMenuItem>
       <ActionMenuItem
         icon={<Copy aria-hidden="true" />}
         onSelect={() => duplicateDoc(doc)}
@@ -413,7 +419,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         onValueChange={(term) => setFirstTerm(doc, term)}
       >
         {firstTermChoices(today).map((term) => (
-          <ActionMenuRadioItem key={term} value={term}>
+          <ActionMenuRadioItem key={term} value={term} icon={NO_ICON}>
             {fourYearTermLabel(term)}
           </ActionMenuRadioItem>
         ))}
@@ -444,7 +450,7 @@ export function PlanBar({
       context={
         // At large text a phone's bar has no room for the plan's name and
         // Undo and Redo: the name keeps it (they're in the plan's sheet).
-        <div className="@container flex min-w-0 flex-1 items-center gap-1">
+        <div className="@container flex min-w-0 flex-1 items-center gap-1 max-md:gap-2">
           <PlanName />
           <UndoRedo className="max-md:@max-[12rem]:hidden" />
         </div>
@@ -457,7 +463,6 @@ export function PlanBar({
             counts={counts}
             checking={problemsState === "checking"}
             missing={problemsState === "missing"}
-            shortcut={planToolShortcut("problems")}
             onOpen={onOpenProblems}
           />
         </ProblemsSlot>

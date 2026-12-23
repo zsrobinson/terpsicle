@@ -14,7 +14,10 @@ export function ChatTermLabel() {
   const termId = useChatHome((s) => s.termId);
   const name = useChatHome((s) => s.terms.find((t) => t.id === s.termId)?.name);
   const tags = useChatHome((s) => s.tags);
-  if (!termId) return null;
+  // A past term's list has the term as its title (beside its rooms on a
+  // desktop): the bar doesn't say it again (docs/RULES.md §9).
+  const reading = useChatHome((s) => s.reading !== null);
+  if (!termId || reading) return null;
   const full = name ?? termLabel(termId);
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted max-md:px-1">

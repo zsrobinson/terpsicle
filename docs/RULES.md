@@ -17,6 +17,7 @@ Rewritten 2026-12-18 (owner: "extremely solid design fundamentals, both a UI and
 
 - **Chrome and sheet.** From 768px up, every page is a *sheet* (paper, 1px hairline, 12px corners) inset 8px from the window's edges, on the *chrome* (`bg-chrome`). The top bar and a workbench's rail sit on the chrome and have no borders of their own. Phones have no chrome: the page is the screen.
 - **Top bar**: 48px. Left to right: wordmark (Home), the five products, a divider, the product's context (which thing of yours, at which time), then at the far right status, Share and the account cluster. The same structure on every page; only the context and status change.
+- **A page says its own name once**: in its title while that's on screen, and in the bar once it has scrolled out of sight. A page of words' bar stays at the top at every width, and nothing in it moves as the name joins. A Settings section's bar starts with "Settings ›", always there: its one way back, so there's no Back over the title.
 - **Workbench** (Schedule, Plan, Todo, Chat): rail (only where there is more than one tool), panel (360px default, resizable), canvas. The panel and canvas share one sheet, divided by a hairline.
 - **Panel anatomy**: a 48px header, one scroll area, an optional pinned footer holding the panel's one primary action. Panel content is inset 16px. The header is one line, the same in every product: Back if there is one, the title, its status after it, and the actions, all level. Words after a title are cut before it. Of its counts, the first is never cut: the later ones go first, each whole, then the title shortens to its floor, with a tooltip. No room is kept for a status that isn't there, so a title never moves as you switch tools or products.
 - **Reading pages** (Home, Settings, Reviews, legal, AI agents, sign-in): one centered column in the sheet, at the kit's widths (560, 720, 1120), the same from the first paint: a page's loading skeleton and its error stand in its own column.
@@ -52,12 +53,13 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 
 - **A row's size is its place's.** In a workbench (a panel, a popup, a bar) a row's primary line is `text-sm` in ink and its secondary lines `text-xs` in muted. On a page of words (Home, Settings, Reviews, the legal pages, sign-in) every row is a step up, `text-base` over `text-sm`: those pages take their hierarchy from larger text (owner, "Two design languages"), and at 14 over 12 they read too small. A popup on a page of words is a workbench again. The kit sets the size by place (`RowSize`); a row never picks its own. If a row needs more than three lines, it is carrying too much: cut or move something.
 - **A message's words are the reading size**, `text-base`: Chat's messages, their sender's name, the composer and the edit box, since reading them is what the page is for. Their times, "3 people joined" and the note under the composer stay `text-xs`. Rows that list rooms or preview a message are workbench rows, at `text-sm` and `text-xs`.
-- **One ladder.** On a page of words nothing is set larger than `text-xl`, and every size keeps the table's leading: no display sizes, no `text-2xl` and up, no off-ladder leading (`leading-5.5`). A long-form page's words (Privacy, Terms, the review policy, AI agents, a review's body) are `text-base`.
+- **One ladder.** On a page of words nothing is set larger than `text-xl`, and every size keeps the table's leading: no display sizes, no `text-2xl` and up, no off-ladder leading (`leading-5.5`). A long-form page's words (Privacy, Terms of use, the review policy, AI agents, a review's body) are `text-base`.
 - A text field's words are at least 16px on a phone (`src/styles.css` sets them all): under that, iOS zooms the page in.
 - Weights: 400 body, 500 for names, labels and controls, 600 for titles and for a message's sender, who heads the message as a title does. Never bold for emphasis inside a sentence.
 - Titles are sentence case. Numbers that change or line up use tabular figures.
 - A **section label** (the kit's `SectionHeader`) is `text-xs`, medium, muted, sentence case; one style everywhere. It is the only thing that looks like it. Where its title, count and action don't fit one line, the count gives way first, then the title; the action never does.
 - A text's size and line height never change between collapsed and expanded. Text truncates only where wrapping would move a neighbour, and then its full words are in a tooltip.
+- A line of facts wraps between facts, never inside one or at its "·", and what's said of a fact stays with it: "W 4pm–4:50pm · fits" goes to the next line whole (`PhraseLine`).
 
 ## 5. Color
 
@@ -65,6 +67,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Text**: `fg`, `muted`, `faint` are the three levels. All clear WCAG AA on every surface they sit on, in both themes.
 - **The product's hue** (`primary`) fills that product's one primary action and marks today or now. It never marks selection.
 - **State**: warning, error and success each have a text color and a soft fill. A state always has words or an icon with it, never color alone. State color is for the problem itself, not for neutral facts near it.
+- **Status marks**: how far along something is (complete, in progress, planned) may wear the `--status-*` colors, on a mark only (a dot or a meter's segment), always beside its words, and never red. (2026-12-21, agent: a reading of the owner's ask that day to bring the degree audit's colors to Plan.)
 - **A course is one color**: the one Schedule gives it, which Todo and Home follow. A course on no schedule takes a default. On a browser that has never heard from the account, Todo's dot waits for the answer rather than show a default first.
 - **Course tints**: a soft fill, a ring one step deeper, dark ink of the same hue. No accent bar down an edge, anywhere in the app (owner: left edges "remind me of early early ai slop").
 - One hairline color for every divider and edge.
@@ -84,19 +87,20 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - **Selects and inputs** are fields: a hairline border on paper, never a gray filled pill (which reads as disabled). Focus is the ring.
 - **Segmented control** for two to four views of one thing; tabs for places.
 - Everything pressable shows the pointer cursor; disabled shows not-allowed.
-- **One icon per idea**: an action has the same icon in a row, a menu, a tool strip and a sheet. A bookmark is the bookmark, filled when it's on; a minus takes something off (a course off a schedule, your plans off this device); the bin only deletes; two sheets copy words and the chain copies a link; the small arrow leaves the site.
+- **One icon per idea**: an action has the same icon in a row, a menu, a tool strip and a sheet. A bookmark is the bookmark, filled when it's on; a minus takes a course off a schedule; a screen with a cross clears your plans off this device; the bin only deletes; two sheets copy words and the chain copies a link; the small arrow leaves the site.
 - **A search shortcut** selects what's in the field, so typing replaces it, and so does a tool's own key when the tool is Search.
 - **On a phone**, a row's actions open in the kit's menu sheet (`ActionMenu`, `ActionSheet`), whatever the row is: its name as the title, its facts under it, then the same rows its menu has on a desktop.
 - **Search's header is its field**, in the panel header's 48px band, in Schedule and in Plan: the rule under it stays put from tool to tool. The title is there for a screen reader.
-- **A toast** is centered on the canvas where there's a sidebar, over the hint's own center, whether or not a hint is up; on a reading page and a phone, on the window. It only slides up and down: when the canvas's center moves (the sidebar opens or shuts, another product), it's at the new one at once, and while a sidebar's edge is dragged it stays put until the edge is let go.
+- **A toast** is centered on the canvas where there's a sidebar, in the hint's own place; on a reading page and a phone, on the window. One thing floats at a time: the hint waits while a toast is up, unless focus is on its button, and then the toast is above it. On a phone it's the drawer's, never over the week: at rest it is the drawer's row, words and Undo, and a tap or a swipe on it still raises the drawer; raised, it's over the panel's foot, just over the tab bar, and the row it's about scrolls clear of it. It only slides up and down: when the canvas's center moves (the sidebar opens or shuts, another product), it's at the new one at once, and while a sidebar's edge is dragged it stays put until the edge is let go.
 - **A section** is written as its codes, "CMSC351 0101", in the mono face in a row and a title. A toast says it in its own sentence, in the toast's face.
-- **A time** says "ET" when the reader's clock isn't New York's, on every screen size.
+- **A time** says "ET" when the reader's clock isn't New York's, on every screen size: once a line, after its last time (`EasternMark`), and once for a whole week, in the corner of its hours. For everyone else nothing says it.
 
 ## 8. Lists and rows
 
 - One row component (`ListRow`). A row that opens something is a single click target across its width, its hover fill inset 8px from the panel's edges.
 - **Dividers**: rows of two or more lines are separated by a hairline, inset to the text's left edge. Single-line rows (menus, settings, simple lists) have no lines between them. Sections are separated by 24px and a section label; a full-width hairline is only for frame edges (a header's bottom, a footer's top, a panel's edge).
 - **Hover** is one soft fill that follows the pointer from row to row; **selected** is the same fill plus medium weight (and a check where it's a choice). Selected never uses a hue.
+- **Focus** is one ring: a line and a soft halo on the fill's own box and corners, never a box around a row's words, and the keyboard sees what the pointer sees (the fill, the ⋯, Add). In a list ↑ and ↓ move, Enter opens, and the context-menu key opens the ⋯. Every control takes it from one place (`focus-ring`, styles.css), and the halo never stands alone: it's too faint to see. Inside a menu the fill alone marks the place. Closing anything returns focus to what opened it.
 - **Row actions**: at most one always-visible control per row. The rest live in a ⋯ menu that shows on hover or focus (always on touch, unless tapping the row opens the same actions) and in the right-click menu, which holds the same items.
 - Rows in a list needn't be one height. Don't pad a row with "No problems" to match its neighbours.
 
@@ -117,6 +121,8 @@ Durations and curves come from the motion tokens in `src/styles.css`. Hover fill
 ## 11. Words
 
 Plain words, sentence case, contractions, specific errors (SPEC §3.13). Say what a thing is, not what the interface is doing. Data from Testudo is quoted as Testudo gives it, with its time where it can go stale; data from elsewhere names its source once per surface.
+
+**A page's tab title** reads "page · where it is · Terpsicle": the most specific thing first, `·` between, the site last ("Problems · Schedule A · Terpsicle", "CMSC351 Algorithms · Schedule · Terpsicle", "Account · Settings · Terpsicle"). It's also what history, a bookmark and a phone's app switcher say, so it has to make sense alone. At most two parts come before the site. It never says more than the page itself shows, and only Chat counts in it. A page search engines read may say what it is in its first part ("Reviews: UMD courses and instructors"), its product's name first. Every route sets one in its `head()`, through `src/core/seo/tab-title.ts`; a name only this browser knows (a schedule's, a plan's) joins through `src/hooks/use-live-title.ts`.
 
 ## 12. Before calling a screen done
 

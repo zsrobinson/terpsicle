@@ -15,6 +15,9 @@ export function isExempt(rel: string): boolean {
   return (
     rel.startsWith("src/fixtures/") ||
     rel.includes("/__fixtures__/") ||
+    // Recorded once and frozen (docs/decisions.md, "A demo of Reviews at
+    // /reviews/demo"): its terms are what it recorded, never the current one.
+    rel.startsWith("src/features/reviews/demo/data/") ||
     isTestFile(rel)
   );
 }

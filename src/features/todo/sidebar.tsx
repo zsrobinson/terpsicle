@@ -8,6 +8,7 @@ import {
   EyeOff,
   Link2,
   MoreHorizontal,
+  Plus,
 } from "lucide-react";
 import {
   type CSSProperties,
@@ -20,7 +21,7 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
 import { courseColorTokens } from "~/core/color";
-import type { CourseCode, CourseColor, IsoDate, TermId } from "~/core/schema";
+import type { CourseColor, IsoDate, TermId } from "~/core/schema";
 import { formatShortDate } from "~/core/time";
 import {
   type CourseWeek,
@@ -33,6 +34,7 @@ import {
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { crossLinkClicked } from "~/lib/cross-link";
 import {
+  ActionContextMenu,
   ActionMenu,
   ActionMenuItem,
   ActionMenuLinkItem,
@@ -40,16 +42,24 @@ import {
 import { Button } from "~/ui/button";
 import { useCelebrate } from "~/ui/celebrate";
 import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
-import { ListRow, RowList } from "~/ui/list-row";
+import {
+  ListRow,
+  ROW_COVER,
+  ROW_ENTER,
+  ROW_YIELD,
+  ROW_YIELD_FADE,
+  RowList,
+} from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
-import { Composer } from "./composer";
-import { useJustChecked } from "./just-checked";
+import { WithTooltip } from "~/ui/tooltip";
+import { type ComposerWeek, PanelComposer, startTask } from "./composer";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { CourseDot } from "./todo-item";
 import { UndatedTask, type ViewProps } from "./todo-lists";
 import type { TodoPhase } from "./todo-queries";
+import { useJustChecked } from "./todo-undo";
 import { useTodoWorkbench } from "./workbench-store";
 
 // Todo's panel, "Your tasks" (docs/V3.md §3.9): the field that adds a task,
@@ -186,13 +196,12 @@ function DoneCount({ progress }: { progress: Progress }) {
   );
 }
 
-/** One line of the week: what it narrows to, its count, and its bar. */
+/** A course in the week: what it narrows to, its count, and its bar. */
 function WeekRow({
   name,
   action,
   code = false,
   color,
-  dot = true,
   picked,
   onPick,
   muted = false,
@@ -207,7 +216,6 @@ function WeekRow({
   /** A course code, not ELMS's own words for a course. */
   code?: boolean;
   color: CourseColor | null | undefined;
-  dot?: boolean;
   picked: boolean;
   onPick: () => void;
   muted?: boolean;
@@ -222,7 +230,7 @@ function WeekRow({
       aria-label={name}
       state={picked ? "current" : undefined}
       align="start"
-      lead={dot ? <CourseDot color={color} className="mt-1.5" /> : undefined}
+      lead={<CourseDot color={color} className="mt-1.5" />}
       className="max-md:py-3"
       {...rest}
     >
@@ -233,27 +241,28 @@ function WeekRow({
           aria-pressed={action ? undefined : picked}
           onClick={onPick}
           className={cn(
-            "min-w-0 flex-1 truncate text-left text-sm outline-hidden after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-            RADIUS.rowAfter,
+            "min-w-0 flex-1 truncate text-left text-sm",
+            ROW_COVER,
             code && "ident",
             muted && "text-muted",
           )}
         >
           {name}
         </button>
-        {/* The count gives its place to the ⋯ under a pointer; a finger sees
-            both. */}
+        {/* The count makes room for the ⋯ under a pointer; a finger sees
+            both. A code leaves it room to slide; a name can run right up to
+            it, so there the count fades instead. */}
         <span className="relative flex shrink-0 items-center gap-1">
-          <span
-            className={cn(
-              menu &&
-                "transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0",
-            )}
-          >
+          <span className={cn(menu && (code ? ROW_YIELD : ROW_YIELD_FADE))}>
             {count}
           </span>
           {menu ? (
-            <span className="-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-100 pointer-fine:has-focus-visible:opacity-100 pointer-fine:has-data-popup-open:opacity-100">
+            <span
+              className={cn(
+                "-my-3 -mr-1 pointer-fine:absolute pointer-fine:right-0",
+                ROW_ENTER,
+              )}
+            >
               {menu}
             </span>
           ) : null}
@@ -264,16 +273,15 @@ function WeekRow({
   );
 }
 
-/** A course's ⋯: its chat room, and hiding it. */
-function CourseMenu({
-  row,
-  name,
-  onHide,
-}: {
+interface CourseMenuProps {
   row: CourseRow;
   name: string;
   onHide: (row: CourseRow, hide: boolean) => void;
-}) {
+}
+
+/** A course's ⋯, which its row's right click holds too. */
+function CourseMenu(props: CourseMenuProps) {
+  const { name } = props;
   return (
     <ActionMenu
       title={name}
@@ -290,6 +298,15 @@ function CourseMenu({
         </Button>
       }
     >
+      <CourseMenuItems {...props} />
+    </ActionMenu>
+  );
+}
+
+/** What you can do with a course in Todo: its chat room, and hiding it. */
+function CourseMenuItems({ row, name, onHide }: CourseMenuProps) {
+  return (
+    <>
       {row.chatTerm && row.code && !row.hidden ? (
         <ActionMenuLinkItem
           render={
@@ -309,7 +326,7 @@ function CourseMenu({
       >
         {row.hidden ? `Show ${name}` : `Hide ${name}`}
       </ActionMenuItem>
-    </ActionMenu>
+    </>
   );
 }
 
@@ -332,7 +349,9 @@ function CourseLine({
   celebrated: Set<string>;
 }) {
   const name = row.code ?? row.key;
-  return (
+  // Work with no course is a row to narrow to, with nothing of its own to do.
+  const menu = row.key === NO_COURSE_KEY ? null : { row, name, onHide };
+  const line = (
     <WeekRow
       name={name}
       action={row.hidden ? `Show ${name}` : undefined}
@@ -370,12 +389,14 @@ function CourseLine({
           />
         )
       }
-      menu={
-        row.key === NO_COURSE_KEY ? undefined : (
-          <CourseMenu row={row} name={name} onHide={onHide} />
-        )
-      }
+      menu={menu ? <CourseMenu {...menu} /> : undefined}
     />
+  );
+  if (!menu) return line;
+  return (
+    <ActionContextMenu target={line} title={name}>
+      <CourseMenuItems {...menu} />
+    </ActionContextMenu>
   );
 }
 
@@ -411,33 +432,41 @@ function WeekSection({
   if (phase === "failed" || (ready && rows.length === 0)) return null;
   return (
     <section aria-label={title} aria-busy={!ready || undefined}>
-      <SectionHeader level={2} title={title} />
+      <SectionHeader
+        level={2}
+        title={title}
+        count={ready && total.total > 0 ? doneOfWords(total) : undefined}
+        right={
+          course === null ? null : (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="-my-1 -mr-2"
+              onClick={() => onCourse(null)}
+            >
+              Show all
+            </Button>
+          )
+        }
+      />
+      {ready && total.total > 0 ? (
+        // Room before the courses: the open field (./composer) ends in it.
+        <div className="mx-4 mb-6">
+          <ProgressBar
+            progress={total}
+            label={`${title}, every course`}
+            confetti={{
+              identity: weekFirst,
+              colors: weekConfetti(rows),
+              size: "large",
+              quiet,
+              celebrated,
+            }}
+          />
+        </div>
+      ) : null}
       {ready ? (
         <RowList as="ul" aria-label="Courses">
-          {total.total > 0 ? (
-            <WeekRow
-              name="All courses"
-              color={null}
-              dot={false}
-              picked={course === null}
-              onPick={() => onCourse(null)}
-              count={<DoneCount progress={total} />}
-              bar={
-                <ProgressBar
-                  progress={total}
-                  label={`${title}, every course`}
-                  confetti={{
-                    identity: weekFirst,
-                    colors: weekConfetti(rows),
-                    size: "large",
-                    quiet,
-                    celebrated,
-                  }}
-                  className="mt-1"
-                />
-              }
-            />
-          ) : null}
           {rows.map((row) => (
             <CourseLine
               key={row.key}
@@ -453,7 +482,8 @@ function WeekSection({
         </RowList>
       ) : (
         <div aria-hidden="true">
-          {["w-24", "w-20", "w-20", "w-20"].map((width, i) => (
+          <Skeleton className="mx-4 mb-6 h-0.5" />
+          {["w-20", "w-20", "w-20"].map((width, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: they never reorder
             <ListRow key={i} lead={<Skeleton className="size-2" />}>
               <span className="flex h-5 items-center">
@@ -596,7 +626,8 @@ export interface TodoSidebarProps {
   onHide: (row: CourseRow, hide: boolean) => void;
   /** The weeks, and courses' weeks, whose confetti has gone. */
   celebrated: Set<string>;
-  courses: readonly CourseCode[];
+  /** What adding a task needs. */
+  week: ComposerWeek;
   elms: ElmsNeed;
   phase: TodoPhase;
 }
@@ -611,15 +642,13 @@ export function TodoSidebar({
   onCourse,
   onHide,
   celebrated,
-  courses,
+  week,
   elms,
   phase,
   phone = false,
-  onSaved,
 }: TodoSidebarProps & {
   /** In the drawer: tasks with no date are in the week's list instead. */
   phone?: boolean;
-  onSaved?: (date: IsoDate | null) => void;
 }) {
   const snap = useTodoWorkbench((s) => s.drawerSnap);
   const resting = phone && snap === "peek";
@@ -632,7 +661,24 @@ export function TodoSidebar({
       <PageHeader
         size="panel"
         title="Your tasks"
-        actions={<PanelMenu schedule={schedule} />}
+        actions={
+          <>
+            {/* A desktop has the field itself, right under. */}
+            {phone ? (
+              <WithTooltip label="Add a task">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Add a task"
+                  onClick={() => startTask()}
+                >
+                  <Plus aria-hidden="true" />
+                </Button>
+              </WithTooltip>
+            ) : null}
+            <PanelMenu schedule={schedule} />
+          </>
+        }
       />
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone asks
@@ -640,12 +686,7 @@ export function TodoSidebar({
         {phone ? null : (
           <PushAskCard moment="todo-connected" className="mx-4 mt-4" />
         )}
-        <Composer
-          courses={courses}
-          weekFirst={weekFirst}
-          onSaved={onSaved}
-          className="mx-4 mt-4 mb-6"
-        />
+        {phone ? null : <PanelComposer week={week} className="mx-4 my-4" />}
         <WeekSection
           rows={rows}
           weekFirst={weekFirst}

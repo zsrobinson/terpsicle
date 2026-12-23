@@ -21,10 +21,9 @@ import { useUnread, useUnreadPolling } from "./queries";
 
 // The bell in the family bar (docs/V2.md §6.7), signed in only: the unread
 // count, and Notifications behind it, a popover on desktop and a sheet on
-// phones. Only the bell and its count are eager; the list, its words and
-// the client load on first hover, focus or open (./inbox.tsx). Where a
-// phone's bar is crowded (the scheduler, Chat's term), the bell moves into
-// the account menu, the way Send feedback does, and the avatar wears a dot.
+// phones. Only the bell and its count are eager; the list, its words and the
+// client load on first hover, focus or open (./inbox.tsx). Where a phone's bar
+// is crowded, the bell moves into the account menu, and the avatar wears a dot.
 
 const loadInbox = () => import("./inbox");
 
@@ -36,13 +35,11 @@ function prefetch() {
   void loadInbox();
 }
 
-// Each page brings its own bar (the site's pages, Chat, Plan, the
-// scheduler), so a page change swaps this bell for the next page's. The
-// router shows the new address first and the new page a moment later, and
-// the old bar still works in between. So the list's state isn't the bell's
-// own: a list opened in between stays open when the page arrives. And focus
-// on the bell, which would fall to the page with the old bar, goes to the
-// new bell.
+// Each page brings its own bar, so a page change swaps this bell for the next
+// page's. The router shows the new address first and the new page a moment
+// later, and the old bar still works in between. So the list's state isn't the
+// bell's own: a list opened in between stays open when the page arrives, and
+// focus on the bell goes to the new one.
 
 /** Whether Notifications is open: one list, whichever bar is showing it. */
 const useOpen = create<{ open: boolean }>(() => ({ open: false }));
@@ -113,14 +110,11 @@ export function useBellShown(): boolean {
  */
 export function NotificationsBell({
   showButton = true,
-  side = "bottom",
   className,
 }: {
   showButton?: boolean;
   /** The button's own: a page with the tab bar hides it on phones by CSS. */
   className?: string;
-  /** Where its tooltip and list open: under it, or beside it (the sidebar's foot). */
-  side?: "bottom" | "right";
 }) {
   const shown = useBellShown();
   useUnreadPolling(shown);
@@ -144,7 +138,7 @@ export function NotificationsBell({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Notifications" side={side}>
+        <WithTooltip label="Notifications" side="bottom">
           <button
             ref={bellRef}
             type="button"
@@ -168,7 +162,6 @@ export function NotificationsBell({
             open={open}
             onOpenChange={setOpen}
             anchor={button}
-            side={side}
             returnFocus={returnFocus}
             mobile={mobile || !showButton}
           />

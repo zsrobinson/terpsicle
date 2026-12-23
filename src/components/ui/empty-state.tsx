@@ -5,15 +5,14 @@ import { Button } from "./button";
 import { GoogleButton, type GoogleButtonProps } from "./google-button";
 import { WithTooltip } from "./tooltip";
 
-// The one empty state (docs/RULES.md §9), the same in all five products:
-// the product's mark, a headline naming what's empty, one sentence saying
-// what to do, then one filled action and at most one outline beside it. It
-// sits centered in its region (a canvas, a pane, a page's column) with
-// nothing behind it. Where it's the whole page, a product's first visit or
-// signed out, it's `StartPage` (./start-page.tsx), which holds it a fixed way
-// down and puts an example below it.
+// The one empty state (docs/RULES.md §9): the product's mark, a headline naming
+// what's empty, one sentence saying what to do, then one filled action and at
+// most one outline beside it, centered in its region. A whole page's is
+// `StartPage` (./start-page.tsx). In a canvas too short for all of it (a
+// phone's, over its raised drawer), it's the title and the actions.
 //
-// A list's one-line "nothing here" note is `PanelNote` in src/components/panel.tsx.
+// A list's one-line "nothing here" note is `PanelNote` in
+// src/components/panel.tsx.
 
 /**
  * An action: a route to go to, something to do here, or an address outside
@@ -42,28 +41,15 @@ export type EmptyAction = {
       href: string;
       /** Runs as the page leaves (analytics). */
       onClick?: () => void;
-      /**
-       * Opens in a new tab, for a step done elsewhere that you come back
-       * from (Todo's "Open your ELMS calendar").
-       */
-      newTab?: boolean;
     }
 );
 
 /**
- * Sign-in as the action: Google's own button (./google-button.tsx), never
- * a filled button in the product's hue, since Google's mark sits only on
- * Google's fill. Only the signed-out template gives one
- * (`SignedOutPage`, src/features/auth/signed-out-page.tsx; rule 12).
+ * Sign-in as the action: Google's own button (./google-button.tsx), never a
+ * filled button in the product's hue, since Google's mark sits only on Google's
+ * fill. Only `SignedOutPage` (src/features/auth/signed-out-page.tsx) gives one.
  */
 export type GoogleAction = { google: GoogleButtonProps };
-
-/** A new tab never gets a handle back to this page. */
-function tabProps(action: EmptyAction) {
-  return "href" in action && action.newTab
-    ? { target: "_blank", rel: "noopener noreferrer" }
-    : {};
-}
 
 type EmptyStateProps = {
   /** The product's `Mark` at 40px. */
@@ -80,9 +66,9 @@ type EmptyStateProps = {
    */
   children?: ReactNode;
   /**
-   * The one filled action, or Google's button on the signed-out template.
-   * None where what to do next is already beside it: a room's composer, the
-   * search box right above a panel's empty list.
+   * The one filled action, or Google's button on the signed-out template. None
+   * where what to do next is already beside it (a room's composer, a search
+   * box).
    */
   primary?: EmptyAction | GoogleAction;
   /** The other path: an outline button beside the filled one. */
@@ -105,27 +91,29 @@ export function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "m-auto flex max-w-sm flex-col items-center gap-4 text-center",
+        "m-auto flex max-w-sm flex-col items-center gap-4 text-center short:gap-3",
         className,
       )}
     >
       {mark ? (
         <div
           data-slot="empty-state-mark"
-          className="flex size-10 items-center justify-center"
+          className="flex size-10 items-center justify-center short:hidden"
         >
           {mark}
         </div>
       ) : null}
       <div className="flex flex-col gap-1">
         <Heading className="emph-title text-balance text-xl">{title}</Heading>
-        <p className="emph-secondary text-balance text-sm">{line}</p>
+        <p className="emph-secondary text-balance text-sm short:hidden">
+          {line}
+        </p>
       </div>
       {children}
       {primary || secondary ? (
         <div
           // A phone stacks them at one width, the longer label's.
-          className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center"
+          className="flex w-fit gap-2 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center sm:justify-center short:flex-col short:items-stretch"
         >
           {primary ? <ActionButton action={primary} variant="default" /> : null}
           {secondary ? (
@@ -167,13 +155,7 @@ function ActionButton({
       <Button
         size="lg"
         variant={variant}
-        render={
-          <a
-            href={action.href}
-            onClick={action.onClick}
-            {...tabProps(action)}
-          />
-        }
+        render={<a href={action.href} onClick={action.onClick} />}
       >
         {content}
       </Button>

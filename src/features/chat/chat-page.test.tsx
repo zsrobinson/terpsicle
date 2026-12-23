@@ -15,12 +15,18 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_POLICY } from "~/core/moderation";
 import {
+  CHAT_PROTOCOL_VERSION,
+  type ChatClientFrame,
   type ChatLatestMessage,
+  type ChatMessage,
+  type ChatServerFrame,
   type ChatUnreadRoom,
   COURSE_INDEX_MANIFEST_KEY,
+  calendarKey,
   courseRoomId,
   courseSearchKey,
   deptChunkKey,
@@ -41,6 +47,7 @@ import {
   aManifestDepartment,
   aPlan,
   aPlanCourse,
+  aPublishedCalendar,
   aSection,
   aSettingsDoc,
   aTerm,
@@ -69,8 +76,9 @@ import {
   useChatHome,
 } from "./chat-home";
 import { ChatPage } from "./chat-page";
-import type { ChatView } from "./nav";
+import { type ChatTarget, type ChatView, targetLocation } from "./nav";
 import { chatUnreadQuery } from "./unread-query";
+import { forgetUnsent } from "./unsent";
 
 const USER: MeUser = {
   id: "tstudent",
@@ -156,8 +164,9 @@ function fakeClient(
 }
 
 /** The page under a router (its header links to the products). */
-async function page(view: ChatView = {}) {
+async function page(first: ChatView = {}) {
   const go = vi.fn();
+  let show: (view: ChatView) => void = () => undefined;
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
@@ -169,7 +178,11 @@ async function page(view: ChatView = {}) {
   const chat = createRoute({
     getParentRoute: () => root,
     path: "$",
-    component: () => <ChatPage view={view} go={go} />,
+    component: function Chat() {
+      const [view, setView] = useState(first);
+      show = setView;
+      return <ChatPage view={view} go={go} />;
+    },
   });
   const router = createRouter({
     routeTree: root.addChildren([chat]),
@@ -177,7 +190,9 @@ async function page(view: ChatView = {}) {
   });
   await router.load();
   render(<RouterProvider router={router} />);
-  return { go, user: userEvent.setup() };
+  /** Another address opens, as a press in the list or Back does it. */
+  const open = (view: ChatView) => act(() => show(view));
+  return { go, open, user: userEvent.setup() };
 }
 
 beforeEach(() => {
@@ -188,6 +203,9 @@ beforeEach(() => {
     status: "idle",
     terms: [],
     termId: null,
+    chatTermId: null,
+    pastTerms: [],
+    reading: null,
     courses: new Map(),
     live: {},
     viewing: null,
@@ -197,6 +215,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  forgetUnsent();
   connectPublished(null);
   resetPageSource();
   setQueryStorage(null);
@@ -231,6 +250,69 @@ function quietSockets() {
     members: [],
     total: 0,
   });
+}
+
+/**
+ * Sockets that let you into every room you ask for, each with `messages` of
+ * its own; `serve` sends all of them a frame.
+ */
+function servedSockets(messages: readonly ChatMessage[]) {
+  const open = new Set<(frame: ChatServerFrame) => void>();
+  class ServedSocket {
+    readyState = 0;
+    #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
+    constructor() {
+      open.add(this.#serve);
+      queueMicrotask(() => {
+        this.readyState = 1;
+        for (const l of this.#on.open ?? []) l({});
+      });
+    }
+    #serve = (frame: ChatServerFrame) => {
+      for (const l of this.#on.message ?? [])
+        l({ data: JSON.stringify(frame) });
+    };
+    send(data: string) {
+      if (data === "ping") return;
+      const frame = JSON.parse(data) as ChatClientFrame;
+      if (frame.type === "hello")
+        this.#serve({
+          type: "welcome",
+          protocol: CHAT_PROTOCOL_VERSION,
+          you: { directoryId: USER.id, name: USER.name },
+          rooms: frame.rooms.map((room) => ({
+            room,
+            members: 3,
+            unread: 0,
+            writable: true,
+          })),
+        });
+      if (frame.type === "history")
+        this.#serve({
+          type: "page",
+          req: frame.req,
+          room: frame.room,
+          messages: messages.filter((m) => m.room === frame.room),
+          more: false,
+        });
+    }
+    close() {
+      open.delete(this.#serve);
+    }
+    addEventListener(
+      type: string,
+      listener: (event: { data?: unknown }) => void,
+    ) {
+      this.#on[type] = [...(this.#on[type] ?? []), listener];
+    }
+  }
+  vi.stubGlobal("WebSocket", ServedSocket);
+  return {
+    serve: (frame: ChatServerFrame) =>
+      act(() => {
+        for (const send of open) send(frame);
+      }),
+  };
 }
 
 const signedIn = () =>
@@ -349,6 +431,11 @@ describe("ChatPage", () => {
       }),
     ).toBeInTheDocument();
     expect(rows).toEqual(["Everyone", "Brandt's Sections", "Section 0101"]);
+    // The heading is the group's strongest line (the kit's group heading,
+    // not a section's quiet label), with the course's dot before its code.
+    const heading = within(list).getByRole("heading", { level: 3 });
+    expect(heading.querySelector(".emph-heading")).not.toBeNull();
+    expect(heading.querySelectorAll("[data-course-dot]")).toHaveLength(1);
     // One gliding fill for every class's rooms, so the hover slides across
     // a class's heading to the next class's rooms; a fill per class dropped
     // at each heading and faded in again (review round 14).
@@ -548,7 +635,7 @@ describe("ChatPage", () => {
     const { user } = await page();
     expect(
       await screen.findByRole("heading", {
-        name: "Your rooms come from your schedule",
+        name: /^No .*classes yet$/,
       }),
     ).toBeInTheDocument();
     // The first-visit template: View schedule filled, Find a course beside it.
@@ -609,6 +696,33 @@ describe("ChatPage", () => {
     expect(
       within(again).getByText(MODERATION_POLICY.chat.intro),
     ).toBeInTheDocument();
+  });
+
+  it("on a phone, leaves the screen to the messages while you write, and brings the rest back after", async () => {
+    onAPhone();
+    quietSockets();
+    signedIn();
+    fakeClient();
+    const { user } = await page({ course: "CMSC351", room: "0101" });
+    const field = await screen.findByRole("textbox", { name: /^Message/ });
+    const allowed = () =>
+      screen.queryByRole("button", { name: "What's allowed" });
+    expect(allowed()).toBeVisible();
+    await user.click(field);
+    expect(allowed()).toBeNull();
+    // Still a tap away, with the term and feedback the frame's bar would hold.
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    const menu = await screen.findByRole("menu");
+    expect(menu).toHaveTextContent(aTerm().name);
+    expect(
+      within(menu).getByRole("menuitem", { name: /^What's allowed/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Send feedback" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    act(() => field.blur());
+    await waitFor(() => expect(allowed()).toBeVisible());
   });
 
   it("opens a room beside the list, which stays the one sidebar and lists only your rooms", async () => {
@@ -694,7 +808,7 @@ describe("ChatPage", () => {
     const { go, user } = await page();
     expect(
       await screen.findByRole("heading", {
-        name: "Your rooms come from your schedule",
+        name: /^No .*classes yet$/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View schedule" })).toHaveAttribute(
@@ -933,6 +1047,103 @@ describe("ChatPage", () => {
   });
 });
 
+describe("ChatPage, a message you haven't sent", () => {
+  const field = () => screen.findByRole("textbox", { name: /^Message/ });
+  const EVERYONE: ChatView = { course: "CMSC351", room: "everyone" };
+  const SECTION: ChatView = { course: "CMSC351", room: "0101" };
+
+  beforeEach(() => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    joinedRoom({ following: true });
+  });
+
+  it("is there when you come back to its room, and in no other room", async () => {
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    expect(await field()).toHaveValue("");
+    // The room's row has it, so you can find your way back to it.
+    expect(screen.getByText("Draft:").parentElement).toHaveTextContent(
+      "Draft: anyone get 3b?",
+    );
+    await user.type(await field(), "quiz friday?");
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    expect(await field()).toHaveValue("anyone get 3b?");
+    // Nothing of it reaches this browser's storage.
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(
+      /anyone get 3b/,
+    );
+  });
+
+  it("is there after the list on a phone", async () => {
+    onAPhone();
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    open({});
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    open(EVERYONE);
+    expect(await field()).toHaveValue("anyone get 3b?");
+  });
+
+  it("goes when it's sent", async () => {
+    const { open, user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?{Enter}");
+    expect(await field()).toHaveValue("");
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    expect(await field()).toHaveValue("");
+  });
+
+  it("answers nothing once the message it answered is gone, and keeps its words", async () => {
+    const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+    const rooms = servedSockets([up]);
+    const { open, user } = await page(EVERYONE);
+    fireEvent.contextMenu(await screen.findByText(up.text));
+    await user.click(await screen.findByRole("menuitem", { name: "Reply" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: /^Reply to/ }),
+      "same here",
+    );
+    const leave = async () => {
+      open(SECTION);
+      await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+      open(EVERYONE);
+      await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    };
+    // Still there: so is the reply.
+    await leave();
+    await screen.findByText(up.text);
+    expect(screen.getByTestId("replying-to")).toBeVisible();
+    // Taken down while you're in another room.
+    open(SECTION);
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    rooms.serve({ type: "deleted", room: up.room, id: up.id });
+    open(EVERYONE);
+    await screen.findByRole("region", { name: "CMSC351 · Everyone" });
+    await waitFor(() => expect(screen.queryByTestId("replying-to")).toBeNull());
+    expect(await field()).toHaveValue("same here");
+  });
+
+  it("goes when you sign out, for you and whoever signs in next", async () => {
+    const { user } = await page(EVERYONE);
+    await user.type(await field(), "anyone get 3b?");
+    act(() => useAccount.setState({ status: "signed-out", user: null }));
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: /^Message/ })).toBeNull(),
+    );
+    act(() => signedIn());
+    expect(await field()).toHaveValue("");
+  });
+});
+
 /** The open room's joins have you in them. */
 function joinedRoom({ following }: { following: boolean }) {
   return vi.spyOn(chatApi, "joins").mockResolvedValue({
@@ -1045,5 +1256,176 @@ describe("ChatPage, live", () => {
     expect(await within(list).findByText("Alex: it's on ELMS")).toBeVisible();
     await poll();
     expect(client.chat.latest).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ChatPage, a past term's rooms", () => {
+  // June 1, 2027: Spring 2027's classes ended May 11, so its rooms turned
+  // read-only on May 22 and are kept through July 20. Chat has moved on to
+  // Fall 2027, where you have no classes yet.
+  const fall2027 = aTerm({
+    id: "202708",
+    name: "Fall 2027",
+    season: "fall",
+    year: 2027,
+  });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-06-01T16:00:00Z"));
+    connectPublished(
+      createMemoryDataSource({
+        ...files,
+        [TERMS_KEY]: aTermsFile({ terms: [fall2027, aTerm()] }),
+        [calendarKey(fixtureTermId)]: aPublishedCalendar(),
+        [manifestKey(fall2027.id)]: aManifest({
+          termId: fall2027.id,
+          departments: [
+            aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH }),
+          ],
+        }),
+        [deptChunkKey(fall2027.id, "CMSC", FIXTURE_HASH)]: aDeptChunk({
+          termId: fall2027.id,
+          courses: [cmsc351],
+        }),
+      }),
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ends Chat's list with the term just over, until its rooms are deleted", async () => {
+    signedIn();
+    fakeClient();
+    const { go, user } = await page();
+    const row = await screen.findByRole("button", {
+      name: "Spring 2027 · read-only until Jul 20",
+    });
+    expect(useChatHome.getState().termId).toBe("202708");
+    // The bar says Chat's term, and the list doesn't.
+    expect(screen.getAllByText(/^Fall (2027|.27)$/)).toHaveLength(2);
+    await user.click(row);
+    expect(go).toHaveBeenCalledWith({ term: fixtureTermId });
+  });
+
+  it("offers no past term to someone who had no rooms in it", async () => {
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok" as const,
+      cursor: 1,
+      more: false,
+      docs: [],
+    });
+    await page();
+    expect(await screen.findByText(/classes yet$/)).toBeVisible();
+    await waitFor(() =>
+      expect(client.chat.unread).toHaveBeenCalledWith(
+        { termId: fixtureTermId },
+        expect.anything(),
+      ),
+    );
+    expect(
+      screen.queryByRole("button", { name: /read-only until/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens a link naming the term to read its rooms, and keeps the term in every move", async () => {
+    signedIn();
+    fakeClient();
+    quietSockets();
+    const { go, user } = await page({ term: fixtureTermId });
+    const list = await screen.findByRole("navigation", { name: "Rooms" });
+    expect(
+      await within(list).findByRole("heading", { name: "Spring 2027" }),
+    ).toBeVisible();
+    // Said once: the list's title names the term, so the bar doesn't.
+    expect(screen.getAllByText(/^Spring (2027|.27)$/)).toHaveLength(1);
+    // Nothing there changes your rooms: no "Rooms from", no finding courses.
+    expect(
+      within(list).queryByRole("button", { name: "Find a course" }),
+    ).not.toBeInTheDocument();
+    expect(useChatHome.getState().reading?.termId).toBe(fixtureTermId);
+    await user.click(
+      await within(list).findByRole("button", { name: "Section 0101" }),
+    );
+    expect(go).toHaveBeenLastCalledWith({
+      course: "CMSC351",
+      room: section0101,
+      term: fixtureTermId,
+    });
+  });
+
+  // A desktop always has a room open beside the list, so with classes in
+  // both terms the page picks one itself, of the term being gone to.
+  it("goes to a past term and back when you have classes in both", async () => {
+    signedIn();
+    const client = fakeClient();
+    const plan = (id: string, termId: string) => ({
+      kind: "plan" as const,
+      id,
+      rev: 1,
+      updatedAt: FIXTURE_NOW,
+      body: aPlan({
+        id,
+        termId,
+        courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" })],
+      }),
+    });
+    client.sync.pull.mockResolvedValue({
+      status: "ok" as const,
+      cursor: 2,
+      more: false,
+      docs: [
+        plan("plan_fixture_a", fixtureTermId),
+        plan("plan_fixture_b", fall2027.id),
+      ],
+    });
+    quietSockets();
+    const { go, open, user } = await page();
+    const at: ChatView[] = [];
+    go.mockImplementation((next: ChatTarget) => {
+      at.push(targetLocation(next));
+      open(targetLocation(next));
+    });
+    const row = await screen.findByRole("button", {
+      name: "Spring 2027 · read-only until Jul 20",
+    });
+    // `/chat` has opened a room of Chat's own term, as it does.
+    await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
+    at.length = 0;
+    await user.click(row);
+    const list = screen.getByRole("navigation", { name: "Rooms" });
+    expect(
+      await within(list).findByRole("heading", { name: "Spring 2027" }),
+    ).toBeVisible();
+    await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
+    // Each step names the term: nothing went by way of Chat's own.
+    expect(at.every((view) => view.term === fixtureTermId)).toBe(true);
+
+    // "Your classes", which is `/chat`: back to Chat's own term, to stay.
+    at.length = 0;
+    open({});
+    expect(
+      await within(list).findByRole("heading", { name: "Your classes" }),
+    ).toBeVisible();
+    await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
+    expect(at.every((view) => view.term === undefined)).toBe(true);
+    expect(useChatHome.getState().reading).toBeNull();
+  });
+
+  it("shows a past term's room read-only, saying until when, with nothing to join", async () => {
+    signedIn();
+    fakeClient();
+    servedSockets([]);
+    await page({ course: "CMSC351", room: "everyone", term: fixtureTermId });
+    expect(
+      await screen.findByText(
+        "This term's over. The rooms stay readable until Jul 20.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Join" }),
+    ).not.toBeInTheDocument();
   });
 });

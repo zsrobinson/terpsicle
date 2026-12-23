@@ -1,12 +1,16 @@
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { buildSearch } from "~/core/search/search";
+import { useCatalog } from "~/state/catalog-store";
+import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { switchSection } from "./actions";
 import { useDrillEntry } from "./drill-entry";
 import { useFocusRequest } from "./focus-request";
 import { currentView, goTo, openDrill } from "./schedule-nav";
+import { type ScheduleView, useInView } from "./schedule-view";
 import {
   currentPath,
   renderShell,
@@ -15,6 +19,11 @@ import {
 } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
+// What the search engine does as soon as it's loaded, and all it's loaded for.
+vi.mock("~/core/search/search", async (original) => {
+  const real = await original<typeof import("~/core/search/search")>();
+  return { ...real, buildSearch: vi.fn(real.buildSearch) };
+});
 
 const rail = () => screen.getByRole("navigation", { name: "Sidebar tabs" });
 const railTab = (name: string) => within(rail()).getByRole("button", { name });
@@ -65,8 +74,25 @@ describe("AppShell", () => {
   it("shows a neutral skeleton for tabs without a panel yet", async () => {
     await renderShell();
     expect(screen.getByRole("heading", { name: "Courses" })).toBeVisible();
-    expect(screen.getByTestId("panel-skeleton")).toBeVisible();
+    // The open one's: a tool not opened yet is drawn ahead, unseen.
+    const shown = screen
+      .getAllByTestId("panel-skeleton")
+      .filter((skeleton) => skeleton.checkVisibility());
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toBeVisible();
     expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
+
+  it("a hover on the week asks nothing about the view", async () => {
+    const select = vi.fn((view: ScheduleView) => view.tab);
+    function Asks() {
+      return <p>On {useInView(select)}</p>;
+    }
+    await renderShell({ routes: { tabs: { courses: Asks } } });
+    expect(await screen.findByText("On courses")).toBeVisible();
+    select.mockClear();
+    act(() => useUi.getState().setHoverCourse("CMSC351"));
+    expect(select).not.toHaveBeenCalled();
   });
 
   it("switches tabs by click and by number key", async () => {
@@ -234,6 +260,134 @@ describe("AppShell", () => {
     expect(field.selectionStart).toBe(field.selectionEnd);
   });
 
+  describe("Esc in Search's empty field, opened by its key", () => {
+    const FakeCourses = () => <button type="button">Row STAT400</button>;
+    const routes: ShellRoutes = {
+      tabs: { ...fakeRoutes.tabs, courses: FakeCourses },
+      drills: fakeRoutes.drills,
+    };
+    const field = () =>
+      screen.findByRole("textbox", { name: "Search courses" });
+    async function search(user: { keyboard: (keys: string) => Promise<void> }) {
+      await user.keyboard("{Control>}k{/Control}");
+      const box = await field();
+      await waitFor(() => expect(box).toHaveFocus());
+      return box;
+    }
+
+    it("goes back to the row it was pressed on, in its own panel", async () => {
+      const { user } = await renderShell({ routes });
+      const row = screen.getByRole("button", { name: "Row STAT400" });
+      act(() => row.focus());
+      await search(user);
+      expect(row.closest("[inert]")).not.toBeNull();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(currentView().tab).toBe("courses");
+      // It was the browser's Back: Search is ahead, not behind.
+      await settle();
+      expect(currentPath()).toBe("/schedule/courses");
+    });
+
+    it("goes back to a result it was pressed on, and Search stays", async () => {
+      const { user } = await renderShell({ routes });
+      await user.click(railTab("Search"));
+      const result = screen.getByRole("button", { name: "CMSC351" });
+      act(() => result.focus());
+      await search(user);
+      await user.keyboard("{Escape}");
+      expect(result).toHaveFocus();
+      expect(currentView().tab).toBe("search");
+    });
+
+    it("goes back to a course's details", async () => {
+      const { user } = await renderShell({ routes });
+      // Search is already drawn: its field takes focus as the details close.
+      await user.click(railTab("Search"));
+      await user.click(railTab("Courses"));
+      act(() => screen.getByRole("button", { name: "Row STAT400" }).focus());
+      act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+      await settle();
+      const details = screen.getByRole("region", { name: "CMSC351" });
+      expect(details).toHaveFocus();
+      await search(user);
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.getByRole("region", { name: "CMSC351" })).toHaveFocus(),
+      );
+      expect(screen.getByText("Details for CMSC351")).toBeVisible();
+    });
+
+    it("closes the sidebar again if it was closed", async () => {
+      const { user } = await renderShell({ routes });
+      await user.click(railTab("Courses"));
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      await search(user);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(railTab("Courses")).toHaveFocus());
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      expect(currentView().tab).toBe("courses");
+    });
+
+    it("closes the sidebar again when Search was the tab it was closed on", async () => {
+      const { user } = await renderShell({ routes });
+      await user.click(railTab("Search"));
+      await user.click(railTab("Search"));
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      act(() => railTab("Courses").focus());
+      await search(user);
+      expect(useUi.getState().sidebarOpen).toBe(true);
+      await user.keyboard("{Escape}");
+      expect(railTab("Courses")).toHaveFocus();
+      expect(useUi.getState().sidebarOpen).toBe(false);
+      expect(currentView().tab).toBe("search");
+    });
+
+    it("tries again when the way back never landed", async () => {
+      const { user, router } = await renderShell({ routes });
+      const row = screen.getByRole("button", { name: "Row STAT400" });
+      act(() => row.focus());
+      const box = await search(user);
+      const back = vi.spyOn(router.history, "back");
+      back.mockImplementationOnce(() => {});
+      await user.keyboard("{Escape}{Escape}");
+      expect(back).toHaveBeenCalledOnce();
+      expect(box).toHaveFocus();
+      const later = performance.now() + 1_001;
+      vi.spyOn(performance, "now").mockReturnValue(later);
+      await user.keyboard("{Escape}");
+      vi.mocked(performance.now).mockRestore();
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(currentView().tab).toBe("courses");
+    });
+
+    it("goes to Search's tab when nothing had focus, or you've been elsewhere since", async () => {
+      const { user } = await renderShell({ routes });
+      await search(user);
+      await user.keyboard("{Escape}");
+      expect(railTab("Search")).toHaveFocus();
+      expect(currentView().tab).toBe("search");
+
+      await user.click(railTab("Courses"));
+      act(() => screen.getByRole("button", { name: "Row STAT400" }).focus());
+      await search(user);
+      await user.click(railTab("Generate"));
+      await user.click(railTab("Search"));
+      expect(await field()).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(railTab("Search")).toHaveFocus();
+    });
+
+    it("stays in Search, on its tab, with something typed", async () => {
+      const { user } = await renderShell({ routes });
+      act(() => screen.getByRole("button", { name: "Row STAT400" }).focus());
+      await search(user);
+      await user.keyboard("algo{Escape}");
+      expect(railTab("Search")).toHaveFocus();
+      expect(currentView().tab).toBe("search");
+    });
+  });
+
   it("shortcuts don't fire while typing in a field", async () => {
     const { user } = await renderShell({ routes: fakeRoutes });
     await user.click(railTab("Search"));
@@ -300,7 +454,9 @@ describe("Tabs whose route loads on first use", () => {
     );
     const { user } = await renderShell({
       routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+      termLoading: true,
     });
+    // The week's own data comes first.
     expect(importer).not.toHaveBeenCalled();
 
     await user.hover(railTab("Register"));
@@ -316,6 +472,44 @@ describe("Tabs whose route loads on first use", () => {
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Register" })).toBeNull();
     expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads every tool's route by itself once the term is in, and shows none of it", async () => {
+    const importer = vi.fn(async () => ({ Panel: () => <h2>Registering</h2> }));
+    const { user } = await renderShell({
+      routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+    });
+    await waitFor(() => expect(importer).toHaveBeenCalledTimes(1));
+    // And Search's index, for its first letter.
+    await waitFor(() => expect(buildSearch).toHaveBeenCalled());
+    await settle();
+    expect(screen.queryByRole("heading", { name: "Registering" })).toBeNull();
+    await user.click(railTab("Register"));
+    expect(screen.getByRole("heading", { name: "Registering" })).toBeVisible();
+    expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a tap where the browser saves data", async () => {
+    const connection = { configurable: true, value: { saveData: true } };
+    Object.defineProperty(navigator, "connection", connection);
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, "connection");
+    });
+    vi.mocked(buildSearch).mockClear();
+    const importer = vi.fn(async () => ({ Panel: () => <h2>Registering</h2> }));
+    const { user } = await renderShell({
+      routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+    });
+    await waitFor(() =>
+      expect(useCatalog.getState().byTerm[TEST_TERM_ID]?.settled).toBe(true),
+    );
+    await settle();
+    expect(importer).not.toHaveBeenCalled();
+    expect(buildSearch).not.toHaveBeenCalled();
+    await user.click(railTab("Register"));
+    expect(
+      await screen.findByRole("heading", { name: "Registering" }),
+    ).toBeVisible();
   });
 
   for (const [how, importer] of [

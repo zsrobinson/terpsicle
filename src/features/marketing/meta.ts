@@ -10,7 +10,7 @@ export const MARKETING_TITLE =
   "Terpsicle: the UMD class scheduler, with reviews, chats and more";
 
 export const MARKETING_DESCRIPTION =
-  "Build your UMD class schedule with walking times and seat watches, read instructor reviews, chat with your sections, plan four years and see what's due. Free.";
+  "Build your UMD class schedule with walking times and seat watches, read instructor reviews, chat with your classmates, plan four years and see what's due. Free.";
 
 /**
  * Structured data for `/`: the site, who makes it, and the app itself. Only

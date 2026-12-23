@@ -175,14 +175,12 @@ function SaveDetail({
 }
 
 /**
- * The bar's save dot. `quietWhenSaved` is a phone's: there the dot sits
- * beside the account and shows where its shape can change, signed in
- * (`:root[data-boot-account=in]`, ~/lib/boot-hints, so from the first
- * paint): offline or a failed save turns it hollow in place. Signed out
- * your changes are always saved in this browser, so it takes no room
- * then, unless something isn't saved (a browser that won't store them).
- * Round 9 took the signed-in dot's room away until it went hollow, and the
- * bar's end moved 32px each time it did (review round 10).
+ * The bar's save dot. `quietWhenSaved` is a phone's: there it sits beside the
+ * account, signed in (`:root[data-boot-account=in]`, ~/lib/boot-hints, so from
+ * the first paint), and offline or a failed save turns it hollow in place, so
+ * the bar's end never moves. Signed out your changes are always saved in this
+ * browser, so it takes no room then, unless something isn't saved (a browser
+ * that won't store them).
  */
 export function SaveDot({
   state,
@@ -224,7 +222,7 @@ export function SaveDot({
                   data-save-shape={state.shape}
                   data-sync-status={sync}
                   className={cn(
-                    "flex size-7 items-center justify-center outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
+                    "flex size-7 items-center justify-center focus-ring outline-hidden transition-colors hover:bg-hover data-popup-open:bg-hover finger:hit",
                     RADIUS.control,
                   )}
                 />

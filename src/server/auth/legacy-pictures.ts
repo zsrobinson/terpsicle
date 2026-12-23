@@ -1,11 +1,10 @@
-// Profile pictures are gone (the owner, 2026-09-28; docs/decisions.md "No
-// profile pictures"). Until then, sign-in copied each Google picture into
-// R2 `USER_CONTENT` under `avatars/<userId>/`. The daily job deletes what's
-// left there, a page at a time, so nothing of them stays stored.
+// Profile pictures are gone (docs/decisions.md, "No profile pictures"), but
+// copies of Google's pictures may still sit in R2 `USER_CONTENT` under
+// `avatars/<userId>/`. The daily job deletes what's left there, a page at a
+// time, so nothing of them stays stored.
 //
-// Follow-up: once `avatars/` is empty in production and preview, delete this
-// file and its call in src/jobs/daily.ts. (The `users` columns that pointed
-// at these copies are gone: migration 0022_drop_unused_columns.)
+// Once `avatars/` is empty in production and preview, delete this file and its
+// call in src/jobs/daily.ts.
 
 /** Where the pictures lived in `USER_CONTENT`. */
 export const LEGACY_PICTURES_PREFIX = "avatars/";

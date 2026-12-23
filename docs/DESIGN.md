@@ -8,7 +8,7 @@ The clickable reference is `reference/prototype/built/final.html` (open it in a 
 
 ## 1. Where this came from
 
-Terpsicle started as a Bitcamp hackathon project ([`terpsicle-bitcamp`](https://github.com/zsrobinson/terpsicle-bitcamp)). It was meant to be "a really excellent scheduler", but became a CS degree-planning tool. The original brainstorm (an Excalidraw board, summarized in `PLAN.md` appendix A) wanted:
+Terpsicle started as a Bitcamp hackathon project ([`terpsicle-bitcamp`](https://github.com/zsrobinson/terpsicle-bitcamp)). It was meant to be "a really excellent scheduler", but became a CS degree-planning tool. The original brainstorm (an Excalidraw board) wanted:
 - Venus-style course recommendations;
 - a great sidebar-with-tools UX;
 - "an integrated experience, not having a million tabs open";
@@ -135,7 +135,7 @@ Use these when the spec is silent:
 - **Don't yell.** Problems are information, not alarms. No banners, no red outlines on choices a person is still weighing, no confirmation dialogs (use undo; a big delete asks in place, on a second press: decisions.md, "Press twice for big deletes"). Stopping a seat watch is no exception: it has Undo like everything else (V2.md §6.5).
 - **People arrive cold, a few times a semester.** Text labels on navigation, a numbered first-visit guide, tooltips everywhere, and shortcuts as a bonus rather than a requirement.
 - **Dense and precise, like Linear or Vercel.** Compact type, hairline rules inside panels, Rhea's rounded shapes, and each product's hue on its primary actions. Motion is quick and quiet. A left rail with a boxed active state risks looking "like Slack", so keep it restrained. The brand (§7) dresses this density; it never loosens it.
-- **One system, not per-panel taste.** Six type sizes (`text-2xs`…`text-xl`), a 4px spacing rhythm, color tokens only, one hierarchy in two languages (§7.8: bands on workbench pages, type on reading pages), and the shared panel pieces in `src/components/panel.tsx` (`docs/UX-REVIEW.md` §2). `src/components/design-tokens.test.ts` holds the line.
+- **One system, not per-panel taste.** Six type sizes (`text-2xs`…`text-xl`), a 4px spacing rhythm, color tokens only, one hierarchy in two languages (§7.8: bands on workbench pages, type on reading pages), and the shared panel pieces in `src/components/panel.tsx` (`docs/RULES.md` §4–§8). `src/components/design-tokens.test.ts` holds the line.
 - **Design for 1, a few, and many sections.** Upper-level courses often have one section; intro courses have dozens. Every section-bearing surface (course details, search results, calendar ghosts, generate results) must be great at both extremes. In the owner's words: "my socy4xx classes all are just one section, but the intro CS and math courses have like a billion sections. our UI should be great in both scenarios."
 - **Don't prefill or over-model.** Blocks are just labeled time. Don't add fields people didn't ask for.
 - **Honest numbers.** Show the math behind estimates. Never draw something that implies a simpler calculation than the one we did (a straight route line, for example).
@@ -184,6 +184,7 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 | `accent` | black | paper |
 | `accent-soft` (the selected row) | `#E0DED3`, between base-100 and 150 | `#2E2D2B`, between base-900 and 850 |
 | `ok` / `warn` / `error` | green-700 / yellow-800 / red-600, on their 50 steps | green-300 / yellow-300 / red-300, on their 900 steps |
+| `status-complete` / `status-in-progress` / `status-planned` | green, blue, purple: the degree audit's hues, 3:1 on `bg` and `hover` | the same, lighter |
 
 - **Each product's hue** (`primary`, set by `data-product` on `<html>` from the route, `src/core/routing/product.ts`): Schedule red, Reviews purple, Chat blue, Plan green, Todo yellow fill that product's primary actions and current things (the current day, the Now line, a selected control), with `primary-fg` on them. Light uses the 600 step, but green and yellow take 700, since their 600s fail under paper text; dark uses 400 with black on it, but red and blue take 300 (red-400 is 4.42:1 on black, blue-400 4.37:1 on a card). Words in a hue are the product's `-text` token, never yellow. Home, Settings and pages outside a product are ink. The design-tokens test checks every pair.
 - **Product colors, in color order:** Terpsicle (the scheduler) red, Reviews purple, Chat blue, Plan green, Todo yellow. `bg-product-<id>` is the 600 step in both themes, `text-product-<id>-fg` white on it, and `bg-product-<id>-soft` the 50 step (dark: 900). Since the owner's marks (2026-09-28), Plan's and Todo's tiles are their 600 steps too, with white glyphs (§7.5).
@@ -195,7 +196,7 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 ### 7.2 Type
 
 - **Geist** for everything but codes, self-hosted (`@fontsource-variable/geist`), as the shell's Rhea components set it. (Ink used Bricolage Grotesque until 2026-12-05.)
-- **Geist Mono** for codes (course, section, building, gen-ed), as before (UX-REVIEW §2.7).
+- **Geist Mono** for codes (course, section, building, gen-ed).
 - The scale is Rhea's own (docs/decisions.md, "Rhea's own type scale"), **in rem** (14px is `0.875rem`), so text follows the person's own size setting; layouts hold at 200% text. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
 - **The wordmark:** lowercase "terpsicle", Geist 600, 17px, tracking -0.02em (the `wordmark` utility).
 
@@ -224,7 +225,7 @@ Six pixel marks, drawn by the owner (2026-09-28), each a 9×9 tile (`src/lib/bra
 
 ### 7.6 The product menu
 
-Every page has the family bar (docs/COHESION.md §4): from 1100px, the five products are labeled tabs beside the wordmark. Narrower, the umbrella and the product you're in open the product menu (`src/components/product-menu.tsx`, docs/V2.md §1.1): Home, then each product, with its mark and a one-line description. Below `md` the phone's tab bar takes its place (`src/components/tab-bar.tsx`): Home, Schedule, Chat, Plan and Todo, labeled; the current tab's mark in color and its name in ink and bold, the others' marks resting in gray. Reviews leads from Home and a course's details there (docs/design/hybrid.md §2).
+Every page has the family bar (docs/COHESION.md §4): from 1100px, the five products are labeled tabs beside the wordmark. Narrower, the umbrella and the product you're in open the product menu (`src/components/product-menu.tsx`, docs/V2.md §1.1): Home, then each product, with its mark and a one-line description. Below `md` the phone's tab bar takes its place (`src/components/tab-bar.tsx`): Home, Schedule, Reviews, Chat, Plan and Todo; the current tab's mark in color and its name in ink, the others' marks resting in gray.
 - The product you're in wears its soft color and a check. There are no paths, counts or badges: nothing here pulls you into another product.
 - Links between products say what you'll see: "View schedule", "View reviews", "View chat".
 
@@ -252,7 +253,7 @@ Every page has the family bar (docs/COHESION.md §4): from 1100px, the five prod
 - **A card** is the Rhea surface (`CARD_SURFACE` in `src/components/ui/card.tsx`): 24px corners at most, `bg-raised`, a small shadow and a 5% ring (10% in dark), not a hairline border.
 - **A settings-style field** (Generate's filters, a panel's options) is a row: the label on the left, the control on the right, 40px tall, with no box around the group.
 
-**Pages of words (Home, Reviews, Settings, Privacy, Terms, AI agents): larger type carries the hierarchy.** There are no bands. Each stands in one centred column (560, 720 or 1120) on the one ladder, 12/14/16/18/20: a 20px title, 18px section titles over 16px rows with 14px facts, four steps that read as four; long-form words (Privacy, Terms, the review policy, AI agents, a review's body) at 16px under the same 18px section titles (`PAGE_TITLE`, `PAGE_SECTION_TITLE` and `PAGE_PROSE` in the kit, which `src/components/design-tokens.test.ts` checks). Nothing is set larger: the display sizes are gone (changed 2026-12-18). A section is a `PageSection`, set apart by space alone, never a box. A raised, keylined box is a `Card`, for one thing you press or that floats.
+**Pages of words (Home, Reviews, Settings, Privacy, Terms of use, AI agents): larger type carries the hierarchy.** There are no bands. Each stands in one centred column (560, 720 or 1120) on the one ladder, 12/14/16/18/20: a 20px title, 18px section titles over 16px rows with 14px facts, four steps that read as four; long-form words (Privacy, Terms, the review policy, AI agents, a review's body) at 16px under the same 18px section titles (`PAGE_TITLE`, `PAGE_SECTION_TITLE` and `PAGE_PROSE` in the kit, which `src/components/design-tokens.test.ts` checks). Nothing is set larger: the display sizes are gone (changed 2026-12-18). A section is a `PageSection`, set apart by space alone, never a box. A raised, keylined box is a `Card`, for one thing you press or that floats.
 
 **The levels, in both languages:** the kit's own slots (`PageHeader`, `PageSection`, `SectionHeader`, `GroupHeader`, `ListRow`, `EmptyState`, `PanelNote`) set ink and weight. Where a feature has no slot, it uses one of five utilities in `src/styles.css`. These set ink and weight; the size stays the caller's, except Meta.
 
@@ -269,8 +270,8 @@ Every page has the family bar (docs/COHESION.md §4): from 1100px, the five prod
 - **The top bar follows the ladder.**
   - The product and the thing you're in (the plan, the room) are Label.
   - A switcher to their parent (the term) is Secondary.
-  - A name the bar holds as a title (Settings, Admin, a phone's product name) is Heading.
-  - A phone's bar always leads with one of these, at rest (`PhoneTitle`): its context, a Reviews course's code, or the product's name.
+  - A name the bar holds as a title (a phone's product name) is Heading.
+  - A phone's bar always leads with one of these, at rest (`PhoneTitle`): its context, the product's mark and name, or off the products the wordmark ("Settings ›" on a Settings section). Where the page has its name as a title, the name joins the bar only once the title has scrolled under it (docs/RULES.md §2).
   - Its end is the same on every phone bar: status, Share, then the avatar, with the bell and Feedback in the account menu.
 - **The check.** `src/components/design-tokens.test.ts` fails on an `<h2>`–`<h6>` or `<legend>` off the ladder, and on a bold-but-muted label.
 
@@ -301,7 +302,7 @@ After four prototype rounds the owner picked round 4's version B, "Guide", with 
 **Structure** (`src/features/marketing`):
 - **The story** (`story/story.tsx`): the hero's words, then one step per product in color order, beside **the screen** (`story/screen.tsx`), a sample of Schedule with Plan A: the family bar's plan tabs, credits and problems, the rail, and the week drawn the way the calendar draws it (`story/week.tsx`). On a desktop the screen is `position: sticky` in the right column; on a phone it sticks to the top and the steps scroll under it. The page scrolls at the browser's own speed: sticky, never pinned.
 - **Stages:** 0 is the hero, the plain week. Each step's words reaching the middle of the window (on a phone, the middle of what the screen leaves uncovered) stage its product: the Problems tab slides out of the rail (a tab: it closes when you move on), then a rating card, the section's room, a semester of Plan and a few of Todo's cards land and stay. On a phone only the current piece shows. The steps above the screen, the problems chip and Tab (focus inside a step) reach every stage without scrolling.
-- **The section's fill** eases to the current product's soft color, with the grain.
+- **The section's fill** eases to the current product's soft color, with the grain. A step's own color (its heading, mark, checks and link) comes up with it, on the same curve and time, and goes as the page moves on: until then the step is in ink, so no product's color sits on another's. Both read the one stage in `story.tsx`.
 - **After the story:** "Good to know": what it costs, what needs an account, where the data comes from and that the code is public, then View schedule once more and the footer.
 - **Words** (owner, 2026-12-05): headings are plain and informative, never slogans. The headline says what Terpsicle is ("Free planning tools for UMD students"); each step is headed by its product's name, with one sentence under it saying what it does.
 
@@ -314,4 +315,4 @@ After four prototype rounds the owner picked round 4's version B, "Guide", with 
 
 **Speed and search:** everything but the demos is server-rendered at its final size, so nothing shifts; the pieces only move with transforms and their code loads in its own chunk once the steps come near. The headline's font and the week's mono face are preloaded. The head carries the title, description, canonical URL, Open Graph and Twitter cards, and JSON-LD (WebSite, Organization, WebApplication: free, runs in a browser, no rating). `public/og.png` is drawn from Plan A's week by `scripts/build-og-image.ts`.
 
-**Motion:** transform and opacity, 0.3–0.5s on a spring; the misprint settles once. Reduced motion gets every stage's final frame with no transition.
+**Motion:** transform and opacity, 0.3–0.5s on a spring; the misprint settles once. Reduced motion gets every stage's final frame with no transition. A link into the app grows the screen into it (docs/decisions.md, "The sample grows into the app").

@@ -1,9 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, ChevronDown, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { create } from "zustand";
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { PanelNote } from "~/components/panel";
+import { focusInDrawer } from "~/components/workbench/drawer-raise";
+import { opensDrill } from "~/components/workbench/drill-focus";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
   fourYearSearchInfo,
@@ -33,9 +45,9 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
-import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
+import { searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
-import { useSearchEngine } from "~/state/search-engine";
+import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import {
   ActionMenu,
   ActionMenuRadioGroup,
@@ -48,11 +60,13 @@ import {
   CourseResultRow,
   CourseSearchField,
   enterRow,
+  SEARCH_EMPTY_PLACE,
 } from "~/ui/course-search";
+import { EmptyState } from "~/ui/empty-state";
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow, ROW_REVEAL } from "~/ui/list-row";
+import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -70,7 +84,10 @@ import {
   RemoveFooter,
   TermField,
 } from "./entry-controls";
+import { useGenEdStarts } from "./gen-eds";
 import { useModel, usePlanNav } from "./model";
+import { useSearchFocus } from "./search-focus";
+import { useCreditsLine } from "./summary";
 import { showPlanNote } from "./toasts";
 import { PlanView } from "./views";
 import { showAdded } from "./workbench-store";
@@ -83,45 +100,21 @@ import { showAdded } from "./workbench-store";
 // remove; without one, Add goes to the semester its menu names. Typing
 // CMSC4XX or "any DSHS", or one GenEd chip alone, offers a placeholder
 // first. From a placeholder's "Pick a course", results are what can replace
-// it; from Progress's "Find", its GenEd's chip is on.
+// it; from a GenEd you still need, its chip is on. Before anything's typed,
+// those GenEds are the list.
 
 export const SEARCH_INPUT_ID = "plan-search";
 
 /** The chips the course index can answer: it has no sections. */
 const PLAN_FILTERS: readonly FilterName[] = ["gen-eds", "credits", "level"];
 
-/**
- * Asks the search box for focus: "Add a course", "Find", "Pick a
- * course" and `/` do, and so does opening the tab. Changing the semester
- * from the phone's strip doesn't, so the keyboard doesn't pop up for it.
- */
-export const useSearchFocus = create<{
-  asked: number;
-  /**
-   * The last request the box took. A request is taken once: coming back to
-   * Search later (Back from Reviews) doesn't bring up a phone's keyboard,
-   * and with it the drawer, over the semesters.
-   */
-  answered: number;
-  /** The last request was the search shortcut's: select what's in the box. */
-  replace: boolean;
-  /** Where Search was opened from, for `four_year_course_added`. */
-  via: "search" | "column";
-}>()(() => ({ asked: 0, answered: 0, replace: false, via: "search" }));
-
-export function focusSearch(
-  via: "search" | "column" = "search",
-  replace = false,
-): void {
-  useSearchFocus.setState((s) => ({ asked: s.asked + 1, via, replace }));
-}
-
 /** Enter in the box acts on the highlighted result, else the top one. */
 const ENTER = "↵";
 
 const rowId = (index: number) => `plan-search-result-${index}`;
 
-function ResultRow({
+/** Memoized: a row draws again when it changes, not with every letter. */
+const ResultRow = memo(function ResultRow({
   index,
   row,
   action,
@@ -137,7 +130,7 @@ function ResultRow({
   row: CourseSearchRow;
   action: string;
   actionLabel: string;
-  onAct: () => void;
+  onAct: (code: string) => void;
   /** The semester it's already in, when that's the one you're adding to: no second copy. */
   addedTo?: FourYearTerm | null;
   /** The arrow keys' or the pointer's row, which Enter takes. */
@@ -145,7 +138,7 @@ function ResultRow({
   /** Enter in the box would act on it. */
   enter: boolean;
   /** The pointer moved onto it. */
-  onPoint: () => void;
+  onPoint: (index: number) => void;
   /** The rows' departments' offering history, once it's in. */
   history: Offerings | null;
 }) {
@@ -177,7 +170,7 @@ function ResultRow({
         )
       }
       onPointerMove={(e) => {
-        if (!active && pointerMoved(e.nativeEvent)) onPoint();
+        if (!active && pointerMoved(e.nativeEvent)) onPoint(index);
       }}
       state={active ? "previewed" : undefined}
       action={
@@ -202,7 +195,7 @@ function ResultRow({
               aria-label={actionLabel}
               // Above the row's About button, which covers the whole row.
               className={cn("relative z-10", active ? undefined : ROW_REVEAL)}
-              onClick={onAct}
+              onClick={() => onAct(code)}
             >
               {action}
             </Button>
@@ -213,17 +206,18 @@ function ResultRow({
       {(lines) => (
         <button
           type="button"
+          {...opensDrill(`course:${code}`)}
           onClick={() =>
             nav.go({ course: code, credit: undefined }, { drill: true })
           }
-          className="block w-full min-w-0 text-left after:absolute after:inset-0"
+          className={cn("block w-full min-w-0 text-left", ROW_COVER)}
         >
           {lines}
         </button>
       )}
     </CourseResultRow>
   );
-}
+});
 
 /** What a row's offering reads: the history, and the newest term Testudo lists. */
 type Offerings = {
@@ -307,7 +301,7 @@ export function SearchView() {
   const nav = usePlanNav();
   // The URL keeps the query (`?q=`, replaced as you type) so Back from a
   // course lands on the same results; this mirrors it so typing never waits.
-  const urlQuery = nav.search.q ?? "";
+  const urlQuery = useSearch({ from: "/plan", select: (s) => s.q }) ?? "";
   const [query, setQuery] = useState(urlQuery);
   const written = useRef(urlQuery);
   useEffect(() => {
@@ -330,6 +324,10 @@ export function SearchView() {
     const { gened, credits, level } = filterParams(next);
     nav.go({ gened, credits, level });
   };
+  // The box and the chips answer at once; what they find follows in a render
+  // the next key interrupts, so a letter never waits for its results.
+  const asking = useMemo(() => ({ query, filters }), [query, filters]);
+  const shown = useDeferredValue(asking);
   const input = useRef<HTMLInputElement>(null);
   const {
     rows,
@@ -338,38 +336,58 @@ export function SearchView() {
     retry: retrySearch,
   } = useCourseSearch();
   const client = useQueryClient();
-  const engine = useSearchEngine();
+  const index = useSearchIndex(rows, rowDocs);
   const info = useMemo(() => (rows ? fourYearSearchInfo(rows) : null), [rows]);
 
   const resolving = useResolving();
+  const planCredits = useCreditsLine();
+  const starts = useGenEdStarts();
 
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
-    // On a phone the panel is in the drawer: focus raises it too.
+    // On a phone the panel is in the drawer, which goes up for the box.
     const { answered, replace } = useSearchFocus.getState();
     if (asked <= answered) return;
     useSearchFocus.setState({ answered: asked });
-    if (replace) focusToReplace(input.current);
-    else input.current?.focus();
+    focusInDrawer(input.current, replace);
   }, [asked]);
 
   const result = useMemo(
     () =>
-      rows && engine
-        ? searchFourYearCourses(engine, rows, query, filters, {
+      rows && index
+        ? searchFourYearCourses(index, rows, shown.query, shown.filters, {
             wildcard: resolving?.wildcard ?? null,
           })
         : null,
-    [rows, engine, query, filters, resolving],
+    [rows, index, shown, resolving],
   );
   const offerings = useResultOfferings(result?.rows);
-  const offer = resolving ? null : placeholderOffer(query, filters);
+  const offer = resolving ? null : placeholderOffer(shown.query, shown.filters);
   // A code Testudo's list doesn't have (an honors seminar that isn't
   // offered now, a course since dropped): it can still go in the plan, and
   // its course info answers what Testudo can't (V3 §2.8).
   const unlisted =
-    resolving || offer || !rows ? null : unlistedCode(query, rows);
+    resolving || offer || !rows ? null : unlistedCode(shown.query, rows);
   const targetName = fourYearTermLabel(target);
+  // A whole first row under the field: with less than about two rows' room
+  // (a small phone at 200% text, as Schedule's `few-rows`), the filters and
+  // the semester above the results leave it none, so a new query's list
+  // scrolls just far enough to show it. With room, nothing moves.
+  const listed = (result?.total ?? 0) > 0 || offer !== null || !!unlisted;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
+  useLayoutEffect(() => {
+    const row = listed ? document.getElementById(rowId(0)) : null;
+    const body = row?.closest<HTMLElement>("[data-panel-body]");
+    if (!row || !body) return;
+    const rem = Number.parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+    if (body.clientHeight >= 20 * rem) return;
+    const at = row.getBoundingClientRect();
+    const room = body.getBoundingClientRect();
+    const over = at.bottom - room.bottom;
+    if (over > 0) body.scrollTop += Math.min(over, at.top - room.top);
+  }, [shown.query, listed]);
   const inTarget = useMemo(
     () =>
       new Set(
@@ -386,10 +404,10 @@ export function SearchView() {
   // The pointer is already on its row: pointing never scrolls the list, nor
   // reads the row out.
   const [pointed, setPointed] = useState(false);
-  const point = (index: number) => {
+  const point = useCallback((index: number) => {
     setActive(index);
     setPointed(true);
-  };
+  }, []);
   const first = offer || unlisted ? 1 : 0;
   const count = first + (result?.rows.length ?? 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
@@ -406,16 +424,22 @@ export function SearchView() {
     type("");
     if (!query.trim()) setFilters(NO_FILTERS);
   };
-  const pick = (code: string) => {
-    if (!resolving) return;
-    void pickForPlaceholder(resolving.id, code, client);
-    nav.go({ wildcard: undefined, q: undefined });
-  };
-  const add = (code: string) => {
-    if (inTarget.has(code))
-      return showPlanNote(`${code}'s already in ${targetName}`);
-    showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
-  };
+  const pick = useCallback(
+    (code: string) => {
+      if (!resolving) return;
+      void pickForPlaceholder(resolving.id, code, client);
+      nav.go({ wildcard: undefined, q: undefined });
+    },
+    [resolving, client, nav],
+  );
+  const add = useCallback(
+    (code: string) => {
+      if (inTarget.has(code))
+        return showPlanNote(`${code}'s already in ${targetName}`);
+      showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
+    },
+    [inTarget, targetName, doc, target],
+  );
   /** Enter: what the row's button does. */
   const actOn = (index: number) => {
     if (offer && index === 0) return addOffer(offer);
@@ -452,6 +476,7 @@ export function SearchView() {
               : undefined
           }
           count={count}
+          pending={shown !== asking}
           active={active}
           onActiveChange={(next) => {
             setActive(next);
@@ -497,6 +522,7 @@ export function SearchView() {
             filters={filters}
             onChange={(next) => setFilters(next)}
             show={PLAN_FILTERS}
+            found={result ? result.total : null}
           />
         )}
         {resolving ? (
@@ -505,9 +531,12 @@ export function SearchView() {
             onStop={() => nav.go({ wildcard: undefined, q: undefined })}
           />
         ) : (
-          <p className="flex min-h-6 items-center text-muted text-xs">
+          // The plan's running total beside where the next course goes: with
+          // Search open, Overview isn't there to say it.
+          <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-muted text-xs">
             {nav.search.semester === target ? <ScopeChip /> : <TargetMenu />}
-          </p>
+            {planCredits ? <span className="tnum">{planCredits}</span> : null}
+          </div>
         )}
       </div>
 
@@ -600,18 +629,30 @@ export function SearchView() {
           retryTooltip="Load the course list again"
         />
       ) : !result ? (
-        <RowSkeleton rows={4} label="Loading the course list" />
+        // Under the room "N courses" takes over the list.
+        <RowSkeleton
+          rows={4}
+          label="Loading the course list"
+          className="pt-8"
+        />
       ) : result.total === 0 ? (
-        offer || unlisted ? null : (
-          <PanelNote>
-            {resolving
-              ? `Nothing in Testudo matches ${entryName(resolving)}${query.trim() ? ` and "${query.trim()}"` : ""}.`
-              : query.trim()
-                ? `Nothing matches "${query.trim()}".`
-                : isFiltering(filters)
-                  ? "Nothing matches these filters. Turn one off to see more."
-                  : "Find any course in Testudo by its code or title, or add a placeholder like CMSC4XX."}
-          </PanelNote>
+        offer || unlisted ? null : starts &&
+          !resolving &&
+          shown.query.trim() === "" &&
+          !isFiltering(shown.filters) ? (
+          starts
+        ) : (
+          <div role="status" className="flex min-h-0 flex-1 flex-col">
+            <EmptyState
+              headingLevel={3}
+              className={SEARCH_EMPTY_PLACE}
+              {...nothingFound(
+                shown.query.trim(),
+                resolving,
+                isFiltering(shown.filters),
+              )}
+            />
+          </div>
         )
       ) : (
         <>
@@ -619,7 +660,7 @@ export function SearchView() {
             <span className="tnum mr-auto">
               {result.total} {result.total === 1 ? "course" : "courses"}
             </span>
-            {isFiltering(filters) && !resolving ? (
+            {isFiltering(shown.filters) && !resolving ? (
               <WithTooltip label="Turn every filter off">
                 <button
                   type="button"
@@ -648,10 +689,10 @@ export function SearchView() {
                     row={row}
                     action="Pick"
                     actionLabel={`Use ${row[0]} for ${entryName(resolving)}`}
-                    onAct={() => pick(row[0])}
+                    onAct={pick}
                     active={active === index}
                     enter={enterAt === index}
-                    onPoint={() => point(index)}
+                    onPoint={point}
                     history={offerings}
                   />
                 ) : (
@@ -661,11 +702,11 @@ export function SearchView() {
                     row={row}
                     action="Add"
                     actionLabel={`Add ${row[0]} to ${targetName}`}
-                    onAct={() => add(row[0])}
+                    onAct={add}
                     addedTo={inTarget.has(row[0]) ? target : null}
                     active={active === index}
                     enter={enterAt === index}
-                    onPoint={() => point(index)}
+                    onPoint={point}
                     history={offerings}
                   />
                 );
@@ -682,6 +723,47 @@ export function SearchView() {
       )}
     </PlanView>
   );
+}
+
+/**
+ * What Search says with no rows: where to start, before you've typed, else
+ * what it looked for. The same empty state as Schedule's Search, in the
+ * words of one that searches every term and takes placeholders.
+ */
+function nothingFound(
+  query: string,
+  resolving: FourYearWildcardEntry | null,
+  filtering: boolean,
+): { title: string; line: ReactNode } {
+  if (resolving)
+    return {
+      title: query ? `No courses match "${query}"` : "No courses match",
+      line: query
+        ? `This looks only at courses that can fill ${entryName(resolving)}.`
+        : `Testudo lists no course that can fill ${entryName(resolving)}.`,
+    };
+  if (query)
+    return {
+      title: `No courses match "${query}"`,
+      line: filtering
+        ? "Your filters may be why."
+        : "Try another code, or a word from its title.",
+    };
+  if (filtering)
+    return {
+      title: "No courses match",
+      line: "Turn a filter off to see more.",
+    };
+  return {
+    title: "Find a course",
+    line: (
+      <>
+        Type a code or title from any term. A placeholder like{" "}
+        <span className="ident">CMSC4XX</span> or{" "}
+        <span className="ident">DSHS</span> holds a spot.
+      </>
+    ),
+  };
 }
 
 /**
@@ -721,7 +803,8 @@ function TargetMenu() {
   const nav = usePlanNav();
   const terms = columns.includes(target) ? columns : [...columns, target];
   return (
-    <span className="flex items-center gap-2">
+    // The semester goes under the words when large text leaves no room.
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       Adding to
       <ActionMenu
         title="Add courses to"

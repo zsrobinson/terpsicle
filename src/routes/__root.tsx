@@ -19,11 +19,15 @@ import { Pwa } from "~/features/pwa/pwa";
 import { pwaLinks, pwaMeta, themeColorMeta } from "~/features/pwa/pwa-head";
 import { routeStates } from "~/features/site/lazy-route-states";
 import { ActivityLogBoot } from "~/lib/activity-log-boot";
+import { initAnalytics } from "~/lib/analytics";
+import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { markBooted } from "~/lib/booted";
+import { sayHello } from "~/lib/hello";
 import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
 import { installPressState } from "~/lib/press-state";
 import type { RouterContext } from "~/lib/query-client";
+import { sessionMark } from "~/lib/session-mark";
 import { SheetIndent } from "~/ui/sheet-indent";
 import { TooltipProvider } from "~/ui/tooltip-provider";
 import appCss from "../styles.css?url";
@@ -41,16 +45,21 @@ const Toaster = lazyComponent<object>(
   { Loading: null },
 );
 
-function Toasts() {
+function IdleContent() {
   const [mounted, setMounted] = useState(false);
   // Once the browser is idle, so its code isn't parsed while the page is
   // still getting ready to answer a tap.
   useEffect(() => {
+    // Products can start analytics sooner. Reading pages and / wait for idle.
+    const ready = () => {
+      setMounted(true);
+      void initAnalytics();
+    };
     if (typeof requestIdleCallback !== "function") {
-      const timer = setTimeout(() => setMounted(true), 1);
+      const timer = setTimeout(ready, 1);
       return () => clearTimeout(timer);
     }
-    const idle = requestIdleCallback(() => setMounted(true), { timeout: 2000 });
+    const idle = requestIdleCallback(ready, { timeout: 2000 });
     return () => cancelIdleCallback(idle);
   }, []);
   if (!mounted) return null;
@@ -152,6 +161,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-product={product ?? undefined}
+      {...{ [BOOT_ATTRS.account]: sessionMark() }}
       suppressHydrationWarning
     >
       <head>
@@ -192,6 +202,8 @@ function RootLayout() {
   useEffect(markBooted, []);
   // A finger's press shows at once.
   useEffect(installPressState, []);
+  // For whoever opens the console.
+  useEffect(sayHello, []);
   // `/` has none of the app's shortcuts to show.
   const marketing = useRouterState({
     select: (state) => isMarketingPage(state.matches),
@@ -211,7 +223,7 @@ function RootLayout() {
         <Outlet />
         <Pwa />
       </SheetIndent>
-      <Toasts />
+      <IdleContent />
       {/* Hold ⌘ to see the keys, `?` for all of them. */}
       {marketing ? null : <KeysLayer />}
     </TooltipProvider>

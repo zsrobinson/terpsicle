@@ -28,10 +28,9 @@ const Text = z.union([z.string(), z.number(), z.boolean()]).transform(String);
 /** A connection's id (`M:ESJ>IRB`) as a path or search param. */
 export const ConnectionIdSchema = z.string().min(1).max(64);
 /**
- * A generated result's id, as a path or search param: its sorted section
- * keys joined by commas, so as long as the plan. 640 fits the 40 sections a
- * plan can hold (`registered`'s cap in local.ts) at 15 characters each; 64
- * cut off plans of six courses, whose details then never opened.
+ * A generated result's id, as a path or search param: its sorted section keys
+ * joined by commas, so as long as the plan. 640 fits the 40 sections a plan can
+ * hold (`registered`'s cap in local.ts) at 15 characters each.
  */
 export const ResultIdSchema = z.string().min(1).max(640);
 
@@ -196,11 +195,14 @@ export type LegacyScheduleSearchInput = z.input<
 >;
 
 /**
- * What the scheduler keeps in a history entry's state: that it wrote the
- * entry (so the one before is the app's too, or this is the app's first),
- * the short name of the view Back returns to ("Search", "CMSC351"), and
- * where course details should jump on arrival (a scroll target, not a
- * place). Anything else there (the router's keys, another page's) is ignored.
+ * What the scheduler keeps in a history entry's state:
+ * - that it wrote the entry, so the one before is the app's too, or this is the
+ *   app's first
+ * - the short name of the view Back returns to ("Search", "CMSC351")
+ * - where course details should jump on arrival (a scroll target, not a place)
+ * - that the app wrote it as the page arrived (a link's view put over its tab,
+ *   the saved view a plain `/schedule` opens), not for a move someone made
+ * Anything else there (the router's keys, another page's) is ignored.
  */
 export const ScheduleHistoryStateSchema = z
   .object({
@@ -208,6 +210,7 @@ export const ScheduleHistoryStateSchema = z
     backLabel: z.string().min(1).max(80).optional().catch(undefined),
     backMono: z.boolean().optional().catch(undefined),
     detailsTab: CourseDetailsTabSchema.optional().catch(undefined),
+    arrival: z.literal(true).optional().catch(undefined),
   })
   .catch({});
 export type ScheduleHistoryState = z.infer<typeof ScheduleHistoryStateSchema>;

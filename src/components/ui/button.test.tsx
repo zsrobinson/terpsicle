@@ -22,11 +22,11 @@ describe("Button", () => {
     expect(button).toHaveClass(
       "rounded-lg",
       "border-hairline",
-      "focus-visible:ring-3",
+      "focus-ring",
       "min-h-7",
       // Compact on a phone too, with a 44px hit area around it.
       "max-md:min-h-9",
-      "max-md:hit",
+      "finger:hit",
     );
     // No type is added: in a form it submits, as a plain <button> does.
     // Only what floats casts a shadow.

@@ -385,11 +385,9 @@ export function SortControl({ sort }: { sort: ReviewSort }) {
           });
         }}
       >
-        <WithTooltip label="Sort the reviews by date or by rating">
-          <SelectTrigger id={id} className="h-9 w-40 text-xs max-sm:w-full">
-            <SelectValue />
-          </SelectTrigger>
-        </WithTooltip>
+        <SelectTrigger id={id} className="w-40 max-sm:w-full">
+          <SelectValue />
+        </SelectTrigger>
         <SelectContent align="end">
           {REVIEW_SORTS.map((s) => (
             <SelectItem key={s} value={s}>
@@ -411,7 +409,6 @@ export function SortControl({ sort }: { sort: ReviewSort }) {
  */
 export function ReviewFilter({
   label,
-  tooltip,
   all,
   value,
   options,
@@ -422,12 +419,17 @@ export function ReviewFilter({
 }: {
   /** Read out: "Course", "Instructor". */
   label: string;
-  tooltip: string;
   /** The first choice: "All courses", "All instructors". */
   all: string;
   /** The picked option's value; null for `all`. */
   value: string | null;
-  options: readonly { value: string; label: string; ident?: boolean }[];
+  options: readonly {
+    value: string;
+    label: string;
+    ident?: boolean;
+    /** Muted words after it in the list: "didn't teach". */
+    note?: string;
+  }[];
   onPick: (value: string | null) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -448,11 +450,9 @@ export function ReviewFilter({
         open={open}
         onOpenChange={onOpenChange}
       >
-        <WithTooltip label={tooltip}>
-          <SelectTrigger id={id} className="h-9 w-44 text-xs max-sm:w-full">
-            <SelectValue />
-          </SelectTrigger>
-        </WithTooltip>
+        <SelectTrigger id={id} className="w-48 max-sm:w-full">
+          <SelectValue />
+        </SelectTrigger>
         <SelectContent align="end" className="max-h-80">
           <SelectItem value={ALL}>{all}</SelectItem>
           {options.map((o) => (
@@ -460,6 +460,7 @@ export function ReviewFilter({
               key={o.value}
               value={o.value}
               className={o.ident ? "ident" : undefined}
+              note={o.note}
             >
               {o.label}
             </SelectItem>

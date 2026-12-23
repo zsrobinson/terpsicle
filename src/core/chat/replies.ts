@@ -6,10 +6,9 @@ import {
 import type { ChatItem, Conversation } from "./conversation";
 import { chatPreview } from "./notify";
 
-// Replies, as Discord has them (the owner, 2026-12-07: "threads not
-// necessary … just regular replies would be nice. same sort of ui as
-// discord."): a reply sits in the room's stream like any message, under a
-// quote of the message it answers, and the quote takes you there.
+// Replies, as Discord has them: a reply sits in the room's stream like any
+// message, under a quote of the message it answers, and the quote takes you
+// there.
 
 /** What a quote says when there's nothing to show of the original. */
 export const REPLY_UNAVAILABLE_WORDS = "Original message was deleted";

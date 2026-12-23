@@ -1,6 +1,11 @@
 import { cn } from "cn";
 import { Fragment } from "react";
-import { MessageText, messageToText } from "~/components/message-text";
+import { EasternMark } from "~/components/eastern-mark";
+import {
+  lastTime,
+  MessageText,
+  messageToText,
+} from "~/components/message-text";
 import type { Message, MessagePart } from "~/core/schema";
 import { RADIUS } from "~/ui/radius";
 import { openSubject } from "./actions";
@@ -9,19 +14,15 @@ import { openSubject } from "./actions";
 // and courses, sections and blocks as links to what they name. Use it outside
 // other buttons; inside one, use `MessageText` (plain).
 
-export function LinkedMessage({
-  message,
-  className,
-}: {
-  message: Message;
-  className?: string;
-}) {
+export function LinkedMessage({ message }: { message: Message }) {
+  const last = lastTime(message);
   return (
-    <span className={className}>
+    <span>
       {message.map((part, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional and never reorder
         <Fragment key={i}>
           <Part part={part} />
+          {i === last ? <EasternMark /> : null}
         </Fragment>
       ))}
     </span>
@@ -57,7 +58,7 @@ function Part({ part }: { part: MessagePart }) {
         </PartLink>
       );
     default:
-      return <MessageText message={[part]} />;
+      return <MessageText message={[part]} zone={false} />;
   }
 }
 

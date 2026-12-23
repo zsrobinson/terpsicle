@@ -225,9 +225,9 @@ export const MOST_REVIEWED_MAX = 24;
 export const PlanetTerpIndexSchema = z.object({
   schemaVersion: planetterpVersion,
   /**
-   * Slug → [PlanetTerp's name, the departments whose files list them,
-   * sorted, and their PlanetTerp review count]. The count was added later
-   * without a version bump: an older index's entries have two items.
+   * Slug → [PlanetTerp's name, the departments whose files list them, sorted,
+   * and their PlanetTerp review count]. An older index's entries have only the
+   * first two.
    */
   instructors: z.record(
     InstructorSlugSchema,
@@ -246,8 +246,8 @@ export const PlanetTerpIndexSchema = z.object({
     .max(MOST_TAKEN_MAX),
   /**
    * [slug, name, reviews, rating], the professors with the most PlanetTerp
-   * reviews: Reviews' front page lists them beside the most-taken courses,
-   * as equals. Added later, so an older index reads as none.
+   * reviews: Reviews' front page lists them beside the most-taken courses. An
+   * older index reads as none.
    */
   mostReviewed: z
     .array(

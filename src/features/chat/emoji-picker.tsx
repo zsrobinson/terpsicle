@@ -292,7 +292,6 @@ const EmojiSection = memo(function EmojiSection({
               className={cn(
                 "flex size-8 items-center justify-center text-xl leading-none outline-none max-md:size-11 max-md:text-2xl",
                 RADIUS.row,
-                "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 // Yours is selected: pointing at it changes nothing.
                 mine ? "bg-hover-weak active:bg-hover" : "hover:bg-hover",
                 !allowed && "opacity-40",

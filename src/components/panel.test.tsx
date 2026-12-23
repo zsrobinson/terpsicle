@@ -7,12 +7,11 @@ import {
   ListRow,
   PanelBody,
   PanelFooter,
-  PanelLabel,
   PanelNote,
   SectionHeader,
 } from "./panel";
 
-// The shared panel anatomy (docs/UX-REVIEW.md §2.3): what features rely on.
+// The shared panel anatomy (docs/RULES.md §8): what features rely on.
 
 describe("SectionHeader", () => {
   it("shows a title, a count and its controls in a bar that can stick", () => {
@@ -61,12 +60,6 @@ describe("SectionHeader", () => {
       expect(el.className).not.toMatch(
         /\bborder-(t|b|y)\b|\b(before|after):bg-hairline\b/,
       );
-  });
-
-  it("draws every section the same way: PanelLabel is the label too", () => {
-    const { container } = render(<PanelLabel>Bookmarked</PanelLabel>);
-    expect(container.firstChild).toHaveTextContent("Bookmarked");
-    expect(container.firstChild).toHaveClass("h-(--band-height)", "bg-bg");
   });
 });
 

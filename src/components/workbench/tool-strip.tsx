@@ -1,7 +1,6 @@
 import { cn } from "cn";
-import { Ellipsis, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
-  type ReactElement,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -13,84 +12,111 @@ import {
 import { SlidingPill } from "~/ui/sliding-pill";
 import { WithTooltip } from "~/ui/tooltip";
 
-// The tool strip (CONTEXT.md, "Tool strip"; docs/PRODUCT-MODEL.md §2.3):
-// the workbench drawer's header on a phone, which is the rail turned
-// sideways. Each tool is its icon; the one you're on is a pill with its
-// name, the same `SlidingPill` as the tab bar under it, so the two rows read
-// as one control at two depths. It's 48px, one row; a drill-in's Back and
-// the object's name take its place (the product leaves it out then).
+// The tool strip (CONTEXT.md, "Tool strip"; docs/PRODUCT-MODEL.md §2.3): the
+// workbench drawer's header on a phone, which is the rail turned sideways. Each
+// tool is its icon; the one you're on is a `SlidingPill` with its name, as in
+// the tab bar. A drill-in's Back and the object's name take its place (the
+// product leaves it out then). It may end in a control for the view behind the
+// drawer (Schedule's Day and Week).
 //
-// Its tools and the current one's name fit 375px. Where they don't (a
-// 320px phone, large text) the strip never scrolls sideways (review r7):
-// every tool, the current one too, is its icon alone, its pill still
-// marking it and its name in its tooltip and for a screen reader.
+// Where its tools and the current one's name don't fit, the strip never scrolls
+// sideways. First the current tool is its name alone, without its icon: on a
+// phone nothing else names it. Then (a 320px phone, large text) every tool is
+// its icon, its name in its tooltip and for a screen reader.
 
 export function ToolStrip({
   label,
+  end,
   children,
 }: {
   /** The navigation's name for a screen reader ("Tools"). */
   label: string;
+  /** A control beside the tools, at the row's end: not one of them. */
+  end?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const compact = useCompact(ref);
-  return (
+  const fit = useFit(ref);
+  const tools = (
     <nav
       ref={ref}
       aria-label={label}
       data-tool-strip=""
-      data-compact={compact ? "" : undefined}
+      data-fit={fit}
       // `justify-between` falls back to the start if the tools still
       // overflow (very large text), where `around` would push the first
       // one out of reach.
       className={cn(
-        "flex h-12 shrink-0 items-center justify-between gap-0.5 overflow-x-auto border-hairline border-b px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        // Compact: the current tool's name stays closed, as the others' are.
-        "data-compact:[&_[data-tab-label]]:ml-0! data-compact:[&_[data-tab-label]]:max-w-0! data-compact:[&_[data-tab-label]]:opacity-0!",
+        "flex h-full min-w-0 flex-1 items-center justify-between overflow-x-auto pl-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        !end && "pr-2",
+        // Two tools (Plan's) sit together, not at opposite edges.
+        "has-[>:nth-child(2):last-child]:justify-start has-[>:nth-child(2):last-child]:gap-2",
+        // The current tool's name stays closed, as the others' are.
+        "data-[fit=icons]:[&_[data-tab-label]]:ml-0! data-[fit=icons]:[&_[data-tab-label]]:max-w-0! data-[fit=icons]:[&_[data-tab-label]]:opacity-0!",
+        // The current tool's icon gives its room to its name.
+        "data-[fit=name]:[&_[aria-pressed=true]_[data-tab-icon]]:hidden data-[fit=name]:[&_[aria-pressed=true]_[data-tab-label]]:ml-0!",
       )}
     >
       {children}
     </nav>
   );
+  return (
+    <div className="flex h-12 shrink-0 items-center border-hairline border-b">
+      {tools}
+      {end ? <div className="shrink-0 pr-3 pl-1">{end}</div> : null}
+    </div>
+  );
 }
 
 /** The room a current tool's name takes beside its icon (`ml-1.5`). */
 const NAME_GAP = 6;
+/** A tool's icon. */
+const ICON = 20;
+
+/** What the current tool shows: its icon and name, its name, or its icon. */
+type Fit = "whole" | "name" | "icons";
 
 /**
- * Whether the strip is too narrow for its tools and the widest name any of
- * them shows when current: then every tool is its icon. Measured against
- * the widest name, not the current one's, so choosing a tool never flips it
- * and nothing moves under the finger (docs/RULES.md).
+ * How much of the current tool the strip has room for beside the others.
+ * Measured against the widest name any of them shows when current, so choosing
+ * a tool never flips it and nothing moves under the finger.
  */
-function useCompact(ref: RefObject<HTMLElement | null>): boolean {
-  const [compact, setCompact] = useState(false);
+function useFit(ref: RefObject<HTMLElement | null>): Fit {
+  const [fit, setFit] = useState<Fit>("whole");
   const measure = useCallback(() => {
     const strip = ref.current;
     if (!strip) return;
     const style = getComputedStyle(strip);
     let need =
       Number.parseFloat(style.paddingLeft) +
-      Number.parseFloat(style.paddingRight) +
-      Number.parseFloat(style.columnGap || "0") *
-        Math.max(0, strip.children.length - 1);
+      Number.parseFloat(style.paddingRight);
     let widest = 0;
     for (const item of strip.children) {
       const name = item.querySelector<HTMLElement>("[data-tab-label]");
-      // The item at rest: its width less whatever of its name is open.
-      let rest = item.getBoundingClientRect().width;
-      if (name) {
-        rest -=
-          name.getBoundingClientRect().width +
-          Number.parseFloat(getComputedStyle(name).marginLeft);
-        // Its whole name, open or closed (it clips what's closed).
-        widest = Math.max(widest, name.scrollWidth);
-      }
-      need += Math.max(rest, MIN_ITEM);
+      const pill = item.querySelector<HTMLElement>("[data-tab-pill]");
+      // Its whole name, open or closed (it clips what's closed).
+      if (name) widest = Math.max(widest, name.scrollWidth);
+      // The item at rest, from its parts: its own width is mid-change as a
+      // name opens, and follows the fit this decides.
+      const around = pill && getComputedStyle(pill);
+      need += Math.max(
+        Number.parseFloat(getComputedStyle(item).minWidth) || 0,
+        around
+          ? Number.parseFloat(around.paddingLeft) +
+              Number.parseFloat(around.paddingRight) +
+              ICON
+          : 0,
+      );
     }
     if (widest > 0) need += widest + NAME_GAP;
-    setCompact(need > strip.clientWidth + 0.5);
+    const room = strip.clientWidth + 0.5;
+    setFit(
+      need <= room
+        ? "whole"
+        : need - ICON - NAME_GAP <= room
+          ? "name"
+          : "icons",
+    );
   }, [ref]);
   // After every render (a name can change), and on resize.
   useLayoutEffect(() => measure());
@@ -101,11 +127,8 @@ function useCompact(ref: RefObject<HTMLElement | null>): boolean {
     observer.observe(strip);
     return () => observer.disconnect();
   }, [measure, ref]);
-  return compact;
+  return fit;
 }
-
-/** An item's least width: its 44px target (`min-w-11`). */
-const MIN_ITEM = 44;
 
 /** Keeps the current tool in view when the strip scrolls sideways. */
 function useInView(current: boolean) {
@@ -176,35 +199,5 @@ export function ToolStripItem({
         />
       </button>
     </WithTooltip>
-  );
-}
-
-/**
- * The strip's last item: a menu of what the product keeps beside its tools
- * (Schedule's Undo and Redo). `menu` is the kit's `ActionMenu`, given this
- * trigger.
- */
-export function ToolStripMore({
-  label,
-  menu,
-}: {
-  /** What's in the menu, as its name. */
-  label: string;
-  /** Renders the menu around the trigger it's given. */
-  menu: (trigger: ReactElement) => ReactNode;
-}) {
-  return menu(
-    <button
-      type="button"
-      aria-label={label}
-      className={cn(ITEM, "text-muted data-popup-open:text-fg")}
-    >
-      <SlidingPill
-        current={false}
-        rest=""
-        icon={<Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />}
-        label=""
-      />
-    </button>,
   );
 }

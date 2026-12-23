@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aFourYear, aPlan, aPlanCourse, aPublishedCalendar } from "~/fixtures";
-import {
-  homeStatusLine,
-  homeTitle,
-  isHomeEmpty,
-  registeringTerm,
-} from "./header";
+import { aPublishedCalendar } from "~/fixtures";
+import { homeStatusLine, homeTitle } from "./header";
 
 // Home's header (docs/PRODUCT-MODEL.md §3, "/home"): the day as the title,
 // the week of the term under it, and when Home is empty.
@@ -24,56 +19,36 @@ describe("homeStatusLine", () => {
     classesStart: "2026-08-31",
     classesEnd: "2026-12-11",
   });
+  const spring = aPublishedCalendar({
+    termId: "202701",
+    classesStart: "2027-01-27",
+    classesEnd: "2027-05-11",
+  });
 
   it("counts the week of classes from the published calendar", () => {
-    expect(
-      homeStatusLine("2026-12-07", { now: "202608", next: "202701" }, [fall]),
-    ).toBe("Week 15 of Fall 2026");
-    expect(
-      homeStatusLine("2026-08-31", { now: "202608", next: "202701" }, [fall]),
-    ).toBe("Week 1 of Fall 2026");
+    expect(homeStatusLine("2026-12-07", "202608", [fall])).toBe(
+      "Week 15 of Fall 2026",
+    );
+    expect(homeStatusLine("2026-08-31", "202608", [fall])).toBe(
+      "Week 1 of Fall 2026",
+    );
   });
 
-  it("names the term around its classes, or before its calendar loads", () => {
-    expect(
-      homeStatusLine("2026-12-15", { now: "202608", next: "202701" }, [fall]),
-    ).toBe("Fall 2026");
-    expect(
-      homeStatusLine("2026-12-07", { now: "202608", next: "202701" }, []),
-    ).toBe("Fall 2026");
+  it("says when its classes are over, and names it before its calendar loads", () => {
+    expect(homeStatusLine("2026-12-15", "202608", [fall])).toBe(
+      "Fall 2026 classes are over",
+    );
+    expect(homeStatusLine("2026-12-07", "202608", [])).toBe("Fall 2026");
   });
 
-  it("says when no term is in session", () => {
-    expect(
-      homeStatusLine("2027-01-10", { now: null, next: "202701" }, []),
-    ).toBe("Between semesters");
-  });
-});
-
-describe("registeringTerm", () => {
-  it("is the next fall or spring, else the one in session", () => {
-    expect(registeringTerm({ now: "202608", next: "202701" })).toBe("202701");
-    expect(registeringTerm({ now: "202608", next: null })).toBe("202608");
-    expect(registeringTerm({ now: null, next: null })).toBeNull();
-  });
-});
-
-describe("isHomeEmpty", () => {
-  it("is empty with no plan anywhere", () => {
-    expect(isHomeEmpty({ plans: [], fourYear: null })).toBe(true);
-    // A plan with nothing in it is no plan yet.
-    expect(
-      isHomeEmpty({ plans: [aPlan({ courses: [] })], fourYear: null }),
-    ).toBe(true);
+  it("says when a term still to start begins", () => {
+    expect(homeStatusLine("2026-12-22", "202701", [fall, spring])).toBe(
+      "Spring 2027 starts Wednesday, January 27",
+    );
+    expect(homeStatusLine("2026-12-22", "202701", [fall])).toBe("Spring 2027");
   });
 
-  it("isn't, with a course in any term's plan or a four-year plan", () => {
-    expect(
-      isHomeEmpty({
-        plans: [aPlan({ courses: [aPlanCourse()] })],
-        fourYear: null,
-      }),
-    ).toBe(false);
-    expect(isHomeEmpty({ plans: [], fourYear: aFourYear() })).toBe(false);
+  it("says when there's no term to name", () => {
+    expect(homeStatusLine("2027-01-10", null, [])).toBe("Between semesters");
   });
 });

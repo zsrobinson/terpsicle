@@ -8,9 +8,9 @@
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { attemptBroke, isWebkitCompositorCrash } from "./checks";
+import { attemptBroke, isWebkitCompositorCrash, simulatorLoss } from "./checks";
 import type { Device, Engine } from "./device";
-import { Lab } from "./lab";
+import { Lab, Skip } from "./lab";
 import { shrinkVideo } from "./media";
 import {
   markdown,
@@ -20,7 +20,7 @@ import {
   tally,
 } from "./report";
 import { SCENARIOS } from "./scenarios";
-import { schedulerUrl } from "./url";
+import { pageUrl, schedulerUrl } from "./url";
 
 const ENGINES: Engine[] = ["webkit", "chromium", "android", "ios"];
 
@@ -112,6 +112,9 @@ const run: RunResult = {
   scenarios: [],
 };
 
+/** Every scenario has run: until then the result says how far it got. */
+let finished = false;
+
 function save(): void {
   run.ms = Date.now() - started;
   writeFileSync(path.join(out, "summary.json"), JSON.stringify(run, null, 1));
@@ -125,9 +128,15 @@ function save(): void {
   }
   // Three lines for the job summary (.github/workflows/mobile-lab.yml).
   const t = tally(run.scenarios);
+  // A run stopped part way (out of time) says so, never "Passed".
+  const verdict = finished
+    ? passed(run)
+      ? "Passed"
+      : "Failed"
+    : `Incomplete (${run.scenarios.length} of ${scenarios.length} scenarios)`;
   writeFileSync(
     path.join(out, "RESULT"),
-    `${passed(run) ? "Passed" : "Failed"}: ${t.failed} failed, ${t.warnings} warnings, ${t.errors} errors\n${engine}: ${run.device}\n${url}\n`,
+    `${verdict}: ${t.failed} failed, ${t.warnings} warnings, ${t.errors} errors${t.labErrors ? `, ${t.labErrors} lab errors (run again)` : ""}\n${engine}: ${run.device}\n${url}\n`,
   );
 }
 
@@ -140,7 +149,8 @@ async function attempt(
   const dir = path.join(out, id);
   mkdirSync(dir, { recursive: true });
   const t0 = Date.now();
-  const lab = new Lab(phone, url, dir, values.screenshots);
+  const start = scenario.path ? pageUrl(values.url, scenario.path) : url;
+  const lab = new Lab(phone, start, dir, values.screenshots);
   const result: ScenarioResult = {
     id,
     title: scenario.title,
@@ -152,15 +162,18 @@ async function attempt(
   };
   if (result.skipped) return { result, broke: false };
   try {
-    await phone.begin(url, record ? path.join(dir, "video") : null);
+    await phone.begin(start, record ? path.join(dir, "video") : null);
     await scenario.run(lab);
   } catch (error) {
-    result.error = error instanceof Error ? error.message : String(error);
-    console.error(`  ${id}: ${result.error}`);
-    try {
-      await lab.failure(error);
-    } catch {
-      // The device may be gone; the error above says why.
+    if (error instanceof Skip) result.skipped = error.message;
+    else result.error = error instanceof Error ? error.message : String(error);
+    if (result.error !== null) {
+      console.error(`  ${id}: ${result.error}`);
+      try {
+        await lab.failure(error);
+      } catch {
+        // The device may be gone; the error above says why.
+      }
     }
   }
   try {
@@ -209,6 +222,17 @@ function asCompositorCrash(
   }
 }
 
+/** Keeps an attempt the Simulator lost as evidence, apart from the app's failures. */
+function asLabError(result: ScenarioResult): void {
+  const oldId = result.id;
+  result.id = `${oldId}-lab-error`;
+  renameSync(path.join(out, oldId), path.join(out, result.id));
+  if (result.video) result.video = result.video.replace(oldId, result.id);
+  result.labError = result.error;
+  result.note = `The Simulator lost this attempt, not the page; the scenario ran again as ${oldId}.`;
+  result.error = null;
+}
+
 for (const scenario of scenarios) {
   let { result, broke } = await attempt(scenario, scenario.id, values.video);
   // WPE's compositor crash, up to twice: a page that sets it off every
@@ -224,6 +248,16 @@ for (const scenario of scenarios) {
     );
     ({ result, broke } = await attempt(scenario, scenario.id, values.video));
   }
+  // Once: Safari's debugger gone quiet, or the app shell never come.
+  if (simulatorLoss(engine, result.error)) {
+    asLabError(result);
+    run.scenarios.push(result);
+    save();
+    console.error(
+      `  ${scenario.id}: the Simulator lost it (${result.labError?.slice(0, 80)}); running it again`,
+    );
+    ({ result } = await attempt(scenario, scenario.id, values.video));
+  }
   run.scenarios.push(result);
   if (result.skipped)
     console.log(`${scenario.id}: skipped (${result.skipped})`);
@@ -235,10 +269,17 @@ for (const scenario of scenarios) {
   }
   save();
 }
-await phone.close().catch(() => undefined);
+// Closing is bounded: the report is what matters, and it's written next.
+await Promise.race([
+  phone.close().catch(() => undefined),
+  new Promise((resolve) => setTimeout(resolve, 60_000)),
+]);
+finished = true;
 save();
 const t = tally(run.scenarios);
 console.log(
-  `\n${passed(run) ? "PASSED" : "FAILED"}: ${t.failed} failed checks, ${t.warnings} warnings, ${t.errors} errors in ${Math.round(run.ms / 1000)} s\n${path.join(out, "README.md")}`,
+  `\n${passed(run) ? "PASSED" : "FAILED"}: ${t.failed} failed checks, ${t.warnings} warnings, ${t.errors} errors${t.labErrors ? `, ${t.labErrors} lab errors (run again)` : ""} in ${Math.round(run.ms / 1000)} s\n${path.join(out, "README.md")}`,
 );
-process.exitCode = passed(run) ? 0 : 1;
+// Out now, report written: nothing a device left open (a recorder, a
+// socket) may hold the job until its time runs out.
+process.exit(passed(run) ? 0 : 1);

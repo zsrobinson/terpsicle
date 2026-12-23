@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useId, useMemo, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { moreFiltersChanged } from "~/core/generate/draft";
 import {
   preferenceMark,
@@ -50,13 +51,11 @@ import {
 } from "./filter-words";
 
 // Generate's form, below the courses (SPEC §3.9; PRODUCT-MODEL
-// /schedule/generate): Filters as a list of settings, a label at the left
-// and its control at the right, the way a settings page reads. The three
-// most used show; More filters opens the rest on a click. Then Prefer: one
-// select for what puts the plans in order, which the results keep above
-// their list so changing it re-ranks them in place. Hovering or focusing a
-// control (or holding it, on a phone) opens a card with how the plans on
-// screen spread out on what it looks at (./chip-card).
+// /schedule/generate): Filters as a list of settings, the three most used, then
+// More filters. Then Prefer: one select for what puts the plans in order, which
+// the results keep above their list so changing it re-ranks them in place.
+// Hovering or focusing a control (or holding it, on a phone) opens a card with
+// how the plans on screen spread out on what it looks at (./chip-card).
 
 type Counts = ReadonlyMap<Relaxable, FilterCount> | null;
 
@@ -152,6 +151,7 @@ function TimeSetting({
           >
             <span className={cn(!on && "text-muted")}>
               {on ? formatTime(value) : "Any time"}
+              {on ? <EasternMark /> : null}
             </span>
           </SelectTrigger>
         </WithTooltip>
@@ -159,7 +159,10 @@ function TimeSetting({
           <SelectItem value={ANY}>Any time</SelectItem>
           {options.map((m) => (
             <SelectItem key={m} value={String(m)}>
-              <span className="tnum">{formatTime(m)}</span>
+              <span className="tnum">
+                {formatTime(m)}
+                <EasternMark />
+              </span>
             </SelectItem>
           ))}
         </SelectContent>
@@ -170,7 +173,7 @@ function TimeSetting({
 
 /** The select's look (~/ui/select, `sm`) on a menu's trigger, for a choice of several. */
 const SELECT_LOOK = cn(
-  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak max-md:hit max-md:h-9",
+  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-ring aria-expanded:bg-hover-weak finger:hit max-md:h-9",
   RADIUS.control,
   "w-36",
 );
@@ -317,11 +320,11 @@ function SwitchSetting({
 }) {
   const id = useId();
   return (
-    // The whole row is its tooltip's trigger: its label presses the switch,
-    // so hovering the words says what it does too, not just the switch. A disabled switch gets no pointer events; the row
-    // still keeps the tooltip. It sits beside the switch, centred on it:
-    // above or below the row it lay over "Days off" or "More filters"
-    // (docs/RULES.md §7).
+    // The whole row is its tooltip's trigger: its label presses the switch, so
+    // hovering the words says what it does too, and a disabled switch, which
+    // gets no pointer events, still has its tooltip. It sits beside the switch:
+    // above or below the row it would lie over its neighbours (docs/RULES.md
+    // §7).
     <WithTooltip
       label={checked ? `${countTip(count)}${tip}` : tip}
       card={card}
@@ -445,7 +448,7 @@ export function FilterFields({
         aria-controls={moreId}
         onClick={() => setMore((open) => !open)}
         className={cn(
-          "-mx-2 flex min-h-9 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
+          "focus-ring -mx-2 flex min-h-9 items-center gap-1.5 px-2 text-left text-muted text-sm transition-colors hover:bg-hover hover:text-fg max-md:min-h-11",
           RADIUS.row,
         )}
       >
@@ -530,10 +533,9 @@ export function FilterFields({
 }
 
 /**
- * What puts plans in order: one choice of six (PRODUCT-MODEL
- * /schedule/generate). It replaced six chips that cycled off, on and
- * "counts double" (docs/decisions.md, "Generate ranks by one preference").
- * Its card charts how the plans on screen spread out on it.
+ * What puts plans in order: one choice of six (docs/decisions.md, "Generate
+ * ranks by one preference"). Its card charts how the plans on screen spread out
+ * on it.
  */
 export function PreferSetting({
   rankBy,

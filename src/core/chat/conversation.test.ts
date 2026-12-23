@@ -19,8 +19,9 @@ import {
   listState,
   localId,
   newestInRoom,
+  stillThere,
   TYPING_SHOWS_MS,
-  typingIn,
+  typingEndsAt,
 } from "./conversation";
 import { chatMessageRef } from "./messages";
 import { replyQuote } from "./replies";
@@ -403,8 +404,45 @@ describe("conversationReducer", () => {
         who: { directoryId: "tstudent", name: me.name },
       }),
     );
-    expect(typingIn(state, room, NOW).map((t) => t.name)).toEqual([noor.name]);
-    expect(typingIn(state, room, NOW + TYPING_SHOWS_MS)).toEqual([]);
+    expect(state.typing[room]).toEqual([
+      expect.objectContaining({
+        name: noor.name,
+        until: NOW + TYPING_SHOWS_MS,
+      }),
+    ]);
+  });
+
+  it("stops showing someone typing when their message lands", () => {
+    const typing = (directoryId: string, name: string) =>
+      frame({ type: "typing", room, who: { directoryId, name } });
+    const state = run(
+      welcome(),
+      typing("noorh", noor.name),
+      typing("samk", "Sam Kim"),
+      frame({ type: "message", message: msg("m1", 1, { author: noor }) }),
+    );
+    expect(state.typing[room]?.map((t) => t.name)).toEqual(["Sam Kim"]);
+  });
+
+  it("says when the next typist stops showing, so the room wakes then", () => {
+    const typing = (directoryId: string, name: string, now: number) =>
+      ({
+        type: "frame",
+        frame: { type: "typing", room, who: { directoryId, name } },
+        now,
+      }) as const;
+    const state = run(
+      welcome(),
+      typing("noorh", noor.name, NOW),
+      typing("samk", "Sam Kim", NOW + 2_000),
+    );
+    const typists = state.typing[room] ?? [];
+    expect(typingEndsAt(typists, NOW)).toBe(NOW + TYPING_SHOWS_MS);
+    expect(typingEndsAt(typists, NOW + TYPING_SHOWS_MS)).toBe(
+      NOW + 2_000 + TYPING_SHOWS_MS,
+    );
+    expect(typingEndsAt(typists, NOW + 9_000)).toBeNull();
+    expect(typingEndsAt([], NOW)).toBeNull();
   });
 
   it("finds the newest message in a room, replies included", () => {
@@ -425,5 +463,36 @@ describe("chatMessageRef", () => {
       `${fixtureTermId}:CMSC351:01ABCDEFGH`,
     );
     expect(chatMessageRef("nope", "01ABCDEFGH")).toBeNull();
+  });
+});
+
+describe("stillThere", () => {
+  const target = { id: "message05", createdAt: at(5) };
+
+  it("knows a message in the room from one that's gone", () => {
+    const up = run(welcome(), page([msg("message05", 5), msg("message09", 9)]));
+    expect(stillThere(up, room, target)).toBe(true);
+    const deleted = conversationReducer(
+      up,
+      frame({ type: "deleted", room, id: "message05" }),
+    );
+    expect(stillThere(deleted, room, target)).toBe(false);
+    const hidden = conversationReducer(up, { type: "hide", id: "message05" });
+    expect(stillThere(hidden, room, target)).toBe(false);
+  });
+
+  it("is gone from an empty room, and from a page that starts before it", () => {
+    expect(stillThere(run(welcome(), page([])), room, target)).toBe(false);
+    const around = run(
+      welcome(),
+      page([msg("message04", 4), msg("message09", 9)], true),
+    );
+    expect(stillThere(around, room, target)).toBe(false);
+  });
+
+  it("can't tell before the room loads, or from one that's older than what has", () => {
+    expect(stillThere(run(welcome()), room, target)).toBeNull();
+    const newer = run(welcome(), page([msg("message09", 9)], true));
+    expect(stillThere(newer, room, target)).toBeNull();
   });
 });

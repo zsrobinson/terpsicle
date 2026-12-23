@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { pageHydrated } from "./account";
 import { scan } from "./axe";
 import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
+import { liveToasts } from "./toasts";
 
 // Terpsicle Plan (docs/V3.md §2.13) on `pnpm dev:mock`: the first visit,
 // adding a course and a placeholder from Search, moving a block with the
@@ -155,8 +156,10 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
     .getByRole("button", { name: "Add CMSC4XX to Spring 2027", exact: true })
     .click();
   await expect(spring.getByText("Any CMSC 400-level")).toBeVisible();
-  // The credits' one home: the summary line over the semesters, not the bar.
-  await expect(page.getByTestId("plan-credits")).toHaveText("6 of 120");
+  // The running total is beside the semester Search adds to, not in the bar.
+  await expect(
+    page.getByText("6 of 120 credits").filter({ visible: true }),
+  ).toBeVisible();
   await expect(page.getByRole("banner").getByText(/of 120/)).toHaveCount(0);
 
   if (isMobile) {
@@ -179,7 +182,9 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
     await fall2027.focus();
     await page.keyboard.press("Enter");
   }
-  await expect(page.getByText("Moved CMSC351 to Fall 2027")).toBeVisible();
+  await expect(
+    liveToasts(page).getByText("Moved CMSC351 to Fall 2027"),
+  ).toBeVisible();
 
   if (isMobile) await lowerPlanDrawer(page);
   const fall = await semester(page, isMobile, "Fall 2027");
@@ -187,7 +192,7 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
 
   // Undo with the keyboard: it goes back where it was.
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByText("Undone")).toBeVisible();
+  await expect(liveToasts(page).getByText("Undone")).toBeVisible();
   await expect(fall.getByText("CMSC351")).toHaveCount(0);
   const back = await semester(page, isMobile, "Spring 2027");
   await expect(back.getByText("CMSC351")).toBeVisible();
@@ -278,14 +283,14 @@ test("in Search, Enter takes the row the pointer or the arrow keys are on, the o
   await expect(inSpring(second)).toBeVisible();
 });
 
-test("the plan's summary fits beside a tablet's sidebar, every figure whole", async ({
+test("the plan's summary fits a tablet's sidebar, every figure whole", async ({
   page,
   isMobile,
 }) => {
   // Pages loaded in a loop: three times the one journey's budget
   // (scripts/e2e-budgets.ts).
   test.slow();
-  test.skip(isMobile, "a tablet's width, beside the sidebar");
+  test.skip(isMobile, "a tablet's width, in the sidebar");
   for (const width of [768, 900, 1023, 1280]) {
     await page.setViewportSize({ width, height: 1024 });
     await page.goto("/plan");
@@ -303,13 +308,9 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
     await expect(summary.getByTestId("plan-credits")).toHaveText(/\d/, {
       timeout: 20_000,
     });
-    // A dot only between two facts, never after the credits' meter.
-    const dot = summary.locator("[data-gen-eds-dot]");
-    await expect(dot).toHaveText("·");
-    await expect(dot).toBeHidden();
     const past = await summary.evaluate((section) => {
-      const board = section.parentElement?.getBoundingClientRect();
-      const right = Math.min(board?.right ?? innerWidth, innerWidth);
+      const panel = section.parentElement?.getBoundingClientRect();
+      const right = Math.min(panel?.right ?? innerWidth, innerWidth);
       return [...section.querySelectorAll("[data-figure]")]
         .filter((el) => {
           const r = el.getBoundingClientRect();
@@ -389,7 +390,7 @@ test("Problems says nothing it would take back while the plan's courses load", a
     };
     look();
   });
-  await page.goto("/plan/problems");
+  await page.goto("/plan");
   await expect(page.getByTestId("problem-prereq-order").first()).toBeAttached({
     timeout: 20_000,
   });
@@ -398,4 +399,49 @@ test("Problems says nothing it would take back while the plan's courses load", a
       ...(window as unknown as { said: Set<string> }).said,
     ]),
   ).toEqual([]);
+});
+
+test("on a short phone, a course's semester and grade show at half, before Remove", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's drawer");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/plan?demo=1");
+  await expect(page.getByText("14 credits").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.goto("/plan/course/CMSC330");
+  const drawer = page.locator("[data-workbench-drawer]");
+  const grabber = drawer.getByRole("button", { name: /the panel$/ });
+  await expect(async () => {
+    if ((await drawer.getAttribute("data-snap")) !== "half")
+      await grabber.click();
+    await expect(drawer).toHaveAttribute("data-snap", "half", {
+      timeout: 1000,
+    });
+  }).toPass();
+  // The drill-in's own scroll area (the course's details have one inside).
+  const body = drawer
+    .locator('section[aria-label="About CMSC330"] [data-panel-body]')
+    .first();
+  const semester = drawer.getByRole("button", { name: /\. Move CMSC330$/ });
+  const grade = drawer.getByText("No grade");
+  const remove = drawer.getByRole("button", { name: "Remove from plan" });
+  await expect(semester).toBeVisible();
+  const box = async (l: typeof body) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error("not laid out");
+    return b;
+  };
+  const shown = await box(body);
+  for (const control of [semester, grade]) {
+    const b = await box(control);
+    // Whole, inside what the drawer shows.
+    expect(b.y).toBeGreaterThanOrEqual(shown.y);
+    expect(b.y + b.height).toBeLessThanOrEqual(shown.y + shown.height + 0.5);
+  }
+  // Remove comes after them, with the details.
+  expect((await box(remove)).y).toBeGreaterThan(
+    (await box(semester)).y + (await box(semester)).height,
+  );
 });

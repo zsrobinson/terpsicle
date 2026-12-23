@@ -1,16 +1,13 @@
 import { cn } from "cn";
 import { Route } from "lucide-react";
-import type { CSSProperties } from "react";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import { RADIUS } from "~/ui/radius";
 
-// How a walk looks on the week, with nothing that reacts: its icon and tone
-// for each verdict, and the tight walk's badge in its class's bottom-right
-// corner. The
-// calendar's pill and badge (./entries) and the landing page's demo
-// (~/features/marketing/story/week) draw from this one module, so the demo
-// can't drift from the app. No tooltip or
-// popover here: the landing page's first load may not carry them
+// How a walk looks on the week, with nothing that reacts: its icon and tone for
+// each verdict, and the tight walk's badge. The calendar's pill and badge
+// (./entries) and the landing page's demo (~/features/marketing/story/week)
+// draw from this one module, so the demo can't drift from the app. No tooltip
+// or popover here: the landing page's first load may not carry them
 // (scripts/check-bundle.ts).
 
 /** Each verdict's icon, as Problems draws it. */
@@ -53,11 +50,9 @@ export const BADGE_TONE = {
 export function WalkBadgeFace({
   verdict,
   className,
-  style,
 }: {
   verdict: "tight" | "insufficient";
   className?: string;
-  style?: CSSProperties;
 }) {
   const Icon = VERDICT_ICON[verdict];
   return (
@@ -65,7 +60,6 @@ export function WalkBadgeFace({
       data-walk="badge"
       data-verdict={verdict}
       className={cn(WALK_BADGE_CLASS, BADGE_TONE[verdict], className)}
-      style={style}
     >
       <Icon size={10} aria-hidden="true" />
     </span>

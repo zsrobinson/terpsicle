@@ -2,7 +2,17 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Dialog, DialogContent } from "./dialog";
-import { GroupHeader, ListRow, ROW_GAP, RowSize } from "./list-row";
+import {
+  GroupHeader,
+  ListRow,
+  ROW_COVER,
+  ROW_ENTER,
+  ROW_GAP,
+  ROW_REVEAL,
+  ROW_YIELD,
+  ROW_YIELD_FADE,
+  RowSize,
+} from "./list-row";
 import { ProductPage } from "./product-page";
 import { renderInRouter } from "./test-utils";
 import { TooltipProvider } from "./tooltip";
@@ -117,6 +127,41 @@ describe("ListRow", () => {
       // Margin, not padding: the gap is outside the row's fill.
       expect(row.className).not.toMatch(/\b(my|mt)-/);
     }
+  });
+
+  it("shows to the keyboard what it shows to the pointer, and only while it's there", () => {
+    render(
+      <ListRow menu={<button type="button">Actions</button>}>
+        <button type="button" className={ROW_COVER}>
+          CMSC351
+        </button>
+      </ListRow>,
+    );
+    const row = screen.getByText("CMSC351").closest("[data-glide-item]");
+    expect(row).toHaveClass("group/row");
+    expect(screen.getByText("Actions").parentElement).toHaveClass(
+      ...ROW_REVEAL.split(" "),
+    );
+    // Whatever brings the one in moves the other out of its way.
+    const when = (classes: string, opacity: string) =>
+      classes
+        .split(" ")
+        .filter((c) => c.endsWith(opacity) && /\/row:|:row-/.test(c))
+        .map((c) => c.slice(0, -opacity.length));
+    const shown = when(ROW_REVEAL, "opacity-100");
+    expect(when(ROW_ENTER, "opacity-100")).toEqual(shown);
+    expect(when(ROW_ENTER, "translate-x-0")).toEqual(shown);
+    expect(when(ROW_YIELD, "-translate-x-6")).toEqual(shown);
+    expect(when(ROW_YIELD_FADE, "opacity-0")).toEqual(shown);
+    // A slide leaves the fact readable: it never fades.
+    expect(ROW_YIELD).not.toContain("opacity");
+    expect(when(ROW_REVEAL, "opacity-100")).toEqual(
+      expect.arrayContaining([
+        "pointer-fine:group-hover/row:",
+        // The keyboard's focus, not a click's, which would leave it shown.
+        "pointer-fine:row-focus-visible:",
+      ]),
+    );
   });
 
   it("checks a picked choice at its end", () => {

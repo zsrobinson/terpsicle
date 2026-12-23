@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
+import { lowerPlanDrawer } from "./plan-drawer";
+import { raiseDrawer } from "./sidebar";
+import { liveToasts } from "./toasts";
 
 // Terpsicle Plan's transcript import (docs/V3.md §2.10) on `pnpm dev:mock`:
 // paste a redacted golden fixture from the first visit, check it (the "or"
@@ -99,29 +102,32 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await page.getByRole("button", { name: "Add 20 courses" }).click();
 
   await expect(
-    page.getByText("Imported 20 courses from 4 semesters and Before UMD"),
+    liveToasts(page).getByText(
+      "Imported 20 courses from 4 semesters and Before UMD",
+    ),
   ).toBeVisible();
   await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
-  // GenEd progress counts what came in: ENGL101 by AP is Academic Writing,
-  // and AP Calculus (MATH140 and MATH141) is Math and Analytic Reasoning.
-  // ARTH200 and PHIL140 aren't in the mock catalog, so the transcript's
-  // DSHU counts for them: Humanities. AP Chemistry stays credit with the
-  // transcript's DSNL, which with AP Physics's DSNS is Natural Sciences.
-  // Every semester of the fixture is done: the 7 planned are the 7 done.
-  await expect(page.getByTestId("plan-gened")).toHaveText("7 of 11");
-  const gened = page.getByRole("region", { name: "Credits and GenEds" });
-  await expect(
-    gened.getByRole("listitem").filter({ hasText: "Natural Sciences" }),
-  ).toContainText("Done");
-  await expect(
-    gened.getByRole("listitem").filter({ hasText: "Humanities" }),
-  ).toContainText("Done");
-
   // A phone scrolls to the latest semester that came in, not Now's empty one.
-  if (isMobile)
+  if (isMobile) {
     await expect(
       page.getByRole("region", { name: "Summer 2025", exact: true }),
     ).toBeInViewport();
+    await raiseDrawer(page);
+  }
+  // The GenEds count what came in: ENGL101 by AP is Academic Writing, and AP
+  // Calculus (MATH140 and MATH141) is Math and Analytic Reasoning. ARTH200
+  // and PHIL140 aren't in the mock catalog, so the transcript's DSHU counts
+  // for them: Humanities. AP Chemistry stays credit with the transcript's
+  // DSNL, which with AP Physics's DSNS is Natural Sciences. Every semester of
+  // the fixture is done, so the 7 it meets are complete.
+  const genEds = page.getByRole("region", { name: "GenEds", exact: true });
+  await expect(genEds).toContainText("4 left");
+  await genEds.getByRole("button", { name: "7 complete" }).click();
+  const met = genEds.getByRole("list", { name: "GenEds your plan meets" });
+  await expect(met.getByRole("listitem")).toHaveCount(7);
+  await expect(met).toContainText("Natural Sciences");
+  await expect(met).toContainText("Humanities");
+  if (isMobile) await lowerPlanDrawer(page);
 
   const fall = await semester(page, isMobile, "Fall 2024");
   await expect(fall.getByText("CMSC131")).toBeVisible();
@@ -144,7 +150,9 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await expect(fallAgain.getByText("A-", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^My plan/ }).click();
   await page.getByRole("menuitem", { name: "Remove grades" }).click();
-  await expect(page.getByText("Removed the grades from My plan")).toBeVisible();
+  await expect(
+    liveToasts(page).getByText("Removed the grades from My plan"),
+  ).toBeVisible();
   await expect(fallAgain.getByText("A-", { exact: true })).toHaveCount(0);
   await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
   await page.keyboard.press("ControlOrMeta+z");
@@ -198,7 +206,9 @@ test("a year with a winter and a summer keeps every semester's text inside its c
     .click();
   await page.getByRole("button", { name: "Add 21 courses" }).click();
   await expect(
-    page.getByText("Imported 21 courses from 4 semesters and Before UMD"),
+    liveToasts(page).getByText(
+      "Imported 21 courses from 4 semesters and Before UMD",
+    ),
   ).toBeVisible();
   const terms = ["Fall 2024", "Winter 2025", "Spring 2025", "Summer 2025"];
 

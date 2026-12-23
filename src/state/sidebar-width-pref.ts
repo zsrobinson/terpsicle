@@ -6,13 +6,12 @@ import {
 } from "~/core/schema";
 import type { TerpsicleDb } from "./db";
 
-// The sidebar's width is one preference for every workbench (CONTEXT.md):
-// the scheduler keeps it in `UiPrefs` with the rest of its shell state
-// (persist.ts). Plan's workbench reads and writes that one field here,
-// without loading the scheduler's stores. A write changes only the width,
-// in a transaction over the row as it is then, so it never undoes the
-// scheduler's other prefs; a scheduler open in another tab may later save
-// the width it had, which is the worst a race can do.
+// The sidebar's width is one preference for every workbench (CONTEXT.md): the
+// scheduler keeps it in `UiPrefs` with the rest of its shell state
+// (persist.ts), and Plan's workbench reads and writes that one field here,
+// without loading the scheduler's stores. A write changes only the width, in a
+// transaction over the row as it is then, so it never undoes the scheduler's
+// other prefs; a scheduler open in another tab may later save the width it had.
 
 async function uiPrefs(db: TerpsicleDb): Promise<UiPrefs | null> {
   const row = SettingsRowSchema.safeParse(await db.settings.get("ui"));

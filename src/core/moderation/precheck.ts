@@ -49,16 +49,15 @@ type RuleCode =
  * Reviews are anonymous and about teaching, so contact details, links and
  * anything like answers wait for a person.
  *
- * Chat is lighter (the owner, 2026-09-27): study groups swap numbers, rooms
- * and links, people vent and ask for help, and pasted code is how you ask
- * about a bug. Nobody reviews chat by hand (the owner, 2026-12-05), so the
- * rules stop only what's never fine: a slur, and the blocked words chat
- * never posts (`stopsChat`). Other words that are often slurs ("a chink in
- * the armor") and a 9-digit number that may be a UID (or a Zoom meeting)
- * only flag: the models read every chat message in context, and a UID
- * someone else's makes `personal-info` act (`actingPolicyLabels`).
- * Answer lists and answer-sharing sites only flag too: the author may see a
- * one-time note (`answersHint`), and "Posting here" states it plainly.
+ * Chat is lighter: study groups swap numbers, rooms and links, people vent and
+ * ask for help, and pasted code is how you ask about a bug. Nobody reviews chat
+ * by hand, so the rules stop only what's never fine: a slur, and the blocked
+ * words chat never posts (`stopsChat`). Other words that are often slurs ("a
+ * chink in the armor") and a 9-digit number that may be a UID (or a Zoom
+ * meeting) only flag: the models read every chat message in context, and
+ * someone else's UID makes `personal-info` act (`actingPolicyLabels`). Answer
+ * lists and answer-sharing sites only flag too: the author may see a one-time
+ * note (`answersHint`), and "Posting here" states it plainly.
  */
 const ACTIONS: Readonly<
   Record<ModerationKind, Readonly<Record<RuleCode, ModerationAction | null>>>

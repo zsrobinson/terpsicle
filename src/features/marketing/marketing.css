@@ -241,6 +241,24 @@
   --mk-story-bg: var(--product-todo-soft);
 }
 
+/* A step's own color waits for the page's: in ink until it's the step the page
+   is on (story.tsx says which, for both), then up with the fill, over the same
+   time and curve, and back down as the page moves on. So a step still coming
+   up never sits in its color on another product's. */
+.mk-ink {
+  transition: color var(--mk-dur-tint) var(--mk-ease);
+}
+.mk-ink-mark {
+  filter: grayscale(0);
+  transition: filter var(--mk-dur-tint) var(--mk-ease);
+}
+.mk-step:not([data-current]) .mk-ink {
+  color: var(--fg);
+}
+.mk-step:not([data-current]) .mk-ink-mark {
+  filter: grayscale(1);
+}
+
 /* Phones and tablets: one column. The hero's words, then the screen, which
    sticks to the top while the steps scroll under it. Block flow on purpose:
    a sticky box sticks through its whole parent. */
@@ -273,6 +291,25 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+/* Under the sticky demo, what shows is the demo's own step: once it has
+   moved on, the step it left fades as its tail goes under the demo, so its
+   "View …" link never reads as the next product's. Beside the demo
+   (1024px up) every step stays. */
+.mk-step-words {
+  transition:
+    opacity var(--mk-dur-fade) var(--mk-ease),
+    visibility 0s;
+}
+/* Faded is gone, not only unseen: no tap lands on it from the moment it
+   starts to fade, and once it has, it's out of the tab order and what a
+   screen reader reads too (hidden after the fade, shown at once on the way
+   back). */
+.mk-step[data-past] .mk-step-words {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, var(--mk-dur-fade);
 }
 .mk-step-words > h2 + p {
   margin-top: -8px;
@@ -308,6 +345,11 @@
     grid-column: 1;
     grid-row: 2;
     padding-bottom: 20vh;
+  }
+  .mk-step[data-past] .mk-step-words {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
   .mk-step {
     min-height: 72vh;
@@ -352,8 +394,22 @@
 }
 .mk-bar-wide,
 .mk-rail,
-.mk-caption {
+.mk-caption,
+.mk-start-over {
   display: none;
+}
+/* A short phone leaves room for the heading and its sentence below the
+   demo. Two stacked codes still fit a 75-minute block. */
+@media (max-width: 639px) and (max-height: 740px) {
+  .mk-screen {
+    --mk-hour: 24px;
+  }
+  .mk-step {
+    scroll-margin-top: 324px;
+  }
+  .mk-screen .mk-block {
+    padding-block: 0;
+  }
 }
 @media (min-width: 640px) {
   .mk-screen {
@@ -395,15 +451,20 @@
     display: flex;
     width: var(--mk-rail);
   }
+  .mk-start-over {
+    display: inline-flex;
+    /* The steps' size, beside it. */
+    font-size: 13px;
+  }
   .mk-caption {
-    display: flex;
+    display: block;
     /* Clear the cards that hang off the screen's right edge. */
     max-width: calc(100% - 320px);
     margin-top: 16px;
     transition: opacity var(--mk-dur-fade) var(--mk-ease);
   }
   /* Todo's card tucks under the screen's left edge, where this sits. */
-  .mk-screen[data-stage="5"] .mk-caption {
+  .mk-screen[data-stage="5"] :is(.mk-caption, .mk-start-over) {
     opacity: 0;
     visibility: hidden;
   }
@@ -788,8 +849,11 @@
 @media (prefers-reduced-motion: reduce) {
   .mk-story,
   .mk-screen,
+  .mk-ink,
+  .mk-ink-mark,
   .mk-piece,
-  .mk-block {
+  .mk-block,
+  .mk-step-words {
     transition: none;
   }
 }

@@ -9,16 +9,24 @@ import { meetingKindWords } from "~/features/course-details/words";
 import { TERM_TRIGGER } from "~/features/schedule/term-slot";
 import { mockCourse } from "~/fixtures";
 import { RADIUS } from "~/ui/radius";
+import { InRouter } from "~/ui/test-utils";
 import { TooltipProvider } from "~/ui/tooltip";
 import { HeroWords } from "../hero";
 import { Pieces } from "./pieces";
 import { PLAN_A, START } from "./plan-a";
 import { Screen } from "./screen";
+import { stageLine } from "./stages";
 import { Story } from "./story";
 import { Week } from "./week";
 
 // The story's demos: they work from the keyboard, say what changed in the
 // app's own toast with Undo, and show the mock catalog's real sections.
+
+it("stages words halfway through the space below a sticky demo", () => {
+  expect(stageLine(664, 386)).toBe(525);
+  expect(stageLine(640, 320)).toBe(480);
+  expect(stageLine(900, 0)).toBe(450);
+});
 
 const toasts = vi.hoisted(
   () => [] as { message: string; onUndo: () => void }[],
@@ -29,7 +37,11 @@ vi.mock("~/ui/toast", async (original) => ({
 }));
 
 const show = (el: ReactElement) =>
-  render(<TooltipProvider>{el}</TooltipProvider>);
+  render(
+    <TooltipProvider>
+      <InRouter>{el}</InRouter>
+    </TooltipProvider>,
+  );
 
 const DAY = ["M", "Tu", "W", "Th", "F"] as const;
 
@@ -92,7 +104,13 @@ describe("the Problems tab", () => {
     const rerender = () =>
       view.rerender(
         <TooltipProvider>
-          <Pieces stage={1} state={state} onChange={(next) => (state = next)} />
+          <InRouter>
+            <Pieces
+              stage={1}
+              state={state}
+              onChange={(next) => (state = next)}
+            />
+          </InRouter>
         </TooltipProvider>,
       );
     const problems = () =>
@@ -255,6 +273,8 @@ describe("the sample scheduler", () => {
     expect(SCREEN_SOURCE).not.toMatch(/bg-raised shadow-sm|rounded-2xl/);
     const bar = document.querySelector(".mk-bar");
     expect(bar?.textContent).not.toMatch(/credits/);
+    // Nothing between the term and the tabs, as in the app.
+    expect(bar?.textContent).not.toContain("/");
     const count = screen.getByRole("button", {
       name: "Schedule A has 3 problems",
     });
@@ -349,6 +369,35 @@ describe("the story", () => {
     expect(
       within(steps).getByRole("button", { name: "Schedule" }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("gives one step at most its color: the one the page's fill is on", async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    show(<Story />);
+    const current = () =>
+      [...document.querySelectorAll(".mk-step[data-current]")].map((s) => s.id);
+    const fill = () =>
+      document.querySelector<HTMLElement>(".mk-story")?.dataset.product;
+    // The hero is on the plain page: every step waits in ink.
+    expect(fill()).toBeUndefined();
+    expect(current()).toEqual([]);
+    const steps = screen.getByRole("navigation", { name: "Steps" });
+    // Down through them all, and back up.
+    for (const name of ["Reviews", "Todo", "Chat", "Schedule"]) {
+      await user.click(within(steps).getByRole("button", { name }));
+      expect(fill()).toBe(name.toLowerCase());
+      expect(current()).toEqual([name.toLowerCase()]);
+    }
+    // What takes the color: the heading, its mark, each check, the link.
+    for (const step of document.querySelectorAll(".mk-step")) {
+      expect(step.querySelector("h2")).toHaveClass("mk-ink");
+      expect(step.querySelector("h2 svg")).toHaveClass("mk-ink-mark");
+      for (const check of step.querySelectorAll("li svg"))
+        expect(check).toHaveClass("mk-ink");
+      for (const link of within(step as HTMLElement).getAllByRole("link"))
+        expect(link).toHaveClass("mk-ink");
+    }
   });
 
   it("never asks someone signed in to sign in", () => {

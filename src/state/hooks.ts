@@ -10,6 +10,7 @@ import {
 import { courseDept } from "~/core/catalog/plan-diff";
 import {
   chatTerm,
+  classesUnderWay,
   type TermTags,
   termTagCandidates,
   termTags,
@@ -21,6 +22,7 @@ import {
   hasDrafts,
   mainPlanFor,
   planCredits,
+  takingClassesIn,
 } from "~/core/plans";
 import { countBySeverity, planProblems, withWatches } from "~/core/problems";
 import type {
@@ -42,10 +44,15 @@ import type {
 import { sharedViewPlan } from "~/core/share";
 import { type CampusMap, planConnections } from "~/core/travel";
 import { type TermCatalog, useCatalog } from "./catalog-store";
-import { useAcademicCalendars, useCampus } from "./data-hooks";
+import {
+  useAcademicCalendar,
+  useAcademicCalendars,
+  useCampus,
+} from "./data-hooks";
+import { lastResult } from "./last-result";
 import { activePlanId, plansInTerm } from "./plan-ops";
 import { useWatchedSections } from "./query/seat-watches";
-import { sharedPlanColors, useShare } from "./share-store";
+import { type SharedView, sharedPlanColors, useShare } from "./share-store";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
 
@@ -133,19 +140,33 @@ export function useTermTags(): TermTags {
   return useMemo(() => termTags(today, calendars), [today, calendars]);
 }
 
-/** Chat's term today (`chatTerm`): the only term whose chats you can join. */
+/**
+ * Whether classes are on in a term today; null while its calendar is still
+ * loading, for a term that could be. Only those are asked about.
+ */
+export function useClassesUnderWay(termId: TermId | null): boolean | null {
+  const today = newYorkToday();
+  const possible = termId !== null && termTagCandidates(today).includes(termId);
+  const { calendar, state } = useAcademicCalendar(possible ? termId : null);
+  if (!possible) return termId === null ? null : false;
+  if (state === "loading" || state === "idle") return null;
+  return classesUnderWay(termId, today, calendar);
+}
+
+/**
+ * Chat's term today (`chatTerm`): the only term whose chats you can join,
+ * from the terms your plans have a class in.
+ */
 export function useChatTerm(): TermId | null {
   const { terms, today, calendars } = useTagCalendars();
+  const plans = useWorkspace((s) => s.plans);
+  const mainPlans = useWorkspace((s) => s.mainPlans);
   return useMemo(
     () =>
       terms
-        ? chatTerm(
-            today,
-            terms.map((t) => t.id),
-            calendars,
-          )
+        ? chatTerm(today, terms, calendars, takingClassesIn(plans, mainPlans))
         : null,
-    [terms, today, calendars],
+    [terms, today, calendars, plans, mainPlans],
   );
 }
 
@@ -175,18 +196,22 @@ export type CurrentPlan = {
 
 const EPOCH = new Date(0).toISOString();
 
-export function useCurrentPlan(): CurrentPlan | null {
-  const { termId } = useActiveTerm();
-  const shared = useShare((s) => s.shared);
-  const plans = useWorkspace((s) => s.plans);
-  const blocks = useWorkspace((s) => s.blocks);
-  const colors = useWorkspace((s) => s.colors);
-  const activeId = useActivePlanId(termId);
-  const index = useCatalog((s) =>
-    termId ? s.byTerm[termId]?.index : undefined,
-  );
-
-  return useMemo((): CurrentPlan | null => {
+/**
+ * One object per state, shared by every component that reads the plan: the
+ * caches below key on its plan and blocks, and one made by each component
+ * would miss them all (docs: src/features/schedule/README.md, "Speed").
+ */
+const currentPlanFor = lastResult(
+  (
+    termId: TermId | null,
+    shared: SharedView | null,
+    plans: readonly Plan[],
+    blocks: readonly Block[],
+    colors: Readonly<Partial<Record<CourseCode, CourseColor>>>,
+    activeId: string | undefined,
+    /** Read for a shared plan only: its sections come from the catalog. */
+    index: CatalogIndex | undefined,
+  ): CurrentPlan | null => {
     if (!termId) return null;
     if (shared) {
       const { payload } = shared;
@@ -221,33 +246,25 @@ export function useCurrentPlan(): CurrentPlan | null {
       blocks: blocks.filter((b) => b.termId === termId),
       colors: planCourseColors(plan, colors),
     };
-  }, [termId, shared, plans, blocks, colors, activeId, index]);
+  },
+);
+
+export function useCurrentPlan(): CurrentPlan | null {
+  const { termId } = useActiveTerm();
+  const shared = useShare((s) => s.shared);
+  const plans = useWorkspace((s) => s.plans);
+  const blocks = useWorkspace((s) => s.blocks);
+  const colors = useWorkspace((s) => s.colors);
+  const activeId = useActivePlanId(termId);
+  const index = useCatalog((s) =>
+    shared && termId ? s.byTerm[termId]?.index : undefined,
+  );
+  return currentPlanFor(termId, shared, plans, blocks, colors, activeId, index);
 }
 
 /** The loaded catalog of a term: its index, seats, changes, and whether it's complete. */
 export function useTermCatalog(termId: TermId | null): TermCatalog | undefined {
   return useCatalog((s) => (termId ? s.byTerm[termId] : undefined));
-}
-
-/**
- * One cached result per input set, shared by every component: core asks for
- * contexts built once per plan state, not once per render (core/README.md).
- */
-function lastResult<A extends readonly unknown[], R>(
-  compute: (...args: A) => R,
-): (...args: A) => R {
-  let lastArgs: A | null = null;
-  let last: R;
-  return (...args: A) => {
-    if (
-      lastArgs?.length === args.length &&
-      lastArgs.every((a, i) => a === args[i])
-    )
-      return last;
-    last = compute(...args);
-    lastArgs = args;
-    return last;
-  };
 }
 
 const placedFor = lastResult(
@@ -309,6 +326,14 @@ const deptSet = lastResult(
     new Set(joined ? joined.split(",") : []),
 );
 
+/** Whether the whole catalog of the term on screen is in (`TermCatalog.settled`). */
+export function useTermSettled(): boolean {
+  const { termId } = useActiveTerm();
+  return useCatalog((s) =>
+    termId ? (s.byTerm[termId]?.settled ?? false) : false,
+  );
+}
+
 /** The current plan's placed sections as they are in the catalog, in plan order. */
 export function usePlacedSections(): readonly SectionRef[] {
   const current = useCurrentPlan();
@@ -319,11 +344,10 @@ export function usePlacedSections(): readonly SectionRef[] {
 const NO_SECTIONS: readonly SectionRef[] = [];
 
 /**
- * Whether the term's catalog can say what each of `codes` is: every one
- * is in its index, or the catalog has settled (what it lacks, the term
- * doesn't have) or can't load. A panel whose rows turn on these draws
- * them once this is true, so they arrive at their final size and nothing
- * under them moves (review round 15: Register's and Generate's lists).
+ * Whether the term's catalog can say what each of `codes` is: every one is in
+ * its index, or the catalog has settled (what it lacks, the term doesn't have)
+ * or can't load. A panel whose rows turn on these draws them once this is true,
+ * so they arrive at their final size.
  */
 export function useCoursesKnown(
   termId: TermId | null,
@@ -350,7 +374,7 @@ export function useTravel(): { travel: TravelSettings; campus: CampusMap } {
  * Core's fit context for the plan on screen (fit labels, "Fits my plan",
  * ghosts), built once per plan state and shared. A placed course whose
  * department hasn't loaded counts as the plan remembers it, so nothing that
- * says a fit has to wait for the whole schedule. Null without a plan.
+ * says a fit has to wait. Null without a plan.
  */
 export function useFitContext(): FitContext | null {
   const current = useCurrentPlan();
@@ -382,10 +406,9 @@ export function usePlanConnections(): readonly Connection[] {
 }
 
 /**
- * The plan's credits in words ("16 credits"), or null while they'd be wrong:
- * no plan, or a placed course whose department hasn't loaded yet (it would
- * count as nothing, "0 credits" then "16"). An empty plan is "0 credits".
- * The top bar, the Courses panel and a phone's drawer all show this one.
+ * The plan's credits in words ("16 credits"), or null while they'd be wrong: no
+ * plan, or a placed course whose department hasn't loaded yet (it would count
+ * as nothing). An empty plan is "0 credits".
  */
 export function useCreditsLabel(): string | null {
   const current = useCurrentPlan();
@@ -400,10 +423,10 @@ export function useCreditsLabel(): string | null {
 }
 
 /**
- * Whether every placed course's department has loaded (or failed to, or
- * isn't listed any more), so what the plan shows from them is whole: its
- * credits, and its classes on the calendar. Before, a placed section draws
- * nothing and counts nothing ("Nothing on Thursday.", "0 credits").
+ * Whether every placed course's department has loaded (or failed to, or isn't
+ * listed any more), so what the plan shows from them is whole: its credits, and
+ * its classes on the calendar. Until then a placed section draws nothing and
+ * counts nothing.
  */
 export function placedDeptsLoaded(
   plan: Pick<Plan, "courses">,
@@ -443,18 +466,18 @@ const CHECKING: PlanProblemsState = { problems: NO_PROBLEMS, checking: true };
 
 /**
  * The current plan's problems, as soon as the plan's own departments have
- * loaded (the shell loads them first), not the whole term. A section missing
- * from a loaded department is cancelled; one in a department that failed to
- * load is left out rather than called cancelled.
+ * loaded, not the whole term. A section missing from a loaded department is
+ * cancelled; one in a department that failed to load is left out rather than
+ * called cancelled.
  */
 export function usePlanProblemsState(): PlanProblemsState {
   const current = useCurrentPlan();
-  // Before the plans (this browser's) or the terms have loaded, there's no
-  // plan yet to check: checking, never "no problems" (review round 6, a
-  // slow phone showed the no-problems check for 2.6s, then 13).
-  const plansLoaded = useWorkspace((s) => s.hydrated);
+  // Before the plans or the terms have loaded, there's no plan yet to check:
+  // checking, never "no problems". With a plan, neither says anything, so
+  // neither renders anyone.
+  const plansLoaded = useWorkspace((s) => current !== null || s.hydrated);
   const termsLoaded = useCatalog(
-    (s) => s.terms !== null || s.termsState === "error",
+    (s) => current !== null || s.terms !== null || s.termsState === "error",
   );
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();

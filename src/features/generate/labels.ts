@@ -1,6 +1,12 @@
 import { noMatchesMessage, wildcardFromId, wildcardNoun } from "~/core/catalog";
-import type { SectionDifference } from "~/core/generate/describe";
-import type { CourseCode, Day, PlanStats, WildcardReport } from "~/core/schema";
+import type { ClassTime } from "~/core/generate/describe";
+import type {
+  CourseCode,
+  Day,
+  PlanStats,
+  Problem,
+  WildcardReport,
+} from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { countWords } from "~/core/words";
 
@@ -8,34 +14,73 @@ import { countWords } from "~/core/words";
 
 export { optionLabel } from "~/state/generate-run-store";
 
+/** An option's problems, and how many of them are full sections. */
+export interface ProblemCounts {
+  full: number;
+  problems: number;
+}
+
+/** What a result's row says is wrong with it: a note isn't a problem. */
+export function problemCounts(
+  problems: readonly Pick<Problem, "severity" | "kind">[],
+): ProblemCounts {
+  return {
+    full: problems.filter((p) => p.kind === "full").length,
+    problems: problems.filter((p) => p.severity !== "info").length,
+  };
+}
+
+/** "1 full", "2 problems": a full section counts toward the total. Clean results need no extra line. */
+export function optionWarnings({ full, problems }: ProblemCounts): string[] {
+  return [
+    ...(full ? [`${full} full`] : []),
+    ...(problems ? [countWords(problems, "problem")] : []),
+  ];
+}
+
+/**
+ * An option's problems against the schedule it would join, after the
+ * count: "4 fewer than Schedule A", "same as Schedule A".
+ */
+export function problemsAgainst(
+  count: number,
+  before: number,
+  plan: string,
+): string {
+  if (count === before) return `same as ${plan}`;
+  return `${Math.abs(count - before)} ${count < before ? "fewer" : "more"} than ${plan}`;
+}
+
 /** "Fri off", "Tue, Thu off", or "5 days" when no weekday is free. */
 export function freeDaysLabel(free: readonly Day[], stats: PlanStats): string {
   if (free.length === 0) return countWords(stats.daysOnCampus, "day");
   return `${free.map((d) => DAY_SHORT_NAMES[d]).join(", ")} off`;
 }
 
+/** "ET" after a time, for a reader on another clock (`useEasternLabel`). */
+const zone = (eastern: boolean) => (eastern ? "\u00a0ET" : "");
+
 /** "9am–3:15pm", the week's earliest start to its latest end. */
-export function spanLabel(stats: PlanStats): string {
+export function spanLabel(stats: PlanStats, eastern = false): string {
   if (stats.firstClass === null || stats.lastClass === null)
     return "No set times";
-  return `${formatTime(stats.firstClass)}–${formatTime(stats.lastClass)}`;
+  return `${formatTime(stats.firstClass)}–${formatTime(stats.lastClass)}${zone(eastern)}`;
 }
 
-/** "ENGL101 9020 MF 11am", "ENGL101 9009 Tu 12:30pm, Th online" */
-export function differenceLabel(d: SectionDifference): string {
-  return `${d.courseCode} ${d.sectionCode} ${differenceWhen(d)}`;
+/**
+ * When a class meets, after its code: "Tu 12:30pm", "Th 5pm online"; with its
+ * section's number first where the time alone doesn't tell it apart.
+ */
+export function classWhen(t: ClassTime, eastern = false): string {
+  const when = meetsWhen(t, eastern);
+  return t.numbered ? `${t.sectionCode} ${when}` : when;
 }
 
-/** The when of a difference, set apart from its codes: "Tu 12:30pm, Th online". */
-export function differenceWhen(d: SectionDifference): string {
-  const at = d.start === null ? "" : ` ${formatTime(d.start)}`;
-  return d.start === null
-    ? "online"
-    : d.days && d.onlineDays
-      ? `${d.days}${at}, ${d.onlineDays} online`
-      : d.onlineDays
-        ? `${d.onlineDays}${at} online`
-        : `${d.days}${at}`;
+function meetsWhen(t: ClassTime, eastern: boolean): string {
+  if (t.start === null) return "online";
+  // A hybrid's online day is in the result's details.
+  const at = `${formatTime(t.start)}${zone(eastern)}`;
+  return t.days ? `${t.days} ${at}` : `${t.onlineDays} ${at} online`;
 }
 
 /**

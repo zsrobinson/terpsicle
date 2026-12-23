@@ -327,14 +327,18 @@ test.describe("desktop", () => {
 
     // cmsc4xx: every CMSC 400-level, and cmsc4x reads the same.
     await searchBox(page).fill("cmsc4xx");
-    await expect(results(page)).toBeVisible();
+    // The list follows the box a frame later: its rows first, then the count.
+    await expect
+      .poll(async () => {
+        const codes = await page
+          .locator("[data-course-result]")
+          .evaluateAll((rows) =>
+            rows.map((r) => r.getAttribute("data-course-result") ?? ""),
+          );
+        return codes.length > 0 && codes.every((c) => c.startsWith("CMSC4"));
+      })
+      .toBe(true);
     const all = await matchCount(page);
-    for (const code of await page
-      .locator("[data-course-result]")
-      .evaluateAll((rows) =>
-        rows.map((r) => r.getAttribute("data-course-result")),
-      ))
-      expect(code).toMatch(/^CMSC4/);
     await searchBox(page).fill("cmsc4x");
     await expect.poll(() => matchCount(page)).toBe(all);
 
@@ -641,6 +645,8 @@ test.describe("desktop", () => {
       "In Schedule A",
     );
     const rows = sections.locator("[data-section]");
+    // The rows past the first few come in just after the course's title.
+    await expect(rows).toHaveCount(92);
     const before = await rows.count();
     await page.getByRole("button", { name: "Only fits" }).click();
     await expect.poll(() => rows.count()).toBeLessThan(before);
@@ -677,6 +683,68 @@ test.describe("phone", () => {
     expect(line.overflows, line.text).toBe(false);
   });
 
+  test("Filters is a sheet of chips that says what it'll show, and Back or its handle closes it", async ({
+    page,
+  }) => {
+    await searchTab(page).tap();
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    const before = await page.evaluate(() => history.length);
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    const credits = sheet.getByRole("group", { name: "Credits" });
+    await credits.getByRole("menuitemcheckbox", { name: "3 credits" }).tap();
+    await credits.getByRole("menuitemcheckbox", { name: "4 credits" }).tap();
+    await expect(page).toHaveURL(/credits=3%2C4/);
+    // Two picks in one visit, one step back.
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    const show = sheet.getByRole("button", { name: /^Show \d+ courses$/ });
+    await expect(show).toBeVisible();
+    // In reach of a thumb: the sheet's last thing, at the screen's foot.
+    const box = await show.boundingBox();
+    const height = page.viewportSize()?.height ?? 0;
+    expect(box && box.y + box.height).toBeGreaterThan(height - 80);
+
+    // Back closes the sheet, and keeps what was picked.
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/credits=3%2C4/);
+    // The next Back undoes the picks.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/credits=/);
+
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    await expect(sheet).toBeVisible();
+    await sheet.locator('[data-slot="sheet-handle"]').tap();
+    await expect(sheet).toBeHidden();
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    await show.tap();
+    await expect(sheet).toBeHidden();
+
+    // A visit that ends where it began leaves no step, so the next Back
+    // isn't one that seems to do nothing.
+    const at = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              navigation: { currentEntry: { index: number } };
+            }
+          ).navigation.currentEntry.index,
+      );
+    const began = await at();
+    await page.getByRole("button", { name: /^Filters/ }).tap();
+    const three = credits.getByRole("menuitemcheckbox", { name: "3 credits" });
+    await three.tap();
+    await expect(page).toHaveURL(/credits=3/);
+    await three.tap();
+    await expect(page).not.toHaveURL(/credits=/);
+    await show.tap();
+    await expect(sheet).toBeHidden();
+    await expect.poll(at).toBe(began);
+    await expect(page).toHaveURL(/q=cmsc/);
+  });
+
   test("search and open a course in the drawer", { tag: "@phone" }, async ({
     page,
   }) => {
@@ -697,11 +765,9 @@ test.describe("phone", () => {
       drawer.getByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
     await expect(drawer.getByTestId("sections")).toBeVisible();
-    // A phone says tap (QA S12), in the hint's short form: its one line
-    // has no room for the whole words.
-    await expect(
-      page.getByText("Every section of CMSC351 · tap one to switch"),
-    ).toBeVisible();
+    // A phone says tap (QA S12), in the drawer: nothing floats over the days
+    // it's about.
+    await expect(drawer.getByText("Tap a section to switch")).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );

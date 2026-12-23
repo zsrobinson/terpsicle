@@ -62,7 +62,6 @@ function wordScore(typed: string, candidates: readonly string[]): number {
 export function suggestInstructors(
   typed: string,
   index: PlanetTerpIndex["instructors"],
-  max = SUGGESTIONS_MAX,
 ): Suggestion[] {
   const query = words(typed);
   if (query.length === 0) return [];
@@ -76,7 +75,7 @@ export function suggestInstructors(
   }
   return scored
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .slice(0, max)
+    .slice(0, SUGGESTIONS_MAX)
     .map((s) => ({ kind: "instructor", id: s.slug, label: s.name }));
 }
 
@@ -84,7 +83,6 @@ export function suggestInstructors(
 export function suggestCourses(
   typed: string,
   rows: readonly CourseSearchRow[],
-  max = SUGGESTIONS_MAX,
 ): Suggestion[] {
   const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (code.length < 4) return [];
@@ -92,6 +90,6 @@ export function suggestCourses(
     .map(([c, title]) => ({ c, title, d: editDistance(code, c) }))
     .filter((r) => r.d <= 1)
     .sort((a, b) => a.d - b.d || (a.c < b.c ? -1 : 1))
-    .slice(0, max)
+    .slice(0, SUGGESTIONS_MAX)
     .map((r) => ({ kind: "course", code: r.c, label: `${r.c} ${r.title}` }));
 }

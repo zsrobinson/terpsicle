@@ -16,7 +16,7 @@ import {
   mentionMatches,
 } from "~/core/chat";
 import { answersHint, MODERATION_POLICY } from "~/core/moderation";
-import { CHAT_TEXT_MAX } from "~/core/schema";
+import { CHAT_TEXT_MAX, type ChatMessageId } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
@@ -29,6 +29,7 @@ import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { showNote } from "./undo";
+import { useUnsent } from "./unsent";
 
 // The composer (V2.md §8.6): plain text, Enter to send and Shift+Enter for a
 // new line, and "What's allowed" one tap away. Nothing here says a message
@@ -47,6 +48,15 @@ const ANSWERS_HINT_KEY = "terpsicle:chat-answers-hint-seen";
 export const ANSWERS_HINT =
   "This reads like answers to graded work, and your name goes on it.";
 
+/**
+ * "Posting here", until your first post: neutral and matter-of-fact, never a
+ * lecture (the owner, 2026-09-28: "like you're a cop"), and nothing about a
+ * bot reading every message (2026-09-27). Your name being on it says the
+ * rest.
+ */
+export const ROOM_RULE =
+  "Your name is on everything you post here, so posting answers to graded work is a bad idea.";
+
 function answersHintSeen(): boolean {
   try {
     return localStorage.getItem(ANSWERS_HINT_KEY) === "1";
@@ -64,50 +74,65 @@ function markAnswersHintSeen(): void {
 }
 
 export function Composer({
+  room,
   placeholder,
   label,
   disabledReason,
   onSend,
   onTyping,
   loadMembers,
+  note = null,
   allowedOpen,
   onAllowedOpenChange,
+  writing = false,
+  onKeyboard = false,
   toastsAbove = null,
   typing = "",
-  replyingTo = null,
-  onCancelReply,
   focusFirst = false,
   onFocused,
 }: {
+  /** The room it writes in: what you haven't sent there is kept (./unsent). */
+  room: string;
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
   label: string;
   /** Why you can't write here (read-only), or null. */
   disabledReason: string | null;
-  onSend: (text: string) => void;
+  /** `replyTo`: the message it answers, or null. */
+  onSend: (text: string, replyTo: ChatMessageId | null) => void;
   onTyping: () => void;
   /** The room's members, for @-mentions; without it, no autocomplete. */
   loadMembers?: () => Promise<readonly Mentionable[]>;
+  /** A sentence before "What's allowed", until your first post. */
+  note?: string | null;
   /** "What's allowed", opened from the room's Options too. */
   allowedOpen?: boolean;
   onAllowedOpenChange?: (open: boolean) => void;
   /**
+   * On a phone, the field has the keyboard: "What's allowed" is off the
+   * line under it (it's in the room's Options too).
+   */
+  writing?: boolean;
+  /**
+   * On a phone, the keyboard is up under the field: the field sits on it,
+   * and the line under the field (who's typing, what's left) waits just
+   * over the field instead, where words coming and going move nothing.
+   */
+  onKeyboard?: boolean;
+  /**
    * What sits right over the composer and toasts shouldn't cover either
-   * (the room's Posting here and reminder cards), while it shows.
+   * (the room's reminder card), while it shows.
    */
   toastsAbove?: HTMLElement | null;
   /** "Noor is typing…", at the end of the line under the field. */
   typing?: string;
-  /** The message your next send answers, by its author's name and id. */
-  replyingTo?: { id: string; name: string } | null;
-  /** × or Esc on "Replying to": the next send answers nothing. */
-  onCancelReply?: () => void;
   /** Starts in the field: you've just joined, to write. */
   focusFirst?: boolean;
   /** The field has taken that focus, so a later one doesn't take it again. */
   onFocused?: () => void;
 }) {
-  const [draft, setDraft] = useState("");
+  const unsent = useUnsent(room);
+  const { text: draft, write: setDraft, replyingTo, cancelReply } = unsent;
   const [caret, setCaret] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
@@ -131,9 +156,13 @@ export function Composer({
   // Before the read-only return: hooks run in the same order every time.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   useToastsAbove(box, toastsAbove);
-  // Reply goes straight to the field, as Discord's does.
+  // Reply goes straight to the field, as Discord's does. One you left here
+  // and came back to doesn't: opening a room is to read it.
   const replyId = replyingTo?.id ?? null;
+  const focusedFor = useRef(replyId);
   useEffect(() => {
+    if (focusedFor.current === replyId) return;
+    focusedFor.current = replyId;
     if (replyId) field.current?.focus();
   }, [replyId]);
 
@@ -160,8 +189,8 @@ export function Composer({
       markAnswersHintSeen();
       setHintSeen(true);
     }
-    onSend(text);
-    setDraft("");
+    onSend(text, replyingTo?.id ?? null);
+    unsent.clear();
     field.current?.focus();
   };
   const pick = (who: Mentionable) => {
@@ -197,10 +226,10 @@ export function Composer({
         return;
       }
     }
-    if (e.key === "Escape" && replyingTo && onCancelReply) {
+    if (e.key === "Escape" && replyingTo) {
       e.preventDefault();
       e.stopPropagation();
-      onCancelReply();
+      cancelReply();
       return;
     }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -214,10 +243,15 @@ export function Composer({
   const optionId = (i: number) => `${id}-mention-${i}`;
   return (
     // The page's bottom edge on a phone: clear of the home indicator, until
-    // the keyboard comes up over it.
+    // the keyboard comes up over it. The keyboard, not the field's focus: a
+    // field can keep focus with its keyboard put away (Android's Back), and
+    // the composer then rests where it did before.
     <div
       ref={setBox}
-      className="relative shrink-0 px-4 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+      className={cn(
+        "relative shrink-0 px-4",
+        onKeyboard ? "pb-2" : "pb-[max(--spacing(3),var(--safe-bottom))]",
+      )}
     >
       {mentions.open ? (
         <div
@@ -271,21 +305,19 @@ export function Composer({
                 {replyingTo.name}
               </span>
             </p>
-            {onCancelReply ? (
-              <WithTooltip label="Cancel reply" shortcut="Esc">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Cancel reply"
-                  onClick={() => {
-                    onCancelReply();
-                    field.current?.focus();
-                  }}
-                >
-                  <X />
-                </Button>
-              </WithTooltip>
-            ) : null}
+            <WithTooltip label="Cancel reply" shortcut="Esc">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Cancel reply"
+                onClick={() => {
+                  cancelReply();
+                  field.current?.focus();
+                }}
+              >
+                <X />
+              </Button>
+            </WithTooltip>
           </div>
         ) : null}
         <div className="flex items-end gap-1">
@@ -334,8 +366,22 @@ export function Composer({
           </WithTooltip>
         </div>
       </div>
-      <div className="mt-1.5 flex min-h-4 items-center gap-3 px-3 text-muted text-xs max-md:min-h-8">
-        <Allowed open={allowedOpen} onOpenChange={onAllowedOpenChange} />
+      <div
+        className={cn(
+          "flex min-h-4 items-center gap-3 px-3 text-muted text-xs",
+          onKeyboard
+            ? "pointer-events-none absolute inset-x-4 bottom-full bg-bg"
+            : "mt-1.5 max-md:min-h-8",
+        )}
+      >
+        <Allowed
+          open={allowedOpen}
+          onOpenChange={onAllowedOpenChange}
+          triggerHidden={writing}
+          // One thing at a time on the line: who's typing goes first. And a
+          // phone's keyboard leaves the screen to the messages.
+          note={writing || hint || typing ? null : note}
+        />
         {hint ? (
           <span role="status" className="min-w-0">
             {ANSWERS_HINT}
@@ -449,7 +495,10 @@ function AllowedFailed({
 }
 
 const ALLOWED_TRIGGER =
-  "shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit";
+  "whitespace-nowrap text-left underline-offset-2 hover:text-fg hover:underline max-md:hit";
+
+/** The same after a sentence: underlined, as a link in words is. */
+const ALLOWED_TRIGGER_IN_WORDS = "underline decoration-hairline-strong";
 
 /**
  * "What's allowed": chat's rules, in the words reviews use too. A popover on
@@ -458,10 +507,16 @@ const ALLOWED_TRIGGER =
 export function Allowed({
   open: opened,
   onOpenChange,
+  triggerHidden = false,
+  note = null,
 }: {
   /** Leave both out and it keeps its own. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Its words are off the page; a phone's Options still opens it. */
+  triggerHidden?: boolean;
+  /** A sentence that leads into it. */
+  note?: string | null;
 }) {
   const [own, setOwn] = useState(false);
   const open = opened ?? own;
@@ -475,14 +530,17 @@ export function Allowed({
   // Once opened, the sheet stays mounted so it can slide away.
   const [used, setUsed] = useState(false);
   if (open && !used) setUsed(true);
+  const trigger = cn(ALLOWED_TRIGGER, note && ALLOWED_TRIGGER_IN_WORDS);
   if (phone)
     return (
-      <>
+      <div>
+        {note ? <span>{note} </span> : null}
         <button
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
-          className={ALLOWED_TRIGGER}
+          hidden={triggerHidden}
+          className={trigger}
           onPointerDown={() => void AllowedSheet.preload()}
           onClick={() => change(true)}
         >
@@ -493,15 +551,16 @@ export function Allowed({
             <AllowedRules />
           </AllowedSheet>
         ) : null}
-      </>
+      </div>
     );
   return (
     <Popover open={open} onOpenChange={change}>
-      <PopoverTrigger
-        render={<button type="button" className={ALLOWED_TRIGGER} />}
-      >
-        {title}
-      </PopoverTrigger>
+      <div>
+        {note ? <span>{note} </span> : null}
+        <PopoverTrigger render={<button type="button" className={trigger} />}>
+          {title}
+        </PopoverTrigger>
+      </div>
       <PopoverContent
         align="start"
         className="flex max-h-(--available-height) w-96 flex-col gap-3 overflow-y-auto"

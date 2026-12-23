@@ -1,18 +1,36 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChevronDown, Search } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
-import { PanelBody, PanelNote, SectionHeader } from "~/components/panel";
+import { PanelBody, PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
-import type { ChatListCourse } from "~/core/chat";
+import {
+  type ChatListCourse,
+  chatListCourseCodes,
+  type PastChatTerm,
+  pastTermRowWords,
+} from "~/core/chat";
+import { mainPlanFor } from "~/core/plans/main-plan";
 import {
   type CourseCode,
+  type CourseColor,
   parseRoomId,
   type RoomId,
   type TermId,
 } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
+import { dotStyle } from "~/features/calendar/tint";
+import {
+  shownCourseColors,
+  useSchedulerCourses,
+} from "~/features/todo/course-colors";
 import { searchKeyWords } from "~/lib/shortcuts";
 import {
   ActionMenu,
@@ -24,8 +42,9 @@ import {
 import { BAR_PICKER, Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { ROW_GAP } from "~/ui/list-row";
+import { GroupHeader, ListRow, ROW_COVER, ROW_GAP } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -40,12 +59,16 @@ import {
 import type { ChatGo } from "./nav";
 import { chatLatestQuery } from "./queries";
 import { RoomContextMenu } from "./room-menu";
-import { RoomRow } from "./room-row";
+import { RoomLead, RoomRow } from "./room-row";
 import { showNote, showUndo, useNow } from "./undo";
 import { chatUnreadQuery } from "./unread-query";
+import { useDraftOf } from "./unsent";
 
-// The chat list (V2.md §8.6): your classes this term, each a section label
-// over its rooms. It's Chat's one sidebar: opening a room never swaps it for
+// The chat list (V2.md §8.6): your classes this term, each a group: the
+// course's dot, code and title as the kit's group heading, its rooms under
+// it at the code's own edge. The course is what tells one room from the
+// next ("Everyone" is in every class), so it's the strongest line of its
+// group (the owner, 2026-12-21). It's Chat's one sidebar: opening a room never swaps it for
 // another (the owner, 2026-09-28), and it only lists rooms that are yours.
 
 /**
@@ -137,6 +160,7 @@ export function RoomList({
 }) {
   const status = useChatHome((s) => s.status);
   const termId = useChatHome((s) => s.termId);
+  const reading = useChatHome((s) => s.reading);
   const viewing = currentRoom
     ? (parseRoomId(currentRoom)?.courseCode ?? null)
     : null;
@@ -153,15 +177,29 @@ export function RoomList({
     [withOpen, own],
   );
   const latestIn = useLatestIn(status === "ready", termId, list);
+  // Each course's color in Schedule: the same course, the same dot, in
+  // every product. A dot waits (its place kept) while its color isn't known.
+  const scheduler = useSchedulerCourses();
+  const colors = useMemo(
+    () =>
+      shownCourseColors(
+        list.map((c) => c.courseCode),
+        scheduler,
+      ),
+    [list, scheduler],
+  );
   const listed = latestIn && status === "ready" && list.length > 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        title="Your classes"
+        // A past term's list says which term it is, with the way back to
+        // Chat's own; nothing in it changes your rooms or main schedule.
+        title={reading ? reading.name : "Your classes"}
+        back={reading ? { label: "Your classes", to: "/chat" } : undefined}
         actions={
-          listed ? (
+          listed && !reading ? (
             <>
               <RoomsFrom />
               <WithTooltip label="Find a course" shortcut={searchKeyWords()}>
@@ -190,7 +228,10 @@ export function RoomList({
             <ClassesFailed />
           )
         ) : list.length === 0 || termId === null ? (
-          empty
+          <>
+            {empty}
+            <PastTerms go={go} />
+          </>
         ) : (
           <>
             {finder}
@@ -203,16 +244,84 @@ export function RoomList({
                     key={c.courseCode}
                     termId={termId}
                     entry={c}
+                    color={colors[c.courseCode]}
                     currentRoom={currentRoom}
                     go={go}
                   />
                 ))}
               </ul>
             </div>
+            <PastTerms go={go} />
           </>
         )}
       </PanelBody>
     </div>
+  );
+}
+
+/**
+ * The last rows: each past term whose rooms are read-only and still kept
+ * (V2.md §8.4), "Fall 2026 · read-only until Feb 19", opening its rooms to
+ * read. Only for a term you had rooms in (its main schedule's classes,
+ * the courses you joined, or rooms of yours with messages), and never
+ * while you're reading one.
+ */
+function PastTerms({ go }: { go: ChatGo }) {
+  const pastTerms = useChatHome((s) => s.pastTerms);
+  const reading = useChatHome((s) => s.reading);
+  if (reading || pastTerms.length === 0) return null;
+  return (
+    // A section's gap from your classes (docs/RULES.md §6).
+    <ul aria-label="Past terms" className="mt-6 pb-2 first:mt-0">
+      {pastTerms.map((past) => (
+        <PastTermRow key={past.termId} past={past} go={go} />
+      ))}
+    </ul>
+  );
+}
+
+function PastTermRow({ past, go }: { past: PastChatTerm; go: ChatGo }) {
+  const synced = useChatSynced();
+  const follows = useChatHome((s) => s.follows[past.termId]);
+  const planned = chatListCourseCodes({
+    termId: past.termId,
+    mainPlan: mainPlanFor(
+      past.termId,
+      synced.plans,
+      synced.settings?.body.mainPlans ?? {},
+    ),
+    follows: follows ?? [],
+    unread: [],
+  });
+  // Rooms of yours with messages, asked once, only when your plans and
+  // joins don't already say you had rooms that term: its counts don't move.
+  const { data: rooms } = useQuery({
+    ...chatUnreadQuery(past.termId),
+    enabled: planned.length === 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchInterval: false,
+  });
+  if (planned.length === 0 && !rooms?.length) return null;
+  return (
+    // A term, not a room: it starts where a class's heading does. The whole
+    // row's a target, 44px on a phone, with the chevron of a place you go.
+    <ListRow
+      as="li"
+      trail={<ChevronRight aria-hidden="true" className="size-4 text-faint" />}
+      className="relative hover:bg-hover has-[.row-cover:active]:bg-hover max-md:min-h-11"
+    >
+      <button
+        type="button"
+        onClick={() => go({ term: past.termId })}
+        className={cn(
+          ROW_COVER,
+          "block w-full min-w-0 truncate text-left text-muted",
+        )}
+      >
+        <span className="text-fg">{past.name}</span>
+        {pastTermRowWords(past).slice(past.name.length)}
+      </button>
+    </ListRow>
   );
 }
 
@@ -222,7 +331,11 @@ export function ClassesFailed() {
     <InlineError
       centered
       message="We couldn't load your classes. Check your connection and try again."
-      onRetry={() => void useChatHome.getState().load()}
+      onRetry={() =>
+        void useChatHome
+          .getState()
+          .load(useChatHome.getState().reading?.termId ?? null)
+      }
       retryTooltip="Load your classes again"
     />
   );
@@ -233,15 +346,16 @@ export function RoomListSkeleton() {
   return (
     <div role="status" aria-label="Loading your classes">
       {[0, 1].map((group) => (
-        <div key={group} aria-hidden="true" className="mt-4 first:mt-0">
+        <div key={group} aria-hidden="true" className={GROUP_GAP}>
           <div className="flex h-(--band-height) items-center px-4">
-            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-40" />
           </div>
           {["w-20", "w-36", "w-24"].map((width) => (
             <div
               key={width}
-              className={cn("flex h-9 items-center px-4 max-md:h-11", ROW_GAP)}
+              className={cn("h-9 items-center max-md:h-11", ROOM_EDGE, ROW_GAP)}
             >
+              <RoomLead />
               <Skeleton className={cn("h-3", width)} />
             </div>
           ))}
@@ -251,14 +365,31 @@ export function RoomListSkeleton() {
   );
 }
 
+/**
+ * Between one class's rooms and the next class's heading: a section's 24px
+ * (docs/RULES.md §6), more than a row is from the next, so a class reads as
+ * one thing. A phone's taller band (44px) brings 12px of that with it.
+ */
+const GROUP_GAP = "mt-6 first:mt-0 max-md:mt-3";
+
+/**
+ * What isn't a room row but sits where one would (a loading bar, a note):
+ * the panel's 16px gutter, then the dot's place and its gap (`RoomLead`),
+ * so its words start at the code's edge too.
+ */
+const ROOM_EDGE = "flex gap-3 px-4";
+
 function CourseGroup({
   termId,
   entry,
+  color,
   currentRoom,
   go,
 }: {
   termId: TermId;
   entry: ChatListCourse;
+  /** The course's color in Schedule; undefined while it isn't known. */
+  color: CourseColor | undefined;
   currentRoom: RoomId | null;
   go: ChatGo;
 }) {
@@ -273,18 +404,31 @@ function CourseGroup({
   const you = useAccount((s) => s.user?.id ?? null);
   const now = new Date(useNow()).toISOString();
   return (
-    <li className="group/course">
-      <SectionHeader
-        className="group-first/course:mt-0"
+    <li className={GROUP_GAP}>
+      <GroupHeader
+        headingLevel={3}
         title={
           <WithTooltip
             wordless
             label={course ? `${courseCode} ${course.title}` : courseCode}
           >
             <span className="block truncate">
+              {/* The row's own lead and gap (8px, then 12px), so the code
+                  and the rooms under it share an edge. */}
+              <span
+                aria-hidden="true"
+                data-course-dot=""
+                className={cn(
+                  "mr-3 inline-block size-2 align-[0.05em]",
+                  RADIUS.dot,
+                )}
+                style={color ? dotStyle(color) : undefined}
+              />
               <span className="ident">{courseCode}</span>
               {course ? (
-                <span className="ml-2 font-normal">{course.title}</span>
+                <span className="ml-2 font-normal text-muted">
+                  {course.title}
+                </span>
               ) : null}
             </span>
           </WithTooltip>
@@ -292,7 +436,10 @@ function CourseGroup({
       />
       {course === null ? (
         <PanelNote className="py-1">
-          {courseCode} isn't in this term's catalog.
+          <span className="flex gap-3">
+            <RoomLead />
+            <span>{courseCode} isn't in this term's catalog.</span>
+          </span>
         </PanelNote>
       ) : (
         <div>
@@ -303,7 +450,7 @@ function CourseGroup({
               room={r.room}
               unread={r.muted ? 0 : r.unread}
             >
-              <RoomRow
+              <DraftedRow
                 room={r.room}
                 // Undefined while the newest messages are on their way;
                 // null once they've come without one for this room.
@@ -322,6 +469,12 @@ function CourseGroup({
       )}
     </li>
   );
+}
+
+/** A room's row, with what you've typed there and not sent. */
+function DraftedRow(props: ComponentProps<typeof RoomRow>) {
+  const draft = useDraftOf(props.room.id, props.current ?? false);
+  return <RoomRow {...props} draft={draft} />;
 }
 
 /**

@@ -1,13 +1,13 @@
-// moderate(): the one entry point Reviews and Chat call before showing
-// anything a person wrote. It runs the pipeline in classify.ts, records the
-// decision (never the author), and queues what needs more:
-// - a review held for a real reason waits for the owner; one held only
-//   because a check couldn't run waits as `retry`, and retryHeld() (every 5
-//   minutes, src/jobs/moderation.ts) screens it again before the owner ever
-//   sees it;
-// - chat never reaches the owner (the owner, 2026-12-05). A message the
-//   models couldn't read went out on the rules alone; it waits as `retry`
-//   too, and the cron reads it again and takes it down if it shouldn't be up.
+// moderate(): the one entry point Reviews and Chat call before showing anything
+// a person wrote. It runs the pipeline in classify.ts, records the decision
+// (never the author), and queues what needs more:
+// - a review held for a real reason waits for the owner; one held only because
+//   a check couldn't run waits as `retry`, and retryHeld() (every 5 minutes,
+//   src/jobs/moderation.ts) screens it again before the owner ever sees it;
+// - chat never reaches the owner. A message the models couldn't read went out
+//   on the rules alone; it waits as `retry` too, and the cron reads it again
+//   and takes it down if it shouldn't be up.
+//
 // API and flow: docs/MODERATION.md.
 import { isUrgent, needsRetry, uncheckedBy } from "~/core/moderation";
 import {
@@ -388,8 +388,8 @@ export async function retryHeld(
         continue;
       }
       try {
-        // Idempotent for a message that's up already; a `checking` one
-        // from before chat stopped waiting for the owner goes up now.
+        // Idempotent for a message that's up already; an old one still
+        // `checking` goes up now.
         await handlers.chat?.(row.ref, c.decision, {
           db: env.DB,
           now: deps.now,
@@ -458,19 +458,6 @@ export async function retryHeld(
 /** Blanks held text 30 days after its item closed (V2 §9.4). */
 export const blankClosedSnapshots = (env: ModerationEnv, now: Date) =>
   blankOldSnapshots(env.DB, now);
-
-/**
- * The item's current state: the latest decision, automatic or the owner's.
- * Null when it was never moderated. Features can read this instead of
- * keeping their own copy.
- */
-export async function currentDecision(
-  db: D1Database,
-  kind: ModerationKind,
-  targetId: string,
-): Promise<ModerationDecision | null> {
-  return (await latestDecision(db, kind, targetId))?.decision ?? null;
-}
 
 /**
  * The latest decision with its reasons, so a feature can tell a hold that

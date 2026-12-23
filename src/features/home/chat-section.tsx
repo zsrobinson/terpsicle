@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import { roomSlug } from "~/core/chat/room-paths";
 import { unreadWords } from "~/core/chat/talk-words";
-import { unreadByCourse } from "~/core/home";
+import { asOfWords, unreadByCourse } from "~/core/home";
 import type {
   ChatUnreadRoom,
   CourseCode,
@@ -12,20 +12,18 @@ import type {
   TermId,
 } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
-import { campusTimeWords } from "~/core/words/relative";
 import { useOnline } from "~/hooks/use-online";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   CourseDot,
-  HOME_ROW,
+  HOME_LINE,
   HOME_ROW_TARGET,
   HomeError,
   HomeList,
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
-  ROW_LINK,
 } from "./section";
 import { reservedRows, useRememberRows } from "./snapshot";
 
@@ -63,7 +61,7 @@ export function ChatSection({
   useRememberRows("chat", ready ? courses.length : null);
   const asOf =
     !online && rooms.dataUpdatedAt > 0
-      ? `as of ${campusTimeWords(rooms.dataUpdatedAt, now)}`
+      ? asOfWords(rooms.dataUpdatedAt, now)
       : undefined;
 
   // Nothing unread is nothing to show: the part isn't there (review round 2).
@@ -86,15 +84,17 @@ export function ChatSection({
       ) : !rooms.data ? (
         <HomeSkeleton
           rows={reservedRows(snapshot, "chat")}
+          line
           label="Loading your rooms"
         />
       ) : (
-        <HomeList label="Unread chat">
+        // One line each, so nothing divides them.
+        <HomeList label="Unread chat" divided={false}>
           {courses.map((c) => (
             <ListRow
               key={c.courseCode}
               as="li"
-              className={`${HOME_ROW} relative`}
+              className={`${HOME_LINE} relative`}
               {...HOME_ROW_TARGET}
               trail={
                 <span className="tnum font-medium text-fg">
@@ -107,7 +107,7 @@ export function ChatSection({
                   to="/chat/$course/$room"
                   params={{ course: c.courseCode, room: roomSlug(c.room) }}
                   onClick={() => homeLinkClicked("chat")}
-                  className={`${ROW_LINK} flex items-center gap-2`}
+                  className={`${ROW_COVER} flex items-center gap-2`}
                 >
                   <CourseDot color={colors[c.courseCode] ?? null} />
                   <span className="ident font-semibold text-fg">

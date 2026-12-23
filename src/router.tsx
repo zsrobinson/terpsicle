@@ -6,13 +6,19 @@ import {
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { NOT_FOUND_PATH, type PageRequestContext } from "~/core/routing";
+import {
+  NOT_FOUND_PATH,
+  type PageRequestContext,
+  scrollKeyOf,
+} from "~/core/routing";
 import { CSP_NONCE_HEADER } from "~/core/schema";
 import {
   preloadRouteStates,
   routeStates,
 } from "~/features/site/lazy-route-states";
+import { rememberPlaces } from "~/lib/last-places";
 import { createQueryClient } from "~/lib/query-client";
+import { restoresScroll } from "~/lib/scroll-restoration";
 import {
   defaultViewTransition,
   settleViewTransitions,
@@ -50,7 +56,10 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    scrollRestoration: restoresScroll(),
+    // A product's tab returns to its last place, scroll and all: the entry
+    // it opens carries that place's key (~/core/routing's `scrollKeyOf`).
+    getScrollRestorationKey: scrollKeyOf,
     defaultPreload: "intent",
     // One loading and one failure state for every route (docs/COHESION.md).
     defaultPendingComponent: RoutePending,
@@ -98,6 +107,8 @@ export function getRouter() {
     // navigates. The service worker keeps them for offline.
     if (window.location.pathname !== "/") void preloadRouteStates();
     router.subscribe("onBeforeNavigate", () => void preloadRouteStates());
+    // Each product's last place, for its tab (~/lib/last-places).
+    rememberPlaces(router);
   }
   return router;
 }

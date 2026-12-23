@@ -1,8 +1,7 @@
 import { Plus } from "lucide-react";
 import { useRef } from "react";
 import { WorkbenchDrawer } from "~/components/workbench/drawer";
-import type { IsoDate } from "~/core/schema";
-import { totalOf, weekStartOf } from "~/core/todo";
+import { totalOf } from "~/core/todo";
 import { Button } from "~/ui/button";
 import { useCelebrate } from "~/ui/celebrate";
 import { WithTooltip } from "~/ui/tooltip";
@@ -11,7 +10,6 @@ import {
   doneOfWords,
   TodoSidebar,
   type TodoSidebarProps,
-  UNDATED_ID,
   weekConfetti,
 } from "./sidebar";
 import {
@@ -22,30 +20,7 @@ import {
 
 // Todo on a phone: the panel in the workbench's bottom drawer, as Schedule's
 // and Plan's. At rest it says how much of the week is done, and its + opens
-// the field that adds a task. Loaded on phones only.
-
-/**
- * Where a task just added went: the drawer steps down, and its day (or No
- * date) comes into view. One dated another week says so in a toast (the
- * composer's), and the week holds still.
- */
-function showAdded(date: IsoDate | null, weekFirst: IsoDate): void {
-  if (document.activeElement instanceof HTMLElement)
-    document.activeElement.blur();
-  setTodoDrawerSnap("peek");
-  if (date !== null && weekStartOf(date) !== weekFirst) return;
-  const id = date === null ? UNDATED_ID : `day-${date}`;
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // After the render that draws it.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() =>
-      document.getElementById(id)?.scrollIntoView({
-        block: "nearest",
-        behavior: still ? "auto" : "smooth",
-      }),
-    ),
-  );
-}
+// the form that adds a task, in a sheet (./item-sheet). Loaded on phones only.
 
 export function TodoDrawer({
   sidebar,
@@ -104,11 +79,7 @@ export function TodoDrawer({
       // One tool, so no strip: the panel's own header leads.
       header={null}
     >
-      <TodoSidebar
-        {...sidebar}
-        phone
-        onSaved={(date) => showAdded(date, sidebar.weekFirst)}
-      />
+      <TodoSidebar {...sidebar} phone />
     </WorkbenchDrawer>
   );
 }

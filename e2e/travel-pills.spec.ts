@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
+import { showDay } from "./schedule-calendar";
 
 // Only a tight or not-enough walk is drawn on the week: its pill in the gap
 // between the two classes it joins, across the part of the column both of
@@ -286,17 +287,15 @@ test("a tight walk's badge is part of its class, in the warning colour, and says
   // Hovered: its words in a tooltip.
   await badge.hover();
   await expect(page.getByRole("tooltip")).toContainText(
-    "8 min walk, ESJ to CSI",
+    "Tight: about 8 min walk, 10 min between",
   );
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Tight: 8 min to get there, 10 min between classes.",
-  );
+  await expect(page.getByRole("tooltip")).toContainText("ESJ to CSI · ");
   await page.mouse.move(0, 0);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   // Focused: the same.
   await badge.focus();
   await expect(page.getByRole("tooltip")).toContainText(
-    "8 min walk, ESJ to CSI",
+    "Tight: about 8 min walk, 10 min between",
   );
   // A click opens its details, as a pill's does.
   await badge.click();
@@ -344,9 +343,11 @@ test("a tap on a walk's badge shows the walk", async ({ page, isMobile }) => {
   const badge = mondayWalk(page);
   await expect(badge).toHaveAttribute("data-walk", "badge");
   await badge.tap();
-  const card = page.getByRole("dialog").filter({ hasText: "8 min walk" });
-  await expect(card).toContainText("8 min walk, ESJ to CSI");
-  await expect(card).toContainText("Tight: 8 min to get there");
+  const card = page
+    .getByRole("dialog")
+    .filter({ hasText: "Tight: about 8 min walk" });
+  await expect(card).toContainText("Tight: about 8 min walk, 10 min between");
+  await expect(card).toContainText("ESJ to CSI · ");
   await card.getByRole("button", { name: "See the route" }).tap();
   await expect(page).toHaveURL(/\/schedule\/connection\//);
 });
@@ -360,7 +361,8 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
   // "Not enough time" was amber. The dense plan's Friday has two classes
   // at 9 and four at 10.
   await page.goto(`/schedule?plan=${DENSE}`);
-  await page.getByRole("radio", { name: /^Friday/ }).click({ timeout: 30_000 });
+  const days = await showDay(page);
+  await days.getByRole("radio", { name: /^Friday/ }).click();
   const day = page.getByRole("region", { name: "Friday's classes" });
   await expect(day.locator("[data-walk-line]").first()).toBeVisible({
     timeout: 30_000,
@@ -384,7 +386,10 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
           out.push(`${line.textContent} is above ${card?.dataset.at}`);
         const [aboveKey, , aboveEnd] = at(above);
         const course = fromKey?.split("-")[0] ?? "";
-        const named = line.textContent?.startsWith(`From ${course}`);
+        // "From ENGL101 · …", or "ENGL101 · …" where that's too long.
+        const named = new RegExp(`^(From )?${course} · `).test(
+          line.textContent ?? "",
+        );
         if (!named && (aboveKey !== fromKey || aboveEnd !== fromTime))
           out.push(`${line.textContent} is below ${above?.dataset.at}`);
       }
@@ -392,13 +397,15 @@ test("a phone's day puts each walk between its own two classes, in Problems' ton
     return out;
   });
   expect(faults).toEqual([]);
-  // Not enough time: the problem red Problems uses.
-  const red = await colours(
-    page,
-    '[data-walk-line][data-verdict="insufficient"]',
-    "text-error",
-  );
-  expect(red.got).toBe(red.want);
+  // Not enough time: its icon and its words in the problem red Problems
+  // uses, and nothing else on the line.
+  const line = '[data-walk-line][data-verdict="insufficient"]';
+  for (const part of [`${line} svg`, `${line} [data-walk-warning]`]) {
+    const red = await colours(page, part, "text-error");
+    expect(red.got, part).toBe(red.want);
+  }
+  const rest = await colours(page, line, "text-muted");
+  expect(rest.got).toBe(rest.want);
 });
 
 // Review round 15: a walk's badge on a narrow block's first line pushed
@@ -509,9 +516,8 @@ for (const width of [320, 360, 390, 430])
     test.skip(!isMobile, "a phone's day");
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/schedule?plan=${DENSE}`);
-    await page
-      .getByRole("radio", { name: /^Friday/ })
-      .click({ timeout: 30_000 });
+    const days = await showDay(page);
+    await days.getByRole("radio", { name: /^Friday/ }).click();
     const day = page.getByRole("region", { name: "Friday's classes" });
     await expect(day.locator("[data-walk-line]").first()).toBeVisible({
       timeout: 30_000,
@@ -587,7 +593,8 @@ test("a phone's day never moves for a walk that comes late: it's a badge on its 
   })()`);
   // The document only: the page's load waits on the held map.
   await page.goto(`/schedule?plan=${DENSE}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("radio", { name: /^Friday/ }).click({ timeout: 30_000 });
+  const days = await showDay(page);
+  await days.getByRole("radio", { name: /^Friday/ }).click();
   const day = page.getByRole("region", { name: "Friday's classes" });
   await expect(day.locator("[data-at]").first()).toBeVisible({
     timeout: 30_000,

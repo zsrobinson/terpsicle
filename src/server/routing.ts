@@ -1,4 +1,5 @@
-import { hasSessionCookie, SCHEDULE_PATH, wantsToStay } from "~/core/routing";
+import { SCHEDULE_PATH, wantsToStay } from "~/core/routing";
+import { carriesSession } from "./auth/presence";
 
 // The Worker's half of the rule for `/` (docs/V2.md §2, rule 2): someone
 // signed in goes straight to the scheduler, before any HTML, so the marketing
@@ -12,7 +13,7 @@ export function landingRedirect(request: Request): Response | null {
   if (url.pathname !== "/" || !["GET", "HEAD"].includes(request.method))
     return null;
   if (wantsToStay(url.search)) return null;
-  if (!hasSessionCookie(request.headers.get("Cookie"))) return null;
+  if (!carriesSession(request)) return null;
   return new Response(null, {
     status: 302,
     headers: {

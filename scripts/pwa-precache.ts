@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
-import { type BundleGraph, chunkGraph } from "./bundle-graph";
-import { eagerChunks, linkedCss } from "./check-bundle";
+import { type BundleGraph, chunkGraph } from "./bundle-graph.ts";
+import { eagerChunks, linkedCss } from "./check-bundle.ts";
 
 // The service worker's precache list: the app shell's hashed build files,
 // taken from the client build and handed to the Worker's build, which serves

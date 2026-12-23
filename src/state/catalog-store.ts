@@ -39,24 +39,19 @@ import { type PollPlatform, pollManifest } from "./query/catalog-poll";
 import { preloadPublished } from "./query/persister";
 import { whenNewerFormat } from "./query/published";
 
-// The term catalog on screen (DATA.md §2, §5.1): the term list, and per
-// term its manifest, seats, changes and departments (as a core
-// CatalogIndex).
+// The term catalog on screen (DATA.md §2, §5.1): the term list, and per term
+// its manifest, seats, changes and departments (as a core CatalogIndex).
 //
-// Every file is a query (./query/catalog.ts): shown from this device's
-// copy at once, checked with the server, saved, and dropped when the
-// manifest stops listing it, all by TanStack Query and its persister
-// (DATA.md §5.5). This store keeps only what's built from them: which
-// departments are in, the index, and whether the term is whole yet. A
-// new manifest (a poll, a check on load, another tab's) is diffed against
-// the one on screen (core `diffManifest`), and only departments already
+// Every file is a query (./query/catalog.ts). This store keeps only what's
+// built from them: which departments are in, the index, and whether the term is
+// whole yet. A new manifest (a poll, a check on load, another tab's) is diffed
+// against the one on screen (core `diffManifest`), and only departments already
 // loaded whose hash changed are read again.
 //
-// Departments load in two ways (DATA.md §5.1). What's on screen asks for its
-// own (`ensureDepts`: a course's details, the plan's courses, a shared link)
-// and sees them as soon as they arrive. The rest of the term follows in the
-// background (`ensureTerm`), after whatever was asked for first, at a low
-// fetch priority, and shows when it's all in: search waits for that.
+// Departments load in two ways. What's on screen asks for its own
+// (`ensureDepts`) and sees them as soon as they arrive. The rest of the term
+// follows in the background (`ensureTerm`), at a low fetch priority, and shows
+// when it's all in: search waits for that.
 
 export type LoadState = "loading" | "ready" | "error";
 
@@ -153,10 +148,9 @@ export interface CatalogState {
 }
 
 /**
- * DATA.md §5.1: how many department files the background load fetches at
- * once. /data is served over HTTP/2, where the browser's six-per-host limit
- * doesn't apply, and the ~200 files are small, so latency, not bandwidth,
- * bounds the load.
+ * How many department files the background load fetches at once (DATA.md §5.1).
+ * /data is served over HTTP/2, where the browser's six-per-host limit doesn't
+ * apply, so latency, not bandwidth, bounds the load.
  */
 const CONCURRENCY = 16;
 
@@ -227,10 +221,8 @@ const indexOf = (termId: TermId, loaded: Map<DeptCode, LoadedDept>) =>
  */
 const asked = new Map<TermId, Set<Promise<void>>>();
 /**
- * Per term, the background load of the whole term, which a second
- * `ensureTerm` (the plan gained a department) joins rather than starting
- * another batch of 16. Each file is Query's to fetch once; this is only
- * the order of the batch.
+ * Per term, the background load of the whole term, which a second `ensureTerm`
+ * (the plan gained a department) joins rather than starting another batch.
  */
 const background = new Map<TermId, Promise<void>>();
 /**

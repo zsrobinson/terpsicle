@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  SIGN_IN_PITCH,
+  signInPitch,
   signInStartHref,
   TEST_USERS,
   UMD_ACCOUNTS_WORDS,
@@ -59,9 +59,8 @@ export function useSignInAction(
 }
 
 /**
- * "Sign in with Google" wherever it's offered: the kit's `GoogleButton`,
- * in Google's own colors, never a product's fill, so sign-in looks the same
- * in every product. It's a link: the start is a navigation. In test mode it
+ * "Sign in with Google" wherever it's offered: the kit's `GoogleButton`, in
+ * Google's own colors. It's a link: the start is a navigation. In test mode it
  * says so and leads to /auth/test instead (V2.md §4.6).
  */
 export function GoogleSignIn({
@@ -104,7 +103,12 @@ export function SignInPanel({
 }) {
   return (
     <div className="space-y-4">
-      {pitch ? <p className="emph-secondary text-sm">{SIGN_IN_PITCH}</p> : null}
+      {pitch ? (
+        // What signing in adds where you came from.
+        <p className="emph-secondary text-sm">
+          {signInPitch(returnTo.split(/[?#]/)[0] ?? "/")}
+        </p>
+      ) : null}
       <GoogleSignIn returnTo={returnTo} from={from} />
       <p className="text-muted text-sm">
         Use your {UMD_ACCOUNTS_WORDS} account. We keep your name and email,
@@ -150,10 +154,10 @@ export function TestSignIn({ returnTo }: { returnTo: string }) {
         This is a test copy of Terpsicle. Pick a test person; real Google
         accounts can't sign in here.
       </p>
-      {/* The kit's buttons, one column at the longest label's width, at
-          the heading's left: as wide as the page they were 528px pills
-          (review round 13), and centred they stood apart
-          from the words above them (review round 14). */}
+      {/*
+       * The kit's buttons, one column at the longest label's width, at the
+       * heading's left.
+       */}
       <div data-test-users="" className="grid w-max max-w-full gap-1.5">
         {TEST_USERS.map(({ identity, isAdmin }) => (
           <WithTooltip

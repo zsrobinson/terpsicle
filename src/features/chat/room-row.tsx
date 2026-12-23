@@ -8,18 +8,17 @@ import {
   unreadWords,
 } from "~/core/chat";
 import type { ChatLatestMessage } from "~/core/schema";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A room in the chat list, on the kit's row: its name ("Everyone",
 // "Nelson's Sections", "Section 0101"), and once it has messages its newest
-// one under it, with when that came and how many you haven't read (or, muted,
-// the muted bell) at the right. Only your rooms are ever listed.
-
-/** A row's one control, answering for the whole row (which is `relative`). */
-export const ROW_LINK = "after:absolute after:inset-0";
+// one under it (or what you've typed there and not sent). When that came is at
+// the right of the name, and how many you haven't read (or, muted, the muted
+// bell) at the right of the message, so the times line up down the list and a
+// message runs to them. Only your rooms are ever listed.
 
 /** How many you haven't read, in Chat's blue. */
 export function UnreadMark({ count }: { count: number }) {
@@ -77,6 +76,24 @@ function LatestLine({
   );
 }
 
+/** "Draft: does anyone have…": what you've typed in a room and not sent. */
+function DraftLine({ text }: { text: string }) {
+  return (
+    <span className="block truncate" data-private="">
+      <span className="font-medium text-fg">Draft:</span> {text}
+    </span>
+  );
+}
+
+/**
+ * The place of the dot in a class's heading (./room-list), kept empty before
+ * a room: with the row's gap after it, a room's words start under the
+ * course's code.
+ */
+export function RoomLead() {
+  return <span aria-hidden="true" className="block w-2 shrink-0" />;
+}
+
 /**
  * A room as the kit's `ListRow`. The open room wears the kit's one selected
  * look.
@@ -90,6 +107,7 @@ export function RoomRow({
   unread = 0,
   muted = false,
   current = false,
+  draft = "",
   onOpen,
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
@@ -111,12 +129,29 @@ export function RoomRow({
   unread?: number;
   muted?: boolean;
   current?: boolean;
+  /** What you've typed there and not sent; it shows in the newest message's place. */
+  draft?: string;
   onOpen: () => void;
 }) {
-  const bold = unread > 0 && !muted;
+  const showUnread = unread > 0 && !muted;
   // From the newest message alone: the unread counts' time is the room
   // index's, which can outlive the messages.
   const at = latest?.createdAt ?? null;
+  const line = draft ? (
+    <DraftLine text={draft} />
+  ) : latest || (latest === undefined && lastMessageAt !== null) ? (
+    <LatestLine latest={latest ?? undefined} you={you} />
+  ) : null;
+  const mark = muted ? (
+    <BellOff
+      size={14}
+      aria-label="Muted"
+      data-muted-mark=""
+      className="text-faint"
+    />
+  ) : (
+    <UnreadMark count={unread} />
+  );
   return (
     <ListRow
       // A context menu's trigger props and ref (./room-menu).
@@ -125,59 +160,58 @@ export function RoomRow({
       data-room-row={room.id}
       // The name and its time share the first line.
       align="start"
+      lead={<RoomLead />}
+      // One line for a room with no messages. The list waits for the newest
+      // ones before it draws (./room-list), so a row never loses its second.
       secondary={
-        latest || (latest === undefined && lastMessageAt !== null) ? (
-          <LatestLine latest={latest ?? undefined} you={you} />
-        ) : // One line for a room with no messages. The list waits for the
-        // newest ones before it draws (./room-list), so a row never loses
-        // its second line.
-        undefined
-      }
-      trail={
-        // On one line, so reading a room never changes its row's height.
-        <span className="flex h-5 items-center gap-1.5">
-          {at ? (
-            <time
-              dateTime={at}
-              className={cn(
-                "tnum text-xs leading-5",
-                bold ? "text-fg" : "text-faint",
-              )}
-            >
-              {listTimeWords(at, now)}
-            </time>
-          ) : null}
-          {muted ? (
-            <BellOff
-              size={14}
-              aria-label="Muted"
-              data-muted-mark=""
-              className="text-faint"
-            />
-          ) : (
-            <UnreadMark count={unread} />
-          )}
-        </span>
+        line ? (
+          <span className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">{line}</span>
+            {/* No taller than the line, so reading a room never changes its
+                row's height. */}
+            {mark}
+          </span>
+        ) : undefined
       }
       className={cn(
         "relative max-md:min-h-11",
         !current && "hover:bg-hover menu-open:bg-hover-weak",
       )}
     >
-      <WithTooltip label={room.description} side="right">
-        <button
-          type="button"
-          aria-current={current ? "page" : undefined}
-          onClick={onOpen}
-          className={cn(
-            ROW_LINK,
-            "block w-full min-w-0 truncate text-left",
-            bold && "font-semibold",
-          )}
+      <span className="flex items-center gap-3">
+        {/* Whose sections, and which: the only room its name and heading
+            don't say in full. */}
+        <WithTooltip
+          label={room.description}
+          side="right"
+          disabled={room.kind !== "professor"}
         >
-          {room.name}
-        </button>
-      </WithTooltip>
+          <button
+            type="button"
+            aria-current={current ? "page" : undefined}
+            onClick={onOpen}
+            className={cn(
+              ROW_COVER,
+              "block min-w-0 flex-1 truncate text-left",
+              showUnread && "emph-label",
+            )}
+          >
+            {room.name}
+          </button>
+        </WithTooltip>
+        {at ? (
+          <time
+            dateTime={at}
+            className={cn(
+              "tnum shrink-0 font-normal text-xs leading-5",
+              showUnread ? "text-fg" : "text-faint",
+            )}
+          >
+            {listTimeWords(at, now)}
+          </time>
+        ) : null}
+        {line ? null : mark}
+      </span>
     </ListRow>
   );
 }

@@ -31,11 +31,6 @@ export const time = (minutes: number): MessagePart => ({
   kind: "time",
   minutes,
 });
-export const duration = (minutes: number): MessagePart => ({
-  kind: "duration",
-  minutes,
-});
-
 /** Joins groups of parts with a separator. */
 export function joinParts(
   groups: readonly Message[],

@@ -97,10 +97,15 @@ export function Workbench({
         // alongside its data). Waiting for the drawer left a slow phone's
         // page blank under the bar for seconds (review round 6). A drawer
         // that fails to load shows its error in place, and the canvas stays.
-        <Suspense fallback={main}>
+        // It waits beside the canvas, never around it: a canvas in the
+        // boundary mounts afresh as the drawer arrives, dropping its scroll,
+        // focus and state.
+        <>
           {main}
-          <PanelLoadBoundary title="Sidebar">{drawer}</PanelLoadBoundary>
-        </Suspense>
+          <PanelLoadBoundary title="Sidebar">
+            <Suspense fallback={null}>{drawer}</Suspense>
+          </PanelLoadBoundary>
+        </>
       ) : (
         <div className="flex min-h-0 flex-1">
           {rail}

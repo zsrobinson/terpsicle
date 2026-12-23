@@ -16,16 +16,15 @@ import {
 } from "~/ui/action-menu";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
+import { BETA, BETA_NOTE } from "./beta";
 import { Mark } from "./brand/mark";
 import { Wordmark } from "./brand/wordmark";
-import { EARLY_ACCESS, EARLY_ACCESS_NOTE } from "./early-access";
 import { LegalMenuItems } from "./legal-menu-items";
 
-// The product menu: a phone's way between products on the pages with no tab
-// bar (sign-in, admin, `/privacy`), as a sheet. Home leads the list, as it
-// leads the tab bar, then the five products, then About. Plain links: the
-// shell also renders outside a router (tests), and `/`'s head script needs a
-// full load to see ?stay.
+// The product menu: a phone's way between products on the pages with no tab bar
+// (sign-in, admin, `/privacy`), as a sheet. Plain links: the shell also renders
+// outside a router (tests), and `/`'s head script needs a full load to see
+// ?stay.
 
 /** What Home holds, as each product's line says what it's for. */
 const HOME_HINT = "Today's classes and what's due";
@@ -33,18 +32,14 @@ const HOME_HINT = "Today's classes and what's due";
 export function ProductMenu({
   current,
   home = false,
-  page,
 }: {
   /** The product you're in; null on Settings and the site's own pages. */
   current: ProductId | null;
   /** You're on Home. */
   home?: boolean;
-  /** Where you are off the products ("Home", "Settings"). */
-  page?: string;
 }) {
   const flags = useAccount((s) => s.flags);
   const here = PRODUCTS.find((p) => p.id === current) ?? null;
-  const hereName = here?.label ?? page;
   return (
     <ActionMenu
       title="Products"
@@ -59,9 +54,9 @@ export function ProductMenu({
           )}
         >
           <Mark id="umbrella" size={20} label="Terpsicle" />
-          {hereName ? (
+          {here ? (
             <span data-menu-name="here" className="font-medium text-sm">
-              {hereName}
+              {here.label}
             </span>
           ) : (
             <span data-menu-name="wordmark" className="flex">
@@ -110,7 +105,7 @@ export function ProductMenu({
 }
 
 /**
- * About Terpsicle, AI agents, Privacy, Terms and the Early access note: the
+ * About Terpsicle, AI agents, Privacy, Terms of use and the Beta note: the
  * foot of the product menu and of the account menu.
  */
 export function AboutItems({ icons = false }: { icons?: boolean }) {
@@ -134,8 +129,7 @@ export function AboutItems({ icons = false }: { icons?: boolean }) {
       </ActionMenuLinkItem>
       <LegalMenuItems icons={icons} />
       <ActionMenuText className="pt-1 text-xs">
-        <span className="font-medium text-fg">{EARLY_ACCESS}:</span>{" "}
-        {EARLY_ACCESS_NOTE}
+        <span className="font-medium text-fg">{BETA}:</span> {BETA_NOTE}
       </ActionMenuText>
     </>
   );

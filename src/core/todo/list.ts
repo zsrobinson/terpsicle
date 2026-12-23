@@ -1,10 +1,5 @@
 import { seasonTermOf } from "../catalog/terms";
-import {
-  addDays,
-  easternOffsetMinutes,
-  formatIsoDate,
-  weekdayOf,
-} from "../ics/dates";
+import { addDays, formatIsoDate, weekdayOf } from "../ics/dates";
 import type {
   CourseCode,
   Day,
@@ -15,6 +10,7 @@ import type {
   TodoItem,
 } from "../schema";
 import { formatShortDate, formatTime } from "../time";
+import { easternOffsetMinutes } from "../time/eastern";
 import { relativeWords, spanWords } from "../words";
 import { isGoneError } from "./cadence";
 import { matchFeedCourse, pickFeedCourse } from "./feed";
@@ -188,15 +184,16 @@ export function relativeDue(
 }
 
 /**
- * Past its due time, or, due any time that day, past the day. The caller
- * leaves out what's done.
+ * Past its due time, or, due any time that day, past the day. Not in the
+ * first minute past, which `relativeDue` calls "Due now". The caller leaves
+ * out what's done.
  */
 export function isOverdue(
   item: Pick<TodoItem, "dueAt" | "dueDate">,
   nowMs: number,
   today: IsoDate,
 ): boolean {
-  if (item.dueAt !== null) return Date.parse(item.dueAt) < nowMs;
+  if (item.dueAt !== null) return nowMs - Date.parse(item.dueAt) >= MINUTE_MS;
   return item.dueDate !== null && item.dueDate < today;
 }
 
@@ -305,14 +302,3 @@ export function feedWords(feed: TodoFeedState | null, now: number): FeedWords {
 
 /** Opening `/todo` asks ELMS again when the last read is older than this (V3 §3.5). */
 export const TODO_OPEN_REFRESH_MS = 10 * MINUTE_MS;
-
-/** Whether opening the list should ask ELMS again. */
-export function isStale(
-  feed: TodoFeedState | null,
-  now: number,
-  ms = TODO_OPEN_REFRESH_MS,
-): boolean {
-  if (!feed || feed.status === "broken") return false;
-  if (feed.lastSuccessAt === null) return true;
-  return now - Date.parse(feed.lastSuccessAt) > ms;
-}

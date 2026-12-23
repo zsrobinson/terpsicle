@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import {
   type ReactNode,
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,7 +10,8 @@ import {
 import { flushSync } from "react-dom";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
-import { useToastsAboveHint } from "~/lib/toasts-above-hint";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { toastsAboveStrip } from "~/lib/toasts-above-footer";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 
@@ -21,15 +23,16 @@ import { RADIUS } from "~/ui/radius";
 
 /** SPEC §2: the grid scrolls only when an hour would get shorter than this. */
 export const MIN_HOUR_HEIGHT = 36;
-export const GUTTER_WIDTH = 48;
+/**
+ * The hours' rail: 48px, wider with larger text so no hour's label is cut
+ * (styles.css).
+ */
+const GUTTER = "var(--week-gutter)";
 /**
  * The day names' row: a sidebar panel's header height, so the calendar's
  * rule and the panel's line up across the window (docs/RULES.md §2).
  */
 export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
-
-/** The day names' own row, as a calendar with no hint room above it draws it. */
-export const DAY_NAMES_HEIGHT = 34;
 
 export interface CalendarLayout {
   days: readonly Day[];
@@ -51,22 +54,19 @@ export interface WeekFrameProps {
   endMinute: number;
   /**
    * The hours the height fits to, when that's less than what's shown: the
-   * plan's own, while a course's sections (ghosts, which come in later)
-   * widen the grid. The hours keep their height and the grid grows past
-   * the view instead, so nothing on it moves as they arrive; one added
-   * above is scrolled past, so the lines on screen hold still.
+   * plan's own, while a course's sections (ghosts, which come in later) widen
+   * the grid. The hours keep their height and the grid grows past the view
+   * instead; one added above is scrolled past, so the lines on screen hold
+   * still.
    */
   fitStartMinute?: number;
   fitEndMinute?: number;
-  minHourHeight?: number;
   /** Strips above the grid that stay while the plan does. */
   top?: ReactNode;
   /**
-   * Strips over the grid's bottom: what can only be known once the
-   * catalog's data is in ("No set time"). Arriving there moves nothing on
-   * the week: above the grid it pushed the week 32px down (review round
-   * 15), and under it it took the grid's height and the hours shrank
-   * (round 16).
+   * Strips over the grid's bottom: what can only be known once the catalog's
+   * data is in ("No set time"). Above the grid it would push the week down as
+   * it arrives, and under it the hours would shrink.
    */
   bottom?: ReactNode;
   /**
@@ -76,18 +76,15 @@ export interface WeekFrameProps {
    */
   overlay?: ReactNode;
   /**
-   * What the week is of, as a key (the plan's own sections): when it
-   * changes, or the fitted hours or the view's height do, the hours fit
-   * above `bottom` as it then is. A strip that comes alone later, with
-   * nothing else on the week changing, floats over it instead (round 16);
-   * one that comes with the class it sits under no longer covers it
-   * (review round 17: ENGL393 online over ENGL101 at 6:30pm).
+   * What the week is of, as a key (the plan's own sections): when it changes,
+   * or the fitted hours or the view's height do, the hours fit above `bottom`
+   * as it then is. A strip that comes alone later, with nothing else on the
+   * week changing, floats over it instead.
    */
   fitKey?: string;
   /**
-   * The room `bottom` will take, held from the first frame: what the plan's
-   * own snapshots say it will hold ("No set time" for a saved online
-   * section), so its arrival with the catalog moves nothing.
+   * The room `bottom` will take, held from the first frame: what the plan's own
+   * snapshots say it will hold, so its arrival with the catalog moves nothing.
    */
   bottomHold?: number;
   /**
@@ -111,7 +108,6 @@ export interface WeekFrameProps {
   emptyLabel?: string;
   /** Today, while the week's term is in session: its name has a dot. */
   today?: Day | null;
-  className?: string;
 }
 
 export function hourLabel(minute: number): string {
@@ -145,6 +141,19 @@ function useOverlayRoom(box: HTMLDivElement | null): number {
   return height > 0 ? height + 2 * OVERLAY_GAP : 0;
 }
 
+/**
+ * The hour that keeps its labels apart at the person's text size: the first
+ * hangs 4px under its line and the next is centered on its own, a 16px line
+ * each at the usual size; at 200% text, 56px.
+ */
+function labelsHourHeight(): number {
+  if (typeof document === "undefined") return 0;
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  return rem > 0 ? 1.75 * rem : 0;
+}
+
 /** Hour height that fills `available` px, never below the readable minimum. */
 export function fitHourHeight(
   available: number,
@@ -155,13 +164,19 @@ export function fitHourHeight(
   return Math.max(minHourHeight, available / hours);
 }
 
+/**
+ * The scroll area's height when it was last measured: what a new week's
+ * hours fit first, so one opened again isn't drawn twice. Measured again
+ * before it paints.
+ */
+let lastViewport = 0;
+
 export function WeekFrame({
   days,
   startMinute,
   endMinute,
   fitStartMinute = startMinute,
   fitEndMinute = endMinute,
-  minHourHeight = MIN_HOUR_HEIGHT,
   top,
   bottom,
   overlay,
@@ -172,18 +187,21 @@ export function WeekFrame({
   bottomInset = 0,
   emptyLabel,
   today = null,
-  className,
 }: WeekFrameProps) {
   const start = Math.floor(startMinute / 60) * 60;
   const end = Math.max(start + 60, Math.ceil(endMinute / 60) * 60);
   const hours = (end - start) / 60;
 
+  const eastern = useEasternLabel();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState(0);
+  const [viewport, setViewport] = useState(lastViewport);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const measure = () => setViewport(el.clientHeight);
+    const measure = () => {
+      lastViewport = el.clientHeight;
+      setViewport(lastViewport);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -192,34 +210,38 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const overlayRoom = useOverlayRoom(overlayBox);
-  // The hint floats over the grid's foot and holds no room above it: the
-  // week starts right under the day names, hint or none (owner, 2026-12-09:
-  // "why did fixing the jumping with the status bar mean that instead we
-  // have permanent whitespace above the schedule"). Its room is at the end
-  // of what scrolls instead, so the last hour can scroll clear of it.
-  // Fitted to the plan's hours, never to a ghost's beyond them.
+  // The hint floats over the grid's foot and holds no room above it: the week
+  // starts right under the day names, hint or none. Its room is at the end of
+  // what scrolls instead, so the last hour can scroll clear of it. Fitted to
+  // the plan's hours, never to a ghost's beyond them.
   const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
   // The bottom strip's room, taken only as the week changes anyway.
   const bottomBox = useRef<HTMLDivElement>(null);
+  const bottomStrip = useCallback((el: HTMLDivElement | null) => {
+    bottomBox.current = el;
+    const letGo = toastsAboveStrip(el);
+    return () => {
+      bottomBox.current = null;
+      letGo?.();
+    };
+  }, []);
   const [bottomRoom, setBottomRoom] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: taken again only when these change
   useLayoutEffect(() => {
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
   const bottomTaken = Math.max(bottomRoom, bottomHold);
-  useToastsAboveHint(overlayBox, bottomTaken + bottomInset);
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - bottomTaken);
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
-    minHourHeight,
+    Math.max(MIN_HOUR_HEIGHT, labelsHourHeight()),
   );
-  // A strip that comes after the week's classes (its department a moment
-  // later, in the next commit) takes its room too where it would cover the
-  // last of them as the week shows (review round 18: "No set time" over
-  // ENGL101's 6:30pm class on first load, its last 15px under it). One
-  // that covers nothing still floats, so the hours hold still (round 16).
+  // A strip that comes after the week's classes (its department a moment later,
+  // in the next commit) takes its room too where it would cover the last of
+  // them as the week shows. One that covers nothing still floats, so the hours
+  // hold still.
   const hasBottom = Boolean(bottom);
   const covers = useRef({ bottom: 0, room: 0 });
   covers.current = {
@@ -265,15 +287,16 @@ export function WeekFrame({
     }),
     [days, start, end, hours, hourHeight],
   );
-  const columns = `${GUTTER_WIDTH}px repeat(${days.length}, minmax(0, 1fr))`;
+  const columns = `${GUTTER} repeat(${days.length}, minmax(0, 1fr))`;
   const lines = Array.from({ length: hours + 1 }, (_, i) => start + i * 60);
 
   return (
     <section
       aria-label="Week calendar"
-      className={cn("flex h-full min-h-0 flex-col", className)}
+      className="flex h-full min-h-0 flex-col"
     >
       {top}
+      {eastern ? <p className="sr-only">Times are Eastern.</p> : null}
       <div
         // The hours' gutter is left of the days (styles.css, toasts).
         data-week-hours=""
@@ -297,17 +320,25 @@ export function WeekFrame({
               would only repeat it. */}
           <div
             aria-hidden="true"
-            className="sticky top-0 z-10 grid border-hairline border-b bg-bg"
+            // Over everything on the grid, which scrolls under it. A
+            // container: with large text a phone's columns are narrower than
+            // a day's name and its padding, and the name takes the column.
+            className="@container/days sticky top-0 z-30 grid border-hairline border-b bg-bg"
             style={{ gridTemplateColumns: columns, height: DAY_HEADER_HEIGHT }}
           >
-            <div />
+            {/* The hours' own zone, over them, for a reader on another clock:
+                the week's times are all under it. In a row a screen reader
+                skips: "Times are Eastern." above says it there, once. */}
+            <div className="flex items-center justify-end pr-2 text-muted text-xs">
+              {eastern ? "ET" : null}
+            </div>
             {days.map((day) => (
               <div
                 key={day}
                 data-today={day === today ? "" : undefined}
                 // A day's name heads its column (Label), today's told apart
                 // by its dot alone; the hours are an axis, and stay quiet.
-                className="emph-label flex items-center gap-1.5 px-2 text-xs"
+                className="emph-label flex min-w-0 items-center gap-1.5 px-2 text-xs @max-[14rem]/days:justify-center @max-[14rem]/days:gap-0.5 @max-[14rem]/days:px-0"
               >
                 {DAY_SHORT_NAMES[day]}
                 {day === today ? (
@@ -348,7 +379,7 @@ export function WeekFrame({
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 right-0"
-              style={{ left: GUTTER_WIDTH }}
+              style={{ left: GUTTER }}
             >
               {lines.slice(1, -1).map((minute) => (
                 <div
@@ -361,7 +392,7 @@ export function WeekFrame({
             {children ? (
               <div
                 className="absolute inset-y-0 right-0"
-                style={{ left: GUTTER_WIDTH }}
+                style={{ left: GUTTER }}
               >
                 {children(layout)}
               </div>
@@ -384,11 +415,16 @@ export function WeekFrame({
         </div>
         {center ? (
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center p-4"
+            // Its height decides what fits (`short`), and what still doesn't
+            // runs past the bottom, never up over the day names. It ends where
+            // the drawer does. Not by a padding there: that keeps its height,
+            // and WebKit only asks a container's question again when the height
+            // changes.
+            className="canvas-box pointer-events-none absolute inset-x-0 z-10 flex items-center-safe justify-center p-4"
             style={{
               top: DAY_HEADER_HEIGHT,
-              paddingLeft: GUTTER_WIDTH,
-              paddingBottom: bottomInset,
+              bottom: bottomInset,
+              paddingLeft: GUTTER,
             }}
           >
             {center}
@@ -405,18 +441,19 @@ export function WeekFrame({
               // Over the grid's foot, above a bottom strip or a phone's
               // drawer.
               bottom: OVERLAY_GAP + bottomTaken + bottomInset,
-              paddingLeft: GUTTER_WIDTH,
+              paddingLeft: GUTTER,
             }}
           >
             {overlay}
           </div>
         ) : null}
-        {/* Over the week's bottom, never under it: in the column it took
-            the grid's height as it came and every hour shrank, the result's
-            calendar moving 43px at 8.8s offline (review round 16, CI). */}
+        {/*
+         * Over the week's bottom, never under it: in the column it would take
+         * the grid's height as it came and every hour would shrink.
+         */}
         {bottom ? (
           <div
-            ref={bottomBox}
+            ref={bottomStrip}
             data-bottom-strip=""
             className="absolute inset-x-0 bottom-0 z-20 bg-bg"
           >

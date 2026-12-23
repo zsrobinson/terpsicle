@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import {
+  aPlan,
+  aPlanCourse,
+  aPublishedCalendar,
+  aSectionSnapshot,
+  aTimedMeeting,
+} from "~/fixtures";
+import { termTags, todayTerm } from "../catalog/term-tag";
+import {
+  type AcademicCalendar,
+  DEFAULT_TRAVEL_SETTINGS,
+  type IsoDate,
+  type Plan,
+  type TermId,
+} from "../schema";
+import { EMPTY_CAMPUS } from "../travel";
+import { homeStatusLine } from "./header";
+import { homeDay } from "./lead";
+
+// What Home leads with, through a year: today, the next day with classes, the
+// term to come, or the way to start one; and that the line under the date
+// never names a second term's dates.
+
+const fall = aPublishedCalendar({
+  termId: "202608",
+  classesStart: "2026-08-31",
+  classesEnd: "2026-12-11",
+  noClasses: [
+    { name: "Thanksgiving Break", start: "2026-11-25", end: "2026-11-29" },
+  ],
+});
+const spring = aPublishedCalendar({
+  termId: "202701",
+  classesStart: "2027-01-27",
+  classesEnd: "2027-05-11",
+});
+const calendars: readonly AcademicCalendar[] = [fall, spring];
+
+/** Mondays and Wednesdays, 10 to 10:50. */
+const planIn = (termId: TermId) =>
+  aPlan({
+    termId,
+    courses: [
+      aPlanCourse({
+        courseCode: "CMSC351",
+        sectionCode: "0101",
+        snapshot: aSectionSnapshot({
+          meetings: [aTimedMeeting({ days: ["M", "W"], start: 600, end: 650 })],
+        }),
+      }),
+    ],
+  });
+
+function on(
+  today: IsoDate,
+  planned: readonly TermId[],
+  { minutes = 540 }: { minutes?: number } = {},
+) {
+  const tags = termTags(today, calendars);
+  const plans = new Map<TermId, Plan>(planned.map((t) => [t, planIn(t)]));
+  const termId = todayTerm(
+    today,
+    tags,
+    calendars,
+    ["202605", "202608", "202701", "202705", "202708"],
+    (t) => plans.has(t),
+  );
+  const day = homeDay({
+    today,
+    minutes,
+    termId,
+    tags,
+    calendars,
+    planFor: (t) => plans.get(t) ?? null,
+    travel: DEFAULT_TRAVEL_SETTINGS,
+    campus: EMPTY_CAMPUS,
+  });
+  return {
+    ...day,
+    status: homeStatusLine(today, day.statusTerm, calendars),
+  };
+}
+
+describe("homeDay, in session", () => {
+  it("leads with today's classes while any are left", () => {
+    expect(on("2026-09-28", ["202608"])).toMatchObject({
+      lead: { kind: "today", classes: [{ courseCode: "CMSC351" }] },
+      note: null,
+      phase: "classes",
+      status: "Week 5 of Fall 2026",
+    });
+    // Under way still counts; over doesn't.
+    expect(on("2026-09-28", ["202608"], { minutes: 649 }).lead.kind).toBe(
+      "today",
+    );
+  });
+
+  it("then with the next day that has some, today said once under the date", () => {
+    expect(on("2026-09-28", ["202608"], { minutes: 650 })).toMatchObject({
+      lead: { kind: "later", date: "2026-09-30" },
+      note: "Today's classes are done",
+    });
+    expect(on("2026-10-03", ["202608"])).toMatchObject({
+      lead: { kind: "later", date: "2026-10-05" },
+      note: "No classes today",
+    });
+    expect(on("2026-11-25", ["202608"])).toMatchObject({
+      lead: { kind: "later", date: "2026-11-30" },
+      note: "Thanksgiving Break",
+    });
+  });
+
+  it("says so when nothing meets soon", () => {
+    // Its last class was Wednesday, December 9.
+    expect(on("2026-12-10", ["202608"]).lead).toEqual({ kind: "none" });
+  });
+
+  it("starts this term's schedule, or in registration season the next one's", () => {
+    expect(on("2026-09-28", []).lead).toEqual({
+      kind: "start",
+      termId: "202608",
+    });
+    expect(on("2026-11-02", []).lead).toEqual({
+      kind: "start",
+      termId: "202701",
+    });
+    // With one for the next term already, that's what there is to show.
+    expect(on("2026-11-02", ["202701"]).lead).toMatchObject({
+      kind: "term",
+      plan: { termId: "202701" },
+    });
+  });
+});
+
+describe("homeDay, between terms", () => {
+  it("through finals, leads with the next term and says this one's over", () => {
+    expect(on("2026-12-15", ["202608", "202701"])).toMatchObject({
+      lead: {
+        kind: "term",
+        plan: { termId: "202701" },
+        first: { date: "2027-01-27" },
+      },
+      phase: "finals",
+      status: "Fall 2026 classes are over",
+    });
+  });
+
+  it("then is about the next term, with its first day of classes", () => {
+    expect(on("2026-12-23", ["202608", "202701"])).toMatchObject({
+      lead: { kind: "term", first: { date: "2027-01-27" } },
+      note: null,
+      phase: "ahead",
+      status: "Spring 2027 starts Wednesday, January 27",
+    });
+    expect(on("2026-12-23", ["202608"]).lead).toEqual({
+      kind: "start",
+      termId: "202701",
+    });
+    expect(on("2027-01-27", ["202701"]).lead.kind).toBe("today");
+  });
+
+  it("passes over a summer you have no classes in", () => {
+    const july = on("2027-07-06", ["202708"]);
+    expect(july).toMatchObject({
+      lead: { kind: "term", plan: { termId: "202708" } },
+      statusTerm: "202708",
+    });
+    // No published dates: no first day to show.
+    expect(july.lead).toMatchObject({ first: null });
+    // With classes that summer, it's the summer's days.
+    expect(on("2027-07-06", ["202705", "202708"]).lead).toMatchObject({
+      kind: "later",
+      date: "2027-07-07",
+    });
+  });
+});

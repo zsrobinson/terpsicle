@@ -19,9 +19,8 @@ import { isReactionEmoji, normalizeReaction } from "./reactions";
  * section room and `<term>:<course>:P:<professor>` for a professor's room
  * (`professorSlug`: "pedram-sadeghian", co-instructors joined by "_"). Section
  * and course rooms are built from codes, so they keep their id (and their
- * history) when a time or place changes; a professor's room is theirs, so
- * it's named after them. The course room's id is also the `CourseChat`
- * object's name.
+ * history) when a time or place changes. The course room's id is also the
+ * `CourseChat` object's name.
  */
 export const RoomIdSchema = z
   .string()
@@ -99,12 +98,6 @@ export function parseRoomId(id: string): ParsedRoomId | null {
   return { ...base, kind: "professor", professor: b };
 }
 
-/** The `CourseChat` object a room lives in: one per course per term. */
-export function courseChatName(id: RoomId): RoomId {
-  const parsed = parseRoomId(id);
-  return parsed ? courseRoomId(parsed.termId, parsed.courseCode) : id;
-}
-
 // ---------- messages ----------
 
 /** Minted by the `CourseChat` object; unique within it. */
@@ -119,10 +112,9 @@ export const CHAT_TEXT_MAX = 2000;
 export const ChatTextSchema = z.string().trim().min(1).max(CHAT_TEXT_MAX);
 
 /**
- * Who wrote a message: real names (no pseudonyms, and no pictures: initials
- * stand in). The object fills it in from `users` as it is now (docs/AUTH.md:
- * show the stored name, never your own copy), so it follows the Google
- * account.
+ * Who wrote a message: a real name. The object fills it in from `users` as it
+ * is now (docs/AUTH.md: show the stored name, never your own copy), so it
+ * follows the Google account.
  */
 export const ChatAuthorSchema = z.object({
   directoryId: DirectoryIdSchema,
@@ -132,9 +124,8 @@ export const ChatAuthorSchema = z.object({
 export type ChatAuthor = z.infer<typeof ChatAuthorSchema>;
 
 /**
- * A reaction: any one emoji (PRODUCT-MODEL §6.2, 23C). A word from the fixed
- * five before it (`thumbs`, …) reads as its emoji, so stored rows and an old
- * frame still parse.
+ * A reaction: any one emoji. One of the old fixed five words (`thumbs`, …)
+ * reads as its emoji, so stored rows and an old frame still parse.
  */
 export const ReactionSchema = z
   .string()
@@ -154,9 +145,9 @@ export const ReactionsSchema = z.record(
 export type Reactions = z.infer<typeof ReactionsSchema>;
 
 /**
- * Why a message is held back from everyone but its author. Nobody reviews
- * chat by hand (the owner, 2026-12-05): apart from `checking`, each is
- * final, and its author sees one plain line saying which.
+ * Why a message is held back from everyone but its author. Nobody reviews chat
+ * by hand: apart from `checking`, each is final, and its author sees one plain
+ * line saying which.
  */
 export const HeldReasonSchema = z.enum([
   /**
@@ -164,7 +155,7 @@ export const HeldReasonSchema = z.enum([
    * classmates get it once it passes.
    */
   "checking",
-  /** Held as answers to graded work; chat stopped holding for this on 2026-09-27, but older messages may say it. Reads as `flagged`. */
+  /** Held as answers to graded work: older messages only. Reads as `flagged`. */
   "graded-work",
   /** Filtered: the rules or the models stopped it, so it wasn't posted. */
   "flagged",
@@ -178,9 +169,9 @@ export const HeldReasonSchema = z.enum([
 export type HeldReason = z.infer<typeof HeldReasonSchema>;
 
 /**
- * Model-first moderation. `visible`: everyone in the room sees it. `held`:
- * only its author does, with a note. `removed`: taken down by the owner;
- * only its author is told, and nobody sees the text.
+ * Model-first moderation. `visible`: everyone in the room sees it. `held`: only
+ * its author does, with a note. `removed`: taken down by the owner; only its
+ * author is told, and nobody sees the text.
  */
 export const ModerationSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("visible") }),
@@ -194,12 +185,11 @@ export type ModerationState = Moderation["state"];
 export const CHAT_REPLY_PREVIEW_MAX = 140;
 
 /**
- * The message a reply answers, as the quote over the reply shows it
- * ("Replying to" a name and one line of their words), so the quote reads
- * without the original loaded. `deleted`: there's nothing to show, because
- * its author deleted it, it's gone, or it isn't up for everyone (held,
- * removed or being checked again): "Original message was deleted", with no
- * name and no words, so a quote never shows what moderation hides.
+ * The message a reply answers, as the quote over the reply shows it ("Replying
+ * to" a name and one line of their words), so the quote reads without the
+ * original loaded. `deleted`: its author deleted it, it's gone, or it isn't up
+ * for everyone (held, removed or being checked again). Then there's no name and
+ * no words, so a quote never shows what moderation hides.
  */
 export const ReplyPreviewSchema = z
   .object({
@@ -231,9 +221,9 @@ export const ChatMessageSchema = z
     editedAt: IsoDateTimeSchema.nullable(),
     /**
      * The message this one answers, any message in the room; null when it
-     * answers none. Replies sit in the room's stream like any message
-     * (the owner, 2026-12-07). Older replies point at their thread's first
-     * message, which they quote.
+     * answers none. Replies sit in the room's stream like any message. Replies
+     * from before that point at their old thread's first message, which they
+     * quote.
      */
     replyTo: ChatMessageIdSchema.nullable(),
     /** The quote over a reply; null exactly when `replyTo` is. */
@@ -242,7 +232,7 @@ export const ChatMessageSchema = z
     moderation: ModerationSchema,
     /**
      * Its author deleted it after the room saw it: a tombstone, "Message
-     * deleted by author", with no text or reactions (the owner, 2026-09-29).
+     * deleted by author", with no text or reactions.
      */
     deleted: z.boolean(),
   })
@@ -261,17 +251,17 @@ export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 /**
  * Bumped on any breaking change to the frames below. A client whose `hello`
  * carries an older version gets `error {code: "old-client"}` and reloads.
- * 2: authors lost `picture` (no profile pictures, 2026-09-28).
- * 3: a deleted message stays as a tombstone (`deleted`, empty `text`), sent
- *    as a `message` frame; `deleted` frames are for messages that are gone
- *    entirely (an account's purge).
- * 4: held reasons `repeat` and `flood` (the spam guard), since nobody
- *    reviews chat by hand (2026-12-05).
- * 5: replies instead of threads (2026-12-07): `replyTo` is the message a
- *    reply answers and replies are in the room's history; messages carry
- *    `replyPreview`, not `thread`; `history` and `page` lost `thread`.
- * 6: a reaction is any one emoji (23C), not one of five words; a message
- *    holds at most 12, and a 13th gets `full`.
+ *
+ * - 2: authors lost `picture`.
+ * - 3: a deleted message stays as a tombstone (`deleted`, empty `text`), sent
+ *   as a `message` frame; `deleted` frames are for messages that are gone
+ *   entirely (an account's purge).
+ * - 4: held reasons `repeat` and `flood` (the spam guard).
+ * - 5: replies instead of threads: `replyTo` is the message a reply answers and
+ *   replies are in the room's history; messages carry `replyPreview`, not
+ *   `thread`; `history` and `page` lost `thread`.
+ * - 6: a reaction is any one emoji, not one of five words; a message holds at
+ *   most 12, and a 13th gets `full`.
  */
 export const CHAT_PROTOCOL_VERSION = 6;
 
@@ -279,10 +269,10 @@ export const CHAT_PROTOCOL_VERSION = 6;
 export const CHAT_PAGE_MAX = 100;
 
 /**
- * A client-chosen id that ties an `ack` or `error` to its request. For
- * `send` it's also the message's idempotency key: a resend with the same
- * `req` (after a reconnect) gets the first message back, not a copy. So a
- * client picks a fresh random one per message, not a counter.
+ * A client-chosen id that ties an `ack` or `error` to its request. For `send`
+ * it's also the message's idempotency key: a resend with the same `req` (after
+ * a reconnect) gets the first message back. So a client picks a fresh random
+ * one per message, not a counter.
  */
 export const ChatRequestIdSchema = z
   .string()
@@ -371,8 +361,8 @@ export const ChatErrorCodeSchema = z.enum([
   /** Editing or deleting someone else's message. */
   "not-yours",
   /**
-   * Slow mode or a new account's wait: try again after `retryAfter`. Also
-   * the owner's stop (V2 §10), which says `until` when.
+   * Slow mode or a new account's wait: try again after `retryAfter`. Also the
+   * owner's stop (V2 §10), which says `until` when.
    */
   "slow-down",
   /** A reaction to a message that has all `MAX_REACTIONS` it can hold. */

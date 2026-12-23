@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   CountBadge,
   RailButton,
@@ -17,7 +18,7 @@ import { TABS } from "./tabs";
 // (/schedule/<tab>): clicking one navigates, and clicking the open one
 // collapses the sidebar (clickRailTab).
 
-export function Rail() {
+export const Rail = memo(function Rail() {
   const { view } = useSidebarStack();
   const tab = view.tab;
   const open = useUi((s) => s.sidebarOpen);
@@ -48,7 +49,7 @@ export function Rail() {
       ))}
     </WorkbenchRail>
   );
-}
+});
 
 /** The pointer a click came from; Safari's clicks don't say. */
 function pointerTypeOf(event: MouseEvent): string | undefined {
@@ -58,13 +59,12 @@ function pointerTypeOf(event: MouseEvent): string | undefined {
 }
 
 /** Errors and warnings on the Problems tab; red only when something is an error. */
-export function ProblemBadge({ className }: { className?: string }) {
+export function ProblemBadge() {
   const counts = useProblemCounts();
   return (
     <CountBadge
       count={counts.error + counts.warning}
       tone={counts.error > 0 ? "error" : "warn"}
-      className={className}
     />
   );
 }

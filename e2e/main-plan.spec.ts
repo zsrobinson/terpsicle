@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { liveToasts } from "./toasts";
 
 // Main plans and term tags (docs/V2.md §5.5) on `pnpm dev:mock`: the main
 // plan's tab carries the red square, a draft's Courses panel says which plan
@@ -21,7 +22,7 @@ test.afterEach(() => {
 
 const tabs = (page: Page) =>
   page.getByRole("navigation", { name: "Schedules" });
-const toast = (page: Page) => page.locator("[data-sonner-toast]");
+const toast = liveToasts;
 
 test("the main schedule is marked, a draft says so, and Make main schedule has Undo", async ({
   page,

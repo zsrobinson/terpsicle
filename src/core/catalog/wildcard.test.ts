@@ -221,14 +221,10 @@ describe("matching", () => {
     expect(countsForGenEd(PSYC100, "DSHU")).toBe(false);
   });
 
-  it("skips conditional gen-eds unless asked", () => {
+  it("skips conditional gen-eds", () => {
     expect(countsForGenEd(GEOL100, "DSNS")).toBe(true);
     expect(countsForGenEd(GEOL100, "DSNL")).toBe(false);
-    expect(countsForGenEd(GEOL100, "DSNL", { conditional: true })).toBe(true);
     expect(matchesWildcard(genEd("DSNL"), GEOL100)).toBe(false);
-    expect(matchesWildcard(genEd("DSNL"), GEOL100, { conditional: true })).toBe(
-      true,
-    );
   });
 });
 

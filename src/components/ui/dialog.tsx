@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import type { ComponentProps } from "react";
 import { RowSize } from "./list-row";
 import { DIALOG_MOTION } from "./popup";
 import { focusQuietly } from "./popup-focus";
@@ -74,4 +75,22 @@ function DialogDescription({
   );
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogTitle };
+/**
+ * A dialog's actions, at its foot, in view while the contents scroll under
+ * them. For contents that can outgrow the window; a short dialog's actions can
+ * simply end it.
+ */
+function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        "-mx-6 -mb-6 sticky -bottom-6 flex justify-end gap-2 border-hairline border-t bg-popover px-6 py-3",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle };

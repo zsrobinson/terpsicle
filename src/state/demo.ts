@@ -19,17 +19,19 @@ export function demoRequested(search: string): boolean {
  * Replaces the workspace with the demo state, and marks it loaded. Call
  * after `hydrate(db, { hold: true })` and `startPersisting`, so the demo is
  * saved and nothing takes the empty workspace before it for a first visit.
+ * `cancelled`: the page that asked has gone, so it writes nothing.
  */
-export async function loadDemoState(): Promise<void> {
+export async function loadDemoState(cancelled: () => boolean): Promise<void> {
   if (import.meta.env.MODE !== "mock") return;
   const { demoBlocks, demoCourseColors, demoPlan, demoPlans } = await import(
     "~/fixtures"
   );
+  if (cancelled()) return;
   useWorkspace.setState({
     plans: [...demoPlans],
     blocks: [...demoBlocks],
-    // A returning student's: every course keeps the color it had, as a
-    // saved workspace's do on its first load since review r10.
+    // A returning student's: every course keeps the color it had, as a saved
+    // workspace's do.
     colors: freezeCourseColors(
       freezeOrder(demoPlans, new Set([demoPlan.id]), new Set()),
       Object.fromEntries(demoCourseColors.map((c) => [c.courseCode, c.color])),

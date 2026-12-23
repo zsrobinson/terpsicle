@@ -12,7 +12,9 @@ import type {
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { WatchingMark } from "~/features/alerts/watching-mark";
-import { ListRow, ROW_REVEAL } from "~/ui/list-row";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { FittingLine, type LineForm } from "~/ui/fitting-line";
+import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
@@ -22,6 +24,7 @@ import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
 import {
   instructorsLabel,
+  instructorsShort,
   sectionTimes,
   sectionTimesWords,
 } from "./section-words";
@@ -29,9 +32,6 @@ import {
 // The rows of the Courses panel. Every one starts with a 16px mark, so a
 // course's dot, a bookmark, a block's stripes and the plus of "Add a course"
 // stand in one column and the words beside them in another.
-
-/** A row's button covers the row, so a click lands wherever its fill shows. */
-export const ROW_COVER = "after:absolute after:inset-0";
 
 /** The 16px box every row's mark is centered in, a line of text tall. */
 export function RowMark({ children }: { children: ReactNode }) {
@@ -61,6 +61,7 @@ export function PlacedRow({
   readOnly: boolean;
   arrive: boolean;
 }) {
+  const outside = useEasternLabel();
   const { courseCode, sectionCode } = entry;
   // Placed rows always have both; the panel's filter guarantees it.
   if (sectionCode === null || entry.snapshot === null) return null;
@@ -71,11 +72,40 @@ export function PlacedRow({
   const section = index?.sections.get(key)?.section ?? entry.snapshot;
   const who = instructorsLabel(section);
   const times = sectionTimes(section);
+  // "MWF 11–11:50am + F 12pm ET", said once, after the last of them.
+  const zone =
+    outside && section.meetings.some((m) => m.timed) ? "\u00a0ET" : "";
   // A full section's seat line already says so: only the rest is a problem
   // here.
   const said = problems.flatMap((p) => {
     const words = problemWords(p, courseCode);
     return words ? [{ words, severity: p.severity, kind: p.kind }] : [];
+  });
+
+  const line = (name: string | null): LineForm => ({
+    words: [sectionCode, name, `${sectionTimesWords(times)}${zone}`].join(
+      " · ",
+    ),
+    show: (
+      <>
+        <span className="ident">{sectionCode}</span>
+        {name ? ` · ${name}` : null}
+        <span className="tnum">
+          {" · "}
+          {times.first}
+          {times.more.map((meeting) => (
+            <span key={meeting.id}>
+              {" + "}
+              {/* A narrow row says when it starts, and the tooltip the
+                  rest. */}
+              <span className="@max-sm:hidden">{meeting.words}</span>
+              <span className="@sm:hidden">{meeting.start}</span>
+            </span>
+          ))}
+          {zone}
+        </span>
+      </>
+    ),
   });
 
   const row = (
@@ -91,6 +121,8 @@ export function PlacedRow({
               courseCode={courseCode}
               color={color}
               readOnly={readOnly}
+              // The row's ⋯ has Color, so the keyboard skips the dot.
+              tabStop={false}
             />
           </span>
         </RowMark>
@@ -101,8 +133,6 @@ export function PlacedRow({
         onClick={() => openCourse(courseCode)}
         className={cn("@container block w-full text-left", ROW_COVER)}
         data-testid={`course-row-${courseCode}`}
-        // Grows into course details' header (~/lib/view-transition).
-        data-vt-course={courseCode}
       >
         <span
           className={cn(
@@ -120,29 +150,17 @@ export function PlacedRow({
           </WithTooltip>
         </span>
         <WithTooltip
-          label={`${sectionCode} · ${who} · ${sectionTimesWords(times)}`}
+          label={`${sectionCode} · ${who} · ${sectionTimesWords(times)}${zone}`}
           wordless
         >
-          {/* One line: the instructor's name gives way before the times. */}
-          <span className="relative z-10 mt-0.5 flex overflow-hidden whitespace-pre text-muted text-xs">
-            <span className="ident shrink-0">{sectionCode}</span>
-            <span className="shrink-0"> · </span>
-            <span data-course-who="" className="min-w-0 truncate">
-              {who}
-            </span>
-            <span className="tnum shrink-0">
-              {" · "}
-              {times.first}
-              {times.more.map((meeting) => (
-                <span key={meeting.id}>
-                  {" + "}
-                  {/* A narrow row says when it starts, and the tooltip the
-                      rest. */}
-                  <span className="@max-sm:hidden">{meeting.words}</span>
-                  <span className="@sm:hidden">{meeting.start}</span>
-                </span>
-              ))}
-            </span>
+          {/* One line: the instructor's name gives way before the times,
+              to a last name and then altogether, never cut mid-word. */}
+          <span className="relative z-10 mt-0.5 block text-muted text-xs">
+            <FittingLine
+              forms={[who, instructorsShort(section), null].flatMap(
+                (name, i) => (i > 0 && name === who ? [] : [line(name)]),
+              )}
+            />
           </span>
         </WithTooltip>
         <span className="mt-0.5 flex items-center gap-2">
@@ -230,7 +248,6 @@ export function BookmarkRow({
           "flex w-full items-baseline gap-2 text-left text-sm",
           ROW_COVER,
         )}
-        data-vt-course={courseCode}
       >
         <span className="ident font-medium">{courseCode}</span>
         <WithTooltip
@@ -262,7 +279,7 @@ export function AddRow({
   return (
     <ListRow
       density="compact"
-      className="text-muted hover:text-fg max-md:min-h-11"
+      className="text-muted hover:text-fg finger:min-h-11"
       lead={
         <span className="flex h-5 w-4 items-center justify-center">
           <Plus className="size-4" aria-hidden="true" />

@@ -1,6 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
-import { longPress } from "../plan-drawer";
-import { openScheduleTool } from "../sidebar";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expectGradeGrid } from "../grade-grid";
+import { longPress, showPlanBoard } from "../plan-drawer";
+import { openScheduleTool, raiseDrawer } from "../sidebar";
 
 // Within one menu, every item has an icon or none does, and every row is
 // one height; the same action has the same icon in every
@@ -9,12 +10,10 @@ import { openScheduleTool } from "../sidebar";
 // edge. This opens the app's menus, every ActionMenu a signed-out person
 // can reach, and lists any that break one. (Chat's rooms and Todo's tasks
 // need an account; their menus are ActionMenus drawn by the same kit.)
-// On a phone each is the kit's sheet of the same rows, and a course's opens
-// by a long press (its tap opens the course).
 
-test.use({
-  viewport: ({ isMobile }, use) =>
-    use(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }),
+// The phone projects need their own viewport as well as touch input.
+test.beforeEach(async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
 });
 
 /**
@@ -30,19 +29,17 @@ const ACTION_ICONS: Record<string, string> = {
 
 /** In the open menu: each item's words' x, height, icon; and its scroll. */
 function measure(page: Page) {
-  return page.evaluate(() => {
-    // The one that shows: a sheet keeps its submenu's place, hidden.
-    const menu = [...document.querySelectorAll<HTMLElement>("[role=menu]")]
-      .filter((el) => el.offsetHeight > 0)
-      .at(-1);
-    if (!menu) return null;
+  // A sheet also has a hidden menu for the next level.
+  const active = page.getByRole("menu").last();
+  return active.evaluate((menu) => {
     const items = [
       ...menu.querySelectorAll<HTMLElement>(
         "[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]",
       ),
     ].filter(
-      // A segmented row's segments are one control, not items in the list.
-      (el) => !el.closest("[data-menu-segments]") && el.offsetHeight > 0,
+      // Segments and the phone's filter chips form groups, not menu rows.
+      (el) =>
+        !el.closest("[data-menu-segments], [data-chip]") && el.offsetHeight > 0,
     );
     const firstWords = (el: HTMLElement) => {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -55,16 +52,8 @@ function measure(page: Page) {
       }
       return null;
     };
-    const sheet = menu.closest('[data-slot="action-sheet"]') !== null;
-    const choices = [...menu.querySelectorAll("fieldset, [role=group]")];
     const rows = items
       .map((el) => ({
-        // A sheet can hold a list of choices under a heading of its own
-        // (a plan's "Starts in"), which a menu keeps in a submenu: a list
-        // apart, with a column of its own.
-        list: sheet
-          ? choices.indexOf(el.closest("fieldset, [role=group]") as Element)
-          : -1,
         name: (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 30),
         x: firstWords(el),
         // Untransformed: the menu scales in as it opens.
@@ -81,20 +70,22 @@ function measure(page: Page) {
     const theme = menu.querySelector<HTMLElement>("[data-menu-segments]");
     if (theme)
       rows.push({
-        list: -1,
         name: "Theme row",
         x: firstWords(theme.querySelector("span") as HTMLElement),
         height: theme.offsetHeight,
-        // In a sheet its segments are a thumb tall, with the row's padding.
-        lines: sheet ? 2 : 1,
+        lines: 1,
         icon: "",
       });
-    // Anything in it wider than it scrolls it sideways.
-    const sideways = [menu, ...menu.querySelectorAll<HTMLElement>("*")]
+    // Screen-reader labels and the check inside an unselected chip
+    // are clipped on purpose. The chip itself must still fit.
+    const sideways = [
+      menu,
+      ...menu.querySelectorAll<HTMLElement>(
+        "*:not(.sr-only, [data-chip-check=off] *)",
+      ),
+    ]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
       .filter((el) => getComputedStyle(el).overflowX !== "visible")
-      // Words only a screen reader gets are clipped to nothing, by design.
-      .filter((el) => !el.classList.contains("sr-only"))
       .map((el) => `${el.tagName} ${el.scrollWidth}>${el.clientWidth}`);
     return { rows, sideways };
   });
@@ -103,17 +94,13 @@ function measure(page: Page) {
 async function expectOneColumn(page: Page, menu: string) {
   await expect(page.getByRole("menu").last()).toBeVisible();
   const found = await measure(page);
-  expect(found, menu).not.toBeNull();
-  const rows = found?.rows ?? [];
-  expect(rows.length, `${menu} has rows`).toBeGreaterThan(0);
+  const rows = found.rows;
+  const xs = new Set(rows.map((s) => s.x));
   // One icon column: every label starts at one x.
-  for (const list of new Set(rows.map((r) => r.list))) {
-    const xs = new Set(rows.filter((r) => r.list === list).map((r) => r.x));
-    expect(
-      xs.size,
-      `${menu}: labels start at ${[...xs].join(", ")}: ${JSON.stringify(rows)}`,
-    ).toBe(1);
-  }
+  expect(
+    xs.size,
+    `${menu}: labels start at ${[...xs].join(", ")}: ${JSON.stringify(rows)}`,
+  ).toBe(1);
   // One row height: every one-line item, the Theme row included.
   const heights = new Set(
     rows.filter((r) => r.lines === 1).map((r) => r.height),
@@ -123,7 +110,7 @@ async function expectOneColumn(page: Page, menu: string) {
     `${menu}: one-line rows of ${[...heights].join(", ")}px: ${JSON.stringify(rows)}`,
   ).toBeLessThanOrEqual(1);
   // Never a sideways scroll in a menu.
-  expect(found?.sideways, `${menu} scrolls sideways`).toEqual([]);
+  expect(found.sideways, `${menu} scrolls sideways`).toEqual([]);
   // The same action has the same icon everywhere.
   for (const row of rows)
     for (const [words, icon] of Object.entries(ACTION_ICONS))
@@ -136,61 +123,46 @@ async function expectOneColumn(page: Page, menu: string) {
 }
 
 test("every menu in the scheduler is one column of labels", {
-  tag: "@critical",
+  tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
   await page.goto("/schedule?demo=1");
+  if (isMobile) await raiseDrawer(page);
   await expect(page.getByTestId("course-row-CMSC351")).toBeVisible({
     timeout: 20_000,
   });
   const bar = page.locator('[data-slot="app-bar"]');
+  await bar.getByRole("button", { name: "More" }).click();
+  await expectOneColumn(page, "More");
+  await bar
+    .getByRole("button", { name: /^Spring 2027/ })
+    .first()
+    .click();
   if (isMobile) {
-    // The schedules are a sheet of their own there, not a menu.
-    await bar.getByRole("button", { name: "More" }).tap();
-    await expectOneColumn(page, "More");
-    await openScheduleTool(page, isMobile, "Courses");
-    await page
-      .getByRole("button", { name: "Actions for Schedule A" })
+    // One sheet combines the schedule picker, New schedule and the terms.
+    await expect(
+      page.getByRole("menuitem", { name: "New schedule" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitemradio", { name: /^Spring 2027/ }),
+    ).toBeVisible();
+    await expectOneColumn(page, "Schedules");
+    await page.getByRole("button", { name: "Actions for Schedule A" }).tap();
+  } else {
+    await expectOneColumn(page, "the term");
+    await bar
+      .getByRole("button", { name: "Schedule A options" })
       .filter({ visible: true })
-      .tap();
-    await expectOneColumn(page, "a schedule's actions");
-    await longPress(page, page.getByTestId("course-row-CMSC351"));
-    await expectOneColumn(page, "a course's actions");
-    await page
-      .getByRole("navigation", { name: "Tools" })
-      .getByRole("button", { name: "Undo and Redo" })
-      .tap();
-    await expectOneColumn(page, "Undo and Redo");
-  } else
-    for (const [name, open] of [
-      ["More", () => bar.getByRole("button", { name: "More" }).click()],
-      [
-        "the term",
-        () =>
-          bar
-            .getByRole("button", { name: /^Spring 2027/ })
-            .first()
-            .click(),
-      ],
-      [
-        "a plan's options",
-        () =>
-          bar
-            .getByRole("button", { name: "Schedule A options" })
-            .filter({ visible: true })
-            .click(),
-      ],
-      [
-        "New schedule",
-        () => bar.getByRole("button", { name: "New schedule" }).click(),
-      ],
-      [
-        "a course's actions",
-        () => page.getByRole("button", { name: "Actions for CMSC351" }).click(),
-      ],
-    ] as const) {
-      await open();
-      await expectOneColumn(page, name);
-    }
+      .click();
+  }
+  await expectOneColumn(page, "a plan's options");
+  if (isMobile) {
+    await rowSheet(page, page.getByTestId("course-row-CMSC351"));
+  } else {
+    await bar.getByRole("button", { name: "New schedule" }).click();
+    await expectOneColumn(page, "New schedule");
+    await page.getByRole("button", { name: "Actions for CMSC351" }).click();
+  }
+  await expectOneColumn(page, "a course's actions");
 
   // Search's filter chips and its sort.
   await openScheduleTool(page, isMobile, "Search");
@@ -198,6 +170,19 @@ test("every menu in the scheduler is one column of labels", {
   const filters = page.getByTestId("search-filters");
   for (const chip of ["Gen-eds", "Filters"]) {
     await filters.getByRole("button", { name: chip, exact: true }).click();
+    if (isMobile && chip === "Filters") {
+      for (const name of ["Credits", "Level"]) {
+        const chips = page
+          .getByRole("group", { name, exact: true })
+          .getByRole("menuitemcheckbox");
+        await expect(chips.first()).toBeVisible();
+        const sizes = await chips.evaluateAll((els) =>
+          els.map((el) => [el.clientWidth, el.clientHeight].join("x")),
+        );
+        expect(sizes.length).toBeGreaterThan(1);
+        expect(new Set(sizes).size).toBe(1);
+      }
+    }
     await expectOneColumn(page, chip);
   }
   await page.getByRole("button", { name: /^Sort: / }).click();
@@ -214,7 +199,6 @@ test("every menu in the scheduler is one column of labels", {
 test("a menu uses the room it has, and shows when it scrolls", {
   tag: "@critical",
 }, async ({ page }) => {
-  // A sheet has the whole screen: this is the menu's, at any size that has it.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/schedule/search?demo=1");
   const genEds = page
@@ -256,7 +240,7 @@ test("a menu uses the room it has, and shows when it scrolls", {
 });
 
 test("every menu in Plan is one column of labels", {
-  tag: "@critical",
+  tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
   await page.goto("/plan");
   await page.goto("/plan?demo=1");
@@ -278,7 +262,7 @@ test("every menu in Plan is one column of labels", {
       .click();
     await expectOneColumn(page, `${semester}'s ⋯`);
   }
-  // A course's details: its semester, and its grade.
+  // A course's details: its semester's menu, and its grade's grid.
   await courseMenu(page, isMobile);
   await page.getByRole("menuitem", { name: /^About / }).click();
   await page.getByRole("button", { name: /\. Move / }).click();
@@ -287,25 +271,50 @@ test("every menu in Plan is one column of labels", {
     .getByRole("button", { name: /.s grade in / })
     .first()
     .click();
-  await expectOneColumn(page, "a course's grade");
+  // The picker is a grid, not a menu.
+  const picker = page.getByRole("dialog", { name: /^Grade for / });
+  await expect(picker).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expectGradeGrid(picker);
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
 });
 
-/** Opens a course row's menu on Plan's board: its ⋯, or a long press. */
-async function courseMenu(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await longPress(page, page.getByRole("button", { name: /^CMSC131/ }));
-    return;
+/** A finger held on the row. WebKit has no CDP touch input. */
+async function rowSheet(page: Page, row: Locator) {
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  if (page.context().browser()?.browserType().name() === "webkit") {
+    await row.dispatchEvent("touchstart", {
+      touches: [{ identifier: 1, clientX: 40, clientY: 40 }],
+    });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await row.dispatchEvent("touchend");
+  } else {
+    await longPress(page, row);
   }
+  await expect(page.getByRole("dialog")).toHaveAttribute(
+    "data-slot",
+    "action-sheet",
+  );
+}
+
+/** Opens a course row's actions on Plan's board. */
+async function courseMenu(page: Page, isMobile: boolean) {
   const row = page
     .locator("li[data-entry-id]")
     .filter({ has: page.locator("[data-block-menu]") })
     .first();
+  if (isMobile) {
+    await showPlanBoard(page);
+    await rowSheet(page, row);
+    return;
+  }
   await row.hover();
   await row.locator("[data-block-menu]").click();
 }
 
 test("Plan's course menu is one column with Reviews on PlanetTerp", {
-  tag: "@critical",
+  tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
   // Production's Reviews: our pages off, so the row's menu links out to
   // PlanetTerp, its mark and an arrow beside its words (review round 7: a

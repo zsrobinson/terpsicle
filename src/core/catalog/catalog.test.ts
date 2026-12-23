@@ -14,13 +14,7 @@ import {
   FIXTURE_NOW,
 } from "~/fixtures";
 import type { CatalogChange, Course, Manifest, PlanCourse } from "../schema";
-import {
-  buildCatalogIndex,
-  findCourse,
-  findSection,
-  placedSections,
-  snapshotOf,
-} from "./catalog-index";
+import { buildCatalogIndex, placedSections, snapshotOf } from "./catalog-index";
 import {
   type CachedCatalog,
   cachedCatalogOf,
@@ -65,12 +59,12 @@ describe("catalog index", () => {
 
   it("looks up courses and sections by key, in code order", () => {
     expect([...index.courses.keys()]).toEqual(["CMSC330", "CMSC351"]);
-    expect(findCourse(index, "CMSC351")).toBe(b);
-    expect(findSection(index, "CMSC351-0201")).toMatchObject({
+    expect(index.courses.get("CMSC351")).toBe(b);
+    expect(index.sections.get("CMSC351-0201")).toMatchObject({
       key: "CMSC351-0201",
       course: b,
     });
-    expect(findSection(index, "CMSC351-9999")).toBeUndefined();
+    expect(index.sections.get("CMSC351-9999")).toBeUndefined();
   });
 
   it("lists a plan's placed sections still in the catalog, in plan order", () => {

@@ -16,9 +16,9 @@ const OPTIONS: readonly { value: Theme; label: string }[] = [
 ];
 
 /**
- * The theme, as one row of the account menu or its signed-out More menu
- * (docs/PRODUCT-MODEL.md §2.5): System, Light and Dark in a segmented
- * control, not a submenu. The menu stays open, so the change shows under it.
+ * The theme, as one row of the account menu or its signed-out More menu:
+ * System, Light and Dark in a segmented control. The menu stays open, so the
+ * change shows under it.
  */
 export function ThemeMenuItems() {
   const theme = useThemePreference();
@@ -32,7 +32,7 @@ export function ThemeMenuItems() {
         const parsed = ThemeSchema.safeParse(value);
         if (!parsed.success || parsed.data === theme) return;
         setThemePreference(parsed.data);
-        track("theme_changed", { theme: parsed.data });
+        track("theme_changed", { preference: parsed.data });
       }}
     />
   );

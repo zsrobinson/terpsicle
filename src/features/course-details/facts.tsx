@@ -6,6 +6,7 @@ import { formatGpa, gradeSummary } from "~/core/grades";
 import type { CourseCode, PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
+import { TONE_TEXT } from "~/lib/emphasis";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -13,11 +14,11 @@ import type { DetailsCourse } from "./header";
 import { type CourseOffering, stripShowsAPattern } from "./offering";
 import { genEdGroupWords, genEdLabel } from "./words";
 
-// What most choices turn on, one fact to a row: its gen-eds, when it's
-// offered, how it's graded and how many seats are left. A tooltip says where
-// each is from; the line under them says when Testudo's are from
-// (docs/ACCURACY.md). Each product hands it that line, since each knows its
-// seats' time its own way.
+// What most choices turn on, one fact to a row: its gen-eds, when it's offered,
+// how it's graded and how many seats are left. A tooltip says where each is
+// from; the line under them says when Testudo's are from (docs/ACCURACY.md).
+// Each product hands it that line, since each knows its seats' time its own
+// way.
 
 export function CourseFacts({
   course,
@@ -104,7 +105,7 @@ export function CourseFacts({
           ) : null}
           {strip && offering ? (
             <OfferingStrip
-              className="mt-1 mb-1 flex"
+              className="mt-1.5 mb-1"
               cells={offering.cells}
               label={offering.record ?? "When it was offered, fall and spring"}
             />
@@ -144,7 +145,7 @@ export function CourseFacts({
         >
           {totals ? (
             <>
-              <span className={cn("tnum", totals.open === 0 && "text-error")}>
+              <span className={cn("tnum", totals.open === 0 && TONE_TEXT.warn)}>
                 {totals.open}
               </span>{" "}
               <Sub>
@@ -206,7 +207,7 @@ export function Fact({
     <div
       tabIndex={tip ? 0 : undefined}
       className={cn(
-        "grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-2 py-1 outline-none focus-visible:bg-hover",
+        "grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-2 py-1",
         RADIUS.mark,
       )}
       data-testid={testId}

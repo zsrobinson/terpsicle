@@ -1,11 +1,12 @@
 import { type CatalogIndex, snapshotOf } from "../catalog/catalog-index";
-import type {
-  CourseCode,
-  GeneratedPlan,
-  GenerateRequest,
-  Plan,
-  PlanCourse,
-  SectionCode,
+import {
+  type CourseCode,
+  type GeneratedPlan,
+  type GenerateRequest,
+  type Plan,
+  type PlanCourse,
+  type SectionCode,
+  SectionKeySchema,
 } from "../schema";
 
 // A generated result as a plan: what "Add as Plan C" stores, what the
@@ -43,6 +44,43 @@ export function resultCourses(
     .filter((code) => optional.has(code))
     .map((courseCode) => ({ courseCode, sectionCode: null, snapshot: null }));
   return [...placed, ...saved];
+}
+
+/**
+ * A generated option's courses and rank, for whatever shows it while it's
+ * open: from the run it came from once that's in, the same courses its
+ * details add; before then (a reload, while the run goes again) from its id
+ * alone, which is its sections (`generate`), placed, when the catalog knows
+ * every one. Null when the run is in without it (it's gone), or a section
+ * isn't known yet.
+ */
+export function optionCourses(
+  resultId: string,
+  run: {
+    results: readonly GeneratedPlan[];
+    request: Pick<GenerateRequest, "items">;
+  } | null,
+  index: CatalogIndex,
+): { courses: PlanCourse[]; rank: number | null } | null {
+  if (run) {
+    const at = run.results.findIndex((r) => r.id === resultId);
+    const result = run.results[at];
+    return result
+      ? { courses: resultCourses(result, run.request, index), rank: at + 1 }
+      : null;
+  }
+  const courses: PlanCourse[] = [];
+  for (const key of resultId.split(",")) {
+    const parsed = SectionKeySchema.safeParse(key);
+    const ref = parsed.success ? index.sections.get(parsed.data) : undefined;
+    if (!ref) return null;
+    courses.push({
+      courseCode: ref.course.code,
+      sectionCode: ref.section.code,
+      snapshot: snapshotOf(ref.section),
+    });
+  }
+  return { courses, rank: null };
 }
 
 /** How one course differs between the plan on screen and a result. */

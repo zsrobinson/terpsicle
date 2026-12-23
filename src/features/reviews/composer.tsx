@@ -1,6 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { memo, useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 import { termLabel } from "~/core/catalog/terms";
 import { LENGTH_LIMITS } from "~/core/moderation";
 import {
@@ -36,6 +44,7 @@ import {
 } from "~/ui/select";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
+import { FormStatus } from "./form-status";
 import { useReviews } from "./reviews-store";
 
 // The review form (V2 §7.4): stars, when you took it, your grade (optional)
@@ -57,13 +66,19 @@ const NOT_SAID = "not-said";
 
 const GRADE_OPTIONS = REVIEW_GRADES.map((g) => ({ value: g, label: g }));
 
-/** The kit's Select, a field's height: 44px on phones, 32px on a desktop. */
-const SELECT_TRIGGER = "w-40 md:h-8";
-
-type Failure =
+export type ReviewFormFailure =
   | { kind: "problems"; problems: ReviewProblem[] }
   | { kind: "words"; words: string };
 
+/** What the form gathers, once it's whole. */
+export interface ReviewFields {
+  rating: number;
+  termId: TermId | null;
+  grade: ReviewGrade | null;
+  body: string;
+}
+
+/** Writes your review through the server, or edits the one you have. */
 export function Composer({
   target,
   existing,
@@ -77,62 +92,27 @@ export function Composer({
   termId?: TermId | null;
   onClose: () => void;
 }) {
-  // A waiting edit is what you last wrote, so the form starts from it.
-  const start = existing?.pendingEdit ?? existing;
-  const [rating, setRating] = useState<number | null>(start?.rating ?? null);
-  const [termId, setTermId] = useState<TermId | null>(
-    start ? start.termId : tookIn,
-  );
-  const [grade, setGrade] = useState<ReviewGrade | null>(start?.grade ?? null);
-  const [body, setBody] = useState(start?.body ?? "");
-  const [sending, setSending] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
   const submit = useReviews((s) => s.submit);
   const edit = useReviews((s) => s.edit);
-  // The term under way and the ones before it, never one that hasn't
-  // started (the catalog leads with the term people register for next).
-  const [recentTerms] = useState(() =>
-    reviewTermChoices(newYorkClock(Date.now()).date),
-  );
-  const ids = {
-    body: useId(),
-    help: useId(),
-    term: useId(),
-    grade: useId(),
-  };
   const editingPublished = existing?.status === "published";
-  const verb = existing ? "Save changes" : "Post review";
-  const { min, max } = LENGTH_LIMITS.review;
   useEffect(() => track("review_form_opened", {}), []);
 
-  const send = async () => {
-    const problems = stageZeroProblems(body);
-    if (problems.length > 0) {
-      setFailure({ kind: "problems", problems });
-      return;
-    }
-    if (rating === null) return;
-    setSending(true);
-    setFailure(null);
+  const send = async (
+    fields: ReviewFields,
+  ): Promise<ReviewFormFailure | null> => {
     let result: ReviewWriteResult;
     try {
-      const fields = { rating, termId, grade, body };
       result = existing
         ? await edit({ reviewId: existing.id, ...fields })
         : await submit({ ...target, ...fields });
     } catch {
-      setSending(false);
-      setFailure({
+      return {
         kind: "words",
         words: `Couldn't send your review. Check your connection and try again.`,
-      });
-      return;
+      };
     }
-    setSending(false);
-    if (result.status === "invalid") {
-      setFailure({ kind: "problems", problems: result.problems });
-      return;
-    }
+    if (result.status === "invalid")
+      return { kind: "problems", problems: result.problems };
     if (
       result.status === "published" ||
       result.status === "held" ||
@@ -147,20 +127,124 @@ export function Composer({
           : writeResultWords(result, { editingPublished }),
       );
       onClose();
-      return;
+      return null;
     }
-    setFailure({
+    return {
       kind: "words",
       words: writeResultWords(result, { editingPublished }),
-    });
+    };
   };
 
-  const missing =
-    rating === null
-      ? "Pick a rating first"
-      : body.trim() === ""
-        ? "Write your review first"
-        : null;
+  // A Card: one thing that opens in place, with its own action.
+  return (
+    <Card>
+      <ReviewForm
+        // A waiting edit is what you last wrote, so the form starts from it.
+        start={existing?.pendingEdit ?? existing ?? { termId: tookIn }}
+        editing={existing !== null}
+        who={
+          <div>
+            <h3 className="emph-heading text-base">
+              {existing ? "Edit your review" : "Write a review"}
+            </h3>
+            <p className="text-muted text-sm">
+              {target.reviewedName} ·{" "}
+              <span className="ident">{target.course}</span> · Readers won't see
+              who wrote it.
+            </p>
+          </div>
+        }
+        onSend={send}
+        onClose={onClose}
+        note={
+          editingPublished
+            ? "Your earlier words stay up while your edit is checked."
+            : undefined
+        }
+      />
+    </Card>
+  );
+}
+
+/**
+ * The form itself, for whoever sends it: the rating, when, the grade and
+ * the words, checked here before `onSend` hears of them. It says what's
+ * missing when you press the button, which never goes gray for it.
+ */
+export function ReviewForm({
+  start,
+  editing = false,
+  who,
+  whoMissing = null,
+  onSend,
+  onClose,
+  note,
+  policy = true,
+}: {
+  start?: Partial<ReviewFields> | null;
+  editing?: boolean;
+  /** Who and what it's about, said or asked, at the form's top. */
+  who?: ReactNode;
+  /** What to say when `who` isn't answered yet. */
+  whoMissing?: string | null;
+  /** Null once it's sent; else what to fix. */
+  onSend: (fields: ReviewFields) => Promise<ReviewFormFailure | null>;
+  onClose: () => void;
+  /** A line beside the buttons. */
+  note?: string;
+  /** False where the policy's page isn't up (our pages are off). */
+  policy?: boolean;
+}) {
+  const [rating, setRating] = useState<number | null>(start?.rating ?? null);
+  const [termId, setTermId] = useState<TermId | null>(start?.termId ?? null);
+  const [grade, setGrade] = useState<ReviewGrade | null>(start?.grade ?? null);
+  const [body, setBody] = useState(start?.body ?? "");
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState<ReviewFormFailure | null>(null);
+  const [said, setSaid] = useState(0);
+  /** Says what to fix, again if it's the same as last time. */
+  const say = (next: ReviewFormFailure | null) => {
+    setFailure(next);
+    setSaid((n) => n + 1);
+  };
+  // The term under way and the ones before it, never one that hasn't
+  // started (the catalog leads with the term people register for next).
+  const [recentTerms] = useState(() =>
+    reviewTermChoices(newYorkClock(Date.now()).date),
+  );
+  const ids = {
+    body: useId(),
+    help: useId(),
+    term: useId(),
+    grade: useId(),
+    status: useId(),
+  };
+  const { min, max } = LENGTH_LIMITS.review;
+
+  const send = async () => {
+    const missing =
+      whoMissing ??
+      (rating === null
+        ? "Pick a rating first."
+        : body.trim() === ""
+          ? "Write your review first."
+          : null);
+    if (missing !== null || rating === null) {
+      say({ kind: "words", words: missing ?? "" });
+      return;
+    }
+    const problems = stageZeroProblems(body);
+    if (problems.length > 0) {
+      say({ kind: "problems", problems });
+      return;
+    }
+    setSending(true);
+    setFailure(null);
+    const failed = await onSend({ rating, termId, grade, body });
+    setSending(false);
+    say(failed);
+  };
+
   const hasTerm = termId !== null && recentTerms.includes(termId);
   const termOptions = useMemo(
     () =>
@@ -174,89 +258,83 @@ export function Composer({
     setGrade(picked.success ? picked.data : null);
   }, []);
 
-  // A Card: one thing that opens in place, with its own action.
   return (
-    <Card size="sm">
-      <form
-        aria-label={existing ? "Edit your review" : "Write a review"}
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
+    <form
+      aria-label={editing ? "Edit your review" : "Write a review"}
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!sending) void send();
+      }}
+      onKeyDown={(e) => {
+        // One already handled (a popup of its own) isn't for the form, which
+        // would close and take the words with it.
+        if (e.key === "Escape" && !sending && !e.defaultPrevented) onClose();
+      }}
+    >
+      {who}
+
+      <RatingInput
+        value={rating}
+        onChange={(next) => {
+          setRating(next);
+          if (failure?.kind === "words") setFailure(null);
         }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && !sending) onClose();
-        }}
-      >
-        <div>
-          <h3 className="emph-heading text-sm">
-            {existing ? "Edit your review" : "Write a review"}
-          </h3>
-          <p className="text-muted text-xs">
-            {target.reviewedName} ·{" "}
-            <span className="ident">{target.course}</span> · Readers won't see
-            who wrote it.
-          </p>
-        </div>
+      />
 
-        <RatingInput value={rating} onChange={setRating} />
+      <div className="grid grid-cols-2 gap-3">
+        <OptionalPick
+          id={ids.term}
+          label="When you took it"
+          tooltip="Optional"
+          value={termId}
+          options={termOptions}
+          onPick={setTermId}
+        />
+        <OptionalPick
+          id={ids.grade}
+          label="Your grade"
+          tooltip="Optional; it never changes the grades on the page"
+          value={grade}
+          options={GRADE_OPTIONS}
+          onPick={pickGrade}
+        />
+      </div>
 
-        <div className="flex flex-wrap gap-3">
-          <OptionalPick
-            id={ids.term}
-            label="When you took it"
-            tooltip="The term you took it (optional)"
-            value={termId}
-            options={termOptions}
-            onPick={setTermId}
-          />
-          <OptionalPick
-            id={ids.grade}
-            label="Your grade"
-            tooltip="The grade you got (optional; it never changes the grade bars)"
-            value={grade}
-            options={GRADE_OPTIONS}
-            onPick={pickGrade}
-            contentClassName="max-h-72"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor={ids.body} className="emph-label text-xs">
-            Your review
-          </label>
-          <WithTooltip label="How lectures, exams, projects and grading went for you">
-            <Textarea
-              id={ids.body}
-              value={body}
-              onChange={(e) => {
-                setBody(e.target.value);
-                // Once a problem is showing, it goes as soon as it's fixed.
-                if (failure?.kind === "problems") {
-                  const left = stageZeroProblems(e.target.value);
-                  setFailure(
-                    left.length > 0
-                      ? { kind: "problems", problems: left }
-                      : null,
-                  );
-                }
-              }}
-              aria-describedby={ids.help}
-              rows={6}
-              maxLength={max * 2}
-              data-private
-              className="resize-y"
-              placeholder="What should someone deciding on this class know?"
-            />
-          </WithTooltip>
-          <p
-            id={ids.help}
-            className="tnum flex justify-between gap-3 text-faint text-xs"
-          >
-            <span>
-              Write about the teaching and the course as you experienced it, in{" "}
-              {min} to {max.toLocaleString("en-US")} characters.{" "}
-              <WithTooltip label="What reviews can and can't say">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={ids.body} className="emph-label text-sm">
+          Your review
+        </label>
+        <Textarea
+          id={ids.body}
+          value={body}
+          onChange={(e) => {
+            setBody(e.target.value);
+            // Once a problem is showing, it goes as soon as it's fixed.
+            if (failure?.kind === "problems") {
+              const left = stageZeroProblems(e.target.value);
+              setFailure(
+                left.length > 0 ? { kind: "problems", problems: left } : null,
+              );
+            } else if (failure) setFailure(null);
+          }}
+          aria-describedby={ids.help}
+          rows={6}
+          maxLength={max * 2}
+          data-private
+          className="resize-y"
+          placeholder="What should someone deciding on this class know?"
+        />
+        <p
+          id={ids.help}
+          className="tnum flex justify-between gap-3 text-muted text-xs"
+        >
+          <span>
+            {min} to {max.toLocaleString("en-US")} characters, about the
+            teaching and the course.
+            {policy ? (
+              <>
+                {" "}
                 <Link
                   to="/reviews/policy"
                   target="_blank"
@@ -264,35 +342,28 @@ export function Composer({
                 >
                   What's allowed
                 </Link>
-              </WithTooltip>
-            </span>
-            <span className={cn(body.length > max && "text-fg")}>
-              {body.length.toLocaleString("en-US")}
-            </span>
-          </p>
-        </div>
+              </>
+            ) : null}
+          </span>
+          <span className={cn(body.length > max && "text-fg")}>
+            {body.length.toLocaleString("en-US")}
+          </span>
+        </p>
+      </div>
 
-        {failure ? <FailureNote failure={failure} body={body} /> : null}
-
-        <div className="flex items-center gap-2">
-          <WithTooltip
-            label={
-              missing ??
-              (existing
-                ? "Save your changes"
-                : "Post it; a quick check runs first")
-            }
+      <div>
+        <FormStatus id={ids.status} said={said}>
+          {failure ? <FailureNote failure={failure} body={body} /> : null}
+        </FormStatus>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="submit"
+            aria-disabled={sending}
+            aria-describedby={ids.status}
           >
-            <span className="flex" tabIndex={missing ? 0 : -1}>
-              <Button type="submit" disabled={missing !== null || sending}>
-                {sending ? "Checking…" : verb}
-              </Button>
-            </span>
-          </WithTooltip>
-          <WithTooltip
-            label={existing ? "Keep it as it was" : "Put this away"}
-            shortcut="Esc"
-          >
+            {sending ? "Checking…" : editing ? "Save changes" : "Post review"}
+          </Button>
+          <WithTooltip label="Close the form" shortcut="Esc">
             <Button
               type="button"
               variant="ghost"
@@ -302,30 +373,25 @@ export function Composer({
               Cancel
             </Button>
           </WithTooltip>
-          {editingPublished ? (
-            <span className="text-faint text-xs">
-              Your earlier words stay up while your edit is checked.
-            </span>
-          ) : null}
+          {note ? <span className="text-muted text-xs">{note}</span> : null}
         </div>
-      </form>
-    </Card>
+      </div>
+    </form>
   );
 }
 
 /**
- * One optional pick, "Rather not say" first. Memoized: a closed Radix Select
+ * One optional pick, "Rather not say" first. Memoized: a closed Select
  * still renders its items, and this keeps them out of every keystroke in the
  * review box.
  */
-const OptionalPick = memo(function OptionalPick({
+export const OptionalPick = memo(function OptionalPick({
   id,
   label,
   tooltip,
   value,
   options,
   onPick,
-  contentClassName,
 }: {
   id: string;
   label: string;
@@ -333,11 +399,10 @@ const OptionalPick = memo(function OptionalPick({
   value: string | null;
   options: readonly { value: string; label: string }[];
   onPick: (value: string | null) => void;
-  contentClassName?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="emph-label text-xs">
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="emph-label text-sm">
         {label}
       </label>
       <Select
@@ -345,11 +410,11 @@ const OptionalPick = memo(function OptionalPick({
         onValueChange={(picked) => onPick(picked === NOT_SAID ? null : picked)}
       >
         <WithTooltip label={tooltip}>
-          <SelectTrigger id={id} className={SELECT_TRIGGER}>
+          <SelectTrigger id={id} className="w-full">
             <SelectValue />
           </SelectTrigger>
         </WithTooltip>
-        <SelectContent className={contentClassName}>
+        <SelectContent className="max-h-72">
           <SelectItem value={NOT_SAID}>Rather not say</SelectItem>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value}>
@@ -362,15 +427,16 @@ const OptionalPick = memo(function OptionalPick({
   );
 });
 
-function FailureNote({ failure, body }: { failure: Failure; body: string }) {
-  if (failure.kind === "words")
-    return (
-      <p role="status" className="text-fg text-xs">
-        {failure.words}
-      </p>
-    );
+function FailureNote({
+  failure,
+  body,
+}: {
+  failure: ReviewFormFailure;
+  body: string;
+}) {
+  if (failure.kind === "words") return failure.words;
   return (
-    <ul role="status" className="space-y-1 text-fg text-xs">
+    <ul className="flex flex-col gap-1">
       {failure.problems.map((p) => (
         <li key={`${p.code}-${p.span?.[0] ?? ""}`}>
           {reviewProblemWords(p.code)}

@@ -95,20 +95,37 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   ).toBeVisible();
 });
 
-test("a phone reaches PlanetTerp's reviews from Home", {
+test("a phone reaches Reviews from its tab bar, and its rows lead to PlanetTerp", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Home's Reviews part is a phone's");
+  test.skip(!isMobile, "the tab bar is a phone's");
   await page.goto("/home");
-  // The tab bar has no Reviews tab: Home, then four products, none outside.
+  await pageHydrated(page);
+  // Home has settled: what it leads with is in, so nothing's still loading
+  // that a tap away would cut off.
+  await expect(
+    page.getByRole("link", { name: "Build your schedule" }),
+  ).toBeVisible({ timeout: 10_000 });
+  // The tab bar's Reviews is our page too: Home and five products, none
+  // outside.
   const bar = page.getByRole("navigation", { name: "Tab bar" });
-  await expect(bar.getByRole("link")).toHaveCount(5);
+  await expect(bar.getByRole("link")).toHaveCount(6);
+  const reviews = bar.getByRole("link", { name: "Reviews" });
+  await expect(reviews).toHaveAttribute("href", "/reviews");
+  await expect(reviews).not.toHaveAttribute("target");
   await expect(bar.locator(`a[href="${PLANETTERP}"]`)).toHaveCount(0);
-  const reviews = page
-    .getByRole("main")
-    .getByRole("link", { name: /^PlanetTerp/ });
-  await expect(reviews).toHaveAttribute("href", PLANETTERP);
-  await linksOut(reviews);
+  await reviews.tap();
+  await expect(page).toHaveURL(/\/reviews$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Reviews" }),
+  ).toBeVisible();
+  // Each result there is the way out, with the arrow.
+  const row = page
+    .getByRole("list", { name: "Most reviewed" })
+    .getByRole("listitem")
+    .first();
+  await expect(row.locator("[data-outside-arrow]")).toBeVisible();
+  await expect(row.getByRole("link")).toHaveAttribute("target", "_blank");
 });
 
 test("the marketing page's Reviews step says it's PlanetTerp's", async ({
@@ -196,14 +213,23 @@ test("Plan's course menu opens the course on PlanetTerp", async ({
 
 test("Home's instructors to review open PlanetTerp, and each can be dismissed", async ({
   page,
+  isMobile,
 }) => {
   // Late in Spring 2027, the demo's term: its instructors are reviewable.
   await page.clock.setFixedTime(new Date("2027-05-10T13:00:00Z"));
   await page.goto("/schedule/courses?demo=1");
   // The demo's plans load from the mock catalog, slowly on a busy machine.
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Share" }),
-  ).toBeVisible({ timeout: 15_000 });
+  const bar = page.getByRole("banner");
+  const share = bar.getByRole("button", { name: "Share" });
+  if (isMobile) {
+    await bar.getByRole("button", { name: /^Spring 2027, Schedule A/ }).tap();
+    await expect(share).toBeHidden();
+    await expect(
+      page.getByRole("menuitem", { name: /^Share Schedule A/ }),
+    ).toBeVisible();
+  } else {
+    await expect(share).toBeVisible({ timeout: 15_000 });
+  }
   // Saved to IndexedDB, which Home reads.
   await page.waitForTimeout(1000);
   await page.goto("/home");
@@ -211,9 +237,10 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
     has: page.getByRole("heading", { name: "To review" }),
   });
   await expect(section).toBeVisible();
+  // The section's own link stays in the app; each row is a way out.
   await expect(
-    section.getByRole("link", { name: /^PlanetTerp/ }),
-  ).toHaveAttribute("href", "https://planetterp.com");
+    section.getByRole("link", { name: "View reviews" }),
+  ).toHaveAttribute("href", "/reviews");
   const rows = section.getByRole("listitem");
   const first = rows.first().getByRole("link");
   await expect(first).toHaveAttribute(
@@ -221,6 +248,19 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
     /^https:\/\/planetterp\.com\/(professor|course)\//,
   );
   await expect(first).toHaveAttribute("target", "_blank");
+  if (isMobile) {
+    // The title goes after the term where it has room to say something, and
+    // on a narrower phone isn't there at all: never cut to a word.
+    const row = rows.first();
+    const shown = { useInnerText: true };
+    await expect(row).toContainText(/Spring 2027 · \w/, shown);
+    await page.setViewportSize({ width: 300, height: 844 });
+    await expect(row).toContainText("Spring 2027", shown);
+    await expect(row).not.toContainText("·", shown);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  // A mouse finds Dismiss on the row it's over; a phone always shows it.
+  if (!isMobile) await rows.first().hover();
   const dismiss = rows.first().getByRole("button", { name: /^Dismiss / });
   const label = await dismiss.getAttribute("aria-label");
   await dismiss.click();

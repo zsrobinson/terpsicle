@@ -1,7 +1,7 @@
 // POST /api/admin/samples: test mode only (previews, `pnpm dev:mock`, e2e).
 // Puts a few made-up held reviews in the queue, one of each common reason, so
 // the panel can be tried and tested without real ones. All reviews: nothing
-// in Chat reaches the queue (docs/MODERATION.md, 2026-12-05).
+// in Chat reaches the queue (docs/MODERATION.md).
 // Everywhere else it answers not-found, like auth/test-sign-in.
 import type {
   ModerationKind,

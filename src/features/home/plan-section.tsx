@@ -16,10 +16,10 @@ import { statusResolver } from "~/core/four-year/status";
 import { fourYearDepts } from "~/core/home";
 import type { AcademicCalendar, IsoDate } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { HomeMeter, HomeMeterSkeleton } from "./meter";
+import { MeterBar } from "./meter";
 import { fourYearCoursesQuery } from "./queries";
 import {
   HOME_ROW,
@@ -27,7 +27,6 @@ import {
   HomeList,
   HomeSection,
   homeLinkClicked,
-  ROW_LINK,
 } from "./section";
 
 // "Four-year plan" (docs/PRODUCT-MODEL.md §3, "/home"): the four-year
@@ -87,6 +86,7 @@ function FourYearRow({
     <HomeList label={doc.name}>
       <ListRow
         as="li"
+        align="start"
         className={`${HOME_ROW} relative`}
         {...HOME_ROW_TARGET}
         secondary={
@@ -102,26 +102,28 @@ function FourYearRow({
           )
         }
         trail={
-          line ? (
-            <HomeMeter
-              value={line.total}
-              max={CREDITS_GOAL}
-              words={line.credits}
-              figure="Credits"
-              className="text-fg"
-            />
-          ) : (
-            <HomeMeterSkeleton />
-          )
+          // On the credits' own line: 6px of bar in its 24.
+          <span className="flex h-6 items-center">
+            <MeterBar value={line?.total ?? 0} max={CREDITS_GOAL} />
+          </span>
         }
       >
         <WithTooltip label={`Open ${doc.name} in Plan`}>
           <Link
             to="/plan"
             onClick={() => homeLinkClicked("plan")}
-            className={ROW_LINK}
+            className={ROW_COVER}
           >
-            <span className="font-medium">{doc.name}</span>
+            {line ? (
+              <span className="tnum font-medium" data-figure="Credits">
+                {line.credits}
+              </span>
+            ) : (
+              <span className="flex h-6 items-center">
+                <span className="sr-only">{doc.name}</span>
+                <Skeleton className="h-3 w-32" />
+              </span>
+            )}
           </Link>
         </WithTooltip>
       </ListRow>

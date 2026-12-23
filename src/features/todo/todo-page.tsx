@@ -48,7 +48,7 @@ import { useShortcut } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { StartPage } from "~/ui/start-page";
-import { dismissToast, noteToast, undoToast } from "~/ui/toast";
+import { noteToast } from "~/ui/toast";
 import {
   AgendaDay,
   AgendaSkeleton,
@@ -58,16 +58,19 @@ import {
   WeekGrid,
   weekHasItems,
 } from "./calendar";
-import { startTask } from "./composer";
-import { shownCourseColors, useSchedulerCourses } from "./course-colors";
+import { type ComposerWeek, startTask } from "./composer";
+import {
+  shownCourseColors,
+  todoColorCodes,
+  useSchedulerCourses,
+} from "./course-colors";
 import {
   SyncLine,
   SyncSheet,
   TodoSyncButton,
   TodoSyncPlaceholder,
 } from "./elms";
-import { ItemSheet } from "./item-sheet";
-import { showUndoInRow } from "./just-checked";
+import { AddSheet, ItemSheet } from "./item-sheet";
 import { SampleWeek } from "./sample";
 import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
@@ -80,7 +83,7 @@ import {
   useUndated,
 } from "./sidebar";
 import { TaskCard } from "./task-card";
-import { TASK_TOAST_ID } from "./task-form";
+import { TASK_TOAST_ID } from "./task-notes";
 import {
   TODO_CONNECT_PATH,
   TODO_PATH,
@@ -98,7 +101,7 @@ import {
   setTodoDone,
 } from "./todo-mutations";
 import { todoWeekQuery } from "./todo-queries";
-import { useRowUndo } from "./use-row-undo";
+import { offerCheckUndo, offerUndo } from "./todo-undo";
 import {
   useAskElms,
   useElmsSync,
@@ -107,6 +110,7 @@ import {
   useTodoList,
   weekPhase,
 } from "./use-todo";
+import { useTodoUndo } from "./use-todo-undo";
 import { openItemDetails, useTodoWorkbenchMounted } from "./workbench-store";
 
 // `/todo` (docs/V3.md §3.9): one week, done well. A workbench like
@@ -180,7 +184,7 @@ function FrontDoor({ returnTo }: { returnTo: string }) {
 /** P, N and T move the week; Q starts a task. */
 function Shortcuts({ anchor }: { anchor: IsoDate }) {
   const navigate = useNavigate();
-  useRowUndo();
+  useTodoUndo();
   useShortcut({ key: "q" }, () => {
     startTask();
     return true;
@@ -251,12 +255,10 @@ function useTodoWeek(
     document.getElementById(`day-${day}`)?.scrollIntoView({ block: "start" });
   }, [phase, day, agenda]);
 
-  const { look, taskCourses, colors } = useMemo(() => {
+  const { look, taskCourses, colors, courseColor } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
       itemCourse(item, scheduler.planCourses);
-    const codes = new Set(
-      items.map(courseOf).filter((c): c is string => c !== null),
-    );
+    const codes = todoColorCodes(items, scheduler.planCourses);
     const colors = shownCourseColors(codes, scheduler);
     const look = (item: TodoItem) => {
       const course = courseOf(item);
@@ -266,7 +268,10 @@ function useTodoWeek(
     const taskCourses: CourseCode[] = [
       ...new Set([...codes, ...scheduler.planCourses]),
     ].sort();
-    return { look, taskCourses, colors };
+    // A course with nothing on the list yet: the color its first task gives it.
+    const courseColor = (code: CourseCode) =>
+      colors[code] ?? shownCourseColors([...codes, code], scheduler)[code];
+    return { look, taskCourses, colors, courseColor };
   }, [items, scheduler]);
 
   // A hidden course's items show nowhere, and count in nothing.
@@ -316,27 +321,29 @@ function useTodoWeek(
       const name = row.code ?? row.key;
       const send = (value: boolean) =>
         void hideTodoCourse(client, row.key, value).then((ok) => {
-          if (!ok)
-            noteToast(
-              value ? `${name} didn't hide` : `${name} didn't come back`,
-              {
-                id: HIDE_TOAST_ID,
-                description: "Check your connection and try again.",
-                retry: () => send(value),
-              },
-            );
+          if (ok) return;
+          withdraw?.();
+          noteToast(
+            value ? `${name} didn't hide` : `${name} didn't come back`,
+            {
+              id: HIDE_TOAST_ID,
+              description: "Check your connection and try again.",
+              retry: () => send(value),
+            },
+          );
         });
       send(hide);
       // Hiding takes things off the week, so it gets Undo; showing puts
       // them back where they can be seen.
-      if (hide)
-        undoToast({
-          id: HIDE_TOAST_ID,
-          message: `Hid ${name}`,
-          description: "Its items won't show here or remind you.",
-          tooltip: `Show ${name} again`,
-          onUndo: () => send(false),
-        });
+      const withdraw = hide
+        ? offerUndo({
+            id: HIDE_TOAST_ID,
+            message: `Hid ${name}`,
+            description: "Its items won't show here or remind you.",
+            tooltip: `Show ${name} again`,
+            onUndo: () => send(false),
+          })
+        : null;
     },
     [client],
   );
@@ -349,27 +356,20 @@ function useTodoWeek(
         const save = () =>
           void setTodoDone(client, item.uid, value).then((ok) => {
             // Takes Undo's place: the check is back as it was.
-            if (!ok)
-              noteToast("That didn't save", {
-                id: DONE_TOAST_ID,
-                description: "Check your connection and try again.",
-                retry: save,
-              });
+            if (ok) return;
+            withdraw();
+            noteToast("That didn't save", {
+              id: DONE_TOAST_ID,
+              description: "Check your connection and try again.",
+              retry: save,
+            });
           });
         save();
       };
       mark(next);
-      // Undo at the end of its row (10C); a toast only when it has no row here.
-      dismissToast(DONE_TOAST_ID);
-      if (
-        !showUndoInRow({ uid: item.uid, done: next, undo: () => mark(!next) })
-      )
-        undoToast({
-          id: DONE_TOAST_ID,
-          message: `Marked ${item.title} ${next ? "done" : "not done"}`,
-          tooltip: next ? "Put it back on the list" : "Mark it done again",
-          onUndo: () => mark(!next),
-        });
+      const withdraw = offerCheckUndo(DONE_TOAST_ID, item, next, () =>
+        mark(!next),
+      );
     },
     [done, client],
   );
@@ -379,15 +379,17 @@ function useTodoWeek(
       const wasDone = done.has(item.uid);
       const remove = () => {
         const deleting = deleteTodoTask(client, item.uid).then((ok) => {
-          if (!ok)
+          if (!ok) {
+            withdraw();
             noteToast("That didn't delete", {
               id: TASK_TOAST_ID,
               description: "Check your connection and try again.",
               retry: remove,
             });
+          }
           return ok;
         });
-        undoToast({
+        const withdraw = offerUndo({
           id: TASK_TOAST_ID,
           message: `Deleted ${item.title}`,
           tooltip: "Put it back on the list",
@@ -432,6 +434,21 @@ function useTodoWeek(
     [onHide, scheduler],
   );
 
+  // The week narrowed to one course (`?course=`), while that course has a
+  // row to show it.
+  const narrowed = rows.find((r) => !r.hidden && r.key === asked);
+  const course = narrowed?.key ?? null;
+  const narrowedTo = narrowed?.code;
+  const composer = useMemo(
+    (): ComposerWeek => ({
+      courses: taskCourses,
+      courseColor,
+      weekFirst,
+      narrowedTo,
+    }),
+    [taskCourses, courseColor, weekFirst, narrowedTo],
+  );
+
   const props: ViewProps = {
     items: shown,
     done,
@@ -440,7 +457,7 @@ function useTodoWeek(
     look,
     onToggle,
     finishes,
-    taskCourses,
+    week: composer,
     onDeleteTask,
     onHideCourse,
     // "Nothing due" only when it's known: not before there's anything to
@@ -457,9 +474,6 @@ function useTodoWeek(
   const mainPlan = scheduler.mainPlans[term];
   const schedule: SidebarSchedule = { term, planId: mainPlan?.id };
 
-  // The week narrowed to one course (`?course=`), while that course has a
-  // row to show it.
-  const course = rows.find((r) => !r.hidden && r.key === asked)?.key ?? null;
   const weekItems = useMemo(
     () =>
       course === null
@@ -504,7 +518,7 @@ function useTodoWeek(
       onCourse,
       onHide,
       celebrated: celebrated.current,
-      courses: taskCourses,
+      week: composer,
       elms,
       // Offline it isn't coming: no placeholders beside the canvas's words.
       phase: !online && phase === "loading" ? ("failed" as const) : phase,
@@ -549,7 +563,9 @@ function EmptyWeek({
       title={knowsDue ? `Nothing due ${when}` : `No tasks ${when}`}
       line={
         knowsDue
-          ? "Add a task of your own and it shows up on its day."
+          ? thisWeek
+            ? "Go sit on McKeldin Mall, or add a task of your own."
+            : "Add a task of your own and it shows up on its day."
           : "ELMS hasn't synced lately, so something may be missing."
       }
       primary={{
@@ -865,6 +881,7 @@ function TodoWorkbench({
             {mobile ? (
               <>
                 <ItemSheet props={week.props} />
+                <AddSheet week={week.props.week} />
                 <SyncSheet
                   hasFileItems={week.hasFileItems}
                   now={week.props.now}

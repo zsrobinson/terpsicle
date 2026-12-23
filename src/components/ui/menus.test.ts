@@ -25,6 +25,19 @@ function code(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
+/** The function each call of `name` in `text` is written in. */
+function callers(text: string, name: string): string[] {
+  const source = code(text);
+  return [...source.matchAll(new RegExp(`\\b${name}\\(`, "g"))]
+    .filter(({ index }) => !source.slice(0, index).endsWith("function "))
+    .map(
+      ({ index }) =>
+        [
+          ...source.slice(0, index).matchAll(/^(?:export )?function (\w+)/gm),
+        ].at(-1)?.[1] ?? "the module",
+    );
+}
+
 /** An import of a menu that's the same popup at every width. */
 const RAW_MENU =
   /from\s+["'](?:[^"']*\/)?(?:dropdown-menu|context-menu)["']|from\s+["']@base-ui\/react(?:\/(?:menu|context-menu|menubar))?["']/;
@@ -67,6 +80,17 @@ describe("menus", () => {
     expect(raw).toEqual([]);
   });
 
+  // src/features/schedule/README.md, "Speed": measuring the bar lays the page
+  // out, and a list has a menu per row. A portal renders its positioner only
+  // while the popup is open, so that's the one place it's asked.
+  it("measure nothing while they're closed", () => {
+    const measuring = Object.entries(SOURCES).flatMap(([path, text]) =>
+      callers(text, "underBar").map((caller) => `${path}: ${caller}`),
+    );
+    expect(measuring.length).toBeGreaterThan(0);
+    expect(measuring.filter((m) => !m.endsWith("Positioner"))).toEqual([]);
+  });
+
   // docs/COHESION.md, "Click first, right-click as a shortcut": a right-click
   // menu is an extra for whoever reaches for it, never the only way. Each
   // one's actions are also on something you can see and click, by the same
@@ -78,6 +102,9 @@ describe("menus", () => {
       "/src/features/courses/course-menu.tsx": "export function CourseMenu",
       // An item's ⋯ on its card or row (TaskMenu).
       "/src/features/todo/task-menu.tsx": "TaskMenuItems",
+      // A course row's ⋯ in the week by course (CourseMenu) holds the same
+      // CourseMenuItems.
+      "/src/features/todo/sidebar.tsx": "function CourseMenu(",
       // The hover toolbar: React, Reply, then ⋯ with the rest.
       "/src/features/chat/message-row.tsx": "function Toolbar",
       // The room's Options in its top bar; opening it marks it read.

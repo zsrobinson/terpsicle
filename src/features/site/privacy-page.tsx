@@ -14,12 +14,11 @@ import {
 } from "./legal";
 import { SitePage } from "./site-page";
 
-// `/privacy`: Google's OAuth consent screen links here, and brand
-// verification checks that it loads (docs/V2.md §14). Written from the
-// code, checked claim by claim on 2026-12-05 (the migrations, src/server,
-// src/jobs, wrangler.jsonc): change it in the same PR as anything it
-// describes, and move LEGAL_UPDATED with it. Short and plain, with nothing
-// to accept (docs/decisions.md, "Privacy and terms: plain words, nothing to
+// `/privacy`: Google's OAuth consent screen links here, and brand verification
+// checks that it loads (docs/V2.md §14). Written from the code, claim by claim
+// (the migrations, src/server, src/jobs, wrangler.jsonc): change it in the same
+// PR as anything it describes, and move LEGAL_UPDATED with it. Nothing to
+// accept (docs/decisions.md, "Privacy and terms: plain words, nothing to
 // accept"). Never call the encryption end-to-end (CLAUDE.md).
 
 /** The three lines at the top: the whole page, for people who read no more. */
@@ -34,7 +33,7 @@ const SUMMARY: readonly { icon: typeof EyeOff; text: string }[] = [
   },
   {
     icon: EyeOff,
-    text: "We don't sell or share your data, and analytics are anonymous.",
+    text: "We don't sell or share your data or link analytics to your account.",
   },
 ];
 
@@ -218,12 +217,17 @@ export function PrivacyPage() {
 
         <LegalSection title="Analytics and feedback">
           <p>
-            PostHog counts which parts of the app people use, anonymously: it
-            isn't linked to you, never gets your IP address and sets no cookies
-            (it keeps a random ID in your browser's storage). It sees actions
-            like opening a tab, never what you type. Nothing records your
-            sessions. Our server sends PostHog counts too, like how many seat
-            alerts went out, never who.
+            PostHog counts visits without cookies or saving anything in your
+            browser. To count you once a day, it uses your IP address and your
+            browser's type and version to make an ID that changes every day. It
+            removes the address and the original browser details before saving
+            the count.
+          </p>
+          <p>
+            We see which parts of Terpsicle people use, how fast pages load and
+            where errors happen. These counts never include what you type or
+            link to your account. Nothing records your screen. Our server sends
+            counts too, like how many seat alerts went out, never who.
           </p>
           <p>
             "Send feedback" sends what you write and, unless you turn them off,
@@ -251,7 +255,8 @@ export function PrivacyPage() {
               },
               {
                 name: "PostHog",
-                children: "counts anonymous use, as above.",
+                children:
+                  "counts visits. It briefly uses your IP address and browser details to make an ID that changes every day.",
               },
               {
                 name: "Push services",
@@ -349,14 +354,14 @@ export function PrivacyPage() {
               the code
             </ProseOutsideLink>{" "}
             does what it says. When what we keep changes, this page and its date
-            change too.{" "}
+            change too. The{" "}
             <ProseLink
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
             >
-              Terms
+              terms of use
             </ProseLink>{" "}
-            says how the rest works. For a question about your data, or to have
+            say how the rest works. For a question about your data, or to have
             it deleted:
           </p>
           <ContactEmail Tooltip={WithTooltip} />

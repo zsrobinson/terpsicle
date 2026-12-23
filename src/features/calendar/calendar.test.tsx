@@ -5,7 +5,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { flushSync } from "react-dom";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog/catalog-index";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
 import { closeDrill, goTo, openDrill } from "~/features/schedule/schedule-nav";
@@ -19,17 +22,27 @@ import {
   demoPlans,
   fixtureTermId,
 } from "~/fixtures";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { useRemovedInPlace } from "./removed-in-place";
+// A phone fetches it on arrival; here it's in before the first test.
+import "~/features/schedule/mobile-drawer";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
 /** The shell with the fixtures' demo plan open and its term loaded. */
 async function renderDemo() {
   const view = await renderShell();
+  await loadDemo(view);
+  const calendar = screen.getByRole("region", { name: "Week calendar" });
+  await within(calendar).findAllByRole("button", { name: /^CMSC351 0301/ });
+  return { ...view, calendar };
+}
+
+async function loadDemo(view: Awaited<ReturnType<typeof renderShell>>) {
   await act(async () => {
     useWorkspace.setState({
       plans: [...demoPlans],
@@ -42,9 +55,6 @@ async function renderDemo() {
     await useCatalog.getState().ensureTerm(fixtureTermId);
     await loadCampus(view.queryClient);
   });
-  const calendar = screen.getByRole("region", { name: "Week calendar" });
-  await within(calendar).findAllByRole("button", { name: /^CMSC351 0301/ });
-  return { ...view, calendar };
 }
 
 const placedSection = (courseCode: string) =>
@@ -352,6 +362,171 @@ describe("calendar", () => {
     expect(calendar.querySelector("[data-ghost]")).not.toBeNull();
   });
 
+  describe("a phone's week, with a course's sections on it", () => {
+    /**
+     * How many times the browser applies each scroll it's asked for: Safari
+     * on an iPhone, asked during a touch, applies it again as the touch ends.
+     */
+    let applies = 1;
+    const scrolls = vi.fn(function (this: Element, to?: ScrollToOptions) {
+      if (to?.top === undefined) return;
+      for (let i = 0; i < applies; i++) this.scrollTop = to.top;
+    });
+    const scrollsBy = vi.fn(function (this: Element, by?: ScrollToOptions) {
+      for (let i = 0; i < applies; i++) this.scrollTop += by?.top ?? 0;
+    });
+    /** How often the week was asked to scroll (other lists scroll too). */
+    const weekScrolls = () =>
+      scrolls.mock.contexts.filter((el) =>
+        el.hasAttribute("data-calendar-scroll"),
+      ).length;
+    const week = () => {
+      const scroller = document.querySelector("[data-calendar-scroll]");
+      if (!scroller) throw new Error("the week is on the canvas");
+      return scroller;
+    };
+    const close = () => act(async () => goTo({ tab: "courses", drill: null }));
+    beforeEach(() => {
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (query) =>
+          ({
+            matches: query === MOBILE_QUERY,
+            media: query,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+          }) as unknown as MediaQueryList,
+      );
+      // A week 200px tall: every class is under its fold.
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(function (this: HTMLElement) {
+        const week = this.hasAttribute("data-calendar-scroll");
+        return new DOMRect(0, week ? 0 : 400, 300, week ? 200 : 0);
+      });
+      applies = 1;
+      scrolls.mockClear();
+      scrollsBy.mockClear();
+      Element.prototype.scrollTo = scrolls as Element["scrollTo"];
+      Element.prototype.scrollBy = scrollsBy as Element["scrollBy"];
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, "scrollTo");
+      Reflect.deleteProperty(Element.prototype, "scrollBy");
+    });
+
+    /** Opens CMSC351, switched to `section` straight after. */
+    async function openIt(section?: string) {
+      await loadDemo(await renderShell());
+      // The drawer covers part of the week, so what's in view depends on it.
+      await waitFor(() =>
+        expect(
+          document.querySelector("[data-workbench-drawer]"),
+        ).not.toBeNull(),
+      );
+      expect(document.querySelector("[data-ghost]")).toBeNull();
+      await act(async () => {
+        flushSync(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+        if (section) switchSection("CMSC351", section, "list");
+      });
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).not.toBeNull(),
+      );
+      await act(
+        () => new Promise<void>((r) => requestAnimationFrame(() => r())),
+      );
+    }
+
+    it("brings a section switched as the course opens into view", async () => {
+      await openIt("0201");
+      expect(placedSection("CMSC351")).toBe("0201");
+      // The sections' own place, then the switched one's.
+      expect(weekScrolls()).toBe(2);
+    });
+
+    it("leaves a section that was already in the plan where it is", async () => {
+      await openIt();
+      expect(weekScrolls()).toBe(1);
+    });
+
+    it("is on a course's sections as they show, and back where it was once it's closed", async () => {
+      await openIt();
+      // Never a scroll of its own after the details have come in.
+      expect(scrolls).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: "instant" }),
+      );
+      expect(week().scrollTop).toBeGreaterThan(0);
+      await close();
+      await waitFor(() => expect(week().scrollTop).toBe(0));
+    });
+
+    it("lands in the same place when the browser applies the scroll twice", async () => {
+      await openIt();
+      const once = week().scrollTop;
+      expect(once).toBeGreaterThan(0);
+      await close();
+      await waitFor(() => expect(week().scrollTop).toBe(0));
+      // Safari after a swipe (an option's steps on its pointerup).
+      applies = 2;
+      await act(async () =>
+        openDrill({ kind: "course", courseCode: "CMSC351" }),
+      );
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).not.toBeNull(),
+      );
+      await act(
+        () => new Promise<void>((r) => requestAnimationFrame(() => r())),
+      );
+      expect(week().scrollTop).toBe(once);
+    });
+
+    it("stays where someone scrolled it while the course was open", async () => {
+      await openIt();
+      week().scrollTop = 77;
+      await close();
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).toBeNull(),
+      );
+      expect(week().scrollTop).toBe(77);
+    });
+
+    it("stays on a section switched while the course was open", async () => {
+      await openIt("0201");
+      const at = week().scrollTop;
+      expect(at).toBeGreaterThan(0);
+      await close();
+      await waitFor(() =>
+        expect(document.querySelector("[data-ghost]")).toBeNull(),
+      );
+      expect(week().scrollTop).toBe(at);
+    });
+
+    it("keeps Day and Week's room while the classes load", async () => {
+      await loadDemo(await renderShell());
+      expect(useUi.getState().calendarSwitchable).toBe(true);
+      const { byTerm } = useCatalog.getState();
+      const loaded = byTerm[fixtureTermId];
+      if (!loaded) throw new Error("the fixtures' term loads");
+      // The plan is known, and its departments are still on their way.
+      act(() =>
+        useCatalog.setState({
+          byTerm: {
+            ...byTerm,
+            [fixtureTermId]: {
+              ...loaded,
+              index: buildCatalogIndex(fixtureTermId, []),
+              depts: {},
+            },
+          },
+        }),
+      );
+      // "No switch" here would give its room to the drawer's tools, which
+      // then move back as it returns.
+      expect(useUi.getState().calendarSwitchable).toBe(true);
+    });
+  });
+
   it("on the Search tab, says what hovering does once there's a result to hover", async () => {
     let hovers = true;
     const media = vi.spyOn(window, "matchMedia").mockImplementation(
@@ -437,6 +612,58 @@ describe("calendar", () => {
     );
     // No ↑/↓ keys that would do nothing.
     expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("a course with no times says what Testudo says, and offers nothing to press on the week", async () => {
+    await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "AGNR388" }));
+    const hint = await screen.findByText(/no set times/);
+    expect(hint).toHaveTextContent(
+      "AGNR388 has no set times. Testudo says “Contact department or instructor for details.”",
+    );
+    expect(hint).not.toHaveTextContent(/click|only section/i);
+    act(() => openDrill({ kind: "course", courseCode: "IDEA311" }));
+    expect(await screen.findByText(/IDEA311 is|is online/)).toBeVisible();
+    expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("the hint waits while a toast is up", async () => {
+    await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const words = await screen.findByText(/Showing every section of/);
+    expect(words).toBeVisible();
+    act(() => void switchSection("CMSC351", "0201", "list"));
+    await screen.findByText("Switched CMSC351 to 0201");
+    // Its room and its words stay; only a toast speaks.
+    expect(words).toBeInTheDocument();
+    expect(words).not.toBeVisible();
+    act(() => void toast.dismiss());
+    await waitFor(() => expect(words).toBeVisible());
+  });
+
+  it("a color picked in the hint leaves the hand on its dot, still there under the toast", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const dot = await screen.findByRole("button", {
+      name: "CMSC351 color: Violet",
+    });
+    act(() => dot.focus());
+    await user.keyboard("{Enter}");
+    const orange = await screen.findByRole("button", { name: "Orange" });
+    act(() => orange.focus());
+    await user.keyboard("{Enter}");
+    await screen.findByText("Changed CMSC351's color");
+    await waitFor(() => expect(dot).toHaveFocus());
+    expect(dot).toBeVisible();
+    // Once the hand is elsewhere, the next toast has the place to itself.
+    act(() => dot.blur());
+    act(() => void toast.dismiss());
+    await waitFor(() =>
+      expect(screen.queryByText("Changed CMSC351's color")).toBeNull(),
+    );
+    act(() => void switchSection("CMSC351", "0201", "list"));
+    await screen.findByText("Switched CMSC351 to 0201");
+    expect(dot).not.toBeVisible();
   });
 
   it("the course's dot changes its color, everywhere, with undo", async () => {

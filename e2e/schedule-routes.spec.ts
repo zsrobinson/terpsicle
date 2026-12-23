@@ -259,7 +259,7 @@ test.describe("history", () => {
   });
 });
 
-test("a tab's route loads on hover, before the click", async ({
+test("a tab's route loads ahead of any hover, and a drill-in's on one", async ({
   page,
   isMobile,
 }) => {
@@ -274,11 +274,11 @@ test("a tab's route loads on hover, before the click", async ({
   const requested: string[] = [];
   page.on("request", (request) => requested.push(request.url()));
   await arrive(page, "/schedule?demo=1");
-  expect(requested.filter((url) => problemsChunk.test(url))).toEqual([]);
-
-  const loaded = page.waitForRequest(problemsChunk);
-  await railTab(page, "Problems").hover();
-  await loaded;
+  // The pointer hasn't been near the rail: every tool comes once the term is
+  // in (src/features/schedule/README.md, "Speed"), so a first tap has it too.
+  await expect
+    .poll(() => requested.some((url) => problemsChunk.test(url)))
+    .toBe(true);
   await railTab(page, "Problems").click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
   await expect(
@@ -322,14 +322,17 @@ test.describe("phone", () => {
     // Back and the course's name are the one header row.
     await expect(scheduleTools(page)).toHaveCount(0);
 
-    // The phone's back gesture is the browser's Back.
+    // The phone's back gesture is the browser's Back. The drawer rests
+    // again, as it did before the class raised it.
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
+    await expect(drawer).toHaveAttribute("data-snap", "peek");
     await expect(
-      scheduleTools(page).getByRole("button", { name: /^Problems/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("button", { name: /^Problems\b.*Raise the panel$/ }),
+    ).toBeVisible();
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC351");
+    await expect(drawer).toHaveAttribute("data-snap", "half");
     await drawer.getByRole("button", { name: "Back to Problems" }).click();
     await expect(openView(page)).toHaveCount(0);
     await page.goBack();
@@ -364,7 +367,9 @@ test.describe("phone", () => {
     await expect(openView(page)).toHaveText("CMSC330");
     const drawer = page.locator("[data-snap]");
     await expect(drawer).toHaveAttribute("data-snap", "peek");
-    await page.getByRole("button", { name: "CMSC330. Raise the panel" }).tap();
+    await page
+      .getByRole("button", { name: /^CMSC330\b.*Raise the panel$/ })
+      .tap();
     await expect(drawer).toHaveAttribute("data-snap", "half");
     await expect(
       page.getByRole("button", { name: "Back to Courses" }),

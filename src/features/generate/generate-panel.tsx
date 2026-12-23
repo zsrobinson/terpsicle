@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   PanelBody,
   PanelFooter,
@@ -7,6 +7,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { DrawerNoteLine } from "~/components/workbench/drawer-note";
 import { courseColors } from "~/core/color";
 import {
   draftCourseCodes,
@@ -22,9 +23,9 @@ import type {
   Relaxable,
   Relaxation,
 } from "~/core/schema";
-import { GenerateTabSearchSchema } from "~/core/schema/schedule-url";
 import { useFocusRequest } from "~/features/schedule/focus-request";
-import { useTabSearch } from "~/features/schedule/schedule-view";
+import { showMissingOption } from "~/features/schedule/schedule-nav";
+import { useGenerateView, useInView } from "~/features/schedule/schedule-view";
 import { useOnline } from "~/hooks/use-online";
 import { track } from "~/lib/analytics";
 import { useCatalogFreshness } from "~/state/data-hooks";
@@ -44,6 +45,7 @@ import {
   useCurrentPlan,
   useTermCatalog,
 } from "~/state/hooks";
+import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
@@ -66,15 +68,13 @@ import {
 } from "./run-store";
 import { useDraft } from "./use-draft";
 
-// The Generate tab (SPEC §3.9; PRODUCT-MODEL /schedule/generate), in four
-// parts on the panel kit: Courses to fit, Filters (three, then More
-// filters), Prefer, and a pinned footer with the one filled button,
+// The Generate tab (SPEC §3.9; PRODUCT-MODEL /schedule/generate): Courses to
+// fit, Filters, Prefer, and a pinned footer with the one filled button,
 // Generate plans. The results replace the form in the same panel, under a
-// header whose Back reads "Edit"; Prefer stays above them, so changing it
-// re-ranks the list in place. The canvas answers throughout: a course's row
-// draws its sections as ghosts, a result's row previews the whole plan.
-// Generating creates plans; it never edits the open one. No sparkles: this
-// is search, not an LLM (DESIGN §4).
+// header whose Back reads "Edit"; Prefer stays above them. The canvas answers
+// throughout: a course's row draws its sections as ghosts, a result's row
+// previews the whole plan. Generating creates plans; it never edits the open
+// one. No sparkles: this is search, not an LLM (DESIGN §4).
 
 /** The form asks for the courses a run was for. */
 function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {
@@ -86,21 +86,14 @@ function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {
 const plans = (n: number) => (n === 1 ? "1 schedule" : `${n} schedules`);
 
 /**
- * Form or results: the URL's while the tab is on screen
- * (`?view=results`), else what it showed last. Back and Forward change the
- * URL's; the run store remembers it for the next time the tab opens. (The
- * shell replaces a `?view=results` whose results are gone.)
+ * Form or results. Back and Forward change the URL's; the run store
+ * remembers it for the next time the tab opens. (The shell replaces a
+ * `?view=results` whose results are gone.)
  */
 function useShownView(): GenerateView {
-  const url = useTabSearch("generate");
-  const remembered = useGenerateRun((s) => s.view);
-  const fromUrl = url
-    ? (GenerateTabSearchSchema.parse(url).view ?? "form")
-    : null;
-  useEffect(() => {
-    if (fromUrl) useGenerateRun.getState().setView(fromUrl);
-  }, [fromUrl]);
-  return fromUrl ?? remembered;
+  const view = useGenerateView();
+  useEffect(() => useGenerateRun.getState().setView(view), [view]);
+  return view;
 }
 
 /** "Plan A", "your four-year plan", or both: where an untouched list came from. */
@@ -126,7 +119,7 @@ export function GeneratePanel() {
   // The four-year plan's semester for this term, live: Plan in another tab.
   const column = useLiveQuery(termId, () =>
     termId
-      ? readFourYearColumn(fourYearLinkDb(), termId)
+      ? readFourYearColumn(fourYearLinkDb(), termId).catch(() => null)
       : Promise.resolve(null),
   );
   const semester: FourYearSemester | null = column?.hasDoc ? column : null;
@@ -138,7 +131,6 @@ export function GeneratePanel() {
   const runTermId = useGenerateRun((s) => s.termId);
   const view = useShownView();
   const inputRef = useFocusRequest("generate");
-  const topRef = useRef<HTMLDivElement>(null);
   // Generate plans pressed with nothing to fit: "Add a course first".
   const [needsCourse, setNeedsCourse] = useState(false);
   useGenerateFromUrl(termId, plan, semester);
@@ -155,6 +147,26 @@ export function GeneratePanel() {
   const formReady = useCoursesKnown(termId, formCodes) && current !== null;
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
+  const missingOption = useGenerateRun((s) => s.missingOption);
+  const restored = useUi((s) => s.restored);
+  const restoring =
+    useInView(({ drill }) => drill?.kind === "generated-plan") &&
+    status.kind === "idle" &&
+    restored &&
+    current !== null &&
+    column !== undefined;
+  useEffect(() => {
+    // The id identifies sections, not a rank. Use the ordinary run so
+    // ratings, conflicts, wildcards and the stepper all agree with the list.
+    if (
+      !restoring ||
+      !termId ||
+      useGenerateRun.getState().status.kind !== "idle"
+    )
+      return;
+    if (shared || !runnable) showMissingOption();
+    else void runGenerate(termId, draft, client);
+  }, [restoring, termId, shared, runnable, draft, client]);
   const busy = mine.kind === "loading" || mine.kind === "running";
   const done = mine.kind === "done" ? mine : null;
   const showResults = !shared && view === "results" && (busy || done !== null);
@@ -178,14 +190,6 @@ export function GeneratePanel() {
     if (runnable) setNeedsCourse(false);
   }, [runnable]);
 
-  // Each view starts at its top: the results replace the form in place.
-  const lastView = useRef(showResults);
-  useEffect(() => {
-    if (lastView.current === showResults) return;
-    lastView.current = showResults;
-    topRef.current?.scrollIntoView?.({ block: "start" });
-  }, [showResults]);
-
   const generate = () => {
     if (!termId) return;
     if (!runnable) {
@@ -196,6 +200,7 @@ export function GeneratePanel() {
     }
     // The same courses and filters: those results are still right.
     if (
+      !missingOption &&
       done &&
       sameItems(done.request, draft) &&
       sameChips(done.request, draft)
@@ -321,7 +326,7 @@ export function GeneratePanel() {
           }
         />
       ) : (
-        <PanelHeader title="Generate" />
+        <PanelHeader tool title="Generate" />
       )}
       <p role="status" className="sr-only">
         {refreshing
@@ -332,8 +337,13 @@ export function GeneratePanel() {
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>
-      <PanelBody>
-        <div ref={topRef} className="flex min-h-full flex-col">
+      {/* The form and the results are two views, each its own scroll area:
+          one starts at its top, and neither moves as the other comes. */}
+      <PanelBody key={showResults ? "results" : "form"}>
+        <div className="flex min-h-full flex-col">
+          {missingOption && !showResults ? (
+            <PanelNote>That option is no longer available.</PanelNote>
+          ) : null}
           {shared ? (
             <PanelNote className="pt-4">
               You're looking at a shared schedule. Close it to generate
@@ -346,16 +356,20 @@ export function GeneratePanel() {
                 <ResultsSkeleton />
               </>
             ) : done.result.results.length > 0 ? (
-              <Results
-                request={done.request}
-                result={done.result}
-                index={catalog.index}
-                colors={colors}
-                plan={current?.plan ?? null}
-                termName={termName}
-                refreshing={refreshing}
-                prefer={prefer}
-              />
+              <>
+                {/* A phone's; on a desktop the canvas hint says it. */}
+                <DrawerNoteLine at="tool" />
+                <Results
+                  request={done.request}
+                  result={done.result}
+                  index={catalog.index}
+                  colors={colors}
+                  plan={current?.plan ?? null}
+                  termName={termName}
+                  refreshing={refreshing}
+                  prefer={prefer}
+                />
+              </>
             ) : (
               <NothingFits
                 request={done.request}

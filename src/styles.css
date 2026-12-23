@@ -43,12 +43,74 @@
 /*
  * Pressed: `:active`, or a finger's press the page marked on the frame it
  * touched (`data-touch-press`, ~/lib/press-state), since browsers hold
- * `:active` back from a touch (docs/RULES.md). `group-active:` follows.
+ * `:active` back from a touch (docs/RULES.md). `group-pressed:` follows.
  */
 @custom-variant active (&:is(:active, [data-touch-press]));
 
+/* Where a finger presses: a phone's width, or a touch screen at any (a phone
+   on its side, a tablet), for 44px targets (docs/ACCESSIBILITY.md). */
+@custom-variant finger {
+  @media (width < 48rem), (pointer: coarse) {
+    @slot;
+  }
+}
+
+/* A canvas with no room for a whole empty state (`canvas-box`): what's not
+   the title or an action gives way (~/components/ui/empty-state). */
+@custom-variant short {
+  @container canvas (height < 17.5rem) {
+    @slot;
+  }
+}
+/* Shorter still: a short card's own room gives way too, so it stays clear of
+   a phone's drawer at half where the screen is about an iPhone SE's. */
+@custom-variant shorter {
+  @container canvas (height < 12rem) {
+    @slot;
+  }
+}
+
+/* A panel's results with less than about two rows' room under its search
+   field even at their tallest (a small phone at 200% text, or one on its
+   side): the filters and the count scroll away with the list
+   (~/features/search/search-panel). In rem, so larger text reaches it
+   sooner; normal text on a phone held upright has 26rem or more. Only in a
+   drawer raised all the way, or out of one: at peek or half the room is
+   short by design, and raising the drawer makes more. */
+@custom-variant few-rows {
+  @container results (height < 20rem) {
+    &:not([data-workbench-drawer]:not([data-snap="full"]) *) {
+      @slot;
+    }
+  }
+}
+
 @custom-variant menu-open (
   &:is([data-menu-open], :has([aria-haspopup][aria-expanded="true"]))
+);
+
+/*
+ * A part of a row (`group/row`) or of a plain `group` that shows while the
+ * keyboard or an open menu is in it. Never Tailwind's own `group-has-*` (nor
+ * `peer-has-*`): it compiles to `.part:is(.group:has(…) *)`, and a browser
+ * reads that `*` as "anything on the page". `<html>` has `:has()` rules of its
+ * own, so every element added or removed anywhere then restyled the whole
+ * document: 1,400 elements and 9ms each time, three times a keystroke in
+ * Search, four times that on a phone. These end in the part itself, so only
+ * the parts are looked at (src/components/design-tokens.test.ts holds it).
+ */
+@custom-variant group-focus-visible-in (:where(.group):has(:focus-visible) &);
+@custom-variant row-focus-visible (:where(.group\/row):has(:focus-visible) &);
+@custom-variant row-popup-open (:where(.group\/row):has([data-popup-open]) &);
+/*
+ * A group pressed, for a part inside it. Tailwind's `group-active:` is
+ * `.part:is(.group:active *)`, which a browser can't narrow to the part:
+ * a press marks the target and every element around it up to the body
+ * (~/lib/press-state), so each tap restyled the whole page, 850 elements
+ * twice over, 40ms a tap on a phone slowed four times. This ends in the part.
+ */
+@custom-variant group-pressed (
+  :where(.group):is(:active, [data-touch-press]) &
 );
 
 @theme inline {
@@ -87,6 +149,9 @@
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-status-complete: var(--status-complete);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-planned: var(--status-planned);
   --color-star: var(--star);
   --color-star-line: var(--star-line);
   --color-error: var(--error);
@@ -279,6 +344,15 @@
 @utility animate-swap-in {
   animation: swap-in var(--dur-quick) var(--ease-out);
 }
+/* A check that draws itself, left to right, as the kit's checkbox does. */
+@keyframes draw-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@utility animate-draw-in {
+  animation: draw-in var(--dur-base) var(--ease-out);
+}
 @utility animate-digit-up {
   animation: digit-up var(--dur-quick) var(--ease-out);
 }
@@ -416,6 +490,18 @@
   --warn: #664d01; /* yellow-800 */
   --warn-soft: #faeec6; /* yellow-50 */
   /*
+   * How far along a credit or a requirement is, in the hues of UMD's degree
+   * audit: complete green, in progress blue, planned purple. Marks only (the
+   * credit meter's segments, an 8px dot), never words or a fill behind them,
+   * and always beside the word they stand for. Each is 3:1 or better on the
+   * page and on the meter's track, and a step off the products' own hues:
+   * this green is cooler than Plan's, the blue is nearer cyan than Chat's
+   * and the purple lighter than Reviews'.
+   */
+  --status-complete: #3f7a3a;
+  --status-in-progress: #2f83a2;
+  --status-planned: #8474c4;
+  /*
    * Stars: a gold fill, with a line dark enough to hold the shape on paper
    * (yellow-600 is 3.4:1 on bg, over 1.4.11's 3:1; the fill alone is 2.3:1).
    */
@@ -539,6 +625,9 @@
   --ok-soft: #252d09; /* green-900 */
   --warn: #dfb431; /* yellow-300 */
   --warn-soft: #3a2d04; /* yellow-900 */
+  --status-complete: #7fb069;
+  --status-in-progress: #3f96b1;
+  --status-planned: #9b8ed3;
   --star: #dfb431; /* yellow-300 */
   --star-line: #dfb431; /* yellow-300 */
   --error: #e8705f; /* red-300 */
@@ -763,6 +852,11 @@
   body {
     height: 100%;
   }
+  /* Under a bar that stays (~/features/site/site-page), what's focused or
+     scrolled to stops clear of it. */
+  html:has([data-bar-stays]) {
+    scroll-padding-top: calc(--spacing(14) + var(--safe-top));
+  }
   body {
     background: var(--bg);
     color: var(--fg);
@@ -853,8 +947,9 @@
   :disabled,
   [aria-disabled="true"],
   [data-disabled],
-  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]),
-  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) * {
+  /* Not `… *` too: the cursor inherits, and a rule on everything inside a
+     `:has()` restyles the whole page (above, `row-focus-visible`). */
+  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) {
     cursor: not-allowed;
   }
   /*
@@ -896,15 +991,19 @@
     background: var(--accent-soft);
   }
   /*
-   * The focus ring. On kit controls the border turns `ring` and
-   * a soft 3px halo of it grows around them (`focus-visible:ring-3`), with
-   * the outline off. Anything else falls back to a 2px `ring` line, 2px out,
+   * The focus ring. A kit control, a row and the top bar's controls draw the
+   * one below (`focus-ring`): a line and a soft halo. Anything else falls back to a 2px `ring` line, 2px out,
    * following its own corners. `ring` is control-line's gray, which clears
    * 3:1 on every surface, the hover fill included.
    */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* A link in a sentence has no corners of its own: it gets a mark's. Never
+     a scroller, whose corners would clip what's in them. */
+  :is(a, button):focus-visible {
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -971,11 +1070,80 @@
     background: var(--hairline);
     pointer-events: none;
   }
-  [data-divided] > [data-glide-item]:is(:hover, [data-state])::before,
   [data-divided]
-    > [data-glide-item]:is(:hover, [data-state])
+    > [data-glide-item]:is(
+      :hover,
+      [data-state],
+      :has(.row-cover:focus-visible)
+    )::before,
+  [data-divided]
+    > [data-glide-item]:is(:hover, [data-state], :has(.row-cover:focus-visible))
     + [data-glide-item]::before {
     visibility: hidden;
+  }
+}
+
+/*
+ * A row's one control (`ROW_COVER`, ~/ui/list-row): it covers the row, so a
+ * click lands wherever the row's fill shows.
+ */
+@utility row-cover {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/*
+ * The one focus ring: a line, which clears 3:1 and survives forced colors,
+ * and a soft halo, never the halo alone. A kit control asks for it with
+ * `focus-ring`, and a box round a field that has focus with
+ * `focus-ring-within`. The line is drawn on the control's own border;
+ * `--ring-line: 0px` puts it just outside, for one whose border is that gray
+ * already (a checkbox) or isn't ours to paint over (Google's button).
+ *
+ * Where a fill glides (~/ui/glide) it's on the fill's own box and corners,
+ * whether the item is the control or a row with a `row-cover` in it, never a
+ * box around a row's words. It's the item's, not the fill's: the fill goes
+ * where the pointer goes, and the ring stays with the keyboard. The family
+ * bar's controls all take it, whatever they're made of. A menu's items
+ * don't: there the fill alone marks the place, on a link as on a button.
+ */
+@layer utilities {
+  .focus-ring,
+  .focus-ring-within,
+  [data-glide-item] {
+    /* There from the start, so a row's color transition never fades a ring
+       in from the text's own color. */
+    outline-color: var(--ring);
+  }
+  [data-glide-item] .row-cover:focus-visible {
+    border-color: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+  .focus-ring:focus-visible,
+  .focus-ring-within:has(:is(input, textarea):focus-visible),
+  [data-glide-item]:focus-visible,
+  [data-glide]:not([role="menu"], [role="listbox"])
+    > :is(button, a[href]):focus-visible,
+  [data-slot="app-bar"] :is(a[href], button):not(.row-cover):focus-visible,
+  [data-glide-item]:has(.row-cover:focus-visible):not(
+    :has([data-glide-item] .row-cover:focus-visible)
+  ) {
+    outline: 1px solid var(--ring);
+    outline-offset: var(--ring-line, -1px);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+    /* Forced colors drop the halo, so the line is drawn in its room, outside
+       the item, where a current one's own line (below) is inside it. */
+    @media (forced-colors: active) {
+      /* Beats the current item's line, which is outside the layers. */
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      outline: 2px solid Highlight !important;
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      outline-offset: 1px !important;
+    }
   }
 }
 
@@ -1092,6 +1260,11 @@
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+}
+
+/* What `short` measures: a box whose size is its place's, not its content's. */
+@utility canvas-box {
+  container: canvas / size;
 }
 
 @utility tnum {
@@ -1379,21 +1552,11 @@
 }
 
 /*
- * One focus ring for every control in the family bar: the kit's buttons'
- * (~/ui/button), on the wordmark, the tabs, the term, the plans and the
- * status too (review round 9: the browser's dark outline on some, the
- * kit's halo on the rest).
- */
-[data-slot="app-bar"] :is(a[href], button):focus-visible {
-  @apply outline-hidden ring-3 ring-ring/30;
-}
-
-/*
  * Touch targets in the family bar (docs/ACCESSIBILITY.md, "Touch targets").
  * The bar is 48px tall and full of small icons; drawing them all at 44px
  * would push the scheduler's term and plans off a phone. On a touch screen
- * each control's hit area fills the bar's height instead, and nothing is
- * narrower than 32px, while the icons keep their size.
+ * each control's hit area fills the bar's height instead, while the icons
+ * keep their size; on a phone, its width too (below).
  */
 @media (pointer: coarse) {
   /* A long press on the bar is a press, not a text selection or a link's
@@ -1426,6 +1589,45 @@
 }
 
 /*
+ * On a phone every target in the bar is 44px wide too, with 8px between
+ * targets (the phone audit): every control is at least 44px wide there,
+ * an icon in the middle of its box (`BAR_ICON_BUTTON`, which placeholders
+ * draw too), and the bar's end puts 8px between them (~/components/app-bar).
+ * A placeholder drawn before its control (`data-bar-target`) is as wide, so
+ * the first paint is the bar's final shape. By width, as the bar's phone
+ * shape is. Share is in the product's menu there, which makes the room.
+ */
+@media (max-width: 767.98px) {
+  [data-slot="app-bar"] :is(a[href], button, [data-bar-target]) {
+    min-width: 44px;
+  }
+}
+
+/*
+ * Large text: the family bar's words and spaces stop growing at about 115%,
+ * as a phone's own bars do. At 200% "Sign in" alone took 150px of a 390px bar,
+ * and the schedule's, the plan's and the site's names gave way to it (the
+ * phone audit). The page under the bar grows in full; the tab bar stops the
+ * same way (below). The type scale's own steps stay in rem (the theme).
+ */
+[data-slot="app-bar"] {
+  --spacing: min(0.25rem, 4.5px);
+  --text-2xs: min(0.625rem, 12px);
+  --text-xs: min(0.75rem, 14px);
+  --text-sm: min(0.875rem, 16px);
+  --text-base: min(1rem, 18px);
+}
+[data-slot="app-bar"] .wordmark {
+  font-size: min(1.0625rem, 19px);
+}
+/* The tab bar's too: at 200% its tabs' 44px minimum doubled and the
+   current tab's name grew over its neighbors. */
+[data-tab-bar] {
+  --spacing: min(0.25rem, 4.5px);
+  --text-sm: min(0.875rem, 18px);
+}
+
+/*
  * Short screens (a laptop at 400% zoom is 320×256, WCAG 1.4.10): a panel's
  * own header and fields can fill the drawer, leaving its list no height at
  * all. There the list keeps a usable minimum and the whole panel scrolls.
@@ -1449,11 +1651,14 @@
  */
 @media (forced-colors: active) {
   /* Pressed, current and selected controls: rail tabs, plan tabs, chips,
-     day toggles, the current section row and a list's highlighted option. */
+     day toggles, the current section row, a menu's item under the keyboard
+     and a list's highlighted option. */
   button[aria-pressed="true"],
   button[role="radio"][aria-checked="true"],
   [aria-current]:not([aria-current="false"]):is(button, li, a),
   [role="option"][aria-selected="true"],
+  [role^="menuitem"][data-highlighted],
+  [role="option"][data-highlighted],
   [data-state="current"],
   [data-state="previewed"] {
     outline: 2px solid Highlight;
@@ -1534,8 +1739,10 @@
  * It steps down out of the way (--dur-base, on the sheets' curve) while the
  * workbench drawer is pulled all the way up (the owner: "when the sheet is
  * all the way expanded … hide the tab/component switcher"), in a Chat room,
- * and while a finger's text field has the keyboard up: iOS lays the
- * keyboard over it anyway, and Android would push it up above the keyboard.
+ * and while the keyboard is up or on its way (`data-keyboard`,
+ * ~/lib/keyboard): the keyboard lays over it anyway, and a page panned
+ * above the keyboard would show it there. It's back once the keyboard has
+ * gone, whether or not the field kept focus.
  * Hidden, it's out of reach: no taps, no focus, nothing read.
  */
 [data-tab-bar] {
@@ -1557,45 +1764,10 @@
    * (the keyboard's own lift is the browser's). Not on a workbench, whose
    * drawer rests on --tab-bar-height and would jump if it changed.
    */
-  :root:not(:has([data-workbench-drawer])):has(
-    :is(
-        input:not(
-          [type="button"],
-          [type="checkbox"],
-          [type="color"],
-          [type="file"],
-          [type="image"],
-          [type="radio"],
-          [type="range"],
-          [type="reset"],
-          [type="submit"]
-        ),
-        textarea,
-        [contenteditable=""],
-        [contenteditable="true"]
-      ):not([readonly]):focus
-  ) {
+  :root:not(:has([data-workbench-drawer])):has([data-tab-bar][data-keyboard]) {
     --toast-lift: calc(var(--safe-bottom) + 16px);
   }
-  :root:has(
-      :is(
-          input:not(
-            [type="button"],
-            [type="checkbox"],
-            [type="color"],
-            [type="file"],
-            [type="image"],
-            [type="radio"],
-            [type="range"],
-            [type="reset"],
-            [type="submit"]
-          ),
-          textarea,
-          [contenteditable=""],
-          [contenteditable="true"]
-        ):not([readonly]):focus
-    )
-    [data-tab-bar] {
+  [data-tab-bar][data-keyboard] {
     transform: translateY(100%);
     visibility: hidden;
     transition:
@@ -1605,25 +1777,39 @@
 }
 
 /*
- * A workbench's phone drawer (Schedule, Plan) rests as one row, the tool's
- * name and status (PEEK_REM, 3.5rem: 56px at the default text size,
- * growing with it, in src/lib/drawer-heights.ts), on the tab bar and above
- * the home indicator (`--safe-bottom`). Toasts sit 8px above that, not over
- * the tabs (~/ui/sonner reads it). At half they sit 8px above the drawer,
- * not over its panel: 132px up was the middle of the panel there, over the
- * next row's button (Problems' fixes) for the whole Undo window. Half is
- * half the screen (snapHeights), or all of it under 480px. At full the
- * drawer is the panel alone and the tab bar has stepped aside: toasts rest
- * near the bottom, as on a page without the bar, above the panel's pinned
- * footer where it has one (src/lib/toasts-above-footer.ts measures it).
+ * A toast on a workbench's phone page (Schedule, Plan, Todo) is the
+ * drawer's, never over the canvas above it: the canvas is what the drawer is
+ * open to pick from, and a toast over its days hid the class it had just put
+ * there. At rest the drawer's one row says it, Undo and all
+ * (`useFrontToast`), so sonner's own is there for its clock and for a screen
+ * reader, unseen (the end of the toasts' rules). Raised, it's over the panel's foot: at half 8px over the
+ * tab bar, or above a pinned footer (src/lib/toasts-above-footer.ts measures
+ * it), and the row it's about scrolls clear of it (`useClearOfToast`,
+ * ~/components/workbench/drawer). At full the tab bar has stepped aside, and
+ * toasts rest near the bottom, as on a page without one.
  */
-:root:has([data-workbench-drawer]) {
-  --toast-lift: calc(3.5rem + 8px + var(--tab-bar-height) + var(--safe-bottom));
+/* Read on the root alone (just below). Inherited, as an unregistered one is,
+   each change restyled every element on the page: a third of a phone's tap on
+   Generate or Problems, whose footers come and go. */
+@property --panel-footer-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
-@media (min-height: 480px) {
-  :root:has([data-workbench-drawer][data-snap="half"]) {
-    --toast-lift: calc(50dvh + 8px);
-  }
+/* Its height, on the week's own strip: "No set time: …", one line or more. */
+@property --bottom-strip-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+/* The same place at rest as at half, where it shows as the drawer rises. */
+:root:has([data-workbench-drawer]:not([data-snap="full"])) {
+  --toast-lift: calc(
+    var(--panel-footer-height, 0px) +
+    var(--tab-bar-height) +
+    var(--safe-bottom) +
+    8px
+  );
 }
 :root:has([data-workbench-drawer][data-snap="full"]) {
   --toast-lift: calc(
@@ -1631,14 +1817,20 @@
     var(--safe-bottom) +
     16px
   );
-  /* The canvas and its hint are under the drawer. Over the inline value
-     toasts-above-hint.ts sets, hence !important. */
-  --toast-over-hint: 0px !important;
+}
+
+/* Room at a list's end while a toast is over its foot, so the last rows
+   scroll clear of it (~/components/workbench/clear-of-toast sets it). */
+[data-drawer-panel] [data-panel-body]::after {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  height: var(--toast-cover, 0px);
 }
 
 /*
- * How high toasts rest can change while one is up (a hint comes, a drawer
- * goes down): it slides there, on the drawer's own curve. Never sideways:
+ * How high toasts rest can change while one is up (a drawer goes up or
+ * down): it slides there, on the drawer's own curve. Never sideways:
  * when the canvas's center moves (the sidebar shuts, another product opens),
  * the toast is at the new one at once.
  */
@@ -1648,15 +1840,23 @@
 
 /*
  * Beside a sidebar, toasts are centered on the canvas, not the window, so
- * one has the same place on a page all the time, over the hint where there
- * is one. The sheet (layout.tsx's SHEET) starts after the rail (w-14), or
- * 8px in where there's none, and ends 8px from the window's edge, with a
- * hairline all round; the sidebar is `w-sidebar` while it's open, and while
+ * one has the same place on a page all the time, the hint's where there
+ * is one (it waits while a toast is up, canvas-hint.tsx). The sheet
+ * (layout.tsx's SHEET) starts after the rail (w-14), or 8px in where
+ * there's none, and ends 8px from the window's edge, with a hairline all
+ * round; the sidebar is `w-sidebar` while it's open, and while
  * its edge is dragged, the width it had (sidebar-resize.tsx). Over the
  * week, the canvas is the days: the hint leaves the hours' gutter out
- * (GUTTER_WIDTH, week-frame.tsx). Phones and reading pages have no sidebar
+ * (--week-gutter). Phones and reading pages have no sidebar
  * and keep the window's center.
  */
+/* The week's hours' rail: as wide as its widest label ("12pm", 2rem of
+   12px text) and the 8px after it, with room to spare, at any text size,
+   and never under 48px (week-frame.tsx). */
+:root {
+  --week-gutter: max(48px, 2.75rem);
+}
+
 @media (width >= 48rem) {
   :root {
     --sheet-start: 0.5rem;
@@ -1674,7 +1874,34 @@
     );
   }
   :root:has([data-week-hours]) {
-    --canvas-gutter: 48px;
+    --canvas-gutter: var(--week-gutter);
+  }
+  /* Clear of the week's "No set time" strip, however many lines it takes:
+     the sheet's 8px and hairline under it, and 8px over it. */
+  :root:has([data-bottom-strip]:not(:empty)) {
+    --toast-lift: max(
+      calc(24px + var(--safe-bottom)),
+      calc(var(--bottom-strip-height, 0px) + 17px + var(--safe-bottom))
+    );
+  }
+  /* Above a hint in use (canvas-hint.tsx), which is a line of 34px, 8px over
+     the strip and 8px under the toast. */
+  :root:has([data-canvas-hint][data-held]) {
+    --toast-lift: calc(
+      var(--bottom-strip-height, 0px) +
+      59px +
+      var(--safe-bottom)
+    );
+  }
+  /* What a toast's width is kept to (~/ui/sonner): the canvas, 8px in. */
+  :root:has([data-sheet="rail"], [data-sheet-side]) {
+    --toast-room: calc(
+      100vw -
+      1.5rem -
+      var(--sheet-start) -
+      var(--canvas-side) -
+      var(--canvas-gutter)
+    );
   }
   :root:has([data-sheet="rail"], [data-sheet-side])
     [data-sonner-toaster][data-x-position="center"] {
@@ -1735,6 +1962,23 @@
   [data-sonner-toast][data-swipe-out="true"][data-y-position] {
   animation-duration: var(--dur-quick);
   animation-timing-function: var(--ease-out);
+}
+/* Unseen over a resting drawer, whose own row says it. */
+:root:has([data-workbench-drawer][data-snap="peek"]) {
+  & [data-sonner-toaster] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The row has the button: this one is out of reach, Tab's too. Named
+     (~/ui/toast), never a bare `button`: that restyled every button on the
+     page each time the drawer moved. */
+  & [data-sonner-toast],
+  & [data-sonner-toast] [data-toast-action] {
+    pointer-events: none;
+  }
+  & [data-sonner-toast] [data-toast-action] {
+    visibility: hidden;
+  }
 }
 
 /*

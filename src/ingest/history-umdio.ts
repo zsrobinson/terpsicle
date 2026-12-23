@@ -14,13 +14,10 @@ import { type Logger, readJson, readJsonOrNull, writeJson } from "./publish";
 
 // The umd.io backfill of the instructor history (DATA.md §3.5): umd.io keeps
 // its own copy of Testudo's Schedule of Classes from Fall 2017 on, winter and
-// summer terms included, with every section's instructors. Recorded as
-// `source: umdio`, below our own records and above PlanetTerp's. By default
-// it fills only the terms the history lacks (every winter and summer, and
-// Summer 2025 to Spring 2026, which PlanetTerp's grades stop short of and
-// our own copies start after). Run by scripts/backfill-history-umdio.ts,
-// never by a cron: one request a second, in chunks that carry on from the
-// last.
+// summer terms included, with every section's instructors. Recorded as `source:
+// umdio`, below our own records and above PlanetTerp's. By default it fills
+// only the terms the history lacks. Run by scripts/backfill-history-umdio.ts,
+// never by a cron: one request a second, in chunks that carry on from the last.
 
 export const UMDIO_API = "https://api.umd.io/v1";
 

@@ -21,18 +21,18 @@ Not found anywhere today, so nothing to carry over: adding, removing or reorderi
 
 ## Frame, account and navigation
 
-New phone layout: one bottom tab bar, Home, Schedule, Chat, Plan, Todo, in color order. Every page's header is its title, its context (term and plan, room) and at most two controls at its end; the account (avatar or Sign in) stays at the end of every phone bar, and its sheet holds what the account cluster holds today. Pushed pages (a course, a room, a Schedule or Plan tool) hide the tab bar and lead with Back. From `md` the tab bar becomes a Rhea sidebar: the umbrella, Home, the five products (Reviews included) with their marks and names, and the account at its foot; it collapses to marks.
+New phone layout: one bottom tab bar, Home, Schedule, Chat, Plan, Todo, in color order (Reviews joined it again on 2026-12-22: six tabs). Every page's header is its title, its context (term and plan, room) and at most two controls at its end; the account (avatar or Sign in) stays at the end of every phone bar, and its sheet holds what the account cluster holds today. Pushed pages (a course, a room, a Schedule or Plan tool) hide the tab bar and lead with Back. From `md` the tab bar becomes a Rhea sidebar: the umbrella, Home, the five products (Reviews included) with their marks and names, and the account at its foot; it collapses to marks.
 
 As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through Home, the marks without offsets, and the scheduler's bar and the drawers' tabs at 200% text. Pushed pages for Schedule's and Plan's tools come with those products' phone layouts; the desktop's Rhea sidebar is its own PR (`hybrid.md` §6).
 
-- [x] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's To review, always there (its "View reviews" link, and with nobody left one quiet line), a course's reviews and Plan's ⋯ → View reviews; Reviews' pages keep the bar with no tab current — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx` (390 ✓ 360 ✓)
+- [x] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's To review, always there (its "View reviews" link, and with nobody left one quiet line), a course's reviews and Plan's ⋯ → View reviews; Reviews' pages have their own tab again (2026-12-22) — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx` (390 ✓ 360 ✓)
 - [x] **Reviews' own pages while they're off in production (link out to PlanetTerp)** — desktop: product tab with an outside arrow — phone: Home's Reviews part, "PlanetTerp" with the same arrow (checked by `e2e/reviews-link-out.spec.ts`) — `lib/products.ts:88` (390 ✓ 360 ✓)
 - [x] **Go Home** — desktop: wordmark / product menu — phone: Home tab — `app-bar.tsx:111` (390 ✓ 360 ✓)
 - [ ] **Tap the current tab to scroll to the top** — phone: kept — `tab-bar.tsx:86`
 - [ ] **Tab bar steps aside** (keyboard up, a room, a pushed page) — phone: kept, and now on every pushed page — `styles.css` (`data-hides-tab-bar`)
 - [x] **Pages without the tab bar** (`/`, sign-in, admin, privacy, terms, 404) keep a way to every product — phone: the product menu sheet, as today: Home, the five products, About, Privacy, Terms (seen on `/privacy`, `/terms`, `/signin`) — `core/routing/tab-bar.ts` (390 ✓ 360 ✓)
 - [x] **Header title at rest** (wordmark on Home; term and plan; room; product name) — both; at 200% text the scheduler's term and plan wrap to two lines inside the bar — `app-bar.tsx:166`, `schedule/plans-menu.tsx` (390 ✓ 360 ✓)
-- [x] **Early access note** — desktop: chip ≥1536px, and now the account menu's foot at every width — phone: account sheet foot — `components/early-access.tsx` (390 ✓ 360 ✓)
+- [x] **Beta note** (then "Early access") — desktop: chip ≥1536px, and now the account menu's foot at every width — phone: account sheet foot — `components/beta.tsx` (390 ✓ 360 ✓)
 - [x] **About Terpsicle, Privacy, Terms** — desktop: product menu foot, the account menu's foot (About there too since `v3/hybrid-account`, so it's reachable above 1100px), page footers — phone: account sheet foot — `account-cluster.tsx:121`, `legal-menu-items.tsx` (390 ✓ 360 ✓)
 - [x] **Account menu** (avatar or Sign in; unread dot) — desktop: bar end — phone: the end of every phone bar, opening the account sheet; the dot checked by `e2e/notifications-bell.spec.ts` at both widths — `features/auth/account-button.tsx:40-160` (390 ✓ 360 ✓)
 - [x] **Sign in** — both: account sheet; product first screens — `account-button.tsx:192` (390 ✓ 360 ✓)
@@ -88,7 +88,7 @@ New phone layout: the mock's Home. A date line and greeting; Today (the next cla
 
 ## Schedule
 
-New phone layout: the header's title is the term and plan (it opens the plans sheet), then the Day | Week control, then ⋯ (the tools).
+New phone layout: the header's title is the term and plan (it opens the plans sheet), then ⋯ (the tools). The Day | Week control is in the drawer's corner (corrected 2026-12-18: it was planned for the header, then built at the top of each view; see `docs/decisions.md`, "A phone's Day | Week switch is in the drawer").
 
 As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its strip, where the seven-tab rail was, names the tool you're in and opens the Tools menu (every tool, Problems with its count), with Search beside it; at rest the strip and the plan's header are the tray. A tool is a pushed page (the drawer at full, the tab bar stepped aside) led by Back to Courses; a course's details and a generated plan stay at half, over the calendar, where their sections show as ghosts. Day is the default: a day picker (today first, each day with class-count dots), then the day's classes as an agenda with "~N min walk" between them, labelled an estimate. Week is today's grid, restyled; at large text sizes Week shows Day. A courses tray sits above the tab bar: "5 courses · 18 cr" opens the courses sheet (today's Courses tab), beside Search for a course. The rail's tools (Search, Problems, Travel, Blocks, Generate, Register) are their routes, pushed over the schedule with Back and no tab bar, and listed in ⋯ with Problems' count; the drawer goes.
 
@@ -114,11 +114,11 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [x] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88` (390 ✓ 360 ✓)
 
 ### Day and Week
-- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default (Day | Week); desktop keeps Week — `features/calendar/agenda.tsx` (390 ✓ 360 ✓)
+- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "about N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default while the term's classes are on, Week otherwise, and then whichever you picked; Day | Week in the drawer's corner (the end of its resting row, and beside the grabber at half), offered once the plan has a timed class; "No set time" at the end of the day's list; desktop keeps Week — `features/calendar/agenda.tsx`, `features/calendar/view-switch.tsx` (390 ✓ 360 ✓)
 - [x] **Week grid** — both; the class blocks are soft tints with a ring and a bar (`tint.ts`); at large text sizes Day replaces it — `features/calendar/calendar.tsx` (390 ✓ 360 ✓)
 - [x] **Open a class → course; tap again or empty time closes** — both — `calendar.tsx:671-746` (390 ✓ 360 ✓)
 - [x] **Class context menu: See details, Bookmark instead, Remove** — desktop: right-click — phone: long-press, and the same items on the course page — `calendar.tsx:730` (390 ✓ 360 ✓)
-- [x] **Ghost sections: tap to add or switch; "Pick one of N sections"** — both (the calendar shows the week whenever a course's sections are on it) — `entries.tsx:405-502` (390 ✓ 360 ✓)
+- [x] **Ghost sections: tap to add or switch; "Pick one of N sections"** — both (on Week; Day has the switch to it while a course is open) — `entries.tsx:405-502` (390 ✓ 360 ✓)
 - [ ] **Hover previews (search result, ghost, section row, Generate result, Travel fix)** — desktop: hover — phone: a tap opens or switches, with Undo (by design) — various
 - [ ] **↑ ↓ ↵ section preview, roving arrows** — desktop: keys — phone: taps — `calendar.tsx:339-631`
 - [ ] **Ghost hint card; Previewing a generated plan; untimed strip "See X's sections"; registered and watching marks** — both — `strips.tsx`, `entries.tsx:145`
@@ -167,7 +167,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 ### Share, undo, shortcuts, the rest
 - [ ] **Share** (native share on touch, popover otherwise) — both: ⋯ → Share on a phone — `features/share/*`
-- [x] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts, and Undo and Redo in the strip's Tools menu, each naming the change (a lasting way, new) — `undo-toasts.tsx`, `drawer-strip.tsx` (390 ✓ 360 ✓)
+- [x] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts, and Undo and Redo first in the schedule's ⋯, each naming the change (a lasting way, new) — `undo-toasts.tsx`, `undo-items.tsx` (390 ✓ 360 ✓)
 - [x] **Shortcuts `/`, `1`–`5`, Esc** — desktop — phone: each has a control (the strip's Search, the Tools menu, Back to Courses) — `app-shell.tsx:145` (390 ✓ 360 ✓)
 - [ ] **Skip links** — both — `schedule/skip-links.tsx`
 - [ ] **Resize the sidebar** — desktop only (no sidebar on a phone) — `sidebar-resize.tsx`
@@ -259,7 +259,7 @@ As built in `v3/hybrid-plan`: the page is the credits card (earned solid, in pro
 
 ## Todo
 
-As built (since 2026-12-18): the week is the page, and the panel is the workbench's bottom drawer, as Schedule's and Four-year's. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. The week is a list of its days with something due, and today, today first, each listed day with its +, then what has no date, then "Earlier this week". The drawer at rest says "Your tasks · 3 of 10 done" with a +; raised, it's the desktop's panel: the composer, the week by course (a press shows that course alone; its ⋯ has View chat and Hide), ELMS's link while it's missing or broken, and the evening reminder. An item's tap opens its details in a sheet: Mark done, Open in ELMS, Hide its course, and for your own task Edit, A day earlier, A day later and Delete.
+As built (since 2026-12-18): the week is the page, and the panel is the workbench's bottom drawer, as Schedule's and Four-year's. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. The week is a list of its days with something due, and today, what's overdue first and then today, each listed day with its +, then what has no date, then "Earlier this week". The drawer at rest says "Your tasks · 3 of 10 done" with a +; its + opens the composer in a sheet; raised, it's the desktop's panel: the week by course (a press shows that course alone; its ⋯ has View chat and Hide), ELMS's link while it's missing or broken, and the evening reminder. An item's tap opens its details in a sheet: Mark done, Open in ELMS, Hide its course, and for your own task Edit, A day earlier, A day later and Delete.
 
 ### Week
 - [x] **Week page with `?date=`, `?day=` and `?course=`** — both — `routes/todo.index.tsx` (390 ✓ 360 ✓)
@@ -272,10 +272,10 @@ As built (since 2026-12-18): the week is the page, and the panel is the workbenc
 - [ ] **Signed-out front door and sample week; Todo-off page** — both — `todo-page.tsx:118-155`, `sample.tsx`
 
 ### Adding a task
-- [x] **Composer with natural-language parsing, read back under the field** — desktop: sidebar — phone: the drawer — `composer.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
-- [x] **Date, time and course** — both: typed with the task, each put back in the title with a press; pickers are in an own task's Edit — `composer.tsx`, `task-form.tsx` (390 ✓ 360 ✓)
-- [x] **"What you can type"** — both: the field's example, and its description for a screen reader; desktop: its tooltip too — `composer.tsx` (390 ✓ 360 ✓)
-- [ ] **Add with Enter or the button; Esc clears; "Added for Friday" toast; save errors** — both — `composer.tsx:204-238`, `task-form.tsx:52`
+- [x] **Composer with natural-language parsing, marked in the words and shown under them** — desktop: the panel's field — phone: a sheet over the keyboard — `composer.tsx`, `item-sheet.tsx` (390 ✓ 360 ✓)
+- [x] **Date, time and course** — both: typed with the task or picked, in an own task's Edit too — `composer.tsx`, `when-picker.tsx` (390 ✓ 360 ✓)
+- [x] **"What you can type"** — both: the field's example, and its description for a screen reader — `composer.tsx` (390 ✓ 360 ✓)
+- [x] **Add with Enter or the button; Esc clears; "Added for Friday" toast with Show; save errors** — both — `composer.tsx`, `task-notes.ts` (390 ✓)
 - [x] **Start a task (Q)** — desktop: Q — phone: the drawer's + — `todo-page.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
 - [x] **Start a task on a day** — desktop: click a day — phone: "+" on each listed day's heading (a day with something due, today, and the day a link opened) — `calendar.tsx` (390 ✓ 360 ✓)
 
@@ -312,7 +312,7 @@ As built (since 2026-12-18): the week is the page, and the panel is the workbenc
 
 New phone layout: the room list is the page ("Chat", the term in the header); a room pushes in with Back and hides the tab bar, as today. Signed out, the page shows a useful first screen (what Chat is, how rooms work) with Sign in.
 
-As built in `v3/hybrid-chat`: the list is the page, each course a rounded card with its rooms in it (the desktop's sidebar keeps its bands). A room pushes in with an icon Back (named "Back to Your classes", as a thread's names its room) and an icon Options (the desktop's has its label too), so the room's name keeps the header at large text; Options' sheet says who's in the room (the desktop's row tooltip). The long press on a message gains React, the toolbar's reactions as a submenu. The composer grows with what's in it, a placeholder wrapped at large text too, and the cards over it (Posting here, the reminder ask) scroll in their own box past three tenths of the screen, so the messages and the composer stay on it.
+As built in `v3/hybrid-chat`: the list is the page, each course a rounded card with its rooms in it (the desktop's sidebar keeps its bands). A room pushes in with an icon Back (named "Back to Your classes", as a thread's names its room) and an icon Options (the desktop's has its label too), so the room's name keeps the header at large text; Options' sheet says who's in the room (the desktop's row tooltip). The long press on a message gains React, the toolbar's reactions as a submenu. The composer grows with what's in it, a placeholder wrapped at large text too, and the card over it (the reminder ask) scrolls in its own box past three tenths of the screen, so the messages and the composer stay on it.
 
 ### List
 - [ ] **Routes `/chat`, `/chat/<COURSE>/<room>?thread=`, `?join=`, `?term=`, old-link redirects** — both — `routes/chat*.tsx`
@@ -346,7 +346,7 @@ As built in `v3/hybrid-chat`: the list is the page, each course a rounded card w
 - [ ] **Send (Enter, Shift+Enter), @-mentions, characters left, graded-work hint, read-only reason, failed send (Try again, Discard), Sending…** — both — `composer.tsx`, `message-row.tsx:423-483`
 - [ ] **Edit and delete your own, with Undo** — both — `message-row.tsx:359-388`
 - [ ] **Reactions and chips** — both — `message-row.tsx:559-651`
-- [ ] **Report (reasons; Undo withdraws); held or removed notice; What's allowed; Posting here card; help line** — both — `message-row.tsx:390-542`, `room-view.tsx:97`
+- [ ] **Report (reasons; Undo withdraws); held or removed notice; What's allowed; Posting here; help line** — both — `message-row.tsx:390-542`, `room-view.tsx:97`
 - [ ] **Connecting, offline, unavailable with Try again, outdated with Reload, not one of yours** — both — `room-view.tsx:312-518`
 - [ ] **Push-ask after a first post; install prompt** — both — `room-view.tsx:156, 217`
 - [ ] **Links to Schedule; Todo's and Schedule's ways in** — both — `chat-page.tsx:317`, `course-entry.tsx`

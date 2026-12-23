@@ -6,12 +6,17 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog";
+import type { Course } from "~/core/schema";
 import { ScheduleCourseDetails as CourseDetails } from "~/features/course-details/schedule-course";
 import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
+import { aCourse, mockDataSource } from "~/fixtures";
 import { track } from "~/lib/analytics";
 import { useCatalog } from "~/state/catalog-store";
+import { createBucketDataSource } from "~/state/data-source";
+import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { SearchPanel } from "./search-panel";
@@ -51,11 +56,57 @@ function findResultsStatus(): Promise<HTMLElement> {
 
 type User = Awaited<ReturnType<typeof renderSearch>>["user"];
 
+/**
+ * Puts `text` in the box in one go, for a test of what it finds: every letter
+ * typed draws the results for it. Tests of the typing itself type.
+ */
+async function searchFor(user: User, box: HTMLElement, text: string) {
+  await user.click(box);
+  await user.paste(text);
+}
+
 /** Turns one of the Filters menu's filters on or off, and closes the menu. */
 async function pickFilter(user: User, name: string) {
   await user.click(screen.getByRole("button", { name: /^Filters/ }));
   await user.click(await screen.findByRole("menuitemcheckbox", { name }));
   await user.keyboard("{Escape}");
+}
+
+/** Holds back the file of courses the term doesn't have until `arrives`. */
+function holdOfferedFile() {
+  let arrives = () => {};
+  const held = new Promise<void>((resolve) => {
+    arrives = resolve;
+  });
+  connectPublished(
+    createBucketDataSource({
+      get: async (key) => {
+        if (key.startsWith("offered/")) await held;
+        return mockDataSource.get(key);
+      },
+    }),
+  );
+  return { arrives: async () => arrives() };
+}
+
+/** The term's catalog again, with `added` and without CMSC351: Testudo changed it. */
+function replaceCatalog(added: readonly Course[]) {
+  useCatalog.setState(({ byTerm }) => {
+    const term = byTerm[TEST_TERM_ID];
+    if (!term) throw new Error("No term yet");
+    const kept = [...term.index.courses.values()].filter(
+      (course) => course.code !== "CMSC351",
+    );
+    return {
+      byTerm: {
+        ...byTerm,
+        [TEST_TERM_ID]: {
+          ...term,
+          index: buildCatalogIndex(TEST_TERM_ID, [...kept, ...added]),
+        },
+      },
+    };
+  });
 }
 
 describe("Search tab", () => {
@@ -77,7 +128,7 @@ describe("Search tab", () => {
 
   it("lists courses with credits, title and how many sections fit", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc 351");
+    await searchFor(user, box, "cmsc 351");
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     expect(row).toHaveTextContent("3 cr");
     expect(row).toHaveTextContent("Algorithms");
@@ -85,15 +136,30 @@ describe("Search tab", () => {
     expect(row).toHaveTextContent("On your schedule");
     expect(row).not.toHaveTextContent(/ fit/);
     await user.clear(box);
-    await user.type(box, "cmsc 132");
+    await searchFor(user, box, "cmsc 132");
     expect(
       await screen.findByRole("option", { name: /^CMSC132/ }),
     ).toHaveTextContent(/\d+ sections · (\d+|none) fit(?!s)/);
   });
 
+  // Alone on the last line, "fits" said nothing of what: it wraps with the
+  // fact before it (docs/RULES.md §5).
+  it("keeps whether it fits on the line of the fact it's about", async () => {
+    const { user } = await renderSearch();
+    await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
+    const rows = await screen.findAllByRole("option");
+    const last = rows.flatMap((row) => {
+      const phrase = [...row.querySelectorAll("[data-phrase]")].at(-1);
+      return phrase?.textContent?.match(/ fits?$/) ? [phrase.textContent] : [];
+    });
+    expect(last.some((words) => /pm · fits$/.test(words))).toBe(true);
+    expect(last.some((words) => /sections · \d+ fit$/.test(words))).toBe(true);
+    for (const words of last) expect(words).toMatch(/\w · (\d+ )?fits?$/);
+  });
+
   it("shows a one-section course's meeting time and fit, not a count", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc425");
+    await searchFor(user, box, "cmsc425");
     const row = await screen.findByRole("option", { name: /^CMSC425/ });
     expect(row).toHaveTextContent(/· TuTh 2pm–3:15pm/);
     // What's in the way is no phrase of the facts' line but a line of its
@@ -109,7 +175,7 @@ describe("Search tab", () => {
   it("opens the course, where you pick a section, and adds nothing itself", async () => {
     const { user, box } = await renderSearch();
     // One section and it fits: still yours to pick.
-    await user.type(box, "cmsc401");
+    await searchFor(user, box, "cmsc401");
     const row = await screen.findByRole("option", { name: /^CMSC401/ });
     expect(row).toHaveTextContent(/ · fits/);
     expect(
@@ -125,7 +191,7 @@ describe("Search tab", () => {
 
   it("always says how many courses match", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc");
+    await searchFor(user, box, "cmsc");
     // And how many more it knows that the term doesn't have.
     // Its phrases are one each (whole on a line), so the line is read whole.
     await waitFor(() =>
@@ -136,10 +202,75 @@ describe("Search tab", () => {
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 
+  it("keeps room for how many aren't offered while their file is on its way", async () => {
+    const { user, box } = await renderSearch();
+    const file = holdOfferedFile();
+    await searchFor(user, box, "cmsc");
+    const line = screen.getByTestId("result-count");
+    expect(line).toHaveTextContent(new RegExp(`^${matchCount()} courses$`));
+    const room = () => line.querySelector("[data-room]");
+    expect(room()).toHaveAttribute("data-room", "5 not offered this term");
+    await act(file.arrives);
+    // The words take the place kept for them.
+    await waitFor(() =>
+      expect(line).toHaveTextContent(/ courses\s· \d not offered this term$/),
+    );
+    expect(room()).toBeNull();
+  });
+
+  it("keeps no room for them once a filter has left none", async () => {
+    const { user, box } = await renderSearch();
+    const file = holdOfferedFile();
+    await searchFor(user, box, "cmsc");
+    await act(file.arrives);
+    const line = () => screen.getByTestId("result-count");
+    await waitFor(() => expect(line()).toHaveTextContent(/not offered/));
+    await pickFilter(user, "Open seats");
+    await waitFor(() =>
+      expect(line()).toHaveTextContent(/^\d+ courses\s*· Open seats$/),
+    );
+    expect(line().querySelector("[data-room]")).toBeNull();
+  });
+
+  it("doesn't say there are no courses before it knows", async () => {
+    const { user, box } = await renderSearch();
+    const file = holdOfferedFile();
+    await user.type(box, "cmsc473{Enter}");
+    expect(screen.queryByText(/^No courses/)).toBeNull();
+    expect(currentView().drill).toBeNull();
+    await act(file.arrives);
+    // And the Enter that waited for it takes it.
+    await waitFor(() =>
+      expect(currentView().drill).toMatchObject({ courseCode: "CMSC473" }),
+    );
+  });
+
+  it("keeps its results while a newer catalog's index is built", async () => {
+    const { user, box } = await renderSearch();
+    await searchFor(user, box, "cmsc");
+    await screen.findByRole("option", { name: /^CMSC351/ });
+    const before = matchCount();
+    const drops: number[] = [];
+    const watch = new MutationObserver(() =>
+      // Not by role: that reads every row's styles, on every change.
+      drops.push(document.querySelectorAll("[role=option]").length),
+    );
+    watch.observe(document.body, { subtree: true, childList: true });
+    act(() =>
+      replaceCatalog([aCourse({ code: "CMSC199", title: "Just Added" })]),
+    );
+    // Gone from the new one, so gone at once; what it adds comes in a moment.
+    expect(matchCount()).toBe(before - 1);
+    await waitFor(() => expect(matchCount()).toBe(before));
+    watch.disconnect();
+    expect(drops.length).toBeGreaterThan(0);
+    expect(Math.min(...drops)).toBeGreaterThan(0);
+  });
+
   it("shows a course the term doesn't have, greyed, with when it runs", async () => {
     // The owner's flow: a fall-only course, while building a spring.
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc473");
+    await searchFor(user, box, "cmsc473");
     const row = await screen.findByRole("option", { name: /^CMSC473/ });
     expect(row).toHaveAttribute("data-not-offered", "CMSC473");
     expect(row).toHaveClass("text-muted");
@@ -173,7 +304,7 @@ describe("Search tab", () => {
 
   it("lists the term's own results first, then the ones it doesn't have", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc47");
+    await searchFor(user, box, "cmsc47");
     await screen.findByRole("option", { name: /^CMSC473/ });
     const rows = screen.getAllByRole("option").map((row) => ({
       code:
@@ -195,7 +326,7 @@ describe("Search tab", () => {
 
   it("shows none with a filter on: the file knows no sections", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc473");
+    await searchFor(user, box, "cmsc473");
     await screen.findByRole("option", { name: /^CMSC473/ });
     await pickFilter(user, "Open seats");
     await waitFor(() =>
@@ -207,7 +338,7 @@ describe("Search tab", () => {
 
   it("hovering a result shows its sections; leaving hides them", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc 351");
+    await searchFor(user, box, "cmsc 351");
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     await user.pointer({ target: row, coords: { x: 10, y: 90 } });
     expect(useUi.getState().hoverCourse).toBe("CMSC351");
@@ -219,7 +350,7 @@ describe("Search tab", () => {
     // Results render where "Search for a course" was clicked: the browser
     // fires pointerenter, but the mouse never moved (QA2).
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc 351");
+    await searchFor(user, box, "cmsc 351");
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     const at = { pointerType: "mouse", clientX: 10, clientY: 120 };
     fireEvent.pointerMove(box, at);
@@ -233,7 +364,7 @@ describe("Search tab", () => {
   it("a finger on a result doesn't preview it", async () => {
     // iOS Safari drops a tap's click when content appears as it lands.
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc 351");
+    await searchFor(user, box, "cmsc 351");
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     await user.pointer({ keys: "[TouchA>]", target: row });
     expect(useUi.getState().hoverCourse).toBeNull();
@@ -260,7 +391,7 @@ describe("Search tab", () => {
 
   it("↓ moves through results with ghosts, and ↵ opens one", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc");
+    await searchFor(user, box, "cmsc");
     const first = results()[0];
     const second = results()[1];
     await user.keyboard("{ArrowDown}{ArrowDown}");
@@ -280,7 +411,7 @@ describe("Search tab", () => {
 
   it("↓ reaches a greyed row too, with no ghosts, and ↵ opens it", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc473");
+    await searchFor(user, box, "cmsc473");
     const row = await screen.findByRole("option", { name: /^CMSC473/ });
     await user.keyboard("{ArrowDown}");
     expect(box).toHaveAttribute("aria-activedescendant", row.id);
@@ -296,7 +427,7 @@ describe("Search tab", () => {
 
   it("clicking a result opens its details", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "algorithms");
+    await searchFor(user, box, "algorithms");
     await user.click(await screen.findByRole("option", { name: /^CMSC351/ }));
     expect(currentView().drill).toEqual({
       kind: "course",
@@ -306,7 +437,7 @@ describe("Search tab", () => {
 
   it("filter chips narrow the results, fill in, and clear", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc");
+    await searchFor(user, box, "cmsc");
     const all = matchCount();
     await pickFilter(user, "400-level");
     // The menu's chip counts what's on, and the line over the results says
@@ -339,7 +470,7 @@ describe("Search tab", () => {
 
   it("Fits my schedule keeps only courses with a section that fits", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc");
+    await searchFor(user, box, "cmsc");
     await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
     // "4 sections · 2 fit", a one-section course's "… · fits", or yours.
     for (const row of screen.getAllByRole("option"))
@@ -406,12 +537,12 @@ describe("Search tab", () => {
 
   it("x after the department is a digit: cmsc4xx and cmsc4x", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc4xx");
+    await searchFor(user, box, "cmsc4xx");
     const all = matchCount();
     expect(all).toBeGreaterThan(0);
     expect(results().every((code) => code?.startsWith("CMSC4"))).toBe(true);
     await user.clear(box);
-    await user.type(box, "CMSC4X");
+    await searchFor(user, box, "CMSC4X");
     expect(matchCount()).toBe(all);
   });
 
@@ -425,7 +556,7 @@ describe("Search tab", () => {
 
   it("sorts by course code, and says so", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "algorithms");
+    await searchFor(user, box, "algorithms");
     await user.click(screen.getByRole("button", { name: "Sort: Best match" }));
     await user.click(
       await screen.findByRole("menuitemradio", { name: /^Course code/ }),
@@ -440,7 +571,7 @@ describe("Search tab", () => {
 
   it("says when ratings for a sort aren't loaded", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "cmsc");
+    await searchFor(user, box, "cmsc");
     await user.click(screen.getByRole("button", { name: "Sort: Best match" }));
     expect(
       await screen.findByRole("menuitemradio", { name: /^Instructor rating/ }),
@@ -450,10 +581,10 @@ describe("Search tab", () => {
   it("says what to change when nothing matches", async () => {
     const { user, box } = await renderSearch();
     await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
-    await user.type(box, "zzqx");
+    await searchFor(user, box, "zzqx");
     const status = await findResultsStatus();
     expect(status).toHaveTextContent(
-      /No courses match "zzqx".*Fits my schedule.* may be why\./,
+      /No courses match "zzqx".*Fits my schedule may be hiding it\. If not, try a course code/,
     );
     await user.click(
       within(status).getByRole("button", { name: "Turn it off" }),
@@ -462,13 +593,13 @@ describe("Search tab", () => {
       screen.getByRole("button", { name: "Fits my schedule" }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(await findResultsStatus()).toHaveTextContent(
-      "Check the spelling, or try a course code",
+      "Not this term, anyway. Try a course code",
     );
   });
 
   it("remembers the query and filters per term", async () => {
     const { user, box } = await renderSearch();
-    await user.type(box, "stat");
+    await searchFor(user, box, "stat");
     await pickFilter(user, "Open seats");
     act(() => goTo({ tab: "courses", drill: null }));
     act(() => goTo({ tab: "search", drill: null }));

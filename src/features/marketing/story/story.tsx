@@ -11,28 +11,28 @@ import { LazyTooltip } from "~/components/lazy-tooltip";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { AppLink } from "../app-link";
 import { REVIEWS_OUTSIDE, STEPS } from "../copy";
 import { HeroWords } from "../hero";
 import { Misprint } from "../misprint";
 import {
   NAME,
-  PAINT,
   PRODUCT_ORDER,
+  PRODUCT_TEXT,
   useReviewsOutside,
   useView,
 } from "../products";
 import { type DemoState, START } from "./plan-a";
 import { Screen } from "./screen";
-import { STEP_PRODUCT, type Stage, toStage } from "./stages";
+import { STEP_PRODUCT, type Stage, stageLine, toStage } from "./stages";
 
 // The page's story (docs/DESIGN.md §8): the hero's words, then one step per
-// product, beside one product screen that stays in view (sticky, never
-// pinned: the page scrolls at the browser's own speed). The screen starts as
-// the plain week, and each step puts its product's piece on it as the step
-// reaches the middle of the window. The same stages are a click away in the
-// steps above the screen, and a Tab away: focus inside a step stages it.
-// Reduced motion gets each stage's final frame with no transition
-// (marketing.css).
+// product, beside one product screen that stays in view (sticky, never pinned:
+// the page scrolls at the browser's own speed). Each step puts its product's
+// piece on the screen as it reaches the middle of the window. The same stages
+// are a click away in the steps above the screen, and a Tab away: focus inside
+// a step stages it. Reduced motion gets each stage's final frame with no
+// transition (marketing.css).
 
 // If their code doesn't arrive, the screen stays the plain week, and asks
 // again once the browser is back online (~/lib/lazy-component). They show
@@ -58,22 +58,22 @@ export function Story() {
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   // The stage is the last step whose words have reached the middle of the
-  // window (on a phone, the middle of what the screen leaves uncovered).
-  // The words, not the step: a desktop's step is taller than its words, so
-  // its edge reached the middle well before its heading did and the screen
-  // ran ahead of what you were reading. Measured on each frame that
-  // scrolls, so a fling, Page Down or a link to #plan lands on the right
-  // stage too: crossing events can miss a step that jumps straight past.
+  // window (on a phone, the middle of what the screen leaves uncovered). The
+  // words, not the step: a desktop's step is taller than its words, so its edge
+  // gets there well before its heading does. Measured on each frame that
+  // scrolls, so a fling, Page Down or a link to #plan lands on the right stage
+  // too: crossing events can miss a step that jumps straight past.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    const demo = wide ? null : el.querySelector<HTMLElement>(".mk-screen");
     let frame = 0;
     const measure = () => {
       frame = 0;
       if (performance.now() < sentUntil.current) return;
       // Nothing laid out yet (or a test's DOM): nothing to measure.
       if (el.getBoundingClientRect().height === 0) return;
-      const line = window.innerHeight * (wide ? 0.5 : 0.6);
+      const line = stageLine(window.innerHeight, demo?.offsetHeight ?? 0);
       let next: Stage = 0;
       for (const step of el.querySelectorAll<HTMLElement>("[data-step]")) {
         const words = step.querySelector("[data-step-words]") ?? step;
@@ -179,6 +179,8 @@ export function Story() {
               key={product}
               product={product}
               n={(i + 1) as Exclude<Stage, 0>}
+              current={stage === i + 1}
+              past={stage > i + 1}
               onFocus={(n) => {
                 setWantPieces(true);
                 hold();
@@ -195,22 +197,31 @@ export function Story() {
 function Step({
   product,
   n,
+  current,
+  past,
   onFocus,
 }: {
   product: (typeof PRODUCT_ORDER)[number];
   n: Exclude<Stage, 0>;
+  /** The page is on it: its words take its color as the page does. */
+  current: boolean;
+  /** The demo has moved on past it: its words leave the view below it. */
+  past: boolean;
   onFocus: (n: Exclude<Stage, 0>) => void;
 }) {
   const outside = useReviewsOutside();
   const step =
     product === "reviews" && outside ? REVIEWS_OUTSIDE : STEPS[product];
   const view = useView(product);
-  const paint = PAINT[product];
+  const paint = PRODUCT_TEXT[product];
+  const link = `mk-link mk-ink inline-flex items-center gap-0.5 font-semibold text-base ${paint}`;
   return (
     <section
       id={product}
       aria-labelledby={`${product}-title`}
       data-step={n}
+      data-current={current || undefined}
+      data-past={past || undefined}
       className="mk-step"
       onFocus={() => onFocus(n)}
     >
@@ -219,10 +230,10 @@ function Step({
           what it does. */}
         <h2
           id={`${product}-title`}
-          className={`mk-display mk-h2 flex items-center gap-3 ${paint.text}`}
+          className={`mk-display mk-h2 mk-ink flex items-center gap-3 ${paint}`}
         >
-          <Mark id={product} size={30} />
-          <Misprint className={paint.text}>{NAME[product]}</Misprint>
+          <Mark id={product} size={30} className="mk-ink-mark" />
+          <Misprint className={paint}>{NAME[product]}</Misprint>
         </h2>
         <p className="mk-lead">{step.one}</p>
         <ul className="mk-facts-list flex flex-col gap-3">
@@ -230,23 +241,38 @@ function Step({
             <li key={fact} className="flex items-start gap-2">
               <Check
                 aria-hidden="true"
-                className={`mk-check shrink-0 ${paint.text}`}
+                className={`mk-check mk-ink shrink-0 ${paint}`}
               />
               <span>{fact}</span>
             </li>
           ))}
         </ul>
-        <p className="mk-try text-muted text-sm">{step.tryIt}</p>
+        <p className="mk-try text-muted text-sm">
+          {step.tryItTouch ? (
+            // Both are in the page from the first paint, which can't know
+            // the pointer: the one for this pointer shows.
+            <>
+              <span className="pointer-coarse:hidden">{step.tryIt}</span>
+              <span className="hidden pointer-coarse:inline">
+                {step.tryItTouch}
+              </span>
+            </>
+          ) : (
+            step.tryIt
+          )}
+        </p>
         <div>
           <LazyTooltip label={view.tooltip}>
-            <a
-              href={view.to}
-              {...(view.outside ? OUTSIDE_TAB : {})}
-              className={`mk-link inline-flex items-center gap-0.5 font-semibold text-base ${paint.text}`}
-            >
-              {view.label}
-              {view.outside ? <OutsideArrow /> : null}
-            </a>
+            {view.outside ? (
+              <a href={view.to} {...OUTSIDE_TAB} className={link}>
+                {view.label}
+                <OutsideArrow />
+              </a>
+            ) : (
+              <AppLink to={view.to} early={current} className={link}>
+                {view.label}
+              </AppLink>
+            )}
           </LazyTooltip>
         </div>
       </div>

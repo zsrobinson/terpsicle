@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { tabTitle } from "~/core/seo/tab-title";
 import { PrivacyPage } from "~/features/site/privacy-page";
 
 // Google's OAuth consent screen links here, and checks that it loads.
@@ -6,7 +7,7 @@ export const Route = createFileRoute("/privacy")({
   staticData: { column: "text" },
   head: () => ({
     meta: [
-      { title: "Privacy · Terpsicle" },
+      { title: tabTitle("Privacy") },
       {
         name: "description",
         content:

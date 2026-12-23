@@ -10,7 +10,6 @@
 4. `reference/prototype/`: the clickable reference. Open `built/final.html` and look at `screenshots/`, then read its `README.md` for the known gaps against the spec. Match its look, density, spacing and copy. **Don't copy its architecture:** it's prototype code.
 5. `docs/RESEARCH.md`: data sources (endpoints, selectors, gotchas), generator techniques, platform limits.
 6. `docs/review-answers.json`: the raw final-review answers, if a decision needs its original wording.
-7. `docs/PLAN.md`: early planning history. Background only.
 
 Every subagent brief links the sections of these documents that apply to its task.
 
@@ -151,7 +150,7 @@ Path aliases: `~/core`, `~/ingest`, `~/features/*`, `~/components/*`, `~/hooks/*
 | Search | MiniSearch in the worker, with a custom scorer for course codes |
 | Map | MapLibre GL + PMTiles; route lines from UMD GIS geometry |
 | Email | Cloudflare Email Service through the Worker's `send_email` binding (`env.EMAIL.send(...)`); terpsicle.com is onboarded for sending, no API key. Previews have no email binding. |
-| Analytics | PostHog (`posthog-js`), anonymous only, proxied through `/ingest/*` on our own domain; typed events in `src/lib/analytics.ts`, server events in `src/server/analytics.ts`. See `docs/ANALYTICS.md`. |
+| Analytics | PostHog (`posthog-js`), anonymous and cookieless through PostHog's managed proxy at `rabbit.zsrobinson.com`, with typed events in `src/lib/analytics.ts`, server events in `src/server/analytics.ts`. See `docs/ANALYTICS.md`. |
 | LLM | **Workers AI** through the `AI` binding (`env.AI.run(...)`); no external keys. Pick a current instruction-tuned text model from the Workers AI catalog, and cap daily generations in code. Tests mock the binding. |
 | Lint/format | Biome |
 | Tests | Vitest projects: `core` (node), `ingest` (node), `ui` (happy-dom + Testing Library), `worker` (`@cloudflare/vitest-plugin`, formerly vitest-pool-workers, with real R2/D1 bindings via Miniflare), plus `scripts` for the repo's lint scripts. `fast-check` for properties. Playwright for e2e. |
@@ -184,16 +183,17 @@ What `/` loads on first use, not up front (each has a rule in `MARKETING_NEVER_E
 - **The account menu**, for a signed-in visitor at `/?stay`; "Sign in" holds its place, unseen, until it's here (`marketing/frame.tsx`).
 - **Tooltips**, on the first mouse move, key press or focus (`components/lazy-tooltip.tsx`; the root carries only their shared delay, `~/ui/tooltip-provider`). A finger never opens one, so on a phone they only arrive later, with the demos and the toasts.
 - **Toasts** (sonner), mounted once the browser is idle (`src/routes/__root.tsx`).
+- **The products**, so a link into the app opens at once (`marketing/app-link.tsx`): the scheduler once the browser is idle, each other one as its step comes up. That's their code alone: what a page reads as it opens (Reviews' data) waits until someone reaches for its link, and so does the code where the browser saves data. The service worker precaches them all on a first visit anyway.
 - No query observers: `/` has the query client, for router context, and reads nothing with it up front.
 
 Code loaded on first use never fails the page: `~/lib/lazy-component` shows a stand-in when a chunk doesn't arrive and asks again on the next mount and when the browser comes back online. The failure state's stand-in is plain words and Reload, without the bar; the toasts' is nothing, until they arrive. The service worker precaches what every page loads on first use (`ON_DEMAND_SHELL` in `scripts/pwa-precache.ts`: the route states, the toasts, the tooltips and the family bar), so it's there offline after a deploy too.
 
 The browser's build treats every module under `src/` as free of side effects on import (`vite.config.ts`), so a barrel brings only what's used from it: `~/core/schema` no longer carries every schema. Code that must run on import belongs in a module whose exports are used (docs/decisions.md); `scripts/check-imports.ts` flags a bare `import "~/…"` outside tests.
 
-What the scheduler loads on first use, not up front (each has a rule in `SCHEDULE_NEVER_EAGER`, so it can't drift back):
-- **Every tab and drill-in**, each its own route whose component the router splits into a chunk (`src/routes/schedule.*.tsx`): a block's form, Generate and Register with what only they use (the generator's Comlink client, `.ics`, Base UI's Select) have rules; Courses, Search, Problems and course details load with the first view that shows them (`/schedule/courses` on a first visit, `/schedule/course/$code` from an email), which `check:bundle` measures with `/schedule`. Hovering or focusing a rail tab (a touch on a drawer tab, hovering a travel pill) preloads the route, so it's usually there by the click; until then the panel's skeleton shows, and a chunk that can't load says so in the panel, with Reload.
+What the scheduler loads after its first load, not in it (each has a rule in `SCHEDULE_NEVER_EAGER`, so it can't drift back):
+- **Every tab and drill-in**, each its own route whose component the router splits into a chunk (`src/routes/schedule.*.tsx`): a block's form, Generate and Register with what only they use (the generator's Comlink client, `.ics`, Base UI's Select) have rules; Courses, Search, Problems and course details load with the first view that shows them (`/schedule/courses` on a first visit, `/schedule/course/$code` from an email), which `check:bundle` measures with `/schedule`. The other tools' code and course details' come once the term is in, so a first tap has them (`FollowsTheView`, `src/features/schedule/README.md`, "Speed"). Where the browser saves data (`~/lib/saves-data`) they come on first use instead, or just before it: hovering or focusing a rail tab (a touch on a drawer tab, hovering a travel pill) preloads the route everywhere. Until it's there the panel's skeleton shows, and a chunk that can't load says so in the panel, with Reload.
 - **The phone drawer** (Base UI's Drawer, `src/components/workbench/drawer.tsx`). `app-shell.tsx` loads it only at the phone width, starting as soon as the app's code runs, so it arrives alongside the data; a resting edge holds its place meanwhile. Its sizes live in `drawer-heights.ts` for the shell and the calendar. Chat's room info sheet loads on phones only too, so Base UI's Drawer (beyond the sheet indent every page has) is never in a first load (`check-bundle.ts`).
-- **MiniSearch.** `use-course-search.ts` loads the text index when Search first opens. Eager code imports `~/core/search/filters` and `~/core/search/summary`, never the `~/core/search` barrel, which would pull it back in.
+- **MiniSearch.** `~/state/search-engine` loads it and builds each list's index in steps: the term's once the term is in (with data saved, when Search or Generate first opens), Plan's when its Search opens. Eager code imports `~/core/search/filters` and `~/core/search/summary`, never the `~/core/search` barrel, which would pull it back in.
 - MapLibre, the generator's worker and the mock fixtures, as before (`NEVER_EAGER`).
 
 Every route's chunk, and what it imports statically, is in the service worker's precache (`scripts/pwa-precache.ts`), so since the scheduler's tabs became routes an installed app has all of them offline, at the cost of a bigger install. A new tab or drill-in is a route, so it's split for free (`src/features/schedule/README.md`, "Add a tab panel or a drill-in view"); anything big that only one feature uses should get a never-eager rule.

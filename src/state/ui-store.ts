@@ -15,14 +15,16 @@ import {
   type UiPrefs,
 } from "~/core/schema";
 
-// Shell state that isn't the URL's: whether the sidebar shows, theme and
-// term, the drawer, hover and preview. Which tab and drill-in are on screen
-// is the URL's alone (each is a route: src/features/schedule/README.md, "URL state"); the
-// store only remembers the last one for the next visit. The persisted part
-// is `UiPrefs` (DATA.md §5; the active plan per term lives in the workspace
-// store with the plans).
+// Shell state that isn't the URL's: whether the sidebar shows, theme and term,
+// the drawer, hover and preview. Which tab and drill-in are on screen is the
+// URL's alone (src/features/schedule/README.md, "URL state"); the store only
+// remembers the last one for the next visit. The persisted part is `UiPrefs`
+// (DATA.md §5).
 
 export type { DrawerSnap };
+
+/** What a phone's calendar shows: one day's classes, or the week's grid. */
+export type PhoneView = "day" | "week";
 
 /** A request for a panel to focus something, e.g. `/` focusing the search box. */
 export interface FocusRequest {
@@ -48,12 +50,19 @@ export interface UiState {
   sidebarWidth: number;
   focusRequest: FocusRequest | null;
   /**
-   * A phone's calendar: the day's agenda (the default) or the week's grid,
-   * and the day the agenda shows (null: today, or Monday on a weekend).
+   * A phone's calendar as someone picked it, the day's agenda or the week's
+   * grid; null until they have, for the term's own default
+   * (~/features/calendar/phone-view).
+   */
+  calendarView: PhoneView | null;
+  /** The day the agenda shows (null: today, or Monday on a weekend). Not persisted. */
+  agendaDay: Day | null;
+  /**
+   * Whether a phone's Day and Week switch is offered: set by the calendar,
+   * shown by the drawer (./mobile-drawer); null until the calendar knows.
    * Not persisted.
    */
-  calendarView: "day" | "week";
-  agendaDay: Day | null;
+  calendarSwitchable: boolean | null;
   /** Mobile bottom drawer position (not persisted). */
   drawerSnap: DrawerSnap;
   /**
@@ -92,7 +101,8 @@ export interface UiState {
   setSidebarWidth: (px: number) => void;
   requestFocus: (tab: RailTab, replace?: boolean) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
-  setCalendarView: (view: "day" | "week") => void;
+  setCalendarView: (view: PhoneView) => void;
+  setCalendarSwitchable: (switchable: boolean | null) => void;
   setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setSearchHoverable: (hoverable: boolean) => void;
@@ -119,8 +129,9 @@ export const INITIAL_UI_STATE = {
   sidebarWidth: DEFAULT_UI_PREFS.sidebarWidth,
   focusRequest: null,
   drawerSnap: "peek",
-  calendarView: "day",
+  calendarView: DEFAULT_UI_PREFS.calendarView,
   agendaDay: null,
+  calendarSwitchable: null,
   restored: false,
   hoverCourse: null,
   searchHoverable: false,
@@ -156,6 +167,7 @@ export const useUi = create<UiState>()((set, get) => ({
     set({ focusRequest: { tab, seq: ++focusSeq, replace } }),
   setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
   setCalendarView: (calendarView) => set({ calendarView }),
+  setCalendarSwitchable: (calendarSwitchable) => set({ calendarSwitchable }),
   setAgendaDay: (agendaDay) => set({ agendaDay }),
   setHoverCourse: (hoverCourse) => {
     if (get().hoverCourse !== hoverCourse) set({ hoverCourse });
@@ -179,5 +191,6 @@ export function uiPrefsOf(s: UiState): Omit<UiPrefs, "activePlanByTerm"> {
     lastTermId: s.lastTermId,
     collapsedGroups: [...s.collapsedGroups],
     sidebarWidth: s.sidebarWidth,
+    calendarView: s.calendarView,
   };
 }

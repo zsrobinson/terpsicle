@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { inflateSync } from "node:zlib";
 
 const FFMPEG = process.env.MOBILE_LAB_FFMPEG ?? "ffmpeg";
 
@@ -59,6 +60,28 @@ function toJpeg(png: string, jpg: string): boolean {
   }
   imageTool = null;
   return false;
+}
+
+/**
+ * The color of a screenshot's top-left corner: the first pixel of a PNG,
+ * read without a decoder (the first pixel of the first row is stored as is
+ * whatever the row's filter). Null for a PNG with a palette or interlacing.
+ */
+export function cornerColor(png: Buffer): [number, number, number] | null {
+  if (png.length < 33 || png.toString("latin1", 12, 16) !== "IHDR") return null;
+  const [depth = 0, type, , , interlace] = png.subarray(24, 29);
+  if ((type !== 2 && type !== 6) || interlace !== 0) return null;
+  const data: Buffer[] = [];
+  for (let at = 8; at + 8 <= png.length; ) {
+    const length = png.readUInt32BE(at);
+    if (png.toString("latin1", at + 4, at + 8) === "IDAT")
+      data.push(png.subarray(at + 8, at + 8 + length));
+    at += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  // 16-bit samples: the high byte is enough.
+  const sample = (i: number) => raw[1 + (i * depth) / 8] ?? 0;
+  return [sample(0), sample(1), sample(2)];
 }
 
 /** Saves a PNG screenshot, as a JPEG when it can; returns the file's name. */

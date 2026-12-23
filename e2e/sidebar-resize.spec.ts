@@ -2,10 +2,10 @@ import { expect, type Page, type Route, test } from "@playwright/test";
 import { QUERY_CACHE_DB_NAME } from "../src/core/schema/query-cache";
 import { OPEN_VIEW } from "./sidebar";
 
-// The draggable sidebar (owner decision 3, docs/UX-REVIEW.md §1.2): drag its
+// The draggable sidebar (src/features/schedule/README.md): drag its
 // edge between 320 and 480px, the calendar takes the rest, the width is
 // remembered, a double-click resets it. Phones have the drawer instead, which
-// makes room for the calendar when details open (UX-REVIEW §3.6).
+// makes room for the calendar when details open.
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -285,7 +285,13 @@ for (const code of ["CMSC351", "GEOL204"])
       'aside [data-testid="course-facts"], aside section[aria-label]',
     );
     expect(frames.length).toBeGreaterThan(10);
-    expect([...new Set(frames)]).toEqual([frames[frames.length - 1]]);
+    const last = frames.at(-1) ?? "";
+    // Grades, at the end, may come a render after the rest
+    // (schedule/README.md, "Speed"): everything above it is in its place
+    // from the first frame, and Grades from its own.
+    const [rest] = last.split(" | Grades ");
+    expect(last).toContain(" | Grades ");
+    expect([...new Set(frames)].filter((f) => f !== rest)).toEqual([last]);
   });
 
 // Owner, review round 15: "keep the 2.5s cut-off, and make what happens

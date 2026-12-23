@@ -15,11 +15,14 @@ import {
 import {
   calibrate,
   type Device,
+  forget,
+  mappingHolds,
   type Point,
   type ScreenMapping,
   toScreen,
 } from "../device";
 import { ARM_CALIBRATION, READ_CALIBRATION } from "../page-scripts";
+import { INSET_PAGE, systemUiProblem } from "./system-ui";
 
 const run = promisify(execFile);
 const CHROME = "com.android.chrome";
@@ -41,6 +44,8 @@ class AndroidChrome implements Device {
   private context: BrowserContext | null = null;
   private page: Page | null = null;
   private mapping: ScreenMapping | null = null;
+  /** The page's `innerHeight` when `mapping` was measured. */
+  private measuredAt = 0;
   private recorder: ChildProcess | null = null;
   private video: string | null = null;
 
@@ -75,6 +80,35 @@ class AndroidChrome implements Device {
       `pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`,
     ).catch(() => "");
     await this.launch();
+    await this.systemUiReady();
+  }
+
+  /**
+   * Waits for SystemUI to be up and drawing (devices/system-ui.ts), then
+   * gives up with what's wrong: scenarios on a half-started emulator measure
+   * the emulator, not the page.
+   */
+  private async systemUiReady(): Promise<void> {
+    const deadline = Date.now() + 90_000;
+    for (;;) {
+      await this.p.goto(INSET_PAGE);
+      const problem = systemUiProblem({
+        bootCompleted: await this.shell("getprop sys.boot_completed"),
+        systemUiPid: await this.shell("pidof com.android.systemui").catch(
+          () => "",
+        ),
+        insetTop: await this.p.evaluate(
+          () => document.getElementById("inset")?.offsetHeight ?? 0,
+        ),
+      });
+      if (!problem) return;
+      if (Date.now() > deadline)
+        throw new Error(
+          `The emulator didn't finish starting: ${problem}. Not running scenarios on it; run the job again.`,
+        );
+      console.error(`  waiting for the emulator: ${problem}`);
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
   }
 
   private async launch(): Promise<void> {
@@ -111,12 +145,42 @@ class AndroidChrome implements Device {
     if (!this.page || this.page.isClosed()) await this.launch();
     await this.p.bringToFront();
     try {
+      await forget(this, url);
       await this.p.goto(url);
     } catch {
       await this.launch();
+      await forget(this, url);
       await this.p.goto(url);
     }
+    // Chrome's launch screen can stay over the page on a busy emulator:
+    // the page loads and takes taps under it, and every picture and the
+    // recording show the launch screen. Started again, Chrome draws.
+    if (await this.splashStays()) {
+      await this.launch();
+      await forget(this, url);
+      await this.p.goto(url);
+      await this.splashStays();
+    }
     await this.dismissDialogs();
+  }
+
+  /** Android's window for Chrome's launch screen, while it's up. */
+  private async splash(): Promise<boolean> {
+    const windows = await this.shell("dumpsys window windows").catch(() => "");
+    return /(Splash Screen|Starting) com\.android\.chrome\b/.test(windows);
+  }
+
+  /** Waits a while for the launch screen to go; whether it stayed. */
+  private async splashStays(): Promise<boolean> {
+    for (let i = 0; i < 10; i++) {
+      if (!(await this.splash())) return false;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    return true;
+  }
+
+  async screenCovered(): Promise<string | null> {
+    return (await this.splash()) ? "Chrome's launch screen" : null;
   }
 
   /**
@@ -210,6 +274,23 @@ class AndroidChrome implements Device {
     await this.p.goto(url);
   }
 
+  async whereKeysGo(): Promise<Record<string, unknown>> {
+    const windows = await this.shell("dumpsys window").catch(() => "");
+    const line = (name: string) =>
+      windows.match(new RegExp(`${name}=(.*)`))?.[1]?.trim() ?? null;
+    return {
+      focus: line("mCurrentFocus"),
+      app: line("mFocusedApp"),
+      keyboard: await this.keyboardShown(),
+    };
+  }
+
+  async back(): Promise<void> {
+    // The system's Back. With the keyboard up it would only put that away.
+    await this.hideKeyboard();
+    await this.shell("input keyevent 4");
+  }
+
   private async screenSize(): Promise<{ width: number; height: number }> {
     // `wm size` is the upright size; the rotation swaps it.
     const [w = 1080, h = 2400] = (
@@ -258,6 +339,11 @@ class AndroidChrome implements Device {
   }
 
   private async screenPoint(at: Point): Promise<Point> {
+    const tall = await this.evaluate<number>("innerHeight");
+    if (!this.mapping || !mappingHolds(this.measuredAt, tall)) {
+      await this.calibrate();
+      this.measuredAt = tall;
+    }
     return toScreen(at, this.mapping ?? (await this.calibrate()));
   }
 

@@ -1,13 +1,9 @@
 import { cn } from "cn";
-import { CalendarDays, List, MapPin, Undo2 } from "lucide-react";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { MapPin, Undo2 } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { PROBLEM_ICON } from "~/components/problem-icons";
+import { WalkWords } from "~/components/walk-words";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import {
   type Connection,
@@ -25,7 +21,7 @@ import {
   spokenTimeRange,
 } from "~/core/time/format";
 import { dateSpansIntersect, timesOverlap } from "~/core/time/week";
-import { VERDICT_WORDS } from "~/core/travel";
+import { walkPhrase, walkWarning } from "~/core/travel";
 import { openBlock } from "~/features/blocks/actions";
 import { undo } from "~/features/schedule/actions";
 import { openDrill } from "~/features/schedule/schedule-nav";
@@ -33,6 +29,7 @@ import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
 import { useCampus, useClockValue } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
+import { FittingLine, type LineForm } from "~/ui/fitting-line";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
@@ -47,54 +44,10 @@ import { VERDICT_ICON, WalkBadgeFace } from "./walk-face";
 const OverlapIcon = PROBLEM_ICON.overlap;
 
 // A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
-// one day, in time order, with the walk between back-to-back classes. The
-// week's grid is a tap away (Day | Week); a course's sections, a previewed
-// plan and large text are the week's own, so the calendar shows the grid
-// for those (calendar.tsx). Times, rooms and buildings are Testudo's, as the
-// grid draws them; walks are Terpsicle's estimate and say so.
-
-/** The phone calendar's view switch: Day (the default) or Week. */
-export function CalendarViewSwitch({ className }: { className?: string }) {
-  const view = useUi((s) => s.calendarView);
-  const setView = useUi((s) => s.setCalendarView);
-  return (
-    <SegmentedControl
-      label="Calendar view"
-      value={view}
-      onValueChange={setView}
-      // On a small phone, icons: the five days need the room beside them
-      // (the days scrolled sideways at 375 and 390).
-      options={[
-        {
-          value: "day",
-          label: <Narrow words="Day" icon={<List aria-hidden="true" />} />,
-          ariaLabel: "Day",
-          hint: "One day's classes, in order",
-        },
-        {
-          value: "week",
-          label: (
-            <Narrow words="Week" icon={<CalendarDays aria-hidden="true" />} />
-          ),
-          ariaLabel: "Week",
-          hint: "The whole week on a grid",
-        },
-      ]}
-      // Its icons need no more than Rhea's own tab padding.
-      className={cn("max-[419.98px]:[&_button]:px-2", className)}
-    />
-  );
-}
-
-/** Words, or an icon in their place below 420px. */
-function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
-  return (
-    <>
-      <span className="max-[419.98px]:hidden">{words}</span>
-      <span className="flex min-[420px]:hidden">{icon}</span>
-    </>
-  );
-}
+// one day, in time order, with the walk between back-to-back classes. A
+// course's sections, a previewed plan and large text are the week's own, so the
+// calendar shows the grid for those (calendar.tsx). Times, rooms and buildings
+// are Testudo's; walks are Terpsicle's estimate and say so.
 
 /** Today's weekday, or Monday on a weekend: where the agenda opens. */
 export function defaultAgendaDay(days: readonly Day[], today: Day): Day {
@@ -122,14 +75,14 @@ const readWeekday = (now: number): Day => weekdayAt(new Date(now));
 
 interface AgendaProps {
   model: CalendarModel;
-  /** Whether the week's grid has room (large text leaves it none). */
-  weekFits: boolean;
   /** How much a half-open drawer covers, so the last class can scroll clear. */
   bottomInset: number;
   /** Course titles, from the term's catalog. */
   titleOf: (code: CourseCode) => string | null;
   registered: ReadonlySet<string>;
   watched: ReadonlySet<string> | null;
+  /** After the day's classes: the No set time strip. */
+  foot?: ReactNode;
 }
 
 export function DayAgenda({
@@ -137,8 +90,8 @@ export function DayAgenda({
   titleOf,
   registered,
   watched,
-  weekFits,
   bottomInset,
+  foot,
 }: AgendaProps) {
   const chosen = useUi((s) => s.agendaDay);
   const setDay = useUi((s) => s.setAgendaDay);
@@ -166,7 +119,7 @@ export function DayAgenda({
     walkMode === "lines" ? pills : [],
   );
   const clashes = agendaOverlaps(column?.entryItems ?? []);
-  if (walkMode === "waiting") return <DayAgendaSkeleton weekFits={weekFits} />;
+  if (walkMode === "waiting") return <DayAgendaSkeleton />;
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
@@ -177,20 +130,15 @@ export function DayAgenda({
       data-agenda=""
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2 pb-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2 pb-1">
         <SegmentedControl
           label="Day"
           value={day}
           onValueChange={setDay}
-          className={cn(
-            // Never a sideways scroll: on a small phone the days fit, with
-            // room to spare, down to 320 (e2e/phone-day.spec.ts).
-            "min-w-0 flex-1",
-            // Five equal columns as wide as "Today" don't fit beside Day and
-            // Week on a small phone: there, each day is as wide as its word
-            // and the room left is shared out (review round 4, at 375px).
-            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:min-w-fit max-[419.98px]:[&_button]:px-1",
-          )}
+          // The row's whole width, five equal days: Day and Week are in the
+          // drawer. Never a sideways scroll, down to 320
+          // (e2e/phone-day.spec.ts).
+          className="min-w-0 flex-1"
           options={model.days.map((d) => {
             const n = count(d);
             return {
@@ -220,12 +168,11 @@ export function DayAgenda({
             };
           })}
         />
-        {/* At large text the week has no room: Day is the only view. */}
-        {weekFits ? <CalendarViewSwitch /> : null}
       </div>
       <div
         data-agenda-scroll=""
-        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
+        // 4px over the first class, the room its focus ring takes.
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pt-1 pb-4"
       >
         {rows.length === 0 ? (
           <p className="emph-secondary py-6 text-center text-sm">
@@ -263,6 +210,7 @@ export function DayAgenda({
             ))}
           </ol>
         )}
+        {foot}
         <p className="emph-meta pt-4 text-center">
           Times and rooms as Testudo lists them. Walk times are Terpsicle
           estimates.
@@ -344,14 +292,12 @@ const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
   e.start === c.to.time;
 
 /**
- * A phone's day, in order, each class with the walks into it above it.
- * Classes at the same time go in the order that puts
- * each walk between its own two classes where it can. A walk sits between
- * its own two cards; one whose earlier class isn't the card above (two
- * classes at once leave two ways) names it, and only when it's tight or
- * there isn't enough time: Problems' Walks list the rest. Matched by section and
- * time, never by time alone ("~1 min walk" from CMSC330
- * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
+ * A phone's day, in order, each class with the walks into it above it. Classes
+ * at the same time go in the order that puts each walk between its own two
+ * classes where it can. A walk whose earlier class isn't the card above (two
+ * classes at once leave two ways) names it, and only shows when it's tight or
+ * there isn't enough time: Problems' Walks list the rest. Matched by section
+ * and time, never by time alone. Pure.
  */
 export function agendaRows(
   entries: readonly (ClassEntry | BlockEntry)[],
@@ -397,12 +343,10 @@ export function agendaRows(
 }
 
 /**
- * What each class on the day overlaps, by its card's key: the other
- * classes' codes and the blocks' labels, in the day's order, each once
- * (STAT400 and CMSC351, both 10–10:50am, were listed one
- * after the other with nothing saying they clash). A class ending as the
- * next starts doesn't overlap it, and a summer section's dates must meet.
- * A class just removed overlaps nothing. Pure.
+ * What each class on the day overlaps, by its card's key: the other classes'
+ * codes and the blocks' labels, in the day's order, each once. A class ending
+ * as the next starts doesn't overlap it, and a summer section's dates must
+ * meet. A class just removed overlaps nothing. Pure.
  */
 export function agendaOverlaps(
   entries: readonly (ClassEntry | BlockEntry)[],
@@ -531,6 +475,7 @@ function ClassCard({
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-80">
             <span className="tnum whitespace-nowrap">
               {formatTimeRange(entry.start, entry.end)}
+              <EasternMark />
             </span>
             {place ? (
               <span className="flex items-center gap-1 whitespace-nowrap">
@@ -622,6 +567,7 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
           <span className="font-medium text-sm">{entry.label}</span>
           <span className="tnum text-muted text-xs">
             {formatTimeRange(entry.start, entry.end)}
+            <EasternMark />
           </span>
         </button>
       </WithTooltip>
@@ -630,17 +576,12 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 }
 
 /**
- * The walk between two classes, on one line from 320 to 430px, its icon
- * at one left edge whatever the verdict (lines
- * wrapped an orphan "time" or "Tight", 32px tall, and a tight line's
- * words started 17px right of a fine one's). The words are the longest
- * form that fits, as measured (`OneLine`): "~8 min walk · 10 min between
- * · Tight", else "~8 of 10 min · Tight", from a class other than the card
- * above with its code ("From ENGL101 · …", else "ENGL101 · …", else at
- * 320px "ENGL101 · Not enough time", its minutes a tap away). Tight and
- * not enough time are said in words, the verdict's icon and its tone
- * (Problems'), never colour alone. An estimate, so "~" and
- * "About". Opens the connection's details, as the grid's pill does.
+ * The walk between two classes, on one line from 320 to 430px, its icon at one
+ * left edge whatever the verdict. The words are the longest form that fits
+ * (`FittingLine`): "Tight: about 8 min walk, 10 min between", else "Tight:
+ * about 8 min walk" (`walkPhrase`), from a class other than the card above with
+ * its code ("From ENGL101 · …", else "ENGL101 · …", else "ENGL101 · Not enough
+ * time"). Opens the connection's details, as the grid's pill does.
  */
 function WalkLine({
   connection: c,
@@ -649,55 +590,46 @@ function WalkLine({
   connection: Connection;
   from: CourseCode | null;
 }) {
-  const worry = c.verdict === "tight" || c.verdict === "insufficient";
-  const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
+  const warning = walkWarning(c.verdict);
   const Icon = VERDICT_ICON[c.verdict];
-  const walk = c.walkMinutes;
-  const about = (
-    <>
-      <span aria-hidden="true">~</span>
-      <span className="sr-only">About </span>
-    </>
-  );
-  const tail = verdict ? ` · ${verdict}` : "";
-  const origin = (long: boolean) =>
-    from ? (
-      <>
-        {long ? "From " : ""}
-        <span className="ident">{from}</span> ·{" "}
-      </>
-    ) : null;
-  const forms: ReactNode[] =
-    walk === null
-      ? [`${c.from.building} to ${c.to.building}: no walk time`]
+  const minutes = c.walkMinutes;
+  // Where from, when it isn't the card above: "From ENGL101 · ".
+  const lead = (long: boolean) =>
+    from ? `${long ? "From " : ""}${from} · ` : "";
+  const form = (long: boolean, short: boolean, brief = false): LineForm => {
+    const words =
+      minutes === null
+        ? ""
+        : walkPhrase({
+            minutes,
+            gap: short ? null : c.gapMinutes,
+            verdict: c.verdict,
+          });
+    return {
+      words: `${lead(long)}${words}`,
+      show: (
+        <>
+          {from ? (
+            <>
+              {long ? "From " : ""}
+              <span className="ident">{from}</span> ·{" "}
+            </>
+          ) : null}
+          <WalkWords verdict={c.verdict} words={words} brief={brief} />
+        </>
+      ),
+    };
+  };
+  const forms: LineForm[] =
+    minutes === null
+      ? [{ words: `${c.from.building} to ${c.to.building}: no walk time` }]
       : [
-          <>
-            {origin(true)}
-            {about}
-            {walk} min walk · {c.gapMinutes} min between{tail}
-          </>,
-          <>
-            {origin(true)}
-            {about}
-            {walk} of {c.gapMinutes} min{tail}
-          </>,
-          <>
-            {origin(false)}
-            {about}
-            {walk} of {c.gapMinutes} min{tail}
-          </>,
+          form(true, false),
+          form(true, true),
+          ...(from ? [form(false, true)] : []),
           // The narrowest phone, from another class: where from and the
           // verdict; its minutes are a tap away.
-          ...(from && verdict
-            ? [
-                <>
-                  <span className="ident">{from}</span> · {verdict}
-                  <span className="sr-only">
-                    , about {walk} of {c.gapMinutes} min
-                  </span>
-                </>,
-              ]
-            : []),
+          ...(from && warning ? [form(false, true, true)] : []),
         ];
   return (
     // Under the cards, past the time column.
@@ -712,54 +644,18 @@ function WalkLine({
           data-from={`${c.from.sectionKey}@${c.from.time}`}
           data-to={`${c.to.sectionKey}@${c.to.time}`}
           className={cn(
-            "hit my-1 flex min-h-8 min-w-0 max-w-full items-center gap-1.5 self-start px-1.5 text-left text-xs",
+            "hit my-1 flex min-h-8 min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left text-muted text-xs",
             RADIUS.control,
-            worry ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
-          <Icon size={14} aria-hidden="true" className="shrink-0" />
-          <OneLine forms={forms} />
+          <Icon
+            size={14}
+            aria-hidden="true"
+            className={cn("shrink-0", warning && verdictText(c.verdict))}
+          />
+          <FittingLine forms={forms} />
         </button>
       </WithTooltip>
     </div>
-  );
-}
-
-/**
- * The first of `forms` that fits its line whole, as laid out: each is
- * tried in order before the browser paints, and the room it's weighed in
- * is the line's own, so a phone turned or a window resized weighs them
- * again. Never wrapped, never cut while a shorter form fits.
- */
-function OneLine({ forms }: { forms: readonly ReactNode[] }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [pick, setPick] = useState(0);
-  const [room, setRoom] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() =>
-      setRoom(el.parentElement?.parentElement?.clientWidth ?? 0),
-    );
-    if (el.parentElement?.parentElement)
-      observer.observe(el.parentElement.parentElement);
-    return () => observer.disconnect();
-  }, []);
-  // A new room: weigh them again from the longest.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `room` is the trigger
-  useLayoutEffect(() => setPick(0), [room]);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || pick >= forms.length - 1) return;
-    if (el.scrollWidth > el.clientWidth + 0.5) setPick(pick + 1);
-  });
-  return (
-    <span
-      ref={ref}
-      className="min-w-0 overflow-hidden whitespace-nowrap"
-      data-walk-form={pick}
-    >
-      {forms[pick]}
-    </span>
   );
 }

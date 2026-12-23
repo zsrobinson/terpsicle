@@ -94,7 +94,7 @@ describe("views", () => {
     expect(unknown.seats).toBeNull();
     expect(unknown.dates).toBeNull();
     expect(unknown.meetings).toEqual([
-      "Contact the department or instructor for times",
+      "Contact department or instructor for details.",
     ]);
   });
 

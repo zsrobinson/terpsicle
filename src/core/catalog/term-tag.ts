@@ -1,5 +1,5 @@
-import type { AcademicCalendar, IsoDate, TermId } from "../schema";
-import { termSpan } from "./terms";
+import type { AcademicCalendar, IsoDate, Term, TermId } from "../schema";
+import { chatReadOnlyDay, seasonSpan, termSpan } from "./terms";
 
 // Term tags (docs/V2.md §5.5): "Now" on the term in session and "Next" on
 // the fall or spring you're planning, everywhere a term is named, so
@@ -49,11 +49,28 @@ export function termTags(
   const next =
     termTagCandidates(today).find(
       (termId) =>
-        (termId.endsWith("01") || termId.endsWith("08")) &&
+        isFallOrSpring(termId) &&
         termId !== now?.termId &&
         termSpan(termId, calendars).start > today,
     ) ?? null;
   return { now: now?.termId ?? null, next };
+}
+
+/**
+ * Whether classes meet on `today` in a term: its published first to last
+ * day of classes, without the exams and grades after them that `termTags`
+ * counts as Now, else its season's usual months.
+ */
+export function classesUnderWay(
+  termId: TermId,
+  today: IsoDate,
+  calendar: AcademicCalendar | null,
+): boolean {
+  const { start, end } =
+    calendar?.status === "published"
+      ? { start: calendar.classesStart, end: calendar.classesEnd }
+      : seasonSpan(termId);
+  return today >= start && today <= end;
 }
 
 /** A term's tag, if it has one. */
@@ -64,29 +81,102 @@ export function termTagOf(termId: TermId, tags: TermTags): TermTag | null {
 }
 
 /**
- * Chat's term (owner, 2026-09-29: Chat is a this-semester thing): of the
- * terms Testudo lists, the one in session, the one that started last when
- * two overlap as in `termTags`; between terms, the next one to start, any
- * season, since a summer or winter class has classmates too. Only listed
- * terms, since rooms come from a term's catalog. Testudo lists the next
- * term months ahead, so a list with nothing in session or to come (a
- * catalog that stopped moving, like the mock's) gives its newest term.
- * Null only for an empty list.
+ * Whether a term's chat rooms still take messages on `today`, College
+ * Park's date: before `chatReadOnlyDay`, the day the course's object turns
+ * them read-only (`chatRetention`), so the two agree to the instant. A term
+ * Testudo has archived with no published calendar is read-only already, as
+ * it is in the object; one with neither, not yet.
+ */
+export function chatWritableOn(
+  today: IsoDate,
+  calendar: AcademicCalendar | null,
+  term: Pick<Term, "status"> | null,
+): boolean {
+  const day = chatReadOnlyDay(calendar);
+  if (day !== null) return today < day;
+  return term?.status !== "archived";
+}
+
+/** Whether a term is a fall or a spring: the terms everyone is in. */
+export function isFallOrSpring(termId: TermId): boolean {
+  return termId.endsWith("01") || termId.endsWith("08");
+}
+
+/**
+ * Chat's term (docs/decisions.md, "Chat is for this term only"): of the terms
+ * Testudo lists whose rooms still take messages (`chatWritableOn`), the one in
+ * session, the one that started last when two overlap as in `termTags`; between
+ * terms, the next one to start. So Chat moves on the day a term's rooms turn
+ * read-only, not when its grades are in.
+ *
+ * A winter or summer counts only for someone with a class in it (`taking`, from
+ * their synced plans: `takingClassesIn`): a student with only a Spring schedule
+ * is on Spring from the day Fall's rooms close. As in `todayTerm`, a term
+ * planned comes before the fall or spring after it.
+ *
+ * Only listed terms, since rooms come from a term's catalog. A list with
+ * nothing in session or to come (a catalog that stopped moving, like the
+ * mock's) gives its newest term, read-only or not. Null only for an empty list.
  */
 export function chatTerm(
   today: IsoDate,
-  listed: readonly TermId[],
+  listed: readonly Pick<Term, "id" | "status">[],
   calendars: readonly AcademicCalendar[],
+  taking: (termId: TermId) => boolean,
 ): TermId | null {
   let inSession: { termId: TermId; start: IsoDate } | null = null;
   let upcoming: { termId: TermId; start: IsoDate } | null = null;
-  for (const termId of listed) {
+  for (const term of listed) {
+    const termId = term.id;
+    if (!isFallOrSpring(termId) && !taking(termId)) continue;
+    const calendar = calendars.find((c) => c.termId === termId) ?? null;
+    if (!chatWritableOn(today, calendar, term)) continue;
     const { start, end } = termSpan(termId, calendars);
     if (today >= start && today <= end) {
       if (!inSession || start > inSession.start) inSession = { termId, start };
     } else if (start > today && (!upcoming || start < upcoming.start))
       upcoming = { termId, start };
   }
-  const newest = [...listed].sort((a, b) => b.localeCompare(a))[0] ?? null;
+  const newest =
+    listed.map((t) => t.id).sort((a, b) => b.localeCompare(a))[0] ?? null;
   return inSession?.termId ?? upcoming?.termId ?? newest;
+}
+
+/**
+ * The term Home's Today is about: the one its words name and its link opens,
+ * from this one rule so the two can't part. The term in session (`tags.now`)
+ * while its classes or finals can still be on, before the day its chat rooms
+ * turn read-only (`chatReadOnlyDay`, which covers the exams), and while Testudo
+ * lists it, since Schedule opens only a listed term. After that, the next term
+ * to start, as Chat's is: the first, any season, with a plan on this device
+ * (`planned`), else the next fall or spring. `listed` is null until Testudo's
+ * list is read.
+ */
+export function todayTerm(
+  today: IsoDate,
+  tags: TermTags,
+  calendars: readonly AcademicCalendar[],
+  listed: readonly TermId[] | null,
+  planned: (termId: TermId) => boolean,
+): TermId | null {
+  const opens = (termId: TermId) => listed === null || listed.includes(termId);
+  if (tags.now !== null && opens(tags.now)) {
+    const calendar = calendars.find((c) => c.termId === tags.now) ?? null;
+    const readOnly = chatReadOnlyDay(calendar);
+    if (readOnly === null || today < readOnly) return tags.now;
+  }
+  const year = Number(today.slice(0, 4));
+  const upcoming = [...new Set([...termTagCandidates(today), `${year}12`])]
+    .filter(
+      (termId) => opens(termId) && termSpan(termId, calendars).start > today,
+    )
+    .sort((a, b) =>
+      termSpan(a, calendars).start.localeCompare(termSpan(b, calendars).start),
+    );
+  return (
+    upcoming.find(planned) ??
+    upcoming.find(isFallOrSpring) ??
+    upcoming[0] ??
+    null
+  );
 }

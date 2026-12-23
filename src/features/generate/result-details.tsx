@@ -1,15 +1,17 @@
 import { cn } from "cn";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelFooter, SectionHeader } from "~/components/panel";
+import { DrawerNoteLine } from "~/components/workbench/drawer-note";
+import { DrillControls } from "~/components/workbench/drill-title";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
 import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
-import { planProblems } from "~/core/problems";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
-import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
+import { DAY_SHORT_NAMES, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
 import { countWords } from "~/core/words";
 import { Fact, Sub } from "~/features/course-details/facts";
@@ -22,6 +24,7 @@ import {
 } from "~/features/course-details/words";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { closeDrill } from "~/features/schedule/schedule-nav";
+import { useSidewaysSwipe } from "~/hooks/use-sideways-swipe";
 import { track } from "~/lib/analytics";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import {
@@ -37,7 +40,9 @@ import { ListRow, RowList } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
-import { optionLabel } from "./labels";
+import { optionLabel, problemsAgainst } from "./labels";
+import { useOptionProblems } from "./option-problems";
+import { ResultStepper, stepTo, useResultStep } from "./result-stepper";
 import { useGenerateRun } from "./run-store";
 import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
 
@@ -107,7 +112,10 @@ function MeetingLine({
       {/* The room under its time where both don't fit, never cut
           ("ARM …"). */}
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        <span className="tnum whitespace-nowrap">{when}</span>
+        <span className="tnum whitespace-nowrap">
+          {when}
+          {meeting.timed ? <EasternMark /> : null}
+        </span>
         {place ? (
           <span className="whitespace-nowrap text-muted" data-place="">
             {place}
@@ -213,26 +221,14 @@ export function ResultDetails() {
       ),
     [refs, travel, campus],
   );
-  const problems = useMemo(
-    () =>
-      preview && catalog && current
-        ? planProblems({
-            plan: preview,
-            index: catalog.index,
-            blocks: current.blocks,
-            travel,
-            campus,
-            seats: catalog.seats?.seats ?? null,
-            changes: catalog.changes?.changes ?? [],
-          }).filter((p) => p.severity !== "info")
-        : [],
-    [preview, catalog, current, travel, campus],
-  );
+  const check = useOptionProblems(found?.request.termId ?? null);
+  const problems = useMemo(() => check(courses), [check, courses]);
   const before = currentProblems.filter((p) => p.severity !== "info").length;
 
-  // Preview on the calendar while this is open.
+  // The preview sets both the week's scale and the note above these
+  // details. Publish it before paint so neither jumps a frame later.
   const label = found ? optionLabel(found.rank) : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!preview || !label) return;
     const shown = { plan: preview, label };
     useUi.getState().setPreviewPlan(shown);
@@ -241,6 +237,11 @@ export function ResultDetails() {
         useUi.getState().setPreviewPlan(null);
     };
   }, [preview, label]);
+  // Left is on, as a page turns.
+  const step = useResultStep(entry.resultId);
+  const swipe = useSidewaysSwipe((to) =>
+    stepTo((to === "left" ? step?.next : step?.previous) ?? null),
+  );
   const rank = found?.rank;
   useEffect(() => {
     if (rank) track("generate_result_previewed", { rank });
@@ -249,7 +250,7 @@ export function ResultDetails() {
   if (!found || !catalog || !current)
     return (
       <PanelBody className="px-4 py-3 text-sm text-muted">
-        This schedule isn't in the latest results. Go back to see them.
+        Finding this schedule…
       </PanelBody>
     );
 
@@ -267,11 +268,31 @@ export function ResultDetails() {
 
   return (
     <>
-      <PanelBody className="pb-6">
+      <DrillControls>
+        <ResultStepper resultId={entry.resultId} />
+      </DrillControls>
+      <PanelBody className="touch-pan-y touch-pinch-zoom pb-6" {...swipe}>
+        <DrawerNoteLine at="drill" />
         <div className="px-4 pt-3 pb-2">
           {/* The header beside Back says which option this is. */}
           <h2 className="sr-only">{optionLabel(found.rank)}</h2>
           <dl>
+            {s.fewestOpenSeats !== null ? (
+              <Fact label="Fewest seats">
+                {s.fewestOpenSeats === 0 ? (
+                  <span className="text-warn">Full</span>
+                ) : (
+                  `${s.fewestOpenSeats} open`
+                )}
+              </Fact>
+            ) : null}
+            <Fact label="Problems">
+              {problems.length === 0 ? "None" : problems.length}{" "}
+              <Sub>
+                <span aria-hidden="true">· </span>
+                {problemsAgainst(problems.length, before, planName)}
+              </Sub>
+            </Fact>
             <Fact label="Week">
               {countWords(s.daysOnCampus, "day")} on campus
               {s.firstClass !== null && s.lastClass !== null ? (
@@ -279,13 +300,22 @@ export function ResultDetails() {
                   {" "}
                   <Sub>
                     {formatTime(s.firstClass)} to {formatTime(s.lastClass)}
+                    <EasternMark />
                   </Sub>
                 </>
               ) : null}
             </Fact>
-            <Fact label={PREFERENCE_LABELS[why]}>
-              {preferenceMark(why, result.breakdown, s).words}
-            </Fact>
+            {why !== "safest-seats" || s.fewestOpenSeats === null ? (
+              <Fact label={PREFERENCE_LABELS[why]}>
+                {preferenceMark(why, result.breakdown, s).words}
+              </Fact>
+            ) : null}
+            {result.equivalents.count > 1 ? (
+              <Fact label="Same week">
+                {result.equivalents.count.toLocaleString("en-US")} ways{" "}
+                <Sub>with sections at the same times</Sub>
+              </Fact>
+            ) : null}
             <Fact label="Credits">{s.credits}</Fact>
             {s.avgRating !== null && why !== "best-rated" ? (
               <Fact label="Average rating">★ {s.avgRating.toFixed(1)}</Fact>
@@ -293,17 +323,6 @@ export function ResultDetails() {
             {s.avgGpa !== null && why !== "higher-gpa" ? (
               <Fact label="Average GPA">{s.avgGpa.toFixed(2)}</Fact>
             ) : null}
-            {s.fewestOpenSeats !== null && why !== "safest-seats" ? (
-              <Fact label="Fewest seats">
-                {s.fewestOpenSeats === 0 ? "Full" : `${s.fewestOpenSeats} open`}
-              </Fact>
-            ) : null}
-            <Fact label="Problems">
-              {problems.length === 0 ? "None" : problems.length}{" "}
-              <Sub>
-                {planName} has {before === 0 ? "none" : before}
-              </Sub>
-            </Fact>
           </dl>
         </div>
 
@@ -371,9 +390,7 @@ export function ResultDetails() {
                       <MeetingLine key={i} meeting={m} kind={kinds} />
                     ))
                   ) : (
-                    <span className="text-muted">
-                      Contact the department for times
-                    </span>
+                    <span className="text-muted">{TESTUDO_NO_TIMES}</span>
                   )}
                 </div>
                 <div className="text-xs">

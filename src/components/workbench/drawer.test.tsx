@@ -1,23 +1,43 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { type ReactNode, useRef, useState } from "react";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DrawerSnap } from "~/core/schema";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { SheetIndent } from "~/ui/sheet-indent";
+import { Toaster } from "~/ui/sonner";
+import { noteToast, undoToast } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
-import { WorkbenchDrawer } from "./drawer";
+import { type SnapBy, WorkbenchDrawer } from "./drawer";
+import { focusInDrawer } from "./drawer-raise";
 
 function Harness({
   start = "half",
   drawer = true,
   status = "4 courses, 14 credits",
+  corner,
+  action,
+  onMove,
+  control,
 }: {
+  /** Filled with a way to set the snap from outside, as a product's store does. */
+  control?: { set?: (snap: DrawerSnap) => void };
   start?: DrawerSnap;
   drawer?: boolean;
   status?: string | null;
+  corner?: ReactNode;
+  action?: ReactNode;
+  onMove?: (snap: DrawerSnap, by: SnapBy) => void;
 }) {
-  const [snap, setSnap] = useState<DrawerSnap>(start);
+  const [snap, setSnapState] = useState<DrawerSnap>(start);
+  // Read as a store is, so a snap set in this task is the one read.
+  const current = useRef(start);
+  const setSnap = (next: DrawerSnap) => {
+    current.current = next;
+    setSnapState(next);
+  };
+  if (control) control.set = setSnap;
   const [sheet, setSheet] = useState(false);
   return (
     <TooltipProvider delayDuration={0}>
@@ -31,10 +51,13 @@ function Harness({
         {drawer ? (
           <WorkbenchDrawer
             snap={snap}
-            getSnap={() => snap}
-            onSnap={setSnap}
+            getSnap={() => current.current}
+            onSnap={(next, by) => {
+              onMove?.(next, by);
+              setSnap(next);
+            }}
             title="Sidebar"
-            peek={{ name: "Courses", status }}
+            peek={{ name: "Courses", status, corner, action }}
             header={
               <nav aria-label="Tools">
                 <button type="button">Search</button>
@@ -47,6 +70,7 @@ function Harness({
             </label>
           </WorkbenchDrawer>
         ) : null}
+        <Toaster />
         <Sheet open={sheet} onOpenChange={setSheet}>
           <SheetTitle>Account</SheetTitle>
         </Sheet>
@@ -180,11 +204,199 @@ describe("WorkbenchDrawer", () => {
     expect(el).toHaveAttribute("data-snap", "peek");
   });
 
+  it("keeps a keyboard on its handle as it steps peek → half → full", async () => {
+    const user = userEvent.setup();
+    render(<Harness start="peek" />);
+    const el = await drawer();
+    screen.getByRole("button", { name: PEEK }).focus();
+    await user.keyboard("{Enter}");
+    expect(el).toHaveAttribute("data-snap", "half");
+    const grabber = screen.getByRole("button", { name: "Raise the panel" });
+    expect(grabber).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(el).toHaveAttribute("data-snap", "full");
+    // The same button, not a new one: it stayed where it was in the tree.
+    expect(screen.getByRole("button", { name: "Lower the panel" })).toBe(
+      grabber,
+    );
+    expect(grabber).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(el).toHaveAttribute("data-snap", "peek");
+    expect(screen.getByRole("button", { name: PEEK })).toHaveFocus();
+  });
+
   it("rises from peek when something inside takes focus", async () => {
     const user = userEvent.setup();
     render(<Harness start="peek" />);
     const el = await drawer();
     await user.click(screen.getByRole("textbox", { name: "Search courses" }));
     expect(el).toHaveAttribute("data-snap", "half");
+  });
+
+  it("tells a person's move from focus's", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    render(<Harness start="peek" onMove={onMove} />);
+    await drawer();
+    await user.click(screen.getByRole("textbox", { name: "Search courses" }));
+    expect(onMove).toHaveBeenLastCalledWith("half", "focus");
+    await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    expect(onMove).toHaveBeenLastCalledWith("full", "person");
+  });
+
+  it("is all the way up when code focuses a field in it on a phone", async () => {
+    // Safari measures the field as it's focused, for its keyboard's pan.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(pointer: coarse)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      render(<Harness start="half" />);
+      const el = await drawer();
+      const field = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Search courses",
+      });
+      let atFocus = "";
+      field.addEventListener("focus", () => {
+        atFocus = el.style.transform;
+      });
+      act(() => focusInDrawer(field));
+      expect(atFocus).toBe("translateY(0px)");
+      expect(field).toHaveFocus();
+      await waitFor(() => expect(el).toHaveAttribute("data-snap", "full"));
+    } finally {
+      media.mockRestore();
+    }
+  });
+
+  it("never rests at full's place under another snap set after its raise", async () => {
+    // A field's focus raises the drawer to full at once, with its place set
+    // inline. Something else may set the snap right after: a product's move
+    // as the same commit lands (Schedule's empty card), or a raise that
+    // lands back where it was. That snap wins, and the place goes with it.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(pointer: coarse)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const frame = () =>
+      act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    try {
+      for (const [after, when] of [
+        ["half", "in the same task"],
+        ["peek", "in the same task"],
+        ["half", "after full has rendered"],
+      ] as const) {
+        const control: { set?: (snap: DrawerSnap) => void } = {};
+        const { unmount } = render(<Harness start="half" control={control} />);
+        const el = await drawer();
+        const field = screen.getByRole("textbox", { name: "Search courses" });
+        if (when === "in the same task")
+          act(() => {
+            field.focus();
+            control.set?.(after);
+          });
+        else {
+          act(() => field.focus());
+          expect(el).toHaveAttribute("data-snap", "full");
+          act(() => control.set?.(after));
+        }
+        await frame();
+        expect(el, `${after} ${when}`).toHaveAttribute("data-snap", after);
+        expect(el.style.transform, `${after} ${when}`).toBe("");
+        expect(el.style.transition, `${after} ${when}`).toBe("");
+        unmount();
+      }
+    } finally {
+      media.mockRestore();
+    }
+  });
+});
+
+// A message never locks the drawer (docs/decisions.md, "One thing floats over
+// the week"): at rest it's the row, which still raises.
+describe("WorkbenchDrawer's message", () => {
+  afterEach(() => {
+    toast.dismiss();
+  });
+  const added = (onUndo = () => {}) =>
+    act(() =>
+      undoToast({ id: "t", message: "Added MATH240 0101 to Fall", onUndo }),
+    );
+  const row = () => screen.findByRole("button", { name: PEEK });
+
+  it("is the resting row's words, and a tap on them raises the drawer", async () => {
+    const user = userEvent.setup();
+    render(<Harness start="peek" />);
+    const el = await drawer();
+    added();
+    expect(await row()).toHaveAccessibleName(
+      "Added MATH240 0101 to Fall. Raise the panel",
+    );
+    expect(await row()).not.toHaveTextContent("4 courses");
+    await user.click(await row());
+    expect(el).toHaveAttribute("data-snap", "half");
+  });
+
+  it("has its Undo beside it, which undoes and leaves the drawer at rest", async () => {
+    const user = userEvent.setup();
+    const onUndo = vi.fn();
+    render(
+      <Harness start="peek" corner={<button type="button">Week</button>} />,
+    );
+    const el = await drawer();
+    expect(within(el).getByRole("button", { name: "Week" })).toBeVisible();
+    added(onUndo);
+    await user.click(await within(el).findByRole("button", { name: "Undo" }));
+    expect(onUndo).toHaveBeenCalledOnce();
+    expect(el).toHaveAttribute("data-snap", "peek");
+    // The row's own again, its corner too.
+    await waitFor(async () =>
+      expect(await row()).toHaveAccessibleName(/^Courses, /),
+    );
+    expect(within(el).getByRole("button", { name: "Week" })).toBeVisible();
+  });
+
+  it("takes the corner's place, never the row's own action's", async () => {
+    render(
+      <Harness
+        start="peek"
+        corner={<button type="button">Week</button>}
+        action={<button type="button">Add a task</button>}
+      />,
+    );
+    const el = await drawer();
+    added();
+    await within(el).findByRole("button", { name: "Undo" });
+    expect(within(el).queryByRole("button", { name: "Week" })).toBeNull();
+    expect(
+      within(el).getByRole("button", { name: "Add a task" }),
+    ).toBeVisible();
+  });
+
+  it("says a quiet note too, with nothing to press but the row", async () => {
+    render(<Harness start="peek" />);
+    const el = await drawer();
+    act(() => noteToast("Link copied"));
+    expect(await row()).toHaveAccessibleName("Link copied. Raise the panel");
+    expect(within(el).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("leaves a raised drawer's header alone: the toast is over its foot", async () => {
+    render(<Harness />);
+    const el = await drawer();
+    added();
+    await screen.findByText("Added MATH240 0101 to Fall");
+    expect(within(el).queryByText("Added MATH240 0101 to Fall")).toBeNull();
+    expect(within(el).getByRole("navigation", { name: "Tools" })).toBeVisible();
   });
 });

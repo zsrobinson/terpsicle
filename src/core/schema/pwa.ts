@@ -16,6 +16,13 @@ export const SitePathSchema = z
   .regex(/^\/(?!\/)/, "Must be a path on this site, starting with one /");
 
 /**
+ * On a page's `<html>`, "in" or "out": what the first paint holds in the
+ * account's place (~/lib/boot-hints). The Worker sends "in" for a page asked
+ * for with a session, and the service worker takes it off the copy it keeps.
+ */
+export const ACCOUNT_MARK_ATTR = "data-boot-account";
+
+/**
  * What a push is about (V2 §6.1; `admin-urgent` is the owner's moderation
  * alert, `todo-due` is V3 §4's, and `test` is "Send me a test" in Settings).
  */
@@ -161,9 +168,8 @@ export const SW_SKIP_WAITING_MESSAGE = "skip-waiting";
 
 /**
  * Where the installed app opens (the manifest's `start_url`), and where a
- * notification without a usable link goes: Home (`HOME_PATH`, docs/V3.md
- * §1.5). Apps installed while it was `/schedule` keep opening there, which
- * is still the scheduler.
+ * notification without a usable link goes: Home (`HOME_PATH`, docs/V3.md §1.5).
+ * Older installs keep opening `/schedule`.
  */
 export const PWA_START_URL = "/home";
 

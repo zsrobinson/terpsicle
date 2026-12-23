@@ -28,16 +28,13 @@ import { STEP_PRODUCT, type Stage } from "./stages";
 import { Week } from "./week";
 
 // The one product screen that stays while the page scrolls (story.tsx): the
-// scheduler with Plan A, the family bar's context and the rail, then
-// whatever the current step puts on it (pieces.tsx). Everything here is
-// server-rendered at its final size, so nothing moves when the pieces'
-// code arrives, and the pieces only ever move with transforms.
+// scheduler with Plan A, then whatever the current step puts on it
+// (pieces.tsx). Everything here is server-rendered at its final size, so
+// nothing moves when the pieces' code arrives, and the pieces only ever move
+// with transforms.
 //
-// It's drawn from the kit the scheduler is (the owner, review round 4: "as
-// the scheduler shows it" has to be true): the frame is a container's
-// corner, the term its trigger, the plans its tabs, the count its badge,
-// the rail's tabs its rows and the classes its blocks. Only what does
-// something here (the steps, the count) takes a hover; the rest is a
+// It's drawn from the kit the scheduler is, so it stays true to it. Only what
+// does something here (the steps, the count) takes a hover; the rest is a
 // picture. The kit's tooltip, select and menus never load up front on `/`
 // (scripts/check-bundle.ts), so the picture takes their classes, not them.
 
@@ -87,45 +84,64 @@ export function Screen({
   });
   return (
     <div className="mk-screen" data-stage={stage}>
-      {/* The steps beside the screen, a click away: each one moves the
-          page to its words, it doesn't leave it. */}
-      <nav
-        aria-label="Steps"
-        className={cn("mk-stepper flex gap-1", GLIDE_GROUP)}
-      >
-        {/* One hover fill glides between the steps (4B). */}
-        <GlideFill />
-        {PRODUCT_ORDER.map((product, i) => {
-          const step = (i + 1) as Exclude<Stage, 0>;
-          const current = currentStep(stage) === step;
-          return (
-            <LazyTooltip
-              key={product}
-              label={`Step ${step} of 5: ${NAME[STEP_PRODUCT[step]]}`}
-            >
-              <Button
-                type="button"
-                // The kit's small ghost button.
-                variant="ghost"
-                size="sm"
-                aria-pressed={current}
-                onClick={() => onGo(step)}
-                onPointerEnter={onIntent}
-                onFocus={onIntent}
-                className={cn(
-                  "mk-step-button min-w-0",
-                  current ? STEP_CURRENT : "font-normal text-muted",
-                )}
+      <div className="mk-stepper flex items-center gap-2">
+        {/* The steps beside the screen, a click away: each one moves the
+            page to its words, it doesn't leave it. */}
+        <nav
+          aria-label="Steps"
+          className={cn("flex min-w-0 flex-1 gap-1", GLIDE_GROUP)}
+        >
+          {/* One hover fill glides between the steps (4B). */}
+          <GlideFill />
+          {PRODUCT_ORDER.map((product, i) => {
+            const step = (i + 1) as Exclude<Stage, 0>;
+            const current = currentStep(stage) === step;
+            return (
+              <LazyTooltip
+                key={product}
+                label={`Step ${step} of 5: ${NAME[STEP_PRODUCT[step]]}`}
               >
-                <Mark id={product} size={14} className="size-3.5" />
-                <span className="truncate">{NAME[product]}</span>
-              </Button>
-            </LazyTooltip>
-          );
-        })}
-      </nav>
+                <Button
+                  type="button"
+                  // The kit's small ghost button.
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={current}
+                  onClick={() => onGo(step)}
+                  onPointerEnter={onIntent}
+                  onFocus={onIntent}
+                  className={cn(
+                    "mk-step-button min-w-0",
+                    current ? STEP_CURRENT : "font-normal text-muted",
+                  )}
+                >
+                  <Mark id={product} size={14} className="size-3.5" />
+                  <span className="truncate">{NAME[product]}</span>
+                </Button>
+              </LazyTooltip>
+            );
+          })}
+        </nav>
+        {/* Up here, not under the screen: a toast's Undo comes to the
+            window's foot, and covered it on a short laptop. */}
+        {changed ? (
+          <LazyTooltip label="Put Schedule A back the way it started">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onReset}
+              className="mk-start-over shrink-0 text-muted"
+            >
+              <RotateCcw aria-hidden="true" />
+              Start over
+            </Button>
+          </LazyTooltip>
+        ) : null}
+      </div>
       <div className="mk-stage relative">
         <div
+          // What a link into the app grows from (~/lib/view-transition).
+          data-vt-sample=""
           className={cn(
             // A container's corner (RULES §3), clipping the rail and the week.
             "mk-app relative z-[2] overflow-hidden border border-keyline bg-bg text-fg",
@@ -139,24 +155,27 @@ export function Screen({
                 <Wordmark />
               </span>
             </span>
+            {/* The bar's one rule (~/components/app-bar), before the term. */}
+            <span
+              aria-hidden="true"
+              className="mk-bar-wide ml-1 h-5 w-px shrink-0 bg-hairline"
+            />
             {/* The term switcher's trigger, as a picture: no hover. */}
             <span
               className={cn(
-                "mk-bar-wide mk-bar-term pointer-events-none ml-1 shrink-0 whitespace-nowrap",
+                "mk-bar-wide mk-bar-term pointer-events-none shrink-0 whitespace-nowrap",
                 TERM_TRIGGER,
               )}
             >
               Spring 2027
               <ChevronDown data-icon="inline-end" aria-hidden="true" />
             </span>
-            <span aria-hidden="true" className="mk-bar-wide text-faint">
-              /
-            </span>
-            {/* The plan tabs (plan-tabs.tsx): 28px pills, the open one
-                raised, the other plain, then the bar's one ⋯ (the open
-                schedule's options) and + (a new one), as the app has them
-                since review round 13. */}
-            <span className="flex min-w-0 items-center gap-0.5">
+            {/*
+             * The plan tabs (plan-tabs.tsx): 28px pills, the open one raised,
+             * the other plain, then the bar's one ⋯ (the open schedule's
+             * options) and + (a new one).
+             */}
+            <span className="flex min-w-0 items-center gap-1">
               <span
                 data-plan-tab="open"
                 className={cn(
@@ -185,7 +204,7 @@ export function Screen({
                   "pointer-events-none shrink-0 text-muted",
                 )}
               >
-                <Ellipsis size={14} aria-hidden="true" />
+                <Ellipsis size={16} aria-hidden="true" />
               </span>
               <span
                 className={cn(
@@ -193,14 +212,15 @@ export function Screen({
                   "pointer-events-none shrink-0 text-muted",
                 )}
               >
-                <Plus size={15} aria-hidden="true" />
+                <Plus size={16} aria-hidden="true" />
               </span>
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
-              {/* The bar's problems chip (~/components/workbench/status):
-                  its glyph and count in the tone of the worst problem,
-                  amber for warnings, a 28px pill; no credits beside it,
-                  which the app's bar no longer shows (review round 14). */}
+              {/*
+               * The bar's problems chip (~/components/workbench/status): its
+               * glyph and count in the tone of the worst problem, amber for
+               * warnings, a 28px pill.
+               */}
               <LazyTooltip label="See what needs attention">
                 <button
                   type="button"
@@ -210,7 +230,7 @@ export function Screen({
                   aria-label={`Schedule A has ${problemWords(problems)}`}
                   data-problems-chip=""
                   className={cn(
-                    "tnum max-md:hit",
+                    "tnum finger:hit",
                     PROBLEMS_CHIP_CLASS,
                     PROBLEMS_TONE_CLASS[chip.tone],
                   )}
@@ -232,27 +252,17 @@ export function Screen({
         </div>
         {pieces}
       </div>
-      <div className="mk-caption flex items-start gap-3 text-muted text-xs">
-        <p className="flex-1">{SCREEN_CAPTION}</p>
-        {changed ? (
-          <LazyTooltip label="Put Schedule A back the way it started">
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              <RotateCcw aria-hidden="true" />
-              Start over
-            </Button>
-          </LazyTooltip>
-        ) : null}
-      </div>
+      <p className="mk-caption text-muted text-xs">{SCREEN_CAPTION}</p>
     </div>
   );
 }
 
 /**
  * The scheduler's rail, as a picture: its tabs, with Problems selected on
- * Schedule's step, drawn with the rail's own face (~/components/workbench/
- * rail-face), so it can't drift from the app's (review round 14). It isn't
- * a control here, so it says nothing to a screen reader and takes no
- * hover; the steps above the screen are how to move.
+ * Schedule's step, drawn with the rail's own face
+ * (~/components/workbench/rail-face), so it can't drift from the app's. It
+ * isn't a control here, so it says nothing to a screen reader and takes no
+ * hover.
  */
 function Rail({
   problemsOpen,
@@ -264,7 +274,7 @@ function Rail({
   return (
     <div
       aria-hidden="true"
-      className="mk-rail pointer-events-none flex shrink-0 flex-col items-center border-hairline border-r bg-panel py-2"
+      className="mk-rail pointer-events-none flex shrink-0 flex-col items-center gap-1 border-hairline border-r bg-panel py-2"
     >
       {TABS.map((tab) => {
         const selected = tab.id === "problems" && problemsOpen;

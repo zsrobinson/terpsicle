@@ -152,8 +152,6 @@ test("a mention lights the bell, and its row opens the room and reads it", async
     await syncPlan(page, "tstudent", course);
     await page.goto(`/chat?term=${TERM}&course=${course}&room=${room}`);
     await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
-    const gotIt = page.getByRole("button", { name: "Got it" });
-    if (await gotIt.isVisible()) await gotIt.click();
     const tag = `${info.project.name}-${Date.now().toString(36)}`;
     const field = page.getByRole("textbox", { name: /^Message/ });
     await field.fill(`@${reader.name} are you at the review? ${tag}`);
@@ -214,13 +212,21 @@ test("a mention lights the bell, and its row opens the room and reads it", async
       theirs.getByRole("region", { name: `${course} · Everyone` }),
     ).toBeVisible();
     await expect(list).toBeHidden();
-    // Read, here and on the server: the count drops.
+    // The phone's room has its own bar. Check the read before leaving
+    // the room, then return to the list to see the account count.
+    await expect
+      .poll(async () =>
+        (await courseItems(theirs, course)).filter((i) => i.readAt === null),
+      )
+      .toEqual([]);
+    if (isMobile) {
+      await expect(bar).toBeHidden();
+      await theirs.getByRole("link", { name: "Back to Your classes" }).tap();
+      await expect(bar).toBeVisible();
+    }
     await expect
       .poll(() => shownUnread(bar, isMobile), { timeout: 10_000 })
       .toBeLessThan(before);
-    expect(
-      (await courseItems(theirs, course)).filter((i) => i.readAt === null),
-    ).toEqual([]);
   } finally {
     await readers.close();
   }

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   AGENT_SCOPES,
   covers,
-  isAgentScope,
   knownScopes,
   SCOPE_WORDS,
   scopeList,
@@ -15,8 +14,6 @@ describe("agent scopes", () => {
       "read",
       "alerts",
     ]);
-    expect(isAgentScope("todo:write")).toBe(true);
-    expect(isAgentScope("offline_access")).toBe(false);
   });
 
   it("covers a tool only when every scope it needs was granted", () => {

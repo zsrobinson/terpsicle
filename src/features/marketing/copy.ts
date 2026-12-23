@@ -1,9 +1,7 @@
 import type { MarketingProduct } from "./products";
 
-// The page's words (docs/DESIGN.md §8, "The marketing page"): the Guide's
-// copy from the round-4 prototypes, the owner's pick, checked against what
-// each product does today. SPEC §3.13: plain words, active voice,
-// contractions, the glossary's terms.
+// The page's words (docs/DESIGN.md §8, "The marketing page"). SPEC §3.13: plain
+// words, active voice, contractions, the glossary's terms.
 
 export const HERO = {
   title: "Free planning tools for UMD students",
@@ -21,6 +19,8 @@ export interface Step {
   facts: readonly string[];
   /** What to try on the screen beside it. */
   tryIt: string;
+  /** `tryIt` for a finger, where it says to hover (a phone has no hover). */
+  tryItTouch?: string;
 }
 
 // Each step's heading is the product's name: the sentence under it says
@@ -29,9 +29,9 @@ export const STEPS: Record<MarketingProduct, Step> = {
   schedule: {
     one: "Build next semester's week from every section on Testudo, and see what doesn't work before registration opens.",
     facts: [
-      "Overlaps and walks between buildings that are too tight show up as you add sections, with a one-click fix when there is one.",
+      "Overlaps and tight walks between buildings show up as you add sections, with a one-click fix when there is one.",
       "Watch a full section and we'll let you know when a seat opens. Seat counts refresh every 5 minutes.",
-      "Or give Generate the courses you need, and it builds the schedules that fit.",
+      "Give Generate the courses you need, and it builds the schedules that fit.",
     ],
     tryIt:
       "Try it: switch a section to fix a problem, or watch the full one for a seat.",
@@ -39,11 +39,12 @@ export const STEPS: Record<MarketingProduct, Step> = {
   reviews: {
     one: "Read what UMD students said about a course and whoever's teaching it, next to the grades they got.",
     facts: [
-      "One rating that counts Terpsicle's reviews and PlanetTerp's, with the math on hover.",
-      "Grade distributions by instructor, plus, minus and W included, from PlanetTerp.",
+      "One rating that counts Terpsicle's reviews and PlanetTerp's, and shows how it adds them up.",
+      "PlanetTerp's grade distributions by instructor, with pluses, minuses and Ws.",
       "Reviews are anonymous to readers, moderators and the admin, and written from verified UMD accounts.",
     ],
     tryIt: "Try it: hover the 4.4 to see where it comes from.",
+    tryItTouch: "Try it: tap the 4.4 to see where it comes from.",
   },
   chat: {
     one: "Every course and section has a chat room. Add the section to your schedule and you're in.",
@@ -58,11 +59,11 @@ export const STEPS: Record<MarketingProduct, Step> = {
     one: "Lay out every semester to graduation, with your credits and GenEds adding up as you go.",
     facts: [
       "Paste your unofficial transcript and the semesters you've finished fill in. It never leaves your browser.",
-      "Not sure yet? Leave a CMSC4XX placeholder. It counts 3 credits until you pick.",
+      "Leave a CMSC4XX placeholder where you haven't picked yet. It counts 3 credits until you do.",
       "Prerequisites are checked against Testudo's own wording. Your degree audit still has the final say.",
     ],
     tryIt:
-      "Try it: each semester's “View schedule” opens its week in Schedule, like the one here.",
+      "In your own plan, each semester's “View schedule” opens its courses in Schedule.",
   },
   todo: {
     one: "Every ELMS due date for the week, with your own tasks beside them.",
@@ -81,13 +82,14 @@ export const STEPS: Record<MarketingProduct, Step> = {
  * pick a section, and writing one happens there.
  */
 export const REVIEWS_OUTSIDE: Step = {
-  one: "See what UMD students said on PlanetTerp about whoever's teaching a section, right where you pick it.",
+  one: "See what UMD students said on PlanetTerp about whoever's teaching a section, while you're picking it.",
   facts: [
     "Each instructor's PlanetTerp rating sits beside their name in the section list.",
-    "A preview shows their newest reviews and their grades in the course, without leaving your schedule.",
-    "Grade distributions by instructor, plus, minus and W included.",
+    "A preview shows their newest reviews and their grades in the course.",
+    "Grade distributions by instructor, with pluses, minuses and Ws.",
   ],
   tryIt: "Try it: hover the 4.4 to see where it comes from.",
+  tryItTouch: "Try it: tap the 4.4 to see where it comes from.",
 };
 
 /**
@@ -101,12 +103,12 @@ export const FACTS = {
     {
       id: "free",
       title: "It's free",
-      body: "No paid plans, and nothing held back for paying.",
+      body: "There's no paid version.",
     },
     {
       id: "account",
       title: "No account to start",
-      body: "Schedule and Plan keep your schedules and plans in this browser. Sign in with your UMD Google account to sync them and to use Chat, Todo and seat alerts.",
+      body: "Schedule and Plan keep your schedules and plans in this browser, and anyone can read reviews. Sign in with your UMD Google account to sync them and to use Chat, Todo and seat alerts.",
       signedIn:
         "You're signed in, so your schedules and plans sync, and Chat, Todo and seat alerts are on.",
     },
@@ -125,4 +127,4 @@ export const FACTS = {
 
 /** Under the product screen: it's a sample, and nothing leaves the page. */
 export const SCREEN_CAPTION =
-  "A sample: Schedule A for Spring 2027, as the scheduler shows it. Nothing here is saved or sent.";
+  "A sample schedule for Spring 2027. Nothing here is saved or sent.";

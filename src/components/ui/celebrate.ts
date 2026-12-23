@@ -6,14 +6,12 @@ import {
   flashDone,
 } from "./confetti";
 
-// When a bar celebrates (docs/decisions.md, "Confetti when a check finishes
-// the week"): the moment its count reaches its total by one more thing being
-// done, out of the same total, for the same thing. Not when a page opens on
-// a week that's already done, not when another week comes up done, and not
-// when the total shrinks to meet what's done (a course hidden, a deadline
-// gone). And once: after an Undo, checking it again doesn't send it again.
-// Confetti waits for the fill to reach the end; under Reduce Motion the fill
-// jumps and the row flashes at once.
+// When a bar celebrates (docs/decisions.md, "Confetti when a check finishes the
+// week"): when its count reaches its total by one more thing being done, for
+// the same thing. Not when a page opens on a finished week, and not when the
+// total shrinks to meet what's done. And once: checking again after an Undo
+// doesn't send it again. Confetti waits for the fill to reach the end; under
+// Reduce Motion the fill jumps and the row flashes at once.
 
 /** The share of the fill's slide (`--dur-sheet`) to wait before bursting. */
 const FILL_LEAD = 0.7;
@@ -52,10 +50,9 @@ function fillDuration(): number {
 
 /**
  * Confetti from `bar` the moment it finishes (`justFinished`), once for each
- * `identity` while the bar is up: unchecking and checking again doesn't send
- * more. `quiet` holds it back, read at the moment it would fire: a course's
- * bar when the week's own bar has the confetti. Two places that show the
- * same bar share one `celebrated`, so it's once for both.
+ * `identity` while the bar is up. `quiet` holds it back, read at the moment it
+ * would fire: a course's bar when the week's own bar has the confetti. Two
+ * places that show the same bar share one `celebrated`.
  */
 export function useCelebrate(
   bar: RefObject<HTMLElement | null>,

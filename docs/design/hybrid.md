@@ -28,7 +28,7 @@ The source is the mockup app and its report (the Rhea mockup critique, 2026-12-0
 
 ## 2. The phone frame
 
-One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's order). It replaces today's three systems on a phone: the six-tab bar, the product menu and the workbench drawers' rails. Reviews leaves the bar: in production our Reviews pages are off and its tab already links out to PlanetTerp, and a course's reviews now live in the course itself.
+One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's order). It replaces today's three systems on a phone: the six-tab bar, the product menu and the workbench drawers' rails. Reviews leaves the bar: in production our Reviews pages are off and its tab already links out to PlanetTerp, and a course's reviews now live in the course itself. (Since 2026-12-22 it's back, six tabs: `/reviews` is the app's own page again; docs/decisions.md, "Phones get a tab bar".)
 
 - **Headers** are the page's title and context (the term and plan, a room), with at most two controls at the end. On Home the end is the account; elsewhere the account sheet is one tap further, in ⋯.
 - **Pushed pages** (a course, a chat room or thread, a Schedule or Plan tool, a Plan course) hide the tab bar and lead with Back.
@@ -37,7 +37,7 @@ One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's 
 
 ### Each product on a phone
 - **Home**: the date and a greeting; Today (the next class as a card with its room and building, then the rest of the day); Due soon with check boxes; rows for Chat, Plan, Reviews and next term's Schedule. Signed out, a first screen that says what each product does, with one action each.
-- **Schedule**: Day by default: a day picker (with class-count dots), then the day's classes in order, with "~8 min walk · 15 min between" between them. A labelled **Day | Week** control; Week is today's grid, restyled, and at large text sizes Week shows Day. A courses tray ("5 courses · 18 cr") opens the **courses sheet** (today's Courses tab). The rail's tools are their routes, pushed over the schedule and listed in ⋯. A course's page carries Testudo's card (verbatim), its sections, and a labelled PlanetTerp row.
+- **Schedule**: Day by default (since 2026-12-21, only while the term's classes are on, else Week: docs/decisions.md): a day picker (with class-count dots), then the day's classes in order, with "~8 min walk · 15 min between" between them. A labelled **Day | Week** control; Week is today's grid, restyled, and at large text sizes Week shows Day. A courses tray ("5 courses · 18 cr") opens the **courses sheet** (today's Courses tab). The rail's tools are their routes, pushed over the schedule and listed in ⋯. A course's page carries Testudo's card (verbatim), its sections, and a labelled PlanetTerp row.
 - **Plan**: a credits card (earned, in progress, planned: solid, hatched and outline, with words), then **stacked term cards** instead of the sideways strip. GenEds, Problems, Search, Samples and Import are real pages.
 - **Todo**: the composer, the week's controls, then the week as day sections with Today and Tomorrow named; the drawer's summary becomes a card.
 - **Chat**: the room list is the page, each room showing its scope ("All sections", "Kauffman's sections"); a room pushes in.
@@ -58,7 +58,7 @@ The owner treats accessibility and design as one job. Every PR in §6 holds to:
 Terpsicle shows exactly what the Schedule of Classes shows.
 - **Testudo's fields and values, verbatim**: seats as Testudo gives them ("Seats 36 · Open 0 · Waitlist 3"), never rounded into words like "Full". The data-accuracy work (PRs #314, #316 and #317) owns the data side; the design builds on what it lands and never duplicates it.
 - **A source and freshness stamp only where the app truly knows the fetch time** ("Seats as of 2:14 PM"). Never an invented "2 min ago".
-- **Labels on everything that isn't Testudo's**: "From PlanetTerp, not UMD" on ratings and grades, "Terpsicle estimate" on offering patterns, and "~" with "estimate" on walk times.
+- **Labels on everything that isn't Testudo's**: "From PlanetTerp, not UMD" on ratings and grades, "Terpsicle estimate" on offering patterns, and "about" on walk times.
 - **Registration status** (Registered, Waitlist #2) appears only where the app has it. Today the app knows what a person marked as registered in Register; it doesn't know waitlist positions, so it shows none.
 
 ## 5. What the mockup invented

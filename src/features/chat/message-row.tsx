@@ -129,6 +129,8 @@ export const MessageRow = memo(function MessageRow({
   writable,
   help = false,
   actions,
+  toolsShown = false,
+  onTools,
 }: {
   item: ChatItem;
   you: ChatAuthor | null;
@@ -143,8 +145,14 @@ export const MessageRow = memo(function MessageRow({
   /** The help line goes under it (yours, and up). */
   help?: boolean;
   actions: MessageActions;
+  /**
+   * Its tools are up from a tap (a phone): one message's at a time, so the
+   * room keeps them (`onTools` asks for them, or null to put them away).
+   */
+  toolsShown?: boolean;
+  onTools: (id: ChatMessageId | null) => void;
 }) {
-  const [selected, setSelected] = useState(false);
+  const selected = toolsShown;
   const [mode, setMode] = useState<"read" | "edit">("read");
   const mine = you !== null && item.author.directoryId === you.directoryId;
   const visible = item.moderation.state === "visible" && !item.local;
@@ -174,18 +182,21 @@ export const MessageRow = memo(function MessageRow({
           (e.button !== 0 || !window.matchMedia(MOBILE_QUERY).matches)
         )
           return;
+        // Not a press in its menus or picker, which are elsewhere on the
+        // page.
+        if (!e.currentTarget.contains(e.target as Node)) return;
         if (
           (e.target as HTMLElement).closest("button, a, textarea, input, label")
         )
           return;
-        setSelected((was) => !was);
+        onTools(selected ? null : item.id);
       }}
       data-held={held !== null ? "" : undefined}
       data-highlighted={highlighted ? "" : undefined}
       // A jump moves focus here, so a keyboard carries on from the original.
       tabIndex={-1}
       className={cn(
-        "group relative px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "group relative px-2 focus-ring outline-none",
         RADIUS.row,
         // A run of one person's messages reads as one: the gap is between
         // people.
@@ -302,6 +313,9 @@ export const MessageRow = memo(function MessageRow({
           you={you}
           actions={actions}
           onEdit={() => setMode("edit")}
+          onDone={() => {
+            if (selected) onTools(null);
+          }}
         />
       )}
     </article>
@@ -871,6 +885,7 @@ function Toolbar({
   you,
   actions,
   onEdit,
+  onDone,
 }: {
   item: ChatItem;
   mine: boolean;
@@ -883,10 +898,20 @@ function Toolbar({
   you: ChatAuthor | null;
   actions: MessageActions;
   onEdit: () => void;
+  /** A menu or the picker it opened has closed: a tap's tools go away. */
+  onDone: () => void;
 }) {
   // Open menus keep the toolbar up: they're anchored to it.
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [menuOpen, setMenuOpenState] = useState(false);
+  const [pickerOpen, setPickerOpenState] = useState(false);
+  const setMenuOpen = (open: boolean) => {
+    setMenuOpenState(open);
+    if (!open) onDone();
+  };
+  const setPickerOpen = (open: boolean) => {
+    setPickerOpenState(open);
+    if (!open) onDone();
+  };
   // Edit puts a field in the message's place, which takes focus.
   const toField = useRef(false);
   const handOff = (run: () => void) => () => {
@@ -906,7 +931,7 @@ function Toolbar({
           : // On a phone it takes a line, so pressing something in the message
             // (the quote over a reply) can't open it: the press would miss
             // what it moved. A tap on the message does, or a keyboard.
-            "hidden group-has-focus-visible:flex md:group-focus-within:flex md:group-hover:flex",
+            "hidden group-focus-visible-in:flex md:group-focus-within:flex md:group-hover:flex",
       )}
     >
       {/* One for the message you're at, not one listening in every message. */}

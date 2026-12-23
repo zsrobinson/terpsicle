@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { MeetingKindSchema } from "../src/core/schema";
 import { meetingKindWords } from "../src/features/course-details/words";
 import { scan } from "./axe";
+import { settledOnSchedule } from "./schedule-calendar";
 
 // The marketing page at `/` (src/features/marketing): the hero over the
 // plain week, the screen that stays while the steps scroll past and what
@@ -52,9 +53,215 @@ async function scrollToStep(page: Page, n: number): Promise<void> {
 /** Puts every card and color at the end of its move, where it rests. */
 async function settle(page: Page): Promise<void> {
   await page.evaluate(() => {
-    for (const a of document.getAnimations()) a.finish();
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY)
+        a.finish();
   });
 }
+
+for (const [width, height] of [
+  [390, 664],
+  [360, 640],
+] as const) {
+  test(`the sticky demo follows the words below it both ways at ${width}px`, {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?stay");
+    await ready(page);
+    const stage = stageOf(page);
+    for (const n of [1, 2, 3, 4, 5, 4, 3, 2, 1]) {
+      // Put the heading a little above the middle of the visible words,
+      // leaving the previous step completely under the sample.
+      await page
+        .locator(`[data-step="${n}"] [data-step-words]`)
+        .evaluate((words) => {
+          const title = words.querySelector("h2");
+          const demo = document.querySelector(".mk-screen");
+          if (!demo || !title) throw new Error("Missing sticky screen");
+          const middle =
+            (innerHeight + demo.getBoundingClientRect().height) / 2;
+          window.scrollBy({
+            top:
+              words.getBoundingClientRect().top -
+              middle +
+              title.getBoundingClientRect().height,
+            behavior: "instant",
+          });
+        });
+      await expect(stage).toHaveAttribute("data-stage", String(n));
+    }
+  });
+
+  test(`a "View …" link under the sticky demo is always the demo's at ${width}px`, {
+    tag: "@phone",
+  }, async ({ page }) => {
+    // No fade to wait out: what's laid out is what's checked.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    await page.goto("/?stay");
+    await ready(page);
+    // Every link a reader can see below the demo: its step, and whether the
+    // demo's edge cuts it.
+    const strays = () =>
+      page.evaluate(() => {
+        const demo = document.querySelector(".mk-screen");
+        const story = document.querySelector<HTMLElement>("[data-stage]");
+        if (!demo || !story) throw new Error("Missing sticky screen");
+        const edge = demo.getBoundingClientRect().bottom;
+        const stage = story.dataset.stage;
+        return [
+          ...document.querySelectorAll<HTMLElement>("[data-step]"),
+        ].flatMap((step) => {
+          const words = step.querySelector("[data-step-words]");
+          const link = words?.querySelector("a");
+          if (!words || !link) return [];
+          if (Number(getComputedStyle(words).opacity) < 0.05) return [];
+          const r = link.getBoundingClientRect();
+          if (r.bottom <= edge || r.top >= innerHeight) return [];
+          if (step.dataset.step !== stage)
+            return [`step ${step.dataset.step}'s link under stage ${stage}`];
+          return r.top < edge ? [`step ${stage}'s link cut by the demo`] : [];
+        });
+      });
+    const top = await page
+      .locator('[data-step="1"]')
+      .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const bottom = await page
+      .locator('[data-step="5"]')
+      .evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+    const stops: number[] = [];
+    for (let y = top - height; y <= bottom; y += 60) stops.push(y);
+    for (const y of [...stops, ...stops.toReversed()]) {
+      await page.evaluate(
+        (at) => window.scrollTo({ top: at, behavior: "instant" }),
+        y,
+      );
+      await expect.poll(strays, { message: `scrolled to ${y}` }).toEqual([]);
+    }
+  });
+}
+
+test("a step the demo has left takes no tap and no focus until it's back", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/?stay");
+  await ready(page);
+  // Where a faded step's link still lies in view below the demo: the
+  // place a thumb resting on blank space would land.
+  const ghost = () =>
+    page.evaluate(() => {
+      const demo = document.querySelector(".mk-screen");
+      if (!demo) throw new Error("Missing sticky screen");
+      const edge = demo.getBoundingClientRect().bottom;
+      for (const link of document.querySelectorAll<HTMLElement>(
+        "[data-past] [data-step-words] a",
+      )) {
+        const r = link.getBoundingClientRect();
+        if (r.top >= edge && r.bottom <= innerHeight)
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return null;
+    });
+  const top = await page
+    .locator('[data-step="2"]')
+    .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  let at: { x: number; y: number } | null = null;
+  for (let y = top; y < top + 2000 && !at; y += 40) {
+    // The story measures a frame after the scroll and draws after that:
+    // read sooner, this looks at the stop before, and can pass the one
+    // short stretch where a faded link is in view.
+    await page.evaluate(async (to) => {
+      window.scrollTo({ top: to, behavior: "instant" });
+      for (let i = 0; i < 4; i += 1)
+        await new Promise((done) => requestAnimationFrame(done));
+    }, y);
+    at = await ghost();
+  }
+  if (!at) throw new Error("No faded link in view below the demo");
+  // What a tap there lands on: never the link it can't be seen to be.
+  expect(
+    await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("a") != null,
+      at,
+    ),
+  ).toBe(false);
+  await page.mouse.click(at.x, at.y);
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  expect(new URL(page.url()).pathname).toBe("/");
+  // From the step on screen, Shift+Tab never lands in one it has left.
+  const stage = await stageOf(page).getAttribute("data-stage");
+  await page.locator(`[data-step="${stage}"] [data-step-words] a`).focus();
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press("Shift+Tab");
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest("[data-past]") !== null,
+      ),
+    ).toBe(false);
+  }
+  // Back above it, the step is live again (once the focus's hold on the
+  // stage is over, the next scroll moves it).
+  await expect(async () => {
+    await page.evaluate(() =>
+      window.scrollBy({ top: -1, behavior: "instant" }),
+    );
+    await scrollToStep(page, 1);
+    await expect(stageOf(page)).toHaveAttribute("data-stage", "1", {
+      timeout: 500,
+    });
+  }).toPass();
+  await expect(
+    page.locator('[data-step="1"] [data-step-words] a'),
+  ).toBeVisible();
+});
+
+test("a finger taps the rating for its math, and the step says to tap it", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  await page.goto("/?stay");
+  await ready(page);
+  await scrollToStep(page, 2);
+  await expect(stageOf(page)).toHaveAttribute("data-stage", "2");
+  await expect(
+    page
+      .locator('[data-step="2"]')
+      .getByText(
+        isMobile
+          ? "Try it: tap the 4.4 to see where it comes from."
+          : "Try it: hover the 4.4 to see where it comes from.",
+      ),
+  ).toBeVisible();
+  const rating = page.getByRole("button", {
+    name: "Rated 4.4 from 72 reviews",
+  });
+  const math = page.getByRole("tooltip").filter({ hasText: "from 72 reviews" });
+  // Where it is, without scrolling to it: a scroll would move the stage.
+  await expect(page.locator('[data-piece="reviews"]')).toHaveAttribute(
+    "data-current",
+    "",
+  );
+  const box = await rating.boundingBox();
+  if (!box) throw new Error("No rating on the screen");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (isMobile) {
+    await page.touchscreen.tap(x, y);
+    await expect(math).toBeVisible();
+    await page.touchscreen.tap(x, y);
+    await expect(math).toBeHidden();
+  } else {
+    await page.mouse.move(x, y);
+    await expect(math).toBeVisible();
+  }
+});
 
 test("the hero shows the plain week, and each step puts its product on it as it scrolls by", async ({
   page,
@@ -101,6 +308,52 @@ test("the hero shows the plain week, and each step puts its product on it as it 
   await expect(
     page.getByRole("link", { name: "View four-year plan" }).first(),
   ).toHaveAttribute("href", "/plan");
+});
+
+// A step's product loads its code while the page is idle, so its link opens at
+// once. What its page would read is only for someone who reaches for the link:
+// Reviews reads PlanetTerp's index as it opens (marketing/app-link.tsx).
+test("scrolling past Reviews loads its code and none of its data", async ({
+  page,
+}) => {
+  const code: string[] = [];
+  page.on("requestfinished", (request) => {
+    const { pathname, search } = new URL(request.url());
+    if (/\/src\/routes\//.test(pathname) && /component/.test(search))
+      code.push(pathname);
+  });
+  const codeOf = (file: string) =>
+    expect
+      .poll(() => code.some((path) => path.endsWith(`/${file}`)), {
+        timeout: 20_000,
+      })
+      .toBe(true);
+  /** What Reviews reads, and the code that would read it. */
+  const read: string[] = [];
+  await page.goto("/?stay");
+  await ready(page);
+  await page.waitForLoadState("networkidle");
+  page.on("request", (request) => {
+    const { pathname, search } = new URL(request.url());
+    if (/^\/(data|api)\//.test(pathname) || /tsr-split=loader/.test(search))
+      read.push(pathname + search);
+  });
+  await scrollToStep(page, 2);
+  await expect(stageOf(page)).toHaveAttribute("data-stage", "2");
+  await codeOf("reviews.index.tsx");
+  // On past it: the next step's code has come too, and still nothing's read.
+  await scrollToStep(page, 4);
+  await codeOf("plan.tsx");
+  expect(read).toEqual([]);
+
+  // Reached for, it reads what it opens with, and the router can open it.
+  await scrollToStep(page, 2);
+  const link = page.getByRole("link", { name: "View reviews" }).first();
+  await link.focus();
+  await expect(link).toHaveAttribute("data-app-link", "ready", {
+    timeout: 20_000,
+  });
+  expect(read.length).toBeGreaterThan(0);
 });
 
 // No width scrolls sideways, and no piece ends past the window, at any
@@ -484,11 +737,21 @@ test.describe("with reduced motion", () => {
     await page.keyboard.press("Space");
     await expect(hw).toBeChecked();
 
-    // Start over puts the sample back (under the screen on a desktop; a
+    // Start over puts the sample back (over the screen on a desktop; a
     // phone's screen has no room for it, and Undo is there).
-    await steps.getByRole("button", { name: "Schedule" }).click();
+    const schedule = steps.getByRole("button", { name: "Schedule" });
+    await schedule.focus();
+    await page.keyboard.press("Enter");
     if (!isMobile) {
-      await page.getByRole("button", { name: "Start over" }).click();
+      // Tab gets there from the step, past the screen's own controls, and
+      // Enter works with the last change's toast still up.
+      const startOver = page.getByRole("button", { name: "Start over" });
+      const focused = () =>
+        startOver.evaluate((button) => button === document.activeElement);
+      for (let tabs = 0; tabs < 20 && !(await focused()); tabs++)
+        await page.keyboard.press("Tab");
+      await expect(startOver).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(
         page.getByRole("button", { name: "Watch CMSC351 0301 for a seat" }),
       ).toBeVisible();
@@ -502,6 +765,31 @@ test.describe("with reduced motion", () => {
       ),
     ).toBe(0);
   });
+});
+
+test("Start over takes a click with a toast still up, on a short laptop", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's screen has no room for Start over");
+  // Under the screen, the toast's Undo covered it at this size.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?stay");
+  await ready(page);
+  await page
+    .getByRole("navigation", { name: "Steps" })
+    .getByRole("button", { name: "Schedule" })
+    .click();
+  await page.getByRole("button", { name: "Switch STAT400 to 0201" }).click();
+  await expect(page.getByText("Switched STAT400 to 0201")).toBeVisible();
+  // Sooner than the toast goes: waiting it out would hide it in the way.
+  await page
+    .getByRole("button", { name: "Start over" })
+    .click({ timeout: 2_000 });
+  await expect(
+    page.getByRole("button", { name: "Schedule A has 3 problems" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);
 });
 
 test("View schedule goes to the scheduler; sign-in is a plain link", async ({
@@ -524,7 +812,7 @@ test("View schedule goes to the scheduler; sign-in is a plain link", async ({
       .locator('[data-slot="button"][data-variant="default"]'),
   ).toHaveCount(1);
   await views.first().click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  await settledOnSchedule(page);
   await expect(
     page.getByRole("region", { name: "Week calendar" }),
   ).toBeVisible();

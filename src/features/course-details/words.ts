@@ -5,10 +5,11 @@ import type {
   GenEdGroup,
   Meeting,
   Minutes,
-  Section,
 } from "~/core/schema";
 import { GEN_ED_LABELS } from "~/core/schema";
 import { formatDays, formatTime } from "~/core/time";
+import { shortOnTime } from "~/core/travel/walk-words";
+import type { Tone } from "~/lib/emphasis";
 
 // Words for course details (SPEC §3.4): fit labels, meetings, delivery and
 // gen-eds. Pure, so they're tested on their own.
@@ -25,18 +26,19 @@ export function fitWords(label: FitLabel): string {
     case "overlaps":
       return `Overlaps ${label.with.kind === "course" ? label.with.courseCode : label.with.label}`;
     case "not-enough-time":
-      return `Not enough time ${label.direction} ${label.courseCode}`;
+      return shortOnTime(label.direction, label.courseCode).join("");
   }
 }
 
-/** Calm tones: a label informs a choice, it doesn't alarm (DESIGN §5). */
-export function fitTone(label: FitLabel): "ok" | "warn" | "plain" | "muted" {
+/** The tone Problems gives the same fact: an overlap is a warning, not enough time an error. */
+export function fitTone(label: FitLabel): Tone {
   switch (label.kind) {
     case "fits":
       return "ok";
     case "overlaps":
-    case "not-enough-time":
       return "warn";
+    case "not-enough-time":
+      return "error";
     case "in-plan":
       return "plain";
     case "no-set-times":
@@ -64,12 +66,18 @@ export interface MeetingWordsOptions {
   kind?: boolean;
   /** Say the building and room (off in one-line rows). */
   place?: boolean;
+  /** Say "ET" after the time (`useEasternLabel`). */
+  eastern?: boolean;
 }
 
 /** "MWF 10–10:50am IRB 0324", "Tu 2–2:50pm ESJ 2101 discussion", "Online, no set times". */
 export function meetingWords(
   meeting: Meeting,
-  { kind: sayKind = true, place: sayPlace = true }: MeetingWordsOptions = {},
+  {
+    kind: sayKind = true,
+    place: sayPlace = true,
+    eastern = false,
+  }: MeetingWordsOptions = {},
 ): string {
   const place = !sayPlace
     ? ""
@@ -84,6 +92,7 @@ export function meetingWords(
   return [
     formatDays(meeting.days),
     compactTimeRange(meeting.start, meeting.end),
+    eastern ? "ET" : "",
     place,
     kind,
   ]
@@ -92,9 +101,8 @@ export function meetingWords(
 }
 
 /**
- * A meeting's kind as the app says it: the whole word ("Discussion"),
- * never "Dis" or any piece of one. Where a row
- * has no room for it, the row leaves it out rather than cut it.
+ * A meeting's kind as the app says it: the whole word ("Discussion"), never a
+ * piece of one. Where a row has no room for it, the row leaves it out.
  */
 export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
   switch (kind) {
@@ -107,12 +115,6 @@ export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
     case "other":
       return { long: "Meeting" };
   }
-}
-
-/** Every meeting, " · " between. Empty rows say to ask the department. */
-export function sectionMeetingWords(section: Section): string {
-  if (section.meetings.length === 0) return "Contact the department for times";
-  return section.meetings.map((m) => meetingWords(m)).join(" · ");
 }
 
 /** A chip next to the section code, or null for in-person sections. */
@@ -165,10 +167,10 @@ export function saysMeetingKinds(course: Course): boolean {
 
 /**
  * A section's notes as Testudo shows them, in two parts: the sentences that
- * limit who can register (`restriction`, the catalog's own split) and the
- * rest. A sentence that only points at a link ("For further information,
- * please click here.") is dropped, since the link isn't in the catalog;
- * `more` says to offer Testudo's page, where it is.
+ * limit who can register (`restriction`, the catalog's own split) and the rest.
+ * A sentence that only points at a link ("please click here") is dropped, since
+ * the link isn't in the catalog; `more` says to offer Testudo's page, where it
+ * is.
  */
 export function sectionNoteParts(
   notes: string | null,

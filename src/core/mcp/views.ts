@@ -18,6 +18,7 @@ import {
 } from "../schema";
 import { type SeatsMap, seatStatus } from "../seats";
 import { formatDateSpan, formatDays, formatTimeRange } from "../time/format";
+import { TESTUDO_NO_TIMES } from "../time/week";
 import { termRef } from "./terms";
 
 // What the MCP server's tools answer with (docs/MCP.md): Testudo's and
@@ -128,7 +129,7 @@ export function sectionView(
     meetings:
       section.meetings.length > 0
         ? section.meetings.map(meetingText)
-        : ["Contact the department or instructor for times"],
+        : [TESTUDO_NO_TIMES],
     seats: seatsView(seats?.[key]),
     dates: section.dates ? formatDateSpan(section.dates) : null,
     restriction: section.restriction,

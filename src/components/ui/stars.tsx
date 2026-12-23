@@ -1,11 +1,9 @@
 import { cn } from "cn";
 import { Star } from "lucide-react";
 
-// Stars, every product's: a rating is a signal, so its stars are the warm
-// amber (`star`, with the darker `star-line` holding the shape on paper at
-// 3.4:1; one amber in dark mode), kept small (12 to 14px) so it stays calm.
-// Empty ones are the strong hairline. A rating fills as much of each star
-// as it has: 4.6 is four stars and three fifths.
+// Stars, every product's: warm amber (`star`, with the darker `star-line`
+// holding the shape on paper at 3.4:1; one amber in dark mode). A rating fills
+// as much of each star as it has: 4.6 is four stars and three fifths.
 
 /** A rating as it's read out: 4, 4.5, 4.6 (never 4.0). */
 export function starsWords(rating: number): string {
@@ -13,18 +11,12 @@ export function starsWords(rating: number): string {
 }
 
 /** One amber star, beside a number ("★ 4.2"); decoration, since the number says it. */
-export function StarMark({
-  size = 12,
-  className,
-}: {
-  size?: number;
-  className?: string;
-}) {
+export function StarMark({ size = 12 }: { size?: number }) {
   return (
     <Star
       size={size}
       aria-hidden="true"
-      className={cn("shrink-0 fill-star text-star-line", className)}
+      className="shrink-0 fill-star text-star-line"
     />
   );
 }

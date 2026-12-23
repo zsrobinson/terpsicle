@@ -7,8 +7,15 @@ import type {
   TermId,
   TodoItem,
 } from "../schema";
-import { compareItems } from "../todo/list";
-import { type WeekStart, weekStartOf } from "../todo/weeks";
+import { DAY_LONG_NAMES } from "../time/format";
+import {
+  compareItems,
+  dueTimeLabel,
+  isOverdue,
+  relativeDue,
+} from "../todo/list";
+import { type WeekStart, weekdayShort, weekStartOf } from "../todo/weeks";
+import { homeTitle } from "./header";
 
 // Home's "This week" (docs/V3.md §1.5): Todo's items, a class at a time
 // for the week you're in. The week
@@ -122,18 +129,44 @@ export function startsInWords(start: Minutes, now: Minutes): string | null {
   return minutes === 0 ? `in ${hours} hr` : `in ${hours} hr ${minutes} min`;
 }
 
-/** "Monday", "Tomorrow": the day a later list is for. */
+/**
+ * "Tomorrow", "Monday", or a week off or more, after a break, "Back Monday,
+ * March 22": the day a later list is for, never read as today's own date.
+ */
 export function laterDayWords(date: IsoDate, today: IsoDate): string {
   if (date === addDays(today, 1)) return "Tomorrow";
-  return DAY_NAMES[weekdayOf(date)];
+  return date < addDays(today, 7)
+    ? DAY_LONG_NAMES[weekdayOf(date)]
+    : `Back ${homeTitle(date)}`;
 }
 
-const DAY_NAMES = {
-  M: "Monday",
-  Tu: "Tuesday",
-  W: "Wednesday",
-  Th: "Thursday",
-  F: "Friday",
-  Sa: "Saturday",
-  Su: "Sunday",
-} as const;
+/**
+ * When an item in this week is due, as Todo says it: "Due in 3 hours" today,
+ * "Tomorrow, 3pm", "Fri, 11:59pm", and once it's late, "Overdue" with its time
+ * ("Overdue 8pm", "Overdue Mon, 1pm").
+ */
+export function weekDueWords(
+  item: Pick<TodoItem, "dueAt" | "dueDate">,
+  nowMs: number,
+  today: IsoDate,
+  options: { eastern?: boolean } = {},
+): { words: string; overdue: boolean; relative: boolean } {
+  const overdue = isOverdue(item, nowMs, today);
+  const relative = overdue ? null : relativeDue(item, nowMs, today);
+  if (relative) return { words: relative, overdue, relative: true };
+  const time = dueTimeLabel(item, options);
+  const day =
+    item.dueDate === null || (overdue && item.dueDate === today)
+      ? null
+      : item.dueDate === today
+        ? "Today"
+        : item.dueDate === addDays(today, 1)
+          ? "Tomorrow"
+          : weekdayShort(item.dueDate);
+  const when = day ? `${day}, ${time}` : time;
+  return {
+    words: overdue ? `Overdue ${when}` : when,
+    overdue,
+    relative: false,
+  };
+}

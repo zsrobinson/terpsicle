@@ -9,7 +9,11 @@ import {
 import type { SearchFilters } from "~/core/search/filters";
 import type { SearchSort } from "~/core/search/sort";
 import { filtersFromParams, sameFilters } from "~/core/search/url";
-import { currentView, goTo } from "~/features/schedule/schedule-nav";
+import {
+  currentView,
+  dropLastEntry,
+  goTo,
+} from "~/features/schedule/schedule-nav";
 import { routeAt } from "~/features/schedule/schedule-view";
 import { readActiveTermId } from "~/state/hooks";
 import { useSearchStore } from "./search-store";
@@ -17,7 +21,8 @@ import { useSearchStore } from "./search-store";
 // Search's text and chips in its URL (`/schedule/search?q=cmsc&openSeats=1`),
 // so a reload, a copied link and Back land on the same search. Typing
 // replaces the entry, so Back skips every keystroke; a chip pushes one, so
-// Back undoes it (src/features/schedule/README.md, "URL state").
+// Back undoes it, and a menu's picks are one entry, however many
+// (src/features/schedule/README.md, "URL state").
 
 /** Writes the open term's search to the URL, while Search is on screen. */
 function write(termId: TermId, replace: boolean): void {
@@ -33,12 +38,33 @@ export function typeQuery(termId: TermId, query: string): void {
   write(termId, true);
 }
 
-/** A filter chip, or clearing them: a place Back returns from. */
-export function pickFilters(termId: TermId, filters: SearchFilters): void {
+/**
+ * A filter chip, or clearing them: a place Back returns from. `more` is
+ * another pick in the same visit to a menu, which Back undoes with the first.
+ * False when the filters were already these, so nothing was written.
+ */
+export function pickFilters(
+  termId: TermId,
+  filters: SearchFilters,
+  { more = false }: { more?: boolean } = {},
+): boolean {
   const before = useSearchStore.getState().byTerm[termId]?.filters;
-  if (before && sameFilters(before, filters)) return;
+  if (before && sameFilters(before, filters)) return false;
   useSearchStore.getState().setFilters(termId, filters);
-  write(termId, false);
+  write(termId, more);
+  return true;
+}
+
+/**
+ * A visit to a filter menu that pushed an entry has ended. If its picks came
+ * back to the filters it began with, the entry says what the one before it
+ * does, and Back there would seem to do nothing: it goes. Call it once the
+ * menu has closed, so a sheet's own hold on Back (~/ui/use-back-closes) has
+ * let go.
+ */
+export function endFilterVisit(termId: TermId, began: SearchFilters): void {
+  const now = useSearchStore.getState().byTerm[termId]?.filters;
+  if (now && sameFilters(now, began)) dropLastEntry();
 }
 
 /** The results' order: a place Back returns from, like a chip. */

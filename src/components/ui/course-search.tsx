@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -25,18 +26,16 @@ import { Kbd } from "./kbd";
 import { ListRow } from "./list-row";
 import { WithTooltip } from "./tooltip";
 
-// One course search box and one result row for every product (owner,
-// 2026-09-28: "familiarity carries over"): Schedule's Search, Plan's Search
-// and Generate's course field. The words people type mean the same
-// everywhere (~/core/search/tokens), and so do the keys:
+// One course search box and one result row for every product: Schedule's
+// Search, Plan's Search and Generate's course field. The words people type mean
+// the same everywhere (~/core/search/tokens), and so do the keys:
 //
-//   ↓ ↑     move through the results (they stop at the ends)
-//   Enter   a filter token at the end becomes its chip; otherwise it acts on
-//           the highlighted result, or the top one
-//   Space   after a filter token ("DSNS "), it becomes its chip
-//   ⌫       in an empty box, takes the last chip off (the newest typed one
-//           first)
-//   Esc     clears the box; in an empty one, it's the page's (leave, go back)
+// - ↓ ↑: move through the results, stopping at the ends.
+// - Enter: a filter token at the end becomes its chip; otherwise it acts on the
+//   highlighted result, or the top one.
+// - Space: after a filter token ("DSNS "), it becomes its chip.
+// - ⌫: in an empty box, takes the newest typed chip off first.
+// - Esc: clears the box; in an empty one, it's the page's (leave, go back).
 
 export type FilterTokenSupport = {
   /** The departments and GenEd codes the product knows. */
@@ -70,6 +69,7 @@ export function CourseSearchField({
   onQueryChange,
   tokens,
   count,
+  pending = false,
   active,
   onActiveChange,
   onPick,
@@ -81,6 +81,7 @@ export function CourseSearchField({
   inputRef,
   size,
   className,
+  onBlur,
   ...rest
 }: Omit<
   ComponentProps<"input">,
@@ -94,6 +95,11 @@ export function CourseSearchField({
   tokens?: FilterTokenSupport;
   /** How many results there are to move through. */
   count: number;
+  /**
+   * The results are still the last query's, or on their way: the arrows and
+   * Enter wait, so they never take a row the words in the box didn't find.
+   */
+  pending?: boolean;
   /** The highlighted result; -1 for none. */
   active: number;
   onActiveChange: (index: number) => void;
@@ -104,14 +110,14 @@ export function CourseSearchField({
   tooltip?: string;
   /**
    * The page's key for the box (`/`), drawn inside it with its own tooltip.
-   * `field` is the key the box's tooltip shows instead, where the product
-   * has one for its search from anywhere (⌘K); else it shows `key`.
+   * `field` is the key the box's tooltip shows instead, where the product has
+   * one for its search from anywhere (⌘K).
    */
   shortcut?: { key: string; label: string; field?: string };
   /**
-   * The results are a listbox of options: the box is its combobox. Rows
-   * with their own buttons (Plan's Add) can't be options, so their box says
-   * which row is highlighted aloud instead.
+   * The results are a listbox of options and the box its combobox. Rows with
+   * their own buttons (Plan's Add) can't be options, so their box says aloud
+   * which row is highlighted instead.
    */
   combobox?: { listId: string; optionId: (index: number) => string };
   inputRef?: Ref<HTMLInputElement>;
@@ -119,6 +125,25 @@ export function CourseSearchField({
   const own = useRef<HTMLInputElement | null>(null);
   const typed = useRef<FilterToken[]>([]);
   const [said, setSaid] = useState("");
+
+  // Arrows and Enter pressed before the results caught up: they count from the
+  // top of the new ones once those are in. Another letter, or leaving the box,
+  // drops them.
+  const held = useRef<{ query: string; at: number; enter: boolean } | null>(
+    null,
+  );
+  useEffect(() => {
+    const keys = held.current;
+    if (!keys) return;
+    if (keys.query !== query) held.current = null;
+    else if (!pending) {
+      held.current = null;
+      if (count === 0) return;
+      const at = Math.min(count - 1, keys.at);
+      if (keys.enter) onPick(enterRow(at, count));
+      else if (at !== active) onActiveChange(at);
+    }
+  });
 
   const applyToken = (token: FilterToken) => {
     if (!tokens) return;
@@ -165,18 +190,30 @@ export function CourseSearchField({
     switch (event.key) {
       case "ArrowDown":
       case "ArrowUp": {
+        const step = (at: number) =>
+          event.key === "ArrowDown" ? at + 1 : Math.max(0, at - 1);
+        if (pending) {
+          event.preventDefault();
+          const keys = held.current ?? { query, at: active, enter: false };
+          if (!keys.enter) held.current = { ...keys, at: step(keys.at) };
+          return;
+        }
         if (count === 0) return;
         event.preventDefault();
-        onActiveChange(
-          event.key === "ArrowDown"
-            ? Math.min(count - 1, active + 1)
-            : Math.max(0, active - 1),
-        );
+        onActiveChange(Math.min(count - 1, step(active)));
         return;
       }
       case "Enter": {
         if (take(query)) {
           event.preventDefault();
+          return;
+        }
+        if (pending) {
+          event.preventDefault();
+          held.current = {
+            ...(held.current ?? { query, at: active }),
+            enter: true,
+          };
           return;
         }
         if (count === 0) return;
@@ -233,6 +270,10 @@ export function CourseSearchField({
         onQueryChange(next);
       }}
       onKeyDown={onKeyDown}
+      onBlur={(event) => {
+        held.current = null;
+        onBlur?.(event);
+      }}
       onClear={() => {
         onQueryChange("");
         own.current?.focus();
@@ -260,10 +301,25 @@ export function CourseSearchField({
       >
         {field}
       </WithTooltip>
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {said}
-      </p>
+      <SaidAloud>{said}</SaidAloud>
     </>
+  );
+}
+
+/**
+ * What a search says to a screen reader as it changes. On the page only once
+ * the search has been shown: a tool is drawn ahead, hidden, with none of its
+ * effects run, and a sheet that hides the page behind it leaves whatever holds
+ * a live region.
+ */
+export function SaidAloud({ children }: { children: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => setShown(true), []);
+  if (!shown) return null;
+  return (
+    <p className="sr-only" aria-live="polite" aria-atomic="true">
+      {children}
+    </p>
   );
 }
 
@@ -274,10 +330,9 @@ export function creditsLabel(min: number, max: number): string {
 
 /**
  * One course in any product's results: its code in a column of its own, its
- * title beside it, and under the title what that product knows about it
- * (`meta`: sections and fit in Schedule) after its credits and GenEds.
- * `compact` is one line, for a suggestion list. The rest of the props go to
- * the kit's `ListRow`.
+ * title beside it, then its credits, GenEds and what that product knows about
+ * it (`meta`). `compact` is one line, for a suggestion list. The rest of the
+ * props go to `ListRow`.
  */
 export function CourseResultRow({
   code,
@@ -298,11 +353,11 @@ export function CourseResultRow({
   genEds?: readonly string[];
   /** First on the meta line: "In Fall 2026", "★ 4.6". */
   note?: ReactNode;
-  /** The meta line's last phrases, muted. */
-  meta?: ReactNode | readonly ReactNode[];
+  /** The meta line's last phrases, muted; a list in it wraps as one. */
+  meta?: ReactNode | readonly (ReactNode | readonly ReactNode[])[];
   /**
-   * What's in the way of taking it ("Overlaps STAT400"), on a line of its
-   * own under the meta line, so it starts with a capital at every width.
+   * What's in the way of taking it ("Overlaps STAT400"), on a line of its own
+   * under the meta line, in its own color and with its icon (`FitProblem`).
    */
   warning?: ReactNode;
   density?: "regular" | "compact";
@@ -326,30 +381,39 @@ export function CourseResultRow({
   ].filter((phrase) => phrase !== null && phrase !== undefined);
   const lines =
     density === "compact" ? (
-      <span className="flex min-w-0 items-baseline gap-2 text-sm">
-        <span className="ident shrink-0 font-medium">{code}</span>
-        <span className="min-w-0 text-muted">{title}</span>
-        {meta ? (
-          <span className="ml-auto shrink-0 text-muted text-xs">{meta}</span>
-        ) : null}
-      </span>
-    ) : (
-      <span className="flex min-w-0 gap-3 text-sm">
-        {/* Room for the longest code ("CMSC250H"), so titles share an edge. */}
-        <span className="ident w-17 shrink-0 font-medium">{code}</span>
-        <span className="min-w-0 flex-1">
-          {/* Whole, on as many lines as it takes. */}
-          <span data-result-title="" className="block text-pretty">
-            {title}
-          </span>
-          {phrases.length > 0 ? (
-            <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs">
-              <PhraseLine phrases={phrases} />
+      // As the regular row below: the code over the title where there's
+      // no room for both on a line.
+      <span className="block @container/result">
+        <span className="flex min-w-0 items-baseline gap-2 text-sm @max-[10rem]/result:flex-col @max-[10rem]/result:gap-0">
+          <span className="ident shrink-0 font-medium">{code}</span>
+          <span className="min-w-0 text-muted">{title}</span>
+          {meta ? (
+            <span className="ml-auto shrink-0 text-muted text-xs @max-[10rem]/result:ml-0">
+              {meta}
             </span>
           ) : null}
-          {warning ? (
-            <span className="block text-warn text-xs">{warning}</span>
-          ) : null}
+        </span>
+      </span>
+    ) : (
+      // A container, so a row with too little room for its code beside its
+      // title (a phone with large text) puts the code over it. In rem, so
+      // normal text never gets there.
+      <span className="block @container/result">
+        <span className="flex min-w-0 gap-3 text-sm @max-[10rem]/result:flex-col @max-[10rem]/result:gap-0">
+          {/* Room for the longest code ("CMSC250H"), so titles share an edge. */}
+          <span className="ident w-17 shrink-0 font-medium">{code}</span>
+          <span className="min-w-0 flex-1">
+            {/* Whole, on as many lines as it takes. */}
+            <span data-result-title="" className="block text-pretty">
+              {title}
+            </span>
+            {phrases.length > 0 ? (
+              <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs @max-[10rem]/result:[&_[data-phrase]]:whitespace-normal">
+                <PhraseLine phrases={phrases} />
+              </span>
+            ) : null}
+            {warning ? <span className="block text-xs">{warning}</span> : null}
+          </span>
         </span>
       </span>
     );
@@ -363,3 +427,9 @@ export function CourseResultRow({
     </ListRow>
   );
 }
+
+/**
+ * Centered in the panel; on a phone near the top, clear of the keyboard the
+ * field brings up, so the drawer's growing under it moves nothing.
+ */
+export const SEARCH_EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";

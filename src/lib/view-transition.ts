@@ -13,27 +13,27 @@ import {
 // this is the browser's side of it:
 //
 // - Safari animates its own edge swipe Back and says so on the popstate
-//   (`hasUAVisualTransition`), so that navigation gets none of ours: the
-//   page moves once.
-// - A course row grows into its details' header (and back on pop). Each
-//   carries `data-vt-course`; the one pressed, and the header it opens, get
-//   the one shared name for the length of the transition, so no two
-//   elements ever carry it at once.
-// - The scheduler's sidebar follows the history itself, a frame after the
-//   URL moves rather than once the router has loaded the route
-//   (`historyFollower`), so its moves start their transition there.
+//   (`hasUAVisualTransition`), so that navigation gets none of ours.
+// - A workbench whose drawer moves as the page changes says so
+//   (`holdTransitions`), and then the drawer's own move is the animation.
+// - The scheduler's sidebar follows the history itself, a frame after the URL
+//   moves rather than once the router has loaded the route (`historyFollower`),
+//   so its moves start their transition there.
+// - Into the app from the marketing page (`enter`), its sample of the app
+//   (`data-vt-sample`) and then the app's whole page carry one name, so the one
+//   grows into the other. With no sample on screen to grow, there's no
+//   transition.
 // - `<html data-vt-type>` names the running type, for tests.
 //
-// Browsers without transition types (Safari before 18.2) get no transitions
-// at all: the router would otherwise run an untyped one on every navigation,
-// search typing included, and the scheduler's drill-ins keep their own
-// small slide there.
+// Browsers without transition types (Safari before 18.2) get no transitions at
+// all: the router would otherwise run an untyped one on every navigation,
+// search typing included. The scheduler's drill-ins keep their own small slide
+// there.
 
-/** The shared element's name (src/styles/transitions.css). */
-const SHARED_NAME = "course";
+/** The name the sample and the app share (src/styles/transitions.css). */
+const APP_NAME = "app";
 
-/** How long a press or an edge swipe stays the reason for a navigation. */
-const PRESS_WINDOW_MS = 3000;
+/** How long an edge swipe stays the reason for a navigation. */
 const SWIPE_WINDOW_MS = 1000;
 
 /** History entries a follower claimed; more than this are long settled. */
@@ -49,14 +49,22 @@ type DocumentWithTransitions = Omit<Document, "startViewTransition"> & {
   activeViewTransition?: ViewTransition | null;
 };
 
+/** A push or a pop, before it starts. */
+export interface PageMove {
+  type: "push" | "pop";
+  from: NavigationPlace;
+  to: NavigationPlace;
+}
+
 let installed = false;
 let swipedAt = Number.NEGATIVE_INFINITY;
-let pressed: { code: string; el: HTMLElement; at: number } | null = null;
-/** The course each push shared, by the history index it pushed to. */
-const sharedAt = new Map<number, string>();
+/** The last pop the browser animated itself, for what moves with it. */
+let browserPopAt = Number.NEGATIVE_INFINITY;
+/** Whether something else is about to move for this push or pop. */
+let held: ((move: PageMove) => boolean) | null = null;
 /** The transition running now; a newer one takes over its cleanup. */
 let running = 0;
-/** Elements carrying the shared name now, whichever transition named them. */
+/** Elements carrying a shared name now, whichever transition named them. */
 const named = new Set<HTMLElement>();
 /** What the router's running transition does once its page is rendered. */
 let afterRender: (() => void) | null = null;
@@ -80,26 +88,17 @@ function install(): void {
   if (installed) return;
   installed = true;
   // Capture, so it's known before the router's own popstate listener acts.
+  // Every pop sets it or clears it: a Back a sheet blocks (~/ui/use-back-closes)
+  // never reaches a transition to use it up, and the router's own step
+  // forward again, with no swipe, says the next move isn't Safari's.
   window.addEventListener(
     "popstate",
     (event) => {
-      if (
-        (event as PopStateEvent & { hasUAVisualTransition?: boolean })
-          .hasUAVisualTransition
-      )
-        swipedAt = performance.now();
-    },
-    { capture: true },
-  );
-  document.addEventListener(
-    "click",
-    (event) => {
-      const row =
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>("[data-vt-course]")
-          : null;
-      const code = row?.dataset.vtCourse;
-      pressed = row && code ? { code, el: row, at: performance.now() } : null;
+      swipedAt = (event as PopStateEvent & { hasUAVisualTransition?: boolean })
+        .hasUAVisualTransition
+        ? performance.now()
+        : Number.NEGATIVE_INFINITY;
+      browserPopAt = swipedAt;
     },
     { capture: true },
   );
@@ -127,60 +126,63 @@ function claim(key: string): void {
   }
 }
 
+/**
+ * Whether the move through history now is one the browser animated itself
+ * (Safari's edge swipe Back), once: what Back moves (a phone's drawer) then
+ * lands there at once rather than sliding again after it.
+ */
+export function takeBrowserAnimatedPop(): boolean {
+  const animated = performance.now() - browserPopAt < SWIPE_WINDOW_MS;
+  browserPopAt = Number.NEGATIVE_INFINITY;
+  return animated;
+}
+
+/**
+ * Starts no push or pop that `when` says will move something else, such as
+ * a phone's drawer: that move is the page's. Returns how to stop asking.
+ */
+export function holdTransitions(when: (move: PageMove) => boolean): () => void {
+  held = when;
+  return () => {
+    if (held === when) held = null;
+  };
+}
+
 function typeFor(
   from: NavigationPlace | undefined,
   to: NavigationPlace,
 ): ViewTransitionType | null {
-  return viewTransitionType({
+  const type = viewTransitionType({
     from,
     to,
     reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     uaAnimated: performance.now() - swipedAt < SWIPE_WINDOW_MS,
     phone: window.matchMedia(PHONE_QUERY).matches,
   });
+  if (from && (type === "push" || type === "pop") && held?.({ type, from, to }))
+    return null;
+  return type;
 }
 
-/** Whether a person can see `el` (on screen, when that's asked too). */
-function isShown(el: HTMLElement, onScreen: boolean): boolean {
-  if (!el.isConnected) return false;
-  // The scheduler's hidden layers are inert; hidden panes are [hidden].
-  if (el.closest("[inert], [hidden], [aria-hidden='true']")) return false;
-  const r = el.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return false;
-  return !onScreen || (r.bottom > 0 && r.top < window.innerHeight);
-}
-
-/**
- * The element for `code` on the page, other than `except`, preferring one
- * on screen. The new half is looked for before the router puts the scroll
- * where it belongs, so it may be off screen for now.
- */
-function shownCourse(
-  code: string,
-  { except, onScreen }: { except?: Element; onScreen: boolean },
-): HTMLElement | null {
-  const all = [
-    ...document.querySelectorAll<HTMLElement>(
-      `[data-vt-course="${CSS.escape(code)}"]`,
-    ),
-  ].filter((el) => el !== except);
-  return (
-    all.find((el) => isShown(el, true)) ??
-    (onScreen ? null : (all.find((el) => isShown(el, false)) ?? null))
-  );
-}
-
-function name(el: HTMLElement | null): void {
-  if (!el) return;
-  el.style.viewTransitionName = SHARED_NAME;
+function name(el: HTMLElement): void {
+  el.style.viewTransitionName = APP_NAME;
   named.add(el);
 }
 
 function unnameAll(): void {
-  for (const el of named)
-    if (el.style.viewTransitionName === SHARED_NAME)
-      el.style.viewTransitionName = "";
+  for (const el of named) el.style.viewTransitionName = "";
   named.clear();
+}
+
+/** The marketing page's sample of the app, when its middle is on screen. */
+function sampleOnScreen(): HTMLElement | null {
+  const el = document.querySelector<HTMLElement>("[data-vt-sample]");
+  if (!el) return null;
+  const { top, width, height } = el.getBoundingClientRect();
+  const middle = top + height / 2;
+  return width > 0 && height > 0 && middle > 0 && middle < window.innerHeight
+    ? el
+    : null;
 }
 
 /**
@@ -220,45 +222,22 @@ function nextTransition(): Promise<ViewTransition | null> {
 }
 
 interface Begun {
-  /** Whether a course row and its header share a name in this one. */
-  shared: boolean;
   /** Call once the new page is rendered, before it's captured. */
   rendered(): void;
   /** The transition this set up, or null when none started after all. */
   attach(transition: ViewTransition | null): void;
 }
 
-/** Sets up the transition about to start: its type, and a shared course. */
-function begin(
-  type: ViewTransitionType,
-  from: NavigationPlace,
-  to: NavigationPlace,
-): Begun {
+/** Sets up the transition about to start: its type, and the sample's name. */
+function begin(type: ViewTransitionType): Begun {
   const id = ++running;
   const root = document.documentElement;
   root.dataset.vtType = type;
   // Whatever an earlier transition left named would share the name with
   // this one's, and a duplicate name aborts a transition.
   unnameAll();
-
-  let code: string | null = null;
-  let old: HTMLElement | null = null;
-  if (type === "push") {
-    const press =
-      pressed && performance.now() - pressed.at < PRESS_WINDOW_MS
-        ? pressed
-        : null;
-    code = press?.code ?? null;
-    if (code) sharedAt.set(to.index, code);
-    else sharedAt.delete(to.index);
-    // The row that was pressed: the same course can be listed twice.
-    if (press && isShown(press.el, true)) old = press.el;
-  } else if (type === "pop") {
-    code = sharedAt.get(from.index) ?? null;
-    old = code ? shownCourse(code, { onScreen: true }) : null;
-  }
-  pressed = null;
-  name(old);
+  const sample = type === "enter" ? sampleOnScreen() : null;
+  if (sample) name(sample);
 
   let done = false;
   const finish = () => {
@@ -270,15 +249,13 @@ function begin(
   };
 
   return {
-    shared: old !== null,
     // Inside the transition's update the old page is captured and the new
     // one not yet: only the new element may carry the name now.
     rendered() {
       if (done) return;
       done = true;
       unnameAll();
-      if (code && old)
-        name(shownCourse(code, { except: old, onScreen: false }));
+      if (type === "enter") name(document.body);
     },
     attach(transition) {
       if (!transition) return finish();
@@ -318,10 +295,51 @@ export function viewTransitionTypes({
   // One swipe, one navigation.
   swipedAt = Number.NEGATIVE_INFINITY;
   if (!type || !from) return false;
-  const begun = begin(type, from, to);
+  if (type === "enter" && !sampleOnScreen()) return false;
+  const begun = begin(type);
   afterRender = () => begun.rendered();
-  void nextTransition().then((transition) => begun.attach(transition));
+  void nextTransition().then((transition) => {
+    begun.attach(transition);
+    if (transition) keepRoutersScroll(transition);
+  });
   return [type];
+}
+
+/** The router's transition whose window place is kept now. */
+let keeping = 0;
+
+/**
+ * Keeps the window where the router put it, inside the transition's update,
+ * until the transition ends. Safari on an iPhone scrolls the window itself, and
+ * as a transition's new page shows it puts its own place back over the
+ * router's. Nothing in the router or the platform orders the two, so a scroll
+ * during the transition is undone here; a newer navigation's transition takes
+ * over.
+ */
+function keepRoutersScroll(transition: ViewTransition): void {
+  const id = ++keeping;
+  let place: { left: number; top: number } | null = null;
+  const putBack = () => {
+    if (keeping !== id || !place) return;
+    const { left, top } = place;
+    if (scrollX !== left || scrollY !== top)
+      scrollTo({ left, top, behavior: "instant" });
+  };
+  transition.updateCallbackDone.then(
+    () => {
+      if (keeping !== id) return;
+      place = { left: scrollX, top: scrollY };
+      addEventListener("scroll", putBack, { passive: true });
+    },
+    () => undefined,
+  );
+  void transition.finished
+    .catch(() => undefined)
+    .then(() => {
+      removeEventListener("scroll", putBack);
+      putBack();
+      if (keeping === id) keeping = 0;
+    });
 }
 
 /**
@@ -367,13 +385,12 @@ const followers = new WeakMap<AnyRouter, HistoryFollower>();
  * before a route's chunk arrives). For `useSyncExternalStore`.
  *
  * A move inside one product that animates is shown by a transition started
- * here, in whose update the view renders its new place: the router loads
- * the route afterwards, so waiting for its transition would capture the
- * new place as the old page too. The router's own transition leaves every
- * move inside the product to this one. A move that arrives while an
- * earlier one is still waiting to render skips it, and goes from where
- * the view still is. Leaving for another product, the view holds its
- * place until the router renders the next product, instantly.
+ * here, in whose update the view renders its new place: waiting for the
+ * router's would capture the new place as the old page too. The router's own
+ * transition leaves these moves to this one. A move that arrives while an
+ * earlier one is still waiting to render skips it. Leaving for another product,
+ * the view holds its place until the router renders the next product,
+ * instantly.
  */
 export function historyFollower(router: AnyRouter): HistoryFollower {
   const known = followers.get(router);
@@ -424,11 +441,10 @@ export function historyFollower(router: AnyRouter): HistoryFollower {
       return;
     }
     install();
-    const begun = begin(type, from, to);
+    const begun = begin(type);
     let skipped = false;
     // Nothing waits for the router: once a view's chunk is here the new
-    // place renders whole (a course's header grows from its row); the first
-    // time, its skeleton pushes in and the row fades with its page.
+    // place renders whole; the first time, its skeleton pushes in.
     const transition = (
       document as DocumentWithTransitions
     ).startViewTransition?.({

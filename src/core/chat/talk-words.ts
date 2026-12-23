@@ -86,10 +86,9 @@ export function listTimeWords(iso: string, now: string): string {
 export const RUN_GAP_MS = 5 * 60_000;
 
 /**
- * A message group's time, as Discord heads one (the owner, 2026-12-07):
- * "Today at 4:27am", "Yesterday at 9:10pm", "Dec 3 at 4:27am", and
- * "Dec 3, 2025 at 4:27am" from another year. College Park time, in the
- * app's own clock words.
+ * A message group's time, as Discord heads one: "Today at 4:27am", "Yesterday
+ * at 9:10pm", "Dec 3 at 4:27am", and "Dec 3, 2025 at 4:27am" from another year.
+ * College Park time, in the app's own clock words.
  */
 export function messageTimeWords(iso: string, now: string): string {
   const day = campusDay(iso);
@@ -119,12 +118,12 @@ export function typingWords(names: readonly string[]): string {
   return `${first.length} people are typing…`;
 }
 
-/** What isn't allowed: the plain reason, never a lecture (the owner, 2026-09-28). */
+/** What isn't allowed: the plain reason, never a lecture. */
 const FILTERED = "Not posted: it looks like it isn't allowed in Chat.";
 
 const HELD: Readonly<Record<Exclude<HeldReason, "checking">, string>> = {
   flagged: FILTERED,
-  // Older messages; chat doesn't hold answers since 2026-09-27.
+  // Older messages only: chat doesn't hold answers.
   "graded-work": FILTERED,
   repeat: "Not posted: you sent this to other courses in the last hour.",
   flood:
@@ -133,12 +132,11 @@ const HELD: Readonly<Record<Exclude<HeldReason, "checking">, string>> = {
 };
 
 /**
- * The one plain line under your own message that classmates can't see, or
- * null. Only its author ever sees these, and only when a message really
- * didn't go out: one still being checked reads as sent, like any other
- * (the owner, 2026-09-27: nobody should have to think about a bot reading
- * their message). Classmates get it when the check passes, usually within a
- * second. Nothing here waits for a person (the owner, 2026-12-05).
+ * The one plain line under your own message that classmates can't see, or null.
+ * Only its author ever sees these, and only when a message really didn't go
+ * out: one still being checked reads as sent, since nobody should have to think
+ * about a bot reading their message. Classmates get it when the check passes,
+ * usually within a second.
  */
 export function heldWords(moderation: Moderation): string | null {
   if (moderation.state === "visible") return null;
@@ -193,8 +191,8 @@ export function chatErrorWords(
 }
 
 /**
- * Report reasons, in the order the form lists them: abuse only (the owner,
- * 2026-09-27). "Something else" asks for a note.
+ * Report reasons, in the order the form lists them: abuse only. "Something
+ * else" asks for a note.
  */
 export const CHAT_REPORT_REASON_WORDS: Readonly<
   Record<ChatReportReason, string>

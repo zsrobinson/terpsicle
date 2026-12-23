@@ -282,14 +282,20 @@ function coverage(trigger: Locator): Promise<string[]> {
     // Centred on its trigger, along the side it's on, unless the sidebar's
     // edge holds it in: Walk settings' "+5 min" sat 159px left of its segment.
     const above = t.bottom <= e.top + 0.5 || t.top >= e.bottom - 0.5;
+    // A cut title's hangs from the title's start instead (`under`).
+    const under = el.hasAttribute("data-tooltip-under");
     const off = above
-      ? (t.left + t.right) / 2 - (e.left + e.right) / 2
+      ? under
+        ? t.left - e.left
+        : (t.left + t.right) / 2 - (e.left + e.right) / 2
       : (t.top + t.bottom) / 2 - (e.top + e.bottom) / 2;
     const held = above
       ? t.left <= r.left + 8 || t.right >= r.right - 8
       : t.top <= r.top + 8 || t.bottom >= r.bottom - 8;
     if (Math.abs(off) > 2 && !held)
-      out.push(`"${name}" sits ${Math.round(off)}px off its trigger's centre`);
+      out.push(
+        `"${name}" sits ${Math.round(off)}px off its trigger's ${under ? "start" : "centre"}`,
+      );
     // Its gap to its trigger (review round 15, the owner): 6px where a side
     // keeps it, 2px where none does, never less, never touching or on it.
     // A 2px one is listed (`FALLBACK`) for the reviewer, not a failure.
@@ -532,10 +538,25 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       .poll(async () => Math.round((await sidebar.boundingBox())?.width ?? 0))
       .toBe(360);
     // Not the resize handle: it's the sidebar's edge, its tooltip over the canvas.
-    const triggers = sidebar.locator("[data-tooltip]:not([role=separator])");
-    const n = await triggers.count();
+    // Counted before any scroll and held by a mark: a drill-in's header gains
+    // its title's as the panel scrolls, which would shift every later one.
+    const marked = (from: number) =>
+      sidebar.evaluate((root, start) => {
+        let next = start;
+        // Only what's shown: the other tools are drawn ahead, hidden.
+        for (const el of root.querySelectorAll(
+          "[data-tooltip]:not([role=separator], [data-tip-at])",
+        ))
+          if (el.checkVisibility({ visibilityProperty: true }))
+            el.setAttribute("data-tip-at", String(next++));
+        return next;
+      }, from);
+    let n = await marked(0);
     for (let i = 0; i < n; i++) {
-      const trigger = triggers.nth(i);
+      // The header's, once it's there.
+      n = await marked(n);
+      const trigger = sidebar.locator(`[data-tip-at="${i}"]`);
+      if ((await trigger.count()) === 0) continue;
       // In the middle of the panel, on screen and under the pointer.
       const at = await trigger.evaluate((el) => {
         el.scrollIntoView({ block: "center" });

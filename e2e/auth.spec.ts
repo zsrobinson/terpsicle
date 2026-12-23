@@ -107,7 +107,7 @@ test("sign in as a test person, see the account menu, and sign out", {
 
 // Settings says its name once on its page: its visible h1, as every page
 // of words has (docs/decisions.md, "Settings is a list of sections",
-// changed 2026-12-18); the bar's crumb is the frame's.
+// changed 2026-12-18), and the bar doesn't say it again.
 test("settings shows its title once", async ({ page }) => {
   await open(page, "/settings");
   await expect(page.getByRole("link", { name: /^Account/ })).toBeVisible();

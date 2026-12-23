@@ -215,6 +215,20 @@ function withdraw(state: Conversation, id: ChatMessageId): Conversation {
   return byId ? { ...next, byId } : next;
 }
 
+/** Someone's message has landed: they're done typing it. */
+function stoppedTyping(state: Conversation, m: ChatMessage): Conversation {
+  const typists = state.typing[m.room];
+  if (!typists?.some((t) => t.directoryId === m.author.directoryId))
+    return state;
+  return {
+    ...state,
+    typing: {
+      ...state.typing,
+      [m.room]: typists.filter((t) => t.directoryId !== m.author.directoryId),
+    },
+  };
+}
+
 function isYours(state: Conversation, m: ChatMessage): boolean {
   return state.you !== null && m.author.directoryId === state.you.directoryId;
 }
@@ -232,7 +246,7 @@ function applyFrame(
         rooms: Object.fromEntries(frame.rooms.map((r) => [r.room, r])),
       };
     case "message":
-      return upsert(state, frame.message);
+      return stoppedTyping(upsert(state, frame.message), frame.message);
     case "deleted":
       return withdraw(state, frame.id);
     case "reactions": {
@@ -416,17 +430,42 @@ export function listed(state: Conversation, room: RoomId): ChatItem[] {
   });
 }
 
+/**
+ * Whether a message you're answering still shows in its room. Null when
+ * what's loaded can't say: nothing yet, or only newer messages.
+ */
+export function stillThere(
+  state: Conversation,
+  room: RoomId,
+  target: Pick<ChatMessage, "id" | "createdAt">,
+): boolean | null {
+  if (listed(state, room).some((m) => m.id === target.id)) return true;
+  const { ids, more, loaded } = listState(state, room);
+  if (!loaded) return null;
+  const oldest = ids[0] ? state.byId[ids[0]] : undefined;
+  const reached =
+    oldest && !oldest.local && oldest.createdAt < target.createdAt;
+  return more && !reached ? null : false;
+}
+
 export function listState(state: Conversation, room: RoomId): ChatList {
   return state.lists[room] ?? EMPTY_LIST;
 }
 
-/** Who's typing in a room now, not counting you. */
-export function typingIn(
-  state: Conversation,
-  room: RoomId,
+/**
+ * When the next of a room's typists (`Conversation.typing`) stops showing,
+ * epoch ms, or null when nobody is still showing: the room wakes then, not
+ * on a clock ticking every second.
+ */
+export function typingEndsAt(
+  typists: readonly Typist[],
   now: number,
-): Typist[] {
-  return (state.typing[room] ?? []).filter((t) => t.until > now);
+): number | null {
+  let soonest: number | null = null;
+  for (const t of typists)
+    if (t.until > now && (soonest === null || t.until < soonest))
+      soonest = t.until;
+  return soonest;
 }
 
 /**

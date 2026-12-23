@@ -44,8 +44,6 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   page,
   isMobile,
 }) => {
-  // Five page loads and four axe scans.
-  test.setTimeout(90_000);
   await page.goto("/plan");
   await page.getByRole("button", { name: "Import your transcript" }).click();
   await page.getByLabel("Paste it here").fill(PASTE);
@@ -55,12 +53,12 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Add 3 courses" }).click();
   await expect(
-    page.getByText("Imported 3 courses from 1 semester"),
+    liveToasts(page).getByText("Imported 3 courses from 1 semester"),
   ).toBeVisible();
 
-  await page.goto("/plan/problems");
+  await page.goto("/plan");
   if (isMobile) {
-    // A link rests a phone's drawer at peek: raised all the way, Problems
+    // A link rests a phone's drawer at peek: raised all the way, Overview
     // takes the screen.
     await raiseDrawer(page);
     await page.getByRole("button", { name: "Raise the panel" }).click();
@@ -69,7 +67,7 @@ test("a course Testudo dropped gets its course info, from its base course or by 
       "full",
     );
   }
-  const problems = page.getByRole("group", { name: "Problems", exact: true });
+  const problems = page.getByRole("region", { name: "Problems", exact: true });
   await expect(problems.getByText("MATH141H isn't in Testudo")).toBeVisible();
   await expect(problems.getByText("CMSC298X isn't in Testudo")).toBeVisible();
   await expect(problems.getByText(/HNUH278B/)).toHaveCount(0);
@@ -124,15 +122,14 @@ test("a course Testudo dropped gets its course info, from its base course or by 
     page.getByRole("button", { name: "Save changes" }),
   ).toBeDisabled();
 
-  await page.goto("/plan/problems");
+  await page.goto("/plan");
   await expect(
-    page.getByRole("heading", { name: "No problems" }),
+    page.getByRole("banner").getByRole("button", { name: "No problems" }),
   ).toBeVisible();
   // Its Humanities, and the seminar's History and I-Series, count.
-  await page.goto("/plan");
-  const gened = page.getByRole("region", { name: "Credits and GenEds" });
+  const needed = page.getByRole("list", { name: "GenEds you still need" });
   for (const label of ["Humanities", "History and Social Sciences", "I-Series"])
     await expect(
-      gened.getByRole("listitem").filter({ hasText: label }),
-    ).toContainText("1 done, 1 needed");
+      needed.getByRole("listitem").filter({ hasText: label }),
+    ).toContainText("1 needed", { timeout: 20_000 });
 });

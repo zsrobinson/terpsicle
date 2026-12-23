@@ -1,11 +1,11 @@
 // One stored feed, fetched and written (docs/V3.md §3.5): shared by the cron
 // and `todo/refresh`. One D1 batch per feed; an unchanged feed writes one row.
 import { TODO_MAX_FEED_ITEMS } from "~/core/schema";
+import { newYorkDateOf } from "~/core/time/zones";
 import {
   afterFailure,
   backoffMs,
   keepInWindow,
-  newYorkDateOf,
   nextFetch,
   parseIcs,
 } from "~/core/todo";
@@ -39,7 +39,7 @@ export interface RefreshOptions {
   opened: boolean;
   /**
    * Whether the person has "Due tomorrow" on, which keeps the 20-minute
-   * cadence and stops pausing. False until `v3/todo-notify` adds the setting.
+   * cadence and stops pausing.
    */
   dueTomorrowOn: boolean;
 }

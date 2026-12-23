@@ -1,8 +1,6 @@
-// Corners by role, a 4px ladder (docs/RULES.md §3): 4 for marks, 6 for
-// blocks and tags, 8 for controls and rows, 12 for containers, 16 for
-// dialogs and sheets. Features and routes take their corners from here or
-// from a kit component, never a `rounded-*` of their own
-// (src/components/design-tokens.test.ts).
+// Corners by role, a 4px ladder (docs/RULES.md §3). Features and routes take
+// their corners from here or from a kit component, never a `rounded-*` of their
+// own (src/components/design-tokens.test.ts).
 //
 // Each value is one class, so a caller can't half-apply it. Tailwind reads
 // these strings from this file, so a variant of one (`md:rounded-xl`) is its
@@ -17,8 +15,6 @@ export const RADIUS = {
   row: "rounded-lg",
   /** `row`, kept as a name for call sites that say they're multi-line. */
   rowMulti: "rounded-lg",
-  /** `row` on a row's `after:` overlay: the press target over the whole row. */
-  rowAfter: "after:rounded-lg",
   /** 12px: a card, a popover, a menu, a toast, the sheet. */
   container: "rounded-xl",
   /** `container`, forced over a library's own corner (sonner's toast). */
@@ -54,5 +50,3 @@ export const RADIUS = {
   /** Square: a cell inside a container that already clips its corners. */
   none: "rounded-none",
 } as const;
-
-export type Radius = keyof typeof RADIUS;

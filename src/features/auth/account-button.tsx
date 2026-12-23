@@ -1,16 +1,14 @@
 import { cn } from "cn";
 import {
   Ellipsis,
-  LogIn,
   LogOut,
-  Minus,
+  MonitorX,
   Settings,
   ShieldCheck,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AboutItems } from "~/components/product-menu";
 import { ThemeMenuItems } from "~/components/theme-toggle";
-import { signInPitch } from "~/core/auth";
 import type { MeUser } from "~/core/schema";
 import { InstallAppMenuItem } from "~/features/pwa/install-entry";
 import { SaveLine } from "~/features/sync/save-dot";
@@ -24,40 +22,41 @@ import {
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
-import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
+import {
+  REMOVE_NOTE,
+  SIGN_OUT_NOTE,
+  signOutFailure,
+  useAccount,
+} from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
 
 // The account control (docs/PRODUCT-MODEL.md §2.5): one control, last in the
 // bar, at every size. Signed in, your initials, whose menu holds who you are,
-// where your changes are (the save dot's long form), Settings, the theme,
-// Install, on a phone Feedback, Support and Notifications, About, and Sign
-// out last. Signed out, an outline "Sign in" that goes to /signin, and ⋯
-// beside it with the same menu's rows 3 to 7. One menu at every size, the
-// kit's ActionMenu (a sheet on phones). Sign-in is invited, never required.
+// where your changes are, Settings, the theme, Install, on a phone Feedback,
+// Support and Notifications, About, and Sign out last. Signed out, an outline
+// "Sign in" that goes to /signin, and ⋯ beside it with the rest. Sign-in is
+// invited, never required.
 //
 // While /api/me answers it draws what this browser last saw, from the frame
-// snapshot the head script read before the first paint (~/lib/boot-hints):
-// the initials in their circle, or "Sign in" and ⋯. Nothing moves when
-// the answer comes.
+// snapshot the head script read (~/lib/boot-hints), so nothing moves when the
+// answer comes.
 
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
+// Its words at every width: an arrow alone below 430px wasn't read as
+// "Sign in" (the phone audit), and the bar makes room for them (Share is in
+// the product's menu on a phone: ~/features/share/share-button).
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  // On a phone too narrow for its words, its icon alone, as quiet as the
-  // bar's other icon buttons (`BAR_ICON_BUTTON`).
-  "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:border-transparent max-[430px]:bg-transparent max-[430px]:px-0 max-[430px]:text-muted",
+  // Under 340 its sides give the schedule's name 8px, still 44px wide.
+  "w-whole max-md:min-h-7 max-[340px]:px-2",
 );
 
 export function AccountButton({
   phoneItems = null,
   note = null,
   signInPage = false,
-  side = "bottom",
 }: {
-  /** Where its menu opens: under it, or beside it. */
-  side?: "bottom" | "right";
   /**
    * The page is sign-in itself: "Sign in" is drawn as the page you're on.
    */
@@ -84,16 +83,12 @@ export function AccountButton({
   if (status === "loading" && last !== "signed-out")
     return <AccountPlaceholder />;
   if (status === "signed-in" && user)
-    return (
-      <AccountMenu
-        user={user}
-        phoneItems={phoneItems}
-        note={note}
-        side={side}
-      />
-    );
+    return <AccountMenu user={user} phoneItems={phoneItems} note={note} />;
   return (
-    <span data-account-entry="" className="flex items-center gap-1">
+    <span
+      data-account-entry=""
+      className="flex items-center gap-1 max-md:gap-2"
+    >
       {/* While /api/me answers after a signed-out visit, the flags are
           this browser's last: sign-in's place follows the head script's
           mark, so nothing moves if it was turned off. */}
@@ -105,7 +100,7 @@ export function AccountButton({
           }
         />
       ) : null}
-      <MoreMenu phoneItems={phoneItems} side={side} />
+      <MoreMenu phoneItems={phoneItems} />
     </span>
   );
 }
@@ -123,6 +118,8 @@ function AccountPlaceholder() {
       className="flex items-center"
     >
       <span
+        // As wide as the button it stands for: a phone's 44px (styles.css).
+        data-bar-target=""
         className={cn(
           BAR_BUTTON,
           "pointer-events-none px-1.5 [:root[data-boot-account=out]_&]:hidden",
@@ -137,16 +134,18 @@ function AccountPlaceholder() {
           )}
         />
       </span>
-      {/* Drawn, as they'll be: the bar's end is its final shape from the
-          first frame, not filled in after the rest (review round 9). */}
-      <span className="pointer-events-none hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
+      {/*
+       * Drawn, as they'll be: the bar's end is its final shape from the first
+       * frame.
+       */}
+      <span className="pointer-events-none hidden items-center gap-1 max-md:gap-2 [:root[data-boot-account=out]_&]:flex">
         <span
           className={cn(
             SIGN_IN_CLASS,
             "[:root[data-boot-signin=off]_&]:hidden",
           )}
         >
-          <SignInFace />
+          Sign in
         </span>
         <span className={BAR_ICON_BUTTON}>
           <Ellipsis size={16} strokeWidth={1.75} />
@@ -157,11 +156,10 @@ function AccountPlaceholder() {
 }
 
 /**
- * "Sign in", to /signin and back to this page. On the sign-in page itself
- * it's drawn all the same, the page you're on (`here`): the bar's end is
- * the same everywhere, and what its first frame drew stays (the owner,
- * review round 14: an unseen placeholder painted "Sign in", then took it
- * away, leaving a hole in the bar).
+ * "Sign in", to /signin and back to this page. On the sign-in page itself it's
+ * drawn all the same (`here`), so the bar's end is the same everywhere. There
+ * it goes nowhere, so it isn't a stop for Tab, and a press can't reload the
+ * page and lose the way back.
  */
 function SignInLink({
   here,
@@ -172,52 +170,40 @@ function SignInLink({
 }) {
   if (here)
     return (
-      // Its tooltip is the pitch it has on every page: never its own
-      // words again (CLAUDE.md), and its name where it's its icon alone.
-      <WithTooltip label={signInPitch(pagePathname())}>
-        <a
-          href="/signin"
-          aria-current="page"
-          className={cn(SIGN_IN_CLASS, className)}
-        >
-          <SignInFace />
-        </a>
-      </WithTooltip>
+      // biome-ignore lint/a11y/useValidAnchor: the page you're on, so nowhere to go
+      <a
+        role="link"
+        aria-disabled="true"
+        aria-current="page"
+        className={cn(SIGN_IN_CLASS, "pointer-events-none", className)}
+      >
+        Sign in
+      </a>
     );
   return (
-    <WithTooltip label={signInPitch(pagePathname())}>
-      <a
-        href="/signin"
-        onClick={(event) => {
-          // Back to this very page, search and all, as it is when pressed.
-          event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
-        }}
-        className={cn(SIGN_IN_CLASS, className)}
-      >
-        <SignInFace />
-      </a>
-    </WithTooltip>
+    <a
+      href="/signin"
+      onClick={(event) => {
+        // Back to this very page, search and all, as it is when pressed.
+        event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
+      }}
+      className={cn(SIGN_IN_CLASS, className)}
+    >
+      Sign in
+    </a>
   );
 }
 
 /** Signed out: ⋯, the account menu's rows 3 to 7. */
-function MoreMenu({
-  phoneItems,
-  side,
-}: {
-  phoneItems: ReactNode;
-  side: "bottom" | "right";
-}) {
+function MoreMenu({ phoneItems }: { phoneItems: ReactNode }) {
   return (
     <ActionMenu
       title="More"
       tooltip="Settings, theme and more"
       align="end"
-      side={side}
       // At least 300px, and as wide as its widest row (the Theme row), so
-      // nothing in it ever runs past its edge or scrolls it sideways; in
-      // whole pixels, so its end-aligned edge isn't on a half pixel
-      // (review round 10: x = 963.5).
+      // nothing in it scrolls it sideways; in whole pixels, so its end-aligned
+      // edge isn't on a half pixel.
       className="w-whole min-w-[300px]"
       trigger={
         <button type="button" aria-label="More" className={BAR_ICON_BUTTON}>
@@ -276,12 +262,10 @@ function AccountMenu({
   user,
   phoneItems,
   note,
-  side,
 }: {
   user: MeUser;
   phoneItems: ReactNode;
   note: string | null;
-  side: "bottom" | "right";
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -291,12 +275,12 @@ function AccountMenu({
       title="Account"
       tooltip="Your account, settings and theme"
       align="end"
-      side={side}
       className="w-[336px]"
       trigger={
         <button
           type="button"
           data-account-entry=""
+          data-private=""
           aria-label={
             note ? `Account: ${user.name}, ${note}` : `Account: ${user.name}`
           }
@@ -324,15 +308,6 @@ function AccountMenu({
       />
     </ActionMenu>
   );
-}
-
-/**
- * The page's pathname, for the pitch. The bar re-renders as the route
- * changes; on the server there's no page yet, and the pitch only shows once
- * its tooltip opens.
- */
-function pagePathname(): string {
-  return typeof window === "undefined" ? "/" : window.location.pathname;
 }
 
 /** Who's signed in and where their changes are, the shared rows, then Sign out. */
@@ -376,7 +351,7 @@ function AccountItems({
       <ActionMenuSeparator />
       <ActionMenuItem
         keepOpen
-        note="Your schedules and plans stay on this device."
+        note={SIGN_OUT_NOTE}
         icon={<LogOut aria-hidden="true" className="text-muted" />}
         onSelect={() => run(false)}
       >
@@ -384,9 +359,9 @@ function AccountItems({
       </ActionMenuItem>
       <ActionMenuItem
         keepOpen
-        note={REMOVE_TOOLTIP}
+        note={`For a shared computer. ${REMOVE_NOTE}`}
         // Taken off this device, not deleted: they stay on the account.
-        icon={<Minus aria-hidden="true" className="text-muted" />}
+        icon={<MonitorX aria-hidden="true" className="text-muted" />}
         onSelect={() => run(true)}
       >
         Sign out and remove plans from this device
@@ -396,20 +371,6 @@ function AccountItems({
           <p role="status">{failed}</p>
         </ActionMenuText>
       ) : null}
-    </>
-  );
-}
-
-/** "Sign in": its words, or where they don't fit its icon with the words unseen. */
-function SignInFace() {
-  return (
-    <>
-      <LogIn
-        strokeWidth={1.75}
-        aria-hidden="true"
-        className="hidden max-[430px]:block"
-      />
-      <span className="max-[430px]:sr-only">Sign in</span>
     </>
   );
 }

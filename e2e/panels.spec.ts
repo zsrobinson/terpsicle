@@ -5,7 +5,7 @@ import { signInNewUser } from "./test-user";
 // The sidebar's panels (docs/RULES.md): space separates sections, never a
 // line, and every panel's header is one line, its status after its title, so
 // switching tools or products never moves it. This walks the scheduler's tabs, a
-// course's details and Plan's Progress at 1440.
+// course's details and Plan's Overview at 1440.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -86,19 +86,23 @@ function titleY(page: Page): Promise<number | null> {
  */
 function headerRuleY(page: Page): Promise<number | null> {
   return page.evaluate(() => {
-    const header = [
-      ...document.querySelectorAll(
-        "[data-workbench-panel] [data-panel-header]",
-      ),
-    ].find(
-      (el) =>
-        el.getBoundingClientRect().height > 0 &&
-        el.checkVisibility({
-          visibilityProperty: true,
-          opacityProperty: true,
-        }) &&
-        !el.closest("[inert]"),
-    );
+    // On a phone the tool strip owns the rule. Search adds its field below.
+    const strip = document.querySelector("[data-tool-strip]");
+    const header =
+      strip?.parentElement ??
+      [
+        ...document.querySelectorAll(
+          "[data-workbench-panel] [data-panel-header]",
+        ),
+      ].find(
+        (el) =>
+          el.getBoundingClientRect().height > 0 &&
+          el.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          }) &&
+          !el.closest("[inert]"),
+      );
     if (!header) return null;
     const top =
       header.closest("[data-workbench-drawer]")?.getBoundingClientRect().top ??
@@ -126,10 +130,18 @@ test("the hairline under a panel's header stays put from tool to tool, Search's 
       await open(tool);
       await expect(
         page
-          .locator("[data-panel-header] h2")
+          .locator(
+            isMobile ? "[data-drawer-panel] h2" : "[data-panel-header] h2",
+          )
           .filter({ hasText: tool === "Courses" ? /^Schedule A/ : tool })
           .first(),
       ).toBeAttached({ timeout: 20_000 });
+      if (isMobile)
+        await expect(
+          page.locator(
+            "[data-tool-strip] [aria-pressed=true] [data-tab-label]",
+          ),
+        ).toHaveText(tool);
       // The drawer comes to rest.
       await page.waitForTimeout(500);
       bands.set(tool, await headerRuleY(page));
@@ -163,7 +175,7 @@ test("the hairline under a panel's header stays put from tool to tool, Search's 
       if ((await button.getAttribute("aria-pressed")) !== "true")
         await button.click();
     },
-    ["Progress", "Search", "Problems", "Search"],
+    ["Overview", "Search", "Overview", "Search"],
   );
 });
 
@@ -231,17 +243,17 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
   await expect(genEds).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Credits", exact: true })
-      .locator("[data-figure]"),
-  ).toHaveCount(3);
+      .getByRole("region", { name: "Plan summary", exact: true })
+      .getByTestId("plan-credits"),
+  ).toHaveText("104 of 120");
   expect(await ruleProblems(page)).toEqual([]);
-  // Progress (no status) and Problems (one) alike. Search's header is its
-  // field: no title on screen to line up, in the same band.
+  // Search's header is its field: no title on screen to line up, in the same
+  // band.
   const titles = new Map<string, number | null>();
   const bands = new Map<string, number | null>();
-  titles.set("Progress", await titleY(page));
-  bands.set("Progress", await headerRuleY(page));
-  for (const tool of ["Search", "Problems", "Progress"]) {
+  titles.set("Overview", await titleY(page));
+  bands.set("Overview", await headerRuleY(page));
+  for (const tool of ["Search", "Overview"]) {
     await page
       .getByRole("navigation", { name: "Plan views" })
       .getByRole("button", { name: new RegExp(`^${tool}\\b`) })
@@ -261,21 +273,15 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
     ys.length === 1 && ys[0] !== null,
     `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
   ).toBe(true);
-  // Every group of GenEds has its label, and the rows under each keep one
-  // pitch: no space stands in for a rule.
-  const groups = await genEds.locator("section").evaluateAll((sections) =>
-    sections.map((s) => ({
-      labelled: s.querySelector("[data-section-header]") !== null,
-      tops: [...s.querySelectorAll("li")].map(
-        (li) => li.getBoundingClientRect().top,
-      ),
-    })),
-  );
-  expect(groups.map((g) => g.labelled)).toEqual(groups.map(() => true));
+  // The met GenEds, unfolded: rows at one pitch, no space standing in for a
+  // rule.
+  await genEds.getByRole("button", { expanded: false }).click();
+  const tops = await genEds
+    .getByRole("listitem")
+    .evaluateAll((rows) => rows.map((li) => li.getBoundingClientRect().top));
+  expect(tops.length).toBeGreaterThan(1);
   const pitches = new Set(
-    groups.flatMap(({ tops }) =>
-      tops.slice(1).map((top, i) => Math.round(top - (tops[i] ?? 0))),
-    ),
+    tops.slice(1).map((top, i) => Math.round(top - (tops[i] ?? 0))),
   );
   expect([...pitches]).toHaveLength(1);
 });
@@ -291,9 +297,13 @@ function headerLines(page: Page) {
       return r.top + r.height / 2;
     };
     return [
-      ...document.querySelectorAll<HTMLElement>("[data-panel-header]"),
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-panel-header], [data-tool-strip]",
+      ),
     ].flatMap((header) => {
-      const title = header.querySelector("h2");
+      const title = header.querySelector<HTMLElement>(
+        "h2, [aria-pressed=true] [data-tab-label]",
+      );
       if (!title || header.closest("[inert]") || !title.checkVisibility())
         return [];
       if (header.getBoundingClientRect().height === 0) return [];
@@ -321,10 +331,14 @@ test("a panel's header is one line, the same in every product", async ({
   const seen: (Awaited<ReturnType<typeof headerLines>>[number] & {
     where: string;
   })[] = [];
-  const look = async (where: string, title: string | RegExp) => {
+  const look = async (where: string, title: string | RegExp, tool = false) => {
     await expect(
       page
-        .locator("[data-panel-header] h2")
+        .locator(
+          isMobile && tool
+            ? "[data-tool-strip] [aria-pressed=true] [data-tab-label]"
+            : "[data-panel-header] h2",
+        )
         .filter({ hasText: title, visible: true }),
     ).toBeVisible({ timeout: 20_000 });
     for (const line of await headerLines(page)) seen.push({ where, ...line });
@@ -342,7 +356,7 @@ test("a panel's header is one line, the same in every product", async ({
     ["Register", "Register"],
   ] as const) {
     await openScheduleTool(page, isMobile, tool);
-    await look(`Schedule, ${tool}`, title);
+    await look(`Schedule, ${tool}`, isMobile ? tool : title, true);
   }
   // Generate's results: a Back before the title, its status after it.
   await openScheduleTool(page, isMobile, "Generate");
@@ -359,9 +373,9 @@ test("a panel's header is one line, the same in every product", async ({
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.goto("/plan/problems?demo=1");
+  await page.goto("/plan?demo=1");
   await raised();
-  await look("Plan, Problems", "Problems");
+  await look("Plan, Overview", "Overview", true);
 
   const at = JSON.stringify(seen, null, 1);
   expect(
@@ -418,7 +432,7 @@ function coursesHeader(page: Page) {
     });
 }
 
-test("Courses' header always says the credits: the count goes first, then the end of the name", async ({
+test("Courses keeps the credits whole as the schedule name grows", async ({
   page,
   isMobile,
 }) => {
@@ -431,28 +445,63 @@ test("Courses' header always says the credits: the count goes first, then the en
     .getByRole("button", { name: "Actions for Schedule A", exact: true })
     .filter({ visible: true })
     .last();
-  await expect(
-    page.locator("[data-header-facts=kept]").filter({ visible: true }),
-  ).toHaveText("16 credits", { timeout: 20_000 });
-  // "Schedule A" and Main, in the narrowest panel (320px) and the next.
-  const short = { credits: true, cut: false };
-  if (!isMobile) {
+  // On a phone the schedule's name stays in the bar. The first row
+  // below the strip has both counts and the schedule's actions.
+  const phoneFacts = async (name: string, cut: boolean) => {
+    const facts = page.locator("[data-panel-facts]").filter({
+      has: page.getByRole("button", {
+        name: `Actions for ${name}`,
+        exact: true,
+      }),
+    });
+    await expect(facts).toBeInViewport({ ratio: 1 });
+    await expect(facts).toContainText(/16 credits.*5 courses/);
+    await expect
+      .poll(() =>
+        facts.evaluate((el) => {
+          const counts = el.firstElementChild;
+          return counts && counts.scrollWidth <= counts.clientWidth;
+        }),
+      )
+      .toBe(true);
+    const label = page.getByRole("banner").locator("[data-plan-name]");
+    await expect(label).toHaveText(name);
+    await expect(label).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() => label.evaluate((el) => el.scrollWidth > el.clientWidth))
+      .toBe(cut);
+  };
+  if (isMobile) {
+    await phoneFacts("Schedule A", false);
+  } else {
+    await expect(
+      page.locator("[data-header-facts=kept]").filter({ visible: true }),
+    ).toHaveText("16 credits", { timeout: 20_000 });
+    const short = { credits: true, cut: false };
     await page.setViewportSize({ width: 1000, height });
     await expect
       .poll(() => coursesHeader(page))
       .toMatchObject({ ...short, count: false });
+    await page.setViewportSize({ width: 1440, height });
+    await expect
+      .poll(() => coursesHeader(page))
+      .toMatchObject({ ...short, count: true });
   }
-  await page.setViewportSize({ width: isMobile ? 390 : 1440, height });
-  await expect
-    .poll(() => coursesHeader(page))
-    .toMatchObject({ ...short, count: true });
 
   await actions.click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
-  const field = page.locator("[data-panel-header] input");
-  await field.fill("Spring with the hard math sequence");
+  const field = page.getByRole("textbox", { name: "Schedule name" });
+  const longName = "Spring with the hard math sequence";
+  await field.fill(longName);
   await field.press("Enter");
-  for (const width of isMobile ? [390, 320] : [1440, 1024, 1000]) {
+  if (isMobile) {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height });
+      await phoneFacts(longName, true);
+    }
+    return;
+  }
+  for (const width of [1440, 1024, 1000]) {
     await page.setViewportSize({ width, height });
     await expect
       .poll(() => coursesHeader(page), `the long name at ${width}px`)
@@ -460,7 +509,6 @@ test("Courses' header always says the credits: the count goes first, then the en
     // About 8 characters and an ellipsis, at the least.
     expect((await coursesHeader(page)).name).toBeGreaterThanOrEqual(72);
   }
-  if (isMobile) return;
   // Cut short, it says the rest in its tooltip.
   await page.locator("[data-panel-header] h2 .truncate").first().hover();
   await expect(

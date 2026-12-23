@@ -20,12 +20,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import {
   GroupHeader,
   ListRow,
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { pinnedTop } from "~/components/workbench/clear-of-toast";
 import {
   bySectionCode,
   collapsedGroupKey,
@@ -54,7 +56,7 @@ import {
   testudoCourseUrl,
 } from "~/core/schema";
 import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
-import { formatDateSpan } from "~/core/time";
+import { formatDateSpan, TESTUDO_NO_TIMES } from "~/core/time";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { WatchingMark } from "~/features/alerts/watching-mark";
 import { removeCourse } from "~/features/courses/actions";
@@ -63,22 +65,22 @@ import { SeatMeter } from "~/features/courses/seat-meter";
 import { switchSection } from "~/features/schedule/actions";
 import {
   COARSE_POINTER,
+  MOBILE_QUERY,
   useIsMobile,
   useMediaQuery,
 } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
-import { TONE_TEXT } from "~/lib/emphasis";
 import { lazyComponent } from "~/lib/lazy-component";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_REVEAL, RowList } from "~/ui/list-row";
+import { ROW_COVER, ROW_REVEAL, RowList } from "~/ui/list-row";
 import { OutsideLink } from "~/ui/outside-link";
-import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import { FitProblem, isFitProblem } from "./fit-problem";
 import { InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
 import { SeatBell } from "./seat-bell";
@@ -86,7 +88,6 @@ import { SeatWords } from "./seat-words";
 import type { SectionSheetProps } from "./section-sheet";
 import {
   deliveryWords,
-  fitWords,
   meetingKindWords,
   meetingWords,
   saysMeetingKinds,
@@ -94,14 +95,12 @@ import {
 } from "./words";
 import { meetingsWrap } from "./wrap-together";
 
-// Sections (SPEC §3.4): one list for every course, whether it has one
-// section or ninety, grouped by instructor. A row is its section's code,
-// times and rooms, then its seats, then what's wrong with it if anything is.
-// The whole row adds or switches to it, full or not; the plan's own has a
+// Sections (SPEC §3.4): one list for every course, grouped by instructor. The
+// whole row adds or switches to its section, full or not; the plan's own has a
 // check, which takes it back out. On a touch screen that's the row's button,
-// and a tap on the row opens the rest of its actions (./section-sheet). Many sections add "Only fits" and pin the
-// plan's own on top. Rows preview on the calendar when hovered; ↑/↓/↵ there
-// move the same highlight.
+// and a tap on the row opens the rest of its actions (./section-sheet). Many
+// sections add "Only fits" and pin the plan's own on top. Rows preview on the
+// calendar when hovered; ↑/↓/↵ there move the same highlight.
 
 export interface SectionsProps {
   course: Course;
@@ -121,11 +120,8 @@ export interface SectionsProps {
   openReviews: ReadonlySet<string>;
   onToggleReviews: (name: string) => void;
   onJumpToGrades: () => void;
-  /**
-   * The "Sections" heading's level: 3 under the drill-in's h2, 2 on a
-   * course's page, right under its h1 (headings go down one at a time).
-   */
-  level?: 2 | 3;
+  /** How many rows are drawn so far (`CourseDetails`' batches). */
+  drawn: number;
 }
 
 /**
@@ -176,8 +172,29 @@ export function Sections(props: SectionsProps) {
   return <SectionList {...props} />;
 }
 
+/** How many of the longest lines stand in for the rows still to come. */
+const LONGEST = 6;
+
+/**
+ * The course's longest meetings, for the first rows to be laid out with
+ * (`useMeetingsLayout`): the list's layout is every row's, so a long room in a
+ * row that isn't drawn yet counts from the start.
+ */
+function longestMeetings(course: Course): Meeting[] {
+  const length = (m: Meeting) => meetingWhen(m).length + meetingPlace(m).length;
+  return course.sections
+    .flatMap((s) => s.meetings)
+    .sort((a, b) => length(b) - length(a))
+    .slice(0, LONGEST);
+}
+
 function SectionList(props: SectionsProps) {
-  const { course, fit, placedCode } = props;
+  const { course, fit, placedCode, drawn } = props;
+  const more = drawn < course.sections.length;
+  const toCome = useMemo(
+    () => (more ? longestMeetings(course) : null),
+    [more, course],
+  );
   const [onlyFits, setOnlyFits] = useState(false);
   const collapsed = useUi((s) => s.collapsedGroups);
   const toggleGroup = useUi((s) => s.toggleGroup);
@@ -185,7 +202,7 @@ function SectionList(props: SectionsProps) {
   const many = sectionCountSize(n) === "many";
   const fitting = fit ? countFittingSections(fit, course) : null;
   // Core's rule, so the bar, the groups and "Only fits" agree: a section
-  // with no set times fits (ARHU338's sections all "Contact the department").
+  // with no set times fits (ARHU338's sections all "Contact department…").
   const fits = (s: Section) => !fit || sectionFits(fit, course, s);
   const visible = (s: Section) => !onlyFits || s.code === placedCode || fits(s);
   const placed = course.sections.find((s) => s.code === placedCode);
@@ -193,18 +210,65 @@ function SectionList(props: SectionsProps) {
   const groups = groupSectionsByInstructor(course);
   const headed = hasGroupHeaders(groups);
   const [meetings, kindsFit] = useMeetingsLayout();
+  // With Undo at the foot of a short drawer, pinning both bands leaves
+  // less than a row. Keep the instructor, let the controls scroll away.
+  const short = useMediaQuery(`${MOBILE_QUERY} and (max-height: 740px)`);
+  const snap = useUi((s) => s.drawerSnap);
+  const list = useRef<HTMLElement>(null);
+  const last = useRef(placedCode);
+  const pending = useRef(false);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (last.current !== placedCode) {
+      last.current = placedCode;
+      pending.current =
+        !!placedCode &&
+        !!el?.closest("[data-workbench-drawer]") &&
+        (snap === "peek" || !el.contains(document.activeElement));
+    }
+    // The week can pick a section long before the drawer rises or a long
+    // course has drawn that instructor. The message may have expired by then.
+    if (!el || !pending.current || snap === "peek" || !placed) return;
+    const group = groups.find((g) => g.sections.includes(placed));
+    if (group) {
+      const key = collapsedGroupKey(course.code, group);
+      if (collapsed.includes(key)) {
+        toggleGroup(key);
+        return;
+      }
+    }
+    const row = el.querySelector('[data-section][aria-current="true"]');
+    const scroller = el.closest<HTMLElement>("[data-panel-body]");
+    if (!row || !scroller) return;
+    scroller.scrollTop +=
+      row.getBoundingClientRect().top - pinnedTop(scroller, row);
+    pending.current = false;
+  });
   const [only] = groups;
+  // Rows left to draw, group by group down the list. A closed group's cost
+  // nothing, and its header comes once everything over it is there.
+  let left = drawn;
+  let lines = toCome;
+  const take = (group: InstructorGroup, closed = false) => {
+    const sections = group.sections.filter(visible).sort(bySectionCode);
+    const rows = closed && left > 0 ? sections : sections.slice(0, left);
+    const lead = !closed && rows.length > 0 ? lines : null;
+    if (lead) lines = null;
+    if (!closed) left -= rows.length;
+    return { count: sections.length, rows, toCome: lead };
+  };
 
   return (
     <KindsFit.Provider value={kindsFit}>
       <section
+        ref={list}
         aria-label="Sections"
+        aria-busy={more || undefined}
         data-testid="sections"
         className="@container/sections"
       >
         <SectionHeader
-          sticky
-          level={props.level}
+          sticky={!short}
           title="Sections"
           count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
           right={
@@ -250,20 +314,23 @@ function SectionList(props: SectionsProps) {
           ) : null}
           {!headed && only ? <GroupNote {...props} group={only} /> : null}
           {headed
-            ? groups.map((g) => (
-                <InstructorGroupRows
-                  key={g.name}
-                  {...props}
-                  group={g}
-                  sections={g.sections.filter(visible)}
-                  closed={collapsed.includes(collapsedGroupKey(course.code, g))}
-                  onToggle={() =>
-                    toggleGroup(collapsedGroupKey(course.code, g))
-                  }
-                />
-              ))
+            ? groups.map((g) => {
+                const key = collapsedGroupKey(course.code, g);
+                const closed = collapsed.includes(key);
+                return (
+                  <InstructorGroupRows
+                    key={g.name}
+                    {...props}
+                    short={short}
+                    group={g}
+                    {...take(g, closed)}
+                    closed={closed}
+                    onToggle={() => toggleGroup(key)}
+                  />
+                );
+              })
             : only
-              ? rows(props, only.sections.filter(visible))
+              ? sectionRows(props, take(only))
               : null}
           {onlyFits && !course.sections.some(visible) ? (
             <PanelNote
@@ -286,33 +353,53 @@ function SectionList(props: SectionsProps) {
   );
 }
 
+/** A group's rows drawn so far (`useRowsDrawn`). */
+type DrawnRows = {
+  readonly rows: readonly Section[];
+  /** On the list's first row: `longestMeetings` of the ones to come. */
+  readonly toCome: readonly Meeting[] | null;
+};
+
 /** A list, so a screen reader says how many sections there are and can skip past them. */
-function rows(props: SectionsProps, sections: readonly Section[]): ReactNode {
-  if (sections.length === 0) return null;
+function sectionRows(
+  props: SectionsProps,
+  { rows, toCome }: DrawnRows,
+): ReactNode {
+  if (rows.length === 0) return null;
   return (
     <RowList as="ul" divided glide={false}>
-      {[...sections].sort(bySectionCode).map((s) => (
-        <SectionRow key={s.code} {...props} section={s} />
+      {rows.map((s, i) => (
+        <SectionRow
+          key={s.code}
+          {...props}
+          section={s}
+          toCome={i === 0 ? toCome : null}
+        />
       ))}
     </RowList>
   );
 }
 
 function InstructorGroupRows({
+  short,
   group,
-  sections,
+  count: n,
+  rows,
+  toCome,
   closed,
   onToggle,
   ...props
-}: SectionsProps & {
-  group: InstructorGroup;
-  /** What "Only fits" leaves. */
-  sections: readonly Section[];
-  closed: boolean;
-  onToggle: () => void;
-}) {
-  if (sections.length === 0) return null;
-  const n = sections.length;
+}: SectionsProps &
+  DrawnRows & {
+    short: boolean;
+    group: InstructorGroup;
+    /** How many sections "Only fits" leaves. */
+    count: number;
+    closed: boolean;
+    onToggle: () => void;
+  }) {
+  // A group whose rows are all still to come comes with them.
+  if (rows.length === 0) return null;
   return (
     <div
       data-group={collapsedGroupKey(props.course.code, group)}
@@ -323,7 +410,7 @@ function InstructorGroupRows({
         nested
         sticky
         // Its words are the toggle, so its tooltip has room beside them.
-        className="[&>[data-group-toggle]]:flex-initial"
+        className={cn("[&>[data-group-toggle]]:flex-initial", short && "top-0")}
         open={!closed}
         onToggle={onToggle}
         toggleLabel={`${closed ? "Show" : "Hide"} ${group.name ? `${group.name}'s sections` : "the TBA sections"}`}
@@ -342,7 +429,7 @@ function InstructorGroupRows({
       />
       <InstructorFacts group={group} {...props} />
       <Collapse open={!closed} speed="slow">
-        {rows(props, sections)}
+        {sectionRows(props, { rows, toCome })}
       </Collapse>
     </div>
   );
@@ -423,13 +510,11 @@ function useWatchable(
 }
 
 /**
- * Every section's meetings in a list lay out one way (docs/RULES.md §12):
- * when one line's room wouldn't fit beside its time, in any row, every
- * line's room goes under its time, in every row. Decided for the whole list
- * (`data-meetings` on it), never row by row: 0211 inline beside 0231
- * stacked made rows of two heights at 320px. Measured
- * again whenever the list's size changes, either way: as the sidebar
- * widens, rows go back inline.
+ * Every section's meetings in a list lay out one way (docs/RULES.md §12): when
+ * one line's room wouldn't fit beside its time, in any row, every line's room
+ * goes under its time, in every row (`data-meetings` on the list). Measured
+ * again whenever the list's size changes, so rows go back inline as the sidebar
+ * widens.
  */
 function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
   const [box, setBox] = useState<HTMLElement | null>(null);
@@ -488,23 +573,32 @@ const KIND_WIDTH = 68;
 /** Whether every row's lines have room for their meetings' kinds, whole. */
 const KindsFit = createContext(true);
 
+/** "Tu 2–2:50pm". */
+const meetingWhen = (meeting: Meeting) =>
+  meetingWords(meeting, { kind: false, place: false });
+
+/** "ESJ 2101", "Online", or nothing. */
+const meetingPlace = (meeting: Meeting) =>
+  meeting.online
+    ? meeting.timed
+      ? "Online"
+      : ""
+    : [meeting.building, meeting.room].filter(Boolean).join(" ");
+
 /**
  * One meeting: "Tu 2–2:50pm  ESJ 2101  Discussion", its room (and kind)
  * under its time when the list says so (`useMeetingsLayout`).
  */
 function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
-  const when = meetingWords(meeting, { kind: false, place: false });
-  const place = meeting.online
-    ? meeting.timed
-      ? "Online"
-      : ""
-    : [meeting.building, meeting.room].filter(Boolean).join(" ");
+  const when = meetingWhen(meeting);
+  const place = meetingPlace(meeting);
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2" data-line="">
       {/* Each part measured by its words, an inline span. */}
       <span className="tnum shrink-0">
         <span data-part="" data-time="">
           {when}
+          {meeting.timed ? <EasternMark /> : null}
         </span>
       </span>
       {place || kind ? (
@@ -532,6 +626,7 @@ const SectionSheet = lazyComponent(
 const SectionRow = memo(function SectionRow({
   section,
   pinned = false,
+  toCome = null,
   course,
   termId,
   placedCode,
@@ -543,6 +638,8 @@ const SectionRow = memo(function SectionRow({
   section: Section;
   /** The copy under "Your section": it doesn't scroll itself into view. */
   pinned?: boolean;
+  /** Lines of rows not drawn yet, measured with this one's and never seen. */
+  toCome?: readonly Meeting[] | null;
 }) {
   const key = sectionKey(course.code, section.code);
   const previewed = useUi((s) => s.previewSection === key);
@@ -628,15 +725,21 @@ const SectionRow = memo(function SectionRow({
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1" data-meeting-lines="">
             {section.meetings.length === 0 ? (
-              <span className="text-muted">
-                Contact the department for times
-              </span>
+              <span className="text-muted">{TESTUDO_NO_TIMES}</span>
             ) : (
               section.meetings.map((m, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
                 <MeetingLine key={i} meeting={m} kind={kinds} />
               ))
             )}
+            {toCome ? (
+              <div aria-hidden="true" className="invisible h-0 overflow-hidden">
+                {toCome.map((m, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: never reordered
+                  <MeetingLine key={i} meeting={m} kind={false} />
+                ))}
+              </div>
+            ) : null}
           </div>
           {readOnly ? null : (
             <RowAction
@@ -749,7 +852,7 @@ function TouchActions({
       data-row-open=""
       onPointerDown={() => void SectionSheet.preload()}
       onClick={onClick}
-      className={cn("absolute inset-0", RADIUS.row)}
+      className={cn("absolute inset-0", ROW_COVER)}
     />
   );
   if (!opened)
@@ -834,10 +937,6 @@ export function SectionMeta({
   extras: readonly (string | null | undefined)[];
 }) {
   const label = fit ? evaluateFit(fit, course, section) : null;
-  const problem =
-    label?.kind === "overlaps" || label?.kind === "not-enough-time"
-      ? fitWords(label)
-      : null;
   return (
     <div
       className="tnum min-w-0 flex-1 text-pretty text-muted text-xs"
@@ -852,9 +951,9 @@ export function SectionMeta({
         <span key={w}> · {w}</span>
       ))}
       {current ? <span className="sr-only"> In {planName}</span> : null}
-      {problem ? (
-        <div data-section-status="" className={TONE_TEXT.warn}>
-          {problem}
+      {isFitProblem(label) ? (
+        <div data-section-status="">
+          <FitProblem label={label} />
         </div>
       ) : null}
     </div>
@@ -862,10 +961,10 @@ export function SectionMeta({
 }
 
 /**
- * What a click on the row does, as its button: a plus adds it, arrows switch
- * to it from the plan's other section. That button covers the row and shows
- * its icon on hover. The plan's own has a check that stays (a minus on
- * hover), which takes it back out.
+ * What a click on the row does, as its button: a plus adds it, arrows switch to
+ * it from the plan's other section. That button covers the row and shows its
+ * icon on hover. The plan's own has a check (a minus on hover), which takes it
+ * back out.
  */
 function RowAction({
   course,
@@ -937,7 +1036,8 @@ function RowAction({
           "-my-0.5 text-muted [&_svg]:size-4",
           touch
             ? "relative z-10 hit"
-            : "static! before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+            : "static! hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+          !touch && ROW_COVER,
           !touch && !previewed && ROW_REVEAL,
         )}
         onClick={() => switchSection(course.code, code, "list")}

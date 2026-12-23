@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import type { CatalogIndex } from "~/core/catalog";
 import { courseColors } from "~/core/color";
 import {
   type CourseCode,
@@ -8,7 +7,7 @@ import {
   type Day,
   type SectionKey,
 } from "~/core/schema";
-import { sectionWeekItems } from "~/core/time";
+import { type SectionTimes, sectionWeekItems } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
 import { RADIUS } from "~/ui/radius";
 
@@ -25,14 +24,21 @@ export function MiniWeek({
   index,
   colors,
   marks,
-  className,
 }: {
   sections: readonly SectionKey[];
-  index: CatalogIndex;
+  /** The catalog's own index, or a sample's few sections (/agents). */
+  index: {
+    readonly sections: ReadonlyMap<
+      SectionKey,
+      {
+        readonly course: { readonly code: CourseCode };
+        readonly section: SectionTimes;
+      }
+    >;
+  };
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   /** Sections that conflict. */
   marks?: ReadonlySet<SectionKey>;
-  className?: string;
 }) {
   // A course without a stored color shows the one adding this plan gives it.
   const resolved = courseColors(
@@ -64,7 +70,7 @@ export function MiniWeek({
   return (
     <div
       aria-hidden
-      className={cn("grid h-full gap-0.5", className)}
+      className="grid h-full gap-0.5"
       style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
     >
       {days.map((day) => (

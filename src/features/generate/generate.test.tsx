@@ -6,12 +6,17 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { use } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog";
 import { plansInTerm } from "~/core/plans";
-import { currentView, goTo } from "~/features/schedule/schedule-nav";
+import type { GenerateDraftItem, GenerateResult } from "~/core/schema";
+import { createEmptyPlan, redo, undo } from "~/features/schedule/actions";
+import { currentView, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
 import {
+  aCourse,
   aFourYear,
   aFourYearEntry,
   aFourYearWildcardEntry,
@@ -34,18 +39,31 @@ import {
 } from "~/worker/generator";
 import { GeneratePanel } from "./generate-panel";
 import { ResultDetails } from "./result-details";
-import { resetGenerateRun, setGenerator, useGenerateRun } from "./run-store";
+import { setGenerator, useGenerateRun } from "./run-store";
 
 const panels: ShellRoutes = {
   tabs: { generate: GeneratePanel },
   drills: { "generated-plan": ResultDetails },
 };
 
+/** A drill-in's chunk still on its way: its view never comes. */
+const NEVER = new Promise<never>(() => undefined);
+function StillLoading(): null {
+  use(NEVER);
+  return null;
+}
+
+/** The same, with a result's details that haven't arrived. */
+const detailsLoading: ShellRoutes = {
+  ...panels,
+  drills: { "generated-plan": StillLoading },
+};
+
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
 /** The shell on the demo plans with the Generate tab open. */
-async function renderGenerate() {
-  const view = await renderShell({ routes: [panels] });
+async function renderGenerate(routes: ShellRoutes = panels) {
+  const view = await renderShell({ routes: [routes] });
   await act(async () => {
     useWorkspace.setState({
       plans: [...demoPlans],
@@ -108,16 +126,82 @@ async function addFrom(user: User, name: RegExp) {
   return screen.findByRole("menuitem", { name });
 }
 
+/**
+ * The courses matching `codes` a result's row names, checking that each is
+ * there once: by its times where they tell the row apart, else after "with".
+ */
+function namedOnce(row: HTMLElement, codes: RegExp): string[] {
+  const words = row.textContent ?? "";
+  const named = words.match(codes) ?? [];
+  expect(new Set(named).size, words).toBe(named.length);
+  const timed = Array.from(
+    row.querySelectorAll("[data-result-class]"),
+    (c) => c.textContent ?? "",
+  );
+  const rest = named.filter((code) => !timed.some((t) => t.includes(code)));
+  if (rest.length > 0)
+    expect(words.replace(/\s+/g, " ")).toContain(`with ${rest.join(" + ")}`);
+  return named;
+}
+
+/** Moves the mouse over a row, to somewhere it wasn't (`x`). */
+const point = (user: User, target: HTMLElement, x: number) =>
+  user.pointer({ target, coords: { x, y: 0 } });
+
 describe("Generate", () => {
   beforeEach(() => {
     localStorage.clear();
-    resetGenerateRun();
+    useGenerateRun.getState().reset();
     setGenerator(createInProcessGenerator());
     vi.mocked(track).mockClear();
   });
   afterEach(() => {
     setGenerator(null);
     vi.restoreAllMocks();
+  });
+
+  it("waits for saved inputs and respects an intentionally empty draft when restoring an option", async () => {
+    await renderGenerate();
+    act(() =>
+      goTo({
+        tab: "generate",
+        drill: { kind: "generated-plan", resultId: "CMSC351-0301" },
+      }),
+    );
+    expect(await screen.findByText("Finding this schedule…")).toBeVisible();
+    act(() => {
+      useGenerateDrafts.getState().setDraft(fixtureTermId, EMPTY_DRAFT);
+      useUi.setState({ restored: true });
+    });
+    expect(
+      await screen.findByText("That option is no longer available."),
+    ).toBeVisible();
+    expect(useGenerateRun.getState().status.kind).toBe("idle");
+    expect(courseField()).toBeVisible();
+    expect(draft()).toEqual(EMPTY_DRAFT);
+  });
+
+  it("keeps its suggestions while a newer catalog's index is built", async () => {
+    const { user } = await renderGenerate();
+    emptyForm();
+    await user.click(courseField());
+    await user.keyboard("CMSC35");
+    await screen.findByRole("option", { name: /^CMSC351/ });
+    act(() =>
+      useCatalog.setState(({ byTerm }) => {
+        const term = byTerm[fixtureTermId];
+        if (!term) throw new Error("No term yet");
+        const index = buildCatalogIndex(fixtureTermId, [
+          ...term.index.courses.values(),
+          aCourse({ code: "CMSC359", title: "Just Added" }),
+        ]);
+        return { byTerm: { ...byTerm, [fixtureTermId]: { ...term, index } } };
+      }),
+    );
+    expect(screen.getByRole("option", { name: /^CMSC351/ })).toBeVisible();
+    expect(
+      await screen.findByRole("option", { name: /^CMSC359/ }),
+    ).toBeVisible();
   });
 
   it("adds courses from suggestions and switches them between required and optional", async () => {
@@ -405,9 +489,7 @@ describe("Generate", () => {
     reload.mockRestore();
   });
 
-  it("compares each row with the plan its details compare it with, and names the option once", async () => {
-    // A row counts what differs from the same plan its details mark it
-    // against, and its name says which sections.
+  it("builds every row the same, leaves the comparison to the details, and names the option once", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
     await user.click(
@@ -417,30 +499,25 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    const at = rows.findIndex((row) =>
-      /^\d+ sections? differs?$/.test(
-        within(row).getByTestId("result-apart").textContent ?? "",
-      ),
-    );
-    expect(at).toBeGreaterThanOrEqual(0);
-    const open = within(rows[at] as HTMLElement).getByRole("button", {
-      name: new RegExp(
-        `^Option ${at + 1}: .* sections? differs? from ${demoPlan.name}: `,
-      ),
-    });
-    const [, course, section] =
-      open
-        .getAttribute("aria-label")
-        ?.match(new RegExp(`from ${demoPlan.name}: (\\S+) (\\d{4})`)) ?? [];
+    // Its days and hours first, then what's under them, in that order, to
+    // a screen reader too.
+    for (const [i, row] of rows.entries()) {
+      const open = within(row).getByRole("button");
+      const said = [...row.querySelectorAll("[data-phrase]")].map((p) =>
+        (p.textContent ?? "").replace(/^ · /, ""),
+      );
+      expect(open).toHaveAccessibleName(`Option ${i + 1}: ${said.join(" · ")}`);
+      expect(said[0]).toMatch(/off$|days?$/);
+    }
+    const at = 1;
+    const open = within(rows[at] as HTMLElement).getByRole("button");
     await user.click(open);
     expect(
       screen.getByText(/^\d+, compared with Schedule A$/),
     ).toBeInTheDocument();
-    // The details mark that section as a change from the same plan.
+    // The details mark what changed from that plan; the list doesn't.
     expect(
-      within(
-        screen.getByRole("list", { name: "Courses and sections" }),
-      ).getByTestId(`result-section-${course}-${section}`),
+      screen.getByRole("list", { name: "Courses and sections" }),
     ).toHaveTextContent(/New|Was /);
     // "Option N" on screen once, in the header beside Back; the heading
     // is for a screen reader.
@@ -532,6 +609,77 @@ describe("Generate", () => {
     expect(termPlans()).toHaveLength(before);
   });
 
+  // The details are a drill-in whose chunk and first render can come
+  // seconds later on a slow phone; the week waited for them to publish the
+  // option, and moved as they did, with no tap near it (Screens, CLS).
+  it("draws the opened schedule on the week as it opens, before its details arrive", async () => {
+    const { user } = await renderGenerate(detailsLoading);
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByRole("list", { name: "Generated schedules" });
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("the run should be done");
+    const [first, second] = status.result.results;
+    if (!first || !second) throw new Error("expected two results");
+    const classesOf = (sections: readonly string[]) =>
+      sections.flatMap((key) =>
+        screen.queryAllByRole("button", {
+          name: new RegExp(`^${key.replace("-", " ")}[,:]`),
+        }),
+      );
+    await act(async () =>
+      openDrill({ kind: "generated-plan", resultId: first.id }),
+    );
+    // Nothing has published it: the week has it from the address.
+    expect(useUi.getState().previewPlan).toBeNull();
+    expect(screen.getByText("Previewing Option 1.")).toBeVisible();
+    for (const key of first.sections)
+      expect(classesOf([key]), key).not.toHaveLength(0);
+    // Stepping to the next one is that one at once, too.
+    await act(async () =>
+      openDrill({ kind: "generated-plan", resultId: second.id }),
+    );
+    expect(screen.getByText("Previewing Option 2.")).toBeVisible();
+    for (const key of second.sections)
+      expect(classesOf([key]), key).not.toHaveLength(0);
+  });
+
+  it("steps to the next schedule from the open one, Back still the list", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    const next = screen.getByRole("button", { name: "Next schedule" });
+    const previous = screen.getByRole("button", { name: "Previous schedule" });
+    const count = screen.getByText(/^1 of \d+$/);
+    expect(count).toHaveTextContent(/^1 of \d+$/);
+    // Nothing before the first, and pressing there goes nowhere.
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    await user.click(previous);
+    expect(count).toHaveTextContent(/^1 of /);
+
+    await user.click(next);
+    expect(useUi.getState().previewPlan?.label).toBe("Option 2");
+    expect(count).toHaveTextContent(/^2 of /);
+    // The same button, still under the finger and in focus.
+    expect(next).toHaveFocus();
+    await user.click(previous);
+    expect(useUi.getState().previewPlan?.label).toBe("Option 1");
+
+    await user.click(next);
+    await user.click(screen.getByRole("button", { name: "Back to Generate" }));
+    expect(currentPath()).toBe("/schedule/generate?view=results");
+    expect(
+      screen.getByRole("list", { name: "Generated schedules" }),
+    ).toBeVisible();
+  });
+
   it("previews a result on the calendar while the mouse is over it", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
@@ -543,15 +691,72 @@ describe("Generate", () => {
     });
     const [first, second] = within(list).getAllByTestId("generated-plan");
     if (!first || !second) throw new Error("expected two results");
-    await user.hover(second);
+    // The list landing under a mouse at rest is not pointing at a row.
+    fireEvent.pointerEnter(first, { pointerType: "mouse" });
+    expect(useUi.getState().previewPlan).toBeNull();
+    await point(user, second, 1);
     expect(useUi.getState().previewPlan?.label).toBe("Option 2");
     expect(screen.getByText("Previewing Option 2.")).toBeVisible();
-    await user.hover(first);
+    await point(user, first, 2);
     expect(useUi.getState().previewPlan?.label).toBe("Option 1");
     await user.unhover(first);
     expect(useUi.getState().previewPlan).toBeNull();
     // Nothing is saved or opened by looking.
     expect(currentView().drill).toBeNull();
+  });
+
+  it("starts over with a new empty schedule, and Undo puts it all back", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByRole("list", { name: "Generated schedules" });
+    const built = draft();
+    act(() => createEmptyPlan(fixtureTermId));
+    // Those results were made for the other schedule.
+    expect(
+      await screen.findByRole("button", { name: "Generate schedules" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Generated schedules" })).toBe(
+      null,
+    );
+    expect(currentPath()).not.toContain("view=results");
+    expect(draft()).toBeUndefined();
+    expect(screen.queryByRole("combobox", { name: /^CMSC351: / })).toBeNull();
+    // The list someone built comes back with the schedule it was for.
+    act(() => void undo("shortcut"));
+    expect(draft()).toEqual(built);
+    // Redo is a new empty schedule again, and Undo the same list.
+    act(() => void redo());
+    expect(draft()).toBeUndefined();
+    act(() => void undo("shortcut"));
+    expect(draft()).toEqual(built);
+  });
+
+  it("a run still going stops with a new empty schedule", async () => {
+    const { user } = await renderGenerate();
+    const cancel = vi.fn();
+    let land: (r: GenerateResult) => void = () => {};
+    setGenerator({
+      run: () => ({
+        result: new Promise((resolve) => {
+          land = resolve;
+        }),
+        cancel,
+      }),
+    });
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await waitFor(() =>
+      expect(useGenerateRun.getState().status.kind).toBe("running"),
+    );
+    act(() => createEmptyPlan(fixtureTermId));
+    expect(cancel).toHaveBeenCalled();
+    await act(async () => land({} as GenerateResult));
+    expect(useGenerateRun.getState().status.kind).toBe("idle");
   });
 
   it("suggests what to loosen when nothing fits, and applying one generates again", async () => {
@@ -762,8 +967,11 @@ describe("Generate", () => {
     await user.keyboard("{ArrowUp}");
     expect(first).toHaveFocus();
     expect(useUi.getState().previewPlan?.label).toBe("Option 1");
-    // Leaving the list takes the preview with it.
+    // Tab moves through them too.
     await user.tab();
+    expect(useUi.getState().previewPlan?.label).toBe("Option 2");
+    // Leaving the list takes the preview with it.
+    act(() => screen.getByRole("combobox", { name: /^Prefer/ }).focus());
     expect(useUi.getState().previewPlan).toBeNull();
     expect(currentView().drill).toBeNull();
   });
@@ -853,11 +1061,16 @@ describe("Generate", () => {
     const list = await screen.findByRole("list", {
       name: "Generated schedules",
     });
-    // The row says how many ways give the same week; the details list them.
-    expect(
-      within(list).getAllByText(/^same week \d+ ways$/)[0],
-    ).toBeInTheDocument();
+    // How many ways give the same week is the details' to say.
+    expect(list).not.toHaveTextContent(/same week/i);
     await user.click(screen.getByRole("button", { name: /^Option 1: / }));
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("the run should be done");
+    const ways = status.result.results[0]?.equivalents.count ?? 0;
+    expect(ways).toBeGreaterThan(1);
+    expect(screen.getByText("Same week").parentElement).toHaveTextContent(
+      `Same week${ways.toLocaleString("en-US")} ways`,
+    );
     const sections = screen.getByRole("list", {
       name: "Courses and sections",
     });
@@ -996,20 +1209,21 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    // Each row's name says the sections that differ from the open plan.
-    expect(
-      within(rows[1] as HTMLElement).getByRole("button", {
-        name: new RegExp(
-          `from ${demoPlan.name}: .*(CMSC351|MUSC130|PHIL140) \\d{4}`,
-        ),
-      }),
-    ).toBeVisible();
+    // Which of the choices it took, on every row while they vary.
+    for (const row of rows) expect(row).toHaveTextContent(/with (MUSC|PHIL)\d/);
 
     const includes = screen.getByRole("combobox", { name: "Includes: any" });
     await user.click(includes);
     await user.click(await screen.findByRole("option", { name: /^PHIL140/ }));
-    for (const row of within(list).getAllByTestId("generated-plan"))
-      expect(row).toHaveTextContent("PHIL140");
+    // What every one listed takes is said once, over the list, and on none.
+    expect(screen.getByTestId("results-shared")).toHaveTextContent(
+      /^All: .*with PHIL140/,
+    );
+    for (const row of within(list).getAllByTestId("generated-plan")) {
+      expect(within(row).getByRole("button")).not.toHaveAccessibleName(
+        /with PHIL140/,
+      );
+    }
     await user.click(
       screen.getByRole("combobox", { name: "Includes: PHIL140" }),
     );
@@ -1106,6 +1320,51 @@ describe("Generate", () => {
     expect(courseField()).toHaveAttribute("aria-describedby", hint.id);
   });
 
+  it.each<[string, GenerateDraftItem[]]>([
+    [
+      "optional courses",
+      ["ENGL101", "MUSC130", "PHIL140"].map((courseCode) => ({
+        kind: "course",
+        courseCode,
+        required: false,
+      })),
+    ],
+    [
+      "a pick-2 group",
+      [
+        {
+          kind: "pick",
+          id: "two",
+          count: 2,
+          courses: ["ENGL101", "MUSC130", "PHIL140"].map((courseCode) => ({
+            courseCode,
+          })),
+        },
+      ],
+    ],
+  ])("names each course a plan took once: %s", async (_, choices) => {
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        items: [
+          { kind: "course", courseCode: "CMSC351", required: true },
+          ...choices,
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const list = await screen.findByRole("list", {
+      name: "Generated schedules",
+    });
+    const named = within(list)
+      .getAllByTestId("generated-plan")
+      .flatMap((row) => namedOnce(row, /ENGL101|MUSC130|PHIL140/g));
+    expect(named).not.toEqual([]);
+  });
+
   it("generates with a wildcard and shows which course each plan took", async () => {
     const { user } = await renderGenerate();
     act(() =>
@@ -1130,7 +1389,7 @@ describe("Generate", () => {
     });
     const rows = within(list).getAllByTestId("generated-plan");
     for (const row of rows)
-      expect(row).toHaveTextContent(/with CMSC4\d\d[A-Z]?/);
+      expect(namedOnce(row, /CMSC4\d\d[A-Z]?/g)).toHaveLength(1);
     expect(track).toHaveBeenCalledWith(
       "generate_run",
       expect.objectContaining({ courses: 1, wildcards: ["pattern"] }),

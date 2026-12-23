@@ -1,25 +1,22 @@
-import { Check, Copy } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { copyText } from "~/features/share/clipboard";
-import { Button } from "~/ui/button";
+import { CopyButton } from "~/ui/copy-button";
 import { Input } from "~/ui/input";
 import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
-import { PAGE_PROSE } from "~/ui/page-section";
+import { AgentPrompts } from "./agent-prompts";
 import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
 import { SitePage } from "./site-page";
 
-// `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who
-// use AI apps. The owner wanted it findable in the app ("if people do
-// use agents, terpsicle will be a helpful set of tools and skills"), so
-// it's linked from every menu's About items and the page footer. Written
-// from docs/MCP.md; change both together.
+// `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who use AI apps.
+// It's linked from every menu's About items and the page footer. Written from
+// docs/MCP.md; change both together. In the order a reader needs it: what it
+// is, connect it, what to ask (./agent-prompts), then the limits and signing
+// in.
 //
-// Only the three personal AI apps the owner names ("this will really just
-// be used in personal ai things not cli's. so like claude, chatgpt and
-// gemini basically"), each linking to its own help page for adding a
-// custom connector rather than steps of ours, "since they likely update a
-// lot" (2026-12-10). Each app gets at most one line on where it lives.
+// Only three personal AI apps, not CLIs, each linking to its own help page for
+// adding a custom connector rather than steps of ours, since those change
+// often.
 
 /**
  * The server's one address, for course data and, once you sign in, your
@@ -38,7 +35,7 @@ type AgentApp = {
   helpOf: string;
 };
 
-/** The three apps the owner supports, in rough order of use at UMD. */
+/** The three supported apps, in rough order of use at UMD. */
 export const AGENT_APPS: readonly AgentApp[] = [
   {
     name: "Claude",
@@ -71,18 +68,24 @@ export function AgentsPage() {
         status="Ask Claude, ChatGPT or Gemini about UMD courses, from the same data as Schedule."
       />
       <article className="flex flex-col gap-8">
-        <p className={PAGE_PROSE}>
-          Terpsicle's course data is open to AI apps through a free MCP server.
-          Ask yours to find a gen-ed that fits around your classes, compare
-          professors, or build a schedule.
-        </p>
-
         <LegalSection title="Connect it">
           <p>
-            Add this address to your app as a custom connector. Course data
-            needs no sign-in.
+            Add this address to your app as a custom connector. It's a free MCP
+            server, and course data needs no sign-in.
           </p>
-          <CopyField text={MCP_URL} label="Server address" />
+          <div className="flex items-center gap-2">
+            <Input
+              readOnly
+              value={MCP_URL}
+              aria-label="Server address"
+              onFocus={(e) => e.currentTarget.select()}
+              className="ident flex-1"
+            />
+            <CopyButton
+              copy={() => copyText(MCP_URL)}
+              said="Server address copied"
+            />
+          </div>
           <RowList
             as="ul"
             divided
@@ -96,31 +99,12 @@ export function AgentsPage() {
           </RowList>
         </LegalSection>
 
-        <LegalSection title="What it can do">
-          <NamedList
-            items={[
-              {
-                name: "Find courses",
-                children:
-                  "by words, department, gen-ed, level or credits, and only the ones with a section that fits around classes you already have",
-              },
-              {
-                name: "Read sections",
-                children:
-                  "meeting times, rooms, instructors with their ratings, and Testudo's live seat counts with the time they're from",
-              },
-              {
-                name: "Plan ahead",
-                children:
-                  "whether a course is likely to run in a later term, and who taught it before",
-              },
-              {
-                name: "Build schedules",
-                children:
-                  "conflict-free weeks from a list of courses, or a check of sections you picked, each with a link that opens it in Schedule",
-              },
-            ]}
-          />
+        <LegalSection title="Try asking">
+          <p>
+            Copy one, or ask your own. The answers here are samples: real
+            courses, with made-up people and numbers.
+          </p>
+          <AgentPrompts />
         </LegalSection>
 
         <LegalSection title="What it can't do">
@@ -134,7 +118,7 @@ export function AgentsPage() {
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
             >
-              Terms
+              terms of use
             </ProseLink>{" "}
             say.
           </p>
@@ -212,37 +196,5 @@ function AppRow({ app }: { app: AgentApp }) {
     >
       <h3 className="emph-label">{app.name}</h3>
     </ListRow>
-  );
-}
-
-/**
- * Something to paste somewhere else: the kit's field, read-only and in
- * mono, and Copy beside it. Its words say what it does, so no tooltip.
- */
-function CopyField({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="flex items-center gap-2">
-      <Input
-        readOnly
-        value={text}
-        aria-label={label}
-        onFocus={(e) => e.currentTarget.select()}
-        className="ident flex-1"
-      />
-      {/* Named by its words, beside the field they copy. */}
-      <Button
-        variant="outline"
-        onClick={async () => {
-          if (await copyText(text)) setCopied(true);
-        }}
-      >
-        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-        {copied ? "Copied" : "Copy"}
-      </Button>
-      <span role="status" className="sr-only">
-        {copied ? `${label} copied` : ""}
-      </span>
-    </div>
   );
 }

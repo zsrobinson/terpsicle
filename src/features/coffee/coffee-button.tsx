@@ -7,12 +7,10 @@ import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
 
-// The coffee button, "Support Terpsicle" (the owner, 2026-09-28): in the
-// family bar's account cluster, a small popover asks whether Terpsicle
-// helps, and links out to Terpsicle's Buy Me a Coffee page. Its words are
-// about supporting Terpsicle, not a person (the owner, 2026-09-30: "remove
-// 'me'"). It never nags: nothing opens it but a click. On phones, where the
-// bar has no room for it, it's a link in the account menu instead.
+// The coffee button, "Support Terpsicle": in the family bar's account cluster,
+// a small popover asks whether Terpsicle helps, and links out to its Buy Me a
+// Coffee page. Its words are about supporting Terpsicle, not a person. Nothing
+// opens it but a click. On phones it's a link in the account menu instead.
 
 export const COFFEE_URL = "https://buymeacoffee.com/zsrobinson";
 
@@ -46,12 +44,7 @@ export const CoffeeHeart = createLucideIcon("coffee-heart", [
 ]);
 
 /** The bar's button and its popover, on tablets and desktops. */
-export function CoffeeButton({
-  side = "bottom",
-}: {
-  /** Where its tooltip and card open: under it, or beside it (the sidebar's foot). */
-  side?: "bottom" | "right";
-} = {}) {
+export function CoffeeButton() {
   const [open, setOpen] = useState(false);
   return (
     <Popover
@@ -61,7 +54,7 @@ export function CoffeeButton({
         if (next) track("coffee_opened", {});
       }}
     >
-      <WithTooltip label="Support Terpsicle" side={side}>
+      <WithTooltip label="Support Terpsicle" side="bottom">
         <PopoverTrigger
           render={
             <button
@@ -81,7 +74,7 @@ export function CoffeeButton({
           <CoffeeHeart size={16} aria-hidden="true" />
         </PopoverTrigger>
       </WithTooltip>
-      <PopoverContent side={side} align="end" className="w-[272px]">
+      <PopoverContent side="bottom" align="end" className="w-[272px]">
         <p className="text-sm">{COFFEE_PITCH}</p>
         <WithTooltip label="Opens Buy Me a Coffee in a new tab" side="bottom">
           <Button

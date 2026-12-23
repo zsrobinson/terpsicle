@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   PanelBody,
+  PanelFacts,
   PanelHeader,
   PanelNote,
   SectionHeader,
@@ -70,7 +71,7 @@ export function CoursesPanel() {
     // shimmer as if its courses were coming.
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <PanelHeader title="Courses" />
+        <PanelHeader tool title="Courses" />
         <PanelNote>Your courses show here once the catalog loads.</PanelNote>
       </div>
     );
@@ -99,25 +100,25 @@ export function CoursesPanel() {
           `${placed.length} ${placed.length === 1 ? "course" : "courses"}`,
         ]),
   ].filter((fact) => fact != null);
+  // The counts roll as courses come and go (§5, row 3).
+  const counts = facts.map((fact) => <Digits key={fact} text={fact} />);
+  const menu =
+    current.source === "own" ? (
+      <ScheduleMenu current={current} onRename={rename.start} />
+    ) : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
+        // A phone's bar has the schedule's name, and its mark when it's main.
+        tool={phone && !rename.input}
         title={rename.input ?? <PlanHeading current={current} />}
-        // The counts roll as courses come and go (§5, row 3).
-        facts={
-          rename.input
-            ? undefined
-            : facts.map((fact) => <Digits key={fact} text={fact} />)
-        }
+        facts={rename.input ? undefined : counts}
         keep={sharedTerm ? 2 : 1}
-        right={
-          current.source === "own" ? (
-            <ScheduleMenu current={current} onRename={rename.start} />
-          ) : undefined
-        }
+        right={menu}
       />
-      <PanelBody className="pt-2 pb-6">
+      <PanelBody className="pt-2 pb-6 max-md:pt-1">
+        {rename.input ? null : <PanelFacts facts={counts} right={menu} />}
         <DraftLine current={current} />
         {readOnly ? (
           <p className="px-4 pt-1 pb-2 text-muted text-xs">
@@ -206,7 +207,8 @@ function useDrawn(
   courses: boolean,
   walks: boolean,
 ): boolean {
-  const [drawn, setDrawn] = useState<TermId | null>(null);
+  // Everything in already (back from another product): drawn from the start.
+  const [drawn, setDrawn] = useState(courses && walks ? termId : null);
   const ready = termId !== null && ((courses && walks) || drawn === termId);
   useEffect(() => {
     if (!termId || (!courses && !ready)) return;

@@ -3,21 +3,12 @@ import {
   type ConnectionVerdict,
   type Message,
   PACE_MPH,
-  TIGHT_SHARE,
-  type TravelMode,
   type TravelSettings,
 } from "../schema";
 import { feetPerMinute } from "./walk";
+import { VERDICT_WORDS } from "./walk-words";
 
 // Words and numbers for connection details and the "How?" link (SPEC §3.7).
-
-export const VERDICT_WORDS = {
-  ok: "Plenty of time",
-  tight: "Tight",
-  insufficient: "Not enough time",
-  unknown: "No route data yet",
-  "no-route": "No route on UMD's map",
-} as const satisfies Record<ConnectionVerdict, string>;
 
 /**
  * "Not enough time: 18 min to get there, 10 min between classes. You'd be
@@ -55,11 +46,8 @@ export function verdictMessage(connection: Connection): Message {
 
 /** Every number in the estimate, for "How?" and connection details. */
 export type TravelMath = {
-  readonly mode: TravelMode;
   readonly distanceFeet: number;
   readonly mph: number;
-  /** mph × 88. */
-  readonly feetPerMinute: number;
   /** distance ÷ feet per minute, before rounding up. */
   readonly exactMinutes: number;
   /** Rounded up to whole minutes. */
@@ -67,10 +55,6 @@ export type TravelMath = {
   readonly extraMinutes: number;
   /** walkingMinutes + extraMinutes: the number the verdict uses. */
   readonly totalMinutes: number;
-  readonly gapMinutes: number;
-  /** The walk is tight from this many minutes on (75% of the gap). */
-  readonly tightFromMinutes: number;
-  readonly verdict: ConnectionVerdict;
 };
 
 /** null when the connection has no distance yet. */
@@ -80,20 +64,14 @@ export function travelMath(
 ): TravelMath | null {
   if (connection.distanceFeet === null || connection.walkMinutes === null)
     return null;
-  const fpm = feetPerMinute(settings);
-  const exact = connection.distanceFeet / fpm;
+  const exact = connection.distanceFeet / feetPerMinute(settings);
   return {
-    mode: connection.mode,
     distanceFeet: connection.distanceFeet,
     mph: PACE_MPH[settings.pace],
-    feetPerMinute: fpm,
     exactMinutes: exact,
     walkingMinutes: Math.ceil(exact),
     extraMinutes: settings.extraMinutes,
     totalMinutes: connection.walkMinutes,
-    gapMinutes: connection.gapMinutes,
-    tightFromMinutes: TIGHT_SHARE * connection.gapMinutes,
-    verdict: connection.verdict,
   };
 }
 

@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ProgressView } from "~/features/four-year/progress-panel";
+import { planTitle } from "~/core/seo/tab-title";
+import { OverviewView } from "~/features/four-year/overview-panel";
 
-// Plan's Progress tool, its first (docs/PRODUCT-MODEL.md §3): credits by
-// kind and every GenEd, in the sidebar at `/plan`.
+// Plan's Overview, its first tool: the plan's credits and GPA, the GenEds
+// left and its problems, in the sidebar at `/plan`.
 export const Route = createFileRoute("/plan/")({
-  staticData: { planView: "progress" },
-  component: ProgressView,
+  staticData: { planView: "overview" },
+  head: () => ({ meta: [{ title: planTitle({}) }] }),
+  component: OverviewView,
 });

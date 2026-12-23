@@ -3,7 +3,7 @@
 // a crawler or a first visit gets them from the edge. Its keys include the
 // Worker version, so a deploy never serves HTML naming the last deploy's
 // scripts. Anything else stays `no-cache`.
-import { hasSessionCookie } from "~/core/routing";
+import { carriesSession } from "../auth/presence";
 
 /**
  * Fresh at the edge for 10 minutes, then served stale for up to a day while
@@ -34,7 +34,7 @@ export function pageCaching(request: Request): "shared" | "private" | null {
   const url = new URL(request.url);
   if (!isSharedPagePath(url.pathname)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
-  return hasSessionCookie(request.headers.get("Cookie")) ? "private" : "shared";
+  return carriesSession(request) ? "private" : "shared";
 }
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;

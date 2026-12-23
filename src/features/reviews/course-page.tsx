@@ -49,10 +49,9 @@ import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
 import { FilterRow } from "./filter-list";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
-import { RatingSummary } from "./instructor-page";
 import { useReviewsLevel, useSignedIn } from "./level";
 import { GradesBlock } from "./planetterp-blocks";
-import { CombinedRatingBadge } from "./rating";
+import { CombinedRatingBadge, RatingSummary } from "./rating";
 import {
   ReviewBox,
   type ReviewBoxState,
@@ -199,7 +198,7 @@ export function CoursePage({
     );
 
   const box = (
-    <div ref={boxRef} className="scroll-mt-20">
+    <div ref={boxRef} className="scroll-mt-6">
       {composer ?? (
         <ReviewBox
           state={boxState}
@@ -234,7 +233,11 @@ export function CoursePage({
     <>
       <PageSection size="reading" title="Grades">
         {grades ? (
-          <GradesBlock record={grades} gradesThrough={data.gradesThrough} />
+          <GradesBlock
+            record={grades}
+            gradesThrough={data.gradesThrough}
+            caption={`Grades in ${code}`}
+          />
         ) : (
           <PanelNote className={PAGE_NOTE}>
             PlanetTerp has no grades for {code} yet.
@@ -280,11 +283,9 @@ export function CoursePage({
             <PageHeader
               size="reading"
               title={
-                // One box the row you opened it from grows into
-                // (~/lib/view-transition); a wrapped inline one can't be.
                 // The code is the line over the name, and stays in the
                 // heading, since it's what the page is.
-                <span className="block" data-vt-course={code}>
+                <span className="block">
                   {title ? (
                     <>
                       <span className={cn(PAGE_EYEBROW, "ident mb-1")}>
@@ -343,7 +344,6 @@ export function CoursePage({
                 {withPages.length > 0 ? (
                   <ReviewFilter
                     label="Instructor"
-                    tooltip={`One instructor's reviews and grades in ${code}`}
                     all="All instructors"
                     value={null}
                     options={withPages.map((r) => ({
@@ -560,14 +560,15 @@ function TermGroup({
     <div className="flex flex-col gap-1">
       {/* The term over its names, a rule filling the rest of its line, so
           one term reads apart from the next (owner, 2026-09-29). */}
-      <h3 className="emph-heading flex items-center gap-3 text-sm">
+      {/* Wraps where large text needs it, never past a phone's edge. */}
+      <h3 className="emph-heading flex flex-wrap items-center gap-x-3 text-sm">
         <span className="shrink-0">{label}</span>
         {now ? (
           <span className="shrink-0 font-normal text-muted text-xs">
             Teaching now
           </span>
         ) : null}
-        <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
+        <span aria-hidden="true" className="h-px min-w-6 flex-1 bg-hairline" />
       </h3>
       <RowList as="ul" aria-label={`Taught ${code} in ${label}`} edge="column">
         {group.rows.map((row) => (

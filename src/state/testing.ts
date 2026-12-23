@@ -31,10 +31,10 @@ export function resetStores(): void {
 
 /**
  * Stores as the app has them once loaded with nothing saved yet: workspace
- * hydrated, terms loaded from the fixtures' mock bucket into `client` (a
- * fresh test client unless given; the page's, in the app). Returns it.
- * An options object, so `beforeEach(loadStores)` (which passes the test's
- * context) still gets a fresh client.
+ * hydrated, terms loaded from the fixtures' mock bucket into `client` (a fresh
+ * test client unless given). Returns it. An options object, so
+ * `beforeEach(loadStores)` (which passes the test's context) still gets a fresh
+ * client.
  */
 export async function loadStores({
   client = createTestQueryClient(),
@@ -82,10 +82,10 @@ export function openPlanNow(): Plan | undefined {
 
 /**
  * `window.location` with some of it replaced, for a test that stubs it (a
- * `reload` to watch). Its own address fields are getters a spread doesn't
- * copy, and the bar reads the path (~/lib/boot-hints, `barPageHere`):
- * without them, a route's error page threw while drawing its bar and drew
- * it again, until the test worker ran out of memory (CI, review round 16).
+ * `reload` to watch). Its own address fields are getters a spread doesn't copy,
+ * and the bar reads the path (~/lib/boot-hints, `barPageHere`): without them, a
+ * route's error page throws while drawing its bar and draws again until the
+ * test worker runs out of memory.
  */
 export function locationWith(overrides: Partial<Location>): Location {
   const real = window.location;

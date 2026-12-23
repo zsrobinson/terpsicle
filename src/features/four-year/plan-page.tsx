@@ -5,12 +5,14 @@ import {
   type ReactNode,
   Suspense,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
+import { movesDrawer } from "~/components/workbench/drawer-return";
 import {
   lazyDrawer,
   Workbench,
@@ -22,31 +24,47 @@ import {
   railHint,
   WorkbenchRail,
 } from "~/components/workbench/rail";
+import {
+  PLAN_COLUMN,
+  PlanPending,
+} from "~/components/workbench/semesters-skeleton";
 import { SkipLinks } from "~/components/workbench/skip-links";
+import { semesterCounts } from "~/core/four-year/loading-shape";
+import { statusResolver } from "~/core/four-year/status";
 import { defaultFirstTerm } from "~/core/four-year/terms";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
 import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
 import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
-import { claimAccountSync } from "~/features/prefs/synced-prefs";
+import {
+  claimAccountSync,
+  useAccountPrefsSettled,
+} from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { rememberFourYear } from "~/lib/boot-hints";
+import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
+import { indexOf } from "~/lib/history-index";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
+import { holdTransitions } from "~/lib/view-transition";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
-import { PANEL_HEADER_ROW } from "~/ui/page-header";
-import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
+import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { StartPageSkeleton } from "~/ui/start-page";
 import { createDocForImport, openDemoPlan } from "./actions";
 import { Board } from "./board";
-import { fourYearDb, startFourYear, useReloadWhenIndexStale } from "./data";
+import {
+  fourYearDb,
+  startFourYear,
+  useFourYearFacts,
+  useReloadWhenIndexStale,
+} from "./data";
 import { resetTranscriptImport } from "./import-state";
 import {
   CLOSE_DRILL,
   isDrilled,
+  type PlanModel,
   PlanModelProvider,
   type PlanNav,
   PlanNavProvider,
@@ -55,22 +73,24 @@ import {
 import { PlanBar } from "./plan-bar";
 import { PLAN_SIDEBAR_FRAME_ID, PlanSidebarContent } from "./plan-sidebar";
 import { useActiveFourYear, useFourYear } from "./store";
-import { PlanSummary } from "./summary";
+import { PlanTabTitle } from "./tab-title";
 import { PlanToasts } from "./toasts";
-import { clickRailView, openView } from "./view-nav";
-import { PLAN_VIEWS, ProblemsBadge } from "./views";
+import { clickRailView, openProblems, openView } from "./view-nav";
+import { PLAN_VIEWS } from "./views";
 import {
   INITIAL_PLAN_WORKBENCH,
   PLAN_BOARD_ID,
   PLAN_SIDEBAR_ID,
+  planDrawerReturn,
+  planDrawerSnap,
   usePlanWorkbench,
 } from "./workbench-store";
 
 // `/plan` (docs/V3.md §2.13): the four-year plan, local first, on the
 // scheduler's workbench (src/components/workbench; docs/COHESION.md §4): the family
-// bar with the plan's name, a rail of Plan's three tools (Progress, Search,
-// Problems), the open view in the sidebar and the four-year grid as the
-// canvas (./board.tsx) under the plan's totals. A phone stacks the grid's
+// bar with the plan's name, a rail of Plan's two tools (Overview, Search),
+// the open view in the sidebar and the four-year grid as the canvas
+// (./board.tsx). A phone stacks the grid's
 // cards, with the sidebar in the same drawer as the scheduler's. The first
 // visit, with no plan yet, is a page of its own, and so is Import, a reading
 // page (docs/PRODUCT-MODEL.md §3).
@@ -150,7 +170,7 @@ function usePlanSync(ready: boolean) {
   }, [ready, signedIn, userId]);
 }
 
-/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`3` the tools, Esc closes a course. */
+/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1` and `2` the tools, Esc closes a course. */
 function Shortcuts({ nav }: { nav: PlanNav }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
@@ -191,18 +211,31 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
  * another view or a course opens a collapsed sidebar and raises a resting
  * drawer to half. Arriving isn't a move: on a phone the drawer rests at
  * peek, whatever the address, so the semesters are what you see and nothing
- * moves as the page loads (docs/PRODUCT-MODEL.md §2.3).
+ * moves as the page loads (docs/PRODUCT-MODEL.md §2.3). Back returns each
+ * view at the height it had, even after a drag (drawer-return.ts).
  */
 function useWorkbenchFollowsUrl(nav: PlanNav) {
+  const router = useRouter();
   const { tab, course, credit } = nav.search;
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
   const last = useRef<string | null>(null);
+  const drill = course !== undefined || credit !== undefined;
+  const wasDrill = useRef(false);
+  const at = useRef(0);
+  const snap = usePlanWorkbench((s) => s.drawerSnap);
   useEffect(() => {
     // Import is a page of its own: coming back from it is an arrival too.
     const first = last.current === null || last.current.startsWith("import ");
     const moved = last.current !== place;
     last.current = place;
+    const from = at.current;
+    const index = indexOf(router.history.location.state);
+    at.current = index;
+    // The details' own Back, where it closes them in place.
+    const closed = index === from && wasDrill.current && !drill;
+    wasDrill.current = drill;
     if (first) {
+      planDrawerReturn.reset();
       // Each visit starts with the sidebar open, and the drawer at peek
       // unless the first visit's way in asked for its view
       // (`arriveWithDrawerUp`).
@@ -219,19 +252,52 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     if (!moved) return;
     const ui = usePlanWorkbench.getState();
     if (!ui.sidebarOpen) ui.setSidebarOpen(true);
-    if (ui.keepDrawer) usePlanWorkbench.setState({ keepDrawer: false });
-    else if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
-  }, [place]);
+    if (ui.keepDrawer) {
+      planDrawerReturn.reset();
+      usePlanWorkbench.setState({ keepDrawer: false });
+    } else if (index < from || closed) {
+      const to = planDrawerReturn.back(closed ? index - 1 : index);
+      if (to) ui.setDrawerSnap(to);
+    } else {
+      // The layer left keeps its height for Back, moved or not.
+      if (index > from) planDrawerReturn.leaving(from, snap);
+      // Let the drawer's focus handler keep full if Search already raised
+      // it in this commit.
+      if (snap === "peek" && ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+    }
+  }, [place, drill, snap, router]);
+  // On a phone, where this moves the drawer, that's the one thing that moves.
+  useEffect(
+    () =>
+      holdTransitions(
+        (move) =>
+          usePlanWorkbench.getState().keepDrawer ||
+          movesDrawer(move, planDrawerSnap(), planDrawerReturn),
+      ),
+    [],
+  );
 }
 
-/** The canvas's one column, its header's and its semesters'. */
-const CANVAS_COLUMN = cn("mx-auto w-full px-4", PAGE_WIDTH.app);
+/**
+ * The model the semesters draw. What a plan's courses are arrives a file at
+ * a time (a department's courses, its history, a term's calendar), a dozen
+ * models in half a second, and each drew every semester again. They follow
+ * in a render that the next file replaces and a tap interrupts. Whatever the
+ * person does to the plan is there at once.
+ */
+function useCanvasModel(model: PlanModel): PlanModel {
+  const settled = useDeferredValue(model);
+  return settled.doc === model.doc && settled.target === model.target
+    ? settled
+    : model;
+}
 
 function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   // biome-ignore lint/style/noNonNullAssertion: rendered only with an open doc
   const doc = useActiveFourYear()!;
   const today = useToday();
   const model = usePlanModel(doc, today, nav.search.semester);
+  const canvasModel = useCanvasModel(model);
   const mobile = useIsMobile();
   const sidebarOpen = usePlanWorkbench((s) => s.sidebarOpen);
   const sidebarWidth = usePlanWorkbench((s) => s.sidebarWidth);
@@ -265,6 +331,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
     <PlanNavProvider value={nav}>
       <PlanModelProvider value={model}>
         <Shortcuts nav={nav} />
+        <PlanTabTitle />
         <Workbench
           mobile={mobile}
           before={
@@ -278,7 +345,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           bar={
             <PlanBar
               compact={mobile}
-              onOpenProblems={() => openView(nav, "problems")}
+              onOpenProblems={() => openProblems(nav)}
             />
           }
           rail={
@@ -302,7 +369,6 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
                   controls={PLAN_SIDEBAR_ID}
                   onClick={() => clickRailView(nav, v.tab)}
                   onPreload={() => preload(v.tab)}
-                  badge={v.tab === "problems" ? <ProblemsBadge /> : null}
                 />
               ))}
             </WorkbenchRail>
@@ -319,24 +385,14 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           }
           drawer={<PlanDrawer view={view} onPreload={preload} />}
           canvas={
-            <>
-              {/* As tall as the sidebar's header, so one rule runs across
-                  the sheet; it stays as the semesters scroll under it. */}
-              <div
-                className={cn(
-                  PANEL_HEADER_ROW,
-                  "z-20 bg-bg md:sticky md:top-0",
-                )}
-              >
-                <PlanSummary className={cn(CANVAS_COLUMN, "h-full")} />
-              </div>
-              <div className={cn(CANVAS_COLUMN, "pt-4 pb-8")}>
+            <div className={cn(PLAN_COLUMN, "pt-3 pb-8 md:pt-2")}>
+              <PlanModelProvider value={canvasModel}>
                 <Board />
-              </div>
-            </>
+              </PlanModelProvider>
+            </div>
           }
           canvasId={PLAN_BOARD_ID}
-          canvasClassName="scroll-thin scroll-pt-16 overflow-y-auto overscroll-y-contain"
+          canvasClassName="scroll-thin scroll-pt-4 overflow-y-auto overscroll-y-contain"
         />
       </PlanModelProvider>
     </PlanNavProvider>
@@ -416,34 +472,50 @@ function useArrivalWithoutPlan(
 }
 
 /**
- * Before the plans are read: an empty sheet, or a phone's skeleton, the start
- * page's unless this browser had a plan (~/lib/boot-hints), so what comes
- * next starts where it did.
+ * Before the plans are read: the route's loading frame still (`PlanPending`),
+ * so what comes next starts where it did. Import, a page of its own, holds a
+ * page's skeleton on a phone.
  */
 function PlansLoading({ importing }: { importing: boolean }) {
   return (
     <>
-      <PendingSheet rail={importing ? false : "planned"} />
-      <p role="status" className="sr-only max-md:hidden">
+      <p role="status" className="sr-only">
         Loading your four-year plans
       </p>
-      <div
-        className={cn(
-          "flex flex-1 flex-col md:hidden",
-          !importing && "hidden max-md:[:root[data-boot-four-year]_&]:flex",
-        )}
-      >
-        <ProductPage width="app">
-          <PageSkeleton label="Loading your four-year plans" />
-        </ProductPage>
-      </div>
-      {importing ? null : (
-        <div className="flex flex-1 flex-col md:hidden [:root[data-boot-four-year]_&]:hidden">
-          <StartPageSkeleton label="Loading your four-year plans" />
-        </div>
+      {importing ? (
+        <>
+          <PendingSheet />
+          <div aria-hidden="true" className="flex flex-1 flex-col md:hidden">
+            <ProductPage width="app">
+              <PageSkeleton />
+            </ProductPage>
+          </div>
+        </>
+      ) : (
+        <PlanPending
+          start={
+            <div className="flex flex-1 flex-col md:hidden">
+              <StartPageSkeleton label="Loading your four-year plans" />
+            </div>
+          }
+        />
       )}
     </>
   );
+}
+
+/**
+ * Signed in, with no plan on this device and the account not heard from: a
+ * new device's plan is still on its way, so Plan is loading, not a place to
+ * start one. Once sync's first step is done (or has taken too long), what's
+ * here is what there is.
+ */
+function useAccountPlanComing(hasPlan: boolean): boolean {
+  const status = useAccount((s) => s.status);
+  const settled = useAccountPrefsSettled();
+  const signedIn =
+    status === "signed-in" || (status === "loading" && bootSignedIn());
+  return !hasPlan && signedIn && !settled;
 }
 
 export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
@@ -463,25 +535,33 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
       cancelled = true;
     };
   }, []);
+  const calendars = useFourYearFacts((s) => s.calendars);
   const hasPlan = doc !== null;
+  const coming = useAccountPlanComing(hasPlan);
+  const read = loaded && phase === "ready";
+  const known = read && !coming;
   useEffect(() => {
-    if (loaded && phase === "ready") rememberFourYear(hasPlan);
-  }, [loaded, phase, hasPlan]);
-  usePlanSync(loaded && phase === "ready");
-  useArrivalWithoutPlan(loaded && phase === "ready", hasPlan, nav, today);
+    if (known)
+      rememberFourYear(
+        doc && semesterCounts(doc, statusResolver(today, calendars)),
+      );
+  }, [known, doc, today, calendars]);
+  usePlanSync(read);
+  useArrivalWithoutPlan(known, hasPlan, nav, today);
+  const loading = phase === "loading" || coming;
   // The toasts stay put as the page changes under them (Delete, then Undo).
   return (
     <>
       <PlanToasts />
-      {doc && phase !== "loading" ? (
+      {doc && !loading ? (
         <Workspace nav={nav} view={view} />
       ) : (
         // The first visit is the page every product starts from
         // (`StartPage`). The moment before the plans are read is the
         // route's loading frame still, past the rail where there's a plan.
         <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-          <SiteHeader heading={phase === "loading"} />
-          {phase === "loading" ? (
+          <SiteHeader heading={loading} />
+          {loading ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
             <Suspense

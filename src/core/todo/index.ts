@@ -13,4 +13,3 @@ export * from "./tasks";
 export * from "./test-feed";
 export * from "./week-list";
 export * from "./weeks";
-export * from "./zones";

@@ -116,6 +116,15 @@ describe("local state", () => {
     ).toBe(412);
   });
 
+  it("keeps a phone's Day or Week, null in prefs from before it was kept", () => {
+    const { calendarView: _, ...older } = DEFAULT_UI_PREFS;
+    expect(UiPrefsSchema.parse(older).calendarView).toBeNull();
+    const parse = (calendarView: unknown) =>
+      UiPrefsSchema.parse({ ...DEFAULT_UI_PREFS, calendarView }).calendarView;
+    expect(parse("week")).toBe("week");
+    expect(parse("month")).toBeNull();
+  });
+
   it("parses default settings rows", () => {
     expect(UiPrefsSchema.parse(DEFAULT_UI_PREFS)).toEqual(DEFAULT_UI_PREFS);
     expect(TravelSettingsSchema.parse(DEFAULT_TRAVEL_SETTINGS)).toEqual(

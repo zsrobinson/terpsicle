@@ -20,6 +20,7 @@ import {
 import { campusMap, EMPTY_CAMPUS } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
+  asOfWords,
   fourYearDepts,
   openWatches,
   planDepts,
@@ -28,7 +29,6 @@ import {
   unreadByCourse,
 } from "./summary";
 import {
-  classesLeft,
   classesOn,
   classPlaceWords,
   isUnderWay,
@@ -164,32 +164,7 @@ describe("classesOn", () => {
   });
 });
 
-describe("classesLeft and isUnderWay", () => {
-  const day = classesOn(
-    aPlan({
-      courses: [
-        placed("CMSC351", [aTimedMeeting({ start: 600, end: 650 })]),
-        placed("CMSC330", [aTimedMeeting({ start: 660, end: 710 })]),
-      ],
-    }),
-    WEDNESDAY,
-    null,
-    travel,
-    campus,
-  );
-  const classes = day.kind === "classes" ? day.classes : [];
-
-  it("drops classes that have ended and keeps the one under way", () => {
-    expect(classesLeft(classes, 620).map((c) => c.courseCode)).toEqual([
-      "CMSC351",
-      "CMSC330",
-    ]);
-    expect(classesLeft(classes, 650).map((c) => c.courseCode)).toEqual([
-      "CMSC330",
-    ]);
-    expect(classesLeft(classes, 720)).toEqual([]);
-  });
-
+describe("isUnderWay", () => {
   it("is under way from its start until its end", () => {
     const first = { start: 600, end: 650 };
     expect(isUnderWay(first, 599)).toBe(false);
@@ -223,19 +198,33 @@ describe("words", () => {
       ...over,
     });
     // An estimate, and it says so.
-    expect(walkWords(walk({}))).toBe("About 6 min walk from IRB");
-    expect(walkWords(walk({ verdict: "tight" }))).toBe(
+    expect(walkWords(walk({}))).toEqual(["About 6 min walk from IRB"]);
+    // Where from first: the class above isn't always where it starts. Then
+    // what a narrower line says.
+    expect(walkWords(walk({ verdict: "tight" }))).toEqual([
+      "Tight: about 6 min walk from IRB, 15 min between",
       "Tight: about 6 min walk from IRB",
-    );
+      "Tight: about 6 min walk",
+    ]);
     expect(
       walkWords(walk({ minutes: 18, gapMinutes: 10, verdict: "insufficient" })),
-    ).toBe("Not enough time: about 18 min walk from IRB, 10 min between");
-    expect(walkWords(walk({ minutes: null, verdict: "unknown" }))).toBe(
+    ).toContain("Not enough time: about 18 min walk from IRB");
+    expect(walkWords(walk({ minutes: null, verdict: "unknown" }))).toEqual([
       "From IRB",
-    );
-    expect(walkWords(walk({ verdict: "no-route" }))).toBe(
+    ]);
+    expect(walkWords(walk({ verdict: "no-route" }))).toEqual([
       "No route on UMD's map from IRB",
-    );
+    ]);
+  });
+
+  it("dates what it last read, shortly", () => {
+    // 9am in College Park.
+    const now = Date.parse("2027-02-03T14:00:00Z");
+    expect(asOfWords("2027-02-03T13:30:00Z", now)).toBe("as of 8:30 AM");
+    expect(asOfWords("2027-02-03T03:00:00Z", now)).toBe("as of yesterday");
+    expect(asOfWords("2027-02-02T13:00:00Z", now)).toBe("as of yesterday");
+    expect(asOfWords("2027-01-31T15:00:00Z", now)).toBe("as of 3 days ago");
+    expect(asOfWords("2027-01-10T15:00:00Z", now)).toBe("as of Jan 10");
   });
 
   it("says what a plan holds", () => {

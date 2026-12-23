@@ -35,16 +35,14 @@ import {
 import { noteToast, undoToast } from "~/ui/toast";
 import { sectionLabel } from "./labels";
 
-// Seat watches from the app's side (SPEC §3.12, V2.md §6.5): "Watch for a
-// seat" on a full or low section, "Watching" once it's on. Signed in, one
-// click starts or stops a watch, with Undo in the toast (no confirmations,
-// DESIGN §5). Signed out, the bell offers sign-in and the watch starts as
-// the person comes back.
+// Seat watches from the app's side (SPEC §3.12, V2.md §6.5): "Watch for a seat"
+// on a full or low section, "Watching" once it's on. Signed out, the bell
+// offers sign-in and the watch starts as the person comes back.
 //
-// The list is one query (~/state/query/seat-watches), and starting or
-// stopping a watch is a mutation over it: shown at once on every bell, the
-// calendar, Problems, the Watching lists and Home, put back if the server
-// says no, and asked for again once the last change has settled.
+// The list is one query (~/state/query/seat-watches), and starting or stopping
+// a watch is a mutation over it: shown at once everywhere, with Undo in the
+// toast, put back if the server says no, and asked for again once the last
+// change has settled.
 
 export type SeatWatchState =
   /** Seat alerts are off here, or /api/me hasn't answered: no bell at all. */
@@ -149,9 +147,8 @@ function updateList(
 
 /**
  * Before a change shows: a list on its way would land over it. One still
- * loading for the first time is stopped too, and the change starts a list
- * (as a click before the list loads always has); the list is asked for
- * again once the change settles.
+ * loading for the first time is stopped too, and the change starts a list; the
+ * list is asked for again once the change settles.
  */
 async function holdList(client: QueryClient): Promise<void> {
   await client.cancelQueries({ queryKey: seatWatchesKey });
@@ -331,10 +328,10 @@ export function stopWatching(
 }
 
 /**
- * The seat-watch moment's ask: notifications on this device where the page
- * has a place for the card (course details) or on an iPhone tab (the
- * three steps); otherwise, as before, the install prompt. The ask's code
- * loads on first use, apart from the scheduler's.
+ * The seat-watch moment's ask: notifications on this device where the page has
+ * a place for the card (course details) or on an iPhone tab (the three steps);
+ * otherwise the install prompt. The ask's code loads on first use, apart from
+ * the scheduler's.
  */
 async function askAtWatch(signedInFirst: boolean): Promise<void> {
   // Back from signing in on a course's page, its drill-in may still be

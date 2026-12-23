@@ -90,6 +90,13 @@ jobs:
         if: steps.current.outputs.deploy == 'true'
         with:
           only-shell: "true"
+
+      # The smoke would otherwise start while some edges still serve the last
+      # build (.github/scripts/wait-for-build.sh). Installing the browser used
+      # to take long enough to hide that; it comes from a cache now.
+      - name: Wait until terpsicle.com serves this build everywhere
+        if: steps.current.outputs.deploy == 'true'
+        run: .github/scripts/wait-for-build.sh https://terpsicle.com
       - name: Read-only browser smoke on production
         if: steps.current.outputs.deploy == 'true'
         env:

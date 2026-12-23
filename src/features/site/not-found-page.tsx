@@ -1,22 +1,23 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { ProductList } from "~/components/product-list";
 import { instructorSlug } from "~/core/reviews/slugs";
 import { planetTerpUrl } from "~/core/schema";
+import { tabTitle } from "~/core/seo/tab-title";
 import { useAccount } from "~/features/auth/account-store";
+import { useLiveTitle } from "~/hooks/use-live-title";
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
+import { useMissingShown } from "./missing";
 import type { MissingPageData } from "./missing-page-data";
 import { SitePage } from "./site-page";
 
-// The missing page (docs/PRODUCT-MODEL.md §3, 25C): a dead address turned
-// into the nearest live thing. The closest match first, when the address
-// reads like a course or an instructor we have, then the products. The
-// match comes from the splat route's loader (./missing-page-data), so it's
-// there at first paint or not at all. Drawn without `data` where no loader
-// ran (a page someone may not load, the root's fallback): the products alone.
+// The missing page (docs/PRODUCT-MODEL.md §3): a dead address turned into the
+// nearest live thing. The closest match first, when the address reads like a
+// course or an instructor we have, then the products. The match comes from the
+// splat route's loader (./missing-page-data), so it's there at first paint or
+// not at all. Drawn without `data` where no loader ran: the products alone.
 
 /** The loader's answer, or nothing: the root's fallback gets whatever a 404 thrown elsewhere carried. */
 function missingPageData(data: unknown): MissingPageData | null {
@@ -27,21 +28,23 @@ function missingPageData(data: unknown): MissingPageData | null {
 
 export function NotFoundPage({ data: given }: { data?: unknown }) {
   const data = missingPageData(given);
-  // A route's head doesn't apply to the root's not-found page, and the tab
-  // should say what happened (WCAG 2.4.2), not just "Terpsicle".
-  useEffect(() => {
-    document.title = "Page not found · Terpsicle";
-  }, []);
+  // A 404 thrown under another route, or the root's own, keeps that route's
+  // head, and the tab should say what happened (WCAG 2.4.2).
+  useLiveTitle(tabTitle("Page not found"));
+  useMissingShown();
   return (
     <SitePage notFound layout="text">
       <PageHeader
         size="reading"
         title="Nothing's at this address"
         status={
-          data?.address ? (
-            // A long address wraps here; it never widens the page.
-            <span className="ident break-all">{data.address}</span>
-          ) : undefined
+          <>
+            {data?.address ? (
+              // A long address wraps here; it never widens the page.
+              <span className="ident block break-all">{data.address}</span>
+            ) : null}
+            We checked every floor of McKeldin.
+          </>
         }
       />
       {data?.course ? <CourseMatchRow match={data.course} /> : null}

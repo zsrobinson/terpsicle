@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  comingTime,
   parseQuickAdd,
   type QuickAddOptions,
-  quickAddDateOk,
   quickAddFields,
+  withoutWords,
 } from "./quick-add";
 import { ownTaskDue } from "./tasks";
 
@@ -214,32 +215,56 @@ describe("quickAddFields", () => {
     });
   });
 
-  it("puts the pickers over the text, and drops a time with no date", () => {
-    const text = "essay fri 5pm";
-    expect(
-      quickAddFields(text, read(text), {
-        date: "2026-10-05",
-        course: "MATH240",
-      }),
-    ).toEqual({
-      title: "essay",
-      courseCode: "MATH240",
-      dueDate: "2026-10-05",
+  const friday = {
+    courseCode: "MATH240",
+    dueDate: "2026-10-02",
+    dueTime: 9 * 60,
+  };
+
+  it("puts the words over what was there: a day clicked, or a task being edited", () => {
+    const due = (text: string) => quickAddFields(text, read(text), friday);
+    // Nothing read: the task keeps everything it had.
+    expect(due("essay")).toEqual({ title: "essay", ...friday });
+    // A time alone is on that day, not today.
+    expect(due("essay 5pm")).toMatchObject({
+      dueDate: "2026-10-02",
       dueTime: 17 * 60,
     });
-    expect(quickAddFields(text, read(text), { date: null })).toMatchObject({
-      dueDate: null,
-      dueTime: null,
+    // A day alone keeps the time.
+    expect(due("essay mon cmsc351")).toMatchObject({
+      courseCode: "CMSC351",
+      dueDate: "2026-10-05",
+      dueTime: 9 * 60,
     });
+  });
+
+  it("has no time without a date", () => {
+    expect(
+      quickAddFields("essay", read("essay"), { ...friday, dueDate: null }),
+    ).toMatchObject({ dueDate: null, dueTime: null });
   });
 
   it("adds nothing for nothing typed", () => {
     expect(quickAddFields("  ", read("  "))).toBeNull();
   });
+});
 
-  it("knows the dates Todo keeps", () => {
-    expect(quickAddDateOk("2026-09-01", NOON)).toBe(true);
-    expect(quickAddDateOk("2026-08-01", NOON)).toBe(false);
-    expect(quickAddDateOk(null, NOON)).toBe(true);
+describe("withoutWords", () => {
+  it("takes out only the words something was picked in place of", () => {
+    const text = "essay fri 5pm for hist200";
+    const parse = read(text);
+    expect(withoutWords(text, parse, ["date"])).toBe("essay 5pm for hist200");
+    expect(withoutWords(text, parse, ["date", "time"])).toBe(
+      "essay for hist200",
+    );
+    expect(withoutWords("essay", read("essay"), ["date"])).toBe("essay");
+  });
+});
+
+describe("comingTime", () => {
+  // Noon in New York.
+  it("is today while it's ahead, else tomorrow", () => {
+    expect(comingTime(17 * 60, NOON)).toBe("2026-09-29");
+    expect(comingTime(9 * 60, NOON)).toBe("2026-09-30");
   });
 });

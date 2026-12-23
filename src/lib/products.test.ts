@@ -35,6 +35,7 @@ describe("productLink", () => {
     expect(productLink(reviews, { reviewsPages: false }, "schedule")).toEqual({
       href: "/reviews",
       outside: false,
+      search: {},
     });
   });
 
@@ -42,10 +43,12 @@ describe("productLink", () => {
     expect(productLink(reviews, { reviewsPages: true }, null)).toEqual({
       href: "/reviews",
       outside: false,
+      search: {},
     });
     expect(productLink(reviews, { reviewsPages: false }, "reviews")).toEqual({
       href: "/reviews",
       outside: false,
+      search: {},
     });
   });
 
@@ -54,6 +57,31 @@ describe("productLink", () => {
       expect(productLink(p, { reviewsPages: false }, null)).toEqual({
         href: p.to,
         outside: false,
+        search: {},
       });
+  });
+
+  const place = {
+    pathname: "/reviews/demo",
+    search: { term: "202601" },
+    href: "/reviews/demo?term=202601",
+    key: "k7",
+  };
+
+  it("returns from another product to its last place, with the key its scroll was saved under", () => {
+    expect(productLink(reviews, { reviewsPages: true }, "todo", place)).toEqual(
+      {
+        href: "/reviews/demo",
+        outside: false,
+        search: { term: "202601" },
+        state: { place: "k7", placeAt: "/reviews/demo?term=202601" },
+      },
+    );
+  });
+
+  it("opens the product you're in at its own page", () => {
+    expect(
+      productLink(reviews, { reviewsPages: true }, "reviews", place),
+    ).toEqual({ href: "/reviews", outside: false, search: {} });
   });
 });

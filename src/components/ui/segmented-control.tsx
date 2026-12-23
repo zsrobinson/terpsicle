@@ -26,10 +26,11 @@ export const SEGMENTS =
  */
 const SEGMENT_BASE = cn(
   // `relative` holds an iPhone's haptic overlay (./haptic).
-  "relative inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-lg)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-  "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
-  "aria-[current=page]:bg-bg aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:ring-1 aria-[current=page]:ring-hairline dark:aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_12%)] dark:aria-[current=page]:ring-transparent",
-  "aria-checked:bg-bg aria-checked:font-medium aria-checked:text-fg aria-checked:ring-1 aria-checked:ring-hairline dark:aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_12%)] dark:aria-checked:ring-transparent",
+  "relative inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-lg)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] finger:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "hover:text-fg focus-ring",
+  "aria-[current=page]:bg-bg aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:not-focus-visible:ring-1 aria-[current=page]:not-focus-visible:ring-hairline dark:aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_12%)] dark:aria-[current=page]:not-focus-visible:ring-transparent",
+  "aria-checked:bg-bg aria-checked:font-medium aria-checked:text-fg aria-checked:not-focus-visible:ring-1 aria-checked:not-focus-visible:ring-hairline dark:aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_12%)] dark:aria-checked:not-focus-visible:ring-transparent",
+  // The chosen one's hairline gives way to the focus ring, the same property.
   // Neighbors paint over an outline drawn outside the box.
   "focus-visible:z-10",
 );
@@ -59,28 +60,30 @@ export interface SegmentOption<T extends string> {
 /**
  * A choice of one among two to seven, inside a page (Base UI's RadioGroup:
  * a radio group, with arrow keys between segments). Choosing the current
- * one again keeps it: there's always one chosen. With `haptic` (the
- * default), a finger choosing another segment ticks on iPhone.
+ * one again keeps it: there's always one chosen. A finger choosing another
+ * segment ticks on iPhone (./haptic).
  */
 export function SegmentedControl<T extends string>({
   label,
   options,
   value,
   onValueChange,
-  haptic = true,
+  controls,
   className,
 }: {
   /** The group's accessible name ("Your pace"). */
   label: string;
+  /** The id of what it changes, when that's elsewhere on the page. */
+  controls?: string;
   options: readonly SegmentOption<T>[];
   value: T;
   onValueChange: (value: T) => void;
-  haptic?: boolean;
   className?: string;
 }) {
   return (
     <RadioGroup
       aria-label={label}
+      aria-controls={controls}
       value={value}
       onValueChange={(next) => {
         const option = options.find((o) => o.value === next);
@@ -101,7 +104,7 @@ export function SegmentedControl<T extends string>({
           >
             {option.label}
             {/* Tapping the current segment changes nothing: no tick. */}
-            {haptic && option.value !== value ? <HapticTap /> : null}
+            {option.value !== value ? <HapticTap /> : null}
           </Radio.Root>
         </Hinted>
       ))}

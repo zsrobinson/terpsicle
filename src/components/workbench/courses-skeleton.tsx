@@ -1,5 +1,10 @@
 import { cn } from "cn";
-import { ListRow, PanelBody, PanelHeader } from "~/components/panel";
+import {
+  ListRow,
+  PanelBody,
+  PanelFacts,
+  PanelHeader,
+} from "~/components/panel";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 
@@ -51,17 +56,16 @@ export function CourseRowsSkeleton({ rows }: { rows: number }) {
 }
 
 /** The whole tab: its header, the tab's name where the schedule's goes. */
-export function CoursesSkeleton({ rows = 3 }: { rows?: number }) {
+export function CoursesSkeleton() {
+  const counts = [
+    <Skeleton key="counts" className="my-0.5 inline-block h-2.5 w-28" />,
+  ];
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="panel-skeleton">
-      <PanelHeader
-        title="Courses"
-        facts={[
-          <Skeleton key="counts" className="my-0.5 inline-block h-2.5 w-28" />,
-        ]}
-      />
-      <PanelBody className="pt-2 pb-6">
-        <CourseRowsSkeleton rows={rows} />
+      <PanelHeader tool title="Courses" facts={counts} />
+      <PanelBody className="pt-2 pb-6 max-md:pt-1">
+        <PanelFacts facts={counts} />
+        <CourseRowsSkeleton rows={3} />
       </PanelBody>
     </div>
   );

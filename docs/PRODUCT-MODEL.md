@@ -80,7 +80,7 @@ One frame. Nothing renders outside it except the marketing page at `/` on a firs
 | Kind | What it is | Who uses it |
 |---|---|---|
 | **Workbench** | A canvas of yours, a panel beside it. Width: full. | Schedule, Four-year, Todo, Chat |
-| **Reading page** | One column of rows and sections. Width: note 560, reading 720 or app 1120, from the kit. | Home, Reviews, Settings and its sections, Sign in, Import transcript, the missing page, Privacy, Terms, Agents |
+| **Reading page** | One column of rows and sections. Width: note 560, reading 720 or app 1120, from the kit. | Home, Reviews, Settings and its sections, Sign in, Import transcript, the missing page, Privacy, Terms of use, Agents |
 
 There is no third kind. In particular there is no "catalog page": a course or instructor always opens in a workbench's panel (§2.6).
 
@@ -89,7 +89,7 @@ There is no third kind. In particular there is no "catalog page": a course or in
 **The rail test.** A tool earns a rail tab only if (a) the canvas changes while you use it and (b) you come back to it. Fails (a): it's a page. Passes (a) but not (b): it's a panel view opened from a menu or an empty state, with Back, not a permanent tab. This cuts both rails:
 
 - **Schedule: seven tabs become five.** Courses, Search, Generate, Problems, Register. **Blocks** moves into Courses as its last group ("Blocks", with "Add a block"): a block is a thing in the plan, like a course. **Travel** moves into Problems as a second group ("Walks", the day's connections with times), and a connection still opens from the gap between two classes on the canvas; its drill-in and map are unchanged. Shortcuts become `1` to `5`. (Question 4.)
-- **Four-year: five tabs become three.** Progress (credits and GenEds in one panel, replacing GenEd), Search, Problems. The first three slots match Schedule's in role and icon: what's in it, find, check. **Samples** is a panel view opened from the first visit and the plan's menu (it previews on the canvas but is used once). **Import** is a reading page (it has steps and draws no canvas until its last one).
+- **Four-year: five tabs become two.** Overview (credits, GPA, the GenEds left and the problems: where the plan stands) and Search. **Samples** is a panel view opened from the first visit and the plan's menu (it previews on the canvas but is used once). **Import** is a reading page (it has steps and draws no canvas until its last one).
 
 ### 2.2 The top bar (desktop, from `md`)
 
@@ -106,17 +106,17 @@ One 48px bar, as merged in #364 and #373. Left to right:
 
 **Tab order follows the spine, not color:** Schedule, Four-year, Todo, Chat, Reviews. The pair you plan with, the pair you live with, then looking back. Schedule stays first because it's the front door and works signed out. (Question 3.)
 
-**No shift, by construction.** The bar paints from a **frame snapshot**: a small synchronous record (term label, plan names, panel width and open state, signed-in or not, save state) written to `localStorage` on every change and read in the head script that already sets the theme. First paint equals settled. Anything the snapshot doesn't know has a fixed-width slot with tabular figures. This is the fix for every `frame-shift` known failure.
+**No shift, by construction.** The bar paints from a **frame snapshot**: a small synchronous record (term label, plan names, panel width and open state, signed-in or not, save state) written to `localStorage` on every change and read in the head script that already sets the theme. First paint equals settled. Whether you're signed in is the server's word first: a page asked for with a session is marked so in its HTML (`src/routes/__root.tsx`), so a browser with no record yet holds the account's place and never offers "Sign in". Anything the snapshot doesn't know has a fixed-width slot with tabular figures. This is the fix for every `frame-shift` known failure.
 
 ### 2.3 Phones (below `md`)
 
-- **Bottom tab bar**, 17B's form (icons, the current tab a named pill, its animation kept; #398): Home, Schedule, Four-year, Todo, Chat. Reviews is reached from Home, as today.
+- **Bottom tab bar**, 17B's form (icons, the current tab a named pill, its animation kept; #398): Home, Schedule, Reviews, Chat, Plan, Todo, in color order (docs/decisions.md, "Phones get a tab bar", amended 2026-12-22).
 - **Top bar**: the context slot only (the left is never empty), then Share where there is one, then the account. No magnifier.
 - **A workbench on a phone** is the canvas with the panel as a bottom **drawer**, only where you need to see the canvas while using the panel (Schedule, Four-year, Todo). The drawer has three detents and rules for each:
   - **Peek** (56px above the tab bar): one row, the tool's name and its one-line status ("Courses · 4 courses, 14 credits"). The drawer rests here whenever its tool is empty or you've just navigated. It never covers an empty state.
   - **Half**: the panel, with the canvas above still showing what the panel previews (ghost sections).
   - **Full**: the panel alone; the tab bar steps aside.
-- **The drawer's header is one row.** Base view: the **tool strip**, which is the rail turned sideways, drawn with the same component as the tab bar (icons, current tool a named pill, the same sliding motion). Five tools fit 390px. Drill-in: Back and the object's name, replacing the strip. Today a drill-in stacks two header rows ("‹ Search ▾" over "‹ Search CMSC351"); that goes. Replace the "Courses ▾" tool menu and the separate Search button: a menu hides the tools, and the strip shows them.
+- **The drawer's header is one row.** Base view: the **tool strip**, which is the rail turned sideways, drawn with the same component as the tab bar (icons, current tool a named pill, the same sliding motion). Five tools fit 390px. Drill-in: Back and the object's name, replacing the strip. The panel under it has no title row of its own: its counts and its ⋯ are its first line. The strip ends in Schedule's Day | Week, and so does a drill-in's Back row (a generated schedule's ends in "‹ 3 of 176 ›" instead). Today a drill-in stacks two header rows ("‹ Search ▾" over "‹ Search CMSC351"); that goes. Replace the "Courses ▾" tool menu and the separate Search button: a menu hides the tools, and the strip shows them.
 - **Chat on a phone** doesn't need both at once, so the panel is the page (your rooms) and a room pushes over it. **Todo on a phone** has the drawer: the week's list is the page, and the panel ("Your tasks · 3 of 10 done", with a +) rests under it. Both are the same rule applied honestly: a drawer only when the canvas must stay visible.
 - Push and pop are the only navigation that moves (§5).
 
@@ -146,10 +146,10 @@ On a phone's hardware keyboard the same; the drawer opens to half. The shortcut 
 4. Theme: a three-segment control (System, Light, Dark) in the row, not a submenu.
 5. Install Terpsicle (only where the browser offers it).
 6. On phones only: Send feedback, Buy Terpsicle a coffee.
-7. About: Privacy, Terms, AI agents (the shared legal items).
+7. About: Privacy, Terms of use, AI agents (the shared legal items).
 8. Sign out.
 
-No avatar picture, no plan or badge, and the Early access words sit in its About group (2026-12-18). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
+No avatar picture, no plan or badge, and the Beta words sit in its About group (2026-12-18; "Early access" until 2026-12-21). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
 
 **Settings** stays 15B: a reading page listing sections, each its own page (`/settings/account`, `/notifications`, `/seat-alerts`, `/travel-times`, `/connected-apps`, `/your-data`). Product-specific settings live there, never in a product's panel, with one exception: a setting you'd change while looking at the canvas (Generate's filters) is a tool, not a setting.
 
@@ -157,7 +157,7 @@ No avatar picture, no plan or badge, and the Early access words sit in its About
 
 **A course opens in the panel of the workbench that can act on it.** One component, `CourseDetails` (`src/features/course-details`), in both workbenches:
 
-- **In Schedule**: `/schedule/course/CMSC351`. The panel shows the details; the canvas shows every section as a ghost; the canvas hint says what a click does. One Back returns to where you came from (Search, Courses, Generate, Problems).
+- **In Schedule**: `/schedule/course/CMSC351`. The panel shows the details; the canvas shows every section as a ghost; the canvas hint says what a click does (on a phone, the drawer does, at the end of its Back row). One Back returns to where you came from (Search, Courses, Generate, Problems).
 - **In Four-year**: `/plan/course/CMSC351` (new route; today it's selection state). The panel shows the same details with the offering strip leading; the canvas rings the semesters where the course sits or could sit.
 - **From Home, Todo, Chat and Reviews**, a course code is a View link (with Schedule's mark) to Schedule's drill-in in that course's term. These products can't act on a course, so they hand it to the one that can, visibly.
 - **Old `/courses/CMSC351` links** redirect to `/schedule/course/CMSC351` in the term students are registering for, with Search as the base view so Back stays in Schedule. `?view=sections|instructors|grades|about` becomes an anchor in the one scrolling panel.
@@ -190,12 +190,12 @@ Conventions used below. **States** every route declares in the registry: *empty,
 - **Change**: it repeats its filled "View schedule" at the end. The closing one becomes an outline button. Otherwise untouched; it's outside this model's scope.
 
 ### `/home`
-- **Purpose**: today, then one line from each farther distance. An index, not a dashboard.
-- **Desktop** (two columns at 1120, the owner's two-thirds and one-third, when Next and beyond has two parts or more; otherwise one centred 720 column): the header is the date as the `<h1>` ("Monday, December 7") with the status line "Week 15 of Fall 2026". The greeting goes: "Good afternoon" names nothing. Left, **Now**: Today (the day's classes from the Now main plan, next one tagged, walks between), This week (a row per class: next deadline with its checkbox, "3 of 5 done"), Unread chat. Right, **Next and beyond**, near to far: the Next term's main plan (credits, problems, seats that opened), Four-year (credits, GenEds), To review (finished courses' instructors; always there, a phone's way to Reviews), then Set up, a row for each thing not set up yet. A product not set up has no part of its own. Each section header carries its product's mark, and one View link where nothing in the part already goes there: Today with no plan (its row's button is the way to Schedule), the next term's plan and the four-year plan (their rows open them) have none.
+- **Purpose**: the nearest thing on your schedule, what's due and who wrote, then one line from each farther distance. An index, not a dashboard.
+- **Desktop** (two columns at 1120, always: the owner's two-thirds and one-third): the header is the date as the `<h1>` ("Monday, December 7") with the status line "Week 15 of Fall 2026", which also says how today stands when no class of today's is listed ("No classes today", "Today's classes are done", a break's name). Left, **Now**. First what your schedule leads with (`homeDay`): today's classes while any are left, the next one tagged, walks between; once they're over, the next day with some, under its own name ("Tomorrow", "Monday", "Back Monday, March 22"); between terms, the term to come, its plan's credits and problems and its first day's classes; with no schedule for it, that term with "Build your schedule". Then This week (a row per class: its next deadline with its checkbox, "Due in 2 hours", "Overdue 8pm", and "3 of 5 done" for a class with more than one thing due) and Unread chat. Once a term's classes are over, This week and Unread chat come before the term to come: work is still due. Right, **Next and beyond**, near to far: the Next term's main plan (credits, problems, seats that opened) unless it leads, Four-year (credits, GenEds), To review (finished courses' instructors), then Set up, a row for each thing not set up yet. A part with nothing in it isn't there. Each section header carries its product's mark, and one View link where nothing in the part already goes there.
 - **Phone**: one column in the same near-to-far order.
-- **Primary action**: none when set up. Home is an index; its controls are View links and checkboxes. What isn't set up is a row each in Set up, the page's last part, signing in first, Todo's and Chat's last, each row its own step with what you'd get under it; no filled button among them.
-- **States**. *Empty* (no plan anywhere): signed out, the kit's `EmptyState` is the page, "Build your Spring 2027 schedule", with the other products in a quiet row under it and To review under that, at the empty state's width; signed in, Today is one row that starts your schedule, and the rest follows. *Signed out*: Today and the Next plan work from the device; the sections that need an account are replaced by Set up's sign-in row, not one each. *Nobody to review*: To review's title, its link and one quiet line. *Loading*: each section reserves its rows; a late section fills its own rows and never pushes another. *Error*: per section; a part that fails shows, saying so and with Try again, even where the last visit left it out. *Offline*: seats line shows its time; chat counts show as of last sync. *Full*: Today caps at the day; This week at one row per class; long course titles truncate with a tooltip.
-- **Changes and why**: the date as title (one `<h1>` naming the object in view); what isn't set up is a row each at the very end, so a row that arrives late moves nothing; the columns are chosen when the parts first paint and kept for the visit, a count is remembered only once settled, and what's under a part that could still grow waits for it (`homeShape`), which removes Home's known `cls` failure; sections ordered by the spine so Home teaches the model.
+- **Primary action**: "Build your schedule", only when there's no schedule to lead with. Otherwise none: its controls are View links and checkboxes. What isn't set up is a row each in Set up, the page's last part, signing in first, Todo's and Chat's last; no filled button among them. Planning the next term is one of them only in registration season.
+- **States**. *Empty* (no plan anywhere): the same page, led by the term to build, with Set up beside it. *Signed out*: what leads and the Next plan work from the device; the sections that need an account are Set up's sign-in row, not one each. *Loading*: each section reserves its rows; a late section fills its own rows and never pushes another. *Error*: per section; a part that fails shows, saying so and with Try again, even where the last visit left it out. *Offline*: seats line shows its time; chat counts show as of last sync. *Full*: a day lists all its classes; This week at one row per class; long course titles truncate with a tooltip.
+- **Changes and why**: the date as title (one `<h1>` naming the object in view); the page never opens on a part saying it's empty; what isn't set up is a row each at the very end, so a row that arrives late moves nothing; a count is remembered only once settled, and what's under a part that could still grow waits for it (`homeShape`); sections ordered by the spine so Home teaches the model.
 
 ### `/schedule` and its tools
 `/schedule` opens the last tool (Courses by default). The frame is §2; the canvas is the week (Day or Week on a phone).
@@ -234,24 +234,24 @@ Conventions used below. **States** every route declares in the registry: *empty,
 - **Primary**: "Copy all section codes". **Empty**: "Nothing to register for yet" with a View link to Search. **Signed out**: everything works; "Watch" opens sign-in at the moment of use, then resumes. **Offline**: Copy works; Watch says "Needs a connection".
 
 ### `/plan` (Four-year) and its tools
-The canvas is the four-year grid. The rail is Progress, Search, Problems.
+The canvas is the four-year grid. The rail is Overview, Search.
 
 **The four-year grid (the canvas)**
-- **Summary line** at the top of the canvas, level with the panel's header and the one home for these figures: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one slim meter. The same figures appear nowhere else on the page.
+- The canvas starts with the semesters: the plan's totals are Overview's, beside it.
 - **Before UMD**, then **years**, as groups: a quiet heading ("Year 1", "2026–27") over cards, fall beside spring. "+ Winter" and "+ Summer" are small buttons at the heading's end; an added one is a card under the term it follows.
-- **A semester card**: the term's name, its term tag (Now, Next) and its credits. Then one line per course: code (mono), title, a grade once the term is done, credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap opens a place with the same actions and a long press opens the menu. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
+- **A semester card**: the term's name, its term tag (Now, Next), its credits and its GPA. Then one line per course: code (mono), title, the grade (a button; a dash where one can be set), credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap opens a place with the same actions and a long press opens the menu. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
 - **The Now term**'s edge is a step darker. A done term's name stays ink, as every heading does (docs/DESIGN.md §7.8): its grades say it's done. A problem is a small glyph beside the grade, never a tint on the row.
 - **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ or the semester in its drill-in (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
 - **Desktop widths**: two cards per row from 1024px, the panel open or not; at 1440 with it open each card is about 480px, which holds code, title and credits on one line.
-- **Phone**: one column, cards stacked. The summary line stays at the top of the canvas over its meter; the bar shows only the plan's name. The drawer rests at peek ("Progress") and never repeats a figure.
+- **Phone**: one column, cards stacked. The bar shows the plan's name and its count of problems. The drawer rests at peek and says the credits ("Overview · 51 of 120 credits"), which nothing over it does.
 
-**`/plan` (Progress, tool 1)**: credits by kind (earned, in progress, planned), then Fundamental Studies, Distributive Studies and Other GenEds, every category a row with its state. The way to UAchieve, for a major's requirements, stays at the foot.
+**`/plan` (Overview, tool 1)**: where the plan stands. The plan summary: the credits, one slim meter in three colors with its key (complete, in progress, planned), and the GPA in the corner, only once there's a grade. Then the GenEds still needed, each a row that searches for its courses, with the met ones folded to one line. Then the problems (prerequisites out of order, a course in a term it doesn't usually run, a light semester), each with a Fix; the bar's count opens here. The way to UAchieve, for a major's requirements, stays at the foot.
 
-**`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester. Rows say when the course runs ("3 cr · Fall and spring") instead of seats.
+**`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester, with the plan's credits beside it. Rows say when the course runs ("3 cr · Fall and spring") instead of seats. Before anything's typed it lists the GenEds still needed.
 
 **`/plan/course/$code`**: §2.6.
 
-**`/plan/problems`** (tool 3): prerequisites out of order, a course in a term it doesn't usually run, credit overloads; each with a Fix.
+**`/plan/problems`**: gone, taken in by Overview; old links go to `/plan`, their semester kept.
 
 **`/plan/samples`**: gone (docs/decisions.md, "Sample plans are gone; Plan starts empty or from a transcript"); old links go to `/plan`.
 
@@ -260,7 +260,7 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 **`/plan/shared`** (`plan_.shared`): the grid read-only in the frame, the context slot reading "Shared four-year plan", one primary "Copy to my plan".
 
 - **Empty (first visit)**: `EmptyState` on the canvas, nothing behind it: "Start your four-year plan", one sentence, the semester you started in, primary **Start your plan** (empty semesters, with Search open), outline **Import your transcript**. The kit's two-equal-filled variant (`equal`) is removed.
-- **Loading**: the panel's width and open state come from the snapshot, so the board doesn't move 359px after hydration. **Error**: `InlineError` on the canvas; the device's plan still draws. **Signed out**: fully works, saved in this browser, and the save dot's popover says so and offers sign-in. **Offline**: editable; offering patterns are persisted data. **Full**: five years, 20 or more cards, scrolls; long titles truncate with tooltips; codes never truncate.
+- **Loading**: the panel's width and open state come from the snapshot, so the board doesn't move 359px after hydration. The semesters' cards are drawn from the first frame at the real cards' sizes, their rows as skeletons, until the plan and the term list are in. **Error**: `InlineError` on the canvas; the device's plan still draws. **Signed out**: fully works, saved in this browser, and the save dot's popover says so and offers sign-in. **Offline**: editable; offering patterns are persisted data. **Full**: five years, 20 or more cards, scrolls; long titles truncate with tooltips; codes never truncate.
 - **Changes and why**: the rail drops to three and mirrors Schedule's; one home per number; two-way links to Schedule on every listed term; Samples and Import stop being permanent tabs. This is the hard look the owner asked for: Plan made little sense because it was a copy of the scheduler's shell without the scheduler's reason. Now it's Schedule's zoom-out and reads that way.
 
 ### `/todo`, `/todo/connect`
@@ -276,7 +276,7 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 - **Desktop**: panel (course finder at the top, your rooms grouped by course) and the room as the canvas: messages, 22C quoted replies, the composer pinned at the bottom.
 - **Phone**: the room list is the page; a room pushes over it; the tab bar steps aside for the composer.
 - **Primary**: Send (the composer's one filled control). On `/chat` with no room open on a desktop, the canvas shows the most recent room, not a blank pane with instructions.
-- **States**. *Signed out*: the shared template; the "Before you sign in" facts are the template's list. *Empty* (signed in, no main plan this term): "Your rooms come from your schedule" with primary "View schedule". *Empty room*: "No messages yet." above the composer. *Loading*: rooms from the snapshot; messages fill from the bottom, the composer never moves. *Error*: `InlineError` in the canvas; "Reconnecting…" is one muted line above the composer, not a banner. *Offline*: a message you send shows in place as "Sends when you're back online" with Undo. *Full*: 12 or more rooms scroll in the panel; reactions wrap; a 2,000-character message clamps with "Show more" (click).
+- **States**. *Signed out*: the shared template; the "Before you sign in" facts are the template's list. *Empty* (signed in, no main plan this term): "No Spring 2027 classes yet" with primary "View schedule". *Empty room*: who's there, who the room is for, and two starters above the composer. *Loading*: rooms from the snapshot; messages fill from the bottom, the composer never moves. *Error*: `InlineError` in the canvas; "Reconnecting…" is one muted line above the composer, not a banner. *Offline*: a message you send shows in place as "Sends when you're back online" with Undo. *Full*: 12 or more rooms scroll in the panel; reactions wrap; a 2,000-character message clamps with "Show more" (click).
 - **Changes**: 23C's picker (§6.2); the panel anatomy; no blank pane.
 
 ### `/reviews` and writing a review
@@ -287,6 +287,7 @@ Reviews is "afterwards" on the spine. Two cases, because our own Reviews pages a
 - It hosts no review text and writes nothing, so the owner's 10/5 point stands (no pages of our own that just redisplay PlanetTerp). It gives the tab a current state, ⌘K a meaning, and the missing page somewhere to send an instructor.
 - **Primary**: none (a reading page of ways out). **Signed out**: Most reviewed only, with the one sign-in callout in Your courses' place. **Loading**: fixed row counts (fixes the known `cls`). **Error / Offline**: `InlineError`; persisted index with its date.
 - If the answer is no, the tab stays a way out exactly as built, and "To review" on Home links straight to PlanetTerp.
+- **The demo** (`/reviews/demo`, one link from the status line): what our pages could look like for one course, with sample reviews, saving nothing (docs/decisions.md, "A demo of Reviews at /reviews/demo").
 
 **Writing a review, when our pages are on** (`/reviews/instructors/$id`, composer). A real page, not a dialog.
 - **Entry**: from a finished course (Home's To review, a done semester's course in Four-year, Your courses on `/reviews`). You never start from a blank "who do you want to review?"; the course and instructor are already filled in, because the spine knows what you took.
@@ -298,7 +299,7 @@ Reviews is "afterwards" on the spine. Two cases, because our own Reviews pages a
 Redirects per §2.6. The route file, `src/features/course-page`, the glossary's "Course page" and its three registry states and known failure are deleted.
 
 ### `/settings` and `/settings/*`
-- **Purpose**: your account and what's sent to you. A reading page (720) of section rows; each section a page with Back.
+- **Purpose**: your account and what's sent to you. A reading page (720) of section rows; each section a page, with "Settings ›" in the bar as its way back.
 - **Primary**: none on the list. A section has at most one (e.g. "Download your data"). Delete account is press-twice in place (14B).
 - **States**. *Signed out*: the list shows the device-only sections (Travel times, Theme lives in the menu) and one sign-in callout for the rest. *Loading*: `/settings/notifications` renders its real rows at once with values filling in (its row count is static), fixing the known `cls`. *Error*: per section; a part that fails shows, saying so and with Try again, even where the last visit left it out. *Offline*: switches that need the server say "Needs a connection".
 
@@ -315,7 +316,7 @@ Redirects per §2.6. The route file, `src/features/course-page`, the glossary's 
 - **States**. *Loading*: there is none to see. The match is worked out before paint, in the route's loader: on the server from the published course index and PlanetTerp's (so a dead link's first page has it), in the browser from /data, given at most 1.5 seconds. Without it the page shows the product rows alone and never adds a match afterwards, so nothing is pushed. A typo that's one edit from two courses (`CMSC13` is a letter from CMSC131 and CMSC132) matches neither. A room path isn't a missing page: Chat's room route answers every one. *Offline*: a page already drawn keeps its match; a new dead address offline shows the product rows alone. *Signed out*: no room matches. *Full*: a very long address wraps in a muted line under the title and never widens the page.
 
 ### `/privacy`, `/terms`, `/agents`
-Reading pages (720) in the frame, with the footer. No change beyond the frame.
+Reading pages (720) in the frame, with the footer. No change beyond the frame, but for `/agents`: what it is in a line, the address and the three apps, then "Try asking", what the server can do as questions that copy, each with a sample answer drawn in our own rows (`agent-prompts.tsx`). The samples are what the public tools answer over the fixtures, held to it by a test; Todo's is made up. Their links go only where a link can't go stale; a sample schedule's share link is said, not given, since its sections go with their term.
 
 ---
 
@@ -401,15 +402,17 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 1 | A section enters or leaves the week; a course enters or leaves a semester | Something of yours changed | Settles from 98% scale with a fade, `--dur-base`, `--ease-out`. A ghost fades in, never pops. Undo plays it back. |
 | 2 | Rows make room | Same | `Collapse` (grid rows) with a fade, `--dur-base`; neighbors glide. Courses, Todo, seat watches, chat messages, reactions. |
 | 3 | A number recomputed | The canvas answered | `Digits`: only changed digits roll, tabular figures, `--dur-quick`. Credits, seats, GPA, counts. |
-| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`kit-check`, `--dur-base` on `--ease-out`): Registered, a done task. |
+| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`kit-check`, `--dur-base` on `--ease-out`): Registered, a done task. A copy's check draws the same way (`CopiedIcon`). |
 | 5 | Which one of several | Position in the frame | One `SlidingPill`, `--dur-base`, `--ease-in-out`: the phone tab bar (17B, as is), the drawer's tool strip, the rail's current tool, segmented controls. |
 | 6 | Where a floating thing came from | Anchoring | Popups grow from their trigger (Base UI's `--transform-origin`), 96% and fade in on `--dur-base`, out on `--dur-quick`. Tooltips arrive late, travel between neighbors without re-fading, leave at once. Dialogs from 97%, no backdrop. Toasts rise with a fade, three deep. |
-| 7 | Depth on a phone | Going in and coming back | Push and pop slide, and never fade; the drawer snaps between detents on `--dur-sheet`. |
+| 7 | Depth on a phone | Going in and coming back | Push and pop slide, and never fade; the drawer snaps between detents on `--dur-sheet`. One or the other: a push that moves the drawer slides nothing in it. |
 | 8 | The save dot | Saving | A pulsing ring while saving (opacity only), still otherwise. |
 | 9 | The hover glide (4B) | Where the pointer is | One fill slides between the rows of every list and menu, on `--dur-glide`, and rests on a selected row (docs/RULES.md §8). |
 | 10 | Accordions | Disclosure | `Collapse` with the chevron turning, `--dur-slow`. |
+| 11 | A row's fact makes room for its ⋯ | Nothing covered, nothing hidden | The fact slides left by the button's 24px as the button fades in from the edge (`ROW_YIELD`, `ROW_ENTER`), on `--dur-quick`. With something right beside the fact it fades out in place instead (`ROW_YIELD_FADE`). |
+| 12 | A sample answer on `/agents` as you reach it | A question, then its answer | Settles from 98% with a fade, `--dur-slow`, `--ease-out`, once (`useSettleInView`). What's on screen when the page opens stays still, Back to where you were included, and nothing below moves. |
 
-Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, anything on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.
+Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, and anything else on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.
 
 The names before these (`--dur-pop`, `--dur-control`, `--dur-reveal`, `--dur-tab`, `--ease-pop`, `--ease-control`) were retired with PR 14 rather than kept as aliases: every caller names its moment's token, and the glossary's "Push, pop and tab" no longer says a tab switch cross-fades.
 
@@ -470,7 +473,7 @@ As specified in §3. It is in the frame, offers the closest match first and the 
 | 4 | `/plan/samples`: faded kept semesters under 4.5:1 | Nothing is faded. Kept semesters are untouched with a "Stays as is" tag; the sample's additions are ghosts with full-contrast text | §3, PR 9 |
 | 5 | Scheduler routes, `frame-shift`: the bar fills in as data loads | The frame snapshot paints the term, plan tabs and status slot at their final widths; fixed-width slots for anything else | §2.2, PR 4 |
 | 6 | Scheduler routes, `cls`: calendar drops 50px, lists move | The grid's position is fixed from first paint (the hint floats, never in flow); panel rows are skeletons in the snapshot's count; the phone drawer opens at peek and doesn't resize as rows arrive | PR 4 and 5 |
-| 7 | `/schedule/course/$code`, long title, phone: a week block narrower than a course code | A block shortens by rule, never by clipping: at widths under a code's width it stacks department over number ("CMSC" / "351") in mono `text-2xs`; under that, the number alone with the full code in its tooltip and accessible name | PR 7 |
+| 7 | `/schedule/course/$code`, long title, phone: a week block narrower than a course code | A block shortens by rule, never by clipping: a code is one word: `text-2xs` and less side padding in a narrow lane, then a "+N" block with the classes beside it (changed 2026-12-18, agent) | PR 7 |
 | 8 | Four-year routes, `cls`: the sidebar opens after hydrating and pushes the board | Panel width and open state are in the snapshot and applied by the head script before paint | PR 4 |
 | 9 | Four-year routes, `frame-shift`: the bar's credits change width | Credits leave the bar; the summary line on the canvas is their one home, in tabular figures with a reserved width | PR 9 (slot reserved in PR 4) |
 | 10 | `/home` signed in, `cls` | Sections reserve their rows; callouts are decided before paint or wait a visit | PR 10 |

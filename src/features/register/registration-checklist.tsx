@@ -126,7 +126,7 @@ function Row({
             {index + 1}
           </span>
           {readOnly ? null : (
-            // The kit's check in a 28px target, laid out at the box's 16px.
+            // Keep the expanded label behind the native check and its haptic overlay.
             <Checkbox
               tooltip={done ? "Mark as not registered" : "Mark as registered"}
               aria-label={`Registered for ${name}`}
@@ -134,7 +134,7 @@ function Row({
               onChange={(e) => setRegistered(planId, ref.key, e.target.checked)}
               haptic
               className={cn(
-                "-m-1.5 size-7 transition-colors hover:bg-hover",
+                "-m-1.5 size-7 transition-colors hover:bg-hover max-md:mr-0.5 max-md:isolate max-md:hit max-md:after:-z-10",
                 RADIUS.control,
               )}
             />
@@ -142,12 +142,17 @@ function Row({
         </span>
       }
       trail={
-        <span className="-my-1 -mr-1.5 flex min-w-7 items-center justify-end gap-1">
+        <span className="-my-1 -mr-1.5 flex min-w-7 items-center justify-end gap-1 max-md:gap-2">
           <span className={cn("flex", ROW_REVEAL)}>
             <CopyButton name={name} />
           </span>
           {bell ? (
-            <span className={cn("flex", !watching && ROW_REVEAL)}>
+            <span
+              className={cn(
+                "flex max-md:min-w-11 max-md:justify-center max-md:[&>button]:hit",
+                !watching && ROW_REVEAL,
+              )}
+            >
               <SeatBell
                 termId={termId}
                 sectionKey={ref.key}
@@ -211,7 +216,7 @@ function Row({
     >
       <span
         className={cn(
-          "-ml-1 flex items-baseline font-medium text-sm",
+          "-ml-1 flex items-baseline font-medium text-sm max-md:flex-wrap max-md:gap-y-6",
           done && "text-muted",
         )}
       >
@@ -277,7 +282,7 @@ function CopyCode({
         data-copy-code=""
         onClick={() => void copyCode(code)}
         className={cn(
-          "ident px-1 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
+          "ident focus-ring px-1 transition-colors hover:bg-hover focus-visible:bg-hover max-md:min-w-11 max-md:hit",
           RADIUS.control,
         )}
       >

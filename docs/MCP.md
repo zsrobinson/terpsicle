@@ -4,7 +4,7 @@
 
 ## Connecting
 
-`/agents` covers the three personal AI apps the owner supports, Claude, ChatGPT and Gemini: the address with Copy, and a link to each app's own help page on adding a custom connector, never steps of ours, since those apps change their menus often (docs/decisions.md, "Three apps on /agents, their own help pages"). The links were checked 2026-12-10:
+`/agents` covers the three personal AI apps the owner supports, Claude, ChatGPT and Gemini: the address with Copy, and a link to each app's own help page on adding a custom connector, never steps of ours, since those apps change their menus often (docs/decisions.md, "Three apps on /agents, their own help pages"). Under them, "Try asking" shows what the server can do as questions that copy, each with a sample answer; the samples (`src/core/mcp/samples.ts`) are what the public tools answer over the fixtures, and `src/server/mcp/samples.test.ts` fails when a tool's answer moves away from one. Todo's sample is made up, checked only for real courses. The links were checked 2026-12-10:
 
 - **Claude:** [Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). Free plans get one custom connector.
 - **ChatGPT:** [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461) (Plugins, then Add custom MCP server; web only).
@@ -74,7 +74,7 @@ To try it by hand against production data, point any MCP client at a preview (`h
 
 - List it in the MCP Registry as `com.terpsicle/terpsicle` (`mcp-publisher`, with DNS verification of terpsicle.com: an owner action).
 - Course and section resources (`terpsicle://course/CMSC351`) if clients start reading resources well.
-- Plan's requirement data, if Plan grows any: degree audit stays out of scope (`docs/decisions.md`).
+- Major requirements: Plan has none and won't (`docs/decisions.md`, "Major requirements stay out of Plan").
 
 ## Signing in
 

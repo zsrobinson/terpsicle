@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createDrawerReturn } from "~/components/workbench/drawer-return";
 import { clampSidebarWidth, type DrawerSnap } from "~/core/schema";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import {
@@ -26,6 +27,8 @@ export type PlanWorkbenchState = {
    * `showBoard` asked for, which would otherwise raise it again.
    */
   keepDrawer: boolean;
+  /** Overview's GenEds the plan already meets, unfolded. */
+  metGenEdsOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
   /** Saves a width the person chose. */
@@ -37,6 +40,7 @@ export const INITIAL_PLAN_WORKBENCH = {
   drawerSnap: "peek",
   sidebarWidth: null,
   keepDrawer: false,
+  metGenEdsOpen: false,
 } satisfies Partial<PlanWorkbenchState>;
 
 export const usePlanWorkbench = create<PlanWorkbenchState>()((set) => ({
@@ -50,6 +54,9 @@ export const usePlanWorkbench = create<PlanWorkbenchState>()((set) => ({
     if (db) writeSidebarWidth(db, sidebarWidth).catch(console.error);
   },
 }));
+
+/** Where Back puts a phone's drawer: the page raises it, the drawer forgets. */
+export const planDrawerReturn = createDrawerReturn();
 
 /** The drawer's snap now, for events between renders. */
 export function planDrawerSnap(): DrawerSnap {
@@ -81,7 +88,7 @@ export const PLAN_BOARD_ID = "plan-board";
  * Shows the semesters, which are the result of what was just done (a
  * transcript imported): on a phone, the drawer goes down and the board back
  * to its top, or to `term`'s card (the latest semester an import brought
- * in). Call it with the move to Progress that goes with it, which then
+ * in). Call it with the move to Overview that goes with it, which then
  * leaves the drawer down.
  */
 export function showBoard(term?: string): void {
@@ -124,6 +131,25 @@ export function focusOnceShown(id: string, frames = 60): void {
     return;
   }
   if (frames > 0) requestAnimationFrame(() => focusOnceShown(id, frames - 1));
+}
+
+/** Overview's problems: the bar's count lands there. */
+export const PLAN_PROBLEMS_ID = "plan-problems";
+
+/**
+ * Brings Overview's problems into view and moves focus to them, once they're
+ * on the page: the view may still be opening.
+ */
+export function showProblems(frames = 60): void {
+  const section = document.getElementById(PLAN_PROBLEMS_ID);
+  if (section) {
+    section.focus({ preventScroll: true });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({
+      block: "start",
+      behavior: still ? "instant" : "smooth",
+    });
+  } else if (frames > 0) requestAnimationFrame(() => showProblems(frames - 1));
 }
 
 /**

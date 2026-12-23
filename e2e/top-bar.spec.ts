@@ -89,7 +89,6 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
         .getByRole("link", { name: "Schedule" })
         .locator("[data-tab-name]"),
     ).toBeVisible();
-    await expect(bar(page).locator("[data-crumb]")).toHaveCount(0);
     // The bar's end: Feedback, then the account (signed out, "Sign in"
     // and its More menu), and there's no sidebar.
     const end = [
@@ -126,14 +125,19 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  test("off the products, the bar says which page you're on", async ({
+  test("off the products, the page says its name and the bar marks no product", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/settings/notifications");
-    await expect(bar(page).locator("[data-crumb]")).toHaveText(
-      /Settings.*Notifications/,
-    );
+    await expect(
+      page.getByRole("heading", { name: "Notifications", level: 1 }),
+    ).toBeVisible();
+    // The way back up leads; the name waits for its title to scroll away.
+    await expect(
+      bar(page).getByRole("link", { name: "Settings", exact: true }),
+    ).toHaveAttribute("href", "/settings");
+    await expect(bar(page)).not.toContainText("Notifications");
     await expect(
       products(page).getByRole("link", { name: "Schedule" }),
     ).not.toHaveAttribute("aria-current", "page");
@@ -295,7 +299,7 @@ test.describe("on a phone", { tag: "@phone" }, () => {
     await page.goto("/home");
     await expect(
       page.getByRole("navigation", { name: "Tab bar" }).getByRole("link"),
-    ).toHaveCount(5);
+    ).toHaveCount(6);
     // The first visit's whole load first, its frame included: a reload
     // that cuts its module graph short makes WebKit report the dev
     // client's import as failed ("Importing a module script failed",

@@ -138,6 +138,36 @@ describe("Problems tab", () => {
     expect(await screen.findByTestId("problem-overlap")).toBeInTheDocument();
   });
 
+  it("says what a switch moves, under its button", async () => {
+    await renderPlanTab([panels], "problems");
+    const walk = await screen.findByTestId("problem-tight-connection");
+    const fix = within(walk).getByRole("button", {
+      name: "Switch STAT400 to 0201",
+    });
+    // The meetings that move and the seats, read after the button's name.
+    expect(fix).toHaveAccessibleDescription(
+      /^\w+day.* \d+(:\d\d)?[ap]m.* · Open \d+$/,
+    );
+  });
+
+  it("offers one switch once, however many problems it fixes", async () => {
+    await renderPlanTab([panels], "problems");
+    const overlap = await screen.findByTestId("problem-overlap");
+    expect(
+      within(overlap).getByRole("button", { name: "Switch ENGL393 to FC01" }),
+    ).toBeVisible();
+    // The same section's low seats: the words say the switch above does it.
+    const seats = screen
+      .getAllByTestId("problem-few-seats")
+      .find((row) => row.textContent?.startsWith("ENGL393"));
+    expect(seats).toHaveTextContent(
+      "Switching to ENGL393 FC01 fixes this too.",
+    );
+    expect(
+      within(seats as HTMLElement).queryByRole("button", { name: /^Switch/ }),
+    ).toBeNull();
+  });
+
   it("offers to watch a full section for a seat, rather than switch away", async () => {
     seatAlertsAccount(aMeUser());
     await renderPlanTab([panels], "problems");

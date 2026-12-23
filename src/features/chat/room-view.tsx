@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ArrowDown, WifiOff } from "lucide-react";
 import {
+  type FocusEvent,
   Fragment,
   type ReactNode,
   useCallback,
@@ -17,6 +18,7 @@ import {
   campusDay,
   chatErrorWords,
   chatMessageRef,
+  classmatesWords,
   dayWords,
   HELP_LINE_TEXT,
   type Join,
@@ -25,16 +27,24 @@ import {
   joinWords,
   listed,
   listState,
+  type PastChatTerm,
+  pastTermRoomWords,
+  peopleInRoom,
   peopleWords,
+  ROOM_STARTERS,
   type Room,
   RUN_GAP_MS,
   replyQuote,
-  typingIn,
+  roomForWords,
+  stillThere,
+  type Typist,
+  typingEndsAt,
   typingWords,
   whenWords,
 } from "~/core/chat";
 import { chatRulesSeenNow, withChatRulesSeen } from "~/core/prefs";
 import {
+  type ChatAuthor,
   type ChatMessageId,
   type ChatReportReason,
   type ChatRoomState,
@@ -42,6 +52,7 @@ import {
   type CourseCode,
   type ReplyPreview,
 } from "~/core/schema";
+import { Avatar } from "~/features/auth/avatar";
 import { askForPush } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import {
@@ -49,25 +60,28 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
+import { useKeyboardHidesTabBar, useKeyboardUp } from "~/hooks/use-keyboard";
 import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
 import { type EmptyAction, EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
-import { type BackTo, PageHeader } from "~/ui/page-header";
+import type { BackTo } from "~/ui/page-header";
 import { PAGE_WIDTH } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { isMuted, useChatHome, useChatUnread } from "./chat-home";
-import { Allowed, Composer, ComposerSkeleton } from "./composer";
+import { Allowed, Composer, ComposerSkeleton, ROOM_RULE } from "./composer";
 import { announceHelpLineOnce } from "./help-line";
 import { JoinBar, useJoined } from "./join-bar";
 import { type MessageActions, MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
-import { ROOM_RULES, RoomMenu } from "./room-menu";
+import { ROOM_OPENING, RoomBar } from "./room-bar";
+import { RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
 import { dismissUndo, showNote, showUndo, useNow } from "./undo";
+import { useReplyIn, useUnsent } from "./unsent";
 import { useDrawn } from "./use-drawn";
 
 // A room's conversation (V2.md §8.6): messages oldest to newest, replies
@@ -79,6 +93,9 @@ import { useDrawn } from "./use-drawn";
 // jump): the header, the messages' pane and the composer are there while
 // the room connects, with message-shaped bars at the bottom where the
 // latest messages will land.
+//
+// On a phone the room's header is the page's one bar (`RoomBar`): the frame's
+// steps aside for it, and so do the notes while the keyboard is up.
 
 const NO_JOINS: readonly Join[] = [];
 
@@ -91,6 +108,99 @@ export const everyoneRoom = (course: CourseCode): EmptyAction => ({
   to: "/chat/$course/$room",
   params: { course, room: "everyone" },
 });
+
+/** How long a phone's keyboard takes to go, roughly. */
+const KEYBOARD_GONE_MS = 250;
+
+/**
+ * Whether someone is writing on a phone, whose keyboard leaves room for the
+ * messages and the field and nothing else: in the field with its keyboard
+ * up or on its way (~/lib/keyboard). A keyboard put away with the field
+ * still focused (Android's Back) is done writing, so the room is as it
+ * rested. Leaving the field ends it once the keyboard has gone rather than
+ * on the blur itself: what comes back then would move a message out from
+ * under the tap that ended it.
+ */
+function useWriting(phone: boolean) {
+  const [inField, setInField] = useState(false);
+  const keyboard = useKeyboardHidesTabBar();
+  const up = useKeyboardUp();
+  const ending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(ending.current), []);
+  return {
+    writing: phone && inField && keyboard,
+    /**
+     * The keyboard is up under the field: the composer sits on it. Not on
+     * its way: the room moves as the keyboard does, in the viewport's own
+     * resize, and nothing moves before it.
+     */
+    onKeyboard: phone && inField && up,
+    field: {
+      onFocus: (e: FocusEvent) => {
+        if (!phone || !(e.target instanceof HTMLTextAreaElement)) return;
+        clearTimeout(ending.current);
+        setInField(true);
+      },
+      onBlur: () => {
+        clearTimeout(ending.current);
+        ending.current = setTimeout(() => setInField(false), KEYBOARD_GONE_MS);
+      },
+    },
+  };
+}
+
+/**
+ * Who's typing in a room, gone the moment their few seconds are up: one
+ * timer for the next to end, so the room isn't drawn again every second
+ * (its clock ticks every 30 s, far too late for this).
+ */
+function useTypists(typing: readonly Typist[] | undefined): readonly Typist[] {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!typing) return;
+    const ends = typingEndsAt(typing, now);
+    if (ends === null) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, ends - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [typing, now]);
+  return useMemo(
+    () => (typing ?? NO_TYPISTS).filter((t) => t.until > now),
+    [typing, now],
+  );
+}
+
+const NO_TYPISTS: readonly Typist[] = [];
+
+/**
+ * How much shorter `el` is than it rested while `on`, measured before the
+ * frame is drawn: what the composer gives up to sit on the keyboard, so an
+ * empty room's words can hold their place.
+ */
+function useDropWhile(el: HTMLElement | null, on: boolean): number {
+  const rest = useRef(0);
+  const resting = useRef(!on);
+  const [drop, setDrop] = useState(0);
+  useEffect(() => {
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (resting.current) rest.current = el.offsetHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  useLayoutEffect(() => {
+    resting.current = !on;
+    if (!el) return;
+    if (!on) {
+      rest.current = el.offsetHeight;
+      setDrop(0);
+    } else setDrop(Math.max(0, rest.current - el.offsetHeight));
+  }, [el, on]);
+  return drop;
+}
 
 /** What a room's pane says when there's no room in it to read. */
 export function RoomMoment({
@@ -141,10 +251,10 @@ function adoptLegacyRulesSeen(): void {
 }
 
 /**
- * Rules shown once for all of Chat, the first time you open a room on any
- * device (Got it, or a first post, in any course closes them): "seen" is a synced pref (~/features/prefs), so it follows the
+ * The posting note, under the field until your first post in any room: that
+ * you've seen it is a synced pref (~/features/prefs), so it follows the
  * account. Null until the account's prefs have been read, so a new device
- * doesn't flash rules you've already closed elsewhere.
+ * doesn't flash a note you're done with elsewhere.
  */
 function useRulesSeen(courseCode: CourseCode): {
   seen: boolean | null;
@@ -169,6 +279,7 @@ export function RoomView({
   roomState,
   compact,
   back,
+  pastTerm = null,
   onMessageShown,
   onSeen,
   onReconnect,
@@ -185,6 +296,11 @@ export function RoomView({
   compact: boolean;
   /** On a phone, back from the room to the list. */
   back: BackTo;
+  /**
+   * A past term's room, read after Chat moved on: it's read-only, so
+   * there's nothing to join and nothing to be told about.
+   */
+  pastTerm?: PastChatTerm | null;
   /** The link's message was shown (or couldn't be): it can leave the address. */
   onMessageShown: () => void;
   /** You've seen the room's newest message. */
@@ -220,19 +336,24 @@ export function RoomView({
   const quotes = useQuotes(conversation, items);
   const list = conversation ? listState(conversation, room.id) : null;
   const firstUnread = conversation?.firstUnread[room.id] ?? null;
-  const typists = conversation ? typingIn(conversation, room.id, now) : [];
+  const typists = useTypists(conversation?.typing[room.id]);
   const [allowedOpen, setAllowedOpen] = useState(false);
-  // The cards over the composer: toasts rise above them too (./composer).
+  const { writing, onKeyboard, field } = useWriting(compact);
+  // The card over the composer: toasts rise above it too (./composer).
   const [cards, setCards] = useState<HTMLDivElement | null>(null);
+  const [foot, setFoot] = useState<HTMLDivElement | null>(null);
+  const footDrop = useDropWhile(foot, onKeyboard);
   // Who joined, as grouped lines between the messages (the owner, 2026-09-29).
   // Anyone can ask a course's own room; the others, once the socket lets you in.
   const joins = useQuery({
     ...roomJoinsQuery(room),
     enabled: readable || room.kind === "course",
   });
-  const joined = useJoined(room, joins);
-  // Joining puts you in the field, where the bar was.
-  const [justJoined, setJustJoined] = useState(false);
+  const joinedNow = useJoined(room, joins);
+  // A past term's room takes nobody new: its composer's place says why.
+  const joined = pastTerm ? true : joinedNow;
+  // Joining puts you in the field, where the bar was; so does a starter.
+  const [toField, setToField] = useState(false);
   const queryClient = useQueryClient();
 
   // The list's second line follows the room while it's open.
@@ -262,20 +383,31 @@ export function RoomView({
   }, [newest]);
 
   // The message your next send answers ("Replying to"), in this room only.
-  const [replying, setReplying] = useState<{
-    room: string;
-    id: ChatMessageId;
-    name: string;
-  } | null>(null);
-  const replyingTo =
-    replying?.room === room.id
-      ? { id: replying.id, name: replying.name }
-      : null;
+  const [replyingTo, replyTo] = useReplyIn(room.id);
   const reply = useCallback(
     (item: ChatItem) =>
-      setReplying({ room: room.id, id: item.id, name: item.author.name }),
-    [room.id],
+      replyTo({
+        id: item.id,
+        createdAt: item.createdAt,
+        name: item.author.name,
+      }),
+    [replyTo],
   );
+  // It's kept while you're elsewhere, and its message can go meanwhile: the
+  // server would refuse the send. Older pages load, a few at most, to tell
+  // one that's gone from one further back.
+  const answers =
+    conversation && replyingTo
+      ? stillThere(conversation, room.id, replyingTo)
+      : true;
+  const reached = list?.loaded ?? false;
+  const lookFor = answers === null && reached ? replyingTo?.id : undefined;
+  useEffect(() => {
+    if (answers === false) replyTo(null);
+  }, [answers, replyTo]);
+  useEffect(() => {
+    if (lookFor) void session?.loadUntil(room.id, lookFor);
+  }, [lookFor, session, room.id]);
 
   // A jump to a message (a reply's original, a link's): older pages load
   // until it's there, a few at most, then the list scrolls to it.
@@ -303,16 +435,18 @@ export function RoomView({
     void jumpTo(message, "Couldn't find that message").then(onMessageShown);
   }, [message, loaded, jumpTo, onMessageShown]);
 
-  const actions = useMessageActions(session, room, reply, jumpTo);
-  const rulesSeen = useRulesSeen(courseCode);
-  // The room draws in one go: its messages, who joined between them, and
-  // whether the posting note sits under them. Each arriving on its own moved
-  // the others.
-  const drawn = useDrawn(
-    room.id,
-    loaded,
-    !joins.isPending && rulesSeen.seen !== null,
+  // The message whose tools a tap brought up (a phone's): one at a time.
+  // Acting on it, a tap elsewhere in the log or on the field puts them away.
+  const [toolsFor, setToolsFor] = useState<ChatMessageId | null>(null);
+  const roomActions = useMessageActions(session, room, reply, jumpTo);
+  const actions = useMemo(
+    () => puttingToolsAway(roomActions, () => setToolsFor(null)),
+    [roomActions],
   );
+  const rulesSeen = useRulesSeen(courseCode);
+  // The room draws in one go: its messages, and who joined between them.
+  // Each arriving on its own moved the other.
+  const drawn = useDrawn(room.id, loaded, !joins.isPending);
 
   // You've posted: the moment an answer is worth hearing about (V2 §6.7).
   // It asks once a message of yours is actually up, never after one that
@@ -339,9 +473,13 @@ export function RoomView({
     ? null
     : !readable
       ? null
-      : !roomState.writable
-        ? "This room is read-only now. You can still read everything in it."
-        : null;
+      : // A past term's rooms are read-only by the object's own day
+        // (`pastChatTerms`): the page never offers to write in one.
+        pastTerm
+        ? pastTermRoomWords(pastTerm)
+        : !roomState.writable
+          ? "This room is read-only now. You can still read everything in it."
+          : null;
   // While the room connects, the composer is already there: a send waits in
   // the session and goes once the room's open.
   const connecting =
@@ -360,11 +498,16 @@ export function RoomView({
 
   const unread = useChatUnread();
   const mutes = useChatHome((s) => s.mutes);
+  const people = useMemo(
+    () => (joins.data?.joins ?? NO_JOINS).map((j) => j.author),
+    [joins.data],
+  );
+  const count = roomState ? peopleInRoom(roomState.members, people) : 0;
   // The rest of what there is to say about a room is in its Options.
   const facts = [
     courseCode,
-    // Nobody yet reads as a dead room.
-    roomState && roomState.members > 0 ? peopleWords(roomState.members) : null,
+    // Only you, or nobody yet, reads as a dead room.
+    count > 1 ? peopleWords(count) : null,
     isMuted(mutes, unread, room.id) ? "Muted" : null,
   ]
     .filter(Boolean)
@@ -372,8 +515,7 @@ export function RoomView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader
-        size="panel"
+      <RoomBar
         back={compact ? back : undefined}
         title={room.name}
         status={
@@ -411,6 +553,8 @@ export function RoomView({
       ) : (
         <Messages
           key={room.id}
+          room={room}
+          people={people}
           items={items}
           quotes={quotes}
           jump={jump}
@@ -421,81 +565,88 @@ export function RoomView({
           helpFor={helpFor}
           now={now}
           joins={joins.data?.joins ?? NO_JOINS}
-          writable={roomState.writable && joined === true}
-          reading={joined === false}
+          writable={!disabledReason && joined === true}
+          reading={joined === false && !disabledReason}
+          onStarter={() => setToField(true)}
           actions={actions}
+          toolsFor={toolsFor}
+          onTools={setToolsFor}
           onLoadOlder={() => session?.loadOlder(room.id)}
           onSeen={onSeen}
+          holdBelow={footDrop}
         />
       )}
 
       {(readable && welcomed) || connecting ? (
         <>
-          {/* The cards over the composer, which can't push it or the
-              messages off a phone at large text: past three tenths of the
-              screen, they scroll in their own box. Beside the composer's
-              box, not in it, so a card coming in moves nothing. */}
+          {/* The card over the composer, which can't push it or the messages
+              off a phone at large text: past three tenths of the screen, it
+              scrolls in its own box. Beside the composer's box, not in it,
+              so a card coming in moves nothing. It waits while a phone's
+              keyboard is up. */}
           <div
             ref={setCards}
+            hidden={writing}
             className={cn(
               "max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden",
               COLUMN,
             )}
           >
-            {drawn && rulesSeen.seen === false && !disabledReason ? (
-              <PostingHere onClose={rulesSeen.markSeen} />
-            ) : null}
-            {joined ? (
+            {joined && !pastTerm ? (
               <PushAskCard moment="chat-post" className="mx-4 mb-2" />
             ) : null}
           </div>
-          <div className={cn("shrink-0", COLUMN)}>
+          <div
+            ref={setFoot}
+            className={cn("shrink-0", COLUMN)}
+            {...field}
+            onPointerDownCapture={() => setToolsFor(null)}
+            onFocusCapture={() => setToolsFor(null)}
+          >
             {joined === null ? (
               <ComposerSkeleton />
             ) : !joined ? (
               <JoinBar
                 courseCode={courseCode}
                 label={room.label}
-                onJoin={() => setJustJoined(true)}
+                onJoin={() => setToField(true)}
               >
                 <Allowed open={allowedOpen} onOpenChange={setAllowedOpen} />
               </JoinBar>
             ) : (
               <Composer
                 key={room.id}
-                focusFirst={justJoined}
-                onFocused={() => setJustJoined(false)}
+                room={room.id}
+                focusFirst={toField}
+                onFocused={() => setToField(false)}
                 label={`Message ${room.label}`}
                 // A phone's header names the course: the room's own name is
                 // enough, and stays one line at large text.
                 placeholder={`Message ${compact ? room.name : room.label}`}
-                replyingTo={replyingTo}
-                onCancelReply={() => setReplying(null)}
                 disabledReason={disabledReason}
                 typing={typingWords(typists.map((t) => t.name))}
                 onTyping={() => session?.typing(room.id)}
+                note={rulesSeen.seen === false ? ROOM_RULE : null}
                 allowedOpen={allowedOpen}
                 onAllowedOpenChange={setAllowedOpen}
+                writing={writing}
+                onKeyboard={onKeyboard}
                 toastsAbove={cards}
                 loadMembers={() =>
                   mentionable(queryClient, room, conversation?.you?.directoryId)
                 }
-                onSend={(text) => {
-                  // Sending clears "Replying to".
-                  setReplying(null);
-                  void session
-                    ?.send(room.id, text, replyingTo?.id ?? null)
-                    .then((result) => {
-                      if (!result.ok && result.code === "old-client")
-                        noteToast(chatErrorWords(result.code), {
-                          reload: true,
-                        });
-                      // You've posted here: the note has done its job, like "Got it".
-                      if (result.ok && rulesSeen.seen === false)
-                        rulesSeen.markSeen();
-                      if (result.ok && result.message)
-                        setAskWhenUp(result.message.id);
-                    });
+                onSend={(text, answers) => {
+                  void session?.send(room.id, text, answers).then((result) => {
+                    if (!result.ok && result.code === "old-client")
+                      noteToast(chatErrorWords(result.code), {
+                        reload: true,
+                      });
+                    // You've posted: the note has done its job.
+                    if (result.ok && rulesSeen.seen === false)
+                      rulesSeen.markSeen();
+                    if (result.ok && result.message)
+                      setAskWhenUp(result.message.id);
+                  });
                 }}
               />
             )}
@@ -537,36 +688,6 @@ function useQuotes(
     kept.current = next;
     return next;
   }, [conversation, items]);
-}
-
-/**
- * The posting note, the first time you open a room: over the composer, where
- * you'd post. "Got it" or a first post closes it on every device (a synced
- * pref); What's allowed says the same from then on.
- */
-function PostingHere({ onClose }: { onClose: () => void }) {
-  const [first, ...rest] = ROOM_RULES;
-  return (
-    <section
-      aria-label="Posting here"
-      className={cn(
-        "mx-4 mb-2 flex items-center gap-3 border border-hairline p-3",
-        RADIUS.container,
-      )}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p>{first}</p>
-        {rest.map((rule) => (
-          <p key={rule} className="text-pretty text-muted text-xs">
-            {rule}
-          </p>
-        ))}
-      </div>
-      <Button size="sm" variant="outline" onClick={onClose}>
-        Got it
-      </Button>
-    </section>
-  );
 }
 
 /**
@@ -616,16 +737,7 @@ function MessagesSkeleton() {
 export function RoomSkeleton({ back }: { back?: BackTo }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader
-        size="panel"
-        back={back}
-        title={
-          <>
-            <span className="sr-only">Opening the room</span>
-            <Skeleton className="my-0.5 h-4 w-40" />
-          </>
-        }
-      />
+      <RoomBar back={back} title={ROOM_OPENING} />
       <MessagesSkeleton />
       <ComposerSkeleton className={COLUMN} />
     </div>
@@ -673,6 +785,8 @@ function Connecting({
 }
 
 function Messages({
+  room,
+  people,
   items,
   quotes,
   jump,
@@ -685,10 +799,17 @@ function Messages({
   joins,
   writable,
   reading,
+  onStarter,
   actions,
+  toolsFor,
+  onTools,
   onLoadOlder,
   onSeen,
+  holdBelow,
 }: {
+  room: Room;
+  /** Everyone who's joined the room. */
+  people: readonly ChatAuthor[];
   items: ChatItem[];
   /** Each reply's quote, by its id. */
   quotes: ReadonlyMap<ChatMessageId, ReplyPreview>;
@@ -707,9 +828,19 @@ function Messages({
   writable: boolean;
   /** You haven't joined: you can only read. */
   reading: boolean;
+  /** An empty room's starter is in the field: go there. */
+  onStarter: () => void;
   actions: MessageActions;
+  /** The message whose tools a tap brought up, if any. */
+  toolsFor: ChatMessageId | null;
+  onTools: (id: ChatMessageId | null) => void;
   onLoadOlder: () => void;
   onSeen: () => void;
+  /**
+   * What the composer gave up to sit on the keyboard: an empty room's words
+   * keep the place they had, and move only with the keyboard.
+   */
+  holdBelow: number;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -844,7 +975,20 @@ function Messages({
         // it where its messages have nothing focusable of their own.
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log needs a focus stop to scroll by keyboard
         tabIndex={0}
-        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain focus-visible:-outline-offset-2"
+        onPointerUp={(e) => {
+          // A tap elsewhere in the log puts a message's tools away. A
+          // message handles a tap on itself: its own tools stay to be used,
+          // and a tap on another's words brings that one's up instead.
+          if (toolsFor === null) return;
+          const target = e.target as HTMLElement;
+          if (!e.currentTarget.contains(target)) return;
+          const row = target.closest<HTMLElement>("[data-message-id]");
+          if (row?.dataset.messageId === toolsFor) return;
+          if (row && !target.closest("button, a, textarea, input, label"))
+            return;
+          onTools(null);
+        }}
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;
@@ -866,6 +1010,11 @@ function Messages({
             "flex min-h-full flex-col justify-end px-2 pt-2 pb-4",
             COLUMN,
           )}
+          style={
+            rows.length === 0 && holdBelow > 0
+              ? { paddingBottom: `calc(var(--spacing) * 4 + ${holdBelow}px)` }
+              : undefined
+          }
         >
           {loaded && more ? (
             <div className="flex justify-center py-2">
@@ -876,20 +1025,21 @@ function Messages({
               </WithTooltip>
             </div>
           ) : null}
+          {loaded && !more && rows.length > 0 ? (
+            <RoomStart room={room} />
+          ) : null}
           {!loaded ? (
             <MessagesSkeleton />
           ) : rows.length === 0 ? (
-            <NoMessages
-              joins={joins}
-              you={youId}
-              next={
-                writable
-                  ? "Ask the first question, or just say hi."
-                  : reading
-                    ? "Join to ask the first question."
-                    : null
-              }
-            />
+            <>
+              <NoMessages
+                room={room}
+                people={people}
+                you={youId}
+                can={writable ? "write" : reading ? "join" : "read"}
+              />
+              {writable ? <Starters room={room.id} onPick={onStarter} /> : null}
+            </>
           ) : (
             rows.map((item, i) => {
               const prev = rows[i - 1];
@@ -950,6 +1100,8 @@ function Messages({
                     writable={writable}
                     help={item.id === helpFor}
                     actions={actions}
+                    toolsShown={item.id === toolsFor}
+                    onTools={onTools}
                   />
                 </Fragment>
               );
@@ -1019,41 +1171,115 @@ function useHelpLineAnnouncement(id: ChatMessageId | null): string {
   return spoken;
 }
 
+/** Classmates' initials over an empty room, at most. */
+const FACES = 4;
+
 /**
- * A room nobody's written in, in the middle of its pane: who's here, if
- * anyone is, and that the first message is yours to write.
+ * A room nobody's written in, which is what most rooms are at first: who's
+ * here, what the room is for, and what to do about it, in the middle of its
+ * pane.
  */
 function NoMessages({
-  joins,
+  room,
+  people,
   you,
-  next,
+  can,
 }: {
-  joins: Parameters<typeof joinGroups>[0];
+  room: Room;
+  /** Everyone who's joined it, you among them. */
+  people: readonly ChatAuthor[];
   you: string | null;
-  /** What you can do about it, if anything. */
-  next: string | null;
+  /** What you can do here: write, join first, or only read (a term that's over). */
+  can: "write" | "join" | "read";
 }) {
-  const people = joins.map((j) => j.author);
+  const classmates = people.filter((p) => p.directoryId !== you);
+  const here = classmatesWords(people, you);
+  const next =
+    can === "join"
+      ? "Join to ask the first question."
+      : here
+        ? "Come out of your shell: ask a question, or just say hi."
+        : "Classmates see what you write when they open Chat.";
   return (
-    <EmptyState
-      headingLevel={3}
-      className="px-4 py-8"
-      mark={<Mark id="chat" size={40} />}
-      title="No messages yet"
-      line={
-        <>
-          {people.length > 0 ? (
-            <>
-              <span data-join-line="" data-private="">
-                {joinWords(people, you)}
-              </span>
-              {". "}
-            </>
-          ) : null}
-          {next}
-        </>
-      }
-    />
+    // Classmates' names: boxed out of feedback screenshots.
+    <div className="m-auto" data-private={here ? "" : undefined}>
+      <EmptyState
+        headingLevel={3}
+        className="px-4 py-8"
+        mark={
+          here && can !== "read" ? (
+            <span className="flex -space-x-1">
+              {classmates.slice(0, FACES).map((p) => (
+                <span
+                  key={p.directoryId}
+                  className={cn("ring-2 ring-bg", RADIUS.dot)}
+                >
+                  <Avatar name={p.name} size="md" />
+                </span>
+              ))}
+            </span>
+          ) : (
+            <Mark id="chat" size={40} />
+          )
+        }
+        title={
+          can === "read"
+            ? "No messages in this room"
+            : (here ??
+              (can === "join"
+                ? "Nobody's here yet"
+                : "You're the first one here"))
+        }
+        line={
+          can === "read"
+            ? "Nobody wrote here this term."
+            : `${roomForWords(room)} ${next}`
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * Something to say first, over the field in an empty room: a press puts it
+ * in the field, to change or send. They leave with the first letter typed,
+ * and keep their place, so nothing over them moves.
+ */
+function Starters({ room, onPick }: { room: string; onPick: () => void }) {
+  const { text, write } = useUnsent(room);
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap justify-center gap-2 px-2",
+        text && "invisible",
+      )}
+    >
+      {ROOM_STARTERS.map((words) => (
+        <Button
+          key={words}
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            write(words);
+            onPick();
+          }}
+        >
+          {words}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Where a room's messages begin, over the first of them: what the room is
+ * for, so one with a message or two isn't words alone in a tall pane.
+ */
+function RoomStart({ room }: { room: Room }) {
+  return (
+    <div data-room-start="" className="px-2 pt-6 text-center">
+      <p className="text-balance text-muted text-xs">{roomForWords(room)}</p>
+    </div>
   );
 }
 
@@ -1104,6 +1330,29 @@ function NewDivider() {
       <span aria-hidden="true" className="h-px flex-1 bg-hairline-strong" />
     </div>
   );
+}
+
+/** A message's actions that also put away the tools a tap brought up. */
+function puttingToolsAway(
+  actions: MessageActions,
+  putAway: () => void,
+): MessageActions {
+  const then =
+    <A extends unknown[], R>(run: (...args: A) => R) =>
+    (...args: A): R => {
+      putAway();
+      return run(...args);
+    };
+  return {
+    reply: then(actions.reply),
+    jumpTo: then(actions.jumpTo),
+    edit: then(actions.edit),
+    remove: then(actions.remove),
+    react: then(actions.react),
+    retry: then(actions.retry),
+    discard: then(actions.discard),
+    report: then(actions.report),
+  };
 }
 
 /** The message menu's actions, bound to the session. */

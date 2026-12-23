@@ -14,11 +14,10 @@ export function lineNeed({ widths, gap }: LineParts): number {
 }
 
 /**
- * Whether every line takes its narrow layout: when any one of them doesn't
- * fit whole in `width`. A line within a pixel of the edge counts as not
- * fitting: sub-pixel text widths and rounding can wrap it on its own while
- * its neighbours stay whole (CI), so ties go to the narrow
- * layout, which never wraps further.
+ * Whether every line takes its narrow layout: when any one of them doesn't fit
+ * whole in `width`. A line within a pixel of the edge counts as not fitting:
+ * sub-pixel text widths and rounding can wrap it on its own while its
+ * neighbours stay whole.
  */
 export function wrapsTogether(
   lines: readonly LineParts[],
@@ -38,10 +37,9 @@ export function measureLines(box: HTMLElement): LineParts[] {
 }
 
 /**
- * Whether a list's rows take their narrow layout: when any row's lines
- * wouldn't all fit whole in that row's width, every row does (RULES §12, decided
- * for the list, not row by row). A row with no width (a closed group's)
- * has nothing to say.
+ * Whether a list's rows take their narrow layout: when any row's lines wouldn't
+ * all fit whole in that row's width, every row does (RULES §12). A row with no
+ * width (a closed group's) has nothing to say.
  */
 export function meetingsWrap(
   boxes: Iterable<HTMLElement>,
@@ -49,6 +47,8 @@ export function meetingsWrap(
   extra = 0,
 ): boolean {
   for (const box of boxes) {
+    // Before its styles are read: a closed group can hold ninety rows.
+    if (box.clientWidth === 0) continue;
     // Its content's width: what the lines actually have.
     const style = getComputedStyle(box);
     const width =
@@ -58,7 +58,7 @@ export function meetingsWrap(
     const lines = measureLines(box).map((line) =>
       extra > 0 ? { ...line, widths: [...line.widths, extra] } : line,
     );
-    if (width > 0 && wrapsTogether(lines, width)) return true;
+    if (wrapsTogether(lines, width)) return true;
   }
   return false;
 }

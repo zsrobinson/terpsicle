@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -24,6 +25,7 @@ import type {
   CourseDetailsTab,
   TermId,
 } from "~/core/schema";
+import { courseNoTimes } from "~/core/time";
 import { useAccount } from "~/features/auth/account-store";
 import { dotStyle } from "~/features/calendar/tint";
 import {
@@ -59,10 +61,9 @@ import { SeatsFreshnessRow } from "./seats-freshness";
 import { Sections } from "./sections";
 
 // Schedule's course drill-in (`/schedule/course/$code`; docs/PRODUCT-MODEL.md
-// §2.6): course details over the week, where every section is drawn as a
-// ghost. What's Schedule's own: the plan's color for the course, its
-// actions, and the sections. Opened the one way (`openCourse`), from
-// anywhere in Schedule.
+// §2.6): course details over the week, where every section is drawn as a ghost.
+// What's Schedule's own: the plan's color for the course, its actions, and the
+// sections.
 
 // Loaded only while Chat is on and only for Chat's term (the one in
 // session): the scheduler's first load never carries it.
@@ -181,6 +182,20 @@ function Details({
     if (first) setOpenReviews(new Set([first]));
   }, [jumpTo, ptLoading, course, planetTerp.data]);
 
+  // With no set times there's nothing on the week to tap: the section's row,
+  // with its Add, is the way in, so it opens in view however long the
+  // description over it. Once, before it paints.
+  const list = useRef<HTMLDivElement>(null);
+  const addFromList =
+    jumpTo === null && !readOnly && !inPlan && courseNoTimes(course) !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as it opens, never again under someone reading
+  useLayoutEffect(() => {
+    if (addFromList)
+      list.current
+        ?.querySelector("[data-section]")
+        ?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+
   return (
     <CourseDetails
       course={course}
@@ -189,6 +204,7 @@ function Details({
       seats={seats}
       stale={stale}
       jumpTo={jumpTo}
+      rows={course.sections.length}
       onOpenCourse={openCourse}
       mark={
         <ColorMark
@@ -207,25 +223,28 @@ function Details({
       }
       seatsFoot={<SeatsFreshnessRow termId={termId} course={course.code} />}
     >
-      {({ jumpToGrades }) => (
+      {({ jumpToGrades, drawn }) => (
         <>
           {/* After a watch starts here: notifications on this device? (V2 §6.7) */}
           <PushAskCard moment="seat-watch" className="mx-4 mt-3" />
-          <Sections
-            course={course}
-            termId={termId}
-            placedCode={entry?.sectionCode ?? null}
-            inPlan={inPlan}
-            planName={current?.plan.name ?? "your schedule"}
-            readOnly={readOnly}
-            fit={fit}
-            seats={seats}
-            planetTerp={planetTerp.data}
-            ptLoading={ptLoading}
-            openReviews={openReviews}
-            onToggleReviews={toggleReviews}
-            onJumpToGrades={jumpToGrades}
-          />
+          <div ref={list}>
+            <Sections
+              course={course}
+              termId={termId}
+              placedCode={entry?.sectionCode ?? null}
+              inPlan={inPlan}
+              planName={current?.plan.name ?? "your schedule"}
+              readOnly={readOnly}
+              fit={fit}
+              seats={seats}
+              planetTerp={planetTerp.data}
+              ptLoading={ptLoading}
+              openReviews={openReviews}
+              onToggleReviews={toggleReviews}
+              onJumpToGrades={jumpToGrades}
+              drawn={drawn}
+            />
+          </div>
         </>
       )}
     </CourseDetails>
@@ -294,9 +313,8 @@ function ChatWayIn({
 
 /**
  * Course-level actions (SPEC §3.4). You add a section, not a course: that's
- * each row's button, so nothing here is filled and nothing picks a section
- * for you. The header bookmarks a course you're weighing, and takes it back
- * out.
+ * each row's button, so nothing here is filled. The header bookmarks a course
+ * you're weighing, and takes it back out.
  */
 function Actions({
   course,
@@ -390,9 +408,9 @@ function DetailsSkeleton() {
 }
 
 /**
- * A course the term doesn't have (opened from a link, or from Search's
- * greyed rows): what it is and when it's offered, and the term that has it
- * when Testudo lists one (the owner, 2026-10-05).
+ * A course the term doesn't have (opened from a link, or from Search's greyed
+ * rows): what it is and when it's offered, and the term that has it when
+ * Testudo lists one.
  */
 function NotOffered({
   code,

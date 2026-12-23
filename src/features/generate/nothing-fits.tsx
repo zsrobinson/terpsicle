@@ -15,8 +15,7 @@ import type {
   SectionKey,
 } from "~/core/schema";
 import { EmptyState } from "~/ui/empty-state";
-import { ListRow, RowList } from "~/ui/list-row";
-import { RADIUS } from "~/ui/radius";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { nothingFitsTitle, overlapSentence, wildcardNote } from "./labels";
 import { MiniWeek } from "./mini-week";
 
@@ -108,8 +107,8 @@ export function NothingFits({
                   type="button"
                   onClick={() => onRelax(r)}
                   className={cn(
-                    "text-pretty text-left font-medium text-sm outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-                    RADIUS.rowAfter,
+                    "text-pretty text-left font-medium text-sm",
+                    ROW_COVER,
                   )}
                 >
                   {r.label}

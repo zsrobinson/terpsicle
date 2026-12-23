@@ -4,6 +4,7 @@
 // live in the CourseChat object's own SQLite (./object-store.ts).
 import { z } from "zod";
 import { type ChatMember, chatMembersFor, sectionsInPlans } from "~/core/chat";
+import { takingClassesIn } from "~/core/plans/main-plan";
 import {
   type ChatAuthor,
   type ChatMembersResult,
@@ -157,6 +158,20 @@ export async function membershipFor(
 ): Promise<ChatMember[]> {
   const { plans, settings } = await membershipDocs(data, userId, [termId]);
   return chatMembersFor(termId, plans, settings?.mainPlans ?? {});
+}
+
+/**
+ * Which of these terms the person has a class in, from their stored plans
+ * (`takingClassesIn`): what Chat's term asks of a winter or a summer
+ * (`loadChatTerm`), as their chat list does.
+ */
+export async function classesInFor(
+  data: UserData,
+  userId: string,
+  termIds: readonly TermId[],
+): Promise<(termId: TermId) => boolean> {
+  const { plans, settings } = await membershipDocs(data, userId, termIds);
+  return takingClassesIn(plans, settings?.mainPlans ?? {});
 }
 
 /**
@@ -452,11 +467,10 @@ export async function markRead(
 
 /**
  * A message the room had seen is gone from it (held, removed, its author's
- * account deleted): the room's `chat_rooms` row goes back to its newest
- * message still shown, or goes when none is, so `chat/unread` stops
- * counting what nobody can open (review round 20: Home said "1 unread" over
- * rooms that read "No messages yet"). A newer message recorded since
- * `goneSeq` is left alone: the row never loses one.
+ * account deleted): the room's `chat_rooms` row goes back to its newest message
+ * still shown, or goes when none is, so `chat/unread` never counts what nobody
+ * can open. A newer message recorded since `goneSeq` is left alone: the row
+ * never loses one.
  */
 export async function recordWithdrawn(
   db: D1Database,
@@ -483,12 +497,11 @@ export async function recordWithdrawn(
 }
 
 /**
- * Moves the person's read markers up to each room's `chat_rooms.last_seq`
- * (no further than `upTo`, the room's newest seq in its object, when it
- * has one), for rooms the course's object found nothing unread in. D1's
- * count is a copy of the object's; this puts the copy right when it
- * counted a message nobody can open, so Home's "Unread chat" stops
- * saying so once Chat has looked (review round 20).
+ * Moves the person's read markers up to each room's `chat_rooms.last_seq` (no
+ * further than `upTo`, the room's newest seq in its object, when it has one),
+ * for rooms the course's object found nothing unread in. D1's count is a copy
+ * of the object's; this puts the copy right when it counted a message nobody
+ * can open, so Home's "Unread chat" stops saying so once Chat has looked.
  */
 export async function catchUpRead(
   db: D1Database,

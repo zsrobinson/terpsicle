@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { scheduleTools } from "./sidebar";
+import { showDay } from "./schedule-calendar";
+import { drag, type Point, scheduleTools } from "./sidebar";
 
 // The phone drawer under a finger. A downward drag in the drawer, or on the
 // calendar at its top, used to run on into the page and pull it to refresh
@@ -106,46 +107,6 @@ const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
 const searchButton = (page: Page) =>
   scheduleTools(page).getByRole("button", { name: "Search", exact: true });
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-/**
- * One finger from `from` to `to`, through the browser's real touch input
- * (so it scrolls, and cancels pointers, as a phone would). `held` runs
- * before the finger lifts.
- */
-async function drag(
-  page: Page,
-  from: Point,
-  to: Point,
-  held?: () => Promise<void>,
-): Promise<void> {
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (
-    type: "touchStart" | "touchMove" | "touchEnd",
-    points: Point[],
-  ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
-  await touch("touchStart", [from]);
-  const steps = 16;
-  for (let i = 1; i <= steps; i++) {
-    await touch("touchMove", [
-      {
-        x: from.x + ((to.x - from.x) * i) / steps,
-        y: from.y + ((to.y - from.y) * i) / steps,
-      },
-    ]);
-    // A frame per step, so it reads as a drag rather than a jump.
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(resolve)),
-    );
-  }
-  await held?.();
-  await touch("touchEnd", []);
-  await cdp.detach();
-}
-
 async function centerOf(page: Page, selector: string): Promise<Point> {
   const box = await page.locator(selector).first().boundingBox();
   if (!box) throw new Error(`${selector} isn't on screen`);
@@ -214,6 +175,7 @@ test("the page can't scroll, rubber-band or pull to refresh", async ({
   // The day's agenda, a phone's calendar once there are classes: the demo
   // plan's, in a page of its own, marked as this one was.
   await page.goto("/schedule?demo=1");
+  await showDay(page);
   expect((await style("[data-agenda-scroll]")).overscroll).toBe("contain");
   await page.evaluate(() => {
     (window as unknown as HistoryWatch).__sameDocument = true;

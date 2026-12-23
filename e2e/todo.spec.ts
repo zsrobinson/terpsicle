@@ -359,6 +359,25 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   ).toHaveAttribute("aria-valuetext", "0 of 1 done");
   await axe(page, "the week's bars");
 
+  // The context-menu key on its row opens what its ⋯ holds
+  // (docs/RULES.md §8).
+  if (!isMobile) {
+    const pick = engl.getByRole("button", { name: "ENGL101", exact: true });
+    const items = page.getByRole("menuitem");
+    await pick.focus();
+    await page.keyboard.press("Shift+F10");
+    await expect(items.filter({ hasText: "Hide ENGL101" })).toBeVisible();
+    const pressed = await items.allInnerTexts();
+    await page.keyboard.press("Escape");
+    await expect(items).toHaveCount(0);
+    await expect(pick).toBeFocused();
+    await engl.getByRole("button", { name: "ENGL101 options" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(items).toHaveText(pressed, { useInnerText: true });
+    await page.keyboard.press("Escape");
+    await expect(items).toHaveCount(0);
+  }
+
   // Hide a course from its row: its items go, with Undo.
   const before = Number(await weekBar(page).getAttribute("aria-valuemax"));
   await hideCourse(page, "ENGL101");
@@ -401,8 +420,8 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   test.setTimeout(120_000);
   await signInNewUser(page, "/todo");
 
-  // Without ELMS, the first visit's "Add a task" focuses the composer,
-  // raising a phone's drawer.
+  // Without ELMS, the first visit's "Add a task" goes to the panel's field,
+  // or opens it in a phone's sheet.
   await page
     .getByRole("main")
     .getByRole("button", { name: "Add a task", exact: true })
@@ -414,18 +433,20 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   // No date: under No date, in the panel or a phone's list.
   const noDate = page.getByRole("region", { name: "No date" });
   await expect(noDate.getByText("Email my advisor")).toBeVisible();
-  await expect(composer).toHaveValue("");
 
-  // The date and time read from the words, said under the field.
-  // The drawer went down to show it; its own button, after the page's.
-  if (isMobile)
+  // The date and time read from the words, said under the field. A phone's
+  // sheet closed to show the task; the drawer's + opens it again.
+  if (isMobile) {
+    await expect(composer).toHaveCount(0);
     await page
+      .locator("[data-workbench-drawer]")
       .getByRole("button", { name: "Add a task", exact: true })
-      .last()
+      .first()
       .click();
+  } else await expect(composer).toHaveValue("");
   await composer.fill("Office hours tomorrow 3pm");
   const form = page.getByRole("form", { name: "Add a task" });
-  const due = form.getByRole("button", { name: /: not the due date$/ });
+  const due = form.getByRole("button", { name: /^Due: / });
   await expect(due).toHaveText(
     // "ET" for a browser in another time zone.
     new RegExp(`${Number(shift(today(), 1).slice(8))}, 3pm( ET)?$`),
@@ -440,7 +461,7 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(day.getByText("Office hours")).toBeVisible();
 
   // A phone's + by a day's name, or a click on the day's empty space on a
-  // desktop, starts a task there.
+  // desktop, starts a task there: the day's own form, not the panel's.
   const other = isMobile ? tomorrow : shift(today(), 2);
   await page.goto(`/todo?date=${other}`);
   await page
@@ -448,13 +469,15 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
       name: new RegExp(`^Add a task on .+ ${Number(other.slice(8))}$`),
     })
     .click();
-  await expect(composer).toBeFocused();
-  await expect(form.getByRole("button", { name: /: no due date$/ })).toHaveText(
+  const onDay = page.getByRole("dialog", { name: /^Add a task/ });
+  await expect(onDay.getByRole("textbox", { name: "New task" })).toBeFocused();
+  await expect(onDay.getByRole("button", { name: /^Due: / })).toHaveText(
     new RegExp(` ${Number(other.slice(8))}$`),
   );
   await page.keyboard.press("Escape");
+  await expect(onDay).toHaveCount(0);
 
-  // Change it from its details: a new title, and no date.
+  // Change it in the same form: a new title, and no date.
   await page.goto(`/todo?date=${tomorrow}`);
   if (isMobile) {
     // A phone's row opens its details in a sheet, with Edit in it.
@@ -471,19 +494,18 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
     await day
       .getByRole("button", { name: "Office hours", exact: true })
       .click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Office hours options" })
-      .click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
   }
-  // In the details: a desktop's popover, a phone's sheet.
-  const editor = page.getByRole("dialog");
+  // Over its card, or in a phone's sheet.
+  const editor = page.getByRole("form", { name: "Edit task" });
   const title = editor.getByRole("textbox", { name: "Title" });
   await expect(title).toBeFocused();
   await title.fill("Office hours, bring Project 2");
-  await editor.getByLabel("Due date").fill("");
-  await editor.getByRole("button", { name: "Save" }).click();
+  await editor.getByRole("button", { name: /^Due: / }).click();
+  await page
+    .getByRole("dialog", { name: "Due" })
+    .getByRole("button", { name: "No date" })
+    .click();
+  await editor.getByRole("button", { name: "Save task" }).click();
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
 
   // Delete: at once, no dialog, and Undo puts it back. From its ⋯, or a
@@ -523,6 +545,35 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
   await page.reload();
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
+});
+
+test("⌘Z takes back a check on the week, as its Undo does, and a delete", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a keyboard's shortcut");
+  await signInNewUser(page, "/todo");
+  await expect(
+    page.getByRole("main").getByRole("button", { name: "Add a task" }).first(),
+  ).toBeVisible();
+  await page.keyboard.press("q");
+  await expect(page.getByRole("textbox", { name: "New task" })).toBeFocused();
+  // Today: on the week, whichever day it is.
+  await page.keyboard.type("Practice midterm today 11:30pm");
+  await page.keyboard.press("Enter");
+  const box = page.getByRole("checkbox", { name: "Done: Practice midterm" });
+  await box.click();
+  await expect(box).toBeChecked();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(box).not.toBeChecked();
+  await expect(liveToasts(page)).toHaveCount(0);
+
+  const card = page.getByRole("button", { name: "Practice midterm" }).first();
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(box).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(box).toBeVisible();
 });
 
 test("the check that finishes the week sends confetti off its bar, once", async ({

@@ -30,25 +30,20 @@ export interface View {
 }
 
 /**
- * Two to seven views of one thing, in the page header's right (or under a
- * panel header). The current one carries `aria-current="page"`. With
- * `haptic` (the default), a finger switching views ticks on iPhone. Where
- * they don't fit (admin's five on a phone), the row scrolls sideways to the
- * current one.
+ * Two to seven views of one thing, in the page header's right (or under a panel
+ * header). The current one carries `aria-current="page"`. With `haptic` (the
+ * default), a finger switching views ticks on iPhone. Where they don't fit, the
+ * row scrolls sideways to the current one.
  */
 export function ViewSwitch({
   views,
   current,
   label = "Views",
-  haptic = true,
-  className,
 }: {
   views: readonly View[];
   current: string;
   /** The navigation's accessible name ("Todo views"). */
   label?: string;
-  haptic?: boolean;
-  className?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: again when the current view changes
@@ -66,7 +61,7 @@ export function ViewSwitch({
     >
       <nav
         aria-label={label}
-        className={cn(SEGMENTS, "w-max max-w-none", GLIDE_GROUP, className)}
+        className={cn(SEGMENTS, "w-max max-w-none", GLIDE_GROUP)}
       >
         {/* The track's one hover, sliding (docs/RULES.md). */}
         <GlideFill className={SEGMENT_HOVER} />
@@ -86,7 +81,7 @@ export function ViewSwitch({
             >
               {view.label}
               {/* Tapping the current view goes nowhere: no tick. */}
-              {haptic && view.id !== current ? <HapticTap /> : null}
+              {view.id !== current ? <HapticTap /> : null}
             </Link>
           </Hinted>
         ))}

@@ -1,15 +1,14 @@
-// CourseChat: one Durable Object per course per term (V2.md §8.4), named by
-// the course room's id (`<termId>:<courseCode>`). It holds every room of the
-// course in its own SQLite, speaks the WebSocket protocol in
-// ~/core/schema/chat.ts over hibernatable sockets, screens every message
-// with the spam guard and the shared moderation service, and deletes itself
-// on schedule.
+// CourseChat: one Durable Object per course per term (V2.md §8.4), named by the
+// course room's id (`<termId>:<courseCode>`). It holds every room of the course
+// in its own SQLite, speaks the WebSocket protocol in ~/core/schema/chat.ts
+// over hibernatable sockets, screens every message with the spam guard and the
+// shared moderation service, and deletes itself on schedule.
 //
 // It's reachable only through the Worker (src/server/chat/socket.ts), which
 // checks the session and says who's asking in X-Terpsicle-* headers, through
 // moderation's handler (applyDecision), and through reports (report,
-// withdrawReport). Nothing here waits for a person (the owner, 2026-12-05):
-// a message is posted, or not posted with one plain line to its author.
+// withdrawReport). Nothing here waits for a person: a message is posted, or not
+// posted with one plain line to its author.
 
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
@@ -402,8 +401,8 @@ export class CourseChat extends DurableObject<Env> {
     let replyTo: string | null = null;
     if (frame.replyTo !== null) {
       const original = this.#store.message(frame.replyTo);
-      // Any message you can see, a reply or a tombstone among them: a
-      // reply answers that message itself (the owner, 2026-12-07).
+      // Any message you can see, a reply or a tombstone among them: a reply
+      // answers that message itself.
       if (original?.room_id !== room || !this.#canSee(original, att.user))
         return this.#error(ws, req, "not-found");
       replyTo = original.id;
@@ -495,8 +494,7 @@ export class CourseChat extends DurableObject<Env> {
         if (other !== ws) this.#sendFrame(other, deleted);
       return;
     }
-    // The room saw it: a tombstone keeps the record, without the text
-    // (the owner, 2026-09-29: "message deleted by author").
+    // The room saw it: a tombstone keeps the record, without the text.
     this.#store.tombstone(row.id, new Date().toISOString());
     const gone = this.#store.message(row.id);
     if (!gone) return;
@@ -767,11 +765,10 @@ export class CourseChat extends DurableObject<Env> {
   }
 
   /**
-   * A report (docs/MODERATION.md §6), with nobody to read it (the owner,
-   * 2026-12-05): the message is hidden for its reporter at once, on every
-   * device, and from the room once `CHAT_HIDE_AT_REPORTERS` different people
-   * have reported it. Null when there's nothing the reporter could report.
-   * Reporting twice changes nothing.
+   * A report (docs/MODERATION.md §6), with nobody to read it: the message is
+   * hidden for its reporter at once, on every device, and from the room once
+   * `CHAT_HIDE_AT_REPORTERS` different people have reported it. Null when
+   * there's nothing the reporter could report. Reporting twice changes nothing.
    */
   async report(target: {
     termId: string;

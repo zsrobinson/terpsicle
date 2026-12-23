@@ -1,13 +1,13 @@
 import { cn } from "cn";
-import { termLabel } from "~/core/catalog/terms";
+import { shortTermName, termLabel } from "~/core/catalog/terms";
 import type { StripCell } from "~/core/history/offering-pattern";
 import { RADIUS } from "~/ui/radius";
 
-// An offering pattern at a glance (docs/decisions.md, "Offering patterns
-// from the history"): a course's falls and springs over the window, a
-// school year to a pair, filled where it ran, hollow where it didn't, and
-// dashed where the history has no record (unknown, not "not offered"). No
-// color: it's information, in Plan's problems and Schedule's course details.
+// An offering pattern at a glance (docs/decisions.md, "Offering patterns from
+// the history"): a course's falls and springs, a school year to a pair, filled
+// where it ran, hollow where it didn't, and dashed where the history has no
+// record (unknown, not "not offered"). Its first and last terms are named under
+// its ends. Every mark is 3:1 on every surface. No color: it's information.
 
 /** Fall then spring, one pair per school year, oldest first. */
 function pairs(cells: readonly StripCell[]): StripCell[][] {
@@ -31,41 +31,54 @@ export function OfferingStrip({
   label: string;
   className?: string;
 }) {
+  const first = cells[0];
+  const last = cells.at(-1);
+  const name = (cell: StripCell) => shortTermName(termLabel(cell.termId));
   return (
     <span
       role="img"
       aria-label={label}
-      className={cn("inline-flex flex-wrap items-center gap-1", className)}
+      className={cn("inline-flex max-w-full flex-col gap-1", className)}
     >
-      {pairs(cells).map((pair) => (
+      <span aria-hidden="true" className="flex items-center gap-1">
+        {pairs(cells).map((pair) => (
+          <span key={pair[0]?.termId} className="inline-flex gap-px">
+            {pair.map((cell) => (
+              <span
+                key={cell.termId}
+                data-ran={cell.state}
+                title={`${termLabel(cell.termId)}: ${
+                  cell.state === "offered"
+                    ? "offered"
+                    : cell.state === "not-offered"
+                      ? "not offered"
+                      : "not on record"
+                }`}
+                className={cn(
+                  "block size-2.5 border",
+                  // A year is one mark split in two, so only its ends round.
+                  cell.termId.endsWith("01")
+                    ? RADIUS.markRight
+                    : RADIUS.markLeft,
+                  cell.state === "offered" && "border-transparent bg-muted",
+                  cell.state === "not-offered" && "border-control-line",
+                  cell.state === "not-on-record" &&
+                    "border-control-line border-dashed",
+                )}
+              />
+            ))}
+          </span>
+        ))}
+      </span>
+      {first && last ? (
         <span
-          key={pair[0]?.termId}
           aria-hidden="true"
-          className="inline-flex gap-px"
+          className="flex justify-between gap-2 whitespace-nowrap text-muted text-xs"
         >
-          {pair.map((cell) => (
-            <span
-              key={cell.termId}
-              title={`${termLabel(cell.termId)}: ${
-                cell.state === "offered"
-                  ? "offered"
-                  : cell.state === "not-offered"
-                    ? "not offered"
-                    : "not on record"
-              }`}
-              className={cn(
-                "block h-3 w-2 border",
-                // A year is one mark split in two, so only its ends round.
-                cell.termId.endsWith("01") ? RADIUS.markRight : RADIUS.markLeft,
-                cell.state === "offered" && "border-fg bg-fg",
-                cell.state === "not-offered" && "border-hairline-strong",
-                cell.state === "not-on-record" &&
-                  "border-hairline-strong border-dashed opacity-60",
-              )}
-            />
-          ))}
+          <span>{name(first)}</span>
+          {last === first ? null : <span>{name(last)}</span>}
         </span>
-      ))}
+      ) : null}
     </span>
   );
 }

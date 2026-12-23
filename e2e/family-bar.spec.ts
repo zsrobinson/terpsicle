@@ -31,8 +31,8 @@ const nameWidth = (link: Locator) =>
     .locator("[data-tab-name]")
     .evaluate((el) => Math.round(el.getBoundingClientRect().width));
 
-/** Where you are, from md (~/components/app-bar's `Crumb`). */
-const crumb = (page: Page) => bar(page).locator("[data-crumb]");
+/** What's after the products: the page's context, never its name. */
+const context = (page: Page) => bar(page).locator("[data-bar-context]");
 
 /** The page's code is running: the account answers once /api/me does. */
 async function hydrated(page: Page) {
@@ -45,23 +45,22 @@ async function hydrated(page: Page) {
   ).toBeVisible();
 }
 
-test("every page marks its product in the bar and says where you are", async ({
+test("every page marks its product in the bar, and a page of words says its own name", async ({
   page,
 }) => {
   // Pages loaded in a loop: three times the one journey's budget
   // (scripts/e2e-budgets.ts).
   test.slow();
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [path, current, where] of [
+  for (const [path, current, title] of [
     ["/reviews", "Reviews", null],
     ["/chat", "Chat", null],
     ["/todo", "Todo", null],
     ["/schedule?demo=1", "Schedule", null],
-    ["/home", null, "Home"],
+    ["/home", null, /,/],
+    ["/signin", null, "Sign in"],
+    ["/privacy", null, /./],
     ["/settings", null, "Settings"],
-    ["/settings/notifications", null, "SettingsNotifications"],
-    ["/settings/travel-times", null, "SettingsTravel times"],
-    ["/settings/your-data", null, "SettingsYour data"],
   ] as const) {
     await page.goto(path);
     await hydrated(page);
@@ -74,8 +73,84 @@ test("every page marks its product in the bar and says where you are", async ({
       // Its tab names it, and nothing after the tabs says it again.
       await expect.poll(() => nameWidth(marked), path).toBeGreaterThan(20);
     } else await expect(marked, path).toHaveCount(0);
-    if (where) await expect(crumb(page), path).toHaveText(where);
-    else await expect(crumb(page), path).toHaveCount(0);
+    if (!title) continue;
+    // Its title is on screen, so the bar doesn't say it again.
+    await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(
+      title,
+    );
+    await expect(context(page), path).toHaveText("", { useInnerText: true });
+    await expect(
+      bar(page).locator("[data-bar-divider]").filter({ visible: true }),
+      path,
+    ).toHaveCount(0);
+  }
+});
+
+test("a page's name joins the bar once its title has scrolled out of sight", async ({
+  page,
+}) => {
+  test.slow();
+  const name = bar(page).locator("[data-page-name]");
+  const title = page.getByRole("heading", { level: 1 });
+  const up = bar(page).getByRole("link", { name: "Settings", exact: true });
+  const titleAt: (number | undefined)[] = [];
+  // Short enough that every page scrolls.
+  await page.setViewportSize({ width: 1440, height: 320 });
+  for (const [path, said] of [
+    ["/privacy", "Privacy"],
+    ["/settings/travel-times", "Travel times"],
+  ] as const) {
+    await page.goto(path);
+    await hydrated(page);
+    const section = path.startsWith("/settings/");
+    await expect(title).toHaveText(said === "Privacy" ? /./ : said);
+    // "Settings ›", the way back up, is always there; the name isn't yet.
+    await expect(up, path).toHaveCount(section ? 1 : 0);
+    await expect(name, path).toHaveCount(0);
+    titleAt.push((await title.boundingBox())?.y);
+    const crumb = section ? await up.boundingBox() : null;
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(title).not.toBeInViewport();
+    await expect(bar(page), path).toBeInViewport();
+    await expect(name, path).toHaveText(said);
+    if (section) expect(await up.boundingBox()).toEqual(crumb);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(name, path).toHaveCount(0);
+  }
+  // The section's one way back is the bar's, so its title starts where every
+  // reading page's does, and the keyboard meets it right after the products.
+  expect(titleAt[1]).toBe(titleAt[0]);
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(1);
+  await tabs(page).getByRole("link").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(up).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.goBack();
+  await expect(title).toHaveText("Travel times");
+});
+
+test("Sign in fits without a repeating tooltip, even at a phone's width", async ({
+  page,
+}) => {
+  // A desktop at 400% zoom has a pointer and a phone's width.
+  const signIn = accountArea(page).getByRole("link", { name: "Sign in" });
+  const tooltip = page.getByRole("tooltip", { name: "Sign in" });
+  await page.goto("/privacy");
+  await hydrated(page);
+  for (const width of [400, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.mouse.move(5, 400);
+    await expect(tooltip).toHaveCount(0);
+    await expect(signIn).toHaveText("Sign in", { useInnerText: true });
+    await expect(signIn).toBeInViewport({ ratio: 1 });
+    expect(
+      await signIn.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await signIn.hover();
+    // Past the tooltip's own wait.
+    await page.waitForTimeout(900);
+    await expect(tooltip, `${width}px`).toHaveCount(0);
   }
 });
 

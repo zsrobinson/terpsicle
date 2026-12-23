@@ -1,23 +1,22 @@
 // Recovering from a deploy: a new version removes the old version's hashed
-// files, so a page from before it (an open tab lazily loading a chunk, or
-// HTML served just as the deploy switched over) asks for scripts that are
-// gone. Reloading once fetches the new HTML and its files; plans, the open
-// tab and the drilled-in item are saved, so the person lands where they were.
-// If a reload a moment ago didn't help, say so plainly instead of looping.
+// files, so a page from before it asks for scripts that are gone. Reloading
+// once fetches the new HTML and its files, and what the person had is saved. If
+// a reload a moment ago didn't help, say so plainly instead of looping.
 //
-// Only a file that's gone calls for any of that. A chunk loaded on first use
-// that didn't arrive because the network dropped is the app's to retry
-// (~/lib/lazy-component, the marketing page's tooltips), so this checks
-// first: it asks for the file again and acts only on a 404. The one failure
-// that's always fatal is the app's own entry, a <script> in the page: then
-// no app code runs at all, which is why this is an inline script in the head.
+// Only a file that's gone calls for that, so this asks for the file again and
+// acts only on a 404: a chunk the network dropped is the app's to retry
+// (~/lib/lazy-component). That goes for the app's own entry <script> too:
+// without it no app code runs, which is why this is an inline script in the
+// head, but Safari also says it failed when someone follows a link before it's
+// here, and a reload then would take them back to the page they were leaving.
+// An entry that's still there and hasn't started the page after a wait is fatal
+// all the same.
 //
-// The note never goes into a page that's still starting: a node added to
-// <body> before React has taken it over can leave the page drawn but dead.
-// It waits for the app to say it has started (`markBooted`, from the root
-// layout), and shows then as a small note at the bottom that can be
-// dismissed; only a page that never starts gets it in the middle, since
-// there's nothing else to use.
+// The note never goes into a page that's still starting: a node added to <body>
+// before React has taken it over can leave the page drawn but dead. It waits
+// for the app to say it has started (`markBooted`, from the root layout), and
+// shows then as a small note at the bottom; only a page that never starts gets
+// it in the middle.
 
 import { BOOTED_EVENT } from "./booted";
 
@@ -132,13 +131,13 @@ function recoverFromMissingAssets(
   });
 
   // A file that didn't arrive: gone (a deploy), or only the network?
-  const probe = (url: string) => {
+  const probe = (url: string, fatal: boolean) => {
     watchBoot();
     fetch(url, { method: "HEAD", cache: "no-store" }).then(
       (response) => {
-        if (response.status === 404 || response.status === 410) recover(false);
+        if (response.status === 404 || response.status === 410) recover(fatal);
       },
-      // Offline or flaky: the app asks for it again itself.
+      // Offline, flaky or leaving: the app asks for it again itself.
       () => {},
     );
   };
@@ -148,20 +147,20 @@ function recoverFromMissingAssets(
 
   // A <script> or stylesheet from the build failed to load (errors on
   // elements don't bubble, so listen in the capture phase). A <script> is
-  // the entry, so fatal; a stylesheet may only be late, so it's checked.
+  // the entry, so fatal if it's gone.
   // A modulepreload link is left to the import that needs it.
   window.addEventListener(
     "error",
     (event) => {
       const target = event.target;
       if (target instanceof HTMLScriptElement) {
-        if (target.src.includes("/assets/")) recover(true);
+        if (target.src.includes("/assets/")) probe(target.src, true);
       } else if (
         target instanceof HTMLLinkElement &&
         target.rel === "stylesheet" &&
         target.href.includes("/assets/")
       )
-        probe(target.href);
+        probe(target.href, false);
     },
     true,
   );
@@ -173,7 +172,7 @@ function recoverFromMissingAssets(
     const payload = (event as Event & { payload?: { message?: unknown } })
       .payload;
     const url = assetIn(String(payload?.message ?? ""));
-    if (url) probe(url);
+    if (url) probe(url, false);
     else watchBoot();
   });
   // A dynamic import() that failed outside Vite's loader.
@@ -186,7 +185,7 @@ function recoverFromMissingAssets(
       )
     ) {
       const url = assetIn(message);
-      if (url) probe(url);
+      if (url) probe(url, false);
       else watchBoot();
     }
   });

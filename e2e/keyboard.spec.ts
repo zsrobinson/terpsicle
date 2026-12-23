@@ -128,6 +128,69 @@ test("the plan menu works from the keyboard and gives focus back", async ({
   await expect(page).toHaveTitle(/^Copy of Schedule A/);
 });
 
+test("Tab goes from a course to its ⋯ to the next course, never to its color dot", async ({
+  page,
+}) => {
+  const first = page.getByTestId(/^course-row-/).first();
+  const code = (await first.locator(".ident").first().innerText()).trim();
+  await tabTo(page, first);
+  await page.keyboard.press("Tab");
+  const menu = page.getByRole("button", { name: `Actions for ${code}` });
+  await expect(menu).toBeFocused();
+  // Drawn while it's focused: what hides it at rest is the box around it.
+  const shown = () =>
+    menu.evaluate((el) => {
+      let opacity = 1;
+      for (let up: Element | null = el; up; up = up.parentElement)
+        opacity *= Number(getComputedStyle(up).opacity);
+      return opacity;
+    });
+  await expect.poll(shown).toBe(1);
+  const next = page.getByTestId(/^course-row-/).nth(1);
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+  await expect.poll(shown).toBe(0);
+  // Color is in the ⋯.
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Color" })).toBeVisible();
+});
+
+test("the context-menu key opens a course's menu, what its ⋯ holds", async ({
+  page,
+}) => {
+  const row = page.getByTestId(/^course-row-/).first();
+  const code = (await row.locator(".ident").first().innerText()).trim();
+  const items = page.getByRole("menuitem");
+  await row.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(items.first()).toBeVisible();
+  const pressed = await items.allInnerTexts();
+  await page.keyboard.press("Escape");
+  await expect(items).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await page.getByRole("button", { name: `Actions for ${code}` }).focus();
+  await page.keyboard.press("Enter");
+  await expect(items).toHaveText(pressed, { useInnerText: true });
+});
+
+test("a course opened from Plan's search gives focus back to its result", async ({
+  page,
+}) => {
+  await page.goto("/plan/search?demo=1&q=cmsc3");
+  // The result, not the plan's own CMSC330, which is there before results are.
+  const result = page.locator('[data-opens="course:CMSC330"]');
+  await expect(result).toBeVisible({ timeout: 20_000 });
+  await result.focus();
+  await page.keyboard.press("Enter");
+  // Into the details, whose first stop is Back.
+  await expect(
+    page.getByRole("region", { name: "About CMSC330" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(result).toBeFocused();
+});
+
 test("the color picker works from the keyboard", async ({ page }) => {
   const dot = page.getByRole("button", { name: /^CMSC351 color:/ });
   await dot.focus();
@@ -178,7 +241,11 @@ test("every focused control shows a ring", async ({ page }) => {
     // border and a halo drawn as a box shadow, over an outline kept
     // transparent for forced colors).
     const ring = await target.evaluate((el) => {
-      const style = getComputedStyle(el);
+      // A row's, or a schedule's tab's, is on the row (docs/RULES.md §8).
+      const row = el.matches(".row-cover")
+        ? el.closest("[data-glide-item]")
+        : null;
+      const style = getComputedStyle(row ?? el);
       return {
         outline:
           style.outlineStyle !== "none" &&
@@ -254,4 +321,67 @@ test("the search key selects what's in every product's search, so typing replace
   await replaces("ControlOrMeta+k", "Search instructors and courses");
   await signInNewUser(page, "/chat");
   await replaces("ControlOrMeta+k", "Find a course's chat");
+});
+
+test("Esc in Search's empty box goes back to where its key was pressed", async ({
+  page,
+}) => {
+  const box = page.getByRole("combobox", { name: "Search courses" });
+  const row = page.getByTestId("course-row-STAT400");
+  await tabTo(page, row);
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(box).toBeFocused();
+  // Words go first, then the box.
+  await page.keyboard.type("algo");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
+  await expect(page).toHaveURL(/\/schedule\/courses/);
+
+  // From a course's details, into them again.
+  await page.keyboard.press("Enter");
+  await expect(drillIn(page, "STAT400")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(box).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(drillIn(page, "STAT400")).toBeFocused();
+
+  // From nothing in particular, Search stays, and so does your place in it.
+  await page.reload();
+  await expect(calendar(page).locator("[data-course]").first()).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(box).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Sidebar tabs" })
+      .getByRole("button", { name: "Search" }),
+  ).toBeFocused();
+  await expect(box).toBeVisible();
+});
+
+test("Keyboard shortcuts opens at its top, with Done in reach, on a short window", async ({
+  page,
+}) => {
+  const list = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  const title = list.getByRole("heading", { name: "Keyboard shortcuts" });
+  const done = list.getByRole("button", { name: "Done" });
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 390, height: 664 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.keyboard.press("?");
+    await expect(done).toBeFocused();
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await expect(done).toBeInViewport({ ratio: 1 });
+    // The keyboard scrolls it, and Done stays.
+    await page.keyboard.press("End");
+    await expect(title).not.toBeInViewport();
+    await expect(done).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+    await expect(list).toHaveCount(0);
+  }
 });

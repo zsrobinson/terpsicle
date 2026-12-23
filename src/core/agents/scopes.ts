@@ -1,6 +1,6 @@
 // What an app connected to the signed-in MCP server may do (docs/MCP.md,
-// "Signing in"). Four coarse scopes, agreed with the owner: people
-// read them on the consent page and in Settings, so each is one plain line.
+// "Signing in"). Four coarse scopes: people read them on the consent page and
+// in Settings, so each is one plain line.
 
 /** Every scope Terpsicle grants, in the order the consent page lists them. */
 export const AGENT_SCOPES = [
@@ -38,10 +38,6 @@ export const SCOPE_NAMES: Record<AgentScope, string> = {
   "todo:write": "Todo",
   alerts: "Seat alerts",
 };
-
-export function isAgentScope(scope: string): scope is AgentScope {
-  return (AGENT_SCOPES as readonly string[]).includes(scope);
-}
 
 /** The scopes we know among `requested`, once each, in our order. */
 export function knownScopes(requested: readonly string[]): AgentScope[] {

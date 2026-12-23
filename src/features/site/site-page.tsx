@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AppBar } from "~/components/app-bar";
 import { feedbackProduct } from "~/core/feedback/path";
 import { courseFromSlug } from "~/core/reviews/slugs";
-import { isAdminPath } from "~/core/routing";
+import { isAdminPath, NOT_FOUND_PATH } from "~/core/routing";
 import { PRODUCTS } from "~/lib/products";
 import { type PageWidth, ProductPage } from "~/ui/product-page";
 
@@ -30,14 +30,35 @@ export function SitePage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <SiteHeader notFound={notFound} />
       {layout === "full" ? (
-        <ProductPage width="full">{children}</ProductPage>
+        <>
+          <SiteHeader notFound={notFound} />
+          <ProductPage width="full">{children}</ProductPage>
+        </>
       ) : (
-        <ProductPage width={layout} footer={footer}>
-          {children}
-        </ProductPage>
+        <>
+          <StayingBar>
+            <SiteHeader notFound={notFound} />
+          </StayingBar>
+          <ProductPage width={layout} footer={footer}>
+            {children}
+          </ProductPage>
+        </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Keeps a page of words' bar at the top as the page scrolls under it, so the
+ * bar can say the page's name once its title is out of sight (docs/RULES.md
+ * §2). What's scrolled to, or focused, stops clear of it (styles.css,
+ * `data-bar-stays`).
+ */
+export function StayingBar({ children }: { children: ReactNode }) {
+  return (
+    <div data-bar-stays="" className="sticky top-0 z-20 bg-bg md:bg-chrome">
+      {children}
     </div>
   );
 }
@@ -49,7 +70,6 @@ export function SitePage({
  */
 export function SiteHeader({
   notFound = false,
-  borderOnScroll = false,
   context,
   wideContext,
   save,
@@ -57,8 +77,6 @@ export function SiteHeader({
   heading = false,
 }: {
   notFound?: boolean;
-  /** Reviews' public pages: the bar's rule shows once the page scrolls. */
-  borderOnScroll?: boolean;
   /** A product's own context in the bar (Todo's views and week), for the path's. */
   context?: ReactNode;
   /** Context from `md` only, hidden below by CSS (AppBar's `wideContext`). */
@@ -84,7 +102,8 @@ export function SiteHeader({
     <AppBar
       current={current}
       feedback={notFound ? "site" : feedbackProduct(path)}
-      pathname={path}
+      // A 404's own, which keeps the phone's tab bar (./missing).
+      pathname={notFound ? NOT_FOUND_PATH : path}
       context={notFound ? null : (context ?? pageContext(path))}
       wideContext={notFound ? undefined : wideContext}
       // A page that says it has none (`null`) gets none.
@@ -94,37 +113,34 @@ export function SiteHeader({
       save={save}
       status={status}
       heading={heading}
-      borderOnScroll={borderOnScroll}
+      // Reviews' front page has the product's name as its title; a phone's
+      // bar waits for it to scroll away.
+      stays={current === "reviews" && /^\/reviews\/?$/.test(path)}
       phoneTitle={notFound ? undefined : phoneTitle(path)}
     />
   );
 }
 
 /**
- * What a phone's bar leads with on a Reviews course's page: its code (the
- * page's own title is the code and name, too long for the bar). Elsewhere
- * the bar names the product.
+ * What a phone's bar says on a Reviews course's page once its title has
+ * scrolled away: its code (the page's own title is the code and name, too
+ * long for the bar). Before, and elsewhere, the bar names the product.
  */
 function phoneTitle(path: string): ReactNode | undefined {
-  const page = /^\/courses\/([A-Za-z]{4}\d{3}[A-Za-z]?)\/?$/.exec(path)?.[1];
-  if (page) return <span className="ident">{page.toUpperCase()}</span>;
   const slug = /^\/reviews\/([^/]+)\/?$/.exec(path)?.[1];
   const code = slug ? courseFromSlug(slug) : null;
   return code ? <span className="ident">{code}</span> : undefined;
 }
 
 /**
- * The bar's context on pages that aren't a product: Settings, and the
- * owner's admin pages. Neither is in the product menu, so the name says
- * where you are.
+ * The bar's context off the products: nothing, because a page says its own
+ * name (docs/RULES.md §2), but for the owner's admin pages, whose titles
+ * are the queue's or the feedback's and never "Admin".
  */
 function pageContext(path: string): ReactNode {
-  const label = path.startsWith("/settings")
-    ? "Settings"
-    : isAdminPath(path)
-      ? "Admin"
-      : null;
-  return label ? <span className="emph-label text-sm">{label}</span> : null;
+  return isAdminPath(path) ? (
+    <span className="emph-label text-sm">Admin</span>
+  ) : null;
 }
 
 /**

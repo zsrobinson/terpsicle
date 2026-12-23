@@ -26,7 +26,11 @@ describe("captureServerEvent", () => {
       event: "cron_job_finished",
       distinct_id: "terpsicle-worker",
       timestamp: "2026-09-25T00:00:00.000Z",
-      properties: { ...props, $process_person_profile: false },
+      properties: {
+        ...props,
+        $process_person_profile: false,
+        $geoip_disable: true,
+      },
     });
   });
 

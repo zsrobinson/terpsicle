@@ -23,7 +23,6 @@ import { deptOf, useCatalog } from "~/state/catalog-store";
 import {
   type GenerateRunState,
   type GenerateView,
-  INITIAL_RUN_STATE,
   useGenerateRun,
 } from "~/state/generate-run-store";
 import {
@@ -152,11 +151,10 @@ let asked: { termId: TermId; draft: GenerateDraft } | null = null;
 
 /**
  * Generates plans for the form as it is. A newer run replaces an older one.
- * `relaxed` marks a run started from a suggested relaxation (analytics).
- * `live` is a filter or Prefer changed over results already on screen: they
- * stay, dimmed, until the new ones land, and the view doesn't change. Any
- * other run shows the results view at once, where its header counts the
- * combinations checked while it runs (PRODUCT-MODEL, "Loading").
+ * `relaxed` marks a run started from a suggested relaxation (analytics). `live`
+ * is a filter or Prefer changed over results already on screen: they stay,
+ * dimmed, until the new ones land. Any other run shows the results view at
+ * once, where its header counts the combinations checked while it runs.
  */
 export async function runGenerate(
   termId: TermId,
@@ -179,7 +177,13 @@ export async function runGenerate(
   set(
     keep
       ? { refreshing: true }
-      : { termId, status: { kind: "loading" }, refreshing: false },
+      : {
+          termId,
+          status: { kind: "loading" },
+          missingOption: false,
+          refreshing: false,
+          include: null,
+        },
   );
   if (!keep && useGenerateRun.getState().view !== "results")
     showGenerateView("results");
@@ -203,7 +207,7 @@ export async function runGenerate(
     if (!isCurrent()) return;
     const durationMs = Math.round(performance.now() - started);
     set({
-      status: { kind: "done", request, result, durationMs },
+      status: { kind: "done", request, result },
       refreshing: false,
     });
     if (!keep && isCurrent() && useGenerateRun.getState().view !== "results")
@@ -308,11 +312,13 @@ export function stopGenerate(): void {
     goTo({ tab: "generate", drill: null }, { replace: true });
 }
 
-/** Forgets the last run (switching terms, tests). */
-export function resetGenerateRun(): void {
+// The run forgotten (`reset`: a new empty schedule, tests): one still going
+// stops with it. The shell can reset without loading this file, since there's
+// nothing to stop until it has.
+useGenerateRun.subscribe(({ termId, status }) => {
+  if (termId !== null || status.kind !== "idle") return;
   current?.cancel();
   cancelLiveRun();
   current = null;
   asked = null;
-  useGenerateRun.setState(INITIAL_RUN_STATE);
-}
+});

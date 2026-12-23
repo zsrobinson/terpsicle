@@ -9,17 +9,15 @@ import { type DataSource, SchemaVersionError } from "../data-source";
 import { CATALOG_POLL_MS, manifestQuery } from "./catalog";
 
 // The seat poll (DATA.md §5.1 step 5) in Query's words: an active term's
-// manifest is refetched every minute (`refetchInterval`), never while the
-// page is hidden (`refetchIntervalInBackground: false`, Query's focus
-// manager), and on coming back or reconnecting only once it's stale.
+// manifest is refetched every minute (`refetchInterval`), never while the page
+// is hidden, and on coming back or reconnecting only once it's stale.
 //
-// One tab polls for the whole browser. Visible tabs queue for a Web Lock
-// per term; the holder polls and posts each manifest it gets on a
-// BroadcastChannel, and the others put it in their own cache (which also
-// restarts their own interval, so they don't poll on top). A tab that's
-// hidden gives the lock up, so the poll moves to a tab someone's looking
-// at. Plan sync shares tabs the same way (V2.md §5.3). Without Web Locks
-// every visible tab polls, as before.
+// One tab polls for the whole browser. Visible tabs queue for a Web Lock per
+// term; the holder polls and posts each manifest it gets on a BroadcastChannel,
+// and the others put it in their own cache (which also restarts their own
+// interval, so they don't poll on top). A tab that's hidden gives the lock up.
+// Plan sync shares tabs the same way (V2.md §5.3). Without Web Locks every
+// visible tab polls.
 
 /** The channel every tab's catalog polls talk on. */
 export const CATALOG_CHANNEL = "terpsicle:catalog";

@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { lowerPlanDrawer } from "./plan-drawer";
 import { raiseDrawer } from "./sidebar";
+import { liveToasts } from "./toasts";
 
 // Transfer and exam credit Testudo can't match (docs/V3.md §2.10), on
 // `pnpm dev:mock`: a synthetic transcript with IB credit, a community
@@ -92,18 +93,20 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   ).not.toBeChecked();
   await page.getByRole("button", { name: "Add 4 courses" }).click();
   await expect(
-    page.getByText("Imported 4 courses from 1 semester and Before UMD"),
+    liveToasts(page).getByText(
+      "Imported 4 courses from 1 semester and Before UMD",
+    ),
   ).toBeVisible();
 
   const column = await semester(page, isMobile, "Before UMD");
   await expect(column.getByText("Transfer credit · GEOL1XX")).toBeVisible();
 
-  // Problems asks what the GEOL credit counts as, and opens its drill-in.
-  await page.goto("/plan/problems");
+  // Overview's Problems asks what the GEOL credit counts as, and opens its drill-in.
+  await page.goto("/plan");
   // A phone's drawer rests at peek on arrival (docs/decisions.md): raised,
   // its rows show.
   if (isMobile) await raiseDrawer(page);
-  const problems = page.getByRole("group", { name: "Problems", exact: true });
+  const problems = page.getByRole("region", { name: "Problems", exact: true });
   const row = problems
     .getByRole("listitem")
     .filter({ hasText: "Physical Geology came in as GEOL1XX" });
@@ -137,10 +140,10 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   // Undo takes it back, and Problems asks again.
   await page.keyboard.press("ControlOrMeta+z");
   await expect(after.getByText("Counts as GEOL100")).toHaveCount(0);
-  await page.goto("/plan/problems");
+  await page.goto("/plan");
   await expect(
     page
-      .getByRole("group", { name: "Problems", exact: true })
+      .getByRole("region", { name: "Problems", exact: true })
       .getByText("Physical Geology came in as GEOL1XX"),
   ).toBeVisible();
 });

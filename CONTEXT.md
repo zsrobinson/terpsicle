@@ -17,6 +17,9 @@ Course and professor reviews, purple. While our **Reviews pages** are off, its t
 **Reviews pages**:
 Our own `/reviews` pages, with writing and moderation: kept in the code behind `REVIEWS_PAGES_ENABLED` and off in production, where their addresses go to PlanetTerp's.
 
+**Reviews demo**:
+The page at `/reviews/demo`: what our Reviews could look like for one course, with PlanetTerp's real numbers, **sample reviews** (text we wrote, always marked "Sample") and nothing sent or saved. It's up whether or not the Reviews pages are. Not Schedule's `?demo=1`, which is a sample schedule.
+
 **Chat**:
 Class chat rooms at `/chat`, blue.
 
@@ -34,12 +37,16 @@ Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, m
 The menu for moving between products on a phone, from the wordmark. From `md` the top bar shows every product's mark instead. The owner sometimes says "app switcher".
 
 **Top bar**:
-From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, where you are (the product in its color, or the page's trail), the product's context, and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
+From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, the product's context (off the products, the page's name once its title has scrolled away), and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
 _Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:
-The phone's bottom bar: Home, Schedule, Chat, Plan and Todo, five tabs; the one you're on is a capsule on the hover fill with its mark and name, the others their marks alone, in gray; Reviews is reached through Home and a course's reviews. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
+The phone's bottom bar: Home, Schedule, Reviews, Chat, Plan and Todo, six tabs; the one you're on is a capsule on the hover fill with its mark and name, the others their marks alone, in gray. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
 _Avoid_: bottom nav, dock
+
+**Last place**:
+Where you were last in a product during this visit: its page, its search params that are state and its scroll. The product's tab returns to it, from the tab bar or the top bar; tapped where you already are, the tab goes to the product's own page, then to its top. Code says `Place` (`~/core/routing`) and `useLastPlaces`.
+_Avoid_: last location, history
 
 **View link**:
 A link from one product into another, worded "View schedule", "View reviews", "View chat", "View four-year plan" or "View todos" (`PRODUCTS`' `view`). Each wears the product's mark (an integration) and is counted as `cross_link_clicked`. Plan's says "four-year" because in Schedule "plan" alone is Plan A or B.
@@ -83,9 +90,9 @@ _Avoid_: toolbar, actions (for this group)
 One of the six pixel drawings on a 9×9 tile: the umbrella (Terpsicle itself, black) and one per product, in its color. The app icons and favicon are the umbrella's tile alone. Code says `Mark`, drawn from `src/lib/brand/marks.ts`.
 _Avoid_: logo (that's the umbrella and the wordmark together), icon (for a product's mark)
 
-**Early access**:
-The words saying Terpsicle's still in active development and may change: in the account menu's About group, and a small chip in `/`'s header.
-_Avoid_: beta, preview
+**Beta**:
+The word saying Terpsicle's still in active development and may change: in the account menu's About group, and a small chip in `/`'s header. It was "Early access" until 2026-12-21.
+_Avoid_: early access, preview, alpha
 
 **Coffee button**:
 The cup-with-a-heart button in the account cluster, "Support Terpsicle". It opens a short note and a "Buy Terpsicle a coffee" link to Terpsicle's Buy Me a Coffee page; its words are about supporting Terpsicle, never "me" or "the developer". Nothing opens it but a click.
@@ -108,29 +115,33 @@ What `?` opens: every shortcut in Terpsicle, grouped by where it works, everywhe
 _Avoid_: cheat sheet, help, hotkeys
 
 **Push, pop and tab**:
-How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) is instant: the new page is simply there. Under Reduce Motion a push and a pop are **none** too: nothing moves. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
+How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. Where opening or Back moves a workbench's drawer, that's the whole move, and neither plays. A **tab** switch (another product or another rail tab) is instant: the new page is simply there. Under Reduce Motion a push and a pop are **none** too: nothing moves. An **enter**, from the marketing page into a product, grows the page's sample into the app at any width. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
 _Avoid_: animation (for these), slide-over
 
 **Page kind**:
-How a page sits under the family bar: note (560px: sign-in, a form), text (720px: Settings, Privacy, Terms, AI agents, a one-column Home), wide (1120px: Reviews' two columns, Home's two), app (1120px: admin), or full (a workbench and Todo, or Chat's split). A text or wide page is a **page of words**: its column centred, its rows at the reading size.
+How a page sits under the family bar: note (560px: sign-in, a form), text (720px: Settings, Privacy, Terms of use, AI agents, a one-column Home), wide (1120px: Reviews' two columns, Home's two), app (1120px: admin), or full (a workbench and Todo, or Chat's split). A text or wide page is a **page of words**: its column centred, its rows at the reading size.
 
 **Workbench**:
 A product laid out like the scheduler: the rail of views, the sidebar and the canvas, with the same drawer on phones. Schedule and Plan are workbenches. Code has it in `src/components/workbench`.
 
 **Workbench drawer**:
-The sidebar on a phone: a bottom drawer that's always there, with three **detents**. **Peek** is one 56px row on the tab bar, the tool's name and its one line ("Courses · 4 courses, 14 credits"), the whole row a button that raises it. **Half** shows the tool strip and the panel with the canvas above; **full** is the panel alone, the tab bar stepped aside. Arriving at any address rests it at peek; choosing a tool raises it from peek and otherwise leaves it where it is. Code says `WorkbenchDrawer`, `DrawerSnap` and `PeekRow`.
+The sidebar on a phone: a bottom drawer that's always there, with three **detents**. **Peek** is one 56px row on the tab bar, the tool's name and its one line ("Courses · 4 courses, 14 credits"), the whole row a button that raises it; for as long as a message is up, the row is the message and its Undo. **Half** shows the tool strip and the panel with the canvas above; **full** is the panel alone, the tab bar stepped aside. Arriving at any address rests it at peek; choosing a tool raises it from peek and otherwise leaves it where it is; Back returns it to where what it closes moved it from. Code says `WorkbenchDrawer`, `DrawerSnap` and `PeekRow`.
 _Avoid_: sheet (a sheet comes and goes), pushed page (a tool isn't one)
 
 **Tool strip**:
-The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. After Schedule's five, a menu holds Undo and Redo. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
+The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. Schedule's ends in Day | Week. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
 _Avoid_: tools menu, drawer tabs
 
 **Term**:
 A semester Testudo lists (fall, spring, summer or winter). A term is **active** while Testudo lists it and **archived** after, shown under "Past terms".
 
 **Home**:
-Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds): **Today** (the day's classes in Now's main plan, the next one tagged "Next · in 40 min", with the walk between buildings; once they're over, the next day's), **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, **To review** (the instructors of classes you've finished; always there, as a phone's way to Reviews, one quiet line with nobody left) and **Set up**, a row for each thing not set up yet. A product that isn't set up has no part of its own. Two columns only when Next and beyond has two parts or more, chosen when the parts first paint and kept for the visit; otherwise one 720px column. With no plan anywhere, signed out, the empty state is the page; signed in, Today is one row that starts your schedule. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`.
+Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds) opens with the nearest thing on your schedule: **Today** (the day's classes in the main plan of **Today's term**, the next one tagged "Next · in 40 min", with the walk between buildings), once they're over the next day with classes, and between terms the term to come with its first day's classes, or "Build your schedule" with no plan for it. Under it, **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**; both come first once a term's classes are over. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, **To review** (the instructors of classes you've finished) and **Set up**, a row for each thing not set up yet. A part with nothing in it isn't there. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`, `homeDay`.
 _Avoid_: dashboard, greeting
+
+**Today's term**:
+The term Home leads with, one rule for its classes, their link and the line under the date: the term in session until its finals are over (the day its chat rooms turn read-only) and while Testudo lists it; between terms, the next term to start that has a plan on this device, else the next fall or spring. Code says `todayTerm`.
+_Avoid_: current term
 
 **Setup callout**:
 On Home, a row in the **Set up** group, the last part of Next and beyond, for each product you haven't set up: connect ELMS, your class chats, plan the next term or start a four-year plan. Each is its mark, the step and, under it, what you'd get; the whole row is the step. Signed out, the **sign-in callout** leads them; then what's known at the first paint, most useful first (the next term's plan in registration season); Todo's and Chat's, which wait on an answer, last, so arriving late moves nothing. Closing one keeps it closed, on every device once you're signed in. Code says `SetupCalloutId`, `setupCallouts`, `homeShape`, `SetupGroup`.
@@ -164,7 +175,7 @@ When a course usually runs, read from the instructor history: every fall and spr
 A course Schedule's search matches that the term doesn't have, after the term's own results, greyed and with nothing to add: "Not offered in Spring 2027 · Usually fall only · Next likely Fall 2027". From the offered file (DATA.md §3.5). Opening it shows its details, which offer "Open Fall 2026" when a term Testudo lists has it.
 
 **Offering strip**:
-A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record. Under course details' "Usually offered" fact, and in Plan's problem rows: always beside its words. A list of courses says the words alone ("3 cr · Fall only").
+A course's falls and springs over the last eight years in a row of small cells, a school year to a pair: filled where it ran, hollow where it didn't, dashed where the history has no record, its first and last terms named under its ends. Under course details' "Usually offered" fact, and in Plan's problem rows: always beside its words. A list of courses says the words alone ("3 cr · Fall only").
 
 **GenEd**:
 A UMD General Education code (DSHS, DSNL, FSAW, …). A course can count for one of several ("DSHS or DSHU"). The search chip reads "Gen-eds".
@@ -176,7 +187,7 @@ A department's own paragraph under a course on Testudo ("Prerequisite: permissio
 A stand-in for any course matching a pattern (`CMSC4XX`, `CMSC42X`, `ARTTXXX`) or a GenEd ("Any DSHS course"). One matcher serves Generate, Plan and every course search box, where a pattern typed lists its courses.
 
 **Course search**:
-The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews and Chat's course finders aren't it yet.
+The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews' and Chat's course finders rank courses the same way, in boxes of their own.
 _Avoid_: course finder, course picker (for these three)
 
 **Search this product**:
@@ -245,7 +256,7 @@ The JSON file Settings' "Your data" downloads: your plans, four-year plans with 
 _Avoid_: export (Schedule's Export tab is something else), backup, archive
 
 **Settings**:
-A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). The bar's crumb names the one you're on ("Settings › Seat alerts"), and a product links straight to its section. The ones that need an account show once you're signed in.
+A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). Each page's title names it, with "Settings ›" in the top bar as the way back to the list, and a product links straight to its section. The ones that need an account show once you're signed in.
 _Avoid_: preferences, options, settings tabs
 
 **Account key**:
@@ -319,8 +330,12 @@ A placed section you've marked as registered for in Testudo, in the Register tab
 _Avoid_: checked, done, enrolled
 
 **Canvas hint**:
-The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the foot of the grid while there's something to say. Never a bar of its own: Share is in the family bar. Code says `CanvasHint`.
+The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the foot of the grid while there's something to say. Never a bar of its own: Share is in the family bar. It isn't there while a toast is up, unless it's in use, and on a phone the **drawer note** says it instead. Code says `CanvasHint`.
 _Avoid_: toolbar, hint strip, canvas bar
+
+**Drawer note**:
+On a phone, the drawer's own line about the week behind it, at the end of the Back row when it's up (the first line of Generate's results) and on its resting row: what a tap does ("Tap a section to add it"), why there's nothing to tap ("No set times"), or what a previewed schedule changes ("Outlined classes are changes"). Code says `useDrawerNote`, `data-drawer-note`.
+_Avoid_: pick note, tap hint, drawer hint
 
 **Hint**:
 A one-time line in the canvas hint's place, the first time something worth knowing comes up in Schedule ("Two things on your week overlap. Problems says which."), with "Got it". One at a time, never beside the **first visit**'s card; gone for good after "Got it" or once you do what it says, on every device once you're signed in. Not the canvas hint of the moment, which says what the canvas is doing. Code says `HintId`, `chooseHint`, `OneHint`.
@@ -354,13 +369,14 @@ One section in a list: its code, every meeting, seats, its **Fit** only when som
 Whether a section works with the plan: no overlap, enough time to get there, and clear of blocks. Fit labels are words ("Fits", "Overlaps ENGL393", "Not enough time after CMSC330").
 
 **Ghost**:
-A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections").
+A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost, which says its codes and, after a run of them, how many that is ("0101–0106 6 sections"); a few are named each ("0701, 1501"). Where that doesn't fit it's the first and how many more ("0101 +5"), as the week's "+N" blocks count.
 
 **Block**:
 Busy time you add, with a name (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel. The Courses tab lists them last, under **Blocks**, where you add one.
 
 **Connection**:
-Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar.
+Two back-to-back classes in different buildings, and the walk between them. Its **travel pill** ("6 min") sits between them on the calendar. In a line of words a walk is "Tight: about 9 min walk, 10 min between", or without the time between where there's no room (`walkPhrase`, `src/core/travel/walk-words.ts`).
+_Avoid_: "~9 min", "9 of 10 min" in visible words
 
 **Walks**:
 The Problems tab's second group: every connection in the schedule, those with plenty of time too, with its time and verdict. A line under its title says the settings they're worked out with, and its button opens **Walk settings** (`/schedule/walk-settings`): your pace, Accessible routes and extra time per trip, the same ones as Settings › Travel times. Walks never add to the problem count.
@@ -387,7 +403,10 @@ Generate's list of courses, each a row (a Required or Optional select, and Remov
 The "Four-year plan, Spring 2027" item in Add from…, while the four-year plan's semester has courses the list doesn't: it adds them (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed in the item.
 
 **Generate result**:
-One ranked candidate plan from Generate: a row with a mini week, a one-line summary (free days and hours), and Prefer's mark. Pointing at it, or arrowing to it, previews it on the calendar. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
+One ranked candidate plan from Generate: a row with a mini week, titled by its week's shape ("Fri off · 9am–3pm"). Under it, always in this order: when the classes meet that tell it from the others with that title ("CMSC351 MWF 11am"), Prefer's mark, and the courses it took where that varies, less any its times have named. Pointing at it, or arrowing to it, previews it on the calendar. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
+
+**The "All:" line**:
+One line over Generate's results with what every one of them shares ("All: No gaps"), so no row repeats it.
 
 **Filter** (in Generate):
 A setting that takes plans out: every Generate result follows it ("No classes before 10am", "Days off", "Only open seats", "Time to walk"). While on, its row says how many plans it took out ("Hides 38 plans"). In code and the schema these are still `mustHaves`. A **relaxation** loosens one when nothing fits.
@@ -490,8 +509,12 @@ _Avoid_: FOIA request (that's federal)
 ## Chat
 
 **Chat's term**:
-The one term Chat shows: of the terms Testudo lists, the one in session, or between terms the next one to start. It isn't picked, and another term's chats can't be joined (the owner, 2026-09-29). The bar names it with its term tag. Code says `chatTerm`.
+The one term Chat shows: of the terms Testudo lists whose rooms still take messages, the one in session, or between terms the next one to start. A winter or summer term counts only for someone with a class in it; for everyone else it's the fall or spring term in session or next to start. It moves on the day a term's rooms turn read-only. It isn't picked, and another term's chats can't be joined (the owner, 2026-09-29). The bar names it with its term tag. Code says `chatTerm`.
 _Avoid_: current term, this semester (as a label); a term menu in Chat
+
+**Past term's rooms**:
+A term's rooms after Chat has moved on: read-only, and kept to read until they're deleted 60 days later. The last row of Chat's list says so, "Fall 2026 · read-only until Feb 19", for someone who had rooms that term, and opens its list (`/chat?term=202608`); a link naming the term opens its rooms the same way. Where you'd write: "This term's over. The rooms stay readable until Feb 19." Code says `pastChatTerms`.
+_Avoid_: archive, old chats
 
 **Room**:
 A chat for part of a course, derived from the catalog. Nobody creates one, and nothing's stored for it until its first message.
@@ -540,8 +563,12 @@ What sits where you'd write in a course room you haven't joined: "You're reading
 _Avoid_: read-only (that's a room nobody can write in anymore), preview
 
 **Posting here**:
-The two plain lines over the composer the first time you open a course's chat (until "Got it" or your first post there): your name is on everything you post, so posting answers to graded work is a bad idea; Report is in each message's menu. Neutral, never a lecture, and never "a bot checks your messages". Code calls them the room rules.
+The one plain line under the composer until your first post in any room, leading into "What's allowed": your name is on everything you post, so posting answers to graded work is a bad idea. Neutral, never a lecture, and never "a bot checks your messages". Code calls it the room rule.
 _Avoid_: rules, before you post (in UI)
+
+**Starter**:
+One of the two short first messages offered over the composer in a room nobody's written in ("Hi, everyone!"). It fills the field, and you send it. Code says `ROOM_STARTERS`.
+_Avoid_: suggestion, template, icebreaker
 
 **Mention**:
 "@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted.
@@ -616,22 +643,30 @@ In the ⋯ menu of every semester card Testudo lists, and a button in the Next t
 _Avoid_: linked plan (it's the main plan, since 2026-09-28), placed (say "have sections")
 
 **Four-year grid**:
-Plan's canvas: the plan summary, Before UMD, then a group per school year ("Year 2", "2026–27") holding its semesters as cards, fall beside spring where there's room and one under another on a phone. A winter or summer is added from "+ Winter" and "+ Summer" at the end of the year's heading, and then is a card like the others, under the fall or spring it follows. Code says `Board`, `YearGroup`.
+Plan's canvas: Before UMD, then a group per school year ("Year 2", "2026–27") holding its semesters as cards, fall beside spring where there's room and one under another on a phone. A winter or summer is added from "+ Winter" and "+ Summer" at the end of the year's heading, and then is a card like the others, under the fall or spring it follows. Code says `Board`, `YearGroup`.
 _Avoid_: board (in copy), columns (they're cards)
 
 **Semester card**:
-One semester on the four-year grid: a header (its name, Now or Next, its credits), a row per course (code, title, the grade once it's done, credits) and "Add a course". A row's or a card's ⋯ takes the place of its credits while you point at it; on touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. A semester's own GPA and its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
+One semester on the four-year grid: a header (its name, Now or Next, its credits and its own GPA: "15 credits · 3.82 GPA"), a row per course (code, title, grade, credits) and "Add a course". A row's grade is a button that opens the grade picker: a dash where there's none yet, once the semester is under way or done. While you point at a card's header its credits slide over for its ⋯; a row's ⋯ takes its credits' place. On touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. Its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
 _Avoid_: column (in copy), tile
 
-**Plan view**:
-One of Plan's places, each a route. Three are tools on its rail, as Schedule's first three: **Progress** (`/plan`, `1`), Search (`2`) and Problems (`3`). **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
+**Grade picker**:
+Where a course's grade in Plan is set: a grid with a letter to a row and its + and - to either side, the marks with no grade points (P, S, I, NG, AUD) under them with a line saying what each means, and "No grade" once one is set. It opens from the course's row, the row's ⋯ and the course's panel: a popover, or a sheet on a phone. Code says `GradePicker`.
+_Avoid_: grade menu, grade list
 
-**Progress**:
-Plan's first tool (`/plan`): the credits by kind (earned, in progress, planned) and every GenEd category as a row with its state in words ("Done", "1 planned", "Needed"), the projected GPA once a semester to come has a grade, and the way to UAchieve, for a major's requirements, at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
-_Avoid_: GenEd tab, dashboard
+**Plan view**:
+One of Plan's places, each a route. Two are tools on its rail: **Overview** (`/plan`, `1`) and Search (`2`). **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
+
+**Overview**:
+Plan's first tool (`/plan`), and the one place that says where the plan stands: the plan summary, the GenEds it still needs, each a row that finds a course ("1 needed", "1 DSNL needed"), the ones it meets folded to a line ("5 complete, 1 in progress"), then its problems. The way to UAchieve, for a major's requirements, is at its foot. It replaced Progress and the Problems view.
+_Avoid_: Progress, GenEd tab, dashboard
+
+**Complete, In progress, Planned**:
+How far along a credit or a GenEd is, in the words and the hues of UMD's degree audit: green, blue and purple (`--status-*`), on the credit meter and on Overview's dots. What the plan doesn't have yet is an empty track or an open ring, never red. Term status is where they come from, and code keeps its words (`done`).
+_Avoid_: earned, done (in Plan's copy), unfulfilled
 
 **Scoped search**:
-Plan's Search opened from a semester card's "Add a course": Add puts courses in that semester, which a chip under the search box says ("Adding to Fall 2027") and its ✕ removes. Without a scope, Add goes to the semester its menu names. The scope is `?semester=` in the URL.
+Plan's Search opened from a semester card's "Add a course": Add puts courses in that semester, which a chip under the search box says ("Adding to Fall 2027") and its ✕ removes. Before anything's typed it lists the GenEds the plan still needs, as places to start. Without a scope, Add goes to the semester its menu names. The scope is `?semester=` in the URL.
 _Avoid_: target (in copy)
 
 **Before UMD**:
@@ -661,7 +696,7 @@ A four-year plan's grade point average, worked out as UMD does from the grades i
 _Avoid_: GPA estimate
 
 **Projected GPA**:
-The GPA with what-if grades typed into planned terms counted too, in Progress.
+The GPA with what-if grades set in planned terms counted too, in the plan summary. A what-if grade shows muted on its course's row, and gives its semester a GPA.
 _Avoid_: target GPA, expected GPA
 
 **Avg GPA**:
@@ -669,8 +704,8 @@ A course's average grade across every grade PlanetTerp has for it, all instructo
 _Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
 **Plan summary**:
-The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (what's earned, then what's planned). Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
-_Avoid_: dashboard, stats bar
+The head of Overview, and the one home of the plan's totals: "51 of 120 credits" over one meter, how many are complete, in progress and planned as its key, and the GPA in the corner once there's a grade. A phone's resting drawer, and Search as you add, say the credits alone. A shared four-year plan has one too, with no GPA. Code says `PlanSummary`.
+_Avoid_: summary line, dashboard, stats bar
 
 ## Todo
 
@@ -694,7 +729,7 @@ Todo's workbench sidebar, beside the week: Add a task, No date, and This week (a
 _Avoid_: side panel
 
 **Composer**:
-Todo's "Add a task…" field, which reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351") and says under the field how it read them, before adding. In copy it's just "Add a task".
+The form that adds and changes a task in Todo. It reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351"), marks them, and shows them under the field in controls that change them. It's in the panel, on a day or a task pressed on the week, and in a sheet on a phone. In copy it's just "Add a task".
 _Avoid_: quick add, natural-language input (in the UI)
 
 **Hidden course**:
@@ -705,7 +740,7 @@ _Avoid_: muted, archived
 What leaves a bar's filling end in Todo's sidebar when a check finishes it: a few in the course's color for a course, the most for the whole week. Only a check sends it; under Reduce Motion the row flashes instead. Code says `burstConfetti`, `useCelebrate`.
 
 **This week**:
-The week by course in Todo's panel: "All courses" and then each course, with what's done of what's due in the week shown ("3 of 5") over a thin bar. A press shows that course's items alone.
+The week by course in Todo's panel: the whole week's count and bar, then each course's ("3 of 5"). A press shows that course's items alone, and "Show all" brings the rest back.
 
 **Own task**:
 A task the student types in Todo's composer, with an optional due date, time and course. It says "Yours" where the feed's items say "From ELMS", is kept on our server, and never goes to ELMS. Copy calls it a **task**.
@@ -713,6 +748,10 @@ _Avoid_: custom todo, personal item, reminder
 
 **No date**:
 Where own tasks without a due date go: a section of Todo's panel, and on a phone a part of the week's list.
+
+**Overdue**:
+A deadline or task not done and past its due: one due at a time is overdue once that time has passed; one due any time that day, only once the day has. It says so in a word, "Overdue", beside its time, in the warn color, on every card in Todo; in its first minute, "Due now", it's neither said nor colored. Done is never overdue. Code says `isOverdue`.
+_Avoid_: late, past due, missed
 
 **Due tomorrow**:
 Todo's one notification: at 6pm in College Park, one push listing what's due the next day and not done. Connecting ELMS turns it on.

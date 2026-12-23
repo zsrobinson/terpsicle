@@ -22,11 +22,11 @@ import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   browserReader,
-  loadCourseSearch,
+  loadCourseFinder,
   loadPlanetTerpIndex,
   useLoaded,
 } from "./data";
-import { isDeptQuery, searchResults } from "./page-data";
+import { searchResults } from "./page-data";
 import {
   SEARCH_LABEL,
   type SearchBoxProps,
@@ -77,11 +77,11 @@ const hitKey = (hit: Hit) =>
 function useSearchData(wanted: boolean) {
   return useLoaded(wanted ? "reviews-search" : null, async () => {
     const reader = await browserReader();
-    const [rows, index] = await Promise.all([
-      loadCourseSearch(reader),
+    const [findCourses, index] = await Promise.all([
+      loadCourseFinder(reader),
       loadPlanetTerpIndex(reader).catch(() => null),
     ]);
-    return { rows, index };
+    return { findCourses, index };
   });
 }
 
@@ -91,9 +91,9 @@ function useHits(query: string, wanted: boolean) {
   const typed = query.trim();
   const groups = useMemo((): HitGroup[] => {
     if (typed === "" || lists.status !== "ready") return [];
-    const { rows, index } = lists.data;
-    const found = searchResults(rows, index, typed);
-    const dept = isDeptQuery(typed) && found.courses.length > 1;
+    const { findCourses, index } = lists.data;
+    const found = searchResults(findCourses, index, typed);
+    const dept = found.courses.length > 1 ? found.dept : null;
     const instructors: Hit[] = found.instructors
       .slice(0, SHOWN.instructors)
       .map(([id, name]) => ({
@@ -110,9 +110,9 @@ function useHits(query: string, wanted: boolean) {
       found.courses.length > SHOWN.courses;
     const all: Hit = {
       kind: "all",
-      q: dept ? typed.toUpperCase() : typed,
+      q: dept ?? typed,
       label: dept
-        ? `Every ${typed.toUpperCase()} course (${found.courses.length})`
+        ? `Every ${dept} course (${found.courses.length})`
         : `Every result for “${typed}”`,
     };
     return [
@@ -408,11 +408,7 @@ function HitRow({ hit }: { hit: Hit }) {
     );
   if (hit.kind === "course")
     return (
-      // Grows into the course page's header (~/lib/view-transition).
-      <span
-        data-vt-course={hit.code}
-        className="flex min-w-0 flex-1 items-baseline gap-2"
-      >
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="ident shrink-0 font-medium">{hit.code}</span>
         <span className="truncate text-sm text-muted">{hit.title}</span>
       </span>

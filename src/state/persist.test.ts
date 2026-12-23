@@ -69,6 +69,34 @@ describe("persistence", () => {
     expect(useWorkspace.getState().notice).toBeNull();
   });
 
+  it("keeps the same objects when what's saved is what's here, so coming back draws nothing again", async () => {
+    const { dispatch } = useWorkspace.getState();
+    const create = (id: string) =>
+      dispatch(
+        { type: "plan/create", id, termId: SPRING, now: NOW },
+        "Created an empty schedule",
+      );
+    create("planAAAA");
+    create("planBBBB");
+    await persistence.flushed();
+    const before = useWorkspace.getState();
+    await hydrate(db);
+    const after = useWorkspace.getState();
+    expect(after.plans).toBe(before.plans);
+    expect(after.activePlanByTerm).toBe(before.activePlanByTerm);
+
+    // Another tab renamed one: that one is new, the other is still itself.
+    const renamed = before.plans.find((p) => p.id === "planBBBB");
+    if (!renamed) throw new Error("planBBBB wasn't created");
+    await db.plans.put({ ...renamed, name: "Backup" });
+    await hydrate(db);
+    const { plans } = useWorkspace.getState();
+    expect(plans.find((p) => p.id === "planBBBB")?.name).toBe("Backup");
+    expect(plans.find((p) => p.id === "planAAAA")).toBe(
+      before.plans.find((p) => p.id === "planAAAA"),
+    );
+  });
+
   it("starts with defaults when nothing is saved", () => {
     expect(useWorkspace.getState()).toMatchObject({
       hydrated: true,

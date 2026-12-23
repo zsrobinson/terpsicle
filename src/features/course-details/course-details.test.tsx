@@ -1,5 +1,15 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCatalogIndex } from "~/core/catalog";
+import { MANY_SECTIONS } from "~/core/catalog/section-groups";
 import { encodeShare } from "~/core/share";
 import {
   fakeSeatWatchesClient,
@@ -15,6 +25,7 @@ import { openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell, type ShellRoutes } from "~/features/schedule/test-utils";
 import { SearchPanel } from "~/features/search/search-panel";
 import {
+  aCourse,
   aMeUser,
   aPlanetTerpReview,
   aSeatWatch,
@@ -33,6 +44,7 @@ import {
 import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
+import { CourseDetails as DetailsPanel } from "./course-details";
 import { ScheduleCourseDetails as CourseDetails } from "./schedule-course";
 
 const panels: ShellRoutes = { drills: { course: CourseDetails } };
@@ -56,8 +68,10 @@ vi.mock("~/server/fns/api", async (importOriginal) => {
 async function renderDetails(
   courseCode = "CMSC351",
   tab?: "instructors" | "grades" | "about",
+  before?: () => void,
 ) {
   const view = await renderPlanTab([searchPanels, panels], "search");
+  if (before) act(before);
   act(() =>
     tab
       ? openDrill({ kind: "course", courseCode, tab })
@@ -73,6 +87,33 @@ async function renderDetails(
   );
   return view;
 }
+
+/**
+ * ENGL101 with its first 21 sections only, the fewest that are "many", for
+ * what such a list does. Every click draws them all again, and it has 92.
+ */
+function fewerSections() {
+  useCatalog.setState(({ byTerm }) => {
+    const term = byTerm[TEST_TERM_ID];
+    if (!term) throw new Error("No term yet");
+    const courses = [...term.index.courses.values()].map((course) =>
+      course.code === "ENGL101"
+        ? { ...course, sections: course.sections.slice(0, MANY_SECTIONS + 1) }
+        : course,
+    );
+    return {
+      byTerm: {
+        ...byTerm,
+        [TEST_TERM_ID]: {
+          ...term,
+          index: buildCatalogIndex(TEST_TERM_ID, courses),
+        },
+      },
+    };
+  });
+}
+
+const renderMany = () => renderDetails("ENGL101", undefined, fewerSections);
 
 const row = (code: string) => {
   const found = document.querySelector<HTMLElement>(`[data-section="${code}"]`);
@@ -763,8 +804,9 @@ describe("Course details", () => {
 
   describe("many sections", () => {
     it("lists many TBA sections as one list, with every meeting on each row", async () => {
-      await renderDetails("ENGL101");
-      expect(sectionsBar()).toHaveTextContent(/\d+ of 92 fit/);
+      await renderMany();
+      expect(sectionsBar()).toHaveTextContent(/\d+ of 21 fit/);
+      expect(rowCodes()).toHaveLength(21);
       expect(
         screen.getByText(
           "Testudo hasn't named a professor for these sections yet.",
@@ -784,7 +826,7 @@ describe("Course details", () => {
     });
 
     it("pins your section at the top", async () => {
-      const { user } = await renderDetails("ENGL101");
+      const { user } = await renderMany();
       const when = row("0101").textContent?.match(/^0101(\S+ \S+)/)?.[1];
       await user.click(
         within(row("0101")).getByRole("button", { name: "Add 0101" }),
@@ -800,8 +842,9 @@ describe("Course details", () => {
     });
 
     it("Only fits hides what doesn't fit", async () => {
-      const { user } = await renderDetails("ENGL101");
+      const { user } = await renderMany();
       const before = rowCodes().length;
+      expect(rowCodes()).toContain("0202");
       await user.click(screen.getByRole("button", { name: "Only fits" }));
       expect(screen.getByRole("button", { name: "Only fits" })).toHaveAttribute(
         "aria-pressed",
@@ -1222,6 +1265,76 @@ describe("Course details", () => {
         tab: "grades",
       });
     });
+
+    it("are drawn, with every row over them, by the click that asks for them", () => {
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      const frames: number[] = [];
+      render(
+        <DetailsPanel
+          course={aCourse({ code: "CMSC351" })}
+          offering={null}
+          planetTerp={{
+            data: null,
+            state: "ready",
+            source: null,
+            retry: () => {},
+          }}
+          seats={null}
+          rows={92}
+          onOpenCourse={() => {}}
+        >
+          {({ jumpToGrades, drawn }) => {
+            frames.push(drawn);
+            return (
+              <button type="button" onClick={jumpToGrades}>
+                Grades
+              </button>
+            );
+          }}
+        </DetailsPanel>,
+      );
+      // The first frame, with Grades still to come.
+      expect(frames[0]).toBe(5);
+      fireEvent.click(screen.getByRole("button", { name: "Grades" }));
+      expect(frames.at(-1)).toBe(92);
+      expect(scrolled).toHaveBeenCalledOnce();
+      expect(scrolled.mock.contexts[0]).toBe(screen.getByTestId("grades"));
+    });
+  });
+
+  it("a long course's Grades come with its last rows, never pushed down by them", () => {
+    const frames: { drawn: number; grades: boolean }[] = [];
+    function Rows({ drawn }: { drawn: number }) {
+      useLayoutEffect(() => {
+        const grades = document.querySelector("[data-testid=grades]") !== null;
+        frames.push({ drawn, grades });
+      });
+      return null;
+    }
+    render(
+      <DetailsPanel
+        course={aCourse({ code: "ENGL101" })}
+        offering={null}
+        planetTerp={{
+          data: null,
+          state: "ready",
+          source: null,
+          retry: () => {},
+        }}
+        seats={null}
+        rows={50}
+        onOpenCourse={() => {}}
+      >
+        {({ drawn }) => <Rows drawn={drawn} />}
+      </DetailsPanel>,
+    );
+    expect(frames).toEqual([
+      { drawn: 5, grades: false },
+      { drawn: 21, grades: false },
+      { drawn: 37, grades: false },
+      { drawn: 50, grades: true },
+    ]);
   });
 
   it("says when a course isn't offered this term", async () => {

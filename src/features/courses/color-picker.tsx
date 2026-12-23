@@ -25,12 +25,13 @@ export function CourseColorPicker({
   courseCode,
   color,
   readOnly = false,
-  className,
+  tabStop = true,
 }: {
   courseCode: CourseCode;
   color: CourseColor;
   readOnly?: boolean;
-  className?: string;
+  /** false where what's beside it has Color too (a row's ⋯). */
+  tabStop?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const dot = (
@@ -40,11 +41,9 @@ export function CourseColorPicker({
       style={dotStyle(color)}
     />
   );
-  // A shared view's dot sits in the button's own box, so a shared row lays
-  // out as your own does: its dot on the code's line and its words at the
-  // same x (review round 13: a `p-1` box put the dot on the title's line
-  // and the words 4px further left).
-  if (readOnly) return <span className={cn(DOT_BOX, className)}>{dot}</span>;
+  // A shared view's dot sits in the button's own box, so a shared row lays out
+  // as your own does.
+  if (readOnly) return <span className={DOT_BOX}>{dot}</span>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <WithTooltip label={`Change ${courseCode}'s color`}>
@@ -52,12 +51,12 @@ export function CourseColorPicker({
           render={
             <button
               type="button"
+              tabIndex={tabStop ? undefined : -1}
               aria-label={`${courseCode} color: ${COURSE_COLOR_LABELS[color]}`}
               className={cn(
                 DOT_BOX,
                 "transition-colors hover:bg-hover aria-expanded:bg-hover",
                 RADIUS.control,
-                className,
               )}
             />
           }

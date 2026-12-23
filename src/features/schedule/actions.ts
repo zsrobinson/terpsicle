@@ -6,6 +6,7 @@ import {
   type Block,
   type CourseCode,
   type CourseColor,
+  type GenerateDraft,
   type LocalId,
   type PlanCourse,
   type RailTab,
@@ -13,11 +14,11 @@ import {
   sectionKey,
   type Term,
   type TermId,
-  type Theme,
 } from "~/core/schema";
 import { track } from "~/lib/analytics";
-import { setThemePreference } from "~/lib/theme";
 import { type CatalogEvent, useCatalog } from "~/state/catalog-store";
+import { useGenerateDrafts } from "~/state/generate-drafts";
+import { useGenerateRun } from "~/state/generate-run-store";
 import { readActiveTermId } from "~/state/hooks";
 import { newLocalId, nowIso } from "~/state/ids";
 import { activePlanId } from "~/state/plan-ops";
@@ -30,14 +31,58 @@ import { currentView, goTo } from "./schedule-nav";
 // and records the analytics event that goes with it, so every entry point
 // (menus, shortcuts, the first-visit guide) counts the same way.
 
+/**
+ * The last new empty schedule, and the Generate form it cleared: Undo puts
+ * the form back, and Redo clears it again.
+ */
+let startedEmpty: {
+  planId: LocalId;
+  termId: TermId;
+  draft: GenerateDraft | undefined;
+  undone: boolean;
+} | null = null;
+
+/**
+ * A new empty plan. Generate starts over with it: its course list and results
+ * were for the plan that was open. Undo brings the list back.
+ */
 export function createEmptyPlan(termId: TermId): void {
+  const planId = newLocalId();
   useWorkspace
     .getState()
     .dispatch(
-      { type: "plan/create", id: newLocalId(), termId, now: nowIso() },
+      { type: "plan/create", id: planId, termId, now: nowIso() },
       "Created an empty schedule",
     );
+  startGenerateOver(planId, termId);
   track("plan_created", { source: "empty" });
+}
+
+function startGenerateOver(planId: LocalId, termId: TermId): void {
+  const { drafts, dropDraft } = useGenerateDrafts.getState();
+  startedEmpty = { planId, termId, draft: drafts[termId], undone: false };
+  dropDraft(termId);
+  if (useGenerateRun.getState().termId === termId)
+    useGenerateRun.getState().reset();
+  // The URL has the form's filters and the results on screen.
+  if (currentView().tab === "generate")
+    goTo({ tab: "generate", drill: null }, { replace: true });
+}
+
+/** After an undo or a redo: Generate's form goes with the empty schedule. */
+function followEmptyPlan(): void {
+  if (!startedEmpty) return;
+  const { planId, termId, draft, undone } = startedEmpty;
+  const here = useWorkspace.getState().plans.some((p) => p.id === planId);
+  if (undone === !here) return;
+  if (here) {
+    startGenerateOver(planId, termId);
+    return;
+  }
+  startedEmpty.undone = true;
+  const { drafts, setDraft } = useGenerateDrafts.getState();
+  // A list started since then is the newer one.
+  if (draft && !drafts[termId]) setDraft(termId, draft);
 }
 
 /**
@@ -161,7 +206,12 @@ export function startGenerate(): void {
 export function openTab(tab: RailTab, via: "click" | "shortcut"): void {
   const ui = useUi.getState();
   const view = currentView();
-  if (view.tab === tab && !view.drill && ui.sidebarOpen) return;
+  if (view.tab === tab && !view.drill && ui.sidebarOpen) {
+    // Nowhere to go, so nothing else raises a phone's resting drawer
+    // (mobile-drawer.tsx does as the view changes).
+    if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+    return;
+  }
   ui.setSidebarOpen(true);
   goTo({ tab, drill: null });
   track("tab_opened", { tab, via });
@@ -170,11 +220,10 @@ export function openTab(tab: RailTab, via: "click" | "shortcut"): void {
 export { goBack } from "./schedule-nav";
 
 /**
- * A click on a rail tab (SPEC §2): another tab opens it; the open tab
- * collapses the sidebar, or first goes back to the tab's own view if drilled
- * in; a collapsed sidebar reopens. Search comes up with its field focused,
- * so typing goes there, except under a finger
- * (`touch`), where a focused field would pop the keyboard over the panel.
+ * A click on a rail tab (SPEC §2): another tab opens it; the open tab collapses
+ * the sidebar, or first goes back to the tab's own view if drilled in; a
+ * collapsed sidebar reopens. Search comes up with its field focused, except
+ * under a finger (`touch`), where that would pop the keyboard over the panel.
  */
 export function clickRailTab(tab: RailTab, touch = false): void {
   const ui = useUi.getState();
@@ -222,20 +271,19 @@ export function trackCatalogEvent(event: CatalogEvent): void {
   }
 }
 
-export function setTheme(theme: Theme): void {
-  useUi.getState().setTheme(theme);
-  setThemePreference(theme);
-  track("theme_changed", { theme });
-}
-
 export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {
   const done = useWorkspace.getState().undo();
-  if (done) track("undo_used", { via });
+  if (done) {
+    followEmptyPlan();
+    track("undo_used", { via });
+  }
   return done;
 }
 
 export function redo(): boolean {
-  return useWorkspace.getState().redo();
+  const done = useWorkspace.getState().redo();
+  if (done) followEmptyPlan();
+  return done;
 }
 
 /** The person's open plan, when there is one they can edit (not a shared view). */
@@ -297,9 +345,9 @@ export function switchSection(
 }
 
 /**
- * Course colors are global: the same in every plan and term (SPEC §3.2),
- * except where the open plan holds its own hue for the course (review
- * round 12): then that hue changes, and no other plan's.
+ * Course colors are global: the same in every plan and term (SPEC §3.2), except
+ * where the open plan holds its own hue for the course: then that hue changes,
+ * and no other plan's.
  */
 export function setCourseColor(
   courseCode: CourseCode,

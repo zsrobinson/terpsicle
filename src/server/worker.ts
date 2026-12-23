@@ -1,11 +1,16 @@
 import { signInPagePath } from "~/core/auth";
 import { NOT_FOUND_PATH, type PageRequestContext } from "~/core/routing";
-import { CSP_NONCE_HEADER, CSP_REPORT_PATH } from "~/core/schema";
+import {
+  CSP_NONCE_HEADER,
+  CSP_REPORT_PATH,
+  SIGNED_IN_HEADER,
+} from "~/core/schema";
 import { runScheduled } from "~/jobs/index";
 import { APEX_HOST } from "./apex";
 import { API_PREFIX, handleApi } from "./api/router";
 import { handleOAuth, isOAuthPath } from "./auth/oauth";
 import { type PageAccess, pageAccess } from "./auth/pages";
+import { carriesSession } from "./auth/presence";
 import { serveCalendarFeed } from "./calendar/feed";
 import { CALENDAR_FEED_PREFIX } from "./calendar/token";
 import { CHAT_SOCKET_PATH, openChatSocket } from "./chat/socket";
@@ -108,6 +113,19 @@ function uncachedRedirect(response: Response): Response {
   return out;
 }
 
+/**
+ * The request the app renders a page from: what the Worker tells it goes in
+ * headers that are always ours, so a client-sent value is replaced or
+ * dropped, never trusted.
+ */
+function toRender(request: Request, nonce: string): Request {
+  const headers = new Headers(request.headers);
+  headers.set(CSP_NONCE_HEADER, nonce);
+  if (carriesSession(request)) headers.set(SIGNED_IN_HEADER, "1");
+  else headers.delete(SIGNED_IN_HEADER);
+  return new Request(request, { headers });
+}
+
 /** The TanStack Start request handler (or a stand-in in tests). */
 export interface AppHandler {
   fetch(
@@ -143,12 +161,7 @@ export function createWorker(
       // The app marks its own scripts with this render's nonce; the policy
       // names their hashes instead, since everyone gets the cached copy.
       const nonce = cspNonce();
-      const headers = new Headers(request.headers);
-      headers.set(CSP_NONCE_HEADER, nonce);
-      const response = await app.fetch(
-        new Request(request, { headers }),
-        context,
-      );
+      const response = await app.fetch(toRender(request, nonce), context);
       if (!isHtml(response)) return withSecurityHeaders(response, request);
       const html = await response.text();
       const out = new Response(
@@ -168,13 +181,7 @@ export function createWorker(
       });
     }
     const nonce = cspNonce();
-    const headers = new Headers(request.headers);
-    // Always ours: a client-sent value is replaced, never trusted.
-    headers.set(CSP_NONCE_HEADER, nonce);
-    const response = await app.fetch(
-      new Request(request, { headers }),
-      context,
-    );
+    const response = await app.fetch(toRender(request, nonce), context);
     const out =
       caching === "private" && isHtml(response)
         ? withCacheControl(response, SIGNED_IN_PAGE_CACHE_CONTROL)

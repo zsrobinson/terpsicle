@@ -104,7 +104,7 @@ describe("ViewSwitch", () => {
     const nav = await screen.findByRole("navigation", { name: "Todo views" });
     expect(nav).toHaveClass("h-10", "md:h-8");
     for (const link of screen.getAllByRole("link"))
-      expect(link).toHaveClass("max-md:hit");
+      expect(link).toHaveClass("finger:hit");
   });
 
   it("shows a view's hint as its tooltip", async () => {

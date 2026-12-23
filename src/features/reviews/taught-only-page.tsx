@@ -18,8 +18,8 @@ import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
 import { FilterRow } from "./filter-list";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
-import { RatingSummary } from "./instructor-page";
 import { useSignedIn } from "./level";
+import { RatingSummary } from "./rating";
 import {
   ReviewBox,
   type ReviewBoxState,
@@ -131,7 +131,7 @@ export function TaughtOnlyPage({
               title={name}
               status={<TaughtCourses courses={courses} />}
             />
-            <div ref={boxRef} className="scroll-mt-20">
+            <div ref={boxRef} className="scroll-mt-6">
               {composer ?? (
                 <ReviewBox
                   state={boxState}

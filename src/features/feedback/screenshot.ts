@@ -16,7 +16,9 @@ import { screenshotMaps } from "~/lib/screenshot-maps";
 // drawn with modern-screenshot (loaded here, on first use). Every
 // `data-private` element (names, initials, other people's words, block
 // labels) is hidden in the copy and painted over as a solid box on the
-// image, so its pixels never exist. Our own sheet, tooltips and toasts are
+// image, so its pixels never exist. The copy gives the main thread back as
+// it goes; if the page changes meanwhile it starts again, so the boxes are
+// always where the copy drew what they cover. Our own sheet, tooltips and toasts are
 // left out. WebGL maps read back blank, so each is asked for a frame first.
 
 /** What marks the feedback sheet, the picker and the pins: never drawn. */
@@ -139,54 +141,299 @@ function privateRects(): Rect[] {
     });
 }
 
+/** How long the copy works before it lets a key press through. */
+const SLICE_MS = 12;
+
+/**
+ * Copying the page's styles node by node is seconds of work on a slow
+ * phone: done in one go, it sits between a key press in the sheet and its
+ * letter. `check` gives the main thread back once a slice has run.
+ */
+function timeSlice() {
+  let start = performance.now();
+  return {
+    async check() {
+      if (performance.now() - start < SLICE_MS) return;
+      await yieldToMain();
+      start = performance.now();
+    },
+  };
+}
+
+/** A pause this long in typing is when the copy's last step runs. */
+const QUIET_MS = 700;
+
+/** The longest the last step waits for that pause. */
+const QUIET_CAP_MS = 2_000;
+
+/**
+ * Watches for key and pointer presses from the copy's start. The copy's
+ * last step (writing it out and drawing it) can't be sliced: `quiet` holds
+ * it for a pause, so it falls between words rather than within one, but
+ * never past `QUIET_CAP_MS`, and not at all once `hurry` fires (Send).
+ */
+function watchTyping(hurry: AbortSignal | undefined) {
+  let last = Number.NEGATIVE_INFINITY;
+  const pressed = () => {
+    last = performance.now();
+  };
+  const events = ["keydown", "pointerdown"] as const;
+  for (const type of events)
+    window.addEventListener(type, pressed, { capture: true, passive: true });
+  return {
+    quiet(signal: AbortSignal | undefined): Promise<void> {
+      const started = performance.now();
+      return new Promise((resolve, reject) => {
+        let timer = 0;
+        const done = () => {
+          window.clearTimeout(timer);
+          hurry?.removeEventListener("abort", done);
+          signal?.removeEventListener("abort", stop);
+          resolve();
+        };
+        const stop = () => {
+          window.clearTimeout(timer);
+          hurry?.removeEventListener("abort", done);
+          reject(signal?.reason);
+        };
+        const check = () => {
+          const now = performance.now();
+          const wait = Math.min(
+            QUIET_MS - (now - last),
+            QUIET_CAP_MS - (now - started),
+          );
+          if (wait <= 0) done();
+          else timer = window.setTimeout(check, wait);
+        };
+        if (signal?.aborted) return stop();
+        if (hurry?.aborted) return done();
+        hurry?.addEventListener("abort", done, { once: true });
+        signal?.addEventListener("abort", stop, { once: true });
+        check();
+      });
+    },
+    stop() {
+      for (const type of events)
+        window.removeEventListener(type, pressed, { capture: true });
+    },
+  };
+}
+
+function yieldToMain(): Promise<void> {
+  // `scheduler.yield` resumes ahead of other tasks; elsewhere a new task.
+  const scheduler = (
+    globalThis as { scheduler?: { yield?: () => Promise<void> } }
+  ).scheduler;
+  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** modern-screenshot's own hidden frame, which it adds to the page. */
+const SANDBOX_ID = /^__SANDBOX__/;
+
+function ours(node: Node): boolean {
+  return (
+    (node instanceof HTMLIFrameElement && SANDBOX_ID.test(node.id)) ||
+    (node instanceof Element
+      ? node.closest(LEFT_OUT) !== null
+      : (node.parentElement?.closest(LEFT_OUT) ?? null) !== null)
+  );
+}
+
+/**
+ * Whether the page changed while it was copied: an element added, moved or
+ * restyled, text changed, or anything scrolled or resized, outside what the
+ * copy leaves out. The copy then walked a page that wasn't one page, and
+ * the boxes measured at its start may not cover what it drew.
+ */
+function watchChanges() {
+  let changed = false;
+  const relevant = (records: MutationRecord[]) =>
+    records.some((r) =>
+      r.type === "childList"
+        ? !ours(r.target) && ![...r.addedNodes, ...r.removedNodes].every(ours)
+        : !ours(r.target),
+    );
+  const observer = new MutationObserver((records) => {
+    if (relevant(records)) changed = true;
+  });
+  observer.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true,
+  });
+  const moved = (e: Event) => {
+    if (!(e.target instanceof Node) || !ours(e.target)) changed = true;
+  };
+  document.addEventListener("scroll", moved, { capture: true, passive: true });
+  window.addEventListener("resize", moved, { passive: true });
+  return {
+    get changed() {
+      if (relevant(observer.takeRecords())) changed = true;
+      return changed;
+    },
+    stop() {
+      observer.disconnect();
+      document.removeEventListener("scroll", moved, { capture: true });
+      window.removeEventListener("resize", moved);
+    },
+  };
+}
+
+/** Thrown inside the copy to start it again on a page that moved. */
+class PageMoved extends Error {}
+
+/** How many times a copy starts again before it's taken in one go. */
+const SLICED_TRIES = 2;
+
+export interface CaptureOptions {
+  /** Stops the copy at its next slice: the sheet closed. */
+  signal?: AbortSignal;
+  /** Send was pressed: stop waiting for a pause in typing. */
+  hurry?: AbortSignal;
+}
+
+/** One copy at a time: each map's frame is lent to one copy only. */
+let queue: Promise<unknown> = Promise.resolve();
+
 /**
  * The viewport as a canvas, private things boxed out, our own UI left out.
- * `scale` is the canvas's pixels per CSS pixel.
+ * `scale` is the canvas's pixels per CSS pixel. One at a time: a second
+ * waits for the first (aborted or not) to end.
  */
-export async function captureViewport(): Promise<{
+export function captureViewport(options: CaptureOptions = {}): Promise<{
   canvas: HTMLCanvasElement;
   scale: number;
 }> {
+  const turn = queue.then(
+    () => copyViewport(options),
+    () => copyViewport(options),
+  );
+  queue = turn.catch(() => {});
+  return turn;
+}
+
+async function copyViewport({ signal, hurry }: CaptureOptions): Promise<{
+  canvas: HTMLCanvasElement;
+  scale: number;
+}> {
+  signal?.throwIfAborted();
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const wanted = screenshotScale(viewport, window.devicePixelRatio);
-  const [{ domToCanvas }, thaw] = await Promise.all([
+  const [lib, thaw] = await Promise.all([
     import("modern-screenshot"),
     freezeMaps(),
   ]);
-  // Measured right before the copy: these are the boxes painted on top.
-  const rects = privateRects();
-  const { scrollX, scrollY } = window;
-  let canvas: HTMLCanvasElement;
+  const typing = watchTyping(hurry);
   try {
-    canvas = await domToCanvas(document.body, {
-      width: viewport.width,
-      height: viewport.height,
-      scale: wanted,
-      backgroundColor: getComputedStyle(document.body).backgroundColor,
-      filter: (node) => !skipped(node),
-      features: { restoreScrollPosition: true },
-      // The copy sits at the image's corner (no body margin), moved by the
-      // window's own scroll: the copy starts at the page's top.
-      style: {
-        margin: "0",
-        ...(scrollX || scrollY
-          ? { transform: `translate(${-scrollX}px, ${-scrollY}px)` }
-          : {}),
-      },
-      onCloneEachNode: (cloned) => {
-        // Hidden in the copy as well as boxed on the image: belt and braces.
-        // Opacity, since a child can't undo it the way it can visibility.
-        if (cloned instanceof HTMLElement && cloned.matches(PRIVATE))
-          cloned.style.opacity = "0";
-        // The page as it is, not as it steps back behind our sheet.
-        if (cloned instanceof HTMLElement && cloned.matches(INDENT))
-          cloned.style.transform = "none";
-      },
-      timeout: 10_000,
-    });
+    for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted();
+      // Past its tries, the copy runs in one go. If the tree still changes
+      // mid-walk, what holds is `opacity: 0` on each `data-private` clone.
+      const sliced = attempt < SLICED_TRIES;
+      try {
+        const result = await copyOnce(lib, {
+          viewport,
+          wanted,
+          sliced,
+          signal,
+          quiet: () => typing.quiet(signal),
+        });
+        return result;
+      } catch (error) {
+        if (error instanceof PageMoved) continue;
+        throw error;
+      }
+    }
   } finally {
+    typing.stop();
     thaw();
   }
+}
+
+async function copyOnce(
+  {
+    createContext,
+    destroyContext,
+    domToCanvas,
+  }: typeof import("modern-screenshot"),
+  {
+    viewport,
+    wanted,
+    sliced,
+    signal,
+    quiet,
+  }: {
+    viewport: { width: number; height: number };
+    wanted: number;
+    sliced: boolean;
+    signal: AbortSignal | undefined;
+    quiet: () => Promise<void>;
+  },
+): Promise<{ canvas: HTMLCanvasElement; scale: number }> {
+  const slice = timeSlice();
+  const { scrollX, scrollY } = window;
+  const context = await createContext(document.body, {
+    width: viewport.width,
+    height: viewport.height,
+    scale: wanted,
+    backgroundColor: getComputedStyle(document.body).backgroundColor,
+    filter: (node) => !skipped(node),
+    features: { restoreScrollPosition: true },
+    // The copy sits at the image's corner (no body margin), moved by the
+    // window's own scroll: the copy starts at the page's top.
+    style: {
+      margin: "0",
+      ...(scrollX || scrollY
+        ? { transform: `translate(${-scrollX}px, ${-scrollY}px)` }
+        : {}),
+    },
+    onCloneEachNode: async (cloned) => {
+      // Hidden in the copy as well as boxed on the image: belt and braces.
+      // Opacity, since a child can't undo it the way it can visibility.
+      if (cloned instanceof HTMLElement && cloned.matches(PRIVATE))
+        cloned.style.opacity = "0";
+      // The page as it is, not as it steps back behind our sheet.
+      if (cloned instanceof HTMLElement && cloned.matches(INDENT))
+        cloned.style.transform = "none";
+      if (!sliced) return;
+      signal?.throwIfAborted();
+      if (changes.changed) throw new PageMoved();
+      await slice.check();
+    },
+    // The copy is whole: from here on the page may change freely.
+    onCloneNode: () => {
+      signal?.throwIfAborted();
+      if (changes.changed) {
+        if (sliced) throw new PageMoved();
+        // In one go nothing ran between its start and here but the copy's
+        // own awaits: where the boxes are now covers what it drew.
+        rects.push(...privateRects());
+      }
+      changes.stop();
+    },
+    onCreateForeignObjectSvg: () => quiet(),
+    timeout: 10_000,
+  });
+  // The page scrolled while the context was made (it waits for images): the
+  // copy would sit at the old scroll and the boxes at the new one.
+  if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+    destroyContext(context);
+    throw new PageMoved();
+  }
+  // The boxes painted on top, measured as the copy starts, and from then on
+  // any change starts it again.
+  const changes = watchChanges();
+  const rects = privateRects();
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await domToCanvas(context);
+  } finally {
+    changes.stop();
+    destroyContext(context);
+  }
+  signal?.throwIfAborted();
   const scale = canvas.width / Math.max(1, viewport.width);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No 2D canvas");
@@ -242,8 +489,10 @@ async function shotFrom(
 }
 
 /** A screenshot of the page as it is now. */
-export async function takeScreenshot(): Promise<Shot> {
-  const { canvas } = await captureViewport();
+export async function takeScreenshot(
+  options: CaptureOptions = {},
+): Promise<Shot> {
+  const { canvas } = await captureViewport(options);
   return shotFrom(canvas, canvas, { edited: false, fromFile: false });
 }
 

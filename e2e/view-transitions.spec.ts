@@ -3,9 +3,11 @@ import { accountArea, pageHydrated } from "./account";
 import { OPEN_VIEW, raiseDrawer, scheduleTools } from "./sidebar";
 import { signInContext } from "./test-user";
 
-// Only a phone's push (going deeper) and pop (coming back) animate, through
-// the router's view transitions (docs/decisions.md, "Navigation is instant;
-// only a phone's push and pop move"). Everything else is instant: another
+// Only a phone's push (going deeper) and pop (coming back) animate, and, at
+// any width, going into the app from the marketing page, through the router's
+// view transitions (docs/decisions.md, "Navigation is instant; only a phone's
+// push and pop move" and "The sample grows into the app"). Everything else is
+// instant: another
 // product or tab, every navigation on a desktop, and anything under Reduce
 // Motion. `<html data-vt-type>` names the running one; the page records
 // every type it shows. Search params that stay on one screen (typing)
@@ -209,7 +211,7 @@ test("a course in Reviews pushes its page on a phone, and Back pops it; a deskto
 }) => {
   await page.goto("/reviews");
   await hydrated(page);
-  const row = page.locator('[data-vt-course="CMSC351"]').first();
+  const row = page.getByRole("link", { name: /^CMSC351/ }).first();
   await expect(row).toBeVisible();
   const start = (await types(page)).length;
   await row.click();
@@ -277,6 +279,51 @@ test("a Chat room opens with a push and closes with a pop on a phone, instantly 
   else await noTransition(page, start);
 });
 
+/** The marketing page, once its links open the app without a page load. */
+async function marketing(page: Page): Promise<Locator> {
+  await page.goto("/?stay");
+  await expect(page.locator('[data-marketing="ready"]')).toBeAttached();
+  const links = page
+    .getByRole("main")
+    .getByRole("link", { name: "View schedule" });
+  // The scheduler's modules, on a cold dev server.
+  await expect(links.first()).toHaveAttribute("data-app-link", "ready", {
+    timeout: 30_000,
+  });
+  return links;
+}
+const calendar = (page: Page) =>
+  page.getByRole("region", { name: "Week calendar" });
+
+test("the marketing page's sample grows into the app, and Back is instant", async ({
+  page,
+}) => {
+  const links = await marketing(page);
+  const start = (await types(page)).length;
+  await links.first().click();
+  await expect(calendar(page)).toBeVisible({ timeout: 20_000 });
+  expect(await nextType(page, start)).toBe("enter");
+  // The sample and the page shared a name only while it ran.
+  await expect(page.locator('[style*="view-transition-name"]')).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page.locator("[data-vt-sample]")).toBeVisible();
+  await noTransition(page, start + 1);
+});
+
+test("with no sample on screen, the app is simply there", async ({ page }) => {
+  const links = await marketing(page);
+  const start = (await types(page)).length;
+  // The way in after the facts, past the story and its sample.
+  const last = links.last();
+  await last.scrollIntoViewIfNeeded();
+  await last.focus();
+  await expect(last).toHaveAttribute("data-app-link", "ready");
+  await last.press("Enter");
+  await expect(calendar(page)).toBeVisible({ timeout: 20_000 });
+  await noTransition(page, start);
+});
+
 /**
  * Whether `pane` slides by itself where the browser has no typed transitions:
  * the rule that stops it elsewhere (src/styles/transitions.css) is taken out
@@ -328,7 +375,9 @@ test("without typed transitions, Chat's panes slide themselves on a phone, but n
   const linked = await context.newPage();
   linked.on("pageerror", (error) => errors.push(error.message));
   await linked.goto(link);
-  await expect(roomIn(linked)).toBeVisible();
+  // A page of its own loads all of Chat's modules from the dev server,
+  // one request each: about 2 s here, over 5 s on CI's runners.
+  await expect(roomIn(linked)).toBeVisible({ timeout: 20_000 });
   expect(await slidesItself(roomIn(linked))).toBe(false);
   // A poll still on its way as the test ends isn't its failure.
   await context.unrouteAll({ behavior: "ignoreErrors" });
@@ -349,6 +398,14 @@ test.describe("under Reduce Motion", () => {
     await noTransition(page, start);
     await page.goBack();
     await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
+    await noTransition(page, start);
+  });
+
+  test("the app is simply there from the marketing page", async ({ page }) => {
+    const links = await marketing(page);
+    const start = (await types(page)).length;
+    await links.first().click();
+    await expect(calendar(page)).toBeVisible({ timeout: 20_000 });
     await noTransition(page, start);
   });
 

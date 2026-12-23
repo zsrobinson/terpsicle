@@ -1,16 +1,12 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
-  MENU_CHECK,
-  MENU_CHECK_ROOM,
   MENU_ITEM,
   MENU_LABEL,
   MENU_POPUP,
-  MENU_SEPARATOR,
   POPUP_LAYER,
   POSITIONER,
   underBar,
@@ -39,6 +35,25 @@ function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
+/**
+ * A menu's positioner, placed as every kit popup is and clear of the family bar
+ * (`underBar`). A component of its own because a portal renders what's in it
+ * only while it's open: otherwise every closed menu in a list measures the bar.
+ */
+function MenuPositioner({
+  collisionPadding = 8,
+  ...props
+}: MenuPrimitive.Positioner.Props) {
+  return (
+    <MenuPrimitive.Positioner
+      {...POSITIONER}
+      className={POPUP_LAYER}
+      collisionPadding={underBar(collisionPadding)}
+      {...props}
+    />
+  );
+}
+
 type ContentProps = MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
@@ -61,15 +76,13 @@ function DropdownMenuContent({
   useDismissOnly(popup);
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
+      <MenuPositioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         // Keeps menus off the screen's edge on phones.
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
+        collisionPadding={collisionPadding}
       >
         <MenuPrimitive.Popup
           ref={popup}
@@ -83,13 +96,9 @@ function DropdownMenuContent({
           <GlideFill />
           {children}
         </MenuPrimitive.Popup>
-      </MenuPrimitive.Positioner>
+      </MenuPositioner>
     </MenuPrimitive.Portal>
   );
-}
-
-function DropdownMenuGroup(props: MenuPrimitive.Group.Props) {
-  return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
 }
 
 type ItemProps = MenuPrimitive.Item.Props & {
@@ -121,89 +130,6 @@ function DropdownMenuItem({
   );
 }
 
-/** Two-line item: a label and a muted hint below it. */
-function DropdownMenuItemText({
-  label,
-  hint,
-}: {
-  label: React.ReactNode;
-  hint?: React.ReactNode;
-}) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className="block truncate">{label}</span>
-      {hint ? (
-        <span data-item-hint="" className="block truncate text-xs text-muted">
-          {hint}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function DropdownMenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
-  return (
-    <MenuPrimitive.RadioGroup
-      data-slot="dropdown-menu-radio-group"
-      {...props}
-    />
-  );
-}
-
-/** A check at the right of a picked item. */
-function ItemCheck({ radio }: { radio?: boolean }) {
-  const Indicator = radio
-    ? MenuPrimitive.RadioItemIndicator
-    : MenuPrimitive.CheckboxItemIndicator;
-  return (
-    <span className={MENU_CHECK}>
-      <Indicator>
-        <CheckIcon className="size-4" />
-      </Indicator>
-    </span>
-  );
-}
-
-/** One choice of several; picking it closes the menu. */
-function DropdownMenuRadioItem({
-  className,
-  children,
-  closeOnClick = true,
-  ...props
-}: MenuPrimitive.RadioItem.Props) {
-  return (
-    <MenuPrimitive.RadioItem
-      data-slot="dropdown-menu-radio-item"
-      className={cn(MENU_ITEM, MENU_CHECK_ROOM, className)}
-      closeOnClick={closeOnClick}
-      {...props}
-    >
-      {children}
-      <ItemCheck radio />
-      <HapticTap />
-    </MenuPrimitive.RadioItem>
-  );
-}
-
-/** A toggle in a multi-select menu; the menu stays open between picks. */
-function DropdownMenuCheckboxItem({
-  className,
-  children,
-  ...props
-}: MenuPrimitive.CheckboxItem.Props) {
-  return (
-    <MenuPrimitive.CheckboxItem
-      data-slot="dropdown-menu-checkbox-item"
-      className={cn(MENU_ITEM, MENU_CHECK_ROOM, className)}
-      {...props}
-    >
-      {children}
-      <ItemCheck />
-      <HapticTap />
-    </MenuPrimitive.CheckboxItem>
-  );
-}
-
 /**
  * A heading over the items that follow. A plain line: Base UI's group
  * label only works inside a group, and these head a run of items.
@@ -222,108 +148,11 @@ function DropdownMenuLabel({
   );
 }
 
-function DropdownMenuSeparator({
-  className,
-  ...props
-}: MenuPrimitive.Separator.Props) {
-  return (
-    <MenuPrimitive.Separator
-      data-slot="dropdown-menu-separator"
-      className={cn(MENU_SEPARATOR, className)}
-      {...props}
-    />
-  );
-}
-
-function DropdownMenuShortcut({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
-  return (
-    <span
-      data-slot="dropdown-menu-shortcut"
-      className={cn("ml-auto text-xs tracking-widest text-muted", className)}
-      {...props}
-    />
-  );
-}
-
-function DropdownMenuSub(props: MenuPrimitive.SubmenuRoot.Props) {
-  return (
-    <MenuPrimitive.SubmenuRoot
-      data-slot="dropdown-menu-sub"
-      loopFocus={false}
-      {...props}
-    />
-  );
-}
-
-/** An item that opens a submenu ("Move to…"), with a chevron. */
-function DropdownMenuSubTrigger({
-  className,
-  children,
-  ...props
-}: MenuPrimitive.SubmenuTrigger.Props) {
-  return (
-    <MenuPrimitive.SubmenuTrigger
-      data-slot="dropdown-menu-sub-trigger"
-      className={cn(MENU_ITEM, "data-popup-open:bg-hover-weak", className)}
-      {...props}
-    >
-      {children}
-      <ChevronRightIcon className="ml-auto text-muted" />
-    </MenuPrimitive.SubmenuTrigger>
-  );
-}
-
-function DropdownMenuSubContent({
-  className,
-  sideOffset,
-  alignOffset,
-  collisionPadding = 8,
-  children,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "sideOffset" | "alignOffset" | "collisionPadding"
-  >) {
-  return (
-    <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
-        sideOffset={sideOffset}
-        alignOffset={alignOffset}
-        collisionPadding={underBar(collisionPadding)}
-        {...POSITIONER}
-        className={POPUP_LAYER}
-      >
-        <MenuPrimitive.Popup
-          data-slot="dropdown-menu-sub-content"
-          className={cn(MENU_POPUP, className)}
-          {...props}
-        >
-          <GlideFill />
-          {children}
-        </MenuPrimitive.Popup>
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
-  );
-}
-
 export {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuItemText,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
+  MenuPositioner,
 };

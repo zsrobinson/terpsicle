@@ -25,6 +25,13 @@ const EIGHT = encodeShare({
   ],
 });
 
+// Three at 10am on MWF and a Saturday class: six days across a phone.
+const SIX_DAYS = encodeShare({
+  v: 1,
+  termId: "202701",
+  sections: ["STAT400-0101", "CMSC351-0101", "PSYC100-0101", "BUSI758A-DC06"],
+});
+
 /**
  * Every class, "+N" block or section that shows no words, or a bare number
  * ("2", "351"; a "+2" beside a named lane is fine), and every line cut short.
@@ -97,11 +104,25 @@ test("a +N block lists what it folds, each opening its course", async ({
   const more = week.locator('[data-day="M"] [data-more]').first();
   await expect(more).toBeVisible({ timeout: 30_000 });
   // Its first class named, the rest counted.
-  await expect(more).toHaveText(/^[A-Z]{4}\s*\d{3}[A-Z]?\s*\+2$/);
-  await expect(more).toHaveAccessibleName(/^3 at this time: /);
-  await more.click();
+  await expect(more).toHaveText(/^[A-Z]{4}\d{3}[A-Z]?\s*\+2$/);
+  await expect(more).toHaveAccessibleName(
+    /^STAT400 \+2, Monday 10am to 10:50am: /,
+  );
+  // The arrows reach it, and Escape hands it focus back.
+  await week.locator('[data-day="M"] [data-course]').first().focus();
+  await expect
+    .poll(async () => {
+      await page.keyboard.press("ArrowDown");
+      return more.evaluate((el) => el === document.activeElement);
+    })
+    .toBe(true);
+  await page.keyboard.press("Enter");
   const list = page.getByRole("dialog", { name: "Classes at this time" });
   await expect(list.getByRole("button")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(more).toBeFocused();
+  await more.click();
   await list.getByRole("button").first().click();
   await expect(page).toHaveURL(/\/schedule\/course\//);
 });
@@ -129,8 +150,23 @@ test("a day too narrow for two lanes names its first class: never a bare count",
   // Monday's three at 10: STAT400, CMSC351 and PSYC100 in one block,
   // where a bare "3" stood.
   await expect(week.locator('[data-day="M"] [data-more]').first()).toHaveText(
-    /^STAT400\s*\+2$|^STAT\s*400\s*\+2$/,
+    /^STAT400\s*\+2$/,
   );
+});
+
+test("six days on a 360px phone: a folded block still names its first class", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a small phone");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`/schedule?plan=${SIX_DAYS}`);
+  await page.getByRole("radio", { name: /^Week/ }).click({ timeout: 30_000 });
+  const week = page.getByRole("region", { name: "Week calendar" });
+  await expect(week.locator('[data-day="Sa"]')).toBeVisible();
+  const folds = week.locator("[data-more]");
+  await expect(folds.first()).toHaveText(/^STAT400?/);
+  for (const words of await folds.allTextContents())
+    expect(words).toMatch(/^[A-Z]{4}\d{3}[A-Z]?/);
 });
 
 test("a course's sections on a 320px phone: every class and section says something", {
@@ -149,7 +185,7 @@ test("a course's sections on a 320px phone: every class and section says somethi
   expect(out).toEqual([]);
 });
 
-test("a tablet's sidebar holds its minimum, so two classes fit side by side", async ({
+test("a tablet's sidebar holds its minimum, so every block on its week has words", async ({
   page,
   isMobile,
 }) => {
@@ -172,7 +208,7 @@ test("a tablet's sidebar holds its minimum, so two classes fit side by side", as
     .boundingBox();
   expect(Math.round(sidebar?.width ?? 0)).toBe(320);
   const day = await week.locator('[data-day="M"]').boundingBox();
-  // Two lanes of at least 29px inside their 2px margins.
+  // Wide enough to name two classes at once in one block ("STAT400 +1").
   expect(day?.width ?? 0).toBeGreaterThanOrEqual(66);
   await page.evaluate("document.fonts.ready.then(() => true)");
   await page.waitForTimeout(500);
@@ -181,7 +217,7 @@ test("a tablet's sidebar holds its minimum, so two classes fit side by side", as
 
 // Review round 14 (Screens): at 390px GEOL204's sections lay over
 // CMSC330 and ENGL393, whose "CMSC" / "330" and "ENGL" / "393" were drawn
-// under its "GEOL204" and "×6". A class a section is drawn over says
+// under its "GEOL204" and its count. A class a section is drawn over says
 // nothing there: no word is ever under another block.
 for (const width of [320, 390])
   for (const [name, path] of [

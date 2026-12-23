@@ -70,7 +70,7 @@ export const CALLS_PER_GRANT_PER_HOUR = 1_200;
 export const RESOURCE_METADATA_PREFIX = "/.well-known/oauth-protected-resource";
 export const RESOURCE_METADATA_PATH = `${RESOURCE_METADATA_PREFIX}/mcp`;
 
-/** The address the account tools had until 2026-12-09; it answers 410 now. */
+/** The account tools' old address; it answers 410. */
 export const OLD_ACCOUNT_PATH = "/mcp/account";
 
 /** What the server's instructions add about the account tools. */

@@ -27,8 +27,7 @@ import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow, RowList } from "~/ui/list-row";
-import { RADIUS } from "~/ui/radius";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { copySectionCodes, downloadIcs } from "./actions";
 import { RegistrationChecklist } from "./registration-checklist";
@@ -66,7 +65,7 @@ export function RegisterPanel() {
     [current?.plan.courses],
   );
   const known = useCoursesKnown(current?.termId ?? null, placed);
-  if (!current || !known) return <PanelSkeleton title="Register" />;
+  if (!current || !known) return <PanelSkeleton title="Register" tool />;
   const { plan, termId, readOnly } = current;
   const termName = term?.name ?? "This term";
   const empty = sections.length === 0;
@@ -79,6 +78,7 @@ export function RegisterPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
+        tool
         title="Register"
         status={<PlanHeading current={current} />}
       />
@@ -215,8 +215,8 @@ function CalendarRow({
             // aria-disabled, not disabled: the hint still explains why.
             aria-disabled={disabled}
             className={cn(
-              "text-left font-medium text-sm outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
-              RADIUS.rowAfter,
+              "text-left font-medium text-sm",
+              ROW_COVER,
               disabled && "text-muted",
             )}
           >

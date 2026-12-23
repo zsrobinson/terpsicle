@@ -33,12 +33,17 @@ export async function signInNewUser(
   await page.goto(next ?? path);
   // The account menu appears after /api/me (from md, at the sidebar's
   // foot); the page's own links are hydrated once its bar has one too.
-  await expect(
-    accountArea(page).getByRole("button", {
-      name: `Account: E2E ${userId.slice(3)}`,
-      exact: true,
-    }),
-  ).toBeVisible();
+  const account = { name: `Account: E2E ${userId.slice(3)}`, exact: true };
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  if (phone && /^\/chat\/[^/?]+/.test(path))
+    // A chat room on a phone has its own bar: the frame's is there, hidden.
+    await expect(
+      page
+        .locator('[data-slot="account-cluster"]')
+        .getByRole("button", { ...account, includeHidden: true }),
+    ).toBeAttached();
+  else
+    await expect(accountArea(page).getByRole("button", account)).toBeVisible();
   await pageHydrated(page);
   return userId;
 }
@@ -51,11 +56,14 @@ export async function signInNewUser(
  * through a route. And no page is opened to sign in from: leaving one while
  * its scripts still load makes WebKit report them as failed. A socket can't
  * be given the session this way, so in WebKit a chat room has no messages.
+ * `pages` are paths whose own HTML is asked for with it too, for what the
+ * server draws for someone signed in.
  */
 export async function signInContext(
   context: BrowserContext,
   request: APIRequestContext,
   baseURL: string,
+  { pages = [] }: { pages?: readonly string[] } = {},
 ): Promise<void> {
   const response = await request.post(`${baseURL}/api/auth/test-sign-in`, {
     headers: { Origin: new URL(baseURL).origin },
@@ -67,9 +75,15 @@ export async function signInContext(
     .filter((h) => h.name.toLowerCase() === "set-cookie")
     .map((h) => h.value.split(";")[0])
     .join("; ");
-  await context.route("**/api/**", async (route) => {
-    const headers = { ...(await route.request().allHeaders()), cookie };
-    await route.fulfill({ response: await route.fetch({ headers }) });
+  const carries = (url: URL) =>
+    url.pathname.startsWith("/api/") || pages.includes(url.pathname);
+  await context.route(carries, async (route) => {
+    try {
+      const headers = { ...(await route.request().allHeaders()), cookie };
+      await route.fulfill({ response: await route.fetch({ headers }) });
+    } catch (error) {
+      if (!(error instanceof Error && ENDED.test(error.message))) throw error;
+    }
   });
 }
 
@@ -119,3 +133,11 @@ export async function syncPlan(
   expect(response.status()).toBe(200);
   expect((await response.json()).results[0].status).toBe("ok");
 }
+
+/**
+ * What Playwright says of a call still on its way when its test or its page
+ * ends: a poll's, with nobody left to answer. Thrown from a route's handler,
+ * it fails the run after every test in it has passed.
+ */
+const ENDED =
+  /Test ended|(?:page|context|browser) has been closed|context disposed|response has been disposed/i;

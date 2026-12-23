@@ -30,16 +30,32 @@ const AdminLayer = lazy(() =>
   loadAdmin().then((m) => ({ default: m.AdminLayer })),
 );
 
-function prefetch() {
-  void loadSheet();
-}
+/**
+ * Opens from elsewhere (the account menu's "Send feedback" on a phone), and
+ * `warm` once the sheet's code is here.
+ */
+const requests = create<{ count: number; warm: boolean }>(() => ({
+  count: 0,
+  warm: false,
+}));
 
-/** Opens from elsewhere: the scheduler's phone menu (./top-bar.tsx). */
-const requests = create<{ count: number }>(() => ({ count: 0 }));
+/**
+ * Loads the sheet's code on a hover, a focus or a menu opening, and mounts it
+ * closed once it's in. A lazy component suspends on its first render even when
+ * its code is loaded, and React holds back what a Suspense boundary reveals for
+ * up to 300ms. Mounted before the click, opening is a state change.
+ */
+export function warmFeedbackSheet(): void {
+  loadSheet().then(
+    () => requests.setState({ warm: true }),
+    // Offline: the click tries again, and the boundary shows nothing.
+    () => {},
+  );
+}
 
 /** Opens the sheet of the page's "Send feedback", button or not. */
 export function openFeedbackSheet(): void {
-  prefetch();
+  warmFeedbackSheet();
   requests.setState((s) => ({ count: s.count + 1 }));
 }
 
@@ -55,14 +71,11 @@ export function FeedbackButton({
   pathname,
   compact = false,
   showButton = true,
-  side = "bottom",
   className,
 }: {
   product: FeedbackProduct;
   /** The button's own (the account cluster hides it on phones by CSS). */
   className?: string;
-  /** Where its tooltip opens: under it, or beside it (the sidebar's foot). */
-  side?: "bottom" | "right";
   /** Where the admin's pins are looked up. */
   pathname: string;
   compact?: boolean;
@@ -73,13 +86,15 @@ export function FeedbackButton({
   const mobile = useIsMobile();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  // Mounted from the first open on, so it can animate away.
+  // Mounted from the first open on, so it can animate away (and before it,
+  // closed, once its code is here: `warmFeedbackSheet`).
   const [used, setUsed] = useState(false);
   const onOpenChange = useCallback((next: boolean) => {
     setOpen(next);
     if (next) setUsed(true);
   }, []);
   const requested = requests((s) => s.count);
+  const warm = requests((s) => s.warm);
   // Only requests made while this button is on the page.
   const handled = useRef(requested);
   useEffect(() => {
@@ -91,7 +106,7 @@ export function FeedbackButton({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Send feedback" side={side} wordless>
+        <WithTooltip label="Send feedback" side="bottom" wordless>
           <button
             ref={button}
             type="button"
@@ -99,8 +114,8 @@ export function FeedbackButton({
             aria-haspopup="dialog"
             aria-expanded={open}
             data-testid="feedback-button"
-            onPointerEnter={prefetch}
-            onFocus={prefetch}
+            onPointerEnter={warmFeedbackSheet}
+            onFocus={warmFeedbackSheet}
             onClick={() => onOpenChange(!open)}
             className={cn(
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
@@ -119,7 +134,7 @@ export function FeedbackButton({
           </button>
         </WithTooltip>
       ) : null}
-      {used ? (
+      {used || warm ? (
         <Suspense fallback={null}>
           <FeedbackSurface
             open={open}

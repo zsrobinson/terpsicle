@@ -28,7 +28,10 @@ tools available without running them for every commit.
 - Same-repository PRs deploy the checked build to a preview and run read-only
   live smoke tests. Fork PRs skip the secret-dependent preview. The aggregate
   **Check, build, e2e** requires every applicable job; documentation-only PRs
-  skip code jobs, not failed jobs.
+  skip code jobs, not failed jobs. A PR whose every file is on the short list
+  in `ci.yml`'s "Changed paths" job (core's tests, most of `src/ingest`, the
+  lint and drift scripts) also skips the browser jobs; anything else, and
+  every push to main, runs them.
 
 Production deploys only after the exact main commit passes that same gate.
 Preview and production reuse its build artifact. Production deployments are
@@ -44,7 +47,8 @@ Actions → **Browser diagnostics** → **Run workflow**, on the branch to inspe
 
 - **regression** runs the complete existing Chromium desktop/phone suite
   (including broad axe, tooltip and presentation checks), in eight jobs: five
-  shards of desktop and three of phone.
+  shards of desktop and three of phone. A wait there gets 15 s, not the PR
+  gate's 5 s, for a busy runner's dev server (`playwright.regression.config.ts`).
 - **visual** renders all six main screens at desktop and phone widths in both
   themes. Empty URL uses the signed-in mock app; a URL inspects a deployment
   signed out. Download the `page-renders` artifact and inspect its grids.
@@ -73,10 +77,10 @@ git-ignored. Preserve valuable evidence outside Git before expiry.
 
 ## Local work
 
-Follow CLAUDE.md's shared-machine load rule: one typecheck, lint changed files,
-relevant Vitest files with `--maxWorkers=1`, and relevant browser specs with
-`--workers=1`. Stop servers you start. CI supplies the full correctness verdict;
-dispatch the broad regression suite when changing shared shell, navigation,
+Follow CLAUDE.md's shared-machine load rule: `pnpm check:changed` (one
+typecheck, Biome on the changed files, and the unit tests that reach them, one
+worker), and relevant browser specs with `--workers=1`. Stop servers you
+start. CI supplies the full correctness verdict; dispatch the broad regression suite when changing shared shell, navigation,
 browser storage or accessibility behavior.
 
 For visual work, start `pnpm dev:mock`, then:
@@ -105,6 +109,17 @@ Reuse existing journeys and Playwright tags, fixtures and reports rather than
 building another runner. Give mutable browser tests fresh server-side users,
 including retries; contexts alone do not isolate D1 data. Shared push capture
 lives in `e2e/push-service.ts`.
+
+**Time limits.** Vitest's 15 s limit (`vitest.config.ts`) is a ceiling for slow
+runners, not a budget; timing budgets live in the `perf` project. Nothing
+retries there: a flaky test is fixed.
+
+**Waiting in a browser test.** Wait for what the page shows, with assertions
+that retry (`toBeVisible`, `toHaveText`, `expect.poll`), not for a time.
+`scripts/check-test-waits.ts` (part of `pnpm lint`) holds each file's
+`waitForTimeout`, `test.setTimeout` and `test.slow` calls to
+`e2e/waits-budget.json`: a count that rises fails, and one that falls lowers
+the budget with it (`--lower`).
 
 Watch the gate's critical path and retry failures. Aim for a few minutes of
 routine feedback, not a fixed runner-time promise. Revisit the selection when

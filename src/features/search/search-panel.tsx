@@ -1,7 +1,11 @@
 import { cn } from "cn";
 import { Bookmark, ChevronDown } from "lucide-react";
 import {
+  memo,
   type ReactNode,
+  type RefObject,
+  useCallback,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -11,7 +15,10 @@ import {
 import { PanelSearchHeader } from "~/components/panel";
 import { COURSE_PALETTE } from "~/core/color";
 import type { FitContext } from "~/core/fit";
-import type { NotOfferedMatch } from "~/core/history/offered";
+import {
+  NOT_OFFERED_LIMIT,
+  type NotOfferedMatch,
+} from "~/core/history/offered";
 import type { Course, CourseColor, DeptCode, TermId } from "~/core/schema";
 // Not the ~/core/search barrel: it carries the text index, which loads
 // on its own (~/state/search-engine).
@@ -31,11 +38,15 @@ import {
   resultSummary,
   sectionCountWords,
 } from "~/core/search/summary";
+import { hasSetTimes } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
+import { FitProblem } from "~/features/course-details/fit-problem";
 import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { rowsInView, rowTops } from "~/lib/row-window";
+import { savesData } from "~/lib/saves-data";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import {
@@ -56,6 +67,8 @@ import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
+  SaidAloud,
+  SEARCH_EMPTY_PLACE,
 } from "~/ui/course-search";
 import { EmptyState } from "~/ui/empty-state";
 import {
@@ -68,10 +81,11 @@ import { ROW_GAP_PX, RowList } from "~/ui/list-row";
 import { PHRASE_LINE_PX, PhraseLine } from "~/ui/phrase-line";
 import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
-import { Skeleton } from "~/ui/skeleton";
+import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useTermSearch } from "./search-store";
 import {
+  endFilterVisit,
   pickFilters,
   pickSort,
   typeQuery,
@@ -96,10 +110,18 @@ const OVERSCAN = 6;
 export function SearchPanel() {
   const { termId } = useActiveTerm();
   useSearchFromUrl(termId);
-  const { query, filters, sort } = useTermSearch(termId);
+  const asked = useTermSearch(termId);
+  const { query, filters } = asked;
+  // The box and the chips answer at once; the list follows in a render the
+  // next key interrupts, so a letter never waits for its results. Another
+  // term's search is another list: nothing of the last one shows over it.
+  const latest = useMemo(() => ({ termId, asked }), [termId, asked]);
+  const behind = useDeferredValue(latest);
+  const shown = behind.termId === termId ? behind.asked : asked;
+  const { sort } = shown;
   const setQuery = typeQuery;
   const setFilters = pickFilters;
-  const results = useCourseResults(termId, query, filters, sort);
+  const results = useCourseResults(termId, shown.query, shown.filters, sort);
   const info = useSearchInfo(termId);
   const inputRef = useFocusRequest("search");
   const [active, setActive] = useState(-1);
@@ -111,7 +133,22 @@ export function SearchPanel() {
     height: number;
     lines: number;
   } | null>(null);
+  // The menu that's open, whether a pick in it pushed an entry yet, and the
+  // filters it opened on: all of a visit's picks are one step for Back, and a
+  // visit that ends where it began leaves none (./search-url).
+  const visit = useRef<{
+    at: "none" | "open" | "picked";
+    began: SearchFilters;
+  }>({ at: "none", began: filters });
+  const [ended, setEnded] = useState<SearchFilters | null>(null);
+  useEffect(() => {
+    if (!ended || !termId) return;
+    endFilterVisit(termId, ended);
+    setEnded(null);
+  }, [ended, termId]);
   const holdBar = (open: boolean) => {
+    if (!open && visit.current.at === "picked") setEnded(visit.current.began);
+    visit.current = { at: open ? "open" : "none", began: filters };
     const bar = barRef.current;
     const line = bar?.querySelector<HTMLElement>("[data-phrase-line]");
     setHeldBar(
@@ -128,13 +165,70 @@ export function SearchPanel() {
   };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
-  const notOffered = useNotOffered(termId, query, filters);
+  // Their file is asked for as the box takes focus. Until it's here, the line
+  // over the list keeps the room their count could take, so the list never
+  // moves down for it.
+  const [soon, setSoon] = useState(false);
+  const { courses: notOffered, pending: moreToCome } = useNotOffered(
+    termId,
+    shown.query,
+    shown.filters,
+    soon,
+  );
+  // A pick is a new list: with none of theirs in it, it keeps no line for them.
+  const [roomFor, setRoomFor] = useState<typeof shown | null>(null);
+  const sameList =
+    roomFor?.query === shown.query && roomFor.filters === shown.filters;
+  if (moreToCome && !sameList) setRoomFor(shown);
   const rowCount = courses.length + notOffered.length;
+  // "No courses" waits for them too, rather than be taken back.
+  const waiting =
+    results.status === "loading" || (rowCount === 0 && moreToCome);
 
-  useSearchAnalytics(query, filters, results);
+  // With few rows' room (`few-rows`), a new query's list starts with its
+  // first row under the field, the filters and the count scrolled away
+  // above it: a pull down brings them back. With room, they're pinned, and
+  // the list stays where it was.
+  const roomRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const listed = results.status !== "idle" && !waiting && rowCount > 0;
+  // Until the person moves the list themselves: a query typed, or one that
+  // came with the address and the drawer raised after.
+  const handled = useRef(false);
+  const toFirstRow = useCallback(() => {
+    const room = roomRef.current;
+    const list = room?.querySelector<HTMLElement>("[role='listbox']");
+    if (handled.current || !room || !list || pinnedHeight(room) > 0) return;
+    if (room.scrollTop < list.offsetTop) room.scrollTop = list.offsetTop;
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new query's first list only
+  useLayoutEffect(() => {
+    handled.current = false;
+    if (listed) toFirstRow();
+  }, [shown.query, listed]);
+  // The room changes as the drawer moves: raised all the way, it's where
+  // nothing is pinned. Its snap can land after its height does.
+  const drawerSnap = useUi((s) => s.drawerSnap);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on each snap
+  useEffect(() => {
+    const frame = requestAnimationFrame(toFirstRow);
+    return () => cancelAnimationFrame(frame);
+  }, [drawerSnap, toFirstRow]);
+  useEffect(() => {
+    const room = roomRef.current;
+    if (!room || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(toFirstRow);
+    observer.observe(room);
+    return () => observer.disconnect();
+  }, [toFirstRow]);
+  const handle = () => {
+    handled.current = true;
+  };
+
+  useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
-  useEffect(() => setActive(-1), [query, filters, sort, termId]);
+  useEffect(() => setActive(-1), [query, filters, asked.sort, termId]);
   // What the week's hint needs to know: there's a result to point at.
   const hoverable = courses.length > 0;
   useEffect(() => {
@@ -151,13 +245,16 @@ export function SearchPanel() {
       setHoverCourse(null);
   }, [courses]);
 
-  const open = (index: number) => {
-    const course = courses[index] ?? notOffered[index - courses.length];
-    if (!course) return;
-    useUi.getState().setHoverCourse(null);
-    track("search_result_opened", { position: index });
-    openCourse(course.code);
-  };
+  const open = useCallback(
+    (index: number) => {
+      const course = courses[index] ?? notOffered[index - courses.length];
+      if (!course) return;
+      useUi.getState().setHoverCourse(null);
+      track("search_result_opened", { position: index });
+      openCourse(course.code);
+    },
+    [courses, notOffered],
+  );
 
   if (!termId)
     return (
@@ -165,7 +262,7 @@ export function SearchPanel() {
         <PanelSearchHeader title="Search">
           <Skeleton className="h-9 w-full md:h-8" />
         </PanelSearchHeader>
-        <div className="shrink-0 px-4 pt-3 pb-1">
+        <div className="shrink-0 px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
           <Skeleton className="h-7 w-3/5" />
         </div>
         <ResultsSkeleton />
@@ -178,7 +275,10 @@ export function SearchPanel() {
     via: "chip" | "typed",
   ) => {
     if (filter) track("search_filter_changed", { filter, via });
-    setFilters(termId, next);
+    const wrote = setFilters(termId, next, {
+      more: visit.current.at === "picked",
+    });
+    if (wrote && visit.current.at === "open") visit.current.at = "picked";
   };
 
   return (
@@ -210,6 +310,7 @@ export function SearchPanel() {
               : undefined
           }
           count={rowCount}
+          pending={shown !== asked || waiting}
           active={active}
           onActiveChange={(next) => {
             setActive(next);
@@ -217,7 +318,7 @@ export function SearchPanel() {
           }}
           onPick={open}
           combobox={{
-            listId: "search-results",
+            listId: "search-results-list",
             optionId: (i) => `search-result-${i}`,
           }}
           placeholder="Course, title, instructor or GenEd"
@@ -227,84 +328,120 @@ export function SearchPanel() {
             label: "Jump to search from anywhere",
             field: searchKeyWords(),
           }}
+          onFocus={() => setSoon(!savesData())}
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
       </PanelSearchHeader>
-      <div className="@container shrink-0 px-4 pt-3 pb-1">
-        <FilterChips
-          filters={filters}
-          show={CHIPS}
-          more={MORE}
-          onChange={(next, name) => changeFilters(next, name, "chip")}
-          onMenuOpenChange={holdBar}
-        />
-      </div>
-      {results.status === "idle" ? (
-        <EmptyState
-          headingLevel={3}
-          className={EMPTY_PLACE}
-          title="Find a course"
-          line={
-            <>
-              Type a code, title or instructor. Codes like{" "}
-              <span className="ident">CMSC4XX</span>,{" "}
-              <span className="ident">DSNS</span> and{" "}
-              <span className="ident">3cr</span> work too.
-            </>
-          }
-        />
-      ) : results.status === "loading" ? (
-        <ResultsSkeleton />
-      ) : rowCount === 0 ? (
-        <NoResults
-          query={query}
-          filters={filters}
-          onClearFilter={(next) => setFilters(termId, next)}
-        />
-      ) : (
-        <>
-          <div
-            ref={barRef}
-            data-testid="results-bar"
-            className="flex min-h-8 shrink-0 items-start gap-x-1 px-4 py-1 text-muted text-xs"
-            style={heldBar ? { minHeight: heldBar.height } : undefined}
-          >
-            <span
-              data-testid="result-count"
-              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1"
-            >
-              <PhraseLine
-                phrases={[
-                  ...resultWords(courses.length, notOffered.length),
-                  ...filterWords(filters, MORE),
-                ]}
-                lines={heldBar?.lines}
-              />
-            </span>
-            {isFiltering(filters) ? (
-              <WithTooltip label="Turn every filter off">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted"
-                  aria-label="Clear filters"
-                  onClick={() => setFilters(termId, NO_FILTERS)}
-                >
-                  Clear
-                </Button>
-              </WithTooltip>
-            ) : null}
-            <SortMenu
-              termId={termId}
-              sort={sort}
-              courses={courses}
-              onSort={(next) => {
-                track("search_sorted", { sort: next });
-                pickSort(termId, next);
-              }}
+      {/*
+       * Under the field, one scroller (`#search-results`): the filters and the
+       * count pinned at its top, the list under them. With less than about two
+       * rows' room here (`few-rows`: a small phone at 200% text, or one on its
+       * side) nothing is pinned, and a query's list starts under the field
+       * until the person scrolls.
+       */}
+      <div
+        ref={roomRef}
+        id="search-results"
+        className="scroll-thin relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [container:results/size]"
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+        onPointerDown={handle}
+        onTouchStart={handle}
+        onWheel={handle}
+      >
+        <div
+          data-results-head=""
+          className="@container/head sticky top-0 z-10 shrink-0 bg-bg few-rows:static"
+        >
+          <div className="@container px-4 pt-3 pb-1 max-md:pt-2 max-md:pb-0">
+            <FilterChips
+              filters={filters}
+              show={CHIPS}
+              more={MORE}
+              onChange={(next, name) => changeFilters(next, name, "chip")}
+              onMenuOpenChange={holdBar}
+              found={results.status === "ready" ? courses.length : null}
             />
           </div>
+          {listed ? (
+            <div
+              ref={barRef}
+              data-testid="results-bar"
+              // Scrolled, the rows go under the results line at a divider: a
+              // row cut at the edge reads as under it, not as a stray
+              // half-line.
+              data-scrolled={scrolled || undefined}
+              // Too narrow for the count beside Sort (large text on a small
+              // phone), the count has a line of its own: no word cut.
+              className="flex min-h-8 items-start gap-x-1 border-transparent border-b px-4 py-1 text-muted text-xs data-scrolled:border-hairline @max-[16rem]/head:flex-wrap"
+              style={heldBar ? { minHeight: heldBar.height } : undefined}
+            >
+              <span
+                data-testid="result-count"
+                className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:mt-1 @max-[16rem]/head:basis-full"
+              >
+                <PhraseLine
+                  phrases={[
+                    ...resultWords(courses.length, notOffered.length),
+                    ...filterWords(shown.filters, MORE),
+                  ]}
+                  lines={heldBar?.lines}
+                  room={
+                    sameList && notOffered.length === 0
+                      ? notOfferedWords(NOT_OFFERED_LIMIT)
+                      : undefined
+                  }
+                />
+              </span>
+              {isFiltering(shown.filters) ? (
+                <WithTooltip label="Turn every filter off">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted"
+                    aria-label="Clear filters"
+                    onClick={() => setFilters(termId, NO_FILTERS)}
+                  >
+                    Clear
+                  </Button>
+                </WithTooltip>
+              ) : null}
+              <SortMenu
+                termId={termId}
+                sort={sort}
+                courses={courses}
+                onSort={(next) => {
+                  track("search_sorted", { sort: next });
+                  pickSort(termId, next);
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+        {results.status === "idle" ? (
+          <EmptyState
+            headingLevel={3}
+            className={SEARCH_EMPTY_PLACE}
+            title="Find a course"
+            line={
+              <>
+                Type a code, title or instructor. Codes like{" "}
+                <span className="ident">CMSC4XX</span>,{" "}
+                <span className="ident">DSNS</span> and{" "}
+                <span className="ident">3cr</span> work too.
+              </>
+            }
+          />
+        ) : waiting ? (
+          <ResultsSkeleton />
+        ) : rowCount === 0 ? (
+          <NoResults
+            query={shown.query}
+            filters={shown.filters}
+            onClearFilter={(next) => setFilters(termId, next)}
+          />
+        ) : (
           <ResultList
+            scroller={roomRef}
             courses={courses}
             notOffered={notOffered}
             sort={sort}
@@ -312,10 +449,21 @@ export function SearchPanel() {
             onOpen={open}
             onHover={setActive}
           />
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
+}
+
+/**
+ * Where the results' scroller ends what it pins at its top: rows above it
+ * are under the filters and the count. 0 under `few-rows`, where nothing is
+ * pinned.
+ */
+function pinnedHeight(scroller: HTMLElement): number {
+  const head = scroller.querySelector<HTMLElement>("[data-results-head]");
+  if (!head || getComputedStyle(head).position !== "sticky") return 0;
+  return head.offsetHeight;
 }
 
 /** The filters with a chip of their own, and those in the one menu after them. */
@@ -329,9 +477,11 @@ const MORE: readonly FilterName[] = ["open-seats", "credits", "level"];
 export function resultWords(count: number, notOffered: number): string[] {
   return [
     `${count} ${count === 1 ? "course" : "courses"}`,
-    ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
+    ...(notOffered > 0 ? [notOfferedWords(notOffered)] : []),
   ];
 }
+
+const notOfferedWords = (count: number) => `${count} not offered this term`;
 
 const SORT_NAMES: Record<SearchSort, string> = {
   relevance: "Best match",
@@ -347,10 +497,9 @@ function usePlanetTerp() {
 }
 
 /**
- * The results' order. Only data already here: the seats file, and ratings
- * for departments whose PlanetTerp file is loaded (it loads when you open
- * one of their courses). Each option says when it's missing some, in words
- * rather than a tooltip: menu options have none (decisions.md), and a
+ * The results' order. Only data already here: the seats file, and ratings for
+ * departments whose PlanetTerp file is loaded (it loads when you open one of
+ * their courses). Each option says in words when it's missing some, since a
  * phone can't hover.
  */
 function SortMenu({
@@ -440,11 +589,7 @@ function ResultCount({
     const timer = setTimeout(() => setSaid(text), 600);
     return () => clearTimeout(timer);
   }, [count, notOffered]);
-  return (
-    <p className="sr-only" aria-live="polite" aria-atomic="true">
-      {said}
-    </p>
-  );
+  return <SaidAloud>{said}</SaidAloud>;
 }
 
 /** `search_performed` once typing settles; the query's length only. */
@@ -469,7 +614,9 @@ function useSearchAnalytics(
   }, [query, filters, count]);
 }
 
-function ResultList({
+/** Memoized: typing renders the box over it, and it waits for its own results. */
+const ResultList = memo(function ResultList({
+  scroller,
   courses,
   notOffered,
   sort,
@@ -477,6 +624,8 @@ function ResultList({
   onOpen,
   onHover,
 }: {
+  /** What scrolls the list: the results' one scroller, with the filters. */
+  scroller: RefObject<HTMLDivElement | null>;
   courses: readonly Course[];
   /** After the term's own, greyed: courses it doesn't have. */
   notOffered: readonly NotOfferedMatch[];
@@ -541,14 +690,20 @@ function ResultList({
       ),
     [keys, measured],
   );
+  // Where the list is in its scroller, and so how much of it is in view.
+  const viewOf = (room: HTMLElement, list: HTMLElement) => ({
+    top: Math.max(0, room.scrollTop - list.offsetTop),
+    height: room.clientHeight || 800,
+  });
   // Rows above the view that turned out taller or shorter: the list scrolls
   // by as much, so what's in view stays where it was.
   const shift = useRef(0);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const room = scroller.current;
+    if (!el || !room) return;
     if (shift.current !== 0) {
-      el.scrollTop += shift.current;
+      room.scrollTop += shift.current;
       shift.current = 0;
     }
     const width = el.clientWidth;
@@ -556,6 +711,7 @@ function ResultList({
     const heights = new Map(fresh ? [] : measured.heights);
     let changed = fresh;
     let above = 0;
+    const top = viewOf(room, el).top;
     for (const row of el.querySelectorAll<HTMLElement>("[data-row-key]")) {
       const key = row.dataset.rowKey ?? "";
       const height = row.offsetHeight;
@@ -564,23 +720,29 @@ function ResultList({
       if (height === was) continue;
       changed = true;
       const index = Number(row.dataset.rowIndex);
-      if ((tops[index] ?? 0) + was <= el.scrollTop) above += height - was;
+      if ((tops[index] ?? 0) + was <= top) above += height - was;
     }
     if (!changed) return;
     shift.current = above;
     setMeasured({ width, heights });
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller is the panel's, there from the start
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const measure = () =>
-      setView({ top: el.scrollTop, height: el.clientHeight || 800 });
+    const room = scroller.current;
+    if (!el || !room) return;
+    const measure = () => setView(viewOf(room, el));
     measure();
-    if (typeof ResizeObserver === "undefined") return;
+    room.addEventListener("scroll", measure, { passive: true });
+    if (typeof ResizeObserver === "undefined")
+      return () => room.removeEventListener("scroll", measure);
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    observer.observe(room);
+    return () => {
+      room.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
   }, []);
 
   // A row the pointer made active is already under it: it never scrolls
@@ -597,16 +759,21 @@ function ResultList({
   // biome-ignore lint/correctness/useExhaustiveDependencies: tops read, not watched
   useEffect(() => {
     const el = ref.current;
+    const room = scroller.current;
     if (fromPointer.current) {
       fromPointer.current = false;
       return;
     }
-    if (!el || active < 0) return;
-    const top = tops[active] ?? 0;
-    const bottom = (tops[active + 1] ?? top + ROW_HEIGHT) - ROW_GAP_PX;
-    if (top < el.scrollTop) el.scrollTop = top;
-    else if (bottom > el.scrollTop + el.clientHeight)
-      el.scrollTop = bottom - el.clientHeight;
+    if (!el || !room || active < 0) return;
+    // In the scroller's terms, and clear of what it pins at its top.
+    const rowTop = tops[active] ?? 0;
+    const rowBottom = (tops[active + 1] ?? rowTop + ROW_HEIGHT) - ROW_GAP_PX;
+    const top = el.offsetTop + rowTop;
+    const bottom = el.offsetTop + rowBottom;
+    const pinned = pinnedHeight(room);
+    if (top < room.scrollTop + pinned) room.scrollTop = top - pinned;
+    else if (bottom > room.scrollTop + room.clientHeight)
+      room.scrollTop = bottom - room.clientHeight;
   }, [active]);
 
   const total = keys.length;
@@ -615,16 +782,10 @@ function ResultList({
   return (
     <div
       ref={ref}
-      id="search-results"
+      id="search-results-list"
       role="listbox"
       aria-label={`${courses.length} ${courses.length === 1 ? "course" : "courses"}${notOffered.length > 0 ? `, ${notOffered.length} not offered this term` : ""}`}
-      className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
-      onScroll={(e) =>
-        setView({
-          top: e.currentTarget.scrollTop,
-          height: e.currentTarget.clientHeight || 800,
-        })
-      }
+      className="relative shrink-0 grow"
       onPointerLeave={() => setHoverCourse(null)}
     >
       <RowList divided style={{ height: tops[total] }}>
@@ -674,7 +835,7 @@ function ResultList({
       </RowList>
     </div>
   );
-}
+});
 
 /** A not-offered row's key, apart from the term's own rows' codes. */
 const notOfferedKey = (code: string) => `not-offered-${code}`;
@@ -708,7 +869,7 @@ function ResultRow({
   const genEds = [
     ...new Set(course.genEds.flatMap((g) => g.map((o) => o.code))),
   ];
-  const summary = summaryWords(course, fit);
+  const summary = summaryWords(course, fit, useEasternLabel());
   // Nothing here adds it: you add a section, never a course, from its rows
   // (docs/decisions.md, "Add sections, bookmark courses").
   // No tooltip: hovering a result shows its sections on the calendar, which
@@ -731,8 +892,6 @@ function ResultRow({
       aria-selected={active}
       tabIndex={-1}
       data-course-result={course.code}
-      // Grows into course details' header (~/lib/view-transition).
-      data-vt-course={course.code}
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter") onOpen();
@@ -837,24 +996,39 @@ function NotOfferedRow({
 function summaryWords(
   course: Course,
   fit: FitContext | null,
-): { phrases: readonly string[]; warning?: string } {
+  /** Its times say "ET" (`useEasternLabel`). */
+  eastern: boolean,
+): {
+  phrases: readonly (string | readonly string[])[];
+  warning?: ReactNode;
+} {
   const summary = resultSummary(course, fit);
   switch (summary.kind) {
     case "none":
       return { phrases: ["No sections this term"] };
     case "some":
       return {
-        phrases: sectionCountWords(summary.sections, summary.fit).split(" · "),
+        phrases: [
+          sectionCountWords(summary.sections, summary.fit).split(" · "),
+        ],
       };
     case "one": {
-      const when = summary.when.split(" · ");
+      const timed = eastern && course.sections.some(hasSetTimes);
+      const when = `${summary.when}${timed ? "\u00a0ET" : ""}`.split(" · ");
       const words = summary.fit ? resultFitWords(summary.fit) : null;
       if (!words || !summary.fit) return { phrases: when };
       // After a "·", as "none fit" is: no capital. What's in the way has a
       // line of its own, and does.
       return summary.fit.kind === "fits"
-        ? { phrases: [...when, words.toLowerCase()] }
-        : { phrases: when, warning: words };
+        ? {
+            // "fits" is said of when it meets, so it wraps with the last
+            // of it, never onto a line alone.
+            phrases: [
+              ...when.slice(0, -1),
+              [...when.slice(-1), words.toLowerCase()],
+            ],
+          }
+        : { phrases: when, warning: <FitProblem label={summary.fit} /> };
     }
   }
 }
@@ -892,6 +1066,19 @@ function without(filters: SearchFilters, name: FilterName): SearchFilters {
   }
 }
 
+/** What to try next: the filter that may be hiding it, then other words for it. */
+function noResultsLine(typed: boolean, on: readonly FilterName[]): string {
+  const [first] = on;
+  if (!first)
+    return "Not this term, anyway. Try a course code, a word from the title, or an instructor's last name.";
+  if (!typed)
+    return on.length === 1
+      ? `${FILTER_WORDS[first]} may be why.`
+      : "Nothing fits all of those at once. Try fewer filters.";
+  const filter = on.length === 1 ? FILTER_WORDS[first] : "Your filters";
+  return `${filter} may be hiding it. If not, try a course code or a word from the title.`;
+}
+
 /** Says what to change: "No courses match "xyz"", and the filter to turn off when one may be why. */
 function NoResults({
   query,
@@ -909,15 +1096,9 @@ function NoResults({
     <div role="status" className="flex min-h-0 flex-1 flex-col">
       <EmptyState
         headingLevel={3}
-        className={EMPTY_PLACE}
+        className={SEARCH_EMPTY_PLACE}
         title={q ? `No courses match "${q}"` : "No courses match"}
-        line={
-          only
-            ? `${FILTER_WORDS[only]} may be why.`
-            : on.length > 1
-              ? "Your filters may be why."
-              : "Check the spelling, or try a course code or an instructor's last name."
-        }
+        line={noResultsLine(q !== "", on)}
         secondary={
           on.length > 0
             ? {
@@ -932,33 +1113,15 @@ function NoResults({
   );
 }
 
-/**
- * Centered in the panel; on a phone near the top, clear of the keyboard the
- * field brings up, so the drawer's growing under it moves nothing.
- */
-const EMPTY_PLACE = "px-4 pb-8 max-md:mt-6 max-md:mb-auto";
-
-/** Rows in the results' own shape while the term loads. */
+/** The results' own shape while the term loads: the count's line, then rows. */
 function ResultsSkeleton() {
   return (
-    <div className="flex flex-col pt-8" data-testid="search-loading">
-      {[0.62, 0.74, 0.55, 0.68].map((w) => (
-        <div
-          key={w}
-          className="mx-2 mb-1 flex gap-3 px-2 py-2"
-          style={{ height: ROW_HEIGHT }}
-        >
-          <div className="flex h-5 w-17 shrink-0 items-center">
-            <Skeleton className="h-3 w-full" />
-          </div>
-          <div className="flex-1">
-            <div className="flex h-5 items-center">
-              <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
-            </div>
-            <Skeleton className="mt-1 h-2.5 w-1/2" />
-          </div>
-        </div>
-      ))}
+    <div className="flex flex-col" data-testid="search-loading">
+      {/* As tall as the line it holds the place of, with its Sort button. */}
+      <div className="flex h-11 items-center px-4 md:h-9">
+        <Skeleton className="h-2.5 w-20" />
+      </div>
+      <RowSkeleton rows={4} label="Loading courses" />
     </div>
   );
 }

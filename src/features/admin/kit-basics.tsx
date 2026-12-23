@@ -26,6 +26,7 @@ import { BAR_BUTTON, BAR_ICON_BUTTON, BAR_PICKER, Button } from "~/ui/button";
 import { CARD_SURFACE } from "~/ui/card";
 import { Checkbox } from "~/ui/checkbox";
 import { Chip, ChipRadioGroup } from "~/ui/chip";
+import { FittingLine } from "~/ui/fitting-line";
 import { Kbd } from "~/ui/kbd";
 import { ListRow, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
@@ -425,6 +426,16 @@ function Lists() {
               </ListRow>
             ))}
           </RowList>
+          {/* A line that says the longest of its forms that fits. */}
+          <div className="px-4 pt-2 text-muted text-xs">
+            <FittingLine
+              forms={[
+                { words: "Tight: about 8 min walk from IRB, 10 min between" },
+                { words: "Tight: about 8 min walk, 10 min between" },
+                { words: "Tight: about 8 min walk" },
+              ]}
+            />
+          </div>
           <SectionHeader title="Past terms" />
           <RowList>
             {["Fall 2026", "Summer 2026"].map((name) => (

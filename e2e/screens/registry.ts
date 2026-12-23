@@ -4,6 +4,7 @@ import { encodeShare } from "../../src/core/share/share";
 import { newYorkClock } from "../../src/core/todo/list";
 import { TEST_FEED_TOKENS, testFeedLink } from "../../src/core/todo/test-feed";
 import { clearGenerateCourses } from "../generate-form";
+import { keyboardFromTheStart } from "../phone-keyboard";
 import { demoPlanOnScreen } from "../schedule-calendar";
 
 // Every screen Terpsicle has, in each state a person can meet it, for the
@@ -62,6 +63,11 @@ export type CheckId =
   | "field-size"
   /** Something you can press without the pointer cursor, or disabled with it. */
   | "cursor"
+  /**
+   * A Tab stop with no ring, or not drawn at all, or a list row's ring
+   * anywhere but on the row (docs/RULES.md §8).
+   */
+  | "focus"
   /** The state didn't come up (its content, hydration or data). */
   | "load";
 
@@ -131,12 +137,14 @@ export const STATE_WAIVERS: StateWaivers = {
     "signed out": NO_ACCOUNT,
     empty:
       "a generated plan always has its sections: one with none is never a result",
-    loading:
-      "its details come from the run in memory, so there's nothing to load: the run's own loading is Generate's",
-    error:
-      "it loads nothing, so nothing can fail: a result gone after a reload opens Generate's form",
   },
   "/plan": { "signed out": NO_ACCOUNT },
+  "/reviews/demo": {
+    "signed out": NO_ACCOUNT,
+    loading: "it loads no data: everything on it comes with the page",
+    error: "it loads no data, so nothing on it can fail to load",
+    full: "its one course and its samples are fixed, and shown whole",
+  },
 };
 
 /** The routes the six-state rule holds for: every product's front door. */
@@ -305,9 +313,18 @@ async function openAccountMenu(page: Page) {
 /** Plan's fixed day (as its specs use): Fall 2026, eight semesters ahead. */
 const PLAN_CLOCK = "2026-09-26T16:00:00Z";
 
-/** The demo plan's credits, in the grid's summary line. */
+/** The demo plan's credits, at the head of Overview. */
 const sampleCredits = (page: Page) =>
   expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
+
+/** The same, as Search says it beside the semester it adds to. */
+const searchCredits = (page: Page) =>
+  expect(
+    page
+      .getByText("104 of 120 credits", { exact: true })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible(LOAD);
 
 /** The Computer Science demo plan (`/plan?demo=1`). */
 async function samplePlan(page: Page) {
@@ -316,15 +333,15 @@ async function samplePlan(page: Page) {
 }
 
 /**
- * A phone's Plan drawer at rest: at peek, naming the tool (Progress) and no
- * figure the summary line shows (docs/PRODUCT-MODEL.md §3, rubric 10).
+ * A phone's Plan drawer at rest: at peek, naming the tool (Overview) and the
+ * plan's credits, which nothing else on screen says.
  */
 async function drawerAtPeek(page: Page, viewport: Viewport) {
   if (viewport !== "phone") return;
   const drawer = page.locator("[data-workbench-drawer]");
   await expect(drawer).toHaveAttribute("data-snap", "peek", LOAD);
   await expect(page.locator("[data-drawer-peek]")).toHaveAccessibleName(
-    "Progress. Raise the panel",
+    "Overview, 104 of 120 credits. Raise the panel",
     LOAD,
   );
 }
@@ -424,12 +441,10 @@ async function reactionPicker(page: Page, viewport: Viewport) {
   ).toBeVisible(LOAD);
 }
 
-/** A room, with its rules read once, as a returning person sees it. */
+/** A room, its messages on the page. */
 async function roomRead(page: Page, path = "/chat/CMSC131/everyone") {
   await page.goto(path);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible(LOAD);
-  const gotIt = page.getByRole("button", { name: "Got it" });
-  if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
 }
 
 /** A course's room once you've joined it from the bar where you'd write. */
@@ -442,6 +457,44 @@ async function roomJoined(page: Page, path?: string) {
   await expect(join.or(field)).toBeVisible(LOAD);
   if (await join.isVisible()) await join.click();
   await expect(field).toBeVisible(LOAD);
+}
+
+/**
+ * June 1, 2027: Spring 2027's classes ended May 11, so its rooms are
+ * read-only and kept through July 20 (V2.md §8.4).
+ */
+const PAST_TERM_CLOCK = "2027-06-01T16:00:00Z";
+
+/**
+ * Chat after a term: the mock's terms with Fall 2027 listed too, so Chat
+ * has moved on from Spring 2027, whose rooms (a synced Spring plan's) are
+ * kept to read. The terms file comes over HTTP, with Fall 2027 added.
+ */
+async function pastTermKept(page: Page) {
+  await forgetSavedData(page);
+  await dataOverHttp(page);
+  await page.route("**/data/catalog/terms.json*", async (route) => {
+    const response = await route.fetch();
+    const file = (await response.json()) as { terms: { id: string }[] };
+    const [spring] = file.terms;
+    await route.fulfill({
+      response,
+      json: {
+        ...file,
+        terms: [
+          {
+            ...spring,
+            id: "202708",
+            name: "Fall 2027",
+            season: "fall",
+            year: 2027,
+          },
+          ...file.terms,
+        ],
+      },
+    });
+  });
+  await syncedPlan(page);
 }
 
 /**
@@ -614,6 +667,37 @@ async function longTitleForm(page: Page, viewport: Viewport) {
   await expect(page.getByTestId("gen-course-GEOL204")).toBeVisible(LOAD);
 }
 
+/** Generate pressed with only `courses` in the form. */
+async function generateOnly(
+  page: Page,
+  viewport: Viewport,
+  courses: readonly string[],
+) {
+  await generateForm(page, viewport);
+  await clearGenerateCourses(page);
+  const field = page.getByRole("combobox", { name: "Add a course" });
+  for (const course of courses) {
+    await field.fill(course);
+    await expect(
+      page
+        .getByRole("listbox", { name: "Suggested courses" })
+        .getByRole("option")
+        .first(),
+    ).toContainText(course, LOAD);
+    await field.press("Enter");
+  }
+  await page.getByRole("button", { name: "Generate schedules" }).click();
+  await generatedPlans(page);
+}
+
+/** The desktop sidebar at its narrowest, 320px. */
+async function narrowSidebar(page: Page) {
+  const handle = page.getByRole("separator", { name: "Sidebar width" });
+  await handle.focus();
+  await page.keyboard.press("Home");
+  await handle.blur();
+}
+
 /** Generated schedules, listed. */
 const generatedPlans = (page: Page) =>
   expect(
@@ -624,11 +708,11 @@ const generatedPlans = (page: Page) =>
   ).toBeVisible(LOAD);
 
 /** A result's details, opened from the list. */
-async function openFirstResult(page: Page, viewport: Viewport) {
+async function openFirstResult(page: Page, viewport: Viewport, option = 1) {
   await generatedPlans(page);
   await page
     .getByRole("list", { name: "Generated schedules" })
-    .getByRole("button", { name: /^Option 1: / })
+    .getByRole("button", { name: new RegExp(`^Option ${option}: `) })
     .click();
   await scheduleView(page, viewport);
   await expect(
@@ -684,7 +768,9 @@ export const SCREENS: readonly ScreenState[] = [
     clock: HOME_FALL,
     ready: async (page) => {
       await homeReady(page);
-      await expect(page.locator('[data-slot="empty-state"]')).toBeVisible(LOAD);
+      await expect(
+        page.getByRole("link", { name: "Build your schedule" }),
+      ).toBeVisible(LOAD);
     },
   },
   {
@@ -759,7 +845,7 @@ export const SCREENS: readonly ScreenState[] = [
     state: "offline",
     kind: "offline",
     path: "/home",
-    // In Fall 2026, so Spring 2027's plan, with its seats, is Next.
+    // In Fall 2026, so Spring 2027's plan, with its seats, leads.
     clock: HOME_FALL,
     setup: homeDemoPlans,
     ready: offline(async (page) => {
@@ -904,6 +990,26 @@ export const SCREENS: readonly ScreenState[] = [
   { route: "/agents", state: "filled", kind: "filled", path: "/agents" },
 
   // Schedule
+  // A phone's Share, from the schedules' menu: the bar has no room for it.
+  {
+    route: "/schedule",
+    state: "share sheet",
+    kind: "filled",
+    path: "/schedule?demo=1",
+    only: "phone",
+    ready: async (page) => {
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: /^Spring 2027, Schedule A/ })
+        .click(LOAD);
+      await page
+        .getByRole("menuitem", { name: /^Share Schedule A/ })
+        .click(LOAD);
+      await expect(
+        page.getByRole("dialog", { name: "Share Schedule A" }),
+      ).toBeVisible(LOAD);
+    },
+  },
   {
     route: "/schedule",
     state: "first visit",
@@ -942,6 +1048,27 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
     }),
   },
+  // `?`'s list, taller than a short window: its title at the top, Done in
+  // reach at the foot.
+  {
+    route: "/schedule",
+    state: "keyboard shortcuts",
+    kind: "filled",
+    path: "/schedule",
+    // A desktop's window is tall enough for all of it: a laptop's isn't.
+    setup: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 1024)
+        await page.setViewportSize({ width: 1024, height: 768 });
+    },
+    ready: async (page) => {
+      await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
+      await page.keyboard.press("?");
+      const list = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+      const done = list.getByRole("button", { name: "Done" });
+      await expect(done).toBeFocused(LOAD);
+      await expect(done).toBeInViewport();
+    },
+  },
   // A shared plan with the mock catalog's longest title, in the panel's row
   // and on the week.
   {
@@ -972,6 +1099,35 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/schedule/courses?demo=1",
     signedIn: true,
     ready: (page) => demoPlanOnScreen(page, LOAD.timeout),
+  },
+  // A term whose classes are on opens on the day; the ones above are weeks.
+  {
+    route: "/schedule/courses",
+    state: "the day, while classes are on",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    only: "phone",
+    clock: HOME_SPRING,
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await expect(page.getByRole("radiogroup", { name: "Day" })).toBeVisible();
+    },
+  },
+  // What's left of the canvas over a raised drawer holds the way in.
+  {
+    route: "/schedule/courses",
+    state: "empty, the drawer at half",
+    kind: "empty",
+    path: "/schedule/courses",
+    only: "phone",
+    ready: async (page, viewport) => {
+      await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
+      await raiseDrawer(page, viewport);
+      await expect(page.locator("[data-snap]")).toHaveAttribute(
+        "data-snap",
+        "half",
+      );
+    },
   },
   // The save dot (docs/PRODUCT-MODEL.md §6.1): saved, saving and not saved
   // to your account yet, and its popover. A phone's shows only when not
@@ -1143,6 +1299,21 @@ export const SCREENS: readonly ScreenState[] = [
       await groupInSight(page, "Walks");
     },
   },
+  // A switch that solves a problem, with what it changes under it.
+  {
+    route: "/schedule/problems",
+    state: "a fix",
+    kind: "filled",
+    path: "/schedule/problems?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      const fix = page.getByRole("button", { name: /^Switch .*to \d{4}/ });
+      await expect(fix.first()).toBeVisible(LOAD);
+      await fix.first().evaluate((el) => {
+        el.scrollIntoView({ block: "center" });
+      });
+    },
+  },
   {
     route: "/schedule/walk-settings",
     state: "demo plan",
@@ -1215,6 +1386,32 @@ export const SCREENS: readonly ScreenState[] = [
       await generatedPlans(page);
     },
   },
+  // Said once over the list, not on each row.
+  {
+    route: "/schedule/generate",
+    state: "what every schedule shares",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await generateOnly(page, viewport, ["DSHS"]);
+      await expect(page.getByTestId("results-shared")).toContainText(
+        "All: ",
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/schedule/generate",
+    state: "results, narrow sidebar",
+    kind: "long names",
+    only: "desktop",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await generatedPlans(page);
+      await narrowSidebar(page);
+    },
+  },
   // No classes before 9pm (`start=1260`): nothing fits, and the loosenings
   // are rows.
   {
@@ -1283,12 +1480,73 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/schedule/result/$resultId",
+    state: "restoring an option",
+    kind: "loading",
+    path: "/schedule/result/CMSC351-9999?demo=1&tab=generate",
+    setup: async (page) => {
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    hold: "**/data/catalog/*/dept/**",
+    ready: async (page, viewport) => {
+      await raiseDrawer(page, viewport);
+      await text("Finding this schedule…")(page);
+    },
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "option no longer available",
+    kind: "error",
+    path: "/schedule/result/CMSC351-9999?demo=1&tab=generate",
+    ready: async (page, viewport) => {
+      await text("That option is no longer available.")(page);
+      await scheduleView(page, viewport);
+    },
+  },
+  {
+    route: "/schedule/result/$resultId",
     state: "Option 1",
     kind: "filled",
     path: "/schedule/generate?demo=1",
     ready: async (page, viewport) => {
       await pressGenerate(page, viewport);
       await openFirstResult(page, viewport);
+    },
+  },
+  // The next one in its place, by its Back row's arrow.
+  {
+    route: "/schedule/result/$resultId",
+    state: "stepped to Option 2",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await openFirstResult(page, viewport);
+      await page.getByRole("button", { name: "Next schedule" }).click();
+      await expect(page.getByText(/^2 of \d+$/)).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "same week",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await generateOnly(page, viewport, ["ENGL101", "CMSC351"]);
+      await openFirstResult(page, viewport);
+      await expect(page.getByText("Same week")).toBeVisible(LOAD);
+    },
+  },
+  // Few enough that they're outlined on the week.
+  {
+    route: "/schedule/result/$resultId",
+    state: "some classes differ",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await generateOnly(page, viewport, ["CMSC351", "STAT400"]);
+      await openFirstResult(page, viewport, 2);
+      await expect(page.getByText(/Outlined classes are/)).toBeVisible(LOAD);
     },
   },
   {
@@ -1342,6 +1600,25 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await heading(/^No courses match/)(page);
+    },
+  },
+  // A phone's Filters: credits and levels as chips, and an action that says
+  // what it'll show.
+  {
+    route: "/schedule/search",
+    state: "filters sheet",
+    kind: "filled",
+    path: "/schedule/search?demo=1&q=cmsc&credits=3",
+    only: "phone",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.locator("[data-course-result]").first()).toBeVisible(
+        LOAD,
+      );
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      await expect(
+        page.getByRole("button", { name: /^Show \d+ courses$/ }),
+      ).toBeVisible(LOAD);
     },
   },
   // ⌘K from another tool: Search, its box focused (docs/PRODUCT-MODEL.md
@@ -1402,8 +1679,8 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
-  // On the calendar, the course's other sections as ghosts: one the
-  // keyboard is on, and the list that sections at one time share.
+  // On the calendar, the course's other sections as ghosts: the one
+  // the keyboard is on.
   {
     route: "/schedule/course/$code",
     state: "a ghost focused",
@@ -1426,23 +1703,6 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/schedule/course/$code",
-    state: "sections at one time",
-    kind: "filled",
-    path: "/schedule/course/ENGL101?demo=1",
-    only: "desktop",
-    ready: async (page, viewport) => {
-      await scheduleView(page, viewport);
-      await page
-        .getByRole("button", { name: /sections of ENGL101 to choose from/ })
-        .first()
-        .press("Enter");
-      await expect(
-        page.getByRole("dialog", { name: "Sections of ENGL101" }),
-      ).toBeVisible(LOAD);
-    },
-  },
-  {
-    route: "/schedule/course/$code",
     state: "description and grades open",
     kind: "filled",
     path: "/schedule/course/CMSC351?demo=1",
@@ -1456,6 +1716,82 @@ export const SCREENS: readonly ScreenState[] = [
       await page
         .locator("[data-layer][data-active] [data-panel-body]")
         .evaluate((el) => el.scrollTo(0, 0));
+    },
+  },
+  // Not on the schedule: a phone's drawer says what tapping the week does.
+  {
+    route: "/schedule/course/$code",
+    state: "to add",
+    kind: "filled",
+    path: "/schedule/course/MATH240?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/course/$code",
+    state: "picking among overlapping sections",
+    clock: "2026-12-21T17:00:00Z",
+    kind: "filled",
+    path: "/schedule/course/CMSC330?demo=1",
+    ready: async (page) => {
+      await page.locator('[data-ghost][aria-label*="Friday 10am"]').click(LOAD);
+      await expect(
+        page
+          .getByRole("dialog", { name: "Sections of CMSC330" })
+          .getByRole("button", { name: /0302/ }),
+      ).toContainText("Overlaps STAT400", LOAD);
+    },
+  },
+  // A message at rest is the drawer's own row, Undo and all.
+  {
+    route: "/schedule/course/$code",
+    state: "just added, the drawer at rest",
+    kind: "filled",
+    path: "/schedule/course/MATH240?demo=1",
+    only: "phone",
+    ready: async (page) => {
+      await page
+        .getByRole("region", { name: "Week calendar" })
+        .getByRole("button", { name: /^Switch to 0101/ })
+        .first()
+        .click(LOAD);
+      const undo = page
+        .locator("[data-drawer-message]")
+        .getByRole("button", { name: "Undo" });
+      await expect(undo).toBeVisible(LOAD);
+      // Focus holds a message past its ten seconds, for the capture's checks.
+      await undo.focus();
+    },
+  },
+  // Testudo has no times for it, so there's nothing on the week to pick.
+  {
+    route: "/schedule/course/$code",
+    state: "no set times",
+    kind: "filled",
+    path: "/schedule/course/AGNR388?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByRole("button", { name: /^Add 0101/ })).toBeVisible(
+        LOAD,
+      );
+    },
+  },
+  // Past its title, which the header then says, cut at this width.
+  {
+    route: "/schedule/course/$code",
+    state: "scrolled, narrow sidebar",
+    kind: "long names",
+    only: "desktop",
+    path: "/schedule/course/CMSC330?demo=1",
+    ready: async (page) => {
+      await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+      await narrowSidebar(page);
+      await page.getByTestId("sections").evaluate((el) => {
+        el.scrollIntoView({ block: "start" });
+      });
+      await expect(page.locator("[data-scrolled-title]")).toBeVisible(LOAD);
     },
   },
   {
@@ -1528,10 +1864,10 @@ export const SCREENS: readonly ScreenState[] = [
       await drawerAtPeek(page, viewport);
     },
   },
-  // Progress, the first tool, with the phone's drawer raised to show it.
+  // Overview, the first tool, with the phone's drawer raised to show it.
   {
     route: "/plan",
-    state: "Progress",
+    state: "Overview",
     kind: "filled",
     path: "/plan",
     clock: PLAN_CLOCK,
@@ -1542,6 +1878,29 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(
         page.getByRole("list", { name: "Credits by kind" }),
       ).toBeVisible(LOAD);
+    },
+  },
+  // The grade picker on a graded course: a popover by the row's grade, and a
+  // sheet on a phone (docs/V3.md §2.5).
+  {
+    route: "/plan",
+    state: "grade picker",
+    kind: "filled",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page) => {
+      await sampleCredits(page);
+      await page
+        .getByRole("button", { name: "Set a grade for MATH140" })
+        .click();
+      await page.getByRole("radio", { name: "A-", exact: true }).click();
+      await page.getByRole("button", { name: "Grade for MATH140: A-" }).click();
+      await expect(
+        page
+          .getByRole("dialog", { name: "Grade for MATH140" })
+          .getByRole("radio", { name: "A-", exact: true }),
+      ).toBeFocused(LOAD);
     },
   },
   // The plans not read yet, in a browser that has one: the sheet is already
@@ -1571,6 +1930,26 @@ export const SCREENS: readonly ScreenState[] = [
             return (await sheet.boundingBox())?.x;
           }, LOAD)
           .toBe(56);
+    },
+  },
+  // The plan read, the term list held back: each semester's card stands
+  // where it'll be, its rows loading, beside a sidebar that's already in.
+  {
+    route: "/plan",
+    state: "semesters loading",
+    kind: "loading",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: async (page) => {
+      await samplePlan(page);
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    hold: "**/data/catalog/terms.json*",
+    ready: async (page) => {
+      await expect(
+        page.getByRole("status", { name: "Loading your semesters" }),
+      ).toBeVisible(LOAD);
     },
   },
   // The course list's departments held back, then failing, with nothing
@@ -1605,10 +1984,10 @@ export const SCREENS: readonly ScreenState[] = [
   },
   // What can't be said without those files, and Try again.
   {
-    route: "/plan/problems",
+    route: "/plan",
     state: "courses fail",
     kind: "error",
-    path: "/plan/problems",
+    path: "/plan",
     clock: PLAN_CLOCK,
     setup: async (page) => {
       await samplePlan(page);
@@ -1619,7 +1998,9 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await text("Couldn't load its title")(page);
       await raiseDrawer(page, viewport);
-      await text("so we can't check the whole plan")(page);
+      await text("so we can't total your credits or check the whole plan")(
+        page,
+      );
     },
   },
   {
@@ -1640,20 +2021,37 @@ export const SCREENS: readonly ScreenState[] = [
     setup: longTitlePlan,
     ready: text(LONG_TITLE),
   },
-  ...(["search", "problems"] as const).map(
-    (tab): ScreenState => ({
-      route: `/plan/${tab}`,
-      state: "demo plan",
-      kind: "filled",
-      path: `/plan/${tab}`,
-      clock: PLAN_CLOCK,
-      setup: samplePlan,
-      ready: async (page, viewport) => {
-        await sampleCredits(page);
-        await raiseDrawer(page, viewport);
-      },
-    }),
-  ),
+  {
+    route: "/plan/search",
+    state: "demo plan",
+    kind: "filled",
+    path: "/plan/search",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page, viewport) => {
+      await searchCredits(page);
+      await raiseDrawer(page, viewport);
+    },
+  },
+  // A plan with nothing in it: every GenEd still needed, as Search's places
+  // to start.
+  {
+    route: "/plan/search",
+    state: "empty plan",
+    kind: "empty",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    ready: async (page) => {
+      await page
+        .getByRole("button", { name: "Start your plan", exact: true })
+        .click();
+      await expect(
+        page
+          .getByRole("list", { name: "GenEds you still need" })
+          .getByRole("listitem"),
+      ).toHaveCount(11, LOAD);
+    },
+  },
   // Search scoped to a semester, as its card's "Add a course" opens it.
   {
     route: "/plan/search",
@@ -1815,6 +2213,27 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/todo",
+    state: "adding a task",
+    kind: "filled",
+    path: `/todo?date=${tomorrow()}`,
+    signedIn: true,
+    setup: connectElms,
+    // What was typed, how it was read, and on a desktop its card on the week.
+    ready: async (page) => {
+      await expect(
+        page.getByRole("checkbox", { name: "Done: Project 2" }),
+      ).toBeVisible(LOAD);
+      await page.keyboard.press("q");
+      const field = page.getByRole("textbox", { name: "New task" });
+      await expect(field).toBeFocused();
+      await field.fill("Buy a calculator tomorrow 3pm");
+      await expect(page.getByRole("button", { name: /^Due: / })).toHaveText(
+        /3pm/,
+      );
+    },
+  },
+  {
+    route: "/todo",
     state: "long task title",
     kind: "long names",
     path: `/todo?date=${inTwoWeeks()}`,
@@ -1850,7 +2269,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "empty",
     path: "/chat",
     signedIn: true,
-    ready: heading("Your rooms come from your schedule"),
+    ready: heading(/classes yet$/),
   },
   {
     route: "/chat",
@@ -1904,6 +2323,38 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/chat",
+    state: "a past term kept",
+    kind: "empty",
+    path: "/chat",
+    signedIn: true,
+    clock: PAST_TERM_CLOCK,
+    setup: pastTermKept,
+    ready: text("Spring 2027 · read-only until Jul 20"),
+  },
+  {
+    route: "/chat",
+    state: "a past term's rooms",
+    kind: "filled",
+    path: "/chat?term=202701",
+    signedIn: true,
+    clock: PAST_TERM_CLOCK,
+    setup: pastTermKept,
+    ready: async (page) => {
+      await expect(
+        page
+          .getByRole("navigation", { name: "Rooms" })
+          .getByRole("heading", { name: "Spring 2027" }),
+      ).toBeVisible(LOAD);
+      await expect(
+        page
+          .getByRole("navigation", { name: "Rooms" })
+          .getByRole("listitem")
+          .first(),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/chat",
     state: "long course title",
     kind: "long names",
     path: "/chat",
@@ -1923,7 +2374,8 @@ export const SCREENS: readonly ScreenState[] = [
         page.getByRole("textbox", { name: /^Message CMSC131/ }),
       ).toBeVisible(LOAD);
       await expect(
-        page.getByRole("heading", { name: "No messages yet" }),
+        // "You're the first one here", or who is: every test person joins it.
+        page.getByRole("heading", { name: / here$/ }),
       ).toBeVisible(LOAD);
     },
   },
@@ -1940,8 +2392,41 @@ export const SCREENS: readonly ScreenState[] = [
           .getByRole("button", { name: "Join" }),
       ).toBeVisible(LOAD);
       await expect(
-        page.getByRole("heading", { name: "No messages yet" }),
+        page.getByRole("heading", { name: / here( yet)?$/ }),
       ).toBeVisible(LOAD);
+    },
+  },
+  // A past term's room, read after Chat moved on: where you'd write says
+  // the term's over, and until when it can be read.
+  {
+    route: "/chat/$course/$room",
+    state: "a past term's room",
+    kind: "filled",
+    path: "/chat/CMSC351/everyone?term=202701",
+    signedIn: true,
+    clock: PAST_TERM_CLOCK,
+    setup: pastTermKept,
+    ready: text("This term's over. The rooms stay readable until Jul 20."),
+  },
+  // Writing on a phone: the messages have the room the keyboard leaves.
+  {
+    route: "/chat/$course/$room",
+    state: "writing on a phone",
+    kind: "filled",
+    path: "/chat/CMSC351/everyone",
+    signedIn: true,
+    only: "phone",
+    // The keyboard is what writing is: up from the first paint, so the
+    // picture is the room it leaves and nothing moves as it arrives.
+    setup: async (page) => {
+      await keyboardFromTheStart(page, 300);
+      await roomJoined(page, "/chat/CMSC351/everyone");
+    },
+    ready: async (page) => {
+      const field = page.getByRole("textbox", { name: /^Message CMSC351/ });
+      await expect(field).toBeVisible(LOAD);
+      await field.focus();
+      await expect(page.locator("[data-room-bar]")).toBeVisible(LOAD);
     },
   },
   {
@@ -1984,6 +2469,62 @@ export const SCREENS: readonly ScreenState[] = [
         page.getByRole("list", { name: "Most reviewed" }),
       ).toBeVisible(LOAD);
     },
+  },
+  {
+    route: "/reviews/demo",
+    state: "course",
+    kind: "filled",
+    path: "/reviews/demo",
+    ready: heading("Algorithms", 1),
+  },
+  {
+    route: "/reviews/demo",
+    state: "one instructor's grades",
+    kind: "filled",
+    path: "/reviews/demo?instructor=kruskal&term=202508",
+    ready: text("Everyone in CMSC351, all terms"),
+  },
+  {
+    route: "/reviews/demo",
+    state: "instructor open",
+    kind: "filled",
+    path: "/reviews/demo",
+    // Opened here, not by the address: a phone's sheet scales the page.
+    ready: async (page) => {
+      await page
+        .getByRole("list", { name: "Who's taught it" })
+        .getByRole("button", { name: "Clyde Kruskal" })
+        .click();
+      await heading("Clyde Kruskal", 2)(page);
+    },
+  },
+  {
+    route: "/reviews/demo",
+    state: "writing",
+    kind: "filled",
+    path: "/reviews/demo",
+    ready: async (page) => {
+      await page.getByRole("button", { name: "Write a review" }).click();
+      await heading("Write a review", 2)(page);
+    },
+  },
+  {
+    route: "/reviews/demo",
+    state: "yours",
+    kind: "filled",
+    path: "/reviews/demo?yours=1",
+    ready: async (page) => {
+      await expect(
+        page.getByRole("list", { name: "Your reviews" }),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/reviews/demo",
+    state: "no matches",
+    kind: "empty",
+    path: "/reviews/demo?rating=low",
+    ready: heading("No sample reviews match", 3),
   },
   {
     route: "/reviews/$slug",

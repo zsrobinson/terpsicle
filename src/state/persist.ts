@@ -1,3 +1,4 @@
+import { replaceEqualDeep } from "@tanstack/react-query";
 import { freezeCourseColors, freezeOrder } from "~/core/color";
 import {
   BlockSchema,
@@ -27,11 +28,16 @@ import { useWorkspace } from "./workspace-store";
 /**
  * Reads everything into the stores. Invalid rows are skipped, never fatal.
  * `hold` leaves the workspace's `hydrated` false, for a caller that has
- * more to put in first (`?demo=1`, ./demo.ts) and sets it then.
+ * something to do first (save what changes next, `?demo=1`) and sets it then.
+ * `cancelled`: the page that asked has gone, so what was read is dropped rather
+ * than land over the next page's stores.
  */
 export async function hydrate(
   db: TerpsicleDb,
-  { hold = false }: { hold?: boolean } = {},
+  {
+    hold = false,
+    cancelled = () => false,
+  }: { hold?: boolean; cancelled?: () => boolean } = {},
 ): Promise<void> {
   const [plans, blocks, colors, settings] = await db.transaction(
     "r",
@@ -44,6 +50,7 @@ export async function hydrate(
         db.settings.toArray(),
       ]),
   );
+  if (cancelled()) return;
   const rows = validRows("settings", SettingsRowSchema, settings);
   const ui =
     rows.find((r) => r.key === "ui")?.value ??
@@ -69,13 +76,22 @@ export async function hydrate(
     rows.some((r) => r.key === "colorsFrozen"),
   );
 
+  if (cancelled()) return;
+
+  // Back from another product, what's saved is nearly always what's here
+  // already. The same rows keep their objects, so nothing worked out from
+  // them (the week, its problems) is worked out and drawn again.
+  const here = useWorkspace.getState();
   useWorkspace.setState({
-    plans: savedPlans,
-    blocks: validRows("blocks", BlockSchema, blocks),
-    colors: savedColors,
-    activePlanByTerm: ui.activePlanByTerm,
-    mainPlans,
-    travel,
+    plans: sameRows(here.plans, savedPlans),
+    blocks: sameRows(here.blocks, validRows("blocks", BlockSchema, blocks)),
+    colors: replaceEqualDeep(here.colors, savedColors),
+    activePlanByTerm: replaceEqualDeep(
+      here.activePlanByTerm,
+      ui.activePlanByTerm,
+    ),
+    mainPlans: replaceEqualDeep(here.mainPlans, mainPlans),
+    travel: replaceEqualDeep(here.travel, travel),
     hydrated: !hold,
     past: [],
     future: [],
@@ -93,17 +109,28 @@ export async function hydrate(
     lastTermId: ui.lastTermId,
     collapsedGroups: ui.collapsedGroups,
     sidebarWidth: ui.sidebarWidth,
+    calendarView: ui.calendarView,
   });
 }
 
+/** `next`, with each row that says the same as before kept as it was. */
+function sameRows<T extends { id: string }>(
+  before: readonly T[],
+  next: readonly T[],
+): readonly T[] {
+  const known = new Map(before.map((row) => [row.id, row]));
+  return replaceEqualDeep(
+    before,
+    next.map((row) => replaceEqualDeep(known.get(row.id), row) as T),
+  );
+}
+
 /**
- * Once per device, the first load after review r10: every saved course's
- * color as round 9 painted it, stored (`freezeCourseColors`), so no
- * schedule changes color when colors stop being worked out on each paint.
- * Marked done only once there's a course to keep, so a device whose plans
- * arrive by sync after this load still freezes them on its next. `plans`
- * come in `freezeOrder`: a course two plans painted differently keeps the
- * color of the one open in its term.
+ * Once per device: every saved course's color as it was painted, stored
+ * (`freezeCourseColors`), so no schedule changes color. Marked done only once
+ * there's a course to keep, so a device whose plans arrive by sync after this
+ * load still freezes them on its next. `plans` come in `freezeOrder`: a course
+ * two plans painted differently keeps the color of the one open in its term.
  */
 async function frozenColors(
   db: TerpsicleDb,
@@ -170,9 +197,9 @@ export function startPersisting(
     queue = queue.then(write).catch(onError);
   };
 
-  // Empty, so the row is written once now: React can run effects between
-  // `hydrate` and this call (a deep link opening a course), and a change made
-  // then would otherwise never reach storage.
+  // Empty, so the row is written once now: the UI store was filled before
+  // this call, and what React did with it in between (a deep link opening a
+  // course) would otherwise never reach storage.
   let lastUi = "";
   const writeUiIfChanged = () => {
     const row = uiRow();

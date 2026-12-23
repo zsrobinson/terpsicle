@@ -134,6 +134,7 @@ function setUp(over: Partial<ServiceWorkerConfig> = {}) {
     build: "b1",
     precache: [],
     startUrl: "/schedule",
+    sessionMark: ' data-boot-account="in"',
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-72.png",
     skipWaitingMessage: "skip-waiting",
@@ -168,7 +169,7 @@ function setUp(over: Partial<ServiceWorkerConfig> = {}) {
     path: string,
     { navigate = false, method = "GET" } = {},
   ): Promise<Response | undefined> => {
-    const req = new Request(`${ORIGIN}${path}`, { method });
+    const req = new Request(new URL(path, ORIGIN), { method });
     if (navigate) Object.defineProperty(req, "mode", { value: "navigate" });
     let answer: Promise<Response> | undefined;
     listeners.get("fetch")?.({
@@ -352,6 +353,22 @@ describe("service worker: pages and files", () => {
     );
   });
 
+  it("keeps a signed-in page without its mark, for a load offline after signing out", async () => {
+    const sw = setUp();
+    const marked = `<!DOCTYPE html><html lang="en" data-product="plan" data-boot-account="in"><head>`;
+    sw.fetchWith(async () => html(marked));
+    // Online, the page is as the server sent it.
+    expect(await (await sw.request("/plan", { navigate: true }))?.text()).toBe(
+      marked,
+    );
+    sw.fetchWith(offline);
+    const kept = await sw.request("/plan", { navigate: true });
+    expect(await kept?.text()).toBe(
+      `<!DOCTYPE html><html lang="en" data-product="plan"><head>`,
+    );
+    expect(kept?.headers.get("Content-Type")).toContain("text/html");
+  });
+
   it("precaches the app shell on install, so the first offline launch works", async () => {
     const sw = setUp({
       precache: ["/assets/index-a.js", "/assets/styles-b.css"],
@@ -428,6 +445,11 @@ describe("service worker: pages and files", () => {
   it("stays out of other sites and anything but GET", async () => {
     const sw = setUp();
     expect(await sw.request("/", { method: "POST" })).toBeUndefined();
+    const proxy = "https://rabbit.zsrobinson.com";
+    expect(
+      await sw.request(`${proxy}/i/v0/e/`, { method: "POST" }),
+    ).toBeUndefined();
+    expect(await sw.request(`${proxy}/assets/script.js`)).toBeUndefined();
     // A path that only starts like one of those is still the app.
     expect(await sw.request("/apiary", { navigate: true })).toBeDefined();
   });

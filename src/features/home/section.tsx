@@ -10,8 +10,7 @@ import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
-import { RowList } from "~/ui/list-row";
-import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -20,8 +19,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the reading
 // pages' section (`PageSection` at `reading`, the heading Reviews' sections
 // have), never a box or a rule, with the product's one "View …" link at the
-// right as the quiet thing (`SECTION_LINK`), or, for a product that lives on
-// another site for now, a way out there. Space alone sets the parts apart
+// right as the quiet thing (`SECTION_LINK`). Space alone sets the parts apart
 // (RULES §8).
 //
 // Its rows are at the reading size, as on every page of words (`RowSize`): 16px
@@ -39,7 +37,6 @@ export function HomeSection({
   tooltip,
   tag,
   meta,
-  outside,
   link = true,
   children,
 }: {
@@ -55,8 +52,6 @@ export function HomeSection({
   params?: LinkProps["params"];
   /** The link's tooltip, when its words alone don't say where it goes. */
   tooltip: string;
-  /** Another site in place of the product's page: its address and words. */
-  outside?: { href: string; label: string };
   /**
    * False where the part's own row already opens the product (the next
    * term's plan): "View schedule" twice on one page says it twice.
@@ -65,14 +60,7 @@ export function HomeSection({
   children: ReactNode;
 }) {
   const id = useId();
-  const action = !link ? undefined : outside ? (
-    <WithTooltip label={tooltip}>
-      <a href={outside.href} {...OUTSIDE_TAB} className={SECTION_LINK}>
-        {outside.label}
-        <OutsideArrow />
-      </a>
-    </WithTooltip>
-  ) : (
+  const action = !link ? undefined : (
     <WithTooltip label={tooltip}>
       <Link
         to={to}
@@ -120,8 +108,11 @@ export function homeLinkClicked(to: ProductId): void {
  */
 export const HOME_ROW = "min-h-15";
 
+/** A row of one line: a course and how much is unread. */
+export const HOME_LINE = "min-h-10";
+
 /**
- * A row that answers as a whole (its link's `ROW_LINK` covers it): the
+ * A row that answers as a whole (its link's `ROW_COVER` covers it): the
  * rows a Home list's gliding fill goes to (docs/RULES.md §8).
  */
 export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
@@ -170,12 +161,29 @@ export function HomeList({
  */
 export const ROW_REM = 4;
 
+/** The same for a row of one line: 40px and the 4 under it. */
+export const LINE_REM = 2.75;
+
 /** Rows loading, holding the height the rows will have. */
-export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {
+export function HomeSkeleton({
+  rows,
+  label,
+  line = false,
+}: {
+  rows: number;
+  label: string;
+  /** Its rows are one line each (`HOME_LINE`). */
+  line?: boolean;
+}) {
   if (rows <= 0) return null;
   return (
-    <div style={{ minHeight: `${rows * ROW_REM}rem` }}>
-      <RowSkeleton rows={rows} inset={false} label={label} />
+    <div style={{ minHeight: `${rows * (line ? LINE_REM : ROW_REM)}rem` }}>
+      <RowSkeleton
+        rows={rows}
+        inset={false}
+        label={label}
+        density={line ? "compact" : "regular"}
+      />
     </div>
   );
 }
@@ -223,9 +231,6 @@ export function HomeNote({
     </p>
   );
 }
-
-/** A row's one link, answering for the whole row (which is `relative`). */
-export const ROW_LINK = "after:absolute after:inset-0";
 
 /** A course's color, as a dot: the same course, the same color, in every part. */
 export function CourseDot({
@@ -287,7 +292,7 @@ export function HomeCourseLink({
         // drawn, so that line is held from the start and nothing under the
         // row moves when it fills.
         className={cn(
-          stretch && ROW_LINK,
+          stretch && ROW_COVER,
           "min-w-0 max-md:block md:flex md:items-center md:gap-2",
         )}
       >

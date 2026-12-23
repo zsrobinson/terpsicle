@@ -45,7 +45,7 @@ describe("planCourseLocation", () => {
       params: { code: "CMSC351" },
       search: { tab: "search" },
     });
-    expect(planCourseLocation("CMSC351", "progress").search).toEqual({});
+    expect(planCourseLocation("CMSC351", "overview").search).toEqual({});
     expect(planCourseLocation("CMSC351", null).search).toEqual({});
   });
 });
@@ -62,8 +62,8 @@ describe("inPlan", () => {
 
 describe("planTabAt", () => {
   it("names the view a Plan path shows", () => {
-    expect(planTabAt("/plan")).toBe("progress");
-    expect(planTabAt("/plan/")).toBe("progress");
+    expect(planTabAt("/plan")).toBe("overview");
+    expect(planTabAt("/plan/")).toBe("overview");
     expect(planTabAt("/plan/search")).toBe("search");
     expect(planTabAt("/plan/course/CMSC351")).toBeNull();
     expect(planTabAt("/chat")).toBeNull();
@@ -72,8 +72,8 @@ describe("planTabAt", () => {
 
 describe("courseLocation", () => {
   it("opens a course where the page can act on it", () => {
-    expect(courseLocation("CMSC351", "/plan/problems", "202701")).toEqual(
-      planCourseLocation("CMSC351", "problems"),
+    expect(courseLocation("CMSC351", "/plan/search", "202701")).toEqual(
+      planCourseLocation("CMSC351", "search"),
     );
     expect(courseLocation("CMSC351", "/chat/CMSC351", "202701")).toEqual(
       scheduleCourseLocation("CMSC351", "202701"),

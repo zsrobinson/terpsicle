@@ -5,24 +5,22 @@ import { STAY_PARAM } from "~/core/routing";
 import { RowSize } from "./list-row";
 import { WithTooltip } from "./tooltip";
 
-// A page picks a width by how it's read; it never invents one
-// (docs/COHESION.md §1.4). This is the page under the app bar: the frame
-// draws the bar, and this draws `main` and, on pages you read, the footer.
+// A page picks a width by how it's read; it never invents one (docs/RULES.md
+// §2). This is the page under the app bar: the frame draws the bar, and this
+// draws `main` and, on pages you read, the footer.
 //
-//   text     720  a page of words: Settings, Reviews' pages, the legal
-//                  pages, one-column Home, Plan's Import
-//   wide    1120  a page of words in two columns: Home, Reviews' landing
-//                  and its course and instructor pages
-//   note     560  one thing to read or one form: sign-in
-//   app     1120  a list you scan across columns: Todo
-//   full          a tool with panes, edge to edge: Chat's split
+// - `text`, 720: a page of words: Settings, Reviews' pages, the legal pages,
+//   one-column Home, Plan's Import.
+// - `wide`, 1120: a page of words in two columns: Home, Reviews' landing and
+//   its course and instructor pages.
+// - `note`, 560: one thing to read or one form: sign-in.
+// - `app`, 1120: a list you scan across columns: Todo.
+// - `full`: a tool with panes, edge to edge: Chat's split.
 //
-// One column, centred on the sheet, at the kit's three widths
-// (docs/RULES.md §2). A page of words (`text`, `wide`) starts 32px under
-// the bar (16px on a phone) and its column is the named width, with the
-// gutter outside it; the others start 16px under the bar. Every width
-// keeps a gutter and never scrolls sideways; a canvas scrolls inside its
-// own pane.
+// One column, centred on the sheet. A page of words (`text`, `wide`) starts
+// 32px under the bar (16px on a phone) and its column is the named width, with
+// the gutter outside it; the others start 16px under the bar. Every width keeps
+// a gutter and never scrolls sideways; a canvas scrolls inside its own pane.
 
 export type PageWidth = "text" | "wide" | "note" | "app" | "full";
 
@@ -51,7 +49,7 @@ type ProductPageProps = {
 } & (
   | {
       width: "text" | "note";
-      /** Privacy, Terms and About Terpsicle; on by default. */
+      /** Privacy, Terms of use and About Terpsicle; on by default. */
       footer?: boolean;
     }
   | {
@@ -146,15 +144,17 @@ export function ProductPage(props: ProductPageProps) {
 }
 
 /**
- * A 40px muted line (44px on a phone): Privacy, Terms and About
- * Terpsicle, each a tap target the line's height. Feedback is in the bar.
+ * A 40px muted line (44px on a phone): Privacy, Terms of use and About
+ * Terpsicle, each a tap target the line's height. With large text it takes two
+ * lines.
  */
 export function PageFooter({ className }: { className?: string }) {
   return (
     <footer
       data-page-footer
       className={cn(
-        "mx-auto flex h-10 w-full shrink-0 items-stretch gap-4 px-4 text-muted text-xs max-md:h-11 *:flex *:items-center",
+        // Wraps where large text needs it (200%): never wider than the page.
+        "mx-auto flex w-full shrink-0 flex-wrap items-stretch gap-x-4 px-4 text-muted text-xs max-[359px]:gap-x-2 *:flex *:min-h-10 *:items-center max-md:*:min-h-11",
         className,
       )}
     >
@@ -165,7 +165,7 @@ export function PageFooter({ className }: { className?: string }) {
       </WithTooltip>
       <WithTooltip label="How Terpsicle works, in plain words">
         <Link to="/terms" className="hover:text-fg">
-          Terms
+          Terms of use
         </Link>
       </WithTooltip>
       <WithTooltip label="Connect Claude or another AI agent to Terpsicle's course data">

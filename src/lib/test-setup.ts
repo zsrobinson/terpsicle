@@ -15,11 +15,9 @@ afterEach(() => {
 afterAll(() => new Promise<void>((done) => setTimeout(done, 250)));
 
 // In the app, every page renders inside the router's QueryClientProvider
-// (src/router.tsx), so the bar's bell and any other query reads have a
-// client wherever they are. Tests build their own routers without it, so
-// each render and renderHook gets a fresh test client around it here. A
-// test that wants its own client wraps its tree in QueryClientProvider:
-// the nearest provider wins.
+// (src/router.tsx). Tests build their own routers without it, so each render
+// and renderHook gets a fresh test client around it here. A test that wants its
+// own wraps its tree in QueryClientProvider: the nearest provider wins.
 vi.mock("@testing-library/react", async (importOriginal) => {
   const rtl = await importOriginal<typeof import("@testing-library/react")>();
   const { createElement } = await import("react");
@@ -53,8 +51,14 @@ vi.mock("@testing-library/react", async (importOriginal) => {
   return { ...rtl, render, renderHook };
 });
 
-// Todo's times say "ET" on a device whose clock isn't New York's
+// Times say "ET" on a device whose clock isn't New York's
 // (src/hooks/use-eastern-label.ts). Test machines run on UTC; UI tests read
 // as a student in College Park would see them. The rule itself is tested in
-// src/core/todo (dueTimeLabel, sameClockAsNewYork).
+// src/core (dueTimeLabel, sameClockAsNewYork).
 vi.mock("~/hooks/use-eastern-label", () => ({ useEasternLabel: () => false }));
+
+// In a browser `<body>` can't take focus, so `document.body.focus()` leaves
+// focus where it is. React counts on that: after a commit that removed the
+// focused element, it focuses what had focus before, the body. happy-dom moves
+// focus to it, undoing a popup that had just handed focus back.
+document.body.focus = () => {};

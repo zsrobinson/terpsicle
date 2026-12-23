@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from "react";
-import { SiteHeader } from "~/features/site/site-page";
+import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
 import { ProductPage } from "~/ui/product-page";
 import { BarSearch, PhoneSearchButton } from "./search";
@@ -43,12 +43,12 @@ export function ReviewsFrame({
   // first frame (AppBar's `wideContext`).
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
+      <StayingBar>
         <SiteHeader
           wideContext={search ? <BarSearch /> : undefined}
           status={search ? <PhoneSearchButton /> : undefined}
         />
-      </div>
+      </StayingBar>
       <ProductPage width={wide ? "wide" : "text"} footer>
         {children}
       </ProductPage>
@@ -62,9 +62,3 @@ export function ReviewsFrame({
  * to sit among rows; on a page that padding reads as a gap.
  */
 export const PAGE_NOTE = "p-0 text-sm";
-
-/**
- * A row's one link, answering for the whole row: its `::after` covers the
- * row, which must be `relative`.
- */
-export const ROW_LINK = "after:absolute after:inset-0";

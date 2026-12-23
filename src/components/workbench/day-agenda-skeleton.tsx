@@ -7,11 +7,11 @@ import { Skeleton } from "~/ui/skeleton";
 // frame loads on every route, where no scheduler module may (check-bundle).
 
 /**
- * The day while the plan loads, in the day's own shape: its day picker and
- * view switch, then classes' cards. A phone's first paint is the layout it
- * keeps, so the week's grid never draws first and gives way to this.
+ * The day while the plan loads: its day picker, then classes' cards. A phone's
+ * first paint is the layout it keeps, so the week's grid never draws first and
+ * gives way to this.
  */
-export function DayAgendaSkeleton({ weekFits }: { weekFits: boolean }) {
+export function DayAgendaSkeleton() {
   return (
     <section
       role="status"
@@ -21,15 +21,6 @@ export function DayAgendaSkeleton({ weekFits }: { weekFits: boolean }) {
     >
       <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-2">
         <Skeleton className={cn("h-10 min-w-0 flex-1", RADIUS.control)} />
-        {weekFits ? (
-          <Skeleton
-            className={cn(
-              // Day and Week: words, or two icons on a small phone.
-              "h-10 w-28 shrink-0 max-[419.98px]:w-[74px]",
-              RADIUS.control,
-            )}
-          />
-        ) : null}
       </div>
       <div aria-hidden="true" className="flex flex-col gap-2 px-3">
         {[0, 1, 2].map((i) => (

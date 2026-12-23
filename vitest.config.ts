@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { unstable_readConfig } from "wrangler";
 import { inlineScripts } from "./scripts/inline-scripts.ts";
+import { pwaManifest } from "./scripts/pwa-manifest.ts";
+import { pwaPrecache } from "./scripts/pwa-precache.ts";
 
 // Vitest 4.1, not 5: @cloudflare/vitest-plugin supports ^4.1 only.
 // Tests live next to the code they test (`foo.ts` → `foo.test.ts`); the folder
@@ -22,6 +24,11 @@ export default defineConfig({
   // The same head-script modules the app and Worker build with (vite.config.ts).
   plugins: [inlineScripts(import.meta.dirname)],
   test: {
+    // A ceiling for a busy runner, not a budget: a 2.5 s test once hit the
+    // 5 s default. Budgets live in "perf". No retries: a flaky test is fixed.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
+    retry: 0,
     projects: [
       {
         extends: true,
@@ -59,7 +66,7 @@ export default defineConfig({
           environment: "node",
           include: ["src/ingest/**/*.test.ts"],
           // Timing budgets run once, in "perf", with its timeout and the CPU
-          // to themselves; here they'd run again under the 5 s default.
+          // to themselves; here they'd run again beside other files.
           exclude: ["**/*.perf.test.ts"],
         },
       },
@@ -74,7 +81,12 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [react()],
+        // The modules the root route imports, as vite.config.ts makes them.
+        plugins: [
+          react(),
+          pwaManifest(import.meta.dirname),
+          pwaPrecache(import.meta.dirname),
+        ],
         test: {
           name: "ui",
           environment: "happy-dom",

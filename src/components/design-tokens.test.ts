@@ -2,18 +2,13 @@ import { describe, expect, it } from "vitest";
 import { COURSE_PALETTE } from "~/core/color";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
-import {
-  PEEK_HEIGHT,
-  PEEK_REM,
-  snapHeights,
-  TAB_BAR_HEIGHT,
-} from "~/lib/drawer-heights";
+import { TAB_BAR_HEIGHT } from "~/lib/drawer-heights";
 import { READING_ROW_TEXT } from "~/ui/list-row";
 import { DUR_MS } from "~/ui/motion";
 import { PAGE_TITLE } from "~/ui/page-header";
 import { PAGE_PROSE, PAGE_SECTION_TITLE } from "~/ui/page-section";
 
-// The design system as a test (docs/UX-REVIEW.md §2): every UI file uses the
+// The design system as a test (docs/RULES.md): every UI file uses the
 // type scale, the spacing rhythm and the color tokens, so a panel built next
 // month looks like the ones built this month. When this fails, use the token
 // the message names; don't widen the allowlists to get green.
@@ -238,7 +233,7 @@ const RULES = {
   /**
    * max-w-[720px], max-w-4xl as a page's column: pick a width from the kit
    * (ProductPage width="text" | "wide" | "note" | "app" | "full"; PAGE_WIDTH).
-   * The widths are the ones docs/cohesion-inventory.md §11 found, and any
+   * Matches the widths pages once set for themselves, and any
    * step of the spacing scale from 400px up (`max-w-120`).
    */
   pageWidth: {
@@ -296,6 +291,16 @@ const RULES = {
   tintFill: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*bg-product-[a-z]+-soft(?=$|[\s"'`])/g,
     tsxOnly: true,
+    comments: false,
+  },
+  /**
+   * focus-visible:ring-3, has-[input:focus-visible]:border-ring: a focus ring
+   * by hand. There's one, `focus-ring` (styles.css): on its own the halo is
+   * 1.5:1, which nobody sees (docs/RULES.md §8).
+   */
+  ringByHand: {
+    pattern:
+      /(?<=[\s"'`:])(?:(?:focus|focus-visible|focus-within)|(?:has|group-has)-\[[^\]\s]*:focus[^\]\s]*\]):(?:ring|border)(?=[-\s"'`])/g,
     comments: false,
   },
   /** rounded-[7px]: an arbitrary corner is off the ladder. */
@@ -381,9 +386,8 @@ function headingsOffTheLadder(sources: Record<string, string>): string[] {
 }
 
 /**
- * Pages that set their own column today (docs/cohesion-inventory.md §11).
- * Each moves onto ProductPage in its product's Phase 3 PR, which deletes it
- * here. Never add to this list: a new page picks a kit width.
+ * Pages that set their own column: none now. Never add to this list: a new
+ * page picks a kit width.
  */
 const OWN_PAGE_WIDTH = new Set<string>([]);
 
@@ -936,6 +940,21 @@ describe("the rules", () => {
     ).toBe(0);
   });
 
+  it("catch a focus ring by hand, and pass a hairline that gives way to one", () => {
+    expect(
+      bad(
+        `"focus-visible:ring-3 focus-visible:border-ring has-[input:focus-visible]:ring-ring/30"`,
+        RULES.ringByHand,
+      ),
+    ).toBe(3);
+    expect(
+      bad(
+        `"focus-ring aria-checked:not-focus-visible:ring-1 focus-visible:-outline-offset-2"`,
+        RULES.ringByHand,
+      ),
+    ).toBe(0);
+  });
+
   it("catch a product's tint used as a fill", () => {
     expect(
       bad(
@@ -987,7 +1006,7 @@ describe("the rules", () => {
     }
     for (const line of [
       'className="duration-(--dur-base) ease-out"',
-      'className="group-active:duration-0"',
+      'className="group-pressed:duration-0"',
       'className="duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]"',
       'className="transition-[opacity,scale]"',
     ]) {
@@ -1155,6 +1174,10 @@ describe("the UI", () => {
 
   it("sizes text only with the type scale (text-2xs … text-lg)", () => {
     expect(scan(SOURCES, RULES.typeScale)).toEqual([]);
+  });
+
+  it("draws no focus ring but the one", () => {
+    expect(scan(SOURCES, RULES.ringByHand)).toEqual([]);
   });
 
   it("spaces things on the 4px rhythm", () => {
@@ -1443,6 +1466,10 @@ const STYLES =
     }),
   )[0] ?? "";
 const THEMES = readTokens(STYLES);
+/** The `@theme` blocks: where the type scale's steps are set. */
+const THEME = [...STYLES.matchAll(/@theme[^{]*\{([\s\S]*?)\n\}/g)]
+  .map((m) => m[1])
+  .join("\n");
 const MODES: Theme[] = ["light", "dark"];
 /** The five products, in color order. */
 const PRODUCTS = MARK_IDS.filter((id) => id !== "umbrella");
@@ -1665,6 +1692,29 @@ describe("the palette", () => {
     ).toEqual([]);
   });
 
+  it("keeps a marketing step's words readable all the way through its fade", () => {
+    // Its words go between ink and the product's color while the page goes
+    // between any other fill (a step button can skip past some) and its own:
+    // one time and one curve for both (marketing.css), so one `t`. The tokens
+    // are hex, and browsers transition those in sRGB, not oklab: `over` mixes
+    // as they do.
+    let worst = Number.POSITIVE_INFINITY;
+    for (const mode of MODES) {
+      const t = (name: string) => THEMES[mode][name] ?? "";
+      for (const product of PRODUCTS)
+        for (const other of ["bg", ...PRODUCTS.map((p) => `product-${p}-soft`)])
+          for (let at = 0; at <= 1; at += 0.02)
+            worst = Math.min(
+              worst,
+              contrast(
+                over(t(`product-${product}-text`), at, t("fg")),
+                over(t(`product-${product}-soft`), at, t(other)),
+              ),
+            );
+    }
+    expect(worst).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("never lets the selected row look like an error or a hover", () => {
     for (const mode of MODES) {
       const t = THEMES[mode];
@@ -1700,18 +1750,6 @@ describe("the palette", () => {
     expect(used.filter((name) => SONNER.includes(name ?? ""))).toEqual([]);
   });
 
-  // The drawer's resting strip and the tab bar are sized in rem, so they
-  // grow with the person's text size (200% text left the strip under a
-  // taller bar): CSS says rem, and at the default 16px it's the JS heights.
-  it("lifts toasts just above a workbench drawer's resting strip, the tab bar and the home indicator, in rem", () => {
-    const lift =
-      /--toast-lift:\s*calc\(\s*([\d.]+)rem\s+\+\s+8px\s+\+\s+var\(--tab-bar-height\)\s+\+\s+var\(--safe-bottom\)\s*\);/.exec(
-        STYLES,
-      )?.[1];
-    expect(Number(lift)).toBe(PEEK_REM);
-    expect(Number(lift) * 16).toBe(PEEK_HEIGHT);
-  });
-
   it("sizes the tab bar in CSS, in rem, as the drawer's heights do", () => {
     const bar = /--tab-bar-height:\s*([\d.]+)rem;/.exec(STYLES)?.[1];
     expect(Number(bar) * 16).toBe(TAB_BAR_HEIGHT);
@@ -1732,27 +1770,18 @@ describe("the palette", () => {
     // After the resting and half rules, so it wins over them.
     const at = (needle: string) => STYLES.indexOf(needle);
     expect(at('[data-snap="full"]) {\n  --toast-lift')).toBeGreaterThan(
-      at('[data-snap="half"]) {'),
+      at(':not([data-snap="full"])) {'),
     );
   });
 
-  it("lets go of the canvas's hint over a full drawer, which covers it", () => {
-    expect(STYLES).toMatch(
-      /\[data-snap="full"\]\) \{[^}]*--toast-over-hint: 0px !important;/,
-    );
-  });
-
-  it("lifts toasts just above a half-open drawer, where half is half the screen", () => {
+  it("rests toasts over a raised drawer's foot, above its footer and the tab bar", () => {
     const half =
-      /@media \(min-height: (\d+)px\) \{\s*:root:has\(\[data-workbench-drawer\]\[data-snap="half"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
+      /:root:has\(\[data-workbench-drawer\]:not\(\[data-snap="full"\]\)\) \{\s*--toast-lift:\s*([^;]+);/.exec(
         STYLES,
       );
-    expect(half?.[2]).toBe("calc(50dvh + 8px)");
-    // snapHeights: half the screen from that height, all of it below.
-    const from = Number(half?.[1]);
-    expect(snapHeights(from).half).toBe(from / 2);
-    expect(snapHeights(844).half).toBe(422);
-    expect(snapHeights(from - 1).half).toBe(snapHeights(from - 1).full);
+    expect(half?.[1]?.replace(/\s+/g, " ")).toBe(
+      "calc( var(--panel-footer-height, 0px) + var(--tab-bar-height) + var(--safe-bottom) + 8px )",
+    );
   });
 
   // A checkbox's or a radio's outline is the control itself, so it's held
@@ -1801,6 +1830,25 @@ describe("the palette", () => {
       lowContrast(
         PRODUCTS.map((p): [string, string] => ["hue-fg", `hue-${p}`]),
         4.5,
+      ),
+    ).toEqual([]);
+  });
+
+  // The credit meter's segments and the dots beside a requirement's words
+  // (~/features/four-year/status-mark): each off the empty track, the page
+  // and a hovered row. Three can't also be 3:1 from each other (that takes
+  // 27:1 of the track), so the page shows between two segments.
+  it("keeps complete, in progress and planned at 3:1 on the page and the track", () => {
+    expect(
+      lowContrast(
+        ["status-complete", "status-in-progress", "status-planned"].flatMap(
+          (fg) =>
+            ["bg", "panel", "raised", "hover"].map((on): [string, string] => [
+              fg,
+              on,
+            ]),
+        ),
+        3,
       ),
     ).toEqual([]);
   });
@@ -1921,6 +1969,35 @@ const BODY = TYPE_SCALE.sm ?? 0;
 const READING_ROW = typeSize(READING_ROW_TEXT);
 const PROSE = TYPE_SCALE.prose ?? 0;
 
+describe("what the browser looks at again when the page changes", () => {
+  // `.part:is(.group:has(…) *)` is "anything on the page" to a browser: with
+  // `<html>`'s own `:has()` rules, one element added anywhere restyled the
+  // whole document, three times a keystroke (styles.css, `@custom-variant`).
+  // And `.part:is(.group:active *)` the same: a press marks every element
+  // around it, so each tap restyled the page (`group-pressed:`).
+  // A swipe starts at the finger's touch-down: `user-select` is inherited, so
+  // switching it then restyled all that the drawer holds, as a group variant did.
+  it("reads a group's state with the app's variants, never Tailwind's `group-has-*`, `group-active:` or `group-data-swiping`, and selects no differently while swiping", () => {
+    const found = Object.entries(SOURCES).flatMap(([file, source]) =>
+      (
+        source.match(
+          /\b(?:group|peer)-(?:has-[[\w-]+|active(?=[:/])|data-swiping)|\bdata-swiping:(?:[\w-]+:)*select-/g,
+        ) ?? []
+      ).map((name) => `${file}: ${name}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("ends no selector that has a `:has()` in a bare `*`", () => {
+    const found = Object.entries(STYLESHEETS).flatMap(([file, css]) =>
+      (strip(css).match(/[^{};]*:has\([^{};]*\s\*\s*(?=[,{)])/g) ?? []).map(
+        (selector) => `${file}: ${selector.trim()}`,
+      ),
+    );
+    expect(found).toEqual([]);
+  });
+});
+
 describe("a reading page's hierarchy", () => {
   it("has no step under 10px: text-2xs is the floor (owner, review round 10)", () => {
     const small = Object.entries(TYPE_SCALE).filter(([, px]) => px < 10);
@@ -1928,11 +2005,36 @@ describe("a reading page's hierarchy", () => {
   });
 
   it("sizes every step of the type scale in rem, so text follows the person's setting", () => {
-    const steps = [...STYLES.matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)].map(
+    const steps = [...THEME.matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)].map(
       (m) => m[1],
     );
     expect(steps.length).toBeGreaterThanOrEqual(9);
     expect(steps.filter((v) => !/rem$/.test(v ?? ""))).toEqual([]);
+  });
+
+  // docs/decisions.md, "The bars stop growing with large text": the family
+  // bar and the tab bar, as a phone's own bars, and nothing else; each step
+  // still grows at least 10% past the person's setting.
+  it("lets only the two bars stop a step growing, and not before 110%", () => {
+    const outside = STYLES.replace(/@theme[^{]*\{[\s\S]*?\n\}/g, "");
+    const caps = [...outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(
+      ([, selector, body]) =>
+        [...(body ?? "").matchAll(/--text-([a-z0-9]+):\s*([^;]+);/g)].map(
+          ([, step, value]) => ({
+            where: (selector ?? "").replace(/\/\*[\s\S]*?\*\//g, "").trim(),
+            step,
+            value,
+          }),
+        ),
+    );
+    expect(caps.length).toBeGreaterThan(0);
+    const wrong = caps.filter(({ where, value }) => {
+      const m = /^min\(([\d.]+)rem,\s*([\d.]+)px\)$/.exec(value ?? "");
+      const bar =
+        where === '[data-slot="app-bar"]' || where === "[data-tab-bar]";
+      return !bar || !m || Number(m[2]) < Number(m[1]) * 16 * 1.1;
+    });
+    expect(wrong).toEqual([]);
   });
 
   it("reads the type scale from styles.css", () => {

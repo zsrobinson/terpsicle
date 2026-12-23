@@ -13,16 +13,13 @@ import type { FourYearDoc } from "../schema/four-year";
 import { reviewTermChoices } from "./terms";
 import { isNamedInstructor, isReviewableTerm, reviewedKey } from "./to-review";
 
-// What Reviews knows you took, and what you've reviewed (owner, 2026-09-29:
-// "a note for the review box saying if you haven't reviewed them and a
-// slight encouragement to do so"). From this device's plans: the four-year
-// plan's past terms (a transcript import fills them), which know the
-// courses but not who taught them; and Schedule's main plan for a term the
-// Schedule of Classes still lists, which knows the sections' instructors.
-// Testudo lists only recent terms (in the fall, back to the summer), so
-// nobody can build an older term's schedule: those come from the four-year
-// plan alone (owner, 2026-09-29). Only terms that are over, or in their last
-// six weeks, and that the review form offers.
+// What Reviews knows you took, and what you've reviewed. From this device's
+// plans: the four-year plan's past terms (a transcript import fills them),
+// which know the courses but not who taught them; and Schedule's main plan for
+// a term the Schedule of Classes still lists, which knows the sections'
+// instructors. Testudo lists only recent terms, so older ones come from the
+// four-year plan alone. Only terms that are over, or in their last six weeks,
+// and that the review form offers.
 
 /**
  * Which product says you took a class: Schedule (a main plan in a term

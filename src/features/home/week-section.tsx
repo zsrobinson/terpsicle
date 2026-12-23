@@ -1,14 +1,16 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { Check } from "lucide-react";
 import { useMemo } from "react";
-import { type ClassWeek, weekByClass, weekOf } from "~/core/home";
+import { type ClassWeek, weekByClass, weekDueWords, weekOf } from "~/core/home";
 import type { CourseCode, CourseColor, TermId, TodoItem } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
-import { dueTimeLabel, dueWords, relativeDue } from "~/core/todo/list";
+import { dueTimeLabel } from "~/core/todo/list";
 import type { WeekStart } from "~/core/todo/weeks";
 import { TodoCheckbox } from "~/features/todo/todo-item";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { useCheckOff } from "./check-off";
 import { HomeMeter } from "./meter";
@@ -28,8 +30,8 @@ import type { HomeClock, HomeTodo } from "./use-home";
 // "This week" (docs/PRODUCT-MODEL.md §3, "/home"; the owner: "todo status
 // across classes for the week"): Todo's week, a class to a row, one row per
 // class however much it has. Each row has the class's next open item,
-// checked off right here with Undo, and how much of its week is done
-// ("3 of 5 done"). While the week loads it holds the last visit's number of
+// checked off right here with Undo, and, of two or more, how much of its week
+// is done ("3 of 5 done"). While the week loads it holds the last visit's number of
 // rows. Titles and course names come from ELMS: plain text, `data-private`.
 
 export function WeekSection({
@@ -115,7 +117,6 @@ function ClassWeekRow({
   onCheck: (item: TodoItem) => void;
 }) {
   const next = row.open[0] ?? null;
-  const more = row.open.length - 1;
   const name = row.code ?? row.label ?? "Your tasks";
   return (
     <ListRow
@@ -139,19 +140,20 @@ function ClassWeekRow({
           </span>
         )
       }
-      secondary={
-        next ? <DueLine item={next} clock={clock} more={more} /> : undefined
-      }
-      trail={
+      secondary={next ? <DueLine item={next} clock={clock} /> : undefined}
+    >
+      {next && row.total > 1 ? (
+        // On the class's line, at the row's edge: on a phone the item under it
+        // has the row's whole width. One item says how it stands by its box.
         <HomeMeter
           value={row.done}
           max={row.total}
           words={`${row.done} of ${row.total} done`}
           color={color}
+          className="float-right ml-3"
         />
-      }
-    >
-      <p className="flex min-w-0 items-start gap-2">
+      ) : null}
+      <p className="min-w-0 items-start gap-2 md:flex">
         {row.code ? (
           <span className="flex shrink-0">
             <HomeCourseLink
@@ -162,9 +164,22 @@ function ClassWeekRow({
             />
           </span>
         ) : (
-          <span className="flex min-w-0 max-w-[40%] items-start gap-2">
+          <span
+            className={cn(
+              "flex items-start gap-2",
+              // Your own tasks say so whole; an ELMS course's name, which
+              // can run long, gives way to the item.
+              row.label ? "min-w-0 max-w-[40%]" : "shrink-0",
+            )}
+          >
             <CourseDot color={null} className="mt-2" />
-            <span data-private="" className="truncate font-semibold text-fg">
+            <span
+              data-private=""
+              className={cn(
+                "font-semibold text-fg",
+                row.label ? "truncate" : "whitespace-nowrap",
+              )}
+            >
               {name}
             </span>
           </span>
@@ -178,7 +193,7 @@ function ClassWeekRow({
               search={next.dueDate ? { date: next.dueDate } : {}}
               onClick={() => homeLinkClicked("todo")}
               data-private=""
-              // A phone wraps it to two lines rather than cut it short.
+              // A phone gives it a line of its own, and a second before it's cut.
               className="min-w-0 text-fg hover:underline max-md:line-clamp-2 md:truncate"
             >
               {next.title}
@@ -192,33 +207,28 @@ function ClassWeekRow({
   );
 }
 
-/** When the next item's due, and how many more the class has this week. */
-function DueLine({
-  item,
-  clock,
-  more,
-}: {
-  item: TodoItem;
-  clock: HomeClock;
-  more: number;
-}) {
-  const relative = relativeDue(item, clock.now, clock.today);
+/** When the next item's due; late, in the warning's words and fill, as Todo has it. */
+function DueLine({ item, clock }: { item: TodoItem; clock: HomeClock }) {
   const eastern = useEasternLabel();
+  const due = weekDueWords(item, clock.now, clock.today, { eastern });
+  if (!due.relative)
+    return (
+      <span
+        className={cn(
+          "tnum",
+          // Its fill reaches 4px past the words, which keep the row's edge.
+          due.overdue && cn("-ml-1 bg-warn-soft px-1 text-warn", RADIUS.mark),
+        )}
+      >
+        {due.words}
+      </span>
+    );
   return (
-    <span className="flex flex-wrap items-center gap-x-2">
-      {relative ? (
-        <WithTooltip label={`Due today at ${dueTimeLabel(item, { eastern })}`}>
-          <time dateTime={item.dueAt ?? undefined} className="tnum">
-            {relative}
-            <span className="sr-only">
-              , at {dueTimeLabel(item, { eastern })}
-            </span>
-          </time>
-        </WithTooltip>
-      ) : (
-        <span className="tnum">{dueWords(item, clock.today, { eastern })}</span>
-      )}
-      {more > 0 ? <span>+{more} more this week</span> : null}
-    </span>
+    <WithTooltip label={`Due today at ${dueTimeLabel(item, { eastern })}`}>
+      <time dateTime={item.dueAt ?? undefined} className="tnum">
+        {due.words}
+        <span className="sr-only">, at {dueTimeLabel(item, { eastern })}</span>
+      </time>
+    </WithTooltip>
   );
 }

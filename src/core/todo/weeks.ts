@@ -3,10 +3,8 @@ import type { CourseCode, Day, IsoDate, TodoItem } from "../schema";
 import { formatShortDate } from "../time";
 
 // Todo's week (docs/V3.md §3.9): its dates, and the weeks before and after,
-// starting Monday, so a Sunday-night deadline ends its week (the owner,
-// 2026-09-29: "starting things on monday makes too much sense to have a
-// toggle for it"). Home's week takes the start as an argument. Pure: dates
-// are New York's.
+// starting Monday, so a Sunday-night deadline ends its week. Home's week takes
+// the start as an argument. Pure: dates are New York's.
 
 /** The day a week starts on. Todo's weeks start on Monday. */
 export type WeekStart = "monday" | "sunday";
@@ -41,21 +39,27 @@ export function weekDates(first: IsoDate): IsoDate[] {
   return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 }
 
-/** Saturday and Sunday, which the week shades. */
-export function isWeekend(date: IsoDate): boolean {
-  const day = weekdayOf(date);
-  return day === "Sa" || day === "Su";
+/**
+ * The month `date` is in as a picker draws it: six whole weeks from the
+ * Monday on or before the 1st, so every month is the same height.
+ */
+export function monthDates(date: IsoDate): IsoDate[] {
+  const first = weekStartOf(`${date.slice(0, 7)}-01`);
+  return Array.from({ length: 42 }, (_, i) => addDays(first, i));
+}
+
+/** The same day `by` months on, or that month's last: Jan 31 goes to Feb 28. */
+export function shiftMonth(date: IsoDate, by: number): IsoDate {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7)) - 1 + by;
+  const last = new Date(Date.UTC(year, month + 1, 0));
+  const day = Math.min(Number(date.slice(8)), last.getUTCDate());
+  return `${last.toISOString().slice(0, 8)}${String(day).padStart(2, "0")}`;
 }
 
 /** "Mon". */
 export function weekdayShort(date: IsoDate): string {
   return SHORT[weekdayOf(date)];
-}
-
-/** The Monday to Sunday that `anchor` is in. */
-export function weekSpan(anchor: IsoDate): { from: IsoDate; to: IsoDate } {
-  const from = weekStartOf(anchor);
-  return { from, to: addDays(from, 6) };
 }
 
 /** Where Back and Ahead go: the Monday a week before or after. */
@@ -78,10 +82,9 @@ export function weekTitle(first: IsoDate, today: IsoDate): string {
 }
 
 /**
- * The week's dates in fewer letters, for a phone's bar where the whole
- * range doesn't fit beside Back, Today and Ahead: "Dec 14–20",
- * "Nov 30–Dec 6" across a month, the year as `weekTitle` adds it. Never cut with
- * "…" instead (review round 18: "Dec 14 – Dec…" at 375px).
+ * The week's dates in fewer letters, for a phone's bar where the whole range
+ * doesn't fit beside Back, Today and Ahead: "Dec 14–20", "Nov 30–Dec 6" across
+ * a month, the year as `weekTitle` adds it. Never cut with "…" instead.
  */
 export function weekTitleShort(first: IsoDate, today: IsoDate): string {
   const last = addDays(first, 6);

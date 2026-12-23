@@ -5,12 +5,11 @@ import { track } from "~/lib/analytics";
 import { Kbd } from "~/ui/kbd";
 
 // The key badges (CONTEXT.md, "Key badges"): while ⌘ (Ctrl) is held, each
-// control on screen that has a shortcut shows its key on its top-right
-// corner. A control says it has one through its tooltip (`WithTooltip`'s
-// `shortcut`, which marks the trigger `data-shortcut`), so the badge, the
-// tooltip and the control never disagree. Drawn over the page in a layer of
-// their own, so nothing moves; hidden from assistive tech, which has the list
-// `?` opens (./shortcuts-dialog). Loaded the first time a hold starts
+// control on screen that has a shortcut shows its key on its top-right corner.
+// A control says it has one through its tooltip (`WithTooltip`'s `shortcut`,
+// which marks the trigger `data-shortcut`), so the two never disagree. Drawn
+// over the page in a layer of their own; hidden from assistive tech, which has
+// the list `?` opens (./shortcuts-dialog). Loaded the first time a hold starts
 // (./keys-layer).
 
 const MARKED = "[data-shortcut]";

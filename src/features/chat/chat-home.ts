@@ -12,8 +12,14 @@ import {
   chatList,
   chatListCourseCodes,
   chatPreview,
+  type PastChatTerm,
+  pastChatTerms,
 } from "~/core/chat";
-import { mainPlanFor, tabsInTerm } from "~/core/plans/main-plan";
+import {
+  mainPlanFor,
+  tabsInTerm,
+  takingClassesIn,
+} from "~/core/plans/main-plan";
 import {
   ChatJoinedStoreSchema,
   type ChatLatestMessage,
@@ -44,9 +50,12 @@ import { chatUnreadQuery } from "./unread-query";
 // each room's newest message) is in the page's query client (./queries),
 // which the sockets write into as messages land (`listLive`). Loaded once
 // you're signed in; conversations live in their own sessions (./session).
-// The term is always Chat's term (`chatTerm`: the one in session, or
-// between terms the next to start), never a pick: a chat for a term you
-// aren't in yet is confusing (owner, 2026-09-29).
+// The term is Chat's term (`chatTerm`: the one in session, or between
+// terms the next to start; a winter or summer only for someone with a
+// class in it), never a pick: a chat for a term you aren't in
+// yet is confusing (owner, 2026-09-29). The one other term it can show is
+// a past one whose rooms are read-only and still kept (`pastChatTerms`),
+// asked for by a link naming it, to read.
 
 export type ChatHomeStatus = "idle" | "loading" | "ready" | "error";
 
@@ -77,7 +86,14 @@ export interface ChatHomeState {
   terms: Term[];
   /** Now and Next (V2 §5.5), for the term's tag in the bar. */
   tags: TermTags;
+  /** The term on screen: Chat's term, or the past term you're reading. */
   termId: TermId | null;
+  /** Chat's own term (`chatTerm`). */
+  chatTermId: TermId | null;
+  /** Past terms whose rooms are read-only and still kept, newest first. */
+  pastTerms: PastChatTerm[];
+  /** The past term on screen, read-only; null on Chat's term. */
+  reading: PastChatTerm | null;
   courses: Map<CourseCode, Course>;
   /**
    * Courses whose socket is open (./live-list, or the open room's): their
@@ -90,8 +106,12 @@ export interface ChatHomeState {
   /** Mutes set here, for rooms chat/unread doesn't list yet (no messages). */
   mutes: Record<RoomId, boolean>;
 
-  /** Loads everything for Chat's term. */
-  load: () => Promise<void>;
+  /**
+   * Loads everything for Chat's term, or for `past` when it's a past term
+   * whose rooms are still kept (a link naming it); any other term is
+   * Chat's.
+   */
+  load: (past?: TermId | null) => Promise<void>;
   /**
    * Loads the catalog entries of courses the list has gained since: a
    * room the unread poll brought, a main plan changed elsewhere.
@@ -241,18 +261,22 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
     terms: [],
     tags: { now: null, next: null },
     termId: null,
+    chatTermId: null,
+    pastTerms: [],
+    reading: null,
     courses: new Map(),
     live: {},
     viewing: null,
     follows: typeof window === "undefined" ? {} : readFollows(),
     mutes: {},
 
-    load: async () => {
+    load: async (past = null) => {
       set({ status: "loading" });
       try {
         const client = queryClient;
         if (!client) throw new Error("Chat's reads aren't connected yet");
-        const today = newYorkClock(Date.now()).date;
+        const now = Date.now();
+        const today = newYorkClock(now).date;
         // What's cached shows at once: the page asks for your plans again
         // as it opens (`useChatReads`).
         const [terms, synced, calendars] = await Promise.all([
@@ -264,14 +288,23 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
           today,
           calendars.filter((c) => c !== null),
         );
-        const picked = chatTerm(
+        const chatTermId = chatTerm(
           today,
-          terms.map((t) => t.id),
+          terms,
           calendars.filter((c) => c !== null),
+          takingClassesIn(synced.plans, synced.settings?.body.mainPlans ?? {}),
         );
-        set({ terms, tags });
+        const pastTerms = pastChatTerms(
+          now,
+          terms,
+          calendars.filter((c) => c !== null),
+          chatTermId,
+        );
+        const reading = pastTerms.find((t) => t.termId === past) ?? null;
+        const picked = reading?.termId ?? chatTermId;
+        set({ terms, tags, chatTermId, pastTerms });
         if (!picked) {
-          set({ status: "ready" });
+          set({ status: "ready", reading: null });
           return;
         }
         // Home's copy, if it asked a moment ago.
@@ -280,7 +313,7 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
           picked,
           listCodes(picked, synced, rooms),
         );
-        set({ termId: picked, courses, status: "ready" });
+        set({ termId: picked, reading, courses, status: "ready" });
       } catch {
         set({ status: "error" });
       }

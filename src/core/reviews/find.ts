@@ -1,38 +1,16 @@
-// Finding a course or an instructor on /reviews: a course by its code or
-// its title's words, an instructor by their name's.
-import type {
-  CourseSearchRow,
-  InstructorSlug,
-  PlanetTerpIndex,
-} from "~/core/schema";
-
-/** Courses whose code or title matches every word typed, codes first. */
-export function matchCourses(
-  rows: readonly CourseSearchRow[],
-  query: string,
-): CourseSearchRow[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
-  const compact = query.toUpperCase().replace(/\s+/g, "");
-  const byCode = rows.filter(([code]) => code.startsWith(compact));
-  const byTitle = rows.filter(
-    ([code, title]) =>
-      !code.startsWith(compact) &&
-      words.every((w) => title.toLowerCase().includes(w)),
-  );
-  return [...byCode, ...byTitle];
-}
+// Finding an instructor on /reviews by their name's words. Its courses come
+// from every product's course search (~/core/search/search).
+import type { InstructorSlug, PlanetTerpIndex } from "~/core/schema";
 
 /** An instructor the search found: [slug, name]. */
 export type InstructorMatch = [InstructorSlug, string];
 
 /**
  * Instructors whose name has every word typed, anywhere in a part of it
- * ("wyss", "gallif"). Those with a part that starts with each word come
- * first (so "ada" finds Ada Brandt before Jo Canada), then the most
- * reviewed: the professors people look for (owner, 2026-09-29: "justin"
- * should find Justin Wyss-Gallifent first). `reviewCounts` fills in counts
- * an older index lacks. Nothing for a course code: that's a course search.
+ * ("wyss", "gallif"). Those with a part that starts with each word come first
+ * (so "ada" finds Ada Brandt before Jo Canada), then the most reviewed: the
+ * professors people look for. `reviewCounts` fills in counts an older index
+ * lacks. Nothing for a course code: that's a course search.
  */
 export function matchInstructors(
   instructors: PlanetTerpIndex["instructors"],

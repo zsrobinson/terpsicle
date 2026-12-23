@@ -16,6 +16,12 @@ export interface ScenarioResult {
   skipped: string | null;
   /** Something the reader should know about how this scenario ran. */
   note?: string | null;
+  /**
+   * The device lost this attempt, not the page (checks.ts,
+   * `simulatorLoss`): kept as evidence, counted apart from the app's
+   * failures, and the scenario ran again.
+   */
+  labError?: string | null;
   steps: Step[];
 }
 
@@ -34,19 +40,17 @@ export interface Tally {
   failed: number;
   warnings: number;
   errors: number;
-}
-
-export function failedChecks(steps: Step[]): Check[] {
-  return steps.flatMap((s) =>
-    s.checks.filter((c) => !c.ok && c.severity === "fail"),
-  );
+  /** Attempts the device lost and ran again: the lab's, not the app's. */
+  labErrors: number;
 }
 
 export function tally(scenarios: ScenarioResult[]): Tally {
   let failed = 0;
   let warnings = 0;
   let errors = 0;
+  let labErrors = 0;
   for (const s of scenarios) {
+    if (s.labError) labErrors++;
     if (s.error) errors++;
     for (const step of s.steps) {
       if (step.error) errors++;
@@ -54,10 +58,14 @@ export function tally(scenarios: ScenarioResult[]): Tally {
         if (!c.ok) c.severity === "fail" ? failed++ : warnings++;
     }
   }
-  return { failed, warnings, errors };
+  return { failed, warnings, errors, labErrors };
 }
 
-/** A run passes when no "fail" check failed and nothing threw. */
+/**
+ * A run passes when no "fail" check failed and nothing threw. An attempt
+ * the device lost doesn't count: its scenario ran again, and that's what
+ * counts.
+ */
 export function passed(run: RunResult): boolean {
   if (run.scenarios.length === 0) return false;
   const t = tally(run.scenarios);
@@ -133,7 +141,7 @@ export function markdown(run: RunResult): string {
   out.push(`# Mobile lab: ${run.engine}`);
   out.push("");
   out.push(
-    `**${passed(run) ? "Passed" : "Failed"}**: ${t.failed} failed check(s), ${t.warnings} warning(s), ${t.errors} error(s).`,
+    `**${passed(run) ? "Passed" : "Failed"}**: ${t.failed} failed check(s), ${t.warnings} warning(s), ${t.errors} error(s)${t.labErrors ? `; ${t.labErrors} attempt(s) the device lost, run again` : ""}.`,
   );
   out.push("");
   out.push(`- URL: ${run.url}`);
@@ -150,7 +158,7 @@ export function markdown(run: RunResult): string {
     const checks = s.steps.flatMap((step) => step.checks);
     const stepError = s.steps.find((step) => step.error)?.error;
     out.push(
-      `| [${cell(s.title)}](#${s.id}) | ${s.skipped ? "skipped" : status(checks, s.error ?? stepError)} | ${s.steps.length} | ${seconds(s.ms)} | ${s.video ? `[video](${s.video})` : "none"} |`,
+      `| [${cell(s.title)}](#${s.id}) | ${s.skipped ? "skipped" : s.labError ? "lab error, run again" : status(checks, s.error ?? stepError)} | ${s.steps.length} | ${seconds(s.ms)} | ${s.video ? `[video](${s.video})` : "none"} |`,
     );
   }
   for (const s of run.scenarios) {
@@ -162,12 +170,16 @@ export function markdown(run: RunResult): string {
     out.push(`\`${s.id}\`${s.video ? ` · [recording](${s.video})` : ""}`);
     if (s.skipped) {
       out.push("");
-      out.push(`Skipped on this engine: ${cell(s.skipped)}.`);
+      out.push(`Skipped: ${cell(s.skipped)}.`);
       continue;
     }
     if (s.note) {
       out.push("");
       out.push(`**Note:** ${cell(s.note)}`);
+    }
+    if (s.labError) {
+      out.push("");
+      out.push(`**Lab error:** ${cell(s.labError)}`);
     }
     if (s.error) {
       out.push("");

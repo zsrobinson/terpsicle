@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { pageHead } from "~/core/seo";
+import { pageHead, tabTitle } from "~/core/seo";
 import { ReviewsPolicyPage } from "~/features/reviews/policy-page";
 import { routeHead } from "~/lib/route-head";
 
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/reviews/policy")({
   head: () =>
     routeHead(
       pageHead({
-        title: "What's allowed · Reviews · Terpsicle",
+        title: tabTitle("What's allowed", "Reviews"),
         description:
           "What Terpsicle reviews can and can't say, how each is checked before it's posted, and how removals work.",
         path: "/reviews/policy",

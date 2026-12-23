@@ -1,12 +1,10 @@
 import { cn } from "cn";
 import { useEffect, useState } from "react";
 
-// A number recomputed (docs/PRODUCT-MODEL.md §5, row 3): credits, seats, a
-// GPA, a count. Only the digits that changed roll, up when the number went
-// up and down when it went down, on `--dur-quick`, in tabular figures so
-// nothing beside it shifts. The first value drawn is simply there, and once
-// a roll has played it's plain text again: one text node, read and found as
-// the words it is. Reduce Motion changes it at once (styles.css).
+// A number recomputed (docs/PRODUCT-MODEL.md §5): credits, seats, a GPA. Only
+// the digits that changed roll, up when the number went up, in tabular figures
+// so nothing beside it shifts. Once a roll has played it's plain text again:
+// one text node, read and found as the words it is.
 
 /** Longer than the roll (`--dur-quick`): where no animation ends, as under Reduce Motion. */
 const ROLL_MS = 400;
@@ -17,25 +15,15 @@ interface Roll {
 }
 
 export function Digits({
-  className,
-  ...props
-}: (
-  | {
-      value: number;
-      /** How the number reads: `(n) => n.toFixed(2)` for a GPA. */
-      format?: (value: number) => string;
-    }
-  | {
-      /**
-       * Words holding a number, already written ("13–16 credits"): its
-       * digits roll, and which way follows its last number.
-       */
-      text: string;
-    }
-) & { className?: string }) {
-  const text =
-    "text" in props ? props.text : (props.format ?? String)(props.value);
-  const value = "text" in props ? lastNumber(props.text) : props.value;
+  text,
+}: {
+  /**
+   * A number, or words holding one ("13–16 credits"): its digits roll, and
+   * which way follows its last number.
+   */
+  text: string;
+}) {
+  const value = lastNumber(text);
 
   // What was drawn last, and the roll a change starts (React's way to
   // derive state from a prop: set while rendering, before it paints).
@@ -54,13 +42,13 @@ export function Digits({
     return () => clearTimeout(done);
   }, [roll]);
 
-  if (!roll) return <span className={cn("tnum", className)}>{text}</span>;
+  if (!roll) return <span className="tnum">{text}</span>;
 
   const chars = [...text];
   const was = [...roll.from];
   return (
     <span
-      className={cn("tnum inline-flex", className)}
+      className="tnum inline-flex"
       onAnimationEnd={(e) => {
         if (e.target !== e.currentTarget) setRoll(null);
       }}

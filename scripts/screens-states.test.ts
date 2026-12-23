@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   ACROSS_PRODUCTS_PROPS,
+  type BarFrame,
   FRAME_REGIONS,
   frameChanges,
   repeatedFigures,
+  shiftFrames,
   undersizedFields,
   wrongCursors,
+  wrongFocus,
 } from "../e2e/screens/checks";
 import {
   SCREENS,
@@ -191,6 +194,48 @@ describe("wrongCursors", () => {
   });
 });
 
+describe("wrongFocus", () => {
+  const ring = (on: "self" | "row", contrast = 3.4) => ({
+    on,
+    kind: "ring" as const,
+    detail: "outline 1px",
+    contrast,
+  });
+  const fill = { on: "row" as const, kind: "fill" as const, detail: "gray" };
+  const stop = { unseen: false, row: false };
+
+  it("names a stop with no ring or out of sight, and a row ringed round its words", () => {
+    const found = wrongFocus([
+      { ...stop, element: 'button "Share"', marks: [ring("self")] },
+      { ...stop, element: 'button "CMSC351"', row: true, marks: [ring("row")] },
+      // A fill alone is a hover's look: it doesn't say where the keyboard is.
+      { ...stop, element: 'div "Avg GPA"', marks: [fill] },
+      { ...stop, element: 'li "CMSC330"', row: true, marks: [ring("self")] },
+      { ...stop, element: "span", unseen: true, marks: [ring("self")] },
+    ]);
+    expect(found.map((f) => f.element)).toEqual([
+      'div "Avg GPA"',
+      'li "CMSC330"',
+      "span",
+    ]);
+    expect(found[0]).toMatchObject({ check: "focus" });
+  });
+
+  it("names a ring that's there but the color of what it's on", () => {
+    const found = wrongFocus([
+      { ...stop, element: 'a "Privacy"', marks: [ring("self", 1.02)] },
+      // The halo's faint; the line beside it is what's seen.
+      {
+        ...stop,
+        element: 'button "Share"',
+        marks: [ring("self", 1.4), ring("self")],
+      },
+    ]);
+    expect(found.map((f) => f.element)).toEqual(['a "Privacy"']);
+    expect(found[0]?.detail).toContain("1.0:1");
+  });
+});
+
 describe("undersizedFields", () => {
   it("names each field iOS would zoom into, and passes 16px ones", () => {
     const found = undersizedFields([
@@ -216,5 +261,47 @@ describe("undersizedFields", () => {
         types.map((type) => ({ tag: "input", type, name: type, size: 12 })),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("shiftFrames", () => {
+  const bar = (at: number, context: string): BarFrame => ({
+    at,
+    parts: [
+      "header[data-slot=app-bar] 0,0 1440×48",
+      `  data-bar-context ${context}`,
+    ],
+    html: `<header data-slot="app-bar">${at}</header>`,
+  });
+  const loading = bar(120, "343,14 1085×20");
+  const page = bar(383, "343,10 862×28");
+  const later = bar(900, '343,10 862×28 "Spring 2027"');
+
+  it("keeps the first frame, the one it left and the one that moved", () => {
+    const early = bar(40, "343,14 1085×20");
+    expect(
+      shiftFrames([early, loading, page, later], 383, "<div>Chat</div>"),
+    ).toEqual({
+      element: "<div>Chat</div>",
+      first: early,
+      before: loading,
+      moved: page,
+    });
+  });
+
+  it("says the first frame once when it's the one the bar left", () => {
+    expect(shiftFrames([loading, page, later], 383, "")).toEqual({
+      element: "",
+      first: loading,
+      moved: page,
+    });
+  });
+
+  it("has no frames where the bar was never measured", () => {
+    expect(shiftFrames([], 383, "<div></div>")).toEqual({
+      element: "<div></div>",
+      first: null,
+      moved: null,
+    });
   });
 });

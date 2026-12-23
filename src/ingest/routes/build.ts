@@ -37,9 +37,9 @@ import {
 // Walking distances and route geometry for every pair of catalog buildings
 // (DATA.md §4.2–4.3), from UMD's routing network. Runs as a Node script in
 // GitHub Actions, not a Worker cron: Workers can't fetch the token from
-// maps.umd.edu (HTTP 526, incomplete TLS chain; STATUS.md). Incremental: only
-// pairs that are new, whose entrances changed, or whose geometry is missing
-// are solved again.
+// maps.umd.edu (HTTP 526, incomplete TLS chain). Incremental: only pairs that
+// are new, whose entrances changed, or whose geometry is missing are solved
+// again.
 
 const STATE_KEY = `${JOBS_PREFIX}routes/state.json`;
 

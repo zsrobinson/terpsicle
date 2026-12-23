@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { EasternMark } from "~/components/eastern-mark";
 import { ListRow, PanelNote } from "~/components/panel";
 import type { ConnectionFix } from "~/core/problems";
 import type { CourseCode, SectionKey } from "~/core/schema";
+import { hasSetTimes } from "~/core/time";
 import { instructorsLabel } from "~/features/courses/section-words";
 import { Button } from "~/ui/button";
 import { RowList } from "~/ui/list-row";
@@ -87,6 +89,7 @@ export function FixList({
             </div>
             <div className="tnum mt-0.5 truncate text-muted text-xs">
               {meetingTimes(fix.section)}
+              {hasSetTimes(fix.section) ? <EasternMark /> : null}
             </div>
           </ListRow>
         ))}

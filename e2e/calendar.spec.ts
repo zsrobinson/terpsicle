@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openClassBlock } from "./schedule-calendar";
+import { ghostsDrawn, openClassBlock } from "./schedule-calendar";
 import { OPEN_VIEW } from "./sidebar";
 
 // The calendar on `pnpm dev:mock?demo=1` (the fixtures' demo plans): ghosts
@@ -152,6 +152,7 @@ test("while a course's sections show, a click on empty time closes them instead 
   // Back reopens it: closing a view is a place in history.
   await page.goBack();
   await expect(page.locator(OPEN_VIEW)).toContainText("CMSC351");
+  await ghostsDrawn(page);
 
   // A plain click does the same.
   const at = await emptyPoint(page, "M");
@@ -200,8 +201,39 @@ test("a block's tool strip: names open on hover, a second click shuts it, a doub
   const strip = page.getByRole("toolbar", { name: "CMSC351 tools" });
   const bookmark = strip.getByRole("button", { name: "Bookmark instead" });
   await expect(bookmark).not.toHaveAttribute("data-open");
+  // The box is as wide as its tools: four icons at rest, with no empty run
+  // after the last one.
+  const fits = () =>
+    strip.evaluate((el) => {
+      const box = el.closest('[data-slot="popover-content"]');
+      if (!box) throw new Error("The strip isn't in a popover");
+      const last = el.querySelector("button:last-of-type");
+      if (!last) throw new Error("The strip has no tools");
+      const name = (b: Element) =>
+        b.querySelector("[data-tool-name] span span");
+      return {
+        after: Math.round(
+          box.getBoundingClientRect().right -
+            last.getBoundingClientRect().right,
+        ),
+        // A name that's open shows whole: its button isn't squeezed.
+        cut: [...el.querySelectorAll("button[data-open]")].filter((b) => {
+          const words = name(b);
+          const clip = words?.parentElement;
+          return !words || !clip || clip.clientWidth < words.scrollWidth - 1;
+        }).length,
+      };
+    });
+  expect(await fits()).toEqual({ after: 4, cut: 0 });
   await bookmark.hover();
   await expect(bookmark).toHaveAttribute("data-open", "");
+  // And it grows with the names, every one of them open at once.
+  const tools = strip.getByRole("button");
+  for (let i = 0; i < (await tools.count()); i++) await tools.nth(i).hover();
+  await expect(strip.locator("button[data-open]")).toHaveCount(
+    await tools.count(),
+  );
+  await expect.poll(fits).toEqual({ after: 4, cut: 0 });
   await block.click();
   await expect(strip).toHaveCount(0);
 
@@ -221,7 +253,7 @@ test.describe("travel pills", () => {
     await expect(pill).toHaveText("8 min");
     await pill.hover();
     await expect(page.getByRole("tooltip")).toContainText(
-      "Tight: 8 min to get there, 10 min between classes.",
+      "Tight: about 8 min walk, 10 min between",
     );
     await pill.click();
     await expect(page.locator(OPEN_VIEW)).toContainText("Connection");

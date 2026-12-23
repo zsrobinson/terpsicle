@@ -1,16 +1,18 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 // The scheduler's calendar on `pnpm dev:mock`'s demo plan, in either view:
-// the week's grid, or on a phone the day's agenda it opens on (Day is a
-// phone's default since the hybrid; docs/design/hybrid.md §2).
+// the week's grid, or on a phone the day's agenda. A phone opens on the week
+// while its term is being planned and on the day while its classes are on
+// (docs/decisions.md, "Schedule on a phone opens on the week, …"), so what a
+// spec is about it picks (`showWeek`, `showDay`): the date isn't its to know.
 
 /** The calendar in either view: the week, or a phone's day. */
 export const scheduleCalendar = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
 /**
- * The demo plan on screen: CMSC351 0301 on the week's grid, or on a phone
- * on Monday's agenda (the day opens on today; Monday is a day it meets).
+ * The demo plan on screen: CMSC351 0301 on the week's grid, or on a phone's
+ * day on Monday's agenda (it opens on today; Monday is a day it meets).
  */
 export async function demoPlanOnScreen(
   page: Page,
@@ -53,6 +55,31 @@ export async function showWeek(page: Page, isMobile: boolean): Promise<void> {
   );
 }
 
+/** A phone's day, for what only it draws: its agenda and its day picker. */
+export async function showDay(page: Page): Promise<Locator> {
+  const days = page.getByRole("radiogroup", { name: "Day" });
+  const day = page
+    .getByRole("radiogroup", { name: "Calendar view" })
+    .getByRole("radio", { name: "Day" });
+  // The smallest phones are the day's alone, with no switch.
+  await expect(days.or(day).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await days.isVisible())) await day.click();
+  await expect(days).toBeVisible();
+  return days;
+}
+
+/**
+ * The open course's sections are on the week: its details open first, and
+ * the calendar draws them a moment after (schedule/README.md, "Speed").
+ * Until then the week is the one before it: the arrows step through no
+ * sections, and a click on empty time closes nothing.
+ */
+export async function ghostsDrawn(page: Page): Promise<void> {
+  await expect(
+    scheduleCalendar(page).locator("[data-ghost]").first(),
+  ).toBeVisible();
+}
+
 /**
  * Opens a class's course from its block on the calendar: on a computer a
  * click pops the block's tool strip (8B), and Sections opens the course; on
@@ -76,4 +103,17 @@ export async function openClassBlock(
     await expect(sections).toBeFocused();
     await page.keyboard.press("Enter");
   } else await sections.click();
+}
+
+/**
+ * The scheduler's address once it has settled: the open tool, and the plan
+ * it shows. Bare `/schedule` only passes through (the saved tool replaces it
+ * as soon as the code runs, then the plan's id joins it), so a check for it
+ * depends on looking in time. The plan waits for the term list, which a cold
+ * dev server on a busy runner takes a while to send.
+ */
+export async function settledOnSchedule(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/schedule\/courses\?(.+&)?planId=[^&]+$/, {
+    timeout: 20_000,
+  });
 }

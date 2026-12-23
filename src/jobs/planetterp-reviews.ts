@@ -8,13 +8,11 @@ import {
   replacePlanetTerpReviews,
 } from "~/server/reviews/planetterp";
 
-// PlanetTerp's reviews into D1 for Reviews' pages (V2 §7.6; owner,
-// 2026-09-28: "let's actually display reviews from planetterp … should
-// update still with new ones from there"). The nightly job already pages
-// through PlanetTerp's professor list with every review attached, gently
-// (3 at a time, PlanetTerp's pace), so keeping them current costs PlanetTerp
-// nothing more. Here each instructor's reviews are hashed and compared with
-// what's stored, and only the ones that changed are rewritten.
+// PlanetTerp's reviews into D1 for Reviews' pages (V2 §7.6). The nightly job
+// already pages through PlanetTerp's professor list with every review attached,
+// so keeping them current costs PlanetTerp nothing more. Here each instructor's
+// reviews are hashed and compared with what's stored, and only the ones that
+// changed are rewritten.
 
 /**
  * Instructors rewritten per night. About 5,100 have reviews (48k in all),

@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { SavedWork } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import { markReturning } from "~/features/marketing/returning";
 import {
@@ -58,12 +59,13 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       .catch(() => {});
 
     void (async () => {
-      // The demo replaces what's saved. Until it's in, the workspace isn't
-      // loaded: React runs effects in between, and a first visit's empty
-      // Plan A (and on a phone its guide, raising the drawer) would start.
+      // Nothing may take the workspace for loaded until what follows its
+      // changes is here: React runs effects the moment it's marked, and a first
+      // visit's Plan A, made then, would never be saved. With the demo, not
+      // until that's in either: it replaces what's saved.
       const demo = demoRequested(window.location.search);
       try {
-        await hydrate(db, { hold: demo });
+        await hydrate(db, { hold: true, cancelled: () => cancelled });
         if (cancelled) return;
         persistence = startPersisting(db, (error) => {
           console.error(error);
@@ -72,17 +74,19 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
             { id: "storage-write" },
           );
         });
-        // `/` skips the marketing page once this browser holds a plan.
-        markReturning(useWorkspace.getState().plans.length);
+        // `/` skips the marketing page once something here is someone's own.
+        const mark = ({ plans, blocks }: Pick<SavedWork, "plans" | "blocks">) =>
+          markReturning({ plans, blocks, fourYear: [] });
+        mark(useWorkspace.getState());
         stopReturning = useWorkspace.subscribe((next, prev) => {
-          if (next.plans !== prev.plans) markReturning(next.plans.length);
+          if (next.plans !== prev.plans || next.blocks !== prev.blocks)
+            mark(next);
         });
-        // Plan sync loads only with a session, so signed-out visitors
-        // download none of it (scripts/check-bundle.ts). It starts once the
-        // term list has settled: a first visit's Plan A waits for a term,
-        // and a device's first sign-in joins only what exists by then, so
-        // starting sooner saved Plan A later with no "saved to your
-        // account" toast.
+        if (!demo) useWorkspace.setState({ hydrated: true });
+        // Plan sync loads only with a session, so signed-out visitors download
+        // none of it (scripts/check-bundle.ts). It starts once the term list
+        // has settled: a first visit's Plan A waits for a term, and a device's
+        // first sign-in joins only what exists by then.
         const host: SyncHost = {
           db,
           persistence,
@@ -116,7 +120,8 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
           if (next.status !== prev.status || next.user?.id !== prev.user?.id)
             follow();
         });
-        if (demo) await loadDemoState();
+        if (demo) await loadDemoState(() => cancelled);
+        if (cancelled) return;
       } catch (error) {
         // Closed by our own cleanup (a remount): not a storage problem.
         if (cancelled) return;
@@ -153,13 +158,18 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
     })();
 
     void (async () => {
-      const source = await createDataSource(config);
-      if (cancelled) return;
       const catalog = useCatalog.getState();
-      // Every published file is a query in the page's client, saved on this
-      // device (DATA.md §5.5); mock and live keep apart by their keys.
-      catalog.connect(client, source, { onEvent: trackCatalogEvent });
-      connectPublished(source);
+      // Back from another product: the catalog is still here, and connecting
+      // again would throw it away and build it again, department by
+      // department, under the week. What's behind, its poll brings.
+      if (catalog.client !== client) {
+        const source = await createDataSource(config);
+        if (cancelled) return;
+        // Every published file is a query in the page's client, saved on this
+        // device (DATA.md §5.5); mock and live keep apart by their keys.
+        catalog.connect(client, source, { onEvent: trackCatalogEvent });
+        connectPublished(source);
+      }
       // A failure shows in place of the calendar, with a retry (catalog-error.tsx).
       await catalog.loadTerms();
     })();

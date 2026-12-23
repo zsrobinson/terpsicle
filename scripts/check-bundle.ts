@@ -12,8 +12,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { BUNDLE_GRAPH_FILE, type BundleGraph } from "./bundle-graph";
-import { isMain, ROOT } from "./lib/source-files";
+import { BUNDLE_GRAPH_FILE, type BundleGraph } from "./bundle-graph.ts";
+import { isMain, ROOT } from "./lib/source-files.ts";
 
 /**
  * Gzipped JS + CSS for /schedule, in bytes: 335 KB when this was set
@@ -35,7 +35,7 @@ const TAB_BAR_NEVER_EAGER = {
 
 /**
  * Gzipped JS + CSS for the other entry pages (/settings, /signin, /privacy,
- * /terms), in bytes: 193 KB when this was set (v2 routes, for `/` too),
+ * /terms, /agents), in bytes: 193 KB when this was set (v2 routes, for `/` too),
  * mostly React, the router and the route tree's search schemas, plus about
  * 10% headroom.
  * Same rule for raising it.
@@ -360,22 +360,20 @@ export const ROUTE_BUDGETS: readonly {
       DRAWER_NEVER_EAGER,
     ],
   },
-  // Plan's layout and every view's route: GenEd at `/plan/`, and each other
+  // Plan's layout and every view's route: Overview at `/plan/`, and each other
   // view, which a link can open first.
-  ...["/plan", "/plan/", "/plan/problems", "/plan/search", "/plan/import"].map(
-    (route) => ({
-      route,
-      budget: PLAN_BUDGET,
-      never: [
-        // The first visit, which asks when the plan starts with the kit's
-        // Select, is its own chunk (v3/cohesion-plan): no Plan route carries
-        // Base UI's select eagerly.
-        ...PLAN_ROUTE_NEVER_EAGER,
-        ADMIN_NEVER_EAGER,
-        TODO_NEVER_EAGER,
-      ],
-    }),
-  ),
+  ...["/plan", "/plan/", "/plan/search", "/plan/import"].map((route) => ({
+    route,
+    budget: PLAN_BUDGET,
+    never: [
+      // The first visit, which asks when the plan starts with the kit's
+      // Select, is its own chunk (v3/cohesion-plan): no Plan route carries
+      // Base UI's select eagerly.
+      ...PLAN_ROUTE_NEVER_EAGER,
+      ADMIN_NEVER_EAGER,
+      TODO_NEVER_EAGER,
+    ],
+  })),
   // Todo keeps `/`'s rules: no Dexie and no scheduler stores (course colors
   // are a raw IndexedDB read).
   ...["/todo/", "/todo/connect"].map((route) => ({
@@ -401,7 +399,7 @@ export const ROUTE_BUDGETS: readonly {
       TAB_BAR_NEVER_EAGER,
     ],
   },
-  ...["/settings", "/signin", "/privacy", "/terms"].map((route) => ({
+  ...["/settings", "/signin", "/privacy", "/terms", "/agents"].map((route) => ({
     route,
     budget: LANDING_BUDGET,
     never: [
@@ -411,13 +409,17 @@ export const ROUTE_BUDGETS: readonly {
       TAB_BAR_NEVER_EAGER,
     ],
   })),
-  ...["/reviews/", "/reviews/$slug", "/reviews/mine", "/reviews/policy"].map(
-    (route) => ({
-      route,
-      budget: REVIEWS_BUDGET,
-      never: [...REVIEWS_NEVER_EAGER, ADMIN_NEVER_EAGER, PLAN_NEVER_EAGER],
-    }),
-  ),
+  ...[
+    "/reviews/",
+    "/reviews/$slug",
+    "/reviews/mine",
+    "/reviews/policy",
+    "/reviews/demo",
+  ].map((route) => ({
+    route,
+    budget: REVIEWS_BUDGET,
+    never: [...REVIEWS_NEVER_EAGER, ADMIN_NEVER_EAGER, PLAN_NEVER_EAGER],
+  })),
   ...["/admin/", "/admin/decisions", "/admin/kit"].map((route) => ({
     route,
     budget: ADMIN_BUDGET,

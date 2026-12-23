@@ -6,7 +6,7 @@ import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
@@ -36,13 +36,10 @@ const WATCHING_FALLBACK = "The sections you're watching for a seat";
 
 /**
  * `/settings`: Settings' sections, each its own page (docs/decisions.md,
- * "Settings is a list of sections"), in three groups, each a page section
- * with its heading, as Home's parts are: a heading is never lighter than
- * what it heads (docs/DESIGN.md §7.8). Each row is the section's icon in a
- * quiet tile, its name, a line on where it stands, and a chevron; the whole
- * row is the link. Two-line rows, so the kit's hairline between them, from
- * the words past the tile (RULES §8). The sections that need an account
- * show once you're signed in.
+ * "Settings is a list of sections"), in three groups. Each row is the section's
+ * icon in a quiet tile, its name, a line on where it stands, and a chevron; the
+ * whole row is the link. The sections that need an account show once you're
+ * signed in.
  */
 export function SettingsPage() {
   const status = useAccount((s) => s.status);
@@ -143,13 +140,13 @@ function SectionRow({
         <ChevronRight size={16} aria-hidden="true" className="text-muted" />
       }
     >
-      {/* The whole row answers: the link's ::after covers it. Its name is
+      {/* The whole row answers: the link covers it. Its name is
           the section's; the line under it, where it stands, describes it. */}
       <Link
         to={section.path}
         aria-describedby={lineId}
         data-settings-section={section.id}
-        className="font-medium text-fg after:absolute after:inset-0"
+        className={cn("font-medium text-fg", ROW_COVER)}
       >
         <span data-section-title="">{section.title}</span>
       </Link>

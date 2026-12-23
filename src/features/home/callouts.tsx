@@ -6,11 +6,10 @@ import { termLabel } from "~/core/catalog/terms";
 import {
   type CalloutId,
   dismissedCallouts,
-  inRegistrationSeason,
   withCalloutDismissed,
 } from "~/core/home";
 import { HOME_PATH } from "~/core/routing";
-import type { IsoDate, TermId } from "~/core/schema";
+import type { TermId } from "~/core/schema";
 import {
   saveSyncedPrefs,
   useAccountPrefsSettled,
@@ -19,11 +18,11 @@ import {
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
-import { ListRow, RowList } from "~/ui/list-row";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import { HOME_ROW_TARGET, ROW_LINK } from "./section";
+import { HOME_ROW_TARGET } from "./section";
 
 // Home's "Set up" group (docs/PRODUCT-MODEL.md §3, "/home"): every product
 // you haven't set up, a row each: its mark, the step in a few words, what
@@ -71,14 +70,14 @@ type Words = {
 
 function wordsFor(
   id: CalloutId,
-  context: { today: IsoDate; next: TermId | null; now: TermId | null },
+  context: { next: TermId | null; chat: TermId | null },
 ): Words | null {
   switch (id) {
     case "todo":
       return {
         mark: "todo",
         title: "Connect ELMS to see what's due",
-        line: "Each class's deadlines here, and how much of each you've done.",
+        line: "Every class's deadlines, in one list.",
         to: "/todo/connect",
       };
     case "chat":
@@ -86,9 +85,9 @@ function wordsFor(
         mark: "chat",
         // Your plan's rooms are already yours: Join is for a course outside it.
         title: "Talk with your classmates in Chat",
-        line: "Ask about homework and find study groups in your sections.",
+        line: "A room for every class you're in.",
         to: "/chat",
-        search: context.now ? { term: context.now } : undefined,
+        search: context.chat ? { term: context.chat } : undefined,
       };
     case "next-term": {
       const next = context.next;
@@ -97,9 +96,7 @@ function wordsFor(
       return {
         mark: "schedule",
         title: `Build your ${term} schedule`,
-        line: inRegistrationSeason(context.today, next)
-          ? "Registration's coming up: pick sections and watch full ones."
-          : "Pick your sections and see what fits your week.",
+        line: "Pick your sections and watch full ones.",
         to: "/schedule",
         search: { term: next },
       };
@@ -108,14 +105,14 @@ function wordsFor(
       return {
         mark: "plan",
         title: "Map out your four years",
-        line: "Lay out every semester and watch your credits and GenEds add up.",
+        line: "See your credits and GenEds add up.",
         to: "/plan",
       };
     case "sign-in":
       return {
         mark: "umbrella",
-        title: "Sign in for deadlines, chats and sync",
-        line: "With your UMD Google account. Your schedules follow you to every device.",
+        title: "Sign in for deadlines and chats",
+        line: "And your schedules on every device.",
         to: "/signin",
         search: { return: HOME_PATH },
       };
@@ -125,14 +122,13 @@ function wordsFor(
 /** The "Set up" group: a row for each thing not set up yet. */
 export function SetupGroup({
   ids,
-  today,
   next,
-  now,
+  chat,
 }: {
   ids: readonly CalloutId[];
-  today: IsoDate;
   next: TermId | null;
-  now: TermId | null;
+  /** Chat's term, whose rooms its row opens. */
+  chat: TermId | null;
 }) {
   const labelId = useId();
   if (ids.length === 0) return null;
@@ -144,7 +140,7 @@ export function SetupGroup({
     >
       <RowList as="ul" aria-labelledby={labelId} edge="column" divided>
         {ids.map((id) => (
-          <SetupRow key={id} id={id} today={today} next={next} now={now} />
+          <SetupRow key={id} id={id} next={next} chat={chat} />
         ))}
       </RowList>
     </PageSection>
@@ -154,17 +150,16 @@ export function SetupGroup({
 /** One thing to set up: its mark, a few words, and the row is the step. */
 function SetupRow({
   id,
-  today,
   next,
-  now,
+  chat,
 }: {
   id: CalloutId;
-  today: IsoDate;
   next: TermId | null;
-  now: TermId | null;
+  /** Chat's term, whose rooms its row opens. */
+  chat: TermId | null;
 }) {
   const dismiss = useDismiss(id);
-  const words = wordsFor(id, { today, next, now });
+  const words = wordsFor(id, { next, chat });
   if (!words) return null;
   return (
     <ListRow
@@ -203,7 +198,7 @@ function SetupRow({
         search={words.search}
         onClick={() => track("home_callout_followed", { callout: id })}
         // Wrapped, not cut short, where a phone has no room.
-        className={`${ROW_LINK} block text-pretty font-medium text-fg`}
+        className={`${ROW_COVER} block text-pretty font-medium text-fg`}
       >
         {words.title}
       </Link>

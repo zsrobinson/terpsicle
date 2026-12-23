@@ -1,7 +1,7 @@
 import { addDays, weekdayOf } from "../ics/dates";
 import type { CourseCode, Day, IsoDate } from "../schema";
 import { newYorkClock } from "./list";
-import { type TaskFields, taskDateInWindow } from "./tasks";
+import type { TaskFields } from "./tasks";
 import { type WeekStart, weekStartOf } from "./weeks";
 
 // Todo's composer reads a task the way people type one (docs/V3.md §3.10):
@@ -41,7 +41,7 @@ export interface QuickAddOptions {
   courses: readonly CourseCode[];
   /** "next week" starts on this day. */
   weekStart?: WeekStart;
-  /** Kinds the person took off (a chip's ×): their words stay in the title. */
+  /** Kinds that are settled another way (picked, or cleared): their words stay in the title. */
   ignore?: ReadonlySet<QuickAddKind>;
 }
 
@@ -371,8 +371,7 @@ export function parseQuickAdd(
     taken.find((c) => c.kind === kind)?.value ?? null;
   const time = value("time") as number | null;
   let date = value("date") as IsoDate | null;
-  if (date === null && time !== null)
-    date = time > clockNow.minutes ? clockNow.date : addDays(clockNow.date, 1);
+  if (date === null && time !== null) date = comingTime(time, now);
 
   return {
     title: tidyTitle(title),
@@ -394,38 +393,65 @@ function tidyTitle(text: string): string {
     .trim();
 }
 
-/** What the composer adds: what was typed, with what the pickers set over it. */
-export interface QuickAddChoice {
-  /** Set by a picker; `undefined` leaves the text's. */
-  date?: IsoDate | null;
-  time?: number | null;
-  course?: CourseCode | null;
-}
+/** What a task has before any words: the day clicked, the task being edited, or what was picked. */
+export type QuickAddBase = Omit<TaskFields, "title">;
+
+/** A new task, started on no day. */
+export const NOTHING_SET: QuickAddBase = {
+  courseCode: null,
+  dueDate: null,
+  dueTime: null,
+};
 
 /**
- * The task the composer would add: the parse, with the pickers' choices
- * over it. A time needs a date, and the title can't be empty (the words
- * typed stand in when everything was recognized: "cmsc351 fri").
+ * The task these words make: what was read from them over what was there. A
+ * time alone goes on the day there already is, and only without one on the
+ * next day it comes round. The title can't be empty (the words typed stand
+ * in when everything was recognized: "cmsc351 fri").
  */
 export function quickAddFields(
   text: string,
   parse: QuickAddParse,
-  choice: QuickAddChoice = {},
+  base: QuickAddBase = NOTHING_SET,
 ): TaskFields | null {
-  const dueDate = choice.date !== undefined ? choice.date : parse.date;
-  const dueTime = choice.time !== undefined ? choice.time : parse.time;
-  const courseCode = choice.course !== undefined ? choice.course : parse.course;
   const title = parse.title || text.replace(/\s+/g, " ").trim();
   if (title === "") return null;
+  return { title: title.slice(0, 300), ...quickAddDue(parse, base) };
+}
+
+/** `quickAddFields` without its title: what the composer's controls say. */
+export function quickAddDue(
+  parse: QuickAddParse,
+  base: QuickAddBase = NOTHING_SET,
+): QuickAddBase {
+  const named = parse.parts.some((p) => p.kind === "date");
+  const dueDate = named ? parse.date : (base.dueDate ?? parse.date);
   return {
-    title: title.slice(0, 300),
-    courseCode,
+    courseCode: parse.course ?? base.courseCode,
     dueDate,
-    dueTime: dueDate === null ? null : dueTime,
+    dueTime: dueDate === null ? null : (parse.time ?? base.dueTime),
   };
 }
 
-/** Whether Todo can keep a task on this date (a month back to a year ahead). */
-export function quickAddDateOk(date: IsoDate | null, now: number): boolean {
-  return taskDateInWindow(date, newYorkClock(now).date);
+/** The text without the words read as one of these: something was picked in their place. */
+export function withoutWords(
+  text: string,
+  parse: QuickAddParse,
+  kinds: readonly QuickAddKind[],
+): string {
+  const cut = parse.parts.filter((part) => kinds.includes(part.kind));
+  if (cut.length === 0) return text;
+  let out = "";
+  let at = 0;
+  for (const part of cut) {
+    out += `${text.slice(at, part.start)} `;
+    at = part.end;
+  }
+  return (out + text.slice(at)).replace(/\s+/g, " ").trim();
+}
+
+/** A time picked with no day: today if it's still ahead, else tomorrow, as "5pm" reads. */
+export function comingTime(minutes: number, now: number): IsoDate {
+  const at = newYorkClock(now);
+  return minutes > at.minutes ? at.date : addDays(at.date, 1);
 }

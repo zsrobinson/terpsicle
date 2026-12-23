@@ -7,6 +7,7 @@
 // from the workflow (APPIUM_URL, default http://127.0.0.1:4723).
 
 import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { tmpdir } from "node:os";
@@ -15,6 +16,8 @@ import { promisify } from "node:util";
 import {
   calibrate,
   type Device,
+  forget,
+  mappingHolds,
   type Point,
   type ScreenMapping,
   type SwipeIntent,
@@ -37,6 +40,8 @@ function request<T>(
   method: "GET" | "POST" | "DELETE",
   url: string,
   body?: unknown,
+  /** Gives up after this long; none by default. */
+  limitMs?: number,
 ): Promise<{ value: T | WebDriverError }> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
@@ -63,6 +68,16 @@ function request<T>(
       },
     );
     req.on("error", reject);
+    if (limitMs !== undefined) {
+      const timer = setTimeout(
+        () =>
+          req.destroy(
+            new Error(`no answer from Appium in ${limitMs / 60_000} min`),
+          ),
+        limitMs,
+      );
+      req.on("close", () => clearTimeout(timer));
+    }
     if (payload) req.write(payload);
     req.end();
   });
@@ -91,6 +106,11 @@ class WebDriver {
       "POST",
       `${base}/session`,
       { capabilities: { alwaysMatch: capabilities } },
+      // WebDriverAgent's own launch limit (wdaLaunchTimeout) and a minute:
+      // past it the request is stuck, not slow. Run 51070033258's second
+      // attempt sat 38 min, to the job's cancel, after the first said the
+      // Simulator hadn't booted.
+      16 * 60_000,
     );
     const error = failure(value);
     if (error || !("sessionId" in value) || !value.sessionId)
@@ -129,6 +149,9 @@ export async function iosDevice(): Promise<Device> {
     // The software keyboard, as on a phone.
     "appium:connectHardwareKeyboard": false,
     "appium:newCommandTimeout": 900,
+    // A runner's first boot of the Simulator can take past Appium's two
+    // minutes (run 51070033258: "did not finish booting within 120000ms").
+    "appium:simulatorStartupTimeout": 300_000,
     // The first session builds WebDriverAgent.
     "appium:wdaLaunchTimeout": 900_000,
     "appium:wdaConnectionTimeout": 900_000,
@@ -162,9 +185,13 @@ class SimulatorSafari implements Device {
   private web = "";
   private context = "";
   private mapping: ScreenMapping | null = null;
+  /** The page's `innerHeight` when `mapping` was measured. */
+  private measuredAt = 0;
   private recorder: ChildProcess | null = null;
   private video: string | null = null;
   private udid = "";
+  private begun = false;
+  private tipClosed = false;
 
   constructor(private readonly driver: WebDriver) {}
 
@@ -202,7 +229,10 @@ class SimulatorSafari implements Device {
   async begin(url: string, video: string | null): Promise<void> {
     this.mapping = null;
     if (video) await this.startRecording(`${video}.mp4`);
+    await forget(this, url);
     await this.navigate(url);
+    if (!this.begun) await this.closeTip(20_000);
+    this.begun = true;
   }
 
   private async startRecording(file: string): Promise<void> {
@@ -230,14 +260,24 @@ class SimulatorSafari implements Device {
     this.video = null;
     if (!recorder || !video) return null;
     recorder.kill("SIGINT");
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 10_000);
+    const exited = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 20_000);
       recorder.once("exit", () => {
         clearTimeout(timer);
-        resolve();
+        resolve(true);
       });
     });
-    return video;
+    if (exited) return video;
+    // `simctl io recordVideo` can hang finalizing: a recorder left running
+    // holds the Simulator's screen, so no later scenario records, and keeps the
+    // run's process alive after its report. What it wrote before it hung is
+    // kept, and plays.
+    recorder.kill("SIGKILL");
+    const wrote = existsSync(video) ? statSync(video).size : 0;
+    console.error(
+      `  the recording didn't finish; it was stopped${wrote > 0 ? " (kept what it had, which may end early)" : ""}`,
+    );
+    return wrote > 0 ? video : null;
   }
 
   async evaluate<T>(expression: string): Promise<T> {
@@ -254,6 +294,15 @@ class SimulatorSafari implements Device {
   async navigate(url: string): Promise<void> {
     await this.use("web");
     await this.driver.send("POST", "/url", { url });
+  }
+
+  async back(): Promise<void> {
+    await this.use("native");
+    // Safari's own button, by its accessibility id: iOS 18's toolbar and
+    // iOS 26's. A toolbar that has collapsed has none; then history.
+    const button = await this.element("accessibility id", "BackButton");
+    if (button) await this.click(button);
+    else await this.evaluate("(history.back(), true)");
   }
 
   private async screenSize(): Promise<{ width: number; height: number }> {
@@ -296,8 +345,48 @@ class SimulatorSafari implements Device {
     });
   }
 
+  /**
+   * Safari 26's own tip about its toolbar, a card over the page's foot that
+   * stays until it's closed. It comes a while after the first page.
+   */
+  private async closeTip(wait = 0): Promise<void> {
+    if (this.tipClosed) return;
+    await this.use("native");
+    const tip = await this.awaitElement(
+      "-ios predicate string",
+      'type == "XCUIElementTypeStaticText" AND label BEGINSWITH "View Bookmarks"',
+      wait,
+    );
+    if (!tip) return;
+    const { x, y, width } = await this.driver.send<{
+      x: number;
+      y: number;
+      width: number;
+    }>("GET", `/element/${tip}/rect`);
+    const close = await this.element(
+      "-ios predicate string",
+      'type == "XCUIElementTypeButton" AND label ==[c] "close"',
+    );
+    if (close) await this.click(close);
+    // Its × has no name to find it by: it's at the end of the title's line.
+    else {
+      const screen = await this.screenSize();
+      await this.press({
+        x: Math.min(x + width + 40, screen.width - 38),
+        y: y + 8,
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    this.tipClosed = !(await this.element(
+      "-ios predicate string",
+      'type == "XCUIElementTypeStaticText" AND label BEGINSWITH "View Bookmarks"',
+    ));
+    console.error(`Safari's tip ${this.tipClosed ? "closed" : "is still up"}`);
+  }
+
   /** As on Android (devices/android.ts): one tap tells us the page's origin. */
   private async calibrate(): Promise<ScreenMapping> {
+    await this.closeTip();
     const { width, height } = await this.screenSize();
     const at = { x: Math.round(width / 2), y: Math.round(height * 0.45) };
     await this.evaluate(ARM_CALIBRATION);
@@ -318,6 +407,11 @@ class SimulatorSafari implements Device {
   }
 
   private async screenPoint(at: Point): Promise<Point> {
+    const tall = await this.evaluate<number>("innerHeight");
+    if (!this.mapping || !mappingHolds(this.measuredAt, tall)) {
+      await this.calibrate();
+      this.measuredAt = tall;
+    }
     return toScreen(at, this.mapping ?? (await this.calibrate()));
   }
 
@@ -327,10 +421,9 @@ class SimulatorSafari implements Device {
 
   /**
    * A touch that moves from the instant it lands, as W3C pointer actions
-   * (WebDriverAgent replays them as one XCTest event path), for Safari's
-   * Back: a screen-edge pan. Sent as a drag (a press, then the move), Safari
-   * took it as Back in 1 of 4 runs (2026-09-29 to 10-03) and handed it to
-   * the page in the rest.
+   * (WebDriverAgent replays them as one XCTest event path), for Safari's Back:
+   * a screen-edge pan. Sent as a drag (a press, then the move), Safari mostly
+   * hands it to the page instead.
    */
   private async flick(from: Point, to: Point, ms: number): Promise<void> {
     await this.use("native");
@@ -416,17 +509,28 @@ class SimulatorSafari implements Device {
         `the keyboard didn't come up to type "${text}" (nothing took focus?)`,
       );
     for (const char of text) {
-      // A tap on the software keyboard's key, switching between its letters
-      // and numbers planes (the "123"/"ABC" key) when the key isn't showing.
-      let key = await this.awaitElement("accessibility id", char, 1000);
-      for (let i = 0; !key && i < 2; i++) {
-        const plane = await this.element(
-          "-ios predicate string",
-          'type == "XCUIElementTypeKey" AND (name == "more" OR name CONTAINS[c] "numbers" OR name CONTAINS[c] "letters")',
-        );
+      // A tap on the software keyboard's key. When it isn't showing: shift,
+      // for a letter showing in the other case (a sentence's first letter
+      // has the keys in capitals, and after it they're small again), or
+      // the "123"/"ABC" key, between the letters and numbers planes.
+      const name = char === " " ? "space" : char;
+      const other =
+        char === char.toUpperCase() ? char.toLowerCase() : char.toUpperCase();
+      let key = await this.awaitElement("accessibility id", name, 1000);
+      for (let i = 0; !key && i < 3; i++) {
+        const shift =
+          other !== char && (await this.element("accessibility id", other))
+            ? await this.element("accessibility id", "shift")
+            : null;
+        const plane =
+          shift ??
+          (await this.element(
+            "-ios predicate string",
+            'type == "XCUIElementTypeKey" AND (name == "more" OR name CONTAINS[c] "numbers" OR name CONTAINS[c] "letters")',
+          ));
         if (!plane) break;
         await this.click(plane);
-        key = await this.awaitElement("accessibility id", char, 3000);
+        key = await this.awaitElement("accessibility id", name, 3000);
       }
       if (!key) throw new Error(`no "${char}" key on the keyboard`);
       await this.click(key);

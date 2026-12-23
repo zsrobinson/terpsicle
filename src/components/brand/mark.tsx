@@ -5,12 +5,10 @@ import {
   type MarkRole,
 } from "~/lib/brand/marks";
 
-// A mark in the page, colored by tokens, so it follows the theme (every
-// tile keeps its color; the dark-only keylines change). The drawing is in ~/lib/brand/marks. Each glyph has its own paint token
-// (`product-<id>-fg`, `umbrella-glyph`), and a keyline drawn in one theme
-// only hides in the other. Pixels stay pixels: the glyph has no
-// anti-aliasing, so a mark is crisp at 20, 30 and 40px; only the tile's
-// rounded corners are smooth.
+// A mark in the page, colored by tokens, so it follows the theme. The drawing
+// is in ~/lib/brand/marks. A keyline drawn in one theme only hides in the
+// other. The glyph has no anti-aliasing, so a mark is crisp at 20, 30 and 40px;
+// only the tile's rounded corners are smooth.
 
 /** Fill (and, for the keyline, stroke) classes per mark and role. */
 const PAINT: Record<

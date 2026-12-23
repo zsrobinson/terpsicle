@@ -9,13 +9,14 @@ import {
 } from "~/components/panel";
 import { parseSectionKey } from "~/core/schema";
 import { formatDays, formatDuration } from "~/core/time";
-import { verdictMessage } from "~/core/travel";
+import { verdictMessage, walkPhrase } from "~/core/travel";
 import { VERDICT_ICON } from "~/features/calendar/walk-face";
 import { openDrill, preloadDrill } from "~/features/schedule/schedule-nav";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import { useOpenConnection } from "~/features/schedule/schedule-view";
 import { usePlanConnections, useTravel } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ROW_COVER } from "~/ui/list-row";
 import { PhraseLine } from "~/ui/phrase-line";
 import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
@@ -37,8 +38,7 @@ import { daysInWords, verdictShort } from "./words";
 export function Walks() {
   const connections = usePlanConnections();
   const { travel } = useTravel();
-  const top = useScheduleView().drill;
-  const openId = top?.kind === "connection" ? top.connectionId : null;
+  const openId = useOpenConnection();
   const groups = groupConnections(connections);
   const near = groups.filter((g) => isBackToBack(g.connection));
   const apart = groups.filter((g) => !isBackToBack(g.connection));
@@ -157,7 +157,7 @@ function WalkRow({
         data-verdict={c.verdict}
         // The days in words, and the verdict's whole sentence.
         aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
-        className="block w-full text-left after:absolute after:inset-0"
+        className={cn("block w-full text-left", ROW_COVER)}
       >
         <span className="flex items-baseline gap-3 text-sm">
           <span className="min-w-0 flex-1 truncate">
@@ -177,10 +177,11 @@ function WalkRow({
                 <span className="ident">{c.from.building}</span> to{" "}
                 <span className="ident">{c.to.building}</span>
               </>,
-              ...(c.walkMinutes === null
-                ? []
-                : [`${formatDuration(c.walkMinutes)} walk`]),
-              `${formatDuration(c.gapMinutes)} between`,
+              // The verdict is across from its courses, so the phrase
+              // doesn't say it again.
+              c.walkMinutes === null
+                ? `${formatDuration(c.gapMinutes)} between`
+                : walkPhrase({ minutes: c.walkMinutes, gap: c.gapMinutes }),
             ]}
           />
         </span>

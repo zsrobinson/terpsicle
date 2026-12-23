@@ -16,12 +16,11 @@ import { routeHead } from "~/lib/route-head";
 // §8) and `?demo=1`. Old-style `/schedule?tab=&course=` links redirect in
 // schedule.index.tsx. src/features/schedule/README.md, "URL state".
 /**
- * The browser paints nothing of the page until its loading frame is all
- * parsed (`blocking="render"` on an expected element, the platform's own
- * way): the server streams it, and a slow phone painted the bar with no
- * day under it for a frame or two (review round 10,
- * e2e/phone-first-load.spec.ts). Where the browser doesn't know `expect`,
- * it's ignored.
+ * The browser paints nothing of the page until its loading frame is all parsed
+ * (`blocking="render"` on an expected element): the server streams it, and a
+ * slow phone would paint the bar with no day under it for a frame or two
+ * (e2e/phone-first-load.spec.ts). Where the browser doesn't know `expect`, it's
+ * ignored.
  */
 const FIRST_FRAME_LINK = {
   rel: "expect",
@@ -34,8 +33,8 @@ export const Route = createFileRoute("/schedule")({
   // serves the shell (BUILD.md §4).
   ssr: false,
   // Still rendered on the server, as the first `ssr: false` route's head is:
-  // what crawlers and link previews read. The children have none of their
-  // own (it wouldn't reach the server), so this one decides for them: one
+  // what crawlers and link previews read. The children's only name the tab
+  // (they don't reach the server), so this one decides for them: one
   // canonical page, and noindex wherever the URL carries someone's plan.
   head: ({ match, matches }) => {
     const head = routeHead(
@@ -53,11 +52,20 @@ export const Route = createFileRoute("/schedule")({
 });
 
 function SchedulePage() {
-  const { plan, from, term } = Route.useSearch();
+  // Only the shared plan redraws the page: every other param is a tool's or
+  // the stores' (README.md, "Speed").
+  const plan = Route.useSearch({ select: (search) => search.plan });
   const router = useRouter();
   // Plan's "View schedule" (docs/V3.md §2.12), as the page was opened: the
   // term in the URL can change before the handoff runs.
-  const [handoff] = useState(() => (from === "plan" ? { termId: term } : null));
+  const [handoff] = useState(() => {
+    // The router's own copy is the URL's raw words (a term id is a number):
+    // only `useSearch` hands back what the schema made of them.
+    const { from, term } = ScheduleSearchSchema.parse(
+      router.state.location.search,
+    );
+    return from === "plan" ? { termId: term } : null;
+  });
   const dropFrom = useCallback(() => {
     void router.navigate({
       to: router.state.location.pathname,

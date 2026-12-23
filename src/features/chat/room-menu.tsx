@@ -6,11 +6,17 @@ import {
   Ellipsis,
   Info,
   LogOut,
+  MessageSquareText,
 } from "lucide-react";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 import { CourseCode as CourseCodeLink } from "~/components/course-code";
+import { termLabel } from "~/core/catalog/terms";
 import type { Room } from "~/core/chat";
 import type { CourseCode } from "~/core/schema";
+import {
+  openFeedbackSheet,
+  warmFeedbackSheet,
+} from "~/features/feedback/feedback-button";
 import { useIsMobile } from "~/hooks/use-media-query";
 import {
   ActionContextMenu,
@@ -29,14 +35,6 @@ import { showNote, showUndo } from "./undo";
 // course you joined, what's allowed), and its row's right-click or long-press
 // menu in the list. Who's here shows in the room itself, as joins; how many,
 // in the header.
-
-// "Posting here": neutral and matter-of-fact, never a lecture (the owner,
-// 2026-09-28: "like you're a cop"), and nothing about a bot reading every
-// message (2026-09-27). Your name being on it says the rest.
-export const ROOM_RULES = [
-  "Your name is on everything you post here, so posting answers to graded work is a bad idea.",
-  "Report is in each message's menu (…). It hides the message for you, and nobody sees who reported it.",
-] as const;
 
 /** Mute and leave for a room, as both menus offer them. */
 function useRoomActions(courseCode: CourseCode, room: Room) {
@@ -118,6 +116,10 @@ export function RoomMenu({
     >
       {/* Who's in it, and when a section meets: what the header leaves out. */}
       <ActionMenuText>
+        {/* A phone's room has no other bar to say the term. */}
+        {phone && termId ? (
+          <span className="block">{termLabel(termId)}</span>
+        ) : null}
         {room.description}
         {room.detail ? <span className="block">{room.detail}</span> : null}
       </ActionMenuText>
@@ -165,7 +167,25 @@ export function RoomMenu({
       >
         What's allowed
       </ActionMenuItem>
+      {phone ? <FeedbackItem /> : null}
     </ActionMenu>
+  );
+}
+
+/**
+ * Feedback about the room you're in: a phone's room has no account menu to
+ * send it from, and a step back is another page to be about.
+ */
+function FeedbackItem() {
+  // Rendered as the menu opens: the sheet is ready by the time it's picked.
+  useEffect(() => warmFeedbackSheet(), []);
+  return (
+    <ActionMenuItem
+      icon={<MessageSquareText />}
+      onSelect={() => openFeedbackSheet()}
+    >
+      Send feedback
+    </ActionMenuItem>
   );
 }
 

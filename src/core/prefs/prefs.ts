@@ -16,21 +16,18 @@ export const PREFS_STORAGE_KEY = "terpsicle:prefs";
  */
 export const CHAT_RULES_SEEN_MAX = 200;
 
-/** Whether you've closed Chat's room rules with "Got it" or a first post. */
+/** Whether you've ended Chat's posting note with a first post. */
 export function chatRulesSeen(prefs: SyncedPrefs): boolean {
-  // Once for all of Chat, not once a course: one acknowledgement, the
-  // owner's Dec 9 note ("separate acknowledgement for each thing instead of
-  // just one"). The list stays as it was stored, so any course's Got it
-  // counts.
+  // Once for all of Chat, not once a course. The list stays as it was stored,
+  // so any course in it counts.
   return (prefs.chatRules?.seen.length ?? 0) > 0;
 }
 
 /**
- * Whether to show Chat's room rules, null while it can't be known yet:
- * "seen" only grows, so this device's copy saying so is final at once; "not
- * yet" waits for the account (`settled`), which may have closed them on
- * another device. A returning reader's room never moves for a card that
- * was never coming (review round 20: messages jumped 74px at 1.2s).
+ * Whether to show Chat's room rules, null while it can't be known yet: "seen"
+ * only grows, so this device's copy saying so is final at once; "not yet" waits
+ * for the account (`settled`), which may have closed them on another device. A
+ * returning reader's messages never move for a card that was never coming.
  */
 export function chatRulesSeenNow(
   prefs: SyncedPrefs | null,

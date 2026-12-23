@@ -2,7 +2,11 @@
 // ../published): the term, the course (whose rooms `roomsForCourse`
 // derives), the academic calendar (for retention) and Chat's term. Rooms are
 // never listed from storage (V2.md §8.3).
-import { chatTerm, termTagCandidates } from "~/core/catalog/term-tag";
+import {
+  chatTerm,
+  isFallOrSpring,
+  termTagCandidates,
+} from "~/core/catalog/term-tag";
 import { type RoomTree, roomsForCourse } from "~/core/chat";
 import {
   type AcademicCalendar,
@@ -58,28 +62,43 @@ export async function loadChatCourse(
 
 /**
  * Chat's term at `now`, as the chat list works it out: the listed term in
- * session in College Park, or between terms the next to start. Joining
- * another term's chat is refused (owner, 2026-09-29), and a Chat link, which
- * names no term, means this one.
+ * session in College Park, or between terms the next to start, a winter or
+ * summer only for someone with a class in it. `classesIn` reads that from the
+ * person's synced plans, for the listed terms that are a winter or a summer
+ * (none are read when there are none). Joining another term's chat is refused,
+ * and a Chat link, which names no term, means this one.
  */
 export async function loadChatTerm(
   bucket: R2Bucket,
   now: Date,
+  classesIn: (
+    termIds: readonly TermId[],
+  ) => Promise<(termId: TermId) => boolean>,
 ): Promise<TermId | null> {
   const today: IsoDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York",
   }).format(now);
   const read = memoJson(bucket);
   const terms = await readPublished(read, TERMS_KEY, TermsFileSchema);
-  const listed = terms?.terms.map((t) => t.id) ?? [];
-  const calendars = await Promise.all(
-    termTagCandidates(today)
-      .filter((id) => listed.includes(id))
-      .map((id) => readCalendar(read, id)),
-  );
+  const listed = terms?.terms ?? [];
+  const seasonal = listed.map((t) => t.id).filter((id) => !isFallOrSpring(id));
+  const [calendars, taking] = await Promise.all([
+    Promise.all(
+      termTagCandidates(today)
+        .filter((id) => listed.some((t) => t.id === id))
+        .map((id) => readCalendar(read, id)),
+    ),
+    seasonal.length > 0 ? classesIn(seasonal) : () => false,
+  ]);
   return chatTerm(
     today,
     listed,
     calendars.filter((c) => c !== null),
+    taking,
   );
 }
+
+/** For a caller with no person: only the fall or spring term counts. */
+export const NO_CLASSES =
+  async (): Promise<(termId: TermId) => boolean> => () =>
+    false;

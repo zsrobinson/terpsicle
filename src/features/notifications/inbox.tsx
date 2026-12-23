@@ -31,7 +31,7 @@ import type {
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
-import { GroupHeader, ListRow, RowList } from "~/ui/list-row";
+import { GroupHeader, ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import {
   Popover,
@@ -45,12 +45,10 @@ import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { inboxQuery, notificationsKeys, setUnread, useUnread } from "./queries";
 
-// Notifications, behind the bell (docs/V2.md §6.7; the design's desktop
-// inbox): "Notifications" and "Mark all read", then Today, Yesterday and
-// Earlier, each row its product's mark, a bold title, the words, "Chat ·
-// 2m" and a dot while it's unread, and "Notification settings" at the
-// foot. A popover under the bell on desktop, the kit's sheet on phones.
-// Loaded on the bell's first hover, focus or open (./bell.tsx).
+// Notifications, behind the bell (docs/V2.md §6.7): "Mark all read", then
+// Today, Yesterday and Earlier, and "Notification settings" at the foot. A
+// popover under the bell on desktop, the kit's sheet on phones. Loaded on the
+// bell's first hover, focus or open (./bell.tsx).
 
 type InboxPages = InfiniteData<NotificationsInboxResult>;
 
@@ -205,7 +203,8 @@ function InboxRow({
         href={item.url}
         onClick={(event) => onOpen(event, item)}
         className={cn(
-          "block text-sm after:absolute after:inset-0",
+          "block text-sm",
+          ROW_COVER,
           unread ? "font-semibold" : "text-muted",
         )}
       >
@@ -339,15 +338,12 @@ export function InboxSurface({
   open,
   onOpenChange,
   anchor,
-  side = "bottom",
   returnFocus,
   mobile,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   anchor: RefObject<HTMLButtonElement | null>;
-  /** Under the bell, or beside it. */
-  side?: "bottom" | "right";
   /** Hands focus back to the bell as the list closes (./bell.tsx). */
   returnFocus: () => void;
   mobile: boolean;
@@ -393,7 +389,7 @@ export function InboxSurface({
     >
       <PopoverAnchor virtualRef={anchor} />
       <PopoverContent
-        side={side}
+        side="bottom"
         align="end"
         role="dialog"
         aria-label="Notifications"

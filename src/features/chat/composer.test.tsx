@@ -1,8 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "~/ui/tooltip";
-import { ANSWERS_HINT, Composer } from "./composer";
+import { ANSWERS_HINT, Composer, ROOM_RULE } from "./composer";
+import { forgetUnsent, useReplyIn } from "./unsent";
+
+const ROOM = "202701:CMSC351";
 
 const MEMBERS = [
   { directoryId: "hlee", name: "Hannah Lee" },
@@ -10,15 +19,23 @@ const MEMBERS = [
   { directoryId: "oali", name: "Omar Ali" },
 ];
 
+/** The message a reply answers. */
+const NOOR = {
+  id: "msg-0000001",
+  createdAt: "2026-09-25T12:00:00.000Z",
+  name: "Noor Haddad",
+};
+
 function composer(
   disabledReason: string | null = null,
   loadMembers?: () => Promise<typeof MEMBERS>,
 ) {
   const onSend = vi.fn();
   const onTyping = vi.fn();
-  render(
+  const { unmount } = render(
     <TooltipProvider delayDuration={0}>
       <Composer
+        room={ROOM}
         label="Message CMSC351 · everyone"
         placeholder="Message CMSC351 · everyone"
         disabledReason={disabledReason}
@@ -28,10 +45,11 @@ function composer(
       />
     </TooltipProvider>,
   );
-  return { onSend, onTyping, user: userEvent.setup() };
+  return { onSend, onTyping, unmount, user: userEvent.setup() };
 }
 
 describe("Composer", () => {
+  afterEach(forgetUnsent);
   beforeEach(() => localStorage.removeItem("terpsicle:chat-answers-hint-seen"));
 
   it("sends on Enter, keeps Shift+Enter for a new line, and says you're typing", async () => {
@@ -43,26 +61,38 @@ describe("Composer", () => {
     expect(onTyping).toHaveBeenCalled();
     expect(onSend).not.toHaveBeenCalled();
     await user.keyboard("{Enter}");
-    expect(onSend).toHaveBeenCalledWith("quiz on\nfriday?");
+    expect(onSend).toHaveBeenCalledWith("quiz on\nfriday?", null);
     expect(field).toHaveValue("");
   });
 
-  it("says who you're replying to, and × or Esc takes the reply back", async () => {
-    const onCancelReply = vi.fn();
-    const user = userEvent.setup();
-    render(
+  it("says the posting note under the field, but not while a phone's keyboard is up or someone's typing", () => {
+    const at = (props: { writing?: boolean; typing?: string }) => (
       <TooltipProvider delayDuration={0}>
         <Composer
+          room={ROOM}
           label="Message CMSC351 · everyone"
           placeholder="Message CMSC351 · everyone"
           disabledReason={null}
-          onSend={vi.fn()}
-          onTyping={vi.fn()}
-          replyingTo={{ id: "msg-0000001", name: "Noor Haddad" }}
-          onCancelReply={onCancelReply}
+          onSend={() => {}}
+          onTyping={() => {}}
+          note={ROOM_RULE}
+          {...props}
         />
-      </TooltipProvider>,
+      </TooltipProvider>
     );
+    const { rerender } = render(at({}));
+    expect(screen.getByText(ROOM_RULE)).toBeVisible();
+    rerender(at({ writing: true }));
+    expect(screen.queryByText(ROOM_RULE)).toBeNull();
+    rerender(at({ typing: "Noor is typing…" }));
+    expect(screen.queryByText(ROOM_RULE)).toBeNull();
+  });
+
+  it("says who you're replying to, and × or Esc takes the reply back", async () => {
+    const { onSend, user } = composer();
+    const { result } = renderHook(() => useReplyIn(ROOM));
+    const reply = () => act(() => result.current[1](NOOR));
+    reply();
     expect(screen.getByTestId("replying-to")).toHaveTextContent(
       "Replying to Noor Haddad",
     );
@@ -70,14 +100,35 @@ describe("Composer", () => {
     const field = screen.getByRole("textbox", { name: "Reply to Noor Haddad" });
     expect(field).toHaveFocus();
     await user.keyboard("{Escape}");
-    expect(onCancelReply).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("replying-to")).toBeNull();
+    reply();
     const cancel = screen.getByRole("button", { name: "Cancel reply" });
     await user.hover(cancel);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Cancel reply",
     );
     await user.click(cancel);
-    expect(onCancelReply).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("replying-to")).toBeNull();
+    // Taken back, the next one answers nothing.
+    await user.keyboard("ok{Enter}");
+    expect(onSend).toHaveBeenLastCalledWith("ok", null);
+    reply();
+    await user.keyboard("thanks{Enter}");
+    expect(onSend).toHaveBeenLastCalledWith("thanks", "msg-0000001");
+    expect(screen.queryByTestId("replying-to")).toBeNull();
+  });
+
+  it("keeps a reply you haven't sent with its words, and leaves focus alone when you're back", async () => {
+    const { unmount, user } = composer();
+    const { result } = renderHook(() => useReplyIn(ROOM));
+    act(() => result.current[1](NOOR));
+    await user.keyboard("same here");
+    unmount();
+    composer();
+    expect(screen.getByTestId("replying-to")).toHaveTextContent("Noor Haddad");
+    const field = screen.getByRole("textbox", { name: "Reply to Noor Haddad" });
+    expect(field).toHaveValue("same here");
+    expect(field).not.toHaveFocus();
   });
 
   it("won't send nothing", async () => {
@@ -109,7 +160,7 @@ describe("Composer", () => {
     await user.type(field, "here are the answers to hw 3");
     expect(screen.getByRole("status")).toHaveTextContent(ANSWERS_HINT);
     await user.keyboard("{Enter}");
-    expect(onSend).toHaveBeenCalledWith("here are the answers to hw 3");
+    expect(onSend).toHaveBeenCalledWith("here are the answers to hw 3", null);
     await user.type(field, "quiz 4: 1. B 2. C 3. A 4. D");
     expect(screen.queryByRole("status")).toBeNull();
     // Remembered for this browser.
@@ -155,7 +206,7 @@ describe("Composer", () => {
       expect(list).not.toBeInTheDocument();
       expect(field).toHaveValue("hi @Hannah Kim ");
       await user.type(field, "see you there{Enter}");
-      expect(onSend).toHaveBeenCalledWith("hi @Hannah Kim see you there");
+      expect(onSend).toHaveBeenCalledWith("hi @Hannah Kim see you there", null);
     });
 
     it("marks who Enter picks, where the pointer is and then as you type on", async () => {
@@ -200,7 +251,7 @@ describe("Composer", () => {
       await user.type(field, "@zed");
       expect(screen.queryByRole("listbox")).toBeNull();
       await user.keyboard("{Enter}");
-      expect(onSend).toHaveBeenCalledWith("@zed");
+      expect(onSend).toHaveBeenCalledWith("@zed", null);
     });
   });
 });

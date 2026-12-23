@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { CourseSearchRow } from "~/core/schema";
 import { aMyReview, aPublicReview } from "~/fixtures";
 import {
   combinedRatingWords,
   combineRatings,
   formatStars,
-  matchCourses,
   notPostedWords,
   REVIEW_HELD_WORDS,
   reviewStanding,
@@ -168,34 +166,5 @@ describe("writeResultWords", () => {
     expect(waitWords(60)).toBe("1 hour");
     expect(waitWords(5 * 3600)).toBe("5 hours");
     expect(waitWords(25 * 3600)).toBe("2 days");
-  });
-});
-
-describe("matchCourses", () => {
-  const row = (code: string, title: string): CourseSearchRow => [
-    code,
-    title,
-    3,
-    3,
-    [],
-  ];
-  const rows = [
-    row("CMSC131", "Object-Oriented Programming I"),
-    row("CMSC351", "Algorithms"),
-    row("MATH401", "Applications of Linear Algebra"),
-    row("STAT400", "Applied Probability and Statistics I"),
-  ];
-  const codes = (q: string) => matchCourses(rows, q).map((r) => r[0]);
-
-  it("finds by code, with or without the space, in any case", () => {
-    expect(codes("cmsc3")).toEqual(["CMSC351"]);
-    expect(codes("CMSC 351")).toEqual(["CMSC351"]);
-    expect(codes("cmsc")).toEqual(["CMSC131", "CMSC351"]);
-  });
-
-  it("finds by every word of the title, after the codes", () => {
-    expect(codes("algebra linear")).toEqual(["MATH401"]);
-    expect(codes("appl")).toEqual(["MATH401", "STAT400"]);
-    expect(codes("   ")).toEqual([]);
   });
 });

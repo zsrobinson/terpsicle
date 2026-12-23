@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { Undo2 } from "lucide-react";
-import type { ReactNode } from "react";
-import { toast } from "sonner";
+import { isValidElement, type ReactNode } from "react";
+import { toast, useSonner } from "sonner";
 import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
 import { RELOAD_TOOLTIP, type ReloadTarget, reloadPage } from "~/ui/reload";
@@ -35,9 +35,8 @@ function settlePrevious(id: string): void {
 
 /**
  * The sonner id on screen for each of our ids. A toast that's still up is
- * replaced in place (the same sonner id). One that has left gets a fresh id:
- * sonner's Toaster merges an update into a toast that's still animating out,
- * and it leaves with it (a Delete right after Undo showed nothing).
+ * replaced in place. One that has left gets a fresh id: sonner's Toaster merges
+ * an update into a toast that's still animating out, and it leaves with it.
  */
 const onScreen = new Map<string, string>();
 let shown = 0;
@@ -71,16 +70,15 @@ function vacate(id: string, sonnerId: string): void {
 }
 
 /**
- * A toast's button, with its tooltip and shortcut (every control has one).
- * A finger pressing it ticks on iPhone (`haptic`, on by default): the
- * reversal gets the tick, never the destructive change before it.
+ * A toast's button, with its tooltip and shortcut. A finger pressing it ticks
+ * on iPhone (./haptic): the reversal gets the tick, never the destructive
+ * change before it.
  */
 export function ToastAction({
   label,
   tooltip = label,
   shortcut,
   icon = <Undo2 size={13} aria-hidden="true" />,
-  haptic = true,
   onClick,
   onFocus,
   onBlur,
@@ -90,7 +88,6 @@ export function ToastAction({
   tooltip?: string;
   shortcut?: string;
   icon?: ReactNode;
-  haptic?: boolean;
   onClick: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -99,21 +96,63 @@ export function ToastAction({
     <WithTooltip label={tooltip} shortcut={shortcut}>
       <button
         type="button"
+        // What a resting drawer hides (styles.css): named, since a rule on
+        // a toast's every `button` restyled all of the page's on each move.
+        data-toast-action=""
         onClick={onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        // 44px on phones, where the toast is a thumb's reach from the edge.
+        // On a phone it's 36px to see and 44px to hit, as every small button
+        // is, so a toast is no taller than the resting drawer it sits on.
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "relative ml-auto h-11 md:h-7",
+          "relative ml-auto",
         )}
       >
         {icon}
         {label}
-        {haptic ? <HapticTap /> : null}
+        <HapticTap />
       </button>
     </WithTooltip>
   );
+}
+
+/** Whether a toast is up: what else would speak over the page waits. */
+export function useToastUp(): boolean {
+  // For the render as one comes or goes. Its own list starts empty, and
+  // misses a toast that was up before this mounted: sonner's store has it.
+  useSonner();
+  return toast.getToasts().length > 0;
+}
+
+/** What the front toast says, for a place that says it instead. */
+export type ToastWords = {
+  id: string | number;
+  message: string;
+  description: string | null;
+  /** Its button: Undo, Try again. */
+  action: ReactNode;
+};
+
+/**
+ * The front toast, for a resting phone drawer, whose one row says it in place
+ * of its own words (~/components/workbench/drawer): sonner still times it and
+ * reads it out, unseen. Null when none is up.
+ */
+export function useFrontToast(): ToastWords | null {
+  useSonner();
+  // The newest is last. One that's leaving isn't in the list.
+  const front = toast.getToasts().at(-1);
+  if (!front || !("title" in front) || typeof front.title !== "string")
+    return null;
+  const { id, title, description, action } = front;
+  return {
+    id,
+    message: title,
+    description: typeof description === "string" ? description : null,
+    // Every toast's button is a `ToastAction`, never sonner's own shape.
+    action: isValidElement(action) ? action : null,
+  };
 }
 
 export type UndoToast = {
@@ -193,9 +232,9 @@ export function undoToast({
 let notes = 0;
 
 /**
- * A quiet line: something didn't go through, or needs no action. With
- * `retry`, it offers "Try again" where trying again can help; with `reload`,
- * "Reload" where only a newer version of the page can.
+ * A quiet line: something didn't go through, or needs no action. `retry` offers
+ * "Try again" where that can help; `reload` offers "Reload" where only a newer
+ * version of the page can; `action` offers its own.
  */
 export function noteToast(
   message: string,
@@ -205,10 +244,16 @@ export function noteToast(
     retry?: () => void;
     /** Reload this page, or `{href}` when the address has moved on since. */
     reload?: false | ReloadTarget;
+    /** Somewhere to go from here: "Show", where a new task is. */
+    action?: { label: string; onClick: () => void };
   } = {},
 ): void {
   const { description, reload } = options;
-  const retry = reload ? () => reloadPage(reload) : options.retry;
+  const action = reload
+    ? { label: "Reload", onClick: () => reloadPage(reload) }
+    : options.retry
+      ? { label: "Try again", onClick: options.retry }
+      : options.action;
   // A note that takes an undo toast's place settles it, as a new undo would.
   if (options.id) settlePrevious(options.id);
   const slot = options.id;
@@ -219,16 +264,16 @@ export function noteToast(
   toast(message, {
     id,
     description,
-    duration: retry ? UNDO_MS : NOTE_MS,
-    action: retry ? (
+    duration: action ? UNDO_MS : NOTE_MS,
+    action: action ? (
       <ToastAction
-        label={reload ? "Reload" : "Try again"}
-        tooltip={reload ? RELOAD_TOOLTIP : "Try again"}
+        label={action.label}
+        tooltip={reload ? RELOAD_TOOLTIP : undefined}
         icon={null}
         onClick={() => {
           leave();
           toast.dismiss(id);
-          retry();
+          action.onClick();
         }}
       />
     ) : undefined,

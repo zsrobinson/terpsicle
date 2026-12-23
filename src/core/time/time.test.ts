@@ -28,6 +28,7 @@ import {
 } from "./slots";
 import {
   blockWeekItems,
+  courseNoTimes,
   dateSpansIntersect,
   hasSetTimes,
   itemsOverlap,
@@ -151,6 +152,26 @@ describe("week items", () => {
     expect(sectionWeekItems("CMSC351", section)).toBe(items);
     expect(hasSetTimes(section)).toBe(true);
     expect(hasSetTimes(aSection({ meetings: [] }))).toBe(false);
+  });
+
+  it("says why a course has nothing to draw on a week", () => {
+    const untimed = { timed: false, building: null, room: null } as const;
+    const contact = aSection({ code: "0101", meetings: [] });
+    const online = aSection({
+      code: "0102",
+      delivery: "online-async",
+      meetings: [{ ...aMeeting(), ...untimed }],
+    });
+    const timed = aSection({ code: "0103" });
+    expect(courseNoTimes({ sections: [contact] })).toBe("contact-department");
+    expect(courseNoTimes({ sections: [online] })).toBe("online");
+    expect(courseNoTimes({ sections: [{ ...online, delivery: "f2f" }] })).toBe(
+      "times-tba",
+    );
+    // Not all for one reason: only that none is set.
+    expect(courseNoTimes({ sections: [contact, online] })).toBe("times-tba");
+    expect(courseNoTimes({ sections: [contact, timed] })).toBeNull();
+    expect(courseNoTimes({ sections: [] })).toBeNull();
   });
 
   it("marks online meetings as not in person", () => {

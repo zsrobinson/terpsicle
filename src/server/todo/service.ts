@@ -34,11 +34,11 @@ import {
   type TodoSaveTaskInput,
   type TodoSaveTaskResult,
 } from "~/core/schema";
+import { newYorkDateOf } from "~/core/time/zones";
 import {
   connectFailure,
   fromFileItem,
   keepInWindow,
-  newYorkDateOf,
   nextFetch,
   ownTaskDue,
   parseFeedLink,

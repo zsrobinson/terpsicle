@@ -125,16 +125,14 @@ function PopoverContent({
   return (
     <PopoverPrimitive.Portal>
       <RowSize size="panel">
-        <PopoverPrimitive.Positioner
+        <PopoverPositioner
           anchor={shared?.anchor}
           side={side}
           align={align}
           sideOffset={sideOffset}
           alignOffset={alignOffset}
           // Keeps popovers off the screen's edge on phones.
-          collisionPadding={underBar(collisionPadding)}
-          {...POSITIONER}
-          className={POPUP_LAYER}
+          collisionPadding={collisionPadding}
         >
           <PopoverPrimitive.Popup
             ref={popup}
@@ -152,9 +150,24 @@ function PopoverContent({
             )}
             {...props}
           />
-        </PopoverPrimitive.Positioner>
+        </PopoverPositioner>
       </RowSize>
     </PopoverPrimitive.Portal>
+  );
+}
+
+/** As `MenuPositioner`: measures the bar only while the popover is open. */
+function PopoverPositioner({
+  collisionPadding,
+  ...props
+}: PopoverPrimitive.Positioner.Props) {
+  return (
+    <PopoverPrimitive.Positioner
+      {...POSITIONER}
+      className={POPUP_LAYER}
+      collisionPadding={underBar(collisionPadding)}
+      {...props}
+    />
   );
 }
 

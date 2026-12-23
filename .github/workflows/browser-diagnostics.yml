@@ -40,11 +40,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
-      # `list` writes each result as it comes, so a shard that's cut short
-      # still says what it got through.
-      - run: pnpm test:e2e --workers=2 --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.project == 'desktop' && 5 || 3 }} --reporter=list,github,html
-        env:
-          PLAYWRIGHT_HTML_OPEN: never
+        with:
+          fonts: "true"
+      - run: pnpm exec playwright test -c playwright.regression.config.ts --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.project == 'desktop' && 5 || 3 }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -65,6 +63,7 @@ jobs:
       - uses: ./.github/actions/playwright
         with:
           only-shell: "true"
+          fonts: "true"
       - name: Render the family at phone and desktop widths, in both themes
         env:
           URL: ${{ inputs.url }}

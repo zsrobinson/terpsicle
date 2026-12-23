@@ -51,8 +51,11 @@ export function registerServiceWorker(
 /**
  * Calls `onUpdateReady` when a new version is installed and waiting behind
  * the one running this page. Its argument asks the new one to take over,
- * then reloads once it has. A first install (nothing controlling the page
- * yet) takes over on its own and isn't an update.
+ * then reloads once it has. A first install takes over on its own and isn't
+ * an update: nothing controls the page yet, or what does is another
+ * registration's (site data cleared, or the worker unregistered, with a tab
+ * of it still open), and this registration has no version running for the
+ * new one to wait behind.
  */
 export function watchForUpdates(
   registration: ServiceWorkerRegistration,
@@ -62,7 +65,8 @@ export function watchForUpdates(
 ): void {
   let offered: ServiceWorker | null = null;
   const offer = (worker: ServiceWorker) => {
-    if (!container.controller || offered === worker) return;
+    if (!container.controller || !registration.active || offered === worker)
+      return;
     offered = worker;
     onUpdateReady(() => {
       let reloading = false;

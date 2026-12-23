@@ -4,17 +4,13 @@ import { SignInPanel } from "~/features/auth/sign-in-panel";
 import { SitePage } from "~/features/site/site-page";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
-import {
-  SETTINGS_PATH,
-  type SettingsSectionId,
-  settingsSection,
-} from "./sections";
+import { type SettingsSectionId, settingsSection } from "./sections";
 
 /**
- * One section of Settings as its own page (`/settings/account`, …): a
- * reading page in the site's frame, its title from the sections' list, and
- * Back to Settings over it. Its parts are the kit's `PageSection`s at the
- * reading size; a form lays each setting out as `SettingRow`s.
+ * One section of Settings as its own page (`/settings/account`, …): a reading
+ * page in the site's frame, its title from the sections' list. The way back is
+ * the bar's "Settings ›" (~/components/app-bar), so there's none over the
+ * title. A form lays each setting out as `SettingRow`s.
  */
 export function SettingsSectionPage({
   id,
@@ -32,12 +28,7 @@ export function SettingsSectionPage({
   const section = settingsSection(id);
   return (
     <SitePage layout="text">
-      <PageHeader
-        size="reading"
-        title={section.title}
-        back={{ label: "Settings", to: SETTINGS_PATH }}
-        status={status}
-      />
+      <PageHeader size="reading" title={section.title} status={status} />
       <div aria-live="polite" aria-busy={busy} className="flex flex-col gap-8">
         {children}
       </div>

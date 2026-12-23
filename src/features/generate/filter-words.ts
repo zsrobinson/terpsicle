@@ -1,4 +1,4 @@
-import type { Day, FilterCount, MustHaves, RankFactor } from "~/core/schema";
+import type { Day, FilterCount, RankFactor } from "~/core/schema";
 import { DAY_LONG_NAMES, DAY_SHORT_NAMES, sortDays } from "~/core/time";
 
 // The words and choices Generate's filters and Prefer share between the
@@ -44,10 +44,9 @@ export const START_OPTIONS = [8, 9, 10, 11, 12, 13].map((h) => h * 60);
 export const END_OPTIONS = [14, 15, 16, 17, 18, 19, 20, 21].map((h) => h * 60);
 export const WEEKDAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
 /**
- * "hides 38", "hides 38+": how many more plans fit with the filter off;
- * nothing when none. Not "−38", which read as a score, and not "38 out",
- * which beside the band's "Best of 620" read as a part of those 620 when
- * it's plans on top of them.
+ * "hides 38", "hides 38+": how many more plans fit with the filter off; nothing
+ * when none. Not "−38", which reads as a score, nor "38 out", which beside
+ * "Best of 620" reads as a part of those 620 when it's plans on top of them.
  */
 export function countText(count: FilterCount | undefined): string | null {
   if (!count || count.removed === 0) return null;
@@ -77,15 +76,4 @@ export function daysOffLabel(days: readonly Day[]): string {
 export function creditValue(text: string): number | null {
   const n = Number.parseFloat(text);
   return Number.isFinite(n) && n >= 0 && n <= 30 ? n : null;
-}
-
-/** "12–16 credits", "12+ credits", "Up to 16 credits". */
-export function creditsLabel({
-  min,
-  max,
-}: MustHaves["credits"]): string | null {
-  if (min !== null && max !== null) return `${min}–${max} credits`;
-  if (min !== null) return `${min}+ credits`;
-  if (max !== null) return `Up to ${max} credits`;
-  return null;
 }

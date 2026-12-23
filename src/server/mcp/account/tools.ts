@@ -23,7 +23,7 @@ import {
   TodoSaveTaskInputSchema,
   TodoTaskUidSchema,
 } from "~/core/schema/todo-api";
-import { newYorkDateOf } from "~/core/todo/zones";
+import { newYorkDateOf } from "~/core/time/zones";
 import type { IdentityRouteContext } from "../../auth/api";
 import type { AuthUser } from "../../auth/session";
 import { getSettings as notificationSettings } from "../../notifications/api";

@@ -2,15 +2,14 @@ import { courseOfferings, type TaughtRow, taughtBy } from "../history";
 import type { CourseCode } from "../schema";
 import type { HistoryDept } from "../schema/history";
 
-// An instructor PlanetTerp doesn't know (owner, 2026-09-30: "every instructor
-// row is clickable"): about 500 names in the instructor history join no
-// PlanetTerp slug, so they have no ratings, grades or reviews of theirs to
-// show. Their page is our own, from the history alone: what they taught,
-// term by term, and the box to be the first to review them.
+// An instructor PlanetTerp doesn't know: about 500 names in the instructor
+// history join no PlanetTerp slug, so they have no ratings, grades or reviews
+// of theirs to show. Their page is our own, from the history alone: what they
+// taught, term by term, and the box to be the first to review them.
 //
-// Their address is their name (`/reviews/jane-doe`), always with the course
-// it was reached from (`?course=CMSC351`): that course's department history
-// is where the name is looked up, since nothing indexes these names.
+// Their address is their name (`/reviews/jane-doe`), always with the course it
+// was reached from (`?course=CMSC351`): that course's department history is
+// where the name is looked up, since nothing indexes these names.
 
 /** A history name's address: "Jane Q. Doe-Smith" → "jane-q-doe-smith". */
 export function historyInstructorSlug(name: string): string {

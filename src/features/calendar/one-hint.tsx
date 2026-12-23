@@ -15,7 +15,7 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import { useInView } from "~/features/schedule/schedule-view";
 import { tabById } from "~/features/schedule/tabs";
 import { useIsMobile, usePressWord } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
@@ -23,11 +23,11 @@ import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
-// One hint at a time (21B, the owner's pick, 2026-12-07; docs/decisions.md,
-// "One hint at a time"): the first time something worth knowing comes up,
-// one line in the canvas hint's place with "Got it". Which one, if any, is
-// ~/core/hints; this file reads the facts, draws it, and remembers what
-// you're done with in the synced prefs, so it's gone on every device.
+// One hint at a time (docs/decisions.md): the first time something worth
+// knowing comes up, one line in the canvas hint's place with "Got it". Which
+// one, if any, is ~/core/hints; this file reads the facts, draws it, and
+// remembers what you're done with in the synced prefs, so it's gone on every
+// device.
 
 /** Marks hints done: closed with "Got it", or their advice taken. */
 export function finishHints(ids: readonly HintId[]): void {
@@ -35,6 +35,11 @@ export function finishHints(ids: readonly HintId[]): void {
   if (withHintsDismissed(syncedPrefs(), ids) === syncedPrefs()) return;
   void saveSyncedPrefs((prefs) => withHintsDismissed(prefs, ids));
 }
+
+const NONE_DISMISSED: ReadonlySet<string> = new Set();
+
+const hintIds = (key: string): HintId[] =>
+  key ? (key.split(" ") as HintId[]) : [];
 
 /**
  * The hint to show over the week, or null. Taking a hint's advice (opening
@@ -45,20 +50,21 @@ export function finishHints(ids: readonly HintId[]): void {
 export function useOneHint(facts: HintFacts | null): HintId | null {
   const prefs = useSyncedPrefs();
   const settled = useAccountPrefsSettled();
-  const place = useScheduleView();
-  const done = hintsDone({
-    tab: place.tab,
-    drill: place.drill?.kind ?? null,
-    // A shared plan's Registered marks are the sharer's, not yours.
-    plan: facts && !facts.readOnly ? facts.plan : null,
-  });
-  const doneKey = done.join(" ");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `done` is read through its key
+  const dismissed = prefs ? dismissedHints(prefs) : NONE_DISMISSED;
+  // A shared plan's Registered marks are the sharer's, not yours.
+  const plan = facts && !facts.readOnly ? facts.plan : null;
+  // Only what's newly done, as one string, so a tool switch that finishes
+  // nothing never renders the calendar.
+  const doneKey = useInView(({ tab, drill }) =>
+    hintsDone({ tab, drill: drill?.kind ?? null, plan })
+      .filter((id) => !dismissed.has(id))
+      .join(" "),
+  );
   useEffect(() => {
-    if (done.length > 0) finishHints(done);
+    if (doneKey) finishHints(hintIds(doneKey));
   }, [doneKey]);
   if (!facts || prefs === null || !settled) return null;
-  return chooseHint(facts, new Set([...dismissedHints(prefs), ...done]));
+  return chooseHint(facts, new Set([...dismissed, ...hintIds(doneKey)]));
 }
 
 /** A hint's words, and fewer for a 768px calendar, and fewer still for a 320px phone. */
@@ -83,9 +89,8 @@ const NUMBER_WORDS = [
 ];
 
 /**
- * The overlap hint's words, from the count Problems lists (review round 13:
- * "Two things on your week overlap" beside five overlaps in Problems). One
- * overlap is two things; more are counted as Problems counts them.
+ * The overlap hint's words, from the count Problems lists. One overlap is two
+ * things; more are counted as Problems counts them.
  */
 export function overlapHintWords(overlaps: number): HintText {
   if (overlaps <= 1)
@@ -102,10 +107,9 @@ export function overlapHintWords(overlaps: number): HintText {
 }
 
 /**
- * What a hint says, in plain words: on the card and to a screen reader;
- * and in fewer, for a calendar too narrow for them on one line (768px, a
- * phone; review round 12), where the card says `short`. `overlaps` is the
- * plan's overlaps, as Problems lists them.
+ * What a hint says, in plain words: on the card and to a screen reader; and in
+ * fewer (`short`), for a calendar too narrow for them on one line. `overlaps`
+ * is the plan's overlaps, as Problems lists them.
  */
 function useHintWords(
   id: HintId,
@@ -161,7 +165,7 @@ export function OneHint({ id, overlaps }: { id: HintId; overlaps: number }) {
   return (
     <div
       data-one-hint={id}
-      // Drawn with its words, in one frame: no fade (owner, review round 13).
+      // Drawn with its words, in one frame: no fade.
       className="flex min-w-0 flex-1 items-center gap-2 text-xs"
     >
       <span
@@ -198,9 +202,9 @@ export function OneHint({ id, overlaps }: { id: HintId; overlaps: number }) {
         <Button
           size="xs"
           variant="outline"
-          // Its small size on a phone too, its 44px hit area kept (`hit`):
-          // the phone's 32px button made the one-line hint 42px, 8px past
-          // the room the week holds for it (review round 12).
+          // Its small size on a phone too, its 44px hit area kept (`hit`): the
+          // phone's 32px button would make the hint taller than the room the
+          // week holds for it.
           className="max-md:min-h-6"
           aria-describedby={wordsId}
           onClick={(event) => {

@@ -12,11 +12,10 @@ import {
 import { SCHEMA_VERSIONS } from "./versions";
 
 // Instructor history (R2 family `history/`, docs/DATA.md §3.5): our own
-// permanent record of who taught which course in each term. Testudo shows
-// only the last few terms, so the history job copies each term's sections
-// out of the catalog while it can, and a one-off script backfilled older
-// terms from PlanetTerp's grade data. Outside the `~/core/schema` barrel
-// (import `~/core/schema/history`): only Reviews and Plan read it.
+// permanent record of who taught which course in each term. Testudo shows only
+// the last few terms, so the history job copies each term's sections out of the
+// catalog while it can. Outside the `~/core/schema` barrel (import
+// `~/core/schema/history`): only Reviews and Plan read it.
 
 const historyVersion = z.literal(SCHEMA_VERSIONS.history);
 
@@ -40,11 +39,10 @@ function newestFirstUnique(values: readonly string[]): boolean {
 
 /**
  * Where a course's record for a term came from. `terpsicle`: our own copy of
- * Testudo's Schedule of Classes. `umdio`: umd.io's copy of the same schedule
- * (a backfill), every section, back to Fall 2017, winter and summer too.
- * `planetterp`: PlanetTerp's grade data (a backfill), which only knows
- * sections that reported grades. Where two exist, ours wins, then umd.io's.
- * `umdio` was added without a version bump: no client read the history yet.
+ * Testudo's Schedule of Classes. `umdio`: umd.io's copy of the same schedule (a
+ * backfill), every section, back to Fall 2017, winter and summer too.
+ * `planetterp`: PlanetTerp's grade data (a backfill), which only knows sections
+ * that reported grades. Where two exist, ours wins, then umd.io's.
  */
 export const HistorySourceSchema = z.enum(["terpsicle", "umdio", "planetterp"]);
 export type HistorySource = z.infer<typeof HistorySourceSchema>;

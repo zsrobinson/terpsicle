@@ -121,7 +121,23 @@ function indexDocs(docs: readonly CourseSearchDoc[]): CourseSearch {
   return { mini, codes: docs.map((d) => d.code).sort() };
 }
 
-/** A term's courses, with their instructors (Schedule, Generate). */
+/** How many courses a step of `buildSearch` indexes: a few milliseconds. */
+const BUILD_STEP = 200;
+
+/**
+ * The same index, built in steps with a turn between them (MiniSearch's
+ * `addAllAsync`): a term is a tenth of a second in one go, and that landed
+ * on the first letter typed.
+ */
+export async function buildSearch(
+  docs: readonly CourseSearchDoc[],
+): Promise<CourseSearch> {
+  const mini = new MiniSearch<CourseSearchDoc>(MINISEARCH_OPTIONS);
+  await mini.addAllAsync(docs, { chunkSize: BUILD_STEP });
+  return { mini, codes: docs.map((d) => d.code).sort() };
+}
+
+/** A term's courses, with their instructors. */
 export function createCourseSearch(courses: Iterable<Course>): CourseSearch {
   return indexDocs([...courses].map(courseSearchDoc));
 }

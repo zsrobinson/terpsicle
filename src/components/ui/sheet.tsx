@@ -9,34 +9,26 @@ import {
 } from "react";
 import { HapticTap } from "./haptic";
 import { RowSize } from "./list-row";
+import { focusQuietly } from "./popup-focus";
 import { RADIUS } from "./radius";
 import { usePageIndent } from "./sheet-indent";
 import { WithTooltip } from "./tooltip";
 
-// The phone sheet (docs/COHESION.md §1.5): what a desktop popover becomes
-// on a phone, a Base UI Drawer from the bottom edge with a grabber, a
-// keyline and the drawer's offset along its top, square like the rest of
-// the Ink brand. A swipe down (a quick flick is enough), a tap above it or
-// Esc closes it, and the page behind scales back (./sheet-indent.tsx), from
-// wherever it was opened, the workbench drawer included. Its
-// heading is the caller's, wrapped in `SheetTitle` so the sheet is named by
-// it: `<PageHeader size="panel" title={<SheetTitle render={<span />}>…`.
+// The phone sheet (docs/COHESION.md §1.5): what a desktop popover becomes on a
+// phone, a Base UI Drawer from the bottom edge with a grabber. A swipe down, a
+// tap above it or Esc closes it, and the page behind scales back
+// (./sheet-indent.tsx). Its heading is the caller's, wrapped in `SheetTitle` so
+// the sheet is named by it: `<PageHeader size="panel" title={<SheetTitle
+// render={<span />}>…`.
 //
-// Detents, as iOS names them: by default the sheet is as tall as what's in
-// it (up to the screen, less the gap at the top). With
-// `detents={["medium", "large"]}` it opens at half the screen, and a drag or
-// a tap on the grabber takes it to full and back.
+// By default it's as tall as what's in it. With `detents={["medium", "large"]}`
+// it opens at half the screen, and a drag or a tap on the grabber takes it to
+// full and back.
 //
-// Motion is the drawer docs': --dur-sheet (450ms) on --ease-sheet, and a
-// release as quick as the fling. Reduce Motion: no slide and no scale-back,
-// the sheet fades.
-//
-// It's modal over everything, the phone's tab bar included, as iOS's sheets
-// are: it goes to the end of <body>, past the tab bar (z-40), with its own
-// backdrop, wherever it was opened from. Opened inside the workbench drawer
-// (a Base UI drawer too, inside the page's stacking context), Base UI would
-// nest it in that drawer's portal, under the tab bar and with no backdrop:
-// a course's Reviews preview ended under the bar.
+// It's modal over everything, the phone's tab bar included: it goes to the end
+// of <body> with its own backdrop, wherever it was opened from. Opened inside
+// the workbench drawer (a Base UI drawer too), Base UI would nest it in that
+// drawer's portal, under the tab bar and with no backdrop.
 
 /**
  * The sheet's name for assistive tech: wrap the visible heading in it, an
@@ -65,10 +57,10 @@ function topLayer(): HTMLElement | undefined {
 // Base UI's snap points: a fraction of the viewport. The large sheet is the
 // screen less its top gap, so 1 lands it there (and marks `data-expanded`).
 /**
- * A sheet's surface, the workbench drawer's too: the popover step off
- * the page, and the page's own color (`bg-bg`) inside it is that same step,
- * so panels that paint the page (a sidebar layer, a sticky section label, a
- * footer) are one surface with the sheet, never a darker pane in dark.
+ * A sheet's surface, the workbench drawer's too: the page's own color (`bg-bg`)
+ * inside it is the same raised step, so panels that paint the page (a sidebar
+ * layer, a sticky label) are one surface with the sheet, never a darker pane in
+ * dark.
  */
 export const SHEET_SURFACE = "bg-raised [--bg:var(--raised)]";
 
@@ -92,6 +84,7 @@ function Sheet({
   children,
   className,
   onFocus,
+  finalFocus,
   ...props
 }: {
   open: boolean;
@@ -164,6 +157,8 @@ function Sheet({
               data-slot="sheet"
               data-detent={steps ? (large ? "large" : "medium") : undefined}
               {...props}
+              // No tooltip over the button it hands focus back to.
+              finalFocus={focusQuietly(finalFocus)}
               onFocus={(event) => {
                 onFocus?.(event);
                 // The keyboard would cover half a medium sheet: a field
@@ -181,7 +176,7 @@ function Sheet({
                   : "max-h-[calc(100dvh-var(--sheet-gap))]",
                 // Under the finger, then back on the sheet's curve.
                 "[transform:translateY(calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)))]",
-                "transition-transform duration-(--dur-sheet) ease-sheet data-swiping:select-none",
+                "transition-transform duration-(--dur-sheet) ease-sheet",
                 "data-starting-style:[transform:translateY(calc(100%+2px))] data-ending-style:[transform:translateY(calc(100%+2px))]",
                 "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]",
                 // What's below the screen's edge at medium becomes padding, so
@@ -204,6 +199,7 @@ function Sheet({
                 steps={steps !== null}
                 large={large}
                 onStep={() => setSnap(large ? first : SNAP.large)}
+                onClose={() => onOpenChange(false)}
               />
               <Drawer.Content className="flex min-h-0 flex-1 flex-col">
                 <RowSize size="panel">{children}</RowSize>
@@ -218,17 +214,18 @@ function Sheet({
 
 /**
  * The bar at the top. On a sheet with detents it's a button too: a tap steps
- * medium ↔ large (a drag anywhere on the sheet does the same). On one that
- * fits its content it's only a sign that the sheet drags.
+ * medium ↔ large. On one that fits its content, a tap closes it.
  */
 function Grabber({
   steps,
   large,
   onStep,
+  onClose,
 }: {
   steps: boolean;
   large: boolean;
   onStep: () => void;
+  onClose: () => void;
 }) {
   const bar = (
     // The workbench drawer's grabber, so every sheet has the one.
@@ -236,9 +233,14 @@ function Grabber({
   );
   if (!steps)
     return (
+      // The pointer's alone, as the tap above the sheet is: Esc closes it
+      // from the keyboard, and a screen reader's own way out from there.
       <div
         aria-hidden="true"
-        className="flex h-4 shrink-0 items-center justify-center pt-1"
+        data-slot="sheet-handle"
+        onClick={onClose}
+        // Down to the title's line: what's above the sheet closes it anyway.
+        className="relative mx-auto flex cursor-pointer h-4 w-28 shrink-0 items-center justify-center pt-1 after:absolute after:inset-x-0 after:top-0 after:h-8"
       >
         {bar}
       </div>

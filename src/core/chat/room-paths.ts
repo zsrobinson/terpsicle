@@ -12,15 +12,12 @@ import {
   type TermId,
 } from "../schema";
 
-// Every room's name and path, in one place (the owner, 2026-09-29: "make
-// sure that we clean up all the paths that name the rooms"). A room is
-// "Everyone", "Nelson's Sections" or "Section 0101", under its course's
-// code; its link is `/chat/<COURSE>/<room>`: `/chat/CMSC351/everyone`,
-// `/chat/CMSC351/0101`, `/chat/CMSC351/pedram-sadeghian`. Links name no
-// term: Chat is only ever on Chat's term (`chatTerm`), so a path and that
-// term make the room id. Everything that names a room or links to one
-// (the list, the room, Schedule, Home, Todo, notifications, pushes, the
-// digest, the inbox, admin) goes through here.
+// Every room's name and path, in one place. A room is "Everyone", "Nelson's
+// Sections" or "Section 0101", under its course's code; its link is
+// `/chat/<COURSE>/<room>`: `/chat/CMSC351/everyone`, `/chat/CMSC351/0101`,
+// `/chat/CMSC351/pedram-sadeghian`. Links name no term: Chat is only ever on
+// Chat's term (`chatTerm`), so a path and that term make the room id.
+// Everything that names a room or links to one goes through here.
 
 /** The course room's name, and its path segment. */
 export const EVERYONE_NAME = "Everyone";
@@ -110,13 +107,20 @@ export type ChatLocation = {
   readonly message?: ChatMessageId;
   /** From Schedule's "Join CMSC351 chat": join the course once signed in. */
   readonly join?: 1;
-  /** Only on older links (`/chat?term=…`): a term that isn't Chat's opens the list. */
+  /**
+   * A past term whose rooms are read-only and still kept, to read them
+   * (`pastChatTerms`); older links name a term too. Any other term that
+   * isn't Chat's opens the list.
+   */
   readonly term?: TermId;
 };
 
-/** `/chat`, `/chat/CMSC351/everyone?join=1`, `/chat/CMSC351/0101?message=…`. */
+/**
+ * `/chat`, `/chat/CMSC351/everyone?join=1`, `/chat/CMSC351/0101?message=…`,
+ * and a past term's `/chat?term=<term id>`.
+ */
 export function chatPath(at: ChatLocation = {}): string {
-  if (!at.course) return "/chat";
+  if (!at.course) return at.term ? `/chat?term=${at.term}` : "/chat";
   const params = new URLSearchParams();
   if (at.message) params.set("message", at.message);
   if (at.join) params.set("join", "1");
@@ -150,8 +154,8 @@ export function roomPath(
 /**
  * A Chat link read back: `/chat/CMSC351/0101?message=…`, or an older
  * `/chat?term=…&course=…&room=…&thread=…` (which redirects to the new
- * one). A thread's link, from before replies replaced threads
- * (2026-12-07), shows its first message. Null for anything that isn't Chat.
+ * one). An old thread's link shows its first message. Null for anything that
+ * isn't Chat.
  */
 export function parseChatPath(
   pathname: string,
@@ -160,9 +164,12 @@ export function parseChatPath(
   const message = ChatMessageIdSchema.safeParse(
     search.get("message") ?? search.get("thread"),
   );
+  const named = search.get("term");
+  const term = named && /^\d{6}$/.test(named) ? named : null;
   const extras = {
     ...(message.success ? { message: message.data } : {}),
     ...(search.get("join") === "1" ? { join: 1 as const } : {}),
+    ...(term ? { term } : {}),
   };
   const parts = pathname.replace(/\/+$/, "").split("/").slice(1);
   if (parts[0] !== "chat") return null;
@@ -172,13 +179,13 @@ export function parseChatPath(
     const course = CourseCodeSchema.safeParse(
       search.get("course") ?? room?.courseCode,
     );
-    const term = search.get("term") ?? room?.termId;
-    if (!course.success) return {};
+    const older = term ?? room?.termId;
+    if (!course.success) return term ? { term } : {};
     return {
       course: course.data,
       ...(room ? { room: roomSlug(search.get("room") ?? "") } : {}),
-      ...(term && /^\d{6}$/.test(term) ? { term } : {}),
       ...extras,
+      ...(older && /^\d{6}$/.test(older) ? { term: older } : {}),
     };
   }
   const course = CourseCodeSchema.safeParse(parts[1]);

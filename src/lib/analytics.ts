@@ -1,6 +1,6 @@
 // Anonymous product analytics (PostHog). What we track and why:
 // docs/ANALYTICS.md. Add every new event to `AnalyticsEvents` first.
-import type { PostHog } from "posthog-js";
+
 import type { CalloutId } from "~/core/home/callouts";
 import type {
   ConnectionVerdict,
@@ -28,6 +28,7 @@ import type { FeedbackProduct, FeedbackSendKind } from "~/core/schema/feedback";
 import type { FourYearProblemKind } from "~/core/schema/four-year";
 import type { InboxType } from "~/core/schema/notifications";
 import { type ClientConfig, clientConfig, type DataSource } from "./config";
+import type { startPostHog } from "./posthog-client";
 import type { ProductId } from "./products";
 
 type NoProperties = Record<string, never>;
@@ -42,7 +43,7 @@ export interface AnalyticsEvents {
   tab_opened: { tab: RailTab; via: "click" | "shortcut" };
   sidebar_collapsed: NoProperties;
   term_switched: { status: TermStatus };
-  theme_changed: { theme: Theme };
+  theme_changed: { preference: Theme };
   undo_used: { via: "shortcut" | "toast" | "menu" | "place" };
   shared_link_opened: { outcome: "ok" | "invalid" | "newer-version" };
   shared_plan_saved: { droppedSections: number };
@@ -280,49 +281,49 @@ export function analyticsEnabled(
   return (
     config.posthogToken !== undefined &&
     config.dataSource !== "mock" &&
-    config.mode !== "test" &&
+    config.mode === "production" &&
     hostname === ANALYTICS_HOST
   );
 }
 
 type Pending = { event: AnalyticsEvent; properties: object };
 
-let client: PostHog | undefined;
-let pending: Pending[] | undefined;
+let client: ReturnType<typeof startPostHog> | undefined;
+let loading = false;
+// The account boot and sign-in error effects can run before the route's
+// effect or the first idle callback.
+const pending: Pending[] = [];
 
 /**
  * Loads PostHog (its own chunk, so disabled environments never download it)
  * and flushes events tracked while it loaded. Safe to call more than once.
  */
-export async function initAnalytics(
-  config: ClientConfig = clientConfig,
-): Promise<void> {
-  if (client || pending || typeof window === "undefined") return;
-  if (!analyticsEnabled(config, window.location.hostname)) return;
-  const token = config.posthogToken;
+export async function initAnalytics(): Promise<void> {
+  if (client || loading || typeof window === "undefined") return;
+  if (!analyticsEnabled(clientConfig, window.location.hostname)) return;
+  const token = clientConfig.posthogToken;
   if (!token) return;
 
-  pending = [];
-  // Both chunks load only here, so the privacy rules add nothing to the
-  // pages' eager bundles.
-  const [{ default: posthog }, { posthogOptions, pagePrivateText }] =
-    await Promise.all([import("posthog-js"), import("./posthog-options")]);
-  posthog.init(
-    token,
-    posthogOptions(() => pagePrivateText()),
-  );
-  client = posthog;
-  for (const { event, properties } of pending)
-    client.capture(event, properties);
-  pending = undefined;
+  loading = true;
+  try {
+    const { startPostHog } = await import("./posthog-client");
+    client = startPostHog(token);
+    for (const { event, properties } of pending)
+      client.capture(event, properties);
+  } catch {
+    // A blocked or offline analytics chunk must never break the app.
+  } finally {
+    pending.length = 0;
+    loading = false;
+  }
 }
 
 let trackListener: ((event: string, properties: object) => void) | undefined;
 
 /**
  * Hears every `track()`, PostHog or not: the feedback activity log
- * (./activity-log-boot.tsx). A hook rather than an import, so this module
- * stays as small as it was on every page.
+ * (./activity-log-boot.tsx). A hook rather than an import, so this module stays
+ * small on every page.
  */
 export function onTrack(
   listener: ((event: string, properties: object) => void) | null,
@@ -337,5 +338,10 @@ export function track<E extends AnalyticsEvent>(
   // Into the page's own activity log too, for feedback (PostHog or not).
   trackListener?.(event, properties);
   if (client) client.capture(event, properties);
-  else pending?.push({ event, properties });
+  else if (
+    typeof window !== "undefined" &&
+    pending.length < 100 &&
+    analyticsEnabled(clientConfig, window.location.hostname)
+  )
+    pending.push({ event, properties });
 }

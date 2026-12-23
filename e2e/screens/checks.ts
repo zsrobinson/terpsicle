@@ -10,7 +10,8 @@ import type {
 // The gate's checks that read the page itself (docs/QUALITY-GATE.md): text
 // covered or clipped, filled buttons per view, sideways scroll, the
 // level-1 headings, a phone panel's anatomy, a figure shown twice, the
-// cursor over what you can press, and the layout shifts since the page started loading.
+// cursor over what you can press, the focus ring at every Tab stop, and the
+// layout shifts since the page started loading.
 // Axe runs beside them (../axe.ts). Each returns findings rather than
 // asserting, so one capture lists everything wrong with it.
 
@@ -20,6 +21,30 @@ export type Finding = {
   element: string;
   /** What's wrong, with the numbers. */
   detail: string;
+  /** A frame shift's frames, so it says where the frame it left came from. */
+  frames?: ShiftFrames;
+};
+
+/** The bar, part by part, in one frame while the page loaded. */
+export type BarFrame = {
+  /** ms since the page started loading. */
+  at: number;
+  /** Each frame root, then its `[data-bar-*]` parts: box and first words. */
+  parts: string[];
+  /** The app bar's HTML, without classes or icons' paths, trimmed. */
+  html: string;
+};
+
+/** A frame shift's evidence: what moved, and the bar before and after. */
+export type ShiftFrames = {
+  /** The element that moved, as it is once moved (trimmed HTML). */
+  element: string;
+  /** The bar at the first frame that drew it. */
+  first: BarFrame | null;
+  /** The bar in the last frame before the move, where that isn't the first. */
+  before?: BarFrame;
+  /** The bar in the frame that moved. */
+  moved: BarFrame | null;
 };
 
 /** One capture's record, under test-results/screens/findings/. */
@@ -61,6 +86,7 @@ export function recordLayoutShifts(frame: string): void {
       barEnd: boolean;
       from: string;
       to: string;
+      html: string;
     }[];
   };
   const store: Shift[] = [];
@@ -84,6 +110,61 @@ export function recordLayoutShifts(frame: string): void {
       .slice(0, 32);
     return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}${said ? ` "${said}"` : ""}`;
   };
+  // Markup to read, not to render: no classes, no icons' drawing, trimmed.
+  const html = (el: Element | null | undefined, max: number): string =>
+    el
+      ? el.outerHTML
+          .replace(/ class="[^"]*"/g, "")
+          .replace(/(<svg[^>]*>)[\s\S]*?(<\/svg>)/g, "$1$2")
+          .slice(0, max)
+      : "";
+  // The bar, part by part, each frame it changes while loading: a shift in
+  // it then shows the frame it left, and whose bar that was (a loading
+  // state's, inside `bar-placeholder`, or the page's own). On #510, Chat's
+  // context ran to the bar's last pixel in a first frame with no end at
+  // all, and nothing said where that frame came from.
+  const bars: {
+    at: number;
+    parts: string[];
+    html: string;
+  }[] = [];
+  (window as unknown as { __screensBars: typeof bars }).__screensBars = bars;
+  const barParts = (): string[] => {
+    const parts: string[] = [];
+    for (const root of new Set(document.querySelectorAll(frame))) {
+      const r = root.getBoundingClientRect();
+      const loading = root.closest('[data-slot="bar-placeholder"]')
+        ? " (a loading state's)"
+        : "";
+      parts.push(`${name(root)} ${box(r)}${loading}`);
+      for (const part of root.querySelectorAll(
+        "[data-bar-start], [data-bar-menu], [data-bar-context], [data-bar-end]",
+      )) {
+        const which = [...part.attributes]
+          .map((a) => a.name)
+          .find((a) => a.startsWith("data-bar-"));
+        const words = (part.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 40);
+        parts.push(
+          `  ${which} ${box(part.getBoundingClientRect())}${words ? ` "${words}"` : ""}`,
+        );
+      }
+    }
+    return parts;
+  };
+  const watchBar = () => {
+    const parts = barParts();
+    if (parts.length > 0 && bars.at(-1)?.parts.join("\n") !== parts.join("\n"))
+      bars.push({
+        at: Math.round(performance.now()),
+        parts,
+        html: html(document.querySelector('[data-slot="app-bar"]'), 2_000),
+      });
+    if (performance.now() < 8_000) requestAnimationFrame(watchBar);
+  };
+  requestAnimationFrame(watchBar);
   // A phone zooming out while the page loads, if only for a frame: its
   // browser fits a page wider than the screen, and everything fixed, the
   // tab bar first, jumps. The viewport tag's minimum-scale=1 rules it out
@@ -240,13 +321,15 @@ export function recordLayoutShifts(frame: string): void {
           sources: (shift.sources ?? []).map((s) => {
             const el =
               s.node instanceof Element ? s.node : s.node?.parentElement;
+            const inFrame = Boolean(el?.closest(frame));
             return {
               node: name(s.node),
-              frame: Boolean(el?.closest(frame)),
+              frame: inFrame,
               tabBar: Boolean(el?.closest("[data-tab-bar]")),
               barEnd: Boolean(el?.closest("[data-bar-end]")),
               from: box(s.previousRect),
               to: box(s.currentRect),
+              html: inFrame ? html(el, 600) : "",
             };
           }),
         });
@@ -255,6 +338,28 @@ export function recordLayoutShifts(frame: string): void {
   } catch {
     // A browser without the Layout Instability API: nothing to record.
   }
+}
+
+/**
+ * A frame shift's evidence from the bar's frames: the frame that moved (the
+ * last change up to the shift, as each frame is measured before it paints),
+ * the one before it, and the first, each once.
+ */
+export function shiftFrames(
+  bars: readonly BarFrame[],
+  at: number,
+  element: string,
+): ShiftFrames {
+  const upTo = bars.filter((b) => b.at <= at);
+  const moved = upTo.at(-1) ?? null;
+  const before = upTo.at(-2);
+  const first = bars[0] ?? null;
+  return {
+    element,
+    first,
+    ...(before && before !== first ? { before } : {}),
+    moved,
+  };
 }
 
 /** Frame shifts and a total over MAX_CLS, as findings. */
@@ -274,10 +379,15 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
               barEnd: boolean;
               from: string;
               to: string;
+              html: string;
             }[];
           }[];
         }
       ).__screensShifts ?? [],
+  );
+  const bars = await page.evaluate(
+    () =>
+      (window as unknown as { __screensBars?: BarFrame[] }).__screensBars ?? [],
   );
   const findings: Finding[] = [];
   const sideways = await page.evaluate(
@@ -334,6 +444,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
           check: "frame-shift",
           element: source.node,
           detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}${source.barEnd ? endAround(shift.startTime) : ""}`,
+          frames: shiftFrames(bars, shift.startTime, source.html),
         });
   const counted = shifts.filter((s) => !s.hadRecentInput);
   const total = counted.reduce((sum, s) => sum + s.value, 0);
@@ -1009,6 +1120,279 @@ export function inspectCursors(): ShownCursor[] {
 
 export async function cursors(page: Page): Promise<Finding[]> {
   return wrongCursors(await page.evaluate(inspectCursors));
+}
+
+/** What one Tab stop drew that isn't there once focus has moved on. */
+export type FocusStop = {
+  element: string;
+  /** Not drawn: no size, nothing of it shows (`opacity: 0`), or off an edge. */
+  unseen: boolean;
+  /** Every outline, ring or fill focus drew, and where. */
+  marks: {
+    /** "row" is the list row the stop is the main control of. */
+    on: "self" | "row" | "around" | "inside";
+    kind: "ring" | "fill";
+    detail: string;
+    /** A ring's strongest line against the surface it's drawn over, 1 to 21. */
+    contrast?: number;
+  }[];
+  /** It's a list row's main control: the ring belongs on the row. */
+  row: boolean;
+};
+
+/**
+ * Starts the Tab walk: a function in the page that names what has focus and
+ * what it drew. A mark counts by its difference: what's drawn on the
+ * control, around it or in it with focus there and not after, so a card's
+ * own edge or a popover's shadow isn't taken for a ring.
+ */
+export function watchFocus(): void {
+  const still = document.createElement("style");
+  // Read where a ring ends up, not partway in.
+  still.textContent =
+    "*, *::before, *::after { transition: none !important; animation: none !important }";
+  document.head.append(still);
+  type Where = FocusStop["marks"][number]["on"];
+  type Drawn = {
+    ring: string;
+    fill: string;
+    colors: string[];
+    /** Its border's color: the kit's ring is that line and the halo. */
+    border: string;
+  };
+  type Read = { on: Where; el: Element; pseudo: string | null; was: Drawn };
+  const clear = (color: string) => /^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
+  // A pixel to lay colors over each other on, in whatever form CSS has them.
+  const pixel = Object.assign(document.createElement("canvas"), {
+    width: 1,
+    height: 1,
+  }).getContext("2d", { willReadFrequently: true });
+  /** The luminance (WCAG's) of `colors` painted in order, the last on top. */
+  const luminance = (colors: readonly string[]): number => {
+    if (!pixel) return 0;
+    for (const color of colors) {
+      pixel.fillStyle = color;
+      pixel.fillRect(0, 0, 1, 1);
+    }
+    const [r = 0, g = 0, b = 0] = [...pixel.getImageData(0, 0, 1, 1).data].map(
+      (v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4),
+    );
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** The fills under an element's edge, the page's first. */
+  const under = (el: Element): string[] => {
+    const fills: string[] = [];
+    for (let up = el.parentElement; up; up = up.parentElement)
+      fills.unshift(getComputedStyle(up).backgroundColor);
+    return ["#fff", ...fills];
+  };
+  /** A line's contrast with the surface it's drawn over. */
+  const contrastOn = (el: Element, color: string): number => {
+    const surface = under(el);
+    const [a = 0, b = 0] = [luminance(surface), luminance([...surface, color])]
+      .sort((x, y) => y - x)
+      .map((l) => l + 0.05);
+    return a / b;
+  };
+  /** What an element or its pseudo-element draws now. */
+  const draws = (el: Element, pseudo: string | null): Drawn => {
+    const css = getComputedStyle(el, pseudo);
+    if (pseudo && css.content === "none")
+      return { ring: "", fill: "", colors: [], border: "" };
+    const rings: string[] = [];
+    const colors: string[] = [];
+    const width = Number.parseFloat(css.outlineWidth);
+    if (css.outlineStyle !== "none" && width > 0 && !clear(css.outlineColor)) {
+      rings.push(`outline ${css.outlineWidth} ${css.outlineColor}`);
+      colors.push(css.outlineColor);
+    }
+    // Layers apart: a comma outside a color's own parentheses.
+    for (const layer of css.boxShadow.split(/,(?![^(]*\))/)) {
+      const color = layer.match(/[a-z-]+\([^)]*\)|#[0-9a-f]+/i)?.[0];
+      const lengths = layer.replace(color ?? "", "").match(/-?[\d.]+px/g);
+      const spread = Number.parseFloat(lengths?.[3] ?? "0");
+      if (color && !clear(color) && spread > 0) {
+        rings.push(`shadow ${spread}px ${color}`);
+        colors.push(color);
+      }
+    }
+    const fill = clear(css.backgroundColor) ? "" : css.backgroundColor;
+    return {
+      ring: rings.join(" + "),
+      fill: `${fill}${css.textDecorationLine === "none" ? "" : css.textDecorationColor}`,
+      colors,
+      border:
+        Number.parseFloat(css.borderTopWidth) > 0 && !clear(css.borderTopColor)
+          ? css.borderTopColor
+          : "",
+    };
+  };
+  /**
+   * The row a stop is the main control of: a press on the row's own space
+   * lands on it (it, or its pseudo-element, covers the row), or it fills
+   * most of the row. A row's ⋯ or copy button isn't one, and rings itself.
+   */
+  const rowOf = (el: HTMLElement): Element | null => {
+    const row = el.parentElement?.closest("[data-glide-item]");
+    if (!row) return null;
+    const covers = ["::before", "::after"].some((pseudo) => {
+      const css = getComputedStyle(el, pseudo);
+      return (
+        css.content !== "none" &&
+        css.position === "absolute" &&
+        [css.top, css.right, css.bottom, css.left].every((at) => at === "0px")
+      );
+    });
+    if (covers && el.offsetParent === row) return row;
+    const area = (of: Element) => {
+      const box = of.getBoundingClientRect();
+      return box.width * box.height;
+    };
+    return area(el) > area(row) * 0.6 ? row : null;
+  };
+  let last: { el: Element; stop: FocusStop; reads: Read[] } | null = null;
+  const seen = new Set<Element>();
+  const settle = (): FocusStop | null => {
+    if (!last) return null;
+    for (const { on, el, pseudo, was } of last.reads) {
+      const now = draws(el, pseudo);
+      if (was.ring !== "" && was.ring !== now.ring) {
+        const lines =
+          was.border !== "" && was.border !== now.border
+            ? [...was.colors, was.border]
+            : was.colors;
+        last.stop.marks.push({
+          on,
+          kind: "ring",
+          detail: was.ring,
+          contrast: Math.max(...lines.map((line) => contrastOn(el, line))),
+        });
+      }
+      if (was.fill !== "" && was.fill !== now.fill)
+        last.stop.marks.push({ on, kind: "fill", detail: was.fill });
+    }
+    const { stop } = last;
+    last = null;
+    return stop;
+  };
+  (
+    window as unknown as {
+      __focusStop: () => { left: FocusStop | null; done: boolean };
+    }
+  ).__focusStop = () => {
+    const el = document.activeElement;
+    // Round to the same stop (a dialog's only control): it's read at rest by
+    // taking focus off it, since Tab never does.
+    if (last && last.el === el && el instanceof HTMLElement) el.blur();
+    const left = settle();
+    if (!el || el === document.body || seen.has(el))
+      return { left, done: true };
+    seen.add(el);
+    // A dialog's edge (Base UI's), which hands focus on round its inside.
+    if (el.hasAttribute("data-base-ui-focus-guard"))
+      return { left, done: false };
+    const row = el instanceof HTMLElement ? rowOf(el) : null;
+    const reads: Read[] = [];
+    const read = (on: Where, of: Element) => {
+      for (const pseudo of [null, "::before", "::after"])
+        reads.push({ on, el: of, pseudo, was: draws(of, pseudo) });
+    };
+    read("self", el);
+    if (row) read("row", row);
+    for (let up = el.parentElement, n = 0; up && n < 4; n++) {
+      if (up !== row) read("around", up);
+      up = up.parentElement;
+    }
+    for (const part of el.querySelectorAll("*")) read("inside", part);
+    // A field drawn by what's beside it (a file's drop area).
+    if (el.nextElementSibling) read("around", el.nextElementSibling);
+    // A file field is drawn by its label, the box you press.
+    const face =
+      el instanceof HTMLInputElement && el.type === "file"
+        ? (el.labels?.[0] ?? el)
+        : el;
+    const box = face.getBoundingClientRect();
+    let opacity = 1;
+    for (let up: Element | null = face; up; up = up.parentElement)
+      opacity *= Number.parseFloat(getComputedStyle(up).opacity);
+    last = {
+      el,
+      reads,
+      stop: {
+        element: `${el.tagName.toLowerCase()} "${(
+          el.getAttribute("aria-label") ??
+          el.textContent ??
+          ""
+        )
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 60)}"`,
+        unseen:
+          box.width < 2 ||
+          box.height < 2 ||
+          opacity === 0 ||
+          // Off any edge, where focus should have brought it on screen.
+          box.right <= 0 ||
+          box.bottom <= 0 ||
+          box.left >= window.innerWidth ||
+          box.top >= window.innerHeight,
+        marks: [],
+        row: row !== null,
+      },
+    };
+    return { left, done: false };
+  };
+}
+
+/** The least a ring stands out from its surface (WCAG 1.4.11). */
+const RING_CONTRAST = 3;
+
+/** What's wrong with where focus shows, stop by stop (docs/RULES.md §8). */
+export function wrongFocus(stops: readonly FocusStop[]): Finding[] {
+  return stops.flatMap(({ element, unseen, marks, row }): Finding[] => {
+    const rings = marks.filter((m) => m.kind === "ring");
+    const bad = (detail: string) => [
+      { check: "focus" as const, element, detail },
+    ];
+    if (unseen) return bad("Tab stops on it and it isn't drawn");
+    if (rings.length === 0) return bad("Tab stops on it and it draws no ring");
+    if (row && !rings.some((m) => m.on === "row"))
+      return bad(
+        `a row's ring is on ${rings.map((m) => m.on).join(", ")}, not on the row`,
+      );
+    const strongest = Math.max(...rings.map((m) => m.contrast ?? 0));
+    if (strongest < RING_CONTRAST)
+      return bad(
+        `its ring is ${strongest.toFixed(1)}:1 against what it's on, under ${RING_CONTRAST}:1 (${rings.map((m) => m.detail).join("; ")})`,
+      );
+    return [];
+  });
+}
+
+/** The most Tab stops a walk takes: past this, they repeat a list's rows. */
+const MAX_STOPS = 70;
+
+/** Tabs through the page and checks every stop. Last: it moves focus. */
+export async function focusRings(page: Page): Promise<Finding[]> {
+  return wrongFocus(await focusStops(page));
+}
+
+export async function focusStops(page: Page): Promise<FocusStop[]> {
+  await page.evaluate(watchFocus);
+  const stops: FocusStop[] = [];
+  for (let n = 0; n < MAX_STOPS; n++) {
+    await page.keyboard.press("Tab");
+    const { left, done } = await page.evaluate(() =>
+      (
+        window as unknown as {
+          __focusStop: () => { left: FocusStop | null; done: boolean };
+        }
+      ).__focusStop(),
+    );
+    if (left) stops.push(left);
+    if (done) break;
+  }
+  return stops;
 }
 
 /**

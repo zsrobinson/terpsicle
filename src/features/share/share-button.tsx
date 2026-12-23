@@ -1,10 +1,20 @@
 import { cn } from "cn";
-import { Check, Link2, Share2 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { Link2, Share2 } from "lucide-react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { create } from "zustand";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { BAR_ICON_BUTTON, Button } from "~/ui/button";
+import { CopyButton } from "~/ui/copy-button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
-import { SwapIcon, SwapText } from "~/ui/swap";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
@@ -22,6 +32,29 @@ import { openShareSheet, prefersShareSheet } from "./native-share";
 // to the sheet (./native-share). A copy says so in place: the button turns
 // to "Copied" for a moment (docs/PRODUCT-MODEL.md §5, row 4); only the share
 // sheet's fallback, whose button says something else, says it in a toast.
+//
+// On a phone the bar has no room for it beside 44px targets: the icon steps
+// aside, the product's own menu has "Share …" (`openShare`: Schedule's
+// schedules, Plan's plans), and the same things open in a sheet. Except on
+// a shared schedule, which has no such menu: its icon stays (`phone`).
+
+const LazySheet = lazy(() =>
+  import("./share-sheet").then((m) => ({ default: m.ShareSheet })),
+);
+
+/** Share opened from a menu, on a phone. */
+const requests = create<{ count: number }>(() => ({ count: 0 }));
+
+/** Opens the page's Share, from its menu's row (a phone's). */
+export function openShare(): void {
+  requests.setState((s) => ({ count: s.count + 1 }));
+}
+
+/**
+ * Where the icon is on a phone: gone, but where the head script marked a
+ * shared link (the shared schedule's bar keeps it).
+ */
+const PHONE_SLOT = "max-md:[:root:not([data-boot-shared])_&]:hidden";
 
 /**
  * Share before what it shares is in (the scheduler's plan, or its code):
@@ -34,15 +67,12 @@ export function SharePlaceholder() {
     <span
       aria-hidden="true"
       data-share-slot=""
-      className={cn(BAR_ICON_BUTTON, "pointer-events-none")}
+      className={cn(BAR_ICON_BUTTON, "pointer-events-none", PHONE_SLOT)}
     >
       <Share2 size={16} strokeWidth={1.75} />
     </span>
   );
 }
-
-/** How long the button says "Copied" before it offers to copy again. */
-const COPIED_MS = 2000;
 
 export function ShareButton({
   link,
@@ -52,7 +82,7 @@ export function ShareButton({
   onShared,
   tooltip,
   children,
-  className,
+  phone = false,
 }: {
   /** The link, made fresh each time the popover opens. */
   link: () => string;
@@ -71,52 +101,107 @@ export function ShareButton({
   tooltip: string;
   /** More ways to share, under the note; mounted only while it's open. */
   children?: ReactNode;
-  className?: string;
+  /** The icon stays on a phone: the page has no menu with "Share …". */
+  phone?: boolean;
 }) {
   const [url, setUrl] = useState("");
   const [open, setOpen] = useState(false);
+  // A phone's sheet, mounted from its first opening on so it slides away.
+  const [used, setUsed] = useState(false);
+  const mobile = useIsMobile();
   // Decided as it opens, with the link: a phone's sheet, or the clipboard.
   const [sheet, setSheet] = useState(false);
   const fieldId = useId();
   const noteId = useId();
 
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const done = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(done);
-  }, [copied]);
-
-  const copy = async ({ inPlace }: { inPlace: boolean }) => {
-    if (!(await copyText(url))) return;
-    if (inPlace) setCopied(true);
-    else noteToast("Copied link", { id: "share" });
-    onCopied?.();
+  const copy = async () => {
+    const worked = await copyText(url);
+    if (worked) onCopied?.();
+    return worked;
   };
 
   const shareLink = () => {
     // Still inside the press, which the share sheet needs.
-    void openShareSheet({ url }).then((result) => {
+    void openShareSheet({ url }).then(async (result) => {
       if (result === "shared") onShared?.();
-      else if (result === "failed") void copy({ inPlace: false });
+      else if (result === "failed" && (await copy()))
+        noteToast("Copied link", { id: "share" });
     });
   };
 
+  const onOpenChange = (next: boolean) => {
+    if (!next) {
+      setOpen(false);
+      return;
+    }
+    const made = link();
+    setUrl(made);
+    setSheet(prefersShareSheet(made));
+    setOpen(true);
+    setUsed(true);
+  };
+  // Only requests made while this Share is on the page.
+  const requested = requests((s) => s.count);
+  const handled = useRef(requested);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new request opens it, nothing else
+  useEffect(() => {
+    if (requested > handled.current) onOpenChange(true);
+    handled.current = requested;
+  }, [requested]);
+
+  const titleId = `${fieldId}-title`;
+  const body = (
+    <>
+      <div className="flex gap-2">
+        <label htmlFor={fieldId} className="sr-only">
+          Share link
+        </label>
+        <Input
+          id={fieldId}
+          readOnly
+          value={url}
+          // The whole link at once, ready for ⌘C, if the button can't.
+          onFocus={(e) => e.currentTarget.select()}
+          className="ident flex-1 md:text-xs"
+        />
+        {sheet ? (
+          <Button onClick={shareLink}>
+            <Share2 aria-hidden="true" />
+            Share link
+          </Button>
+        ) : (
+          <CopyButton
+            copy={copy}
+            said="Copied link"
+            label="Copy link"
+            icon={<Link2 aria-hidden="true" />}
+            variant="default"
+          />
+        )}
+      </div>
+      <p id={noteId} className="text-muted text-xs">
+        {note}
+      </p>
+      {children}
+    </>
+  );
+
+  if (mobile && !phone)
+    return used ? (
+      <Suspense fallback={null}>
+        <LazySheet
+          open={open}
+          onOpenChange={onOpenChange}
+          title={title}
+          describedBy={noteId}
+        >
+          {body}
+        </LazySheet>
+      </Suspense>
+    ) : null;
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setOpen(false);
-          setCopied(false);
-          return;
-        }
-        const made = link();
-        setUrl(made);
-        setSheet(prefersShareSheet(made));
-        setOpen(true);
-      }}
-    >
+    <Popover open={open} onOpenChange={onOpenChange}>
       <WithTooltip label={tooltip}>
         <PopoverTrigger
           render={
@@ -127,7 +212,7 @@ export function ShareButton({
               className={cn(
                 // The family bar's icons: Feedback's and the bell's size.
                 BAR_ICON_BUTTON,
-                className,
+                !phone && PHONE_SLOT,
               )}
             />
           }
@@ -138,50 +223,14 @@ export function ShareButton({
       <PopoverContent
         side="bottom"
         align="end"
-        aria-labelledby={`${fieldId}-title`}
+        aria-labelledby={titleId}
         aria-describedby={noteId}
         className="w-[380px] max-w-[calc(100vw-16px)] space-y-3"
       >
-        <h2 id={`${fieldId}-title`} className="emph-heading text-sm">
+        <h2 id={titleId} className="emph-heading text-sm">
           {title}
         </h2>
-        <div className="flex gap-2">
-          <label htmlFor={fieldId} className="sr-only">
-            Share link
-          </label>
-          <Input
-            id={fieldId}
-            readOnly
-            value={url}
-            // The whole link at once, ready for ⌘C, if the button can't.
-            onFocus={(e) => e.currentTarget.select()}
-            className="ident flex-1 md:text-xs"
-          />
-          {sheet ? (
-            <Button onClick={shareLink}>
-              <Share2 aria-hidden="true" />
-              Share link
-            </Button>
-          ) : (
-            <Button onClick={() => void copy({ inPlace: true })}>
-              <SwapIcon state={copied ? "copied" : "copy"}>
-                {copied ? (
-                  <Check aria-hidden="true" />
-                ) : (
-                  <Link2 aria-hidden="true" />
-                )}
-              </SwapIcon>
-              <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
-            </Button>
-          )}
-        </div>
-        <span role="status" className="sr-only">
-          {copied ? "Copied link" : ""}
-        </span>
-        <p id={noteId} className="text-muted text-xs">
-          {note}
-        </p>
-        {children}
+        {body}
       </PopoverContent>
     </Popover>
   );
