@@ -156,13 +156,18 @@ export function CourseFacts({
               </span>{" "}
               <Sub>
                 of {totals.total} in{" "}
+                {/* A phone's list starts a screen down. The desktop sidebar's
+                    is nearer, and the facts' tooltips would cover a button. */}
+                {onSections ? (
+                  <span className="max-md:hidden">{count}</span>
+                ) : null}
                 {onSections ? (
                   <Button
                     variant="link"
                     size="xs"
                     // Words in a line, so the row keeps its height; the
                     // finger still gets the size's 44px.
-                    className="min-h-0 gap-0.5 p-0 max-md:min-h-0"
+                    className="min-h-0 gap-0.5 p-0 max-md:min-h-0 md:hidden"
                     onClick={onSections}
                   >
                     <span>
