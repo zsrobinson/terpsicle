@@ -12,7 +12,10 @@ import { SavePlace, SyncPlace } from "~/components/workbench/sync-slot";
 import { feedbackProduct } from "~/core/feedback/path";
 import { courseFromSlug } from "~/core/reviews/slugs";
 import { isAdminPath, NOT_FOUND_PATH, productAt } from "~/core/routing";
-import { BarSearch, PhoneSearchButton } from "~/features/reviews/search";
+import {
+  LazyBarSearch,
+  LazyPhoneSearch,
+} from "~/features/reviews/lazy-bar-search";
 import {
   PlanTabsPlaceholder,
   TermPlaceholder,
@@ -80,7 +83,19 @@ function FrameBar({
       s.isLoading && !missing ? productAt(s.location.pathname) : current,
   });
   const waiting = page === null || page.loading;
-  const searches = searchesReviews(path);
+  // A new page starts the search afresh. The same element until then: a new
+  // one reaching the boundary before it hydrates makes React drop the
+  // server's box for an empty place.
+  const search = useMemo(
+    () =>
+      searchesReviews(path)
+        ? {
+            box: <LazyBarSearch key={path} />,
+            button: <LazyPhoneSearch key={path} />,
+          }
+        : null,
+    [path],
+  );
   return (
     <AppBar
       current={current}
@@ -105,10 +120,9 @@ function FrameBar({
           <ScheduleContextPlaceholder />
         ) : undefined
       }
-      // A new page starts the search afresh.
-      wideContext={searches ? <BarSearch key={path} /> : undefined}
+      wideContext={search?.box}
       bootContext={waiting ? bootContextFor(path) : undefined}
-      actions={searches ? <PhoneSearchButton key={path} /> : undefined}
+      actions={search?.button}
       heldActions={waiting ? actionsPlaces(path) : undefined}
       heldInset={waiting ? heldInset(path) : undefined}
       stays={path === "/reviews"}

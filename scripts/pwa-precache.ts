@@ -37,7 +37,7 @@ export const ROUTE_STATES =
 export const ON_DEMAND_SHELL: readonly RegExp[] = [
   ROUTE_STATES,
   /^src\/components\/ui\/(sonner|toast|tooltip)\.tsx$/,
-  /^src\/components\/app-bar\.tsx$/,
+  /^src\/components\/(app-bar|product-menu-rows)\.tsx$/,
   /^src\/features\/auth\/account-(button|menu)\.tsx$/,
   /^src\/features\/sync\/save-detail\.tsx$/,
 ];

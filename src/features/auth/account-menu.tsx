@@ -1,6 +1,6 @@
 import { LogOut, MonitorX, Settings, ShieldCheck } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { AboutItems } from "~/components/product-menu";
+import { AboutItems } from "~/components/product-menu-rows";
 import { ThemeMenuItems } from "~/components/theme-toggle";
 import type { MeUser } from "~/core/schema";
 import { InstallAppMenuItem } from "~/features/pwa/install-entry";
