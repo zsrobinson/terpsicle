@@ -18,7 +18,7 @@ import {
 } from "~/features/site/lazy-route-states";
 import { rememberPlaces } from "~/lib/last-places";
 import { createQueryClient } from "~/lib/query-client";
-import { restoresScroll } from "~/lib/scroll-restoration";
+import { notePlaceOnLeaving, restoresScroll } from "~/lib/scroll-restoration";
 import {
   defaultViewTransition,
   settleViewTransitions,
@@ -53,6 +53,7 @@ export function getRouter() {
   // One per server render (never shared between requests) and one per page.
   const queryClient = createQueryClient();
   const { RoutePending, RouteError } = routeStates();
+  notePlaceOnLeaving();
   const router = createRouter({
     routeTree,
     context: { queryClient },
