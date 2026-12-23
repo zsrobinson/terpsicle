@@ -19,6 +19,7 @@ import { DATA_PREFIX, serveData } from "./data";
 import { FEEDBACK_SHOT_PREFIX, serveFeedbackShot } from "./feedback/shots";
 import { handleMcp, isMcpPath } from "./mcp/handler";
 import { pageContext } from "./pages/context";
+import { withImportMap } from "./pages/import-map";
 import {
   inlineScriptHashes,
   pageCaching,
@@ -151,9 +152,12 @@ export function createWorker(
   app: AppHandler,
   {
     precache = [],
+    importMap = "",
   }: {
     /** The app shell's build files, for /sw.js to precache (scripts/pwa-precache.ts). */
     precache?: readonly string[];
+    /** Which file each built module's name means (scripts/import-map.ts). */
+    importMap?: string;
   } = {},
 ) {
   const serviceWorkerJs = serviceWorkerScript(precache);
@@ -170,7 +174,11 @@ export function createWorker(
       // The app marks its own scripts with this render's nonce; the policy
       // names their hashes instead, since everyone gets the cached copy.
       const nonce = cspNonce();
-      const response = await app.fetch(toRender(request, nonce), context);
+      const response = withImportMap(
+        await app.fetch(toRender(request, nonce), context),
+        importMap,
+        nonce,
+      );
       if (!isHtml(response)) return withSecurityHeaders(response, request);
       const html = await response.text();
       const out = new Response(
@@ -190,7 +198,11 @@ export function createWorker(
       });
     }
     const nonce = cspNonce();
-    const response = await app.fetch(toRender(request, nonce), context);
+    const response = withImportMap(
+      await app.fetch(toRender(request, nonce), context),
+      importMap,
+      nonce,
+    );
     const out =
       caching === "private" && isHtml(response)
         ? withCacheControl(response, SIGNED_IN_PAGE_CACHE_CONTROL)

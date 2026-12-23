@@ -12,3 +12,8 @@ declare module "virtual:terpsicle/precache" {
 declare module "virtual:terpsicle/inline-script-hashes" {
   export const INLINE_SCRIPT_HASHES: readonly string[];
 }
+
+/** The page's import map, as JSON; empty in dev: scripts/import-map.ts. */
+declare module "virtual:terpsicle/import-map" {
+  export const IMPORT_MAP: string;
+}

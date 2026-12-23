@@ -38,8 +38,12 @@ export function pageCaching(request: Request): "shared" | "private" | null {
 }
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
-/** Scripts the browser runs; JSON-LD and other data blocks aren't. */
-const EXECUTABLE_TYPE = /^(|text\/javascript|application\/javascript|module)$/i;
+/**
+ * Scripts the policy covers: those the browser runs, and the import map
+ * (import-map.ts). JSON-LD and other data blocks aren't.
+ */
+const EXECUTABLE_TYPE =
+  /^(|text\/javascript|application\/javascript|module|importmap)$/i;
 
 /**
  * A script's text as the browser hashes it: after the HTML parser has

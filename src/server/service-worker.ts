@@ -315,7 +315,12 @@ export function installServiceWorker(
     kept: Response,
     names: readonly string[],
   ): Promise<boolean> => {
-    const html = await kept.text();
+    // Its import map names every file of its build, needed or not, by names
+    // no file has too (scripts/import-map.ts).
+    const html = (await kept.text()).replace(
+      /<script type="importmap"[\s\S]*?<\/script>/,
+      "",
+    );
     const files = html.match(/\/assets\/[^"'\s\\<>()]+\.(?:js|css)\b/g);
     for (const file of new Set(files))
       if (!(await keptFile(`${origin}${file}`, names))) return false;

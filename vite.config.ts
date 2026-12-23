@@ -13,6 +13,7 @@ import {
 import { bundleGraph } from "./scripts/bundle-graph";
 import { CHECKOUT_MARKER_PATH, checkoutId } from "./scripts/e2e-checkout";
 import { emojiFields } from "./scripts/emoji-fields";
+import { importMap } from "./scripts/import-map";
 import { inlineScripts } from "./scripts/inline-scripts";
 import { onlyUsedExports } from "./scripts/only-used-exports";
 import { pureSchemas } from "./scripts/pure-schemas";
@@ -85,7 +86,13 @@ export default defineConfig(({ command, mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   resolve: { tsconfigPaths: true },
   environments: {
-    client: { build: { rolldownOptions: { treeshake: browserTreeshake } } },
+    client: {
+      build: {
+        // A change renames only the files it's in (scripts/import-map.ts).
+        chunkImportMap: true,
+        rolldownOptions: { treeshake: browserTreeshake },
+      },
+    },
   },
   // Vite bundles Web Workers apart from the page, with none of its settings.
   worker: {
@@ -155,5 +162,7 @@ export default defineConfig(({ command, mode }) => ({
     bundleGraph(import.meta.dirname),
     // The service worker's precache list, from the client build (scripts/pwa-precache.ts).
     pwaPrecache(import.meta.dirname),
+    // Which file each built module's name means, for the page.
+    importMap(),
   ],
 }));
