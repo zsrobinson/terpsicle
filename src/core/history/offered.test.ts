@@ -161,21 +161,24 @@ describe("notOfferedMatches", () => {
     });
   });
 
-  it("says when a course that stopped running last ran, for its exact code", () => {
-    const rows = notOfferedMatches({
-      ranked: ["CMSC298X"],
-      inTerm: () => false,
-      offered: read,
-      recorded: file.terms,
-      listed: new Set(["202701"]),
-      now: "202701",
-      termId: "202701",
-      query: "cmsc 298x",
-    });
-    expect(rows.map((r) => r.words)).toEqual([
-      "Not offered in Spring 2027 · Last offered Spring 2019",
-    ]);
-  });
+  it.each(["cmsc 298x", "cs 298x", "CMSC298X-0101"])(
+    "says when a course that stopped running last ran, for its exact code: %s",
+    (query) => {
+      const rows = notOfferedMatches({
+        ranked: ["CMSC298X"],
+        inTerm: () => false,
+        offered: read,
+        recorded: file.terms,
+        listed: new Set(["202701"]),
+        now: "202701",
+        termId: "202701",
+        query,
+      });
+      expect(rows.map((r) => r.words)).toEqual([
+        "Not offered in Spring 2027 · Last offered Spring 2019",
+      ]);
+    },
+  );
 
   it("names a listed term that has it as next, not as likely", () => {
     const [row] = notOfferedMatches({

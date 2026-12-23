@@ -352,6 +352,9 @@ describe("one engine for every search box", () => {
   it("lists a pattern's courses in code order, suffixes included", () => {
     for (const q of ["cmsc4xx", "CMSC4XX", "cmsc4x", "cmsc 4xx"])
       expect(find(q)).toEqual(["CMSC420", "CMSC498A", "CMSC499A"]);
+    for (const q of ["cs4xx", "CS 4xx", "cs4x"])
+      expect(find(q), q).toEqual(["CMSC420", "CMSC498A", "CMSC499A"]);
+    expect(find("cs 4xx data")).toEqual(["CMSC420"]);
     expect(find("cmsc49x")).toEqual(["CMSC498A", "CMSC499A"]);
     expect(find("cmsc4xx data")).toEqual(["CMSC420"]);
   });
@@ -561,6 +564,8 @@ describe("the words students use for a course", () => {
       "CMSC131-0101",
       "cmsc131 (fc01)",
     ])
+      expect(searchCourses(named, query)[0], query).toBe("CMSC131");
+    for (const query of ["cs 131 0101", "cs131 0101", "CS131-0101"])
       expect(searchCourses(named, query)[0], query).toBe("CMSC131");
     // Not a course the term has: nothing says what was meant.
     expect(searchCourses(named, "cmsc999 0101")).toEqual([]);

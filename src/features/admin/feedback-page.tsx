@@ -11,7 +11,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   actionLine,
   agentMarkdown,
@@ -703,8 +703,15 @@ function NoteField({
   const id = useId();
   const [draft, setDraft] = useState(item.note ?? "");
   const [saved, setSaved] = useState(false);
-  // Someone else's change (Undo, a reload) replaces what's shown.
-  useEffect(() => setDraft(item.note ?? ""), [item.note]);
+  // Someone else's change (Undo, a reload) replaces what's shown, but never
+  // what's been typed since a save began.
+  const known = useRef(item.note ?? "");
+  useEffect(() => {
+    const before = known.current;
+    const now = item.note ?? "";
+    known.current = now;
+    setDraft((d) => (d.trim() === before ? now : d));
+  }, [item.note]);
   const save = async () => {
     const next = draft.trim() || null;
     if (next === (item.note ?? null)) return;

@@ -30,6 +30,12 @@ const NICKNAMES: ReadonlyMap<string, string> = new Map([
   ["diffeq", "differential equations"],
 ]);
 
+/** The department a nickname in one word stands for ("cs" → "cmsc"), or null. */
+export function nicknamedDept(word: string): string | null {
+  const name = NICKNAMES.get(word.toLowerCase());
+  return name && /^[a-z]{4}$/.test(name) ? name : null;
+}
+
 /**
  * The query's words with each nickname said Testudo's way, or null when it
  * has none. Two words come first: "chem e" before "chem".

@@ -286,13 +286,30 @@ export function searchCourses(
   const meant = withoutNicknames(queryTokens(query));
   const typed = searchTyped(search, query);
   return meant
-    ? [...new Set([...searchTyped(search, meant.join(" ")), ...typed])]
+    ? [
+        ...new Set([
+          // "cs 131 0101" names a section only once "cs" is a department.
+          ...searchTyped(search, withoutSection(search, meant.join(" "))),
+          ...typed,
+        ]),
+      ]
     : typed;
+}
+
+/** The course code a query spells out in full ("cs 420", "CMSC420-0101"), or null. */
+export function spelledCode(query: string): CourseCode | null {
+  const tokens = queryTokens(query);
+  const words = (withoutNicknames(tokens) ?? tokens).join(" ");
+  const [, dept, number] =
+    WITH_SECTION.exec(words) ?? WHOLE_CODE.exec(words) ?? [];
+  return dept && number ? `${dept}${number}`.toUpperCase() : null;
 }
 
 /** "cmsc 131 0101", "CMSC131-0101", "cmsc131 (fc01)": a course, then a section. */
 const WITH_SECTION =
   /^\s*([a-z]{4})\s*-?\s*(\d{3}[a-z]?)[\s(-]+(?=[a-z]*\d)[a-z0-9]{4}\)?\s*$/i;
+
+const WHOLE_CODE = /^([a-z]{4}) ?(\d{3}[a-z]?)$/i;
 
 /**
  * The course alone, where a query names one of its sections: that's how

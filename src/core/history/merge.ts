@@ -24,8 +24,10 @@ export function mergeHistoryCourse(
   incoming: HistoryCourse,
 ): HistoryCourse {
   if (!existing) return incoming;
-  if (outranks(existing.source, incoming.source)) return existing;
-  if (outranks(incoming.source, existing.source)) return incoming;
+  if (outranks(existing.source, incoming.source))
+    return joinSources(existing, incoming);
+  if (outranks(incoming.source, existing.source))
+    return joinSources(incoming, existing);
   // A course with no sections never replaces one that has them: a truncated
   // sections answer publishes `sections: []` (DATA.md §4.1, "never replace
   // good data with empty data").
@@ -55,6 +57,24 @@ export function mergeHistoryCourse(
     ]),
     sections,
   };
+}
+
+/**
+ * One course from two sources: the better one's record, but a lesser one's
+ * sections over none, and its title or credits where the better one has
+ * neither. Taken whole from the lesser one, so a full record still replaces it.
+ */
+function joinSources(
+  better: HistoryCourse,
+  lesser: HistoryCourse,
+): HistoryCourse {
+  const title = better.title ?? lesser.title;
+  const credits = better.credits ?? lesser.credits;
+  if (better.sections.length === 0 && lesser.sections.length > 0)
+    return { ...lesser, title, credits };
+  return title === better.title && credits === better.credits
+    ? better
+    : { ...better, title, credits };
 }
 
 /**
