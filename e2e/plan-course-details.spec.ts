@@ -133,3 +133,38 @@ test("a course Testudo dropped gets its course info, from its base course or by 
       needed.getByRole("listitem").filter({ hasText: label }),
     ).toContainText("1 needed", { timeout: 20_000 });
 });
+
+test("a problem's course shows above a phone's drawer, and the address stays", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a desktop's semesters are beside its sidebar");
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Import your transcript" }).click();
+  await page.getByLabel("Paste it here").fill(PASTE);
+  await page.getByRole("button", { name: "Add 3 courses" }).click();
+  await expect(
+    liveToasts(page).getByText("Imported 3 courses from 1 semester"),
+  ).toBeVisible();
+  await page.goto("/plan");
+  await raiseDrawer(page);
+  await page
+    .getByRole("region", { name: "Problems", exact: true })
+    .getByRole("button", { name: /CMSC298X isn't in Testudo/ })
+    .tap();
+
+  const row = page
+    .getByRole("list", { name: "Fall 2024 courses" })
+    .getByRole("listitem")
+    .filter({ hasText: "CMSC298X" });
+  const drawer = page.locator("[data-workbench-drawer]");
+  await expect(row.getByRole("button").first()).toBeFocused();
+  await expect
+    .poll(async () => {
+      const [r, d] = [await row.boundingBox(), await drawer.boundingBox()];
+      return r && d ? r.y + r.height <= d.y : false;
+    })
+    .toBe(true);
+  // Looking at a problem isn't a place: the address is as it was.
+  await expect(page).toHaveURL(/\/plan$/);
+});

@@ -98,11 +98,13 @@ export function sectionViolations(
 
 /** Identical for sections a student could swap without changing their week. */
 export function equivalenceKey(course: Course, section: Section): string {
+  // Day by day: Testudo lists TuTh as one row, or as two when the rooms differ.
   const parts = section.meetings.flatMap((m) =>
     m.timed
-      ? [
-          `${m.days.join("")}@${m.start}-${m.end}@${m.online ? "online" : (m.building ?? "")}`,
-        ]
+      ? m.days.map(
+          (d) =>
+            `${d}@${m.start}-${m.end}@${m.online ? "online" : (m.building ?? "")}`,
+        )
       : [],
   );
   const dates = section.dates

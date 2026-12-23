@@ -187,8 +187,11 @@ export type ScreenState = {
   /** This state's name: unique within its route. */
   state: string;
   kind: StateKind;
-  /** The address the capture is of (and the measured navigation). */
-  path: string;
+  /**
+   * The address the capture is of (and the measured navigation). By size and
+   * theme for a state that writes where another capture would see it.
+   */
+  path: string | ((viewport: Viewport, theme: Theme) => string);
   /** Signs a fresh test-mode person in first. */
   signedIn?: boolean;
   /** Date.now() for the page, where a state depends on the date. */
@@ -200,7 +203,7 @@ export type ScreenState = {
    * seeds data through the app or its API. It may navigate; the capture
    * then loads `path` afresh, so the measured page load is the state's.
    */
-  setup?: (page: Page) => Promise<void>;
+  setup?: (page: Page, viewport: Viewport, theme: Theme) => Promise<void>;
   /**
    * Requests to fail, for an error state (a glob, as `page.route` takes):
    * the page's own error handling is what's captured.
@@ -215,6 +218,13 @@ export type ScreenState = {
   /** Waits for the state's own content, after the page settles. */
   ready?: (page: Page, viewport: Viewport) => Promise<void>;
 };
+
+/** Where a state's capture is, at this size and in this theme. */
+export const addressOf = (
+  { path }: ScreenState,
+  viewport: Viewport,
+  theme: Theme,
+) => (typeof path === "string" ? path : path(viewport, theme));
 
 const LOAD = { timeout: 30_000 };
 
@@ -411,11 +421,20 @@ async function syncedPlan(
 }
 
 /**
- * The reaction picker open on a message of yours. In its own room, so the
- * empty-room state stays empty.
+ * A room for each capture of the reaction picker, which posts: captures run
+ * at once, and a message arriving moves every other room it shows in.
  */
+const PICKER_ROOMS = {
+  phone: { light: "MATH140", dark: "MATH141" },
+  desktop: { light: "PSYC100", dark: "PHIL140" },
+} as const;
+
+const pickerRoom = (viewport: Viewport, theme: Theme) =>
+  `/chat/${PICKER_ROOMS[viewport][theme]}/everyone`;
+
+/** The reaction picker open on a message of yours. */
 async function reactionPicker(page: Page, viewport: Viewport) {
-  const field = page.getByRole("textbox", { name: /^Message CMSC351/ });
+  const field = page.getByRole("textbox", { name: MESSAGE_FIELD });
   await expect(field).toBeVisible(LOAD);
   await field.fill("Anyone want to study for the midterm?");
   await field.press("Enter");
@@ -454,13 +473,15 @@ async function roomRead(page: Page, path = "/chat/CMSC131/everyone") {
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible(LOAD);
 }
 
+const MESSAGE_FIELD = /^Message [A-Z]{4}\d/;
+
 /** A course's room once you've joined it from the bar where you'd write. */
 async function roomJoined(page: Page, path?: string) {
   await roomRead(page, path);
   const join = page
     .getByRole("region", { name: "Join this room" })
     .getByRole("button", { name: "Join" });
-  const field = page.getByRole("textbox", { name: /^Message CMSC/ });
+  const field = page.getByRole("textbox", { name: MESSAGE_FIELD });
   await expect(join.or(field)).toBeVisible(LOAD);
   if (await join.isVisible()) await join.click();
   await expect(field).toBeVisible(LOAD);
@@ -1761,7 +1782,7 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page) => {
       await page
         .getByRole("region", { name: "Week calendar" })
-        .getByRole("button", { name: /^Switch to 0101/ })
+        .getByRole("button", { name: /^Add 0101/ })
         .first()
         .click(LOAD);
       const undo = page
@@ -2284,7 +2305,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "filled",
     path: "/chat",
     signedIn: true,
-    setup: syncedPlan,
+    setup: (page) => syncedPlan(page),
     ready: async (page) => {
       await expect(
         page
@@ -2318,7 +2339,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "offline",
     path: "/chat",
     signedIn: true,
-    setup: syncedPlan,
+    setup: (page) => syncedPlan(page),
     ready: offline(async (page) => {
       await expect(
         page
@@ -2440,9 +2461,10 @@ export const SCREENS: readonly ScreenState[] = [
     route: "/chat/$course/$room",
     state: "reaction picker",
     kind: "filled",
-    path: "/chat/CMSC351/everyone",
+    path: pickerRoom,
     signedIn: true,
-    setup: (page) => roomJoined(page, "/chat/CMSC351/everyone"),
+    setup: (page, viewport, theme) =>
+      roomJoined(page, pickerRoom(viewport, theme)),
     ready: reactionPicker,
   },
 

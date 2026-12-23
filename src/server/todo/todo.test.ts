@@ -552,6 +552,44 @@ describe("todo/refresh", () => {
     expect((await list(phone)).items).toEqual([]);
   });
 
+  it("writes nothing when the disconnect lands just before the write", async () => {
+    const phone = await device();
+    const laptop = await device();
+    await connect(phone);
+    clock += 10 * MINUTE;
+    // Once ELMS has answered, D1 as the refresh sees it: the disconnect
+    // commits just before the refresh's batch does.
+    let armed = false;
+    elms.answer = async () => {
+      armed = true;
+      return new Response(
+        ELMS_FEED.replaceAll("SUMMARY:Project 2 [", "SUMMARY:Old ["),
+        { headers: { "Content-Type": "text/calendar" } },
+      );
+    };
+    const slow = new Proxy(env.DB, {
+      get(db, name) {
+        if (name === "batch")
+          return async (statements: D1PreparedStatement[]) => {
+            if (armed) {
+              armed = false;
+              await laptop.call("/api/todo/disconnect");
+            }
+            return db.batch(statements);
+          };
+        const value = Reflect.get(db, name);
+        return typeof value === "function" ? value.bind(db) : value;
+      },
+    });
+    testEnv = { ...testEnv, DB: slow };
+    expect(await phone.call("/api/todo/refresh")).toEqual({
+      status: "failed",
+      feed: null,
+    });
+    expect(armed).toBe(false);
+    expect((await list(phone)).items).toEqual([]);
+  });
+
   it("doesn't fetch a broken feed", async () => {
     const phone = await device();
     await connect(phone);
@@ -857,6 +895,26 @@ describe("own tasks", () => {
       ).status,
     ).toBe(400);
     expect((await list(phone)).done).toEqual(["event-assignment-4410001"]);
+  });
+
+  it("says there's something on other dates, without ELMS and with nothing in the range", async () => {
+    const phone = await device();
+    const quiet = () => list(phone, "2026-11-02", "2026-11-08");
+    expect(await quiet()).not.toHaveProperty("elsewhere");
+    await save(phone, { dueDate: "2026-10-14" });
+    expect(await quiet()).toMatchObject({ items: [], elsewhere: true });
+    // Not where it isn't needed: an older tab refuses a field it doesn't know.
+    expect(await list(phone, "2026-10-12", "2026-10-18")).not.toHaveProperty(
+      "elsewhere",
+    );
+    const other = await device("tadmin");
+    expect(await list(other, "2026-11-02", "2026-11-08")).not.toHaveProperty(
+      "elsewhere",
+    );
+    await connect(phone);
+    expect(await list(phone, "2026-08-03", "2026-08-09")).not.toHaveProperty(
+      "elsewhere",
+    );
   });
 
   it("keeps dates Todo keeps, and at most 500 tasks", async () => {

@@ -9,8 +9,8 @@ import { dismissToast, type UndoToast, undoToast } from "~/ui/toast";
 //
 // Where a check's Undo shows (owner's pick 10C, 2026-12-07): a to-do checked
 // off (or back on) keeps its row, struck through or not, with Undo at the
-// row's end, in place of a toast. It stays until you move on: the next check,
-// or leaving the page. A check made where no row of it is on screen gets a
+// row's end, in place of a toast. Its Undo stays until the next check, and the
+// row until you leave the page or the week. A check made where no row of it is on screen gets a
 // toast, as a delete, a move and hiding a course do.
 
 /** A change ⌘Z can take back. */
@@ -41,12 +41,27 @@ export interface JustChecked {
 
 interface JustCheckedState {
   current: JustChecked | null;
+  /**
+   * Checked off since the page (or its week) opened. A list that drops or
+   * moves what's done keeps these where they are: a row that left on the next
+   * check moved the others up under the finger, and it checked the wrong one.
+   */
+  held: ReadonlySet<string>;
 }
 
-/** The check whose row says so, with Undo. */
+const NONE_HELD: ReadonlySet<string> = new Set();
+
+/** The check whose row says so, with Undo, and the rows that hold still. */
 export const useJustChecked = create<JustCheckedState>()(() => ({
   current: null,
+  held: NONE_HELD,
 }));
+
+/** Lets what was checked off go to its place: on leaving a page or a week. */
+export function settleChecked(): void {
+  if (useJustChecked.getState().held.size > 0)
+    useJustChecked.setState({ held: NONE_HELD });
+}
 
 /** Rows of each item on screen now, so a check knows it has a place. */
 const rowsOnScreen = new Map<string, number>();
@@ -121,6 +136,10 @@ export function offerCheckUndo(
   done: boolean,
   undo: () => void,
 ): () => void {
+  if (done)
+    useJustChecked.setState(({ held }) => ({
+      held: new Set(held).add(item.uid),
+    }));
   if (rowsOnScreen.has(item.uid)) {
     dismissToast(id);
     const step = addStep(id, undo, false);
@@ -155,6 +174,7 @@ export function openUndoPage(): () => void {
   return () => {
     pages -= 1;
     clearRow();
+    settleChecked();
     for (const [id, step] of steps) if (!step.toast) steps.delete(id);
   };
 }

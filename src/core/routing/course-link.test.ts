@@ -9,17 +9,17 @@ import {
 } from "./course-link";
 
 describe("scheduleCourseLocation", () => {
-  it("opens the course over Search in its term", () => {
+  it("opens the course over Courses in its term", () => {
     expect(scheduleCourseLocation("CMSC351", "202701")).toEqual({
       to: "/schedule/course/$code",
       params: { code: "CMSC351" },
-      search: { tab: "search", term: "202701" },
+      search: { tab: "courses", term: "202701" },
     });
   });
 
   it("leaves the term to the scheduler when none is known", () => {
     expect(scheduleCourseLocation("CMSC351", null).search).toEqual({
-      tab: "search",
+      tab: "courses",
     });
   });
 
@@ -78,7 +78,7 @@ describe("courseLocation", () => {
     expect(courseLocation("CMSC351", "/chat/CMSC351", "202701")).toEqual(
       scheduleCourseLocation("CMSC351", "202701"),
     );
-    // A drill-in's path names no tab: Search, as from outside.
+    // A drill-in's path names no tab: Courses, as from outside.
     expect(courseLocation("CMSC351", "/schedule/course/MATH140", null)).toEqual(
       scheduleCourseLocation("CMSC351", null),
     );

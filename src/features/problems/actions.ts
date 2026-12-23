@@ -1,4 +1,5 @@
 import { snapshotOf } from "~/core/catalog";
+import { timesChanged } from "~/core/problems";
 import {
   type Problem,
   type ProblemFix,
@@ -81,7 +82,9 @@ export function applyFix(problem: Problem, fix: ProblemFix): boolean {
         snapshot: snapshotOf(ref.section),
         now,
       },
-      `Kept the new times for ${courseCode} ${sectionCode}`,
+      timesChanged(problem)
+        ? `Kept the new times for ${courseCode} ${sectionCode}`
+        : `Kept the changes to ${courseCode} ${sectionCode}`,
     );
   }
   if (useWorkspace.getState().plans === before) return false;

@@ -535,7 +535,9 @@ export function useScheduleNavigation(view: ScheduleView): void {
     if (!here) showMissingOption();
   }, [drill, run, view.tab, termsFailed]);
 
-  // Generate's results after a reload: gone too, so the form shows.
+  // Generate's results after a reload or from a copied link: not here, so the
+  // form shows. Only `view` goes: a link's filters aren't in the form yet, and
+  // `goTo` would write the form's own over them.
   const generate = useTabSearch("generate");
   const results = generate
     ? GenerateTabSearchSchema.parse(generate).view === "results"
@@ -544,9 +546,17 @@ export function useScheduleNavigation(view: ScheduleView): void {
   const termId = ScheduleSearchSchema.parse(r.state.location.search).term;
   useEffect(() => {
     if (!results || run.kind === "loading" || run.kind === "running") return;
-    if (run.kind !== "done" || (termId && runTermId !== termId))
-      goTo({ tab: "generate", drill: null }, { replace: true });
-  }, [results, run, runTermId, termId]);
+    if (run.kind === "done" && (!termId || runTermId === termId)) return;
+    const { pathname, search } = latest(r);
+    if (pathname !== TAB_PATHS.generate) return;
+    void r.navigate({
+      to: TAB_PATHS.generate,
+      search: { ...search, view: undefined },
+      replace: true,
+      state: (prev: object) => ({ ...prev, ...currentState(), inApp: true }),
+      resetScroll: false,
+    } as never);
+  }, [r, results, run, runTermId, termId]);
 
   // Saved for the next visit, once saved state can't overwrite it.
   const inUrl = useViewInUrl();

@@ -148,6 +148,10 @@ export async function handleApi(
       origin: linkOrigin(url),
       waitUntil: (p) => ctx.waitUntil(p),
       ipHash: () => keyedHash(env.DATA, clientIp(request)),
+    }).catch((error: unknown) => {
+      // The watch is sealed: as for the routes below, without the secret.
+      if (error instanceof UserDataKeyMissing) return apiError("unavailable");
+      throw error;
     });
   if (name === EMAIL_OFF_ROUTE)
     return handleEmailOff(request, env, {

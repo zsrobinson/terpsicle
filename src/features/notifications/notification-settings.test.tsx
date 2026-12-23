@@ -523,6 +523,30 @@ describe("NotificationSettingsSection", () => {
     expect(screen.queryByText("iPhone · Safari")).not.toBeInTheDocument();
   });
 
+  it("keeps this device when you turn it on again while Undo still shows", async () => {
+    api.devices.mockResolvedValue({ devices: [aDevice({ current: true })] });
+    vi.mocked(turnOnHere).mockResolvedValue("on");
+    const user = renderSection();
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    await screen.findByText("Removed iPhone · Safari");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Turn on notifications on this device",
+      }),
+    );
+    expect(
+      await screen.findByText("Notifications are on here."),
+    ).toBeInTheDocument();
+    // The removal is off: nothing is sent as its toast goes, or later.
+    await waitFor(() =>
+      expect(document.querySelector("[data-sonner-toast]")).toBeNull(),
+    );
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("iPhone · Safari", { selector: "div" }),
+    ).toBeInTheDocument();
+  });
+
   it("puts a device back and says so when removing fails", async () => {
     api.devices.mockResolvedValue({ devices: [aDevice()] });
     api.remove.mockRejectedValue(new Error("offline"));

@@ -1,9 +1,11 @@
 import { Redo2, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { termLabel } from "~/core/catalog/terms";
 import { modKey } from "~/lib/shortcuts";
+import { readActiveTermId } from "~/state/hooks";
 import { useWorkspace } from "~/state/workspace-store";
-import { ToastAction, UNDO_MS } from "~/ui/toast";
+import { dismissToast, isUp, slotFor, ToastAction, UNDO_MS } from "~/ui/toast";
 import { redo, undo } from "./actions";
 
 // Every destructive or structural change pops a message with an Undo button
@@ -12,24 +14,57 @@ import { redo, undo } from "./actions";
 
 const TOAST_ID = "workspace-change";
 
+/**
+ * Undo's button becomes Redo where it was, and Redo's Undo: a second press this
+ * soon after the first (ms) is the first one's double click or tap, which
+ * would put back what it just undid.
+ */
+const DOUBLE_PRESS_MS = 400;
+
+/** The last change that had a toast, and that toast. */
+let lastShown: { seq: number; id: string } | null = null;
+
 export function UndoToasts() {
   const notice = useWorkspace((s) => s.notice);
   // Held for one notice: a toast that closes with focus on it fires no blur.
   const [heldFor, setHeldFor] = useState<typeof notice>(null);
   const held = heldFor !== null && heldFor === notice;
+  const pressedAt = useRef(Number.NEGATIVE_INFINITY);
   // Leaving the scheduler (View four-year plan, a product link) takes its toast along:
   // Undo on another page would change plans nobody's saving.
-  useEffect(() => () => void toast.dismiss(TOAST_ID), []);
+  useEffect(() => () => dismissToast(TOAST_ID), []);
   useEffect(() => {
-    if (!notice?.toast) return;
+    if (!notice) return;
+    // A change without a toast of its own takes the last one's down: Undo
+    // undoes the newest change, not the one that toast names.
+    if (!notice.toast) return dismissToast(TOAST_ID);
+    // It had its toast. Focus coming or going holds that one where it is; once
+    // it has left, neither that nor coming back to the scheduler says it again.
+    const shown = lastShown?.seq === notice.seq ? lastShown.id : null;
+    if (shown !== null && !isUp(shown)) return;
+    const id = shown ?? slotFor(TOAST_ID);
+    lastShown = { seq: notice.seq, id };
+    const press = (run: () => void) => () => {
+      const now = performance.now();
+      if (now - pressedAt.current < DOUBLE_PRESS_MS) return;
+      pressedAt.current = now;
+      run();
+    };
     const hold = {
       onFocus: () => setHeldFor(notice),
       onBlur: () => setHeldFor(null),
     };
+    // Undone or redone in a term that isn't on screen: the week shows nothing
+    // of it, so the toast says where.
+    const here = readActiveTermId();
+    const elsewhere =
+      here && notice.terms?.length && !notice.terms.includes(here)
+        ? ` in ${notice.terms.map(termLabel).join(" and ")}`
+        : "";
     const duration = held ? Number.POSITIVE_INFINITY : UNDO_MS;
     if (notice.kind === "undo") {
-      toast("Undone", {
-        id: TOAST_ID,
+      toast(`Undone${elsewhere}`, {
+        id,
         duration,
         description: notice.label,
         action: (
@@ -37,26 +72,26 @@ export function UndoToasts() {
             label="Redo"
             shortcut={modKey("Z", { shift: true })}
             icon={<Redo2 size={13} aria-hidden="true" />}
-            onClick={() => {
+            onClick={press(() => {
               redo();
-            }}
+            })}
             {...hold}
           />
         ),
       });
     } else {
-      toast(notice.label, {
-        id: TOAST_ID,
+      toast(elsewhere ? `Redone${elsewhere}` : notice.label, {
+        id,
         duration,
-        description: notice.description,
+        description: elsewhere ? notice.label : notice.description,
         action: (
           <ToastAction
             label="Undo"
             shortcut={modKey("Z")}
             icon={<Undo2 size={13} aria-hidden="true" />}
-            onClick={() => {
+            onClick={press(() => {
               undo("toast");
-            }}
+            })}
             {...hold}
           />
         ),

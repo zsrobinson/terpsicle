@@ -6,12 +6,12 @@ import {
 } from "~/core/sync";
 import type { WorkspaceState } from "~/state/workspace-store";
 import { SyncEngine, type SyncNotice } from "./engine";
-import { syncToast } from "./messages";
+import { onlySaved, syncToast } from "./messages";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
 import { runningEngine, type SyncHost, setRunning } from "./running";
 import type { SyncStatus } from "./status";
-import { SYNC_CHANGED_EVENT } from "./status";
+import { SYNC_CHANGED_EVENT, SYNC_UPLOADED_EVENT } from "./status";
 import { dexieSyncStorage, type SyncStorage } from "./storage";
 
 // Plan sync on a page: the lazy chunk the scheduler (and Plan, for its
@@ -61,7 +61,8 @@ function notifier(host: SyncHost) {
     if (notice.kind === "first-sign-in" && notice.fourYear.open)
       openFourYear(host, notice.fourYear.open.id);
     const message = syncToast(notice);
-    if (message) host.toast(message.title, message.description);
+    if (!message || (onlySaved(notice) && host.answering?.())) return;
+    host.toast(message.title, message.description);
   };
 }
 
@@ -112,8 +113,12 @@ export function startSync(host: SyncHost, userId: string): void {
     apply: (change) => {
       applying = true;
       try {
-        if (host.workspace) applyRemoteChange(host.workspace, change);
-        else if (host.fourYear && change.fourYear?.length)
+        const { workspace } = host;
+        if (workspace) {
+          const show = () => applyRemoteChange(workspace, change);
+          if (host.persistence.showSaved) host.persistence.showSaved(show);
+          else show();
+        } else if (host.fourYear && change.fourYear?.length)
           host.fourYear.apply(change.fourYear);
         if (change.settings) host.showPrefs(change.settings.prefs);
       } finally {
@@ -136,12 +141,15 @@ export function startSync(host: SyncHost, userId: string): void {
       } satisfies SyncMessage);
       window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
     },
+    uploaded: () => window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT)),
     isVisible: () => document.visibilityState === "visible",
   });
 
   const stopEdits = host.workspace
     ? host.workspace.subscribe((next, prev) => {
         if (applying || !next.hydrated || !prev.hydrated) return;
+        // Another tab's change, which that tab marked.
+        if (host.persistence.showingSaved?.()) return;
         engine.noteEdit(tablesOf(prev), tablesOf(next));
       })
     : host.fourYear

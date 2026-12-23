@@ -125,6 +125,8 @@ test("a +N block lists what it folds, each opening its course", async ({
   await more.click();
   await list.getByRole("button").first().click();
   await expect(page).toHaveURL(/\/schedule\/course\//);
+  // The list goes as the course opens, or it covers the week's sections.
+  await expect(list).toHaveCount(0);
 });
 
 // Review round 14: bare "2" and "3" blocks at 768px with a sidebar saved

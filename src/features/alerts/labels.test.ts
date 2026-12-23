@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { courseHref } from "./labels";
+import { watchLocation } from "./labels";
 
-describe("courseHref", () => {
+describe("watchLocation", () => {
   it("opens the section's course details in its term", () => {
-    expect(courseHref("202701", "CMSC351-0101")).toBe(
-      "/schedule/course/CMSC351?term=202701",
-    );
+    expect(watchLocation("202701", "CMSC351-0101")).toMatchObject({
+      to: "/schedule/course/$code",
+      params: { code: "CMSC351" },
+      search: { term: "202701" },
+    });
   });
 
   it("opens the term's Courses for a key it can't read", () => {
-    expect(courseHref("202701", "nonsense")).toBe(
-      "/schedule/courses?term=202701",
-    );
+    expect(watchLocation("202701", "nonsense")).toEqual({
+      to: "/schedule/courses",
+      search: { term: "202701" },
+    });
   });
 });

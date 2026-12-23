@@ -9,6 +9,11 @@ import {
 import { use } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
+import {
+  courseColors,
+  planCourseColors,
+  planCourseMeetings,
+} from "~/core/color";
 import { plansInTerm } from "~/core/plans";
 import type { GenerateDraftItem, GenerateResult } from "~/core/schema";
 import { createEmptyPlan, redo, undo } from "~/features/schedule/actions";
@@ -16,6 +21,7 @@ import { currentView, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
 import {
+  aBlock,
   aCourse,
   aFourYear,
   aFourYearEntry,
@@ -35,11 +41,12 @@ import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import {
   createInProcessGenerator,
+  type Generator,
   GeneratorUnavailable,
 } from "~/worker/generator";
 import { GeneratePanel } from "./generate-panel";
 import { ResultDetails } from "./result-details";
-import { setGenerator, useGenerateRun } from "./run-store";
+import { LIVE_RUN_DELAY_MS, setGenerator, useGenerateRun } from "./run-store";
 
 const panels: ShellRoutes = {
   tabs: { generate: GeneratePanel },
@@ -158,6 +165,29 @@ describe("Generate", () => {
   afterEach(() => {
     setGenerator(null);
     vi.restoreAllMocks();
+  });
+
+  it("keeps the plan's courses when a link's filter is there before the plan is", async () => {
+    const { router } = await renderShell({ routes: [panels] });
+    await act(async () => {
+      await router.navigate({
+        to: "/schedule/generate",
+        search: { start: 1260 },
+      });
+      await useCatalog.getState().ensureTerm(fixtureTermId);
+    });
+    // The page is up and the plan isn't in yet: nothing saved.
+    expect(draft()).toBeUndefined();
+    act(() => {
+      useWorkspace.setState({
+        plans: [...demoPlans],
+        blocks: [...demoBlocks],
+        activePlanByTerm: { [fixtureTermId]: demoPlan.id },
+      });
+      useUi.setState({ restored: true });
+    });
+    await waitFor(() => expect(draft()?.mustHaves.earliestStart).toBe(1260));
+    expect(draft()?.items).toHaveLength(demoPlan.courses.length);
   });
 
   it("waits for saved inputs and respects an intentionally empty draft when restoring an option", async () => {
@@ -609,6 +639,84 @@ describe("Generate", () => {
     expect(termPlans()).toHaveLength(before);
   });
 
+  // The first time anyone generates, the open schedule is the empty one the
+  // app made. A second beside it left that one main, so Home, Chat and Plan
+  // still said there were no classes.
+  it.each([
+    ["with nothing in the term", []],
+    ["with a block in the term", [...demoBlocks]],
+  ])("fills an empty schedule, %s", async (_, blocks) => {
+    const { user } = await renderGenerate();
+    const empty = { ...demoPlan, courses: [] };
+    act(() => {
+      useWorkspace.setState({ plans: [empty], blocks, colors: {} });
+      setCourses("CMSC351", "CMSC330", "STAT400");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    // Nothing to compare with, so nothing says how it differs.
+    expect(screen.getByText("Previewing Option 1.")).toBeVisible();
+    expect(
+      screen.queryByText(/compared with|than Schedule|same as|differ|^New$/),
+    ).toBeNull();
+    const shown = useUi.getState().previewPlan?.plan.courses ?? [];
+    expect(shown).toHaveLength(3);
+    const previewed = courseColors(shown.map(planCourseMeetings), {});
+
+    await user.click(screen.getByRole("button", { name: "Add to Schedule A" }));
+    expect(termPlans()).toEqual([
+      { ...empty, courses: shown, updatedAt: expect.any(String) },
+    ]);
+    expect(useWorkspace.getState().blocks).toEqual(blocks);
+    // In the colors the week previewed it in.
+    expect(useWorkspace.getState().colors).toEqual(previewed);
+    expect(await screen.findByText("Added to Schedule A")).toBeVisible();
+
+    // One Undo: the empty schedule, with the results still there.
+    act(() => void undo("toast"));
+    expect(termPlans()).toEqual([empty]);
+    expect(
+      screen.getByRole("list", { name: "Generated schedules" }),
+    ).toBeVisible();
+  });
+
+  it("adds a new schedule beside one with only a bookmark, in the colors it previewed", async () => {
+    const { user } = await renderGenerate();
+    const bookmarked = {
+      ...demoPlan,
+      courses: [{ courseCode: "ENGL101", sectionCode: null, snapshot: null }],
+    };
+    act(() => {
+      useWorkspace.setState({
+        plans: [bookmarked],
+        colors: { ENGL101: "blue" },
+      });
+      setCourses("CMSC351", "CMSC330", "STAT400");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    const shown = useUi.getState().previewPlan?.plan.courses ?? [];
+    const previewed = courseColors(shown.map(planCourseMeetings), {
+      ENGL101: "blue",
+    });
+    await user.click(screen.getByRole("button", { name: "Add as Schedule B" }));
+    const [first, added] = termPlans();
+    expect(first).toEqual(bookmarked);
+    expect(added?.courses).toEqual(shown);
+    if (!added) throw new Error("expected a second schedule");
+    expect(
+      planCourseColors(added, useWorkspace.getState().colors),
+    ).toMatchObject(previewed);
+  });
+
   // The details are a drill-in whose chunk and first render can come
   // seconds later on a slow phone; the week waited for them to publish the
   // option, and moved as they did, with no tap near it (Screens, CLS).
@@ -759,6 +867,25 @@ describe("Generate", () => {
     expect(useGenerateRun.getState().status.kind).toBe("idle");
   });
 
+  it("keeps a copied results link's filters, though its results aren't here", async () => {
+    await renderShell({
+      routes: [panels],
+      path: "/schedule/generate?view=results&start=780&prefer=later-starts",
+    });
+    await waitFor(() => expect(currentPath()).not.toMatch(/view=/));
+    // The form takes them once this browser's plans are in.
+    act(() => {
+      useWorkspace.setState({
+        plans: [...demoPlans],
+        activePlanByTerm: { [fixtureTermId]: demoPlan.id },
+      });
+      useUi.setState({ restored: true });
+    });
+    expect(currentPath()).toMatch(/start=780/);
+    expect(currentPath()).toMatch(/prefer=later-starts/);
+    await waitFor(() => expect(draft()?.mustHaves.earliestStart).toBe(780));
+  });
+
   it("suggests what to loosen when nothing fits, and applying one generates again", async () => {
     const { user } = await renderGenerate();
     act(() =>
@@ -787,20 +914,81 @@ describe("Generate", () => {
     expect(screen.getByRole("heading", { name: "Results" })).toBeVisible();
     // The one loosening that helps is the empty state's own button, under
     // what it would unlock.
-    expect(nothing).toHaveTextContent(/One change finds \d+\+? schedules?\./);
+    const promised = /One change finds (\d+) schedules?\./.exec(
+      nothing.textContent ?? "",
+    )?.[1];
     const relax = within(nothing).getByRole("button", {
       name: /^Allow classes before 9pm/,
     });
+    // The address names the filter, so a reload or a copied link keeps it.
+    expect(currentPath()).toMatch(/start=1260/);
     await user.click(relax);
     expect(draft()?.mustHaves.earliestStart).toBeNull();
+    // ...and stops naming it, or a reload would bring the filter back.
+    await waitFor(() => expect(currentPath()).not.toMatch(/start=/));
     expect(track).toHaveBeenCalledWith("generate_relaxation_applied", {
       constraint: "earliest-start",
     });
     await screen.findByRole("list", { name: "Generated schedules" });
+    // It found what it said it would.
+    expect(
+      screen.getByRole("heading", { name: /^\d+ schedules?$/ }),
+    ).toHaveTextContent(new RegExp(`^${promised} `));
     expect(track).toHaveBeenLastCalledWith(
       "generate_run",
       expect.objectContaining({ relaxed: true }),
     );
+  });
+
+  it("doesn't say nothing fits when the search stopped before it found one", async () => {
+    const real = createInProcessGenerator();
+    setGenerator({
+      run: (request, input, onProgress) =>
+        real.run(
+          { ...request, limits: { ...request.limits, maxSteps: 1 } },
+          input,
+          onProgress,
+        ),
+    });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const nothing = await screen.findByTestId("nothing-fits");
+    expect(nothing).toHaveTextContent(
+      /^No schedule found before the search stopped/,
+    );
+    expect(nothing).not.toHaveTextContent(/fits|isn't enough/);
+    expect(
+      screen.getByText("No schedule found before the search stopped."),
+    ).toHaveAttribute("role", "status");
+  });
+
+  it("lists both filters one section of a closest schedule breaks", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        items: [{ kind: "course", courseCode: "CMSC351", required: true }],
+        mustHaves: {
+          ...EMPTY_DRAFT.mustHaves,
+          earliestStart: 21 * 60,
+          latestEnd: 8 * 60,
+        },
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const closest = await screen.findByRole("list", {
+      name: "Closest schedules",
+    });
+    expect(closest).toHaveTextContent(/starts before 9pm/);
+    expect(closest).toHaveTextContent(/ends after 8am/);
+    // Each line is its own to React: no repeated keys.
+    expect(errors).not.toHaveBeenCalled();
   });
 
   it("shows the results in place of the form, and Edit goes back to it", async () => {
@@ -888,6 +1076,87 @@ describe("Generate", () => {
     expect(cancelled).toBe(true);
     expect(courseField()).toBeVisible();
     expect(currentPath()).not.toMatch(/view=results/);
+  });
+
+  it("stays stopped when a filter changed just before Stop", async () => {
+    const run = vi.fn<Generator["run"]>(() => ({
+      result: new Promise(() => {}),
+      cancel: () => {},
+    }));
+    setGenerator({ run });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts.getState().setDraft(fixtureTermId, {
+          ...now,
+          rankBy: { preset: "later-starts" },
+        });
+    });
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await act(() => new Promise((r) => setTimeout(r, LIVE_RUN_DELAY_MS + 100)));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(courseField()).toBeVisible();
+  });
+
+  it("waits for Generate when a filter changes on the form after a run failed", async () => {
+    const real = createInProcessGenerator();
+    const run = vi.fn<Generator["run"]>(() => ({
+      result: Promise.reject(new Error("boom")),
+      cancel: () => {},
+    }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setGenerator({ run });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByText("Couldn't generate schedules. Try again.");
+    run.mockImplementation(real.run);
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts.getState().setDraft(fixtureTermId, {
+          ...now,
+          rankBy: { preset: "later-starts" },
+        });
+    });
+    await act(() => new Promise((r) => setTimeout(r, LIVE_RUN_DELAY_MS + 100)));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(courseField()).toBeVisible();
+    expect(currentPath()).not.toMatch(/view=results/);
+  });
+
+  it("generates again when a block was added since the results", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByRole("list", { name: "Generated schedules" });
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    // Every weekday, all day: nothing can go beside it.
+    act(() =>
+      useWorkspace.setState({
+        blocks: [
+          aBlock({
+            days: ["M", "Tu", "W", "Th", "F"],
+            start: 7 * 60,
+            end: 22 * 60,
+          }),
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    expect(await screen.findByTestId("nothing-fits")).toBeVisible();
   });
 
   it("re-ranks the results in place when Prefer changes", async () => {
@@ -1029,6 +1298,16 @@ describe("Generate", () => {
         for (const m of ref?.section.meetings ?? [])
           expect(m.timed && m.days.includes("Th")).toBe(false);
       }
+
+    // Another list of courses: what the filter hid of the last one isn't true.
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts
+          .getState()
+          .setDraft(fixtureTermId, { ...now, items: now.items.slice(0, 1) });
+    });
+    expect(within(filters).queryByText(/^Hides/)).not.toBeInTheDocument();
   });
 
   it("says what optional means under the courses, before and after one is", async () => {
@@ -1233,6 +1512,48 @@ describe("Generate", () => {
     );
   });
 
+  it("lists every schedule again when a filter takes out the ones Includes chose", async () => {
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        items: [
+          { kind: "course", courseCode: "CMSC351", required: true },
+          { kind: "course", courseCode: "PHIL140", required: false },
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("combobox", { name: "Includes: any" }),
+    );
+    await user.click(await screen.findByRole("option", { name: /^PHIL140/ }));
+
+    // PHIL140 needs its credits; CMSC351 alone doesn't.
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts.getState().setDraft(fixtureTermId, {
+          ...now,
+          mustHaves: { ...now.mustHaves, credits: { min: null, max: 3 } },
+        });
+    });
+    await waitFor(() => {
+      const { status } = useGenerateRun.getState();
+      expect(
+        status.kind === "done" && status.request.mustHaves.credits.max,
+      ).toBe(3);
+    });
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("not done");
+    expect(status.result.results.length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("generated-plan")).toHaveLength(
+      status.result.results.length,
+    );
+  });
+
   it("adds a wildcard from a typed pattern, asks for more, and takes one away", async () => {
     const { user } = await renderGenerate();
     emptyForm();
@@ -1320,6 +1641,22 @@ describe("Generate", () => {
     expect(courseField()).toHaveAttribute("aria-describedby", hint.id);
   });
 
+  it("answers words no course matches, and a course that's listed already", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(courseField());
+    await user.keyboard("basketweaving");
+    expect(
+      await screen.findByText('No courses match "basketweaving".'),
+    ).toBeVisible();
+
+    await user.clear(courseField());
+    await user.keyboard("cmsc 351");
+    expect(
+      await screen.findByText("CMSC351 is in the list already."),
+    ).toBeVisible();
+  });
+
   it.each<[string, GenerateDraftItem[]]>([
     [
       "optional courses",
@@ -1404,6 +1741,48 @@ describe("Generate", () => {
       .getByText(/for Any CMSC 400-level/)
       .closest("li");
     expect(picked).toHaveTextContent(/^CMSC4\d\d[A-Z]?/);
+  });
+
+  it("doesn't say a wildcard fits nowhere when only the best schedules leave it out", async () => {
+    // The real search, keeping one schedule: fewer days rank CMSC351 alone
+    // over CMSC351 with a 400-level.
+    const real = createInProcessGenerator();
+    setGenerator({
+      run: (request, input, onProgress) =>
+        real.run(
+          { ...request, limits: { ...request.limits, maxResults: 1 } },
+          input,
+          onProgress,
+        ),
+    });
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        rankBy: { preset: "fewer-days" },
+        items: [
+          { kind: "course", courseCode: "CMSC351", required: true },
+          {
+            kind: "wildcard",
+            wildcard: { kind: "pattern", pattern: "CMSC4XX" },
+            required: false,
+            count: 1,
+          },
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const list = await screen.findByRole("list", {
+      name: "Generated schedules",
+    });
+    expect(within(list).getAllByTestId("generated-plan")).toHaveLength(1);
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("not done");
+    expect(status.result.results[0]?.filled).toEqual([]);
+    expect(status.result.totalFound).toBeGreaterThan(1);
+    expect(screen.queryByTestId("wildcard-note")).not.toBeInTheDocument();
   });
 
   it("says plainly when a required wildcard has nothing to pick from", async () => {

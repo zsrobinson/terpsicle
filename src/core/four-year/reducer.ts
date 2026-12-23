@@ -98,6 +98,13 @@ export type FourYearAction =
       index?: number;
       now: IsoDateTime;
     }
+  /** Several courses at the ends of their columns ("Add them"), one step for Undo. */
+  | {
+      type: "add-entries";
+      docId: LocalId;
+      entries: readonly FourYearEntry[];
+      now: IsoDateTime;
+    }
   /** Moves to `index` in `term`'s column, or to its end. Credit entries stay in "Before UMD". */
   | {
       type: "move";
@@ -471,26 +478,32 @@ function importTranscript(
   );
   const keptIds = new Set(kept.map((e) => e.id));
   // Details someone gave a code outlive a fresh import of it, and so does
-  // what someone said a transfer credit counts as (matched by its title).
+  // what someone said a transfer credit counts as (matched by its title; the
+  // same title twice, by which of them it is).
   const details = new Map<CourseCode, FourYearCourseDetails>();
-  const credits = new Map<string, FourYearCreditEntry>();
+  const credits = new Map<string, FourYearCreditEntry[]>();
   for (const e of doc.entries) {
     if (e.kind === "course" && e.details) details.set(e.code, e.details);
-    if (e.kind === "credit" && e.countsAs !== undefined)
-      credits.set(creditKey(e), e);
+    if (e.kind === "credit")
+      credits.set(creditKey(e), [...(credits.get(creditKey(e)) ?? []), e]);
   }
   const incoming = action.entries
     .filter((e) => !keptIds.has(e.id))
     .map((e): FourYearEntry => {
       if (e.kind === "course") {
         const known = details.get(e.code);
-        return known && !e.details ? { ...e, details: known } : e;
+        // An import's own details are only the GenEds the transcript prints:
+        // they replace an earlier import's, never what a person said.
+        return known && (!e.details || known.title || known.countsAs)
+          ? { ...e, details: known }
+          : e;
       }
-      const said = e.kind === "credit" ? credits.get(creditKey(e)) : undefined;
-      return e.kind === "credit" && said && !e.countsAs
+      const said =
+        e.kind === "credit" ? credits.get(creditKey(e))?.shift() : undefined;
+      return e.kind === "credit" && said?.countsAs !== undefined && !e.countsAs
         ? {
             ...e,
-            countsAs: said.countsAs ?? null,
+            countsAs: said.countsAs,
             credits: said.credits,
             genEds: [...said.genEds],
           }
@@ -585,6 +598,10 @@ export function fourYearReducer(
     case "add":
       return updateDoc(state, action.docId, action.now, (doc) =>
         addEntry(doc, action.entry, action.index),
+      );
+    case "add-entries":
+      return updateDoc(state, action.docId, action.now, (doc) =>
+        action.entries.reduce((next, entry) => addEntry(next, entry), doc),
       );
     case "move":
       return updateDoc(state, action.docId, action.now, (doc) =>

@@ -18,6 +18,13 @@ const PORT = e2ePort(ROOT);
 const ALERTS_PORT = alertsHarnessPort(ROOT);
 const MARKER = `${CHECKOUT_MARKER_PATH}/${checkoutId(ROOT)}`;
 const isCI = Boolean(process.env.CI);
+/**
+ * Whether the app under test is a mock-mode production build, not the dev
+ * server. A page is then a few dozen files, not 800 modules, and the code is
+ * bundled as it ships. CI always; `E2E_BUILT=1` here, where the dev server
+ * is the default so an edit needs no build.
+ */
+export const E2E_BUILT = isCI || process.env.E2E_BUILT === "1";
 
 const executablePath = chromiumExecutable();
 
@@ -30,10 +37,14 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
+  // The list, too, on CI: it's what says which tests are slow.
+  reporter: isCI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: "retain-on-failure",
+    // Recording every test took a quarter of a CI run's time: there, only a
+    // failed test's second try is. A capture (playwright.screens.config.ts)
+    // has no second try, and keeps its picture and findings instead.
+    trace: isCI ? "on-first-retry" : "retain-on-failure",
     // A student in College Park: elsewhere every time says "ET"
     // (docs/RULES.md §7), which the specs that mean it set for themselves.
     timezoneId: "America/New_York",
@@ -42,9 +53,9 @@ export default defineConfig({
   projects: [
     {
       // Compiles the app on a fresh dev server before any test waits on it
-      // (e2e/warm-up.setup.ts). Each CI shard runs it once.
+      // (e2e/warm-up.setup.ts). A built app has nothing to compile.
       name: "warm-up",
-      testMatch: "warm-up.setup.ts",
+      testMatch: E2E_BUILT ? [] : "warm-up.setup.ts",
       use: { ...devices["Desktop Chrome"] },
     },
     {
@@ -66,11 +77,14 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Fixtures only: e2e never touches the network. `dev:mock` applies the
-      // local D1 migrations first.
-      command: `pnpm dev:mock --port ${PORT} --strictPort`,
+      // Fixtures only: e2e never touches the network. Both apply the local D1
+      // migrations and seed the mock data first.
+      command: E2E_BUILT
+        ? `pnpm preview:mock --port ${PORT} --strictPort`
+        : `pnpm dev:mock --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}${MARKER}`,
-      reuseExistingServer: !isCI,
+      // A running built server has the last build's files, or none of them.
+      reuseExistingServer: !E2E_BUILT,
       timeout: 120_000,
     },
     {

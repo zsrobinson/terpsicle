@@ -79,7 +79,7 @@ import { Route as TodoRoute } from "../../routes/_app/todo.index";
 import { clearEdits, clearTyped, stopTask } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
-import { resetTodoMutations } from "./todo-mutations";
+import { disconnectElms, resetTodoMutations } from "./todo-mutations";
 import { TodoPage } from "./todo-page";
 import { setTodoClient, type TodoClient } from "./todo-queries";
 import { setTodoDrawerSnap } from "./workbench-store";
@@ -414,6 +414,25 @@ describe("who's looking", () => {
         name: "Connect ELMS to see your assignments",
       }),
     ).toHaveAttribute("href", "/todo/connect");
+  });
+});
+
+describe("your own tasks, all in weeks not read yet", () => {
+  it("shows a quiet week, not the first visit", async () => {
+    fakeClient({ feed: null, elsewhere: true });
+    signedIn();
+    renderTodo();
+    expect(
+      await screen.findByRole("heading", { name: "Nothing due this week" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "See what's due" }),
+    ).toBeNull();
+    expect(
+      within(sidebar()).getByRole("link", {
+        name: "Connect ELMS to see your assignments",
+      }),
+    ).toBeVisible();
   });
 });
 
@@ -1292,6 +1311,54 @@ describe("the week in a narrow window", () => {
     }
   });
 
+  it("holds every row still while you check down it, until you leave the week", async () => {
+    vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
+    fakeClient({
+      feed: aTodoFeedState({ lastSuccessAt: "2026-10-03T15:46:00.000Z" }),
+      items: [
+        aTodoItem(),
+        aTodoItem({ uid: "wed", title: "Quiz 3", dueDate: "2026-09-30" }),
+        aTodoItem({ uid: "sun", title: "Lab 5", dueDate: "2026-10-04" }),
+        anOwnTask(),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    const rows = () =>
+      screen
+        .getAllByRole("checkbox", { name: /^Done: / })
+        .map((box) => box.getAttribute("aria-label"));
+    try {
+      renderTodoRoute();
+      const user = userEvent.setup();
+      await screen.findByRole("region", { name: "Overdue" });
+      const before = rows();
+      // Two late, one to come, and the panel's own with no date.
+      expect([...before].sort()).toEqual([
+        "Done: Email Dr. Kim about the lab",
+        "Done: Lab 5",
+        "Done: Project 2",
+        "Done: Quiz 3",
+      ]);
+      for (const name of before) {
+        const box = screen.getByRole("checkbox", { name: name ?? "" });
+        await user.click(box);
+        await waitFor(() => expect(box).toBeChecked());
+        expect(rows()).toEqual(before);
+      }
+      // Another week and back: what's done is under its own day.
+      await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull(),
+      );
+      await user.click(screen.getByRole("link", { name: "Back a week" }));
+      expect(await screen.findByText("Earlier this week")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull();
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
   it("says a late item is overdue in the week's own words, not how long ago", async () => {
     fakeClient({
       items: [
@@ -1777,6 +1844,44 @@ describe("the week's progress in the sidebar", () => {
     expect(await screen.findByText("WebAssign 5")).toBeVisible();
   });
 
+  it("gives a cross-listed course hidden by its other code a row to show it again", async () => {
+    const client = fakeClient({
+      items: [
+        aTodoItem({
+          uid: "crosslisted",
+          title: "Lab 4",
+          courseLabel: "CMSC216/ENEE222-0101: Systems",
+          courseCode: "CMSC216",
+          dueDate: "2026-09-30",
+        }),
+        // Yours, under the first code alone: not hidden, and counted.
+        anOwnTask({
+          uid: "own-dated-000001",
+          title: "Ask about lab 4",
+          courseCode: "CMSC216",
+          dueDate: "2026-09-30",
+        }),
+      ],
+      hidden: ["ENEE222"],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("listitem", { name: "ENEE222" });
+    expect(within(row).getByText("Hidden")).toBeVisible();
+    expect(screen.queryByText("Lab 4")).toBeNull();
+    expect(
+      within(sidebar()).getByRole("progressbar", { name: "CMSC216 this week" }),
+    ).toHaveAttribute("aria-valuetext", "0 of 1 done");
+    await user.click(within(row).getByRole("button", { name: "Show ENEE222" }));
+    expect(client.hideCourse).toHaveBeenCalledWith({
+      key: "ENEE222",
+      hidden: false,
+    });
+    expect(await screen.findByText("Lab 4")).toBeVisible();
+    expect(screen.queryByRole("listitem", { name: "ENEE222" })).toBeNull();
+  });
+
   it("links each course to its chat room while Chat is on, with Chat's mark", async () => {
     fakeClient({ items: week });
     signedIn(true, "on");
@@ -1788,6 +1893,22 @@ describe("the week's progress in the sidebar", () => {
     const link = await screen.findByRole("menuitem", { name: "View chat" });
     expect(link).toHaveAttribute("href", "/chat/CMSC216/everyone");
     expect(link.querySelector('[data-mark="chat"]')).not.toBeNull();
+  });
+
+  it("links each course to its details in Schedule, in the term its work is in", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "CMSC216 options" }),
+    );
+    const link = await screen.findByRole("menuitem", { name: "View schedule" });
+    expect(link).toHaveAttribute(
+      "href",
+      "/schedule/course/CMSC216?tab=courses&term=202608",
+    );
+    expect(link.querySelector('[data-mark="schedule"]')).not.toBeNull();
   });
 
   it("has no chat links while Chat is off", async () => {
@@ -2034,6 +2155,32 @@ describe("the composer", () => {
     ).toBeVisible();
     expect(client.saveTask).not.toHaveBeenCalled();
     expect(field).toHaveValue("Final may 12 2028");
+  });
+
+  it("puts the words back when Todo's full, unless there are new ones", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    client.saveTask.mockResolvedValue({ status: "too-many" });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Essay draft fri 5pm{Enter}");
+    expect(
+      await screen.findByText("You have 500 tasks, the most Todo keeps"),
+    ).toBeVisible();
+    expect(field).toHaveValue("Essay draft fri 5pm");
+    // Something else typed before the answer stays.
+    let answer: () => void = () => {};
+    client.saveTask.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => resolve({ status: "too-many" });
+      }),
+    );
+    await user.type(field, "{Enter}");
+    expect(field).toHaveValue("");
+    await user.type(field, "Quiz");
+    await act(async () => answer());
+    expect(field).toHaveValue("Quiz");
   });
 
   it("says where a task went when it's in another week, with the way there", async () => {
@@ -2328,6 +2475,79 @@ describe("your own tasks", () => {
     );
   });
 
+  it("lets a checked task with no date go when you leave the week", async () => {
+    fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodoRoute();
+    const user = userEvent.setup();
+    const name = "Done: Email Dr. Kim about the lab";
+    await user.click(await screen.findByRole("checkbox", { name }));
+    expect(screen.getByRole("checkbox", { name })).toBeChecked();
+    await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("checkbox", { name })).toBeNull(),
+    );
+  });
+
+  it("keeps the keyboard on the tasks when a menu moves or deletes one", async () => {
+    const task = (uid: string, title: string, dueDate: string) =>
+      anOwnTask({ uid, title, dueDate, dueAt: null });
+    fakeClient({
+      items: [
+        task("own-focus-0001", "Email advisor", "2026-09-29"),
+        task("own-focus-0002", "Buy goggles", "2026-09-29"),
+        task("own-focus-0003", "Do laundry", "2026-10-04"),
+      ],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const more = (title: string) =>
+      screen.findByRole("button", { name: `${title} options` });
+    const choose = async (title: string, name: string) => {
+      (await more(title)).focus();
+      await user.keyboard("{Enter}");
+      (await screen.findByRole("menuitem", { name })).focus();
+      await user.keyboard("{Enter}");
+      // The few frames it holds focus for, unless something's pressed.
+      await new Promise((done) => setTimeout(done, 150));
+    };
+    await choose("Buy goggles", "Move a day later");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    // Out of the week: the nearest one still in it.
+    await choose("Do laundry", "Move a day later");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    await choose("Email advisor", "Delete");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    // The last one leaves its day's own way to add.
+    await choose("Buy goggles", "Delete");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Add a task on Wed, Sep 30" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("leaves the keyboard at the panel's Add a task once the last task with no date is deleted", async () => {
+    fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    (
+      await screen.findByRole("button", {
+        name: "Email Dr. Kim about the lab options",
+      })
+    ).focus();
+    await user.keyboard("{Enter}");
+    (await screen.findByRole("menuitem", { name: "Delete" })).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        within(sidebar()).getByRole("textbox", { name: "New task" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("changes a task in the form that adds one, a click on it away", async () => {
     const client = fakeClient({ items: [office] });
     signedIn();
@@ -2600,6 +2820,55 @@ describe("the connect page", () => {
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
     window.dispatchEvent(new Event("pagehide"));
     await waitFor(() => expect(client.disconnect).toHaveBeenCalledTimes(1));
+  });
+
+  it("can't disconnect while a new link is being checked", async () => {
+    const client = fakeClient({ feed: aTodoFeedState({ status: "broken" }) });
+    let answer: () => void = () => {};
+    client.connect.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () =>
+          resolve({ status: "connected", feed: aTodoFeedState(), items: [] });
+      }),
+    );
+    signedIn();
+    wrap(<ConnectPage />);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText(/new ELMS calendar link/),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Connect the new link" }),
+    );
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+    client.answer({ feed: aTodoFeedState() });
+    answer();
+    await screen.findByText(/ELMS is connected\. /);
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+  });
+
+  it("takes Undo down once a new link is connected, from any page", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await screen.findByText("Project 2");
+    act(() => disconnectElms(queries));
+    expect(await screen.findByText("ELMS disconnected")).toBeVisible();
+    const popover = await openElms(user);
+    await user.type(
+      within(popover).getByLabelText(/ELMS calendar link/),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(
+      within(popover).getByRole("button", { name: "Connect ELMS" }),
+    );
+    await waitFor(() => expect(client.connect).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(screen.queryByText("ELMS disconnected")).toBeNull(),
+    );
+    expect(client.disconnect).toHaveBeenCalledOnce();
   });
 
   it("is named ELMS link once connected, and Connect ELMS before", async () => {

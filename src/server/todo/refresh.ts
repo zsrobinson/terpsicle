@@ -11,7 +11,12 @@ import {
 } from "~/core/todo";
 import type { UserData } from "../security/user-keys";
 import type { TodoMode } from "./config";
-import { type FeedOwner, loadSealedLinks, resealStatement } from "./crypto";
+import {
+  type FeedOwner,
+  loadSealedLinks,
+  requireLinkStatement,
+  resealStatement,
+} from "./crypto";
 import { fetchSealedFeed } from "./fetch";
 import {
   type FeedFailure,
@@ -74,10 +79,14 @@ export async function refreshFeed(
   // ELMS can take ten seconds to answer. A disconnect in that time promised
   // the items were gone, and a new link has its own: this answer is neither's.
   const write = async (outcome: RefreshOutcome): Promise<RefreshOutcome> => {
-    const link = (await loadSealedLinks(db, [owner]))(owner);
-    if (link !== sealed) return { kind: "superseded" };
-    await db.batch(statements);
-    return outcome;
+    try {
+      await db.batch([requireLinkStatement(db, owner, sealed), ...statements]);
+      return outcome;
+    } catch (error) {
+      const link = (await loadSealedLinks(db, [owner]))(owner);
+      if (link !== sealed) return { kind: "superseded" };
+      throw error;
+    }
   };
 
   const fail = async (code: FeedFailure["code"]): Promise<RefreshOutcome> => {

@@ -801,6 +801,36 @@ describe("staying calm", () => {
 });
 
 describe("stopping", () => {
+  it("writes nothing back to a device cleared while a pull was on its way", async () => {
+    const other = track(await syncedDevice("other", server));
+    other.edit((t) => ({ ...t, plans: [planA, planB] }));
+    await other.settle();
+    for (const signedInBefore of [true, false]) {
+      const device = track(
+        new Device("shared", server, {
+          snapshot: {
+            ...EMPTY_SNAPSHOT,
+            userId: signedInBefore ? USER : null,
+          },
+        }),
+      );
+      const pull = server.pull.bind(server);
+      let cleared: Promise<void> | undefined;
+      vi.spyOn(server, "pull").mockImplementationOnce((input) => {
+        const answer = pull(input);
+        // "Sign out and remove plans from this device", before it arrives.
+        device.engine.stop();
+        cleared = device.storage.clearAll();
+        return answer;
+      });
+      await device.engine.start();
+      await cleared;
+      expect(device.storage.snapshot).toEqual(EMPTY_SNAPSHOT);
+      expect(device.applied).toEqual([]);
+      expect(device.notices).toEqual([]);
+    }
+  });
+
   it("says nothing after it stops, even from a step already under way", async () => {
     // A sign-out (or a page going away) while a step is reading what's
     // left to save: "Saved" arriving after "off" is a stale word, and the

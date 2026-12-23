@@ -101,8 +101,15 @@ export function recordLayoutShifts(frame: string): void {
   const store: Shift[] = [];
   (window as unknown as { __screensShifts: Shift[] }).__screensShifts = store;
   const presses: number[] = [];
+  // The animations' clock: a state with a set clock (`clock`) gets a stand-in
+  // for the event's own time and performance.now(), a little off from the
+  // browser's, which times the shifts.
   for (const type of ["click", "keydown"])
-    addEventListener(type, (event) => presses.push(event.timeStamp), true);
+    addEventListener(
+      type,
+      () => presses.push(Number(document.timeline.currentTime ?? 0)),
+      true,
+    );
   const box = (r: DOMRectReadOnly) =>
     `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
   const name = (node: Node | null): string => {
@@ -461,7 +468,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
         findings.push({
           check: "frame-shift",
           element: source.node,
-          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}${source.barEnd ? endAround(shift.startTime) : ""}`,
+          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms, ${shift.sincePress === null ? "before any press" : `${Math.round(shift.sincePress)} ms after a press`}${source.tabBar ? viewAround(shift.startTime) : ""}${source.barEnd ? endAround(shift.startTime) : ""}`,
           frames: shiftFrames(bars, shift.startTime, source.html),
         });
   const counted = shifts.filter((s) => !s.hadRecentInput);

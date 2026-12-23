@@ -300,6 +300,21 @@ describe("entries", () => {
     ).toBe(removed);
   });
 
+  it("adds several entries at the end of their column in one step", () => {
+    const added = run(filled, {
+      type: "add-entries",
+      docId: doc.id,
+      entries: [
+        aFourYearEntry({ id: "entry_x", term: "202608" }),
+        aFourYearEntry({ id: "entry_y", term: "202608" }),
+      ],
+      now: LATER,
+    });
+    const column = only(added).entries.filter((e) => e.term === "202608");
+    expect(column.slice(-2).map((e) => e.id)).toEqual(["entry_x", "entry_y"]);
+    expect(only(added).entries).toHaveLength(only(filled).entries.length + 2);
+  });
+
   it("removes several entries in one step, and nothing when none are there", () => {
     const graded = {
       docs: [{ ...only(filled), grades: { entry_a: "A" as const } }],
@@ -597,6 +612,50 @@ describe("set-details", () => {
     expect(run(start, { ...action, code: "HNUH999X" })).toBe(start);
   });
 
+  it("outlives an import that brings the transcript's own GenEds", () => {
+    // `buildTranscriptImport` gives a code Testudo doesn't list its printed
+    // GenEds as details, with no title and nothing it counts as.
+    const importing = (genEds: string[]): FourYearAction => ({
+      type: "import",
+      docId: doc.id,
+      replace: ["202308", "202401"],
+      entries: [{ ...hnuh("new"), details: { title: null, genEds } }],
+      grades: {},
+      now: LATER,
+    });
+    const said = {
+      title: "Democratic Habits",
+      genEds: ["DSHS", "DVUP"],
+      countsAs: "GVPT170",
+    };
+    const s = run(start, {
+      type: "set-details",
+      docId: doc.id,
+      code: "HNUH278B",
+      details: said,
+      now: LATER,
+    });
+    const detailsIn = (state: FourYearState) =>
+      only(state).entries.find((e) => e.id === "entry_hnuh_new");
+    expect(detailsIn(run(s, importing(["DSHS"])))).toMatchObject({
+      details: said,
+    });
+    // Nobody said anything: the newer import's GenEds are the ones to keep.
+    const first = run(start, importing(["DSHS"]));
+    const { entries } = only(first);
+    const before = {
+      docs: [
+        {
+          ...only(first),
+          entries: entries.map((e) => ({ ...e, id: `${e.id}_old` })),
+        },
+      ],
+    };
+    expect(detailsIn(run(before, importing(["DSHU"])))).toMatchObject({
+      details: { title: null, genEds: ["DSHU"] },
+    });
+  });
+
   it("outlives a fresh import of the same code", () => {
     const s = run(start, {
       type: "set-details",
@@ -716,6 +775,45 @@ describe("counts as", () => {
     ).toEqual([{ ...again, countsAs: "CHEM135" }]);
     // Credit nobody has said anything about imports as it reads.
     expect(only(run(start, importing([again]))).entries).toEqual([again]);
+  });
+
+  it("keeps each of two credits with one title as it was on a re-import", () => {
+    const elective = (id: string, credits: number) =>
+      aFourYearCreditEntry({
+        id,
+        title: "ELECTIVE",
+        equivalentPattern: null,
+        credits,
+        genEds: [],
+      });
+    const two = {
+      docs: [
+        aFourYear({
+          entries: [elective("entry_1", 3), elective("entry_2", 1)],
+        }),
+      ],
+    };
+    const said = run(two, {
+      type: "set-credit",
+      docId: doc.id,
+      entryId: "entry_2",
+      countsAs: "UNIV100",
+      credits: 1,
+      genEds: [],
+      now: LATER,
+    });
+    const after = run(said, {
+      type: "import",
+      docId: doc.id,
+      replace: ["before"],
+      entries: [elective("entry_3", 3), elective("entry_4", 1)],
+      grades: {},
+      now: LATER,
+    });
+    expect(only(after).entries).toEqual([
+      elective("entry_3", 3),
+      { ...elective("entry_4", 1), countsAs: "UNIV100" },
+    ]);
   });
 });
 

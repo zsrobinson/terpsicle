@@ -70,6 +70,7 @@ import {
   feedState,
   feedSuccessStatement,
   getFeed,
+  hasAny,
   hiddenCourses,
   listItems,
   listTasks,
@@ -214,6 +215,9 @@ export async function list(
       items.map((i) => i.uid),
     ),
     hidden: await hiddenCourses(env.DB, userId),
+    ...(!opened && items.length === 0 && (await hasAny(env.DB, userId))
+      ? { elsewhere: true as const }
+      : {}),
   };
 }
 

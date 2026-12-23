@@ -14,6 +14,8 @@ export function chromiumExecutable(): string | undefined {
     .filter((name) => /^chromium-\d+$/.test(name))
     .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
   if (!newest) return undefined;
-  const binary = path.join(root, newest, "chrome-linux", "chrome");
-  return existsSync(binary) ? binary : undefined;
+  // Playwright renamed the folder; an older build still has the first name.
+  return ["chrome-linux", "chrome-linux64"]
+    .map((folder) => path.join(root, newest, folder, "chrome"))
+    .find((binary) => existsSync(binary));
 }

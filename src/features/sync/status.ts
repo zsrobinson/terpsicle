@@ -36,3 +36,10 @@ export const SYNC_RESET_KEY = "terpsicle:sync-reset";
  * store sync applies to (Home); here, so listening doesn't load the engine.
  */
 export const SYNC_CHANGED_EVENT = "terpsicle:sync-changed";
+
+/**
+ * A window event, the other way round: the account has taken changes from
+ * this device. For a page that shows what the server makes of your plans
+ * (Chat's rooms), which it may have asked before they got there.
+ */
+export const SYNC_UPLOADED_EVENT = "terpsicle:sync-uploaded";

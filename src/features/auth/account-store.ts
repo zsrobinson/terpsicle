@@ -17,6 +17,7 @@ import {
   syncBootHints,
 } from "~/lib/boot-hints";
 import { clientConfig } from "~/lib/config";
+import { sendWaitingWrites } from "~/ui/waiting-writes";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
 export { type AccountClient, setAccountClient } from "./me-query";
@@ -283,6 +284,16 @@ export function setAccountQueryClient(next: QueryClient): void {
   if (known) useAccount.setState(answerState(known));
 }
 
+/**
+ * Asks again where every try failed. A page opened offline draws signed out,
+ * and has stopped asking by the time the connection is back. Nothing observes
+ * the query (./me-query), so its own refetch on reconnect never runs.
+ */
+export function askAgainIfFailed(): void {
+  if (queryClient?.getQueryState(meKey)?.status !== "error") return;
+  void useAccount.getState().load();
+}
+
 /** Resolves at the answer's next failure; `stop` stops listening. */
 function nextFailure(client: QueryClient) {
   let stop = (): void => {};
@@ -344,6 +355,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
     // loading them (or fail when that fails offline).
     const hooks = removeLocal ? await signOutHooks() : null;
     await hooks?.beforeSignOut({ removeLocal, userId });
+    await sendWaitingWrites();
     const endpoint = await pushEndpoint();
     await accountClient().auth.signOut({
       removeLocal,
@@ -362,6 +374,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
   },
 
   deleteAccount: async () => {
+    // A review being deleted would otherwise stay up for good, unnamed.
+    await sendWaitingWrites();
     const result = await accountClient().account.delete();
     set({ deleteAfter: result.deleteAfter });
     forgetWho();

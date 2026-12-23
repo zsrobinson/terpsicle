@@ -1,10 +1,12 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
+import { act, render } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { initAnalytics } from "~/lib/analytics";
 import { createTestQueryClient } from "~/state/query/testing";
 import { AccountBoot } from "./account-boot";
+import { FLAGS_OFF, useAccount } from "./account-store";
+import { ME_RETRY_MS } from "./me-query";
 
 const capture = vi.hoisted(() => vi.fn());
 vi.mock("~/lib/posthog-client", () => ({ startPostHog: () => ({ capture }) }));
@@ -19,6 +21,9 @@ vi.mock("~/lib/config", async (original) => ({
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
+  useAccount.setState({ status: "loading", user: null });
   vi.restoreAllMocks();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -50,4 +55,69 @@ it("counts a sign-in that lands before analytics has started", async () => {
     }),
   );
   expect(capture).toHaveBeenCalledTimes(1);
+});
+
+/** Every retry spent: the page has stopped asking. */
+const spendRetries = () =>
+  act(() =>
+    vi.advanceTimersByTimeAsync(
+      ME_RETRY_MS.reduce((sum, ms) => sum + ms, 0) + 1000,
+    ),
+  );
+
+it.each([
+  [
+    "the connection is back",
+    () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    },
+  ],
+  [
+    "the page is looked at again",
+    () => void window.dispatchEvent(new Event("visibilitychange")),
+  ],
+])("asks who's signed in again once %s", async (_when, comeBack) => {
+  vi.useFakeTimers();
+  let answers = false;
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+    if (!answers) throw new TypeError("Failed to fetch");
+    return Response.json({
+      status: "signed-in",
+      flags: { ...FLAGS_OFF, signIn: true },
+      user: {
+        id: "testudo",
+        name: "Testudo Terrapin",
+        email: "testudo@terpmail.umd.edu",
+        isAdmin: false,
+        createdAt: "2026-10-01T15:00:00.000Z",
+      },
+      pushPublicKey: null,
+    });
+  });
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <AccountBoot />
+    </QueryClientProvider>,
+  );
+  await spendRetries();
+  expect(useAccount.getState().status).toBe("signed-out");
+  const asked = fetched.mock.calls.length;
+  await spendRetries();
+  expect(fetched).toHaveBeenCalledTimes(asked);
+
+  answers = true;
+  await act(async () => {
+    comeBack();
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(useAccount.getState().status).toBe("signed-in");
+
+  // Known now: coming back again asks nothing.
+  const known = fetched.mock.calls.length;
+  await act(async () => {
+    comeBack();
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(fetched).toHaveBeenCalledTimes(known);
 });

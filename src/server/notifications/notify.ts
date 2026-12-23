@@ -72,7 +72,7 @@ export interface Notification {
   type: NotificationType | "admin-urgent";
   /**
    * Unique per event, the same on every retry of it:
-   * `seat-open:<userId>:<term>:<snapshot>`. Each channel adds its name
+   * `seat-open:<userId>:<term>:<run time>`. Each channel adds its name
    * (`…:push`, `…:email`).
    */
   key: string;

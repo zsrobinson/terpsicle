@@ -13,6 +13,7 @@ import { type ReactElement, useRef } from "react";
 import { addDays } from "~/core/ics/dates";
 import type { TodoItem } from "~/core/schema";
 import { isElmsUrl, shortDayLabel, taskFieldsOf } from "~/core/todo";
+import { focusMovedRow, focusPastRow } from "~/lib/focus-once-drawn";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -73,6 +74,9 @@ export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
   };
 }
 
+/** An item's row or card, where focus goes to it (~/lib/focus-once-drawn). */
+export const taskRowId = (item: TodoItem) => `task:${item.uid}`;
+
 /**
  * An item's actions, for its ⋯ and its right-click (or long-press) menu:
  * check it off, open it in ELMS, change or move your own task, hide its
@@ -99,6 +103,19 @@ export function TaskMenuItems({
 
   const { course } = props.look(item);
   const courseName = course ?? item.courseLabel;
+  const moveTo = (by: -1 | 1) => {
+    focusMovedRow(taskRowId(item));
+    move?.(by);
+  };
+  // The last one leaves its day's "Add a task", or, with no date, the panel's.
+  const focusNext = () =>
+    focusPastRow(taskRowId(item), () =>
+      document.querySelector<HTMLElement>(
+        item.dueDate === null
+          ? "button[data-add-task], [data-add-task] textarea"
+          : `#day-${item.dueDate} button`,
+      ),
+    );
 
   return (
     <>
@@ -129,13 +146,13 @@ export function TaskMenuItems({
             <>
               <ActionMenuItem
                 icon={<CalendarArrowUp aria-hidden />}
-                onSelect={() => move(-1)}
+                onSelect={() => moveTo(-1)}
               >
                 Move a day earlier
               </ActionMenuItem>
               <ActionMenuItem
                 icon={<CalendarArrowDown aria-hidden />}
-                onSelect={() => move(1)}
+                onSelect={() => moveTo(1)}
               >
                 Move a day later
               </ActionMenuItem>
@@ -148,7 +165,10 @@ export function TaskMenuItems({
           <ActionMenuSeparator />
           <ActionMenuItem
             icon={<EyeOff aria-hidden />}
-            onSelect={() => props.onHideCourse(item)}
+            onSelect={() => {
+              focusNext();
+              props.onHideCourse(item);
+            }}
           >
             Hide {courseName}
           </ActionMenuItem>
@@ -160,7 +180,10 @@ export function TaskMenuItems({
           <ActionMenuItem
             variant="destructive"
             icon={<Trash2 aria-hidden />}
-            onSelect={onDelete}
+            onSelect={() => {
+              focusNext();
+              onDelete();
+            }}
           >
             Delete
           </ActionMenuItem>
@@ -205,6 +228,7 @@ export function TaskMenu({
           // Over the row's own target, its title.
           className="relative z-10"
           aria-label={`${item.title} options`}
+          data-row-of={taskRowId(item)}
         >
           <MoreHorizontal aria-hidden="true" />
         </Button>

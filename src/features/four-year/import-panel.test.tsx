@@ -29,7 +29,11 @@ import { TooltipProvider } from "~/ui/tooltip";
 import { removeGrades } from "./actions";
 import { PlanFirstVisit } from "./first-visit";
 import { afterImportNote, ImportView } from "./import-panel";
-import { resetTranscriptImport, useTranscriptImport } from "./import-state";
+import {
+  resetTranscriptImport,
+  toggleRow,
+  useTranscriptImport,
+} from "./import-state";
 import {
   PlanModelProvider,
   type PlanNav,
@@ -393,6 +397,36 @@ describe("import", () => {
     const docs = useFourYear.getState().history.present.docs;
     expect(docs.find((d) => d.id === first.id)?.entries).toHaveLength(0);
     expect(docs.find((d) => d.id === other.id)?.entries).toHaveLength(0);
+  });
+
+  it.each([
+    ["Import was left", resetTranscriptImport],
+    ["a course was unticked", () => toggleRow("line:0")],
+  ])("adds nothing once %s while the course list loads", async (_, change) => {
+    const index = courseIndexSource([
+      aCourseIndexEntry({ code: "CHEM131", title: "Chemistry I" }),
+    ]);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    connectPublished({
+      ...index,
+      readJson: async (key, options) => {
+        if (key.startsWith("courses/search.")) await gate;
+        return index.readJson(key, options);
+      },
+    });
+    const { user, go } = await checked();
+    await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
+    expect(useTranscriptImport.getState().busy).toBe(true);
+    act(change);
+    await act(async () => release());
+    await waitFor(() =>
+      expect(useTranscriptImport.getState().busy).toBe(false),
+    );
+    // Long enough for an import that was still going to land.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(openDoc().entries).toHaveLength(0);
+    expect(go).not.toHaveBeenCalled();
   });
 
   it("says it couldn't reach the server when offline, and imports nothing", async () => {

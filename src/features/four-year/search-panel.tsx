@@ -35,10 +35,12 @@ import {
   type Wildcard,
 } from "~/core/schema";
 import {
+  FOUR_YEAR_MAX_ENTRIES,
   type FourYearTerm,
   type FourYearWildcardEntry,
   WILDCARD_CREDITS,
 } from "~/core/schema/four-year";
+import { PLAN_QUERY_MAX } from "~/core/schema/plan-url";
 import {
   isFiltering,
   NO_FILTERS,
@@ -104,6 +106,9 @@ import { showAdded } from "./workbench-store";
 // those GenEds are the list.
 
 export const SEARCH_INPUT_ID = "plan-search";
+
+/** What Add says when it can't (`FOUR_YEAR_MAX_ENTRIES`), as Import does. */
+const PLAN_FULL = `A four-year plan holds up to ${FOUR_YEAR_MAX_ENTRIES} courses. Remove one to add another.`;
 
 /** The chips the course index can answer: it has no sections. */
 const PLAN_FILTERS: readonly FilterName[] = ["gen-eds", "credits", "level"];
@@ -309,7 +314,9 @@ export function SearchView() {
     written.current = urlQuery;
     setQuery(urlQuery);
   }, [urlQuery]);
-  const type = (next: string) => {
+  const type = (text: string) => {
+    // Past what the URL keeps, reading it back would empty the box.
+    const next = text.slice(0, PLAN_QUERY_MAX);
     setQuery(next);
     written.current = next;
     nav.go({ q: next === "" ? undefined : next }, { replace: true });
@@ -420,7 +427,9 @@ export function SearchView() {
   }, [active, pointed]);
 
   const addOffer = (wildcard: Wildcard) => {
-    showAdded(addPlaceholder(doc, wildcard, target));
+    const added = addPlaceholder(doc, wildcard, target);
+    if (!added) return showPlanNote(PLAN_FULL);
+    showAdded(added);
     type("");
     if (!query.trim()) setFilters(NO_FILTERS);
   };
@@ -436,7 +445,9 @@ export function SearchView() {
     (code: string) => {
       if (inTarget.has(code))
         return showPlanNote(`${code}'s already in ${targetName}`);
-      showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
+      const added = addCourse(doc, code, target, useSearchFocus.getState().via);
+      if (!added) return showPlanNote(PLAN_FULL);
+      showAdded(added);
     },
     [inTarget, targetName, doc, target],
   );

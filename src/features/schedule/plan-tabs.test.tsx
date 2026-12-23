@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan } from "~/core/schema";
 import { track } from "~/lib/analytics";
@@ -82,6 +82,8 @@ describe("plan tabs", () => {
     await user.type(field, "Chill week{Enter}");
     expect(tabNames()).toEqual(["Chill week"]);
     expect(track).toHaveBeenCalledWith("plan_renamed", { via: "menu" });
+    // Focus stays with the schedule, not at the page's top.
+    expect(screen.getByRole("button", { name: "Chill week" })).toHaveFocus();
 
     await user.dblClick(screen.getByRole("button", { name: "Chill week" }));
     await user.type(
@@ -89,6 +91,27 @@ describe("plan tabs", () => {
       "zzz{Escape}",
     );
     expect(tabNames()).toEqual(["Chill week"]);
+    expect(screen.getByRole("button", { name: "Chill week" })).toHaveFocus();
+  });
+
+  it("leaves focus where a click away from the name put it", async () => {
+    const { user } = await setup();
+    await user.dblClick(screen.getByRole("button", { name: "Schedule A" }));
+    await user.keyboard("Mornings off");
+    await user.click(screen.getByRole("button", { name: "New schedule" }));
+    await waitFor(() => expect(tabNames()).toEqual(["Mornings off"]));
+    expect(
+      screen.getByRole("button", { name: "Mornings off" }),
+    ).not.toHaveFocus();
+  });
+
+  it("the Enter that picks a character while typing one doesn't save the name", async () => {
+    const { user } = await setup();
+    await user.dblClick(screen.getByRole("button", { name: "Schedule A" }));
+    const field = screen.getByRole("textbox", { name: "Schedule name" });
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(field).toBeInTheDocument();
+    expect(field).toHaveFocus();
   });
 
   it("keeps a schedule name off clicks on both controls", async () => {

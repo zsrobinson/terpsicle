@@ -171,10 +171,11 @@ test.describe("register", () => {
     await expect(page.getByText("Copied 5 section codes")).toBeVisible();
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipboard.split("\n")).toEqual([
-      "CMSC351 0301",
-      "CMSC330 0103",
-      "STAT400 0101",
+      // The checklist's order: who fills first.
       "ENGL393 0101",
+      "CMSC351 0301",
+      "STAT400 0101",
+      "CMSC330 0103",
       "ECON200 0101",
     ]);
   });
@@ -289,4 +290,21 @@ test("a seat-alert email's link opens that course in its term", async ({
   await page.getByRole("button", { name: "Back to Courses" }).click();
   await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Summer 2026/ })).toBeVisible();
+});
+
+test("Enter on a schedule's new name keeps focus with the schedule, even where the name sends its tab behind the picker", async ({
+  page,
+}) => {
+  await openDemo(page);
+  const strip = page.getByRole("navigation", { name: "Schedules" });
+  for (const name of ["Mornings", "Mornings off with a long lunch every day"]) {
+    await strip.locator('[aria-current="true"]').dblclick();
+    await page.keyboard.type(name);
+    await page.keyboard.press("Enter");
+    await expect(strip).toContainText(name);
+    // Its tab, or its options where the tab has no room.
+    await expect(strip.locator("button:focus")).toHaveAccessibleName(
+      new RegExp(`^${name}`),
+    );
+  }
 });

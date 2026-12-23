@@ -55,6 +55,17 @@ describe("problemWords", () => {
     expect(words(block, "AAAS100")).toBe("Overlaps Lunch");
   });
 
+  it("says times changed only when they did", () => {
+    const kept = (label: string) =>
+      aProblem({
+        kind: "changed",
+        fix: { kind: "accept-change", sectionKey: "CMSC351-0101", label },
+      });
+    expect(words(kept("Keep new times"), "CMSC351")).toBe("Times changed");
+    // A new instructor, or in person turned online: not its times.
+    expect(words(kept("Keep changes"), "CMSC351")).toBe("Changed");
+  });
+
   it("says restricted, cancelled or changed plainly", () => {
     expect(words(aProblem({ kind: "restricted" }), "CMSC351")).toBe(
       "Restricted",

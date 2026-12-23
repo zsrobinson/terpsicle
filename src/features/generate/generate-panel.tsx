@@ -55,6 +55,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { AddFrom, CourseList } from "./course-list";
 import { FilterFields, PreferSetting } from "./filter-fields";
 import { pickChips, useGenerateFromUrl } from "./generate-url";
+import { NOT_FOUND_TITLE } from "./labels";
 import { NothingFits } from "./nothing-fits";
 import { BestOf, Results, ResultsSkeleton } from "./results";
 import {
@@ -62,6 +63,7 @@ import {
   type GenerateView,
   runGenerate,
   runLive,
+  sameSchedule,
   showGenerateView,
   stopGenerate,
   useGenerateRun,
@@ -126,6 +128,7 @@ export function GeneratePanel() {
   const [draft, update, prefilled] = useDraft(termId, plan, semester);
   const client = useQueryClient();
   const blocks = useWorkspace((s) => s.blocks);
+  const travel = useWorkspace((s) => s.travel);
   const status = useGenerateRun((s) => s.status);
   const refreshing = useGenerateRun((s) => s.refreshing);
   const runTermId = useGenerateRun((s) => s.termId);
@@ -133,7 +136,10 @@ export function GeneratePanel() {
   const inputRef = useFocusRequest("generate");
   // Generate plans pressed with nothing to fit: "Add a course first".
   const [needsCourse, setNeedsCourse] = useState(false);
-  useGenerateFromUrl(termId, plan, semester);
+  // This browser's plans, its forms and its four-year plan have been read.
+  const restored = useUi((s) => s.restored);
+  const inputsRead = restored && current !== null && column !== undefined;
+  useGenerateFromUrl(termId, plan, semester, inputsRead);
 
   const blockCount = useMemo(
     () => blocks.filter((b) => b.termId === termId).length,
@@ -148,13 +154,10 @@ export function GeneratePanel() {
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
   const missingOption = useGenerateRun((s) => s.missingOption);
-  const restored = useUi((s) => s.restored);
   const restoring =
     useInView(({ drill }) => drill?.kind === "generated-plan") &&
     status.kind === "idle" &&
-    restored &&
-    current !== null &&
-    column !== undefined;
+    inputsRead;
   useEffect(() => {
     // The id identifies sections, not a rank. Use the ordinary run so
     // ratings, conflicts, wildcards and the stepper all agree with the list.
@@ -170,13 +173,23 @@ export function GeneratePanel() {
   const busy = mine.kind === "loading" || mine.kind === "running";
   const done = mine.kind === "done" ? mine : null;
   const showResults = !shared && view === "results" && (busy || done !== null);
+  // Same courses, filters and blocks: the last run's results are still right.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sameSchedule reads the workspace's blocks and travel
+  const stands = useMemo(
+    () =>
+      done !== null &&
+      sameItems(done.request, draft) &&
+      sameChips(done.request, draft) &&
+      sameSchedule(done.request, draft),
+    [done, draft, blocks, travel],
+  );
   // What each filter took out, while the form still says what was run.
   const counts = useMemo(
     (): ReadonlyMap<Relaxable, FilterCount> | null =>
-      done && sameChips(done.request, draft)
+      done && stands
         ? new Map(done.result.filterCounts.map((c) => [c.constraint, c]))
         : null,
-    [done, draft],
+    [done, stands],
   );
 
   // Live results: a filter or Prefer changed since the last run, so run
@@ -198,14 +211,7 @@ export function GeneratePanel() {
       inputRef.current?.focus();
       return;
     }
-    // The same courses and filters: those results are still right.
-    if (
-      !missingOption &&
-      done &&
-      sameItems(done.request, draft) &&
-      sameChips(done.request, draft)
-    )
-      showGenerateView("results");
+    if (!missingOption && stands) showGenerateView("results");
     else void runGenerate(termId, draft, client);
   };
   // "Add from…" offers the semester only while it'd add something.
@@ -234,6 +240,8 @@ export function GeneratePanel() {
       r.patch,
     );
     update(() => next);
+    // The address has the filters: a reload would bring this one back.
+    showGenerateView("results");
     track("generate_relaxation_applied", { constraint: r.constraint });
     void runGenerate(termId, next, client, { relaxed: true });
   };
@@ -333,7 +341,9 @@ export function GeneratePanel() {
           ? "Updating the schedules…"
           : done && showResults
             ? done.result.results.length === 0
-              ? "No schedules fit."
+              ? done.result.truncated
+                ? `${NOT_FOUND_TITLE}.`
+                : "No schedules fit."
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>

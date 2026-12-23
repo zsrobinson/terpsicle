@@ -264,6 +264,12 @@
    a sticky box sticks through its whole parent. */
 .mk-story-grid {
   padding-top: 24px;
+  /* How far from the story's end the demo stops sticking: the space under
+     the last step's link (its padding and .mk-steps'), the link and a gap.
+     No step follows that one to fade it, so the demo would cut its link in
+     half on the way past. The demo keeps this below it, and the steps take
+     it back. */
+  --mk-let-go: 124px;
 }
 .mk-screen-col {
   display: contents;
@@ -273,6 +279,7 @@
 }
 .mk-steps {
   padding-bottom: 48px;
+  margin-top: calc(-1 * var(--mk-let-go));
 }
 .mk-step {
   display: flex;
@@ -327,6 +334,7 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     column-gap: 56px;
     padding-top: 32px;
+    --mk-let-go: 0px;
   }
   /* Top-aligned, not centered: a font that swaps in and rewraps the
      headline must not move the block (layout shift). */
@@ -371,6 +379,7 @@
   top: 0;
   z-index: 20;
   margin-inline: calc(-1 * var(--mk-pad));
+  margin-bottom: var(--mk-let-go);
   padding: 8px var(--mk-pad);
   background-color: var(--mk-story-bg);
   border-bottom: 1px solid var(--hairline);

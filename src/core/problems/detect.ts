@@ -52,6 +52,11 @@ export type ProblemsInput = {
   /** Routes and off-campus codes; connection problems wait for the routes file. */
   readonly campus: CampusMap;
   readonly seats: SeatsMap | null;
+  /**
+   * The term is archived: its counts are where Testudo left them, so a section
+   * that's full or nearly full is nothing to act on, and no problem.
+   */
+  readonly seatsFrozen?: boolean;
   /** The changes file's entries, newest first; only adds when a change happened. */
   readonly changes?: readonly CatalogChange[];
   /**
@@ -378,6 +383,14 @@ function sectionProblems(
 
 // ---------- all ----------
 
+/** A "changed" problem's fix, when what changed isn't when it meets. */
+const KEEP_CHANGES = "Keep changes";
+
+/** Whether a "changed" problem is about its times, not only who teaches it or how. */
+export function timesChanged(problem: Pick<Problem, "fix">): boolean {
+  return problem.fix?.label !== KEEP_CHANGES;
+}
+
 /** Every problem in the plan, in emission order within each kind, without fixes. */
 export function detectProblems(input: ProblemsInput): Detected[] {
   const { plan, index } = input;
@@ -416,7 +429,7 @@ export function detectProblems(input: ProblemsInput): Detected[] {
         label:
           d.parts.includes("meetings") || d.parts.includes("dates")
             ? "Keep new times"
-            : "Keep changes",
+            : KEEP_CHANGES,
       },
     };
   });
@@ -427,7 +440,11 @@ export function detectProblems(input: ProblemsInput): Detected[] {
   );
   const registered = new Set(plan.registered ?? []);
   const perSection = placed.flatMap((r) =>
-    sectionProblems(r, input.seats, registered.has(r.key)),
+    sectionProblems(
+      r,
+      input.seatsFrozen ? null : input.seats,
+      registered.has(r.key),
+    ),
   );
   const all = [
     ...travel,

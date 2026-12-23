@@ -114,7 +114,8 @@ describe("a phone's day", () => {
     expect(
       await screen.findByRole("region", { name: "Tuesday's classes" }),
     ).toBeVisible();
-    await user.click(screen.getByRole("radio", { name: "Week" }));
+    // The phone's switch comes with its strip's code.
+    await user.click(await screen.findByRole("radio", { name: "Week" }));
     expect(
       await screen.findByRole("region", { name: "Week calendar" }),
     ).toBeVisible();

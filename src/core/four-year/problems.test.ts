@@ -331,7 +331,38 @@ describe("detectFourYearProblems", () => {
         "Minimum grade of C- in MATH140; and must have completed or be concurrently enrolled in PHYS 161.",
       ),
     ]).toEqual(["PHYS161"]);
+    expect([
+      ...concurrentCodes(
+        "Must be concurrently enrolled in PHYS161. Minimum grade of C- in MATH141.",
+      ),
+    ]).toEqual(["PHYS161"]);
     expect([...concurrentCodes(null)]).toEqual([]);
+  });
+
+  it("lets only the codes Testudo says share a semester", () => {
+    const phys = fourYearCourses([
+      ...lookup.courses.values(),
+      aCourseIndexEntry({
+        code: "PHYS260",
+        prerequisite:
+          "Must have completed MATH141 or be concurrently enrolled in PHYS161.",
+        prereqs: { groups: [["MATH141", "PHYS161"]], complete: true },
+      }),
+    ]);
+    const p260 = course("260", "PHYS260", "202701");
+    const unmet = (code: string) =>
+      unmetPrereqGroups(
+        aFourYear({ entries: [course("with", code, "202701"), p260] }),
+        p260,
+        phys,
+      );
+    expect(unmet("PHYS161")).toEqual([]);
+    expect(unmet("MATH141")).toEqual([["MATH141", "PHYS161"]]);
+    // The fix agrees: after MATH141, though PHYS161 could have shared it.
+    const doc = aFourYear({
+      entries: [course("with", "MATH141", "202701"), p260],
+    });
+    expect(firstSemesterMeetingPrereqs(doc, p260, phys)).toBe("202708");
   });
 
   it("doesn't check done semesters or Before UMD", () => {

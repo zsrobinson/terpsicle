@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { CalendarDays, Copy } from "lucide-react";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import {
   PanelBody,
   PanelFooter,
@@ -9,10 +9,11 @@ import {
   SectionHeader,
 } from "~/components/panel";
 import type { TermId } from "~/core/schema";
+import { registrationOrder, sectionsToCopy } from "~/core/seats";
 import { WatchingList } from "~/features/alerts/watching-list";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { DraftLine, PlanHeading } from "~/features/courses/main-plan-line";
-
+import { openTab } from "~/features/schedule/actions";
 import { useCatalog } from "~/state/catalog-store";
 import { useAcademicCalendar } from "~/state/data-hooks";
 import {
@@ -21,6 +22,7 @@ import {
   useCurrentPlan,
   useFitContext,
   usePlacedSections,
+  usePlanProblems,
   useTermCatalog,
 } from "~/state/hooks";
 import { useSeatWatchList } from "~/state/query/seat-watches";
@@ -28,6 +30,7 @@ import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copySectionCodes, downloadIcs } from "./actions";
 import { RegistrationChecklist } from "./registration-checklist";
@@ -67,6 +70,9 @@ export function RegisterPanel() {
   const known = useCoursesKnown(current?.termId ?? null, placed);
   if (!current || !known) return <PanelSkeleton title="Register" tool />;
   const { plan, termId, readOnly } = current;
+  const seats = catalog?.seats?.seats ?? null;
+  const ordered = registrationOrder(sections, seats);
+  const toCopy = sectionsToCopy(ordered, registered);
   const termName = term?.name ?? "This term";
   const empty = sections.length === 0;
   const done = sections.filter((s) => registered.has(s.key)).length;
@@ -85,12 +91,15 @@ export function RegisterPanel() {
       <PanelBody className={cn("pb-4", empty && "flex flex-col")}>
         <DraftLine current={current} />
         {empty ? (
-          <EmptyState
-            headingLevel={3}
-            className="px-4 py-8"
-            title="Nothing to register for yet"
-            line="Add a course to see what to register for, and in what order."
-          />
+          <>
+            <CancelledLine />
+            <EmptyState
+              headingLevel={3}
+              className="px-4 py-8"
+              title="Nothing to register for yet"
+              line="Add a course to see what to register for, and in what order."
+            />
+          </>
         ) : (
           <>
             <SectionHeader
@@ -105,12 +114,13 @@ export function RegisterPanel() {
               The sections most likely to fill go first. Backups also fit your
               schedule.
             </p>
+            <CancelledLine />
             <RegistrationChecklist
               planId={plan.id}
               termId={termId}
-              sections={sections}
+              sections={ordered}
               registered={registered}
-              seats={catalog?.seats?.seats ?? null}
+              seats={seats}
               fit={fit}
               readOnly={readOnly}
             />
@@ -163,15 +173,53 @@ export function RegisterPanel() {
           <WithTooltip label="One per line, like CMSC351 0101">
             <Button
               className="flex-1"
-              onClick={() => void copySectionCodes(plan)}
+              onClick={() => void copySectionCodes(toCopy)}
             >
               <Copy aria-hidden="true" />
-              Copy all course and section codes
+              {toCopy.length < sections.length
+                ? "Copy the rest"
+                : "Copy all course and section codes"}
             </Button>
           </WithTooltip>
         </PanelFooter>
       )}
     </div>
+  );
+}
+
+/**
+ * The schedule's sections Testudo has cancelled, which the list can't have:
+ * one line, so a schedule of five isn't a list of four with no word why.
+ */
+function CancelledLine() {
+  const cancelled = usePlanProblems().flatMap((p) => {
+    const subject = p.kind === "cancelled" ? p.subjects[0] : undefined;
+    return subject?.kind === "section" ? [subject.sectionKey] : [];
+  });
+  if (cancelled.length === 0) return null;
+  return (
+    <p data-testid="cancelled-line" className="px-4 pb-2 text-muted text-xs">
+      {cancelled.map((key, i) => (
+        <Fragment key={key}>
+          {i === 0 ? null : i === cancelled.length - 1 ? " and " : ", "}
+          <span className="ident whitespace-nowrap">
+            {key.replace("-", " ")}
+          </span>
+        </Fragment>
+      ))}{" "}
+      {cancelled.length === 1 ? "was" : "were"} cancelled. See{" "}
+      <button
+        type="button"
+        onClick={() => openTab("problems", "click")}
+        className={cn(
+          "underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg max-md:hit",
+          RADIUS.mark,
+        )}
+      >
+        Problems
+      </button>
+      .
+    </p>
   );
 }
 

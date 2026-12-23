@@ -477,7 +477,7 @@ export class CourseChatSession {
     room: RoomId,
     id: ChatMessageId,
     onRefused?: (code: ChatErrorCode) => void,
-  ): { undo: () => void; send: () => void } {
+  ): { undo: () => void; send: () => Promise<void> } {
     this.#dispatch({ type: "hide", id });
     this.#deletes.set(id, { room, onRefused });
     return {
@@ -485,7 +485,7 @@ export class CourseChatSession {
         if (!this.#deletes.delete(id)) return;
         this.#dispatch({ type: "unhide", id });
       },
-      send: () => void this.#deleteNow(id),
+      send: () => this.#deleteNow(id),
     };
   }
 
