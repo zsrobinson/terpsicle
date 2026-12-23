@@ -10,7 +10,7 @@ import { DrillTargetSchema } from "~/core/schema";
  * A view the sidebar drills into over a tab, as its route names it:
  * `/schedule/course/CMSC351` is `{ kind: "course", courseCode: "CMSC351" }`.
  * `tab` on a course is where its details jump on arrival (grades, about,
- * instructors): a scroll target carried in history state, not a place.
+ * instructors, sections): a scroll target carried in history state, not a place.
  */
 export type DrillEntry =
   | { kind: "course"; courseCode: CourseCode; tab?: CourseDetailsTab }

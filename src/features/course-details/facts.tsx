@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { ArrowDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { OfferingStrip } from "~/components/offering-strip";
 import { termLabel } from "~/core/catalog/terms";
@@ -7,6 +8,7 @@ import type { CourseCode, PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
 import { TONE_TEXT } from "~/lib/emphasis";
+import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -29,6 +31,7 @@ export function CourseFacts({
   seats,
   foot,
   strip: always = false,
+  onSections,
   onOpenCourse,
 }: {
   course: DetailsCourse;
@@ -45,6 +48,8 @@ export function CourseFacts({
    * it shows a pattern: in Plan, when a course runs leads.
    */
   strip?: boolean;
+  /** Goes to the section list, where the product lists sections under the facts. */
+  onSections?: () => void;
   /** A cross-listed course, in the same product's details. */
   onOpenCourse: (code: CourseCode) => void;
 }) {
@@ -56,6 +61,7 @@ export function CourseFacts({
     sections.map((s) => sectionKey(course.code, s.code)),
   );
   const n = sections.length;
+  const count = `${n} ${n === 1 ? "section" : "sections"}`;
   // No squares under "Not enough history to tell", where they'd only look
   // like a pattern.
   const kind = offering?.summary.pattern.kind;
@@ -138,7 +144,7 @@ export function CourseFacts({
           label="Open seats"
           tip={
             totals
-              ? `Testudo's open seats, added up over ${totals.sections} of ${n} ${n === 1 ? "section" : "sections"}`
+              ? `Testudo's open seats, added up over ${totals.sections} of ${count}`
               : "Testudo shows no seat counts for this course"
           }
           testId="open-seats"
@@ -149,7 +155,25 @@ export function CourseFacts({
                 {totals.open}
               </span>{" "}
               <Sub>
-                of {totals.total} in {n} {n === 1 ? "section" : "sections"}
+                of {totals.total} in{" "}
+                {onSections ? (
+                  <Button
+                    variant="link"
+                    size="xs"
+                    // Words in a line, so the row keeps its height; the
+                    // finger still gets the size's 44px.
+                    className="min-h-0 gap-0.5 p-0 max-md:min-h-0"
+                    onClick={onSections}
+                  >
+                    <span>
+                      <span className="sr-only">Jump to </span>
+                      {count}
+                    </span>
+                    <ArrowDown aria-hidden="true" />
+                  </Button>
+                ) : (
+                  count
+                )}
               </Sub>
             </>
           ) : n === 0 ? (

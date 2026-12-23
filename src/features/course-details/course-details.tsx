@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelBody, SectionHeader } from "~/components/panel";
+import { JUMP_TO_TOP, PanelBody, SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type CourseCode,
@@ -46,6 +46,16 @@ export interface DetailsApi {
   jumpToGrades: () => void;
   /** How many of the product's own rows to draw so far. */
   drawn: number;
+}
+
+/** Scrolls the panel to one of its parts, at once under Reduce Motion. */
+function glideTo(part: HTMLElement | null) {
+  // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  part?.scrollIntoView?.({
+    block: "start",
+    behavior: still ? "auto" : "smooth",
+  });
 }
 
 /** Enough rows to say what the list is, with the panel's title. */
@@ -99,7 +109,7 @@ export function CourseDetails({
   seatsFoot?: ReactNode;
   /** The offering strip whenever there's history (Plan). */
   strip?: boolean;
-  /** A link's jump on arrival: grades scrolls to Grades, about opens the description. */
+  /** A jump on arrival: grades and sections scroll there, about opens the description. */
   jumpTo?: CourseDetailsTab | null;
   /** How many rows the product's own part lists (Schedule's sections). */
   rows?: number;
@@ -122,8 +132,11 @@ export function CourseDetails({
   // "Grades ↓", counted: a click before the rest is in draws it all first.
   const [asked, setAsked] = useState(0);
   const rest = settled || asked > 0;
-  const drawn = useRowsDrawn(rows, rest, jumpTo !== null || asked > 0);
+  // The section list is over its own rows, so a jump there waits for none.
+  const whole = (jumpTo !== null && jumpTo !== "sections") || asked > 0;
+  const drawn = useRowsDrawn(rows, rest, whole);
   const gradesRef = useRef<HTMLElement>(null);
+  const partRef = useRef<HTMLDivElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
 
   // Stable, so 92 memoized rows don't all re-render when one thing changes.
@@ -132,26 +145,25 @@ export function CourseDetails({
     setAsked((n) => n + 1);
   }, []);
   useEffect(() => {
-    if (asked === 0) return;
-    // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
-    const still = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    gradesRef.current?.scrollIntoView?.({
-      block: "start",
-      behavior: still ? "auto" : "smooth",
-    });
+    if (asked > 0) glideTo(gradesRef.current);
   }, [asked]);
+  const jumpToSections = () => {
+    track("course_details_tab", { tab: "sections" });
+    glideTo(partRef.current);
+  };
 
   // Honor a link's jump once, on arrival: it can land a moment after the
   // panel does (a first entry's view is settled in an effect).
   const jumped = useRef(false);
   useEffect(() => {
     if (!rest || jumped.current) return;
-    if (jumpTo !== "grades" && jumpTo !== "about") return;
+    if (jumpTo === null || jumpTo === "instructors") return;
     jumped.current = true;
     if (jumpTo === "about") setAboutOpen(true);
-    else gradesRef.current?.scrollIntoView?.({ block: "start" });
+    else
+      (jumpTo === "grades" ? gradesRef : partRef).current?.scrollIntoView?.({
+        block: "start",
+      });
   }, [jumpTo, rest]);
 
   return (
@@ -171,6 +183,7 @@ export function CourseDetails({
             seats={seats}
             foot={seatsFoot}
             strip={strip}
+            onSections={rows > 0 ? jumpToSections : undefined}
             onOpenCourse={onOpenCourse}
           />,
         )}
@@ -180,7 +193,9 @@ export function CourseDetails({
           setAboutOpen(open);
         }}
       />
-      {children({ jumpToGrades, drawn })}
+      <div ref={partRef} style={JUMP_TO_TOP}>
+        {children({ jumpToGrades, drawn })}
+      </div>
       {/* With the last rows: each batch before them would push it down. */}
       {rest && drawn >= rows
         ? wrapGrades(

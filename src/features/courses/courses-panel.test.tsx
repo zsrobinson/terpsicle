@@ -266,6 +266,19 @@ describe("Courses tab", () => {
     );
   });
 
+  it("goes to the course's sections from its menu", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for STAT400" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Sections" }));
+    expect(currentView().drill).toEqual({
+      kind: "course",
+      courseCode: "STAT400",
+      tab: "sections",
+    });
+  });
+
   it("titles a placed course's menu with its section, and changes its color there", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     await user.click(

@@ -44,12 +44,14 @@ import { optionLabel, problemsAgainst } from "./labels";
 import { useOptionProblems } from "./option-problems";
 import { ResultStepper, stepTo, useResultStep } from "./result-stepper";
 import { useGenerateRun } from "./run-store";
-import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
+import { addResult, coursesOf, isEmptyPlan, nextPlanNameIn } from "./save";
 
 // One generated schedule, drilled into from its row (SPEC §3.9): the calendar
 // previews it while this is open. Here is how it compares, every course and
 // section with what we know of it, the walks between classes and its
-// problems, and at the bottom one action: "Add as Schedule C".
+// problems, and at the bottom one action: "Add as Schedule C", or "Add to
+// Schedule A" while the open one is empty. There's nothing to compare with
+// then, so it says none of that.
 
 /** The result and its rank in the latest run, if it's still there. */
 function useResult(resultId: string) {
@@ -192,7 +194,7 @@ export function ResultDetails() {
     [plan, courses, found],
   );
   const changes = useMemo(
-    () => (plan ? changesFrom(plan, courses) : []),
+    () => (plan && !isEmptyPlan(plan) ? changesFrom(plan, courses) : []),
     [plan, courses],
   );
   const refs = useMemo(
@@ -263,8 +265,9 @@ export function ResultDetails() {
   const chosen = new Set<string>(result.sections);
   const s = result.stats;
   const why = preferenceOf(request.rankBy);
-  const name = nextPlanNameIn(request.termId);
   const planName = current.plan.name;
+  const fills = isEmptyPlan(current.plan);
+  const name = fills ? planName : nextPlanNameIn(request.termId);
 
   return (
     <>
@@ -287,11 +290,16 @@ export function ResultDetails() {
               </Fact>
             ) : null}
             <Fact label="Problems">
-              {problems.length === 0 ? "None" : problems.length}{" "}
-              <Sub>
-                <span aria-hidden="true">· </span>
-                {problemsAgainst(problems.length, before, planName)}
-              </Sub>
+              {problems.length === 0 ? "None" : problems.length}
+              {fills ? null : (
+                <>
+                  {" "}
+                  <Sub>
+                    <span aria-hidden="true">· </span>
+                    {problemsAgainst(problems.length, before, planName)}
+                  </Sub>
+                </>
+              )}
             </Fact>
             <Fact label="Week">
               {countWords(s.daysOnCampus, "day")} on campus
@@ -328,7 +336,9 @@ export function ResultDetails() {
 
         <SectionHeader
           title="Courses"
-          count={`${refs.length}, compared with ${planName}`}
+          count={
+            fills ? refs.length : `${refs.length}, compared with ${planName}`
+          }
         />
         <RowList as="ul" divided aria-label="Courses and sections">
           {refs.map(({ course, section }) => {
@@ -480,17 +490,21 @@ export function ResultDetails() {
       </PanelBody>
       <PanelFooter>
         <WithTooltip
-          label={`Adds it as ${name}, a new schedule tab, and opens it. You can undo.`}
+          label={
+            fills
+              ? `Puts these classes on ${name}. You can undo.`
+              : `Adds it as ${name}, a new schedule tab, and opens it. You can undo.`
+          }
         >
           <Button
             className="flex-1"
             onClick={() => {
-              addResultAsPlan(result, request);
+              addResult(result, request, current);
               useUi.getState().setPreviewPlan(null);
               closeDrill();
             }}
           >
-            Add as {name}
+            Add {fills ? "to" : "as"} {name}
           </Button>
         </WithTooltip>
       </PanelFooter>

@@ -125,8 +125,8 @@ function Details({
   current: CurrentPlan | null;
   /**
    * A remembered or linked drill's `tab`, which means "take me there":
-   * grades scrolls to Grades, about opens the description, and instructors
-   * opens the first instructor's reviews.
+   * grades and sections scroll there, about opens the description, and
+   * instructors opens the first instructor's reviews.
    */
   jumpTo: CourseDetailsTab | null;
 }) {

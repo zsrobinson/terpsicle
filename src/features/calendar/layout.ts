@@ -1380,12 +1380,14 @@ export type PreviewDiffer = "none" | "fewer" | "some" | "most";
  * The sections a previewed schedule outlines as changes from the open one.
  * None when most of them are: an outline on every block says nothing about
  * what changed. `differ` says how the two compare, for the hint's words:
- * "fewer" is the open schedule with some of it left out.
+ * "fewer" is the open schedule with some of it left out, and null is nothing
+ * on the open one to compare with.
  */
 export function previewChanges(
   open: readonly SectionKey[],
   previewed: readonly SectionKey[],
-): { outlined: ReadonlySet<SectionKey>; differ: PreviewDiffer } {
+): { outlined: ReadonlySet<SectionKey>; differ: PreviewDiffer | null } {
+  if (open.length === 0) return { outlined: new Set(), differ: null };
   const mine = new Set(open);
   const changed = previewed.filter((key) => !mine.has(key));
   if (changed.length === 0) {

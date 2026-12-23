@@ -557,6 +557,7 @@ Revisit if: people miss the 2× state, or ask for finer weights.
 ### Add one generated plan at a time
 2026-09-28 · owner · one feature
 "i don't like the multiselect to add things. scrap that, instead should have an icon button as an arrow to see more detail about the plan … and at the bottom allow to 'Add as Plan A' or whatever the next default schedule name is." Results have no checkboxes; each row's arrow opens its details (every course and section, with ratings, grades, times, seats and walks), whose one action is "Add as Plan C". It opens the new plan, with Undo.
+(changed 2026-12-23, agent: while the open schedule is empty, with no course on it placed or bookmarked, the action is "Add to Schedule A" and fills it; blocks don't count, being the term's. A first Generate used to make Schedule B beside the empty Schedule A the app had made, and A stayed the main schedule, so Home, Chat, Todo and Plan went on saying there were no classes. Nothing is compared with an empty schedule. Undo empties it again, with the results still there.)
 Revisit if: people want several results at once again (the owner's "Generate from four-year plan" comes separately).
 
 ### Returning people skip marketing
