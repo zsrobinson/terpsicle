@@ -7,6 +7,7 @@ import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { bundleGraph } from "./scripts/bundle-graph";
 import { CHECKOUT_MARKER_PATH, checkoutId } from "./scripts/e2e-checkout";
 import { inlineScripts } from "./scripts/inline-scripts";
+import { onlyUsedExports } from "./scripts/only-used-exports";
 import { pureSchemas } from "./scripts/pure-schemas";
 import { pwaManifest } from "./scripts/pwa-manifest";
 import { pwaPrecache } from "./scripts/pwa-precache";
@@ -130,6 +131,7 @@ export default defineConfig(({ command, mode }) => ({
     // What the browser never uses stays out of its download.
     pureSchemas(),
     unusedLibraryCode(),
+    onlyUsedExports(),
     // dist/bundle-graph.json for scripts/check-bundle.ts.
     bundleGraph(import.meta.dirname),
     // The service worker's precache list, from the client build (scripts/pwa-precache.ts).
