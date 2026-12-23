@@ -102,6 +102,10 @@
 @custom-variant group-focus-visible-in (:where(.group):has(:focus-visible) &);
 @custom-variant row-focus-visible (:where(.group\/row):has(:focus-visible) &);
 @custom-variant row-popup-open (:where(.group\/row):has([data-popup-open]) &);
+/* The frame's bar over a page that fits the screen, and over an open room on
+   a phone (~/features/site/app-frame). */
+@custom-variant frame-shell (:where([data-app-frame]):has([data-app-shell]) &);
+@custom-variant frame-room (:where([data-app-frame]):has([data-room-bar]) &);
 /*
  * A group pressed, for a part inside it. Tailwind's `group-active:` is
  * `.part:is(.group:active *)`, which a browser can't narrow to the part:
@@ -852,7 +856,7 @@
   body {
     height: 100%;
   }
-  /* Under a bar that stays (~/features/site/site-page), what's focused or
+  /* Under a bar that stays (~/features/site/app-frame), what's focused or
      scrolled to stops clear of it. */
   html:has([data-bar-stays]) {
     scroll-padding-top: calc(--spacing(14) + var(--safe-top));

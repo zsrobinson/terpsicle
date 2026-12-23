@@ -211,7 +211,7 @@ export type PlanNavOptions = {
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
-    /** A Plan view's route says which view it is (src/routes/plan.*.tsx). */
+    /** A Plan view's route says which view it is (src/routes/_app/plan.*.tsx). */
     planView?: PlanTab;
   }
 }

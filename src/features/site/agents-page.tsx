@@ -4,9 +4,9 @@ import { CopyButton } from "~/ui/copy-button";
 import { Input } from "~/ui/input";
 import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { ProductPage } from "~/ui/product-page";
 import { AgentPrompts } from "./agent-prompts";
 import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
-import { SitePage } from "./site-page";
 
 // `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who
 // use AI apps. The owner wanted it findable in the app ("if people do
@@ -65,7 +65,7 @@ export const AGENT_APPS: readonly AgentApp[] = [
 
 export function AgentsPage() {
   return (
-    <SitePage layout="text">
+    <ProductPage width="text">
       <PageHeader
         size="reading"
         title="Use Terpsicle with AI agents"
@@ -174,7 +174,7 @@ export function AgentsPage() {
           </p>
         </LegalSection>
       </article>
-    </SitePage>
+    </ProductPage>
   );
 }
 

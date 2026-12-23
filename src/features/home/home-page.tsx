@@ -17,12 +17,12 @@ import type { CourseCode, TermId } from "~/core/schema";
 import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
-import { SitePage } from "~/features/site/site-page";
 import { listedProducts } from "~/lib/products";
 import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { ProductPage } from "~/ui/product-page";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
 import { SetupGroup, useDismissedCallouts } from "./callouts";
@@ -326,7 +326,7 @@ export function HomePage() {
     );
 
   return (
-    <SitePage layout={twoColumns ? "wide" : "text"} footer={false}>
+    <ProductPage width={twoColumns ? "wide" : "text"} footer={false}>
       <PageHeader
         size="reading"
         title={homeTitle(clock.today)}
@@ -373,7 +373,7 @@ export function HomePage() {
           </div>
         </div>
       )}
-    </SitePage>
+    </ProductPage>
   );
 }
 

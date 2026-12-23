@@ -37,7 +37,7 @@ Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, m
 The menu for moving between products on a phone, from the wordmark. From `md` the top bar shows every product's mark instead. The owner sometimes says "app switcher".
 
 **Top bar**:
-From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, the product's context (off the products, the page's name once its title has scrolled away), and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
+From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, the product's context (off the products, the page's name once its title has scrolled away), and at its end the bell and the account. It's one bar, mounted once: it stays as pages change, and a page puts its own part in with `PageBar`. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
 _Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:

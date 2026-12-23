@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
 import { locationWith } from "~/state/testing";
 import { TooltipProvider } from "~/ui/tooltip";
+import { AppFrame } from "./app-frame";
 import { RouteError, RoutePending } from "./route-states";
 
 /** Resolves when the test says so: a loader that's still loading. */
@@ -31,9 +32,19 @@ function renderRoutes(path: string) {
   let loads = 0;
   const slow = gate();
   const root = createRootRoute({ component: () => <Outlet /> });
+  // The frame every page stands in (src/routes/_app.tsx).
+  const frame = createRoute({
+    getParentRoute: () => root,
+    id: "_app",
+    component: () => (
+      <AppFrame>
+        <Outlet />
+      </AppFrame>
+    ),
+  });
   const page = (at: string, options: object) =>
     createRoute({
-      getParentRoute: () => root,
+      getParentRoute: () => frame,
       path: at,
       component: () => <p>Loaded {at}</p>,
       ...options,
@@ -61,49 +72,47 @@ function renderRoutes(path: string) {
   });
   const router = createRouter({
     routeTree: root.addChildren([
-      page("/flaky", {
-        loader: () => {
-          loads += 1;
-          if (loads === 1) throw new Error("The feed didn't answer");
-        },
-      }),
-      page("/chunk", {
-        loader: () => {
-          throw new ChunkLoadError(new Error("gone"));
-        },
-      }),
-      page("/bar", { loader: () => slow.wait }),
-      page("/reading", {
-        loader: () => slow.wait,
-        staticData: { pending: "reading" },
-      }),
-      page("/wide", {
-        loader: () => slow.wait,
-        staticData: { pending: "reading", column: "wide" },
-      }),
-      page("/text-broken", {
-        loader: () => {
-          throw new Error("Nope");
-        },
-        staticData: { column: "text" },
-      }),
-      page("/sched", {
-        loader: () => slow.wait,
-        staticData: { pending: "schedule" },
-      }),
-      page("/own", {
-        loader: () => slow.wait,
-        staticData: { pending: "none" },
-      }),
-      planLayout.addChildren([
-        createRoute({
-          getParentRoute: () => planLayout,
-          path: "/import",
-          staticData: { pending: "reading" },
-          component: () => <p>Import</p>,
+      frame.addChildren([
+        page("/flaky", {
+          loader: () => {
+            loads += 1;
+            if (loads === 1) throw new Error("The feed didn't answer");
+          },
         }),
+        page("/chunk", {
+          loader: () => {
+            throw new ChunkLoadError(new Error("gone"));
+          },
+        }),
+        page("/bar", { loader: () => slow.wait }),
+        page("/reading", {
+          loader: () => slow.wait,
+          staticData: { pending: "reading" },
+        }),
+        page("/wide", {
+          loader: () => slow.wait,
+          staticData: { pending: "reading", column: "wide" },
+        }),
+        page("/text-broken", {
+          loader: () => {
+            throw new Error("Nope");
+          },
+          staticData: { column: "text" },
+        }),
+        page("/schedule", {
+          loader: () => slow.wait,
+          staticData: { pending: "schedule" },
+        }),
+        planLayout.addChildren([
+          createRoute({
+            getParentRoute: () => planLayout,
+            path: "/import",
+            staticData: { pending: "reading" },
+            component: () => <p>Import</p>,
+          }),
+        ]),
+        layout.addChildren([nested]),
       ]),
-      layout.addChildren([nested]),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
     defaultPendingComponent: RoutePending,
@@ -111,18 +120,18 @@ function renderRoutes(path: string) {
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,
   });
-  const { container } = render(
+  render(
     <TooltipProvider delayDuration={0}>
       <RouterProvider router={router} />
     </TooltipProvider>,
   );
-  return { open: slow.open, container };
+  return { open: slow.open };
 }
 
 const bar = () => screen.queryByRole("navigation", { name: "Products" });
-/** The bar drawn while a page loads: seen, but not pressed or read. */
-const placeholder = () =>
-  document.querySelector<HTMLElement>('[data-slot="bar-placeholder"]');
+/** What a page's part of the bar is while it loads: seen, not pressed or read. */
+const placeholders = () =>
+  document.querySelectorAll<HTMLElement>('[data-slot="bar-placeholder"]');
 const skeleton = () => document.querySelector('[data-slot="page-skeleton"]');
 
 afterEach(() => {
@@ -179,34 +188,35 @@ describe("RouteError", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("sits in place inside another page, without a second bar", async () => {
+  it("sits in place inside another page, under the one bar", async () => {
     renderRoutes("/settings/inner");
     expect(
       await screen.findByText(/^Something went wrong on our side/),
     ).toBeInTheDocument();
     expect(screen.getByText("Settings layout")).toBeInTheDocument();
-    expect(bar()).toBeNull();
+    expect(document.querySelectorAll('[data-slot="app-bar"]')).toHaveLength(1);
   });
 });
 
 describe("RoutePending", () => {
-  it("shows the bar alone by default, as a placeholder, until the page is ready", async () => {
+  it("keeps the bar, one you can use, and an empty page until the page is ready", async () => {
     const { open } = renderRoutes("/bar");
     expect(await screen.findByRole("status")).toHaveTextContent("Loading");
-    // Drawn, but inert: the page brings the bar you can use.
-    expect(placeholder()).toHaveAttribute("inert");
-    expect(placeholder()).toHaveAttribute("aria-hidden", "true");
-    expect(bar()).toBeNull();
+    const drawn = bar();
+    expect(drawn).toBeInTheDocument();
+    expect(drawn?.closest("[inert]")).toBeNull();
+    expect(placeholders()).toHaveLength(0);
     expect(skeleton()).toBeNull();
     open();
     expect(await screen.findByText("Loaded /bar")).toBeInTheDocument();
-    expect(placeholder()).toBeNull();
+    // The same bar, not the page's own copy.
+    expect(bar()).toBe(drawn);
   });
 
   it("adds a reading skeleton where the route asks for one", async () => {
     const { open } = renderRoutes("/reading");
     expect(await screen.findByRole("status")).toHaveTextContent("Loading");
-    expect(placeholder()).not.toBeNull();
+    expect(bar()).toBeInTheDocument();
     expect(skeleton()).not.toBeNull();
     open();
     expect(await screen.findByText("Loaded /reading")).toBeInTheDocument();
@@ -224,25 +234,25 @@ describe("RoutePending", () => {
     expect(await screen.findByText("Loaded /wide")).toBeInTheDocument();
   });
 
-  it("draws the scheduler's bar for the scheduler, so it doesn't change shape as it loads", async () => {
-    const { open } = renderRoutes("/sched");
+  it("holds the scheduler's places in the bar, so it doesn't change shape as it loads", async () => {
+    const { open } = renderRoutes("/schedule");
     expect(await screen.findByRole("status")).toHaveTextContent("Loading");
-    const drawn = placeholder();
-    // Schedule's own bar, with the term and plan on their way where it
-    // will show them.
-    expect(drawn?.querySelector('[data-slot="app-bar"]')).toHaveAttribute(
-      "data-bar",
-      "schedule",
-    );
+    const drawn = document.querySelector('[data-slot="app-bar"]');
+    expect(drawn).toHaveAttribute("data-bar", "schedule");
+    // The term and plan on their way where the scheduler will show them,
+    // and its actions: drawn, but inert.
+    expect(placeholders()).toHaveLength(2);
+    for (const part of placeholders()) {
+      expect(part).toHaveAttribute("inert");
+      expect(part).toHaveAttribute("aria-hidden", "true");
+    }
     expect(
       drawn?.querySelectorAll('[data-slot="skeleton"]').length,
     ).toBeGreaterThanOrEqual(2);
-    // In the browser, the one shape that fits: two bars on the page, even
-    // with one hidden, are two bars to anything that looks for the bar.
     expect(document.querySelectorAll('[data-slot="app-bar"]')).toHaveLength(1);
     open();
-    expect(await screen.findByText("Loaded /sched")).toBeInTheDocument();
-    expect(placeholder()).toBeNull();
+    expect(await screen.findByText("Loaded /schedule")).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="app-bar"]')).toBe(drawn);
   });
 
   it("loads as the deepest page asks, not its layout", async () => {
@@ -251,15 +261,5 @@ describe("RoutePending", () => {
     expect(skeleton()).not.toBeNull();
     open();
     expect(await screen.findByText("Import")).toBeInTheDocument();
-  });
-
-  it("shows nothing for a page with a frame of its own", async () => {
-    const { open, container } = renderRoutes("/own");
-    // Give the router a turn to render its pending state.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(placeholder()).toBeNull();
-    expect(container.textContent).toBe("");
-    open();
-    expect(await screen.findByText("Loaded /own")).toBeInTheDocument();
   });
 });

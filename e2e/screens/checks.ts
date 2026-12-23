@@ -119,8 +119,8 @@ export function recordLayoutShifts(frame: string): void {
           .slice(0, max)
       : "";
   // The bar, part by part, each frame it changes while loading: a shift in
-  // it then shows the frame it left, and whose bar that was (a loading
-  // state's, inside `bar-placeholder`, or the page's own). On #510, Chat's
+  // it then shows the frame it left, and whether the bar still held a
+  // loading page's places (`bar-placeholder`). On #510, Chat's
   // context ran to the bar's last pixel in a first frame with no end at
   // all, and nothing said where that frame came from.
   const bars: {
@@ -133,8 +133,8 @@ export function recordLayoutShifts(frame: string): void {
     const parts: string[] = [];
     for (const root of new Set(document.querySelectorAll(frame))) {
       const r = root.getBoundingClientRect();
-      const loading = root.closest('[data-slot="bar-placeholder"]')
-        ? " (a loading state's)"
+      const loading = root.querySelector('[data-slot="bar-placeholder"]')
+        ? " (its page loading)"
         : "";
       parts.push(`${name(root)} ${box(r)}${loading}`);
       for (const part of root.querySelectorAll(

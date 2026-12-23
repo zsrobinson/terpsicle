@@ -34,7 +34,7 @@ import { useUi } from "~/state/ui-store";
 import { tabById } from "./tabs";
 
 // Where the scheduler is, read from the router: each rail tab and each
-// drill-in is a route (src/routes/schedule.*.tsx), so the URL is the one
+// drill-in is a route (src/routes/_app/schedule.*.tsx), so the URL is the one
 // source of "which tab, which view". src/features/schedule/README.md, "URL state".
 
 /** The sidebar's place: a rail tab, and the view drilled into over it. */

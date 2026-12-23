@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useAccount } from "~/features/auth/account-store";
 import { SignInPanel } from "~/features/auth/sign-in-panel";
-import { SitePage } from "~/features/site/site-page";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
 import { type SettingsSectionId, settingsSection } from "./sections";
 
 /**
@@ -28,12 +28,12 @@ export function SettingsSectionPage({
 }) {
   const section = settingsSection(id);
   return (
-    <SitePage layout="text">
+    <ProductPage width="text">
       <PageHeader size="reading" title={section.title} status={status} />
       <div aria-live="polite" aria-busy={busy} className="flex flex-col gap-8">
         {children}
       </div>
-    </SitePage>
+    </ProductPage>
   );
 }
 

@@ -47,6 +47,7 @@ import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { useHomeTodo } from "~/features/home/use-home";
 import { prefsDb } from "~/features/prefs/save";
 import { showSyncedPrefs } from "~/features/prefs/synced-prefs";
+import { AppFrame } from "~/features/site/app-frame";
 import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
@@ -60,7 +61,7 @@ import { burstConfetti, flashDone } from "~/ui/confetti";
 import { Toaster } from "~/ui/sonner";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { TooltipProvider } from "~/ui/tooltip";
-import { Route as TodoRoute } from "../../routes/todo.index";
+import { Route as TodoRoute } from "../../routes/_app/todo.index";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
@@ -179,7 +180,9 @@ let queries: QueryClient;
  * /todo's own rules for what a link to it keeps.
  */
 function wrap(node: ReactNode, at = "/todo") {
-  const root = createRootRoute({ component: () => node });
+  const root = createRootRoute({
+    component: () => <AppFrame>{node}</AppFrame>,
+  });
   const { validateSearch, search } = TodoRoute.options;
   const router = createRouter({
     routeTree: root.addChildren([

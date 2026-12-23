@@ -1,6 +1,7 @@
 import { PLANETTERP_HOME, REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
 import { PAGE_PROSE } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
 import {
@@ -9,7 +10,6 @@ import {
   ProseLink,
   ProseOutsideLink,
 } from "./legal";
-import { SitePage } from "./site-page";
 
 // `/terms`: how Terpsicle works and what to expect from it, in plain words
 // (docs/decisions.md, "Privacy and terms: plain words, nothing to accept").
@@ -20,7 +20,7 @@ import { SitePage } from "./site-page";
 
 export function TermsPage() {
   return (
-    <SitePage layout="text">
+    <ProductPage width="text">
       <PageHeader
         size="reading"
         title="Terms of use"
@@ -134,6 +134,6 @@ export function TermsPage() {
           <ContactEmail Tooltip={WithTooltip} />
         </LegalSection>
       </article>
-    </SitePage>
+    </ProductPage>
   );
 }

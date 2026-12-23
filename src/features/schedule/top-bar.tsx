@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { AppBar } from "~/components/app-bar";
+import { PageBar } from "~/components/page-bar";
 import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
-import { SCHEDULE_PATH } from "~/core/routing";
 import { ScheduleShare } from "~/features/share/schedule-share";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { useCatalog } from "~/state/catalog-store";
@@ -25,8 +24,8 @@ import { PlansMenu } from "./plans-menu";
 import { tabById } from "./tabs";
 import { TermSlot } from "./term-slot";
 
-// The scheduler's bar (SPEC §2): the one bar (~/components/app-bar.tsx) with
-// the term and its schedules as the context, the problem count as its status,
+// The scheduler's bar (SPEC §2): the page's part (~/components/page-bar.tsx)
+// of the one bar: the term and its schedules as the context, the problem count as its status,
 // then the save dot and Share. The schedules (tabs, the phone's plans control
 // or the shared pill) come from the shell. Each slot has its final size from
 // the first paint, so nothing moves as the term's data arrives.
@@ -61,12 +60,9 @@ export function TopBar({
   // switcher at 768px first, then this, 170px left (review round 17).
   const narrow = !compact && term !== null && plans !== null && !sharing;
   return (
-    <AppBar
-      current="schedule"
-      heading
+    <PageBar
+      heading="Schedule"
       compact={compact}
-      feedback="schedule"
-      pathname={SCHEDULE_PATH}
       context={
         <>
           {term === null ? null : (

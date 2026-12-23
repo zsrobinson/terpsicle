@@ -401,7 +401,7 @@ const OWN_PAGE_WIDTH = new Set<string>([]);
 const OWN_H1 = new Set([
   "/src/components/ui/page-header.tsx",
   "/src/features/marketing/hero.tsx",
-  "/src/components/app-bar.tsx",
+  "/src/components/page-bar.tsx",
 ]);
 
 /**

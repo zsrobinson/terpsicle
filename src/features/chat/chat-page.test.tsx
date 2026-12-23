@@ -36,6 +36,7 @@ import {
   sectionRoomId,
   TERMS_KEY,
 } from "~/core/schema";
+import { AppFrame } from "~/features/site/app-frame";
 import {
   aChatAuthor,
   aChatMessage,
@@ -170,14 +171,16 @@ async function page(first: ChatView = {}) {
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
-        <Outlet />
+        <AppFrame>
+          <Outlet />
+        </AppFrame>
         <Toaster />
       </TooltipProvider>
     ),
   });
   const chat = createRoute({
     getParentRoute: () => root,
-    path: "$",
+    path: "/chat",
     component: function Chat() {
       const [view, setView] = useState(first);
       show = setView;

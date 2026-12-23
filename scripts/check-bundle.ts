@@ -62,7 +62,7 @@ export const MARKETING_NEVER_EAGER: readonly {
 }[] = [
   {
     pattern:
-      /^src\/(components\/(app-bar|product-menu|panel|panel-load-boundary)|features\/site\/(route-states|not-found-page|site-page))\.tsx$/,
+      /^src\/(components\/(app-bar|product-menu|panel|panel-load-boundary)|features\/site\/(route-states|not-found-page|app-frame))\.tsx$/,
     why: "the family bar, and the router's loading, failure and 404 states with it, load on first navigation (site/lazy-route-states.tsx)",
   },
   {
@@ -154,7 +154,7 @@ const DRAWER_NEVER_EAGER = {
 export const SCHEDULE_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] =
   [
     {
-      // Each is its tab's route (src/routes/schedule.<tab>.tsx), which the
+      // Each is its tab's route (src/routes/_app/schedule.<tab>.tsx), which the
       // router splits into its own chunk; walks come with Problems. Courses
       // lists the blocks, so only their form waits.
       pattern:

@@ -1,0 +1,218 @@
+import { useRouterState } from "@tanstack/react-router";
+import { type ReactNode, useMemo, useState } from "react";
+import { AppBar } from "~/components/app-bar";
+import {
+  BarActions,
+  type BarSlots,
+  BarSlotsContext,
+  type PageBarState,
+} from "~/components/page-bar";
+import { ProblemsSlot } from "~/components/workbench/status";
+import { feedbackProduct } from "~/core/feedback/path";
+import { courseFromSlug } from "~/core/reviews/slugs";
+import { isAdminPath, NOT_FOUND_PATH, productAt } from "~/core/routing";
+import { BarSearch, PhoneSearchButton } from "~/features/reviews/search";
+import {
+  PlanTabsPlaceholder,
+  TermPlaceholder,
+  TermSlot,
+} from "~/features/schedule/term-slot";
+import { SharePlaceholder } from "~/features/share/share-button";
+import { useShownPath } from "./missing";
+
+// The frame every page but `/` stands in: the one top bar, then the page.
+// A layout route draws it (src/routes/_app.tsx), so it's the same frame, not
+// a copy, from one page to the next: the products and the account don't
+// mount again, and a name you've just clicked stays open under the pointer.
+//
+// The bar says what the address says; a page with a context or actions of
+// its own puts them in (~/components/page-bar). A page that scrolls keeps
+// the bar at its top, so the bar can say the page's name once its title is
+// out of sight (docs/RULES.md §2). A page that fits the screen
+// (`data-app-shell`: the workbenches, Chat) scrolls inside, under it.
+
+export function AppFrame({ children }: { children: ReactNode }) {
+  const [context, setContext] = useState<HTMLElement | null>(null);
+  const [end, setEnd] = useState<HTMLElement | null>(null);
+  const [page, setPage] = useState<PageBarState | null>(null);
+  const slots = useMemo<BarSlots>(
+    () => ({ context, end, onPage: setPage }),
+    [context, end],
+  );
+  return (
+    <BarSlotsContext.Provider value={slots}>
+      <div
+        data-app-frame=""
+        className="flex min-h-dvh flex-col bg-bg text-fg has-[[data-app-shell]]:h-dvh md:bg-chrome"
+      >
+        <div
+          // What's scrolled to, or focused, stops clear of it (styles.css).
+          data-bar-stays=""
+          className="sticky top-0 z-20 bg-bg frame-shell:static frame-shell:z-auto max-md:frame-room:hidden md:bg-chrome max-md:[:root[data-boot-account=in]_[data-app-frame]:has([data-room-pending])_&]:hidden"
+        >
+          <FrameBar page={page} contextSlot={setContext} endSlot={setEnd} />
+        </div>
+        {children}
+      </div>
+    </BarSlotsContext.Provider>
+  );
+}
+
+/** The bar, with what the address alone says of the page on screen. */
+function FrameBar({
+  page,
+  contextSlot,
+  endSlot,
+}: {
+  page: PageBarState | null;
+  contextSlot: (el: HTMLElement | null) => void;
+  endSlot: (el: HTMLElement | null) => void;
+}) {
+  // The page on screen, not the one on its way: the bar changes with it.
+  // A 404 belongs to no product, whatever its address.
+  const path = useShownPath();
+  const current = productAt(path);
+  const missing = path === NOT_FOUND_PATH;
+  // But the tab just clicked answers at once.
+  const going = useRouterState({
+    select: (s) =>
+      s.isLoading && !missing ? productAt(s.location.pathname) : current,
+  });
+  const loadingSchedule = current === "schedule" && page === null;
+  const searches = searchesReviews(path);
+  return (
+    <AppBar
+      current={current}
+      going={going}
+      page={page}
+      contextSlot={contextSlot}
+      endSlot={endSlot}
+      // A 404 keeps Feedback, filed as the site's: a broken link is just
+      // what people report (the sheet sends the address they asked for).
+      feedback={missing ? "site" : feedbackProduct(path)}
+      pathname={path}
+      context={
+        loadingSchedule ? (
+          <ScheduleContextPlaceholder />
+        ) : isAdminPath(path) ? (
+          // The admin pages' titles are the queue's or the feedback's, and
+          // never "Admin". Every other page off the products says its own
+          // name (docs/RULES.md §2).
+          <span className="emph-label text-sm">Admin</span>
+        ) : null
+      }
+      // A new page starts the search afresh.
+      wideContext={searches ? <BarSearch key={path} /> : undefined}
+      bootContext={page ? undefined : bootContextFor(path)}
+      actions={
+        loadingSchedule ? (
+          <ScheduleActionsPlaceholder />
+        ) : searches ? (
+          <PhoneSearchButton key={path} />
+        ) : undefined
+      }
+      stays={path === "/reviews"}
+      phoneTitle={phoneTitle(path)}
+    />
+  );
+}
+
+/**
+ * Past Reviews' front door (which has the big search box) the bar carries
+ * the search: the small box from `md`, and a phone's magnifier, which opens
+ * it in a sheet. A phone's bar leads with its title (the course's code), and
+ * CSS decides which, not a media query in script. The demo has none.
+ */
+function searchesReviews(path: string): boolean {
+  return (
+    productAt(path) === "reviews" &&
+    path !== "/reviews" &&
+    path !== "/reviews/demo"
+  );
+}
+
+/**
+ * What a phone's bar says on a Reviews course's page once its title has
+ * scrolled away: its code (the page's own title is the code and name, too
+ * long for the bar). Before, and elsewhere, the bar names the product.
+ */
+function phoneTitle(path: string): ReactNode | undefined {
+  const slug = /^\/reviews\/([^/]+)$/.exec(path)?.[1];
+  const code = slug ? courseFromSlug(slug) : null;
+  return code ? <span className="ident">{code}</span> : undefined;
+}
+
+/**
+ * The bar's context a signed-in browser's page will draw, as empty room of
+ * its size, until the page puts its own in: Todo's week and Chat's term, a
+ * control's 28px. `AppBar`'s `bootContext`.
+ */
+function bootContextFor(path: string): ReactNode {
+  const product = productAt(path);
+  return product === "todo" || product === "chat" ? (
+    <span aria-hidden="true" />
+  ) : undefined;
+}
+
+/** Where the scheduler's bar has its own term: from 1024px, or shared. */
+const TERM_HERE =
+  "max-md:hidden md:max-lg:[:root:not([data-boot-shared])_&]:hidden";
+
+/**
+ * The scheduler's part of the bar (~/features/schedule/top-bar) before its
+ * code arrives: slot for slot, at the widths its slots keep once they fill,
+ * so nothing in the bar moves as the scheduler puts its own in
+ * (docs/PRODUCT-MODEL.md §2.2). The Worker draws this for a page that
+ * renders only in the browser, before anyone knows the screen's width, so
+ * it's the wide shape at every width and CSS alone fits it to a phone's.
+ * Seen, never pressed or read.
+ */
+function ScheduleContextPlaceholder() {
+  return (
+    <div
+      inert
+      aria-hidden="true"
+      data-slot="bar-placeholder"
+      className="contents"
+    >
+      {/* A phone's bar has no term of its own: its plans menu says it,
+          and so does a tablet's, but for a shared plan's (review
+          round 17: the term switcher at 768px, then the plans control
+          in its place). */}
+      <TermSlot className={TERM_HERE}>
+        <TermPlaceholder />
+      </TermSlot>
+      <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
+        <PlanTabsPlaceholder />
+      </div>
+    </div>
+  );
+}
+
+/** Its problem count, save dot and Share, the same. */
+function ScheduleActionsPlaceholder() {
+  return (
+    <div
+      inert
+      aria-hidden="true"
+      data-slot="bar-placeholder"
+      className="contents"
+    >
+      <BarActions
+        status={<ProblemsSlot />}
+        save={
+          <span data-save-dot="" className="size-7 shrink-0 max-md:hidden" />
+        }
+        share={<SharePlaceholder />}
+        // Drawn where this browser was signed in last, as the real one is
+        // (~/features/sync/save-dot).
+        phoneSave={
+          <span
+            data-save-dot=""
+            className="hidden size-7 shrink-0 max-md:[:root[data-boot-account=in]_&]:block"
+          />
+        }
+      />
+    </div>
+  );
+}

@@ -334,10 +334,10 @@ const DRILL_PATHS: Record<DrillEntry["kind"], string> = {
 };
 
 /** Starts loading a route's chunk, unless it's here (the router keeps it). */
-function loadChunk(id: string): void {
-  const route = (router?.routesById as Record<string, AnyRoute> | undefined)?.[
-    id
-  ];
+function loadChunk(path: string): void {
+  const route = (
+    router?.routesByPath as Record<string, AnyRoute> | undefined
+  )?.[path];
   if (route) router?.loadRouteChunk(route)?.catch(() => {});
 }
 

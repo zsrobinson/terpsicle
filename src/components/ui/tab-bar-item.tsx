@@ -21,7 +21,7 @@ import { WithTooltip } from "./tooltip";
 export function TabBarItem({
   to,
   // Afresh: Todo keeps the `course` of the page you're on through a link
-  // that doesn't name it (src/routes/todo.index.tsx).
+  // that doesn't name it (src/routes/_app/todo.index.tsx).
   search = { course: undefined },
   state,
   label,
@@ -94,7 +94,7 @@ export function TabBarItem({
       <Link
         to={to}
         // Its own, never this page's: Todo keeps the `course` of the page
-        // you're on otherwise (src/routes/todo.index.tsx).
+        // you're on otherwise (src/routes/_app/todo.index.tsx).
         search={search as never}
         state={state ? (prev) => ({ ...prev, ...state }) : undefined}
         preload="intent"

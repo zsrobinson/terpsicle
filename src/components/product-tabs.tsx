@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   type FocusEvent,
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
   useLayoutEffect,
@@ -42,14 +43,32 @@ const NAME = "block w-max whitespace-nowrap pr-1 pl-1.5";
 /** Plan, until the account says it's on, shows where the head script saw it. */
 const UNLISTED = "hidden [:root[data-boot-plan]_&]:flex";
 
-export function ProductTabs({ current }: { current: ProductId | null }) {
+export function ProductTabs({
+  current,
+  going,
+}: {
+  /** The product on screen, whose name the row keeps room for. */
+  current: ProductId | null;
+  /** The one you're in, or on your way to: the click's answer. */
+  going: ProductId | null;
+}) {
   const places = useLastPlaces((s) => s.places);
   const flags = useAccount((s) => s.flags);
   // The server's bar has no flags, so every product is drawn and Plan hides
   // by CSS: Todo's tab mustn't jump when the account answers.
-  const listed = new Set(listedProducts(flags, current).map((p) => p.id));
+  const listed = new Set(listedProducts(flags, going).map((p) => p.id));
   const [open, setOpen] = useState<readonly ProductId[]>([]);
-  const show = (id: ProductId) => setOpen((was) => openNames(ORDER, was, id));
+  // The name of the product on screen counts as open: once another's page
+  // takes its place, it stays until the pointer goes, or the tab just
+  // clicked would slide out from under it.
+  const show = (id: ProductId) =>
+    setOpen((was) =>
+      openNames(
+        ORDER,
+        current && !was.includes(current) ? [...was, current] : was,
+        id,
+      ),
+    );
   const nav = useRef<HTMLElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   useContextCovered(nav, tabs);
@@ -72,9 +91,10 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
       >
         <GlideFill />
         {PRODUCTS.map((p) => {
-          const link = productLink(p, flags, current, places[p.id]);
-          const here = p.id === current;
-          const named = here || open.includes(p.id);
+          const link = productLink(p, flags, going, places[p.id]);
+          const here = p.id === going;
+          // Both names till the page changes: what's after them stays put.
+          const named = here || p.id === current || open.includes(p.id);
           const props = {
             "aria-current": here ? ("page" as const) : undefined,
             "data-product-tab": p.id,
@@ -83,6 +103,11 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
             },
             onFocus: (event: FocusEvent) => {
               if (event.currentTarget.matches(":focus-visible")) show(p.id);
+            },
+            // By Enter there's no pointer to hold still for: the names
+            // close behind, and focus stays on the tab.
+            onClick: (event: MouseEvent) => {
+              if (event.detail === 0) setOpen([p.id]);
             },
             className: cn(
               TAB,
@@ -119,7 +144,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
           ) : (
             // A tab opens its product's last place, or its own page: never
             // with this page's search (Todo keeps the `course` of the page
-            // you're on otherwise, src/routes/todo.index.tsx).
+            // you're on otherwise, src/routes/_app/todo.index.tsx).
             <Link
               key={p.id}
               {...props}

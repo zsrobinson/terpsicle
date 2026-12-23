@@ -1,11 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppBar } from "~/components/app-bar";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
+import { PageBar } from "~/components/page-bar";
 import { SidebarResizeHandle } from "~/components/workbench/sidebar-resize";
 import {
   canReadRoom,
@@ -17,7 +16,6 @@ import {
   roomsForCourse,
   sectionsInPlans,
 } from "~/core/chat";
-import { feedbackProduct } from "~/core/feedback/path";
 import { SCHEDULE_PATH } from "~/core/routing";
 import {
   type CourseCode,
@@ -99,7 +97,6 @@ function writeLastRoom(room: RoomId): void {
 export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const status = useAccount((s) => s.status);
   const chat = useAccount((s) => s.flags.chat);
-  const path = useRouterState({ select: (s) => s.location.pathname });
   const app = status === "signed-in" && chat !== "off";
   const fitted = app || status === "loading";
   const root = useRef<HTMLDivElement>(null);
@@ -114,20 +111,17 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
       // or rubber-bands, only its panes do (styles.css).
       data-app-shell={fitted ? "" : undefined}
       className={cn(
-        "flex flex-col bg-bg text-fg md:bg-chrome",
-        // On a phone an open room's header is the page's one bar (RoomBar).
-        "max-md:has-[[data-room-bar]]:[&>[data-slot=app-bar]]:hidden",
+        "flex flex-1 flex-col",
         // The app's panes scroll inside; the front door scrolls as a page.
-        fitted ? "h-dvh" : "min-h-dvh",
-        // And a phone's room is pinned to what the keyboard leaves visible,
+        fitted && "min-h-0",
+        // On a phone an open room's header is the page's one bar (RoomBar):
+        // the frame's gives way to it (~/features/site/app-frame), and the
+        // room is pinned to what the keyboard leaves visible,
         // so the browser has no page to scroll to the field (./room-viewport).
         "max-md:has-[[data-room-bar]]:fixed max-md:has-[[data-room-bar]]:inset-x-0 max-md:has-[[data-room-bar]]:top-[var(--room-top,0px)] max-md:has-[[data-room-bar]]:h-[var(--room-height,100dvh)]",
       )}
     >
-      <AppBar
-        current="chat"
-        feedback={feedbackProduct(path)}
-        pathname={path}
+      <PageBar
         // While the account answers, a browser signed in last time draws
         // the signed-in bar from the first frame (~/lib/boot-hints), rather
         // than a bare bar that changes when it answers.

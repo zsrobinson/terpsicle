@@ -7,6 +7,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   type RouteComponent,
   RouterProvider,
   redirect,
@@ -28,6 +29,7 @@ import {
   ScheduleSearchSchema,
   SearchTabSearchSchema,
 } from "~/core/schema/schedule-url";
+import { AppFrame } from "~/features/site/app-frame";
 import { useCatalog } from "~/state/catalog-store";
 import type { DrillEntry, DrillKind } from "~/state/drill";
 import { loadStores } from "~/state/testing";
@@ -53,19 +55,27 @@ const DRILL_PATHS: Record<DrillKind, string> = {
 
 const PropsContext = createContext<AppShellProps>({});
 
+function FrameRoute() {
+  return (
+    <AppFrame>
+      <Outlet />
+    </AppFrame>
+  );
+}
+
 function ScheduleRoute() {
   return <AppShell {...useContext(PropsContext)} />;
 }
 
 /**
- * The scheduler's route tree as src/routes/schedule.*.tsx has it (same ids,
+ * The scheduler's route tree as src/routes/_app/schedule.*.tsx has it (same ids,
  * search schemas and old-URL redirect), with the given components.
  */
 export function createScheduleRouter(
   routes: ShellRoutes = {},
   path = "/schedule/courses",
 ): AnyRouter {
-  const root = createRootRoute();
+  const root = createRootRoute({ component: FrameRoute });
   const schedule = createRoute({
     getParentRoute: () => root,
     path: "schedule",

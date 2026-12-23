@@ -11,6 +11,7 @@ import {
 } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
+import { PageBar } from "~/components/page-bar";
 import {
   lazyDrawer,
   Workbench,
@@ -38,7 +39,6 @@ import {
 import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
-import { SiteHeader, SitePage } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
@@ -47,6 +47,7 @@ import { bootSignedIn } from "~/lib/boot-hints";
 import { useShortcut } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
+import { ProductPage } from "~/ui/product-page";
 import { StartPage } from "~/ui/start-page";
 import { noteToast } from "~/ui/toast";
 import {
@@ -138,25 +139,22 @@ const TodoDrawer = lazyDrawer(() =>
  * a workbench of its own (`TodoPage`).
  */
 export function TodoFrame({ children }: { children: ReactNode }) {
-  return <SitePage layout="note">{children}</SitePage>;
+  return <ProductPage width="note">{children}</ProductPage>;
 }
 
 /** While TODO_ENABLED is off: Chat's page for the same (`ChatClosed`). */
 export function TodoOff() {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <SiteHeader />
-      <StartPage
-        mark={<Mark id="todo" size={40} />}
-        title="Todo isn't open yet"
-        line="When it is, your deadlines from ELMS and your own tasks are here, on the days they're due."
-        primary={{
-          label: <IntegrationLabel product="schedule" />,
-          hint: "Plan your classes",
-          to: SCHEDULE_PATH,
-        }}
-      />
-    </div>
+    <StartPage
+      mark={<Mark id="todo" size={40} />}
+      title="Todo isn't open yet"
+      line="When it is, your deadlines from ELMS and your own tasks are here, on the days they're due."
+      primary={{
+        label: <IntegrationLabel product="schedule" />,
+        hint: "Plan your classes",
+        to: SCHEDULE_PATH,
+      }}
+    />
   );
 }
 
@@ -775,7 +773,7 @@ function TodoWorkbench({
         ) : null
       }
       bar={
-        <SiteHeader
+        <PageBar
           context={
             signedIn ? (
               <TodoBarContext

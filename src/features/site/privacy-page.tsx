@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
 import { PAGE_PROSE } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
 import {
@@ -12,7 +13,6 @@ import {
   ProseLink,
   ProseOutsideLink,
 } from "./legal";
-import { SitePage } from "./site-page";
 
 // `/privacy`: Google's OAuth consent screen links here, and brand
 // verification checks that it loads (docs/V2.md §14). Written from the
@@ -83,7 +83,7 @@ const KEPT: readonly [what: string, howLong: string][] = [
 
 export function PrivacyPage() {
   return (
-    <SitePage layout="text">
+    <ProductPage width="text">
       <PageHeader
         size="reading"
         title="Privacy"
@@ -368,7 +368,7 @@ export function PrivacyPage() {
           <ContactEmail Tooltip={WithTooltip} />
         </LegalSection>
       </article>
-    </SitePage>
+    </ProductPage>
   );
 }
 
