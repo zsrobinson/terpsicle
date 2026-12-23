@@ -830,13 +830,16 @@ describe("planetterp job", () => {
   });
 
   it("leaves out a person whose entry we can't publish, not their whole department", async () => {
+    // Without the last test's files, which a failed department would keep.
+    await env.DATA.delete(PLANETTERP_MANIFEST_KEY);
     const fake = fakeInternet();
     const file = await withPeople(fake, [
-      { name: "Nora Burkhauser", slug: "nora b", courses: ["CMSC131"] },
+      // Teaches in CMSC on Testudo, so CMSC's file would name them.
+      { name: "Alan Liu", slug: "alan liu", courses: ["CMSC412"] },
     ]);
     const cmsc = await file("CMSC");
     expect(cmsc.names["clyde kruskal"]).toBe("kruskal");
-    expect(cmsc.names["nora burkhauser"]).toBeUndefined();
+    expect(cmsc.names["alan liu"]).toBeUndefined();
   });
 
   /** A good run, then one with PlanetTerp answering `professors`; returns what was captured. */
