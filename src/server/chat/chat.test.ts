@@ -2021,6 +2021,40 @@ describe("a conversation", () => {
     expect(last.fresh).toBeUndefined();
   });
 
+  it("posts a reworded message after what was said meanwhile, so it's unread and can be read", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "[hold] not like this");
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const meanwhile = await published(b.client, courseRoom, "anyone here?");
+    const read = async (upTo: string) => {
+      b.client.send({ type: "read", room: courseRoom, upTo });
+      await b.client.flush();
+    };
+    await read(meanwhile);
+    await a.client.editText(courseRoom, id, "like this");
+    const posted = await b.client.next("message", (f) => f.message.id === id);
+    const unread = async () =>
+      ChatUnreadResultSchema.parse(
+        await (await classmate.api("chat/unread", { termId: TERM })).json(),
+      ).rooms[0]?.unread ?? 0;
+    await vi.waitFor(async () => expect(await unread()).toBe(1));
+    for (const { client } of [a, b])
+      expect(
+        (await client.history(courseRoom)).messages.map((m) => m.text),
+      ).toEqual(["anyone here?", "like this"]);
+    // Its author's copy moved with it.
+    const mine = await a.client.next(
+      "message",
+      (f) => f.message.id === id && f.message.text === "like this",
+    );
+    expect(mine.message.createdAt).toBe(posted.message.createdAt);
+    await read(id);
+    expect(await unread()).toBe(0);
+  });
+
   it("stops counting a professor's old room once their section has someone else", async () => {
     const { student, classmate } = await twoPeople();
     const third = await signIn("tadmin");

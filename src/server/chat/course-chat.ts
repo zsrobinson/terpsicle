@@ -1119,12 +1119,17 @@ export class CourseChat extends DurableObject<Env> {
     const changed = row.status !== status || row.held_reason !== heldReason;
     const help = options.help === true && status === "visible";
     if (!changed && !help) return;
-    const after: MessageRow = {
+    let after: MessageRow = {
       ...row,
       status,
       held_reason: heldReason,
       check_after: null,
     };
+    // One that waited for its author or the owner is posted now, not when it
+    // was written. A check alone takes a moment, and keeps its place.
+    const waited = row.status !== "checking" || row.edited_at !== null;
+    if (status === "visible" && !row.shown && waited)
+      after = this.#store.postLast(after, new Date().toISOString());
     const frame: ChatServerFrame = {
       type: "moderation",
       room: row.room_id,
@@ -1135,6 +1140,7 @@ export class CourseChat extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets(row.author_id))
       this.#sendFrame(ws, frame);
     if (!changed) return;
+    if (after.seq !== row.seq) await this.#toAuthor(after, null, "message");
     if (status === "visible") await this.#published(after);
     else if (row.status === "visible") await this.#withdrawn(row);
     // Not up, and not on its way back: an edit still being checked waits.
@@ -1732,10 +1738,10 @@ export class CourseChat extends DurableObject<Env> {
     this.#sendFrame(ws, { type: "ack", req, message: message ?? null });
   }
 
-  /** The author's other sockets (other tabs and devices) get their own message too. */
+  /** The author's other sockets (other tabs and devices) get their own message too; all of them with no `except`. */
   async #toAuthor(
     row: MessageRow,
-    except: WebSocket,
+    except: WebSocket | null,
     type: "message",
   ): Promise<void> {
     const others = this.ctx

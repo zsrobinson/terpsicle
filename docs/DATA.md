@@ -713,7 +713,7 @@ The design is `docs/V2.md` §8. The object is `src/server/chat/course-chat.ts` (
 **The object's SQLite** (made on its first write; an object nobody wrote in has no storage):
 - `meta`: `term_id`, `course_code`, `read_only_at` and `delete_at` (epoch ms, from `chatRetention`), `read_only_announced`.
 - `rooms`: `room_id`, `last_seq`, `created_at`.
-- `messages`: `id` (a ULID), `room_id`, `seq` (per room from 1), `author_id`, `author_name` (shown only if the account is gone), `body`, `reply_to` (the message a reply answers; older rows hold their thread's first message), `status` (`checking` · `visible` · `held` · `removed`), `held_reason`, `client_req` (unique per author: idempotent sends), `created_at`, `edited_at`, `check_after` (when a message still `checking` is screened again; null once moderation's cron owns it), `shown` (1 once the room has been sent it).
+- `messages`: `id` (a ULID), `room_id`, `seq` (per room from 1; a message that waited for its author or the owner takes the next one, and the time, when it's first posted, so it's after what was said meanwhile), `author_id`, `author_name` (shown only if the account is gone), `body`, `reply_to` (the message a reply answers; older rows hold their thread's first message), `status` (`checking` · `visible` · `held` · `removed`), `held_reason`, `client_req` (unique per author: idempotent sends), `created_at`, `edited_at`, `check_after` (when a message still `checking` is screened again; null once moderation's cron owns it), `shown` (1 once the room has been sent it).
 - `reactions`: `(message_id, reaction, user_id)`, `at`.
 - `sends`: `(author_id, at)` for the limits (10 per 30 s, 500 per day, edits included), pruned after a day.
 

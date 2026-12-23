@@ -297,6 +297,31 @@ export class ObjectStore {
     });
   }
 
+  /**
+   * Posts a message now, after everything said since it was written: at its
+   * old place, whoever has read the room past it would never see it. One
+   * nothing followed stays as it is.
+   */
+  postLast(row: MessageRow, at: string): MessageRow {
+    return this.storage.transactionSync(() => {
+      const last = this.lastSeq(row.room_id) ?? row.seq;
+      if (last === row.seq) return row;
+      const seq = last + 1;
+      this.sql.exec(
+        "UPDATE rooms SET last_seq = ? WHERE room_id = ?",
+        seq,
+        row.room_id,
+      );
+      this.sql.exec(
+        "UPDATE messages SET seq = ?, created_at = ? WHERE id = ?",
+        seq,
+        at,
+        row.id,
+      );
+      return { ...row, seq, created_at: at };
+    });
+  }
+
   /** A new text from its author, to be screened again. */
   editMessage(id: string, body: string, at: string, checkAfter: number): void {
     this.sql.exec(
