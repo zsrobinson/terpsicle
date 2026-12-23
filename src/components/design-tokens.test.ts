@@ -724,7 +724,7 @@ const SIGN_IN_CALLOUTS = new Set([
   "/src/features/auth/settings-account.tsx",
   "/src/features/settings/section-page.tsx",
   "/src/features/home/callouts.tsx",
-  "/src/features/sync/save-dot.tsx",
+  "/src/features/sync/save-detail.tsx",
   "/src/features/course-details/seat-bell.tsx",
   "/src/features/reviews/review-box.tsx",
   "/src/features/reviews/sign-in-prompt.tsx",

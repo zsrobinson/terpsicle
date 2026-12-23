@@ -67,8 +67,8 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
             }
           : null;
       }
-      // Plan opens the account's four-year plan (QA P4). Say so when this
-      // device had one of its own, which is no longer the one open.
+      // Plan opens the account's four-year plan. Say so when this device had
+      // one of its own, which is no longer the one open.
       const open = notice.fourYear.open;
       const switched = open !== null && notice.fourYear.uploaded > 0;
       const opened = switched ? `${open.name} from your account is open.` : "";
@@ -81,9 +81,8 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
         ? `${accountOnly.words} ${accountOnly.many ? "are" : "is"} on this device too.`
         : "";
 
-      // Something of this device's was saved under a new name: that's the
-      // news, and the title says it the one way (QA P4: "saved to your
-      // account" over "kept as My plan (copy)" read as two stories).
+      // Something of this device's was saved under a new name: that's the news,
+      // and the title says it the one way.
       const [first, ...rest] = [...notice.renamed, ...notice.copies];
       if (first) {
         const more =
@@ -106,11 +105,9 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           title: `${uploaded.words} ${uploaded.many ? "are" : "is"} saved to your account`,
           ...(description ? { description } : {}),
         };
-      // Only the account's schedules arriving on a device with none of its
-      // own: nothing changed that needs saying, and what came is on the
-      // page. The toast landed mid-canvas on whatever page you'd opened,
-      // Chat's empty room included, two review rounds running (21, 22;
-      // docs/decisions.md, "Signing in says nothing when nothing changed").
+      // Only the account's schedules arriving on a device with none of its own:
+      // nothing changed that needs saying, and what came is on the page
+      // (docs/decisions.md, "Signing in says nothing when nothing changed").
       return null;
     }
     case "conflict-copy":

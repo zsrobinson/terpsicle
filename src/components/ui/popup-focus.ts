@@ -21,12 +21,11 @@ export function byPointer(type: InteractionType): boolean {
 }
 
 /**
- * Focuses `element` as the interaction that moved it asks: after a
- * pointer's close, without the focus ring. The browser otherwise carries
- * the ring over from what had focus inside the popup (a text field always
- * shows one), so a trigger closed by a click outside kept its ring and its
- * fill (Feedback, review r10; docs/RULES.md, "mouse close leaves no ring").
- * Base UI does the same for the keyboard's close, with the ring.
+ * Focuses `element` as the interaction that moved it asks: after a pointer's
+ * close, without the focus ring (docs/RULES.md, "mouse close leaves no ring").
+ * The browser otherwise carries the ring over from what had focus inside the
+ * popup (a text field always shows one). Base UI does the same for the
+ * keyboard's close, with the ring.
  */
 function focusFor(element: HTMLElement, type: InteractionType): void {
   if (byPointer(type)) focusWithoutRing(element);
@@ -53,12 +52,10 @@ export function handBack(
 }
 
 /**
- * What Base UI would make of `target`; nothing given is its default (or,
- * with `opener`, the element that had focus as it opened, handed back as
- * `handBack` does). An element the caller names takes focus here and now,
- * as Base UI asks: Base UI would focus it a frame later, and the kit's
- * popups have always moved focus as they open (a dialog's main action is
- * focused by the time the dialog shows).
+ * What Base UI would make of `target`; nothing given is its default (or, with
+ * `opener`, the element that had focus as it opened, handed back as `handBack`
+ * does). An element the caller names takes focus here and now: Base UI would
+ * focus it a frame later, after the dialog shows.
  */
 function resolve(
   target: FocusTarget,

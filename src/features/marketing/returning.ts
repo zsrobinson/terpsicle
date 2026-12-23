@@ -8,19 +8,17 @@ import {
 } from "~/core/routing";
 import { LOCAL_DB_NAME } from "~/core/schema";
 
-// The browser's half of the rule for `/` (docs/V2.md §2; the Worker handles
-// the session cookie in src/server/routing.ts). A head script on `/` checks
-// the returning flag synchronously, before first paint. Without the flag
-// (storage cleared, or only a four-year plan here, which doesn't set it) it
-// looks in IndexedDB for something of their own, keeping the page hidden
-// meanwhile so nobody headed to the scheduler sees the marketing page flash
-// by. No Dexie on `/`: a raw read.
+// The browser's half of the rule for `/` (docs/V2.md §2; the Worker handles the
+// session cookie in src/server/routing.ts). A head script on `/` checks the
+// returning flag synchronously, before first paint. Without the flag (storage
+// cleared, or only a four-year plan here, which doesn't set it) it looks in
+// IndexedDB for something of their own, keeping the page hidden meanwhile so
+// the marketing page never flashes by. No Dexie on `/`: a raw read.
 //
 // Back and Forward always land on the page. In the app they're the router's,
-// and its route has no redirect: nothing in the app links to a bare `/`
-// (`/?stay`, a plain link, does), so no other move inside the app gets there.
-// From another site they load the page again, and the script below looks at
-// how it was loaded.
+// and its route has no redirect: nothing in the app links to a bare `/`. From
+// another site they load the page again, and the script below looks at how it
+// was loaded.
 
 /** Longest the page stays hidden while IndexedDB answers (V2.md §2). */
 export const RETURNING_CHECK_TIMEOUT_MS = 150;

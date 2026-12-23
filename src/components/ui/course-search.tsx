@@ -26,18 +26,16 @@ import { Kbd } from "./kbd";
 import { ListRow } from "./list-row";
 import { WithTooltip } from "./tooltip";
 
-// One course search box and one result row for every product (owner,
-// 2026-09-28: "familiarity carries over"): Schedule's Search, Plan's Search
-// and Generate's course field. The words people type mean the same
-// everywhere (~/core/search/tokens), and so do the keys:
+// One course search box and one result row for every product: Schedule's
+// Search, Plan's Search and Generate's course field. The words people type mean
+// the same everywhere (~/core/search/tokens), and so do the keys:
 //
-//   ↓ ↑     move through the results (they stop at the ends)
-//   Enter   a filter token at the end becomes its chip; otherwise it acts on
-//           the highlighted result, or the top one
-//   Space   after a filter token ("DSNS "), it becomes its chip
-//   ⌫       in an empty box, takes the last chip off (the newest typed one
-//           first)
-//   Esc     clears the box; in an empty one, it's the page's (leave, go back)
+// - ↓ ↑: move through the results, stopping at the ends.
+// - Enter: a filter token at the end becomes its chip; otherwise it acts on the
+//   highlighted result, or the top one.
+// - Space: after a filter token ("DSNS "), it becomes its chip.
+// - ⌫: in an empty box, takes the newest typed chip off first.
+// - Esc: clears the box; in an empty one, it's the page's (leave, go back).
 
 export type FilterTokenSupport = {
   /** The departments and GenEd codes the product knows. */
@@ -98,9 +96,8 @@ export function CourseSearchField({
   /** How many results there are to move through. */
   count: number;
   /**
-   * The results are still the last query's (a list that follows the box in a
-   * deferred render), or on their way: the arrows and Enter wait for this
-   * one's, so they never take a row the words in the box didn't find.
+   * The results are still the last query's, or on their way: the arrows and
+   * Enter wait, so they never take a row the words in the box didn't find.
    */
   pending?: boolean;
   /** The highlighted result; -1 for none. */
@@ -113,14 +110,14 @@ export function CourseSearchField({
   tooltip?: string;
   /**
    * The page's key for the box (`/`), drawn inside it with its own tooltip.
-   * `field` is the key the box's tooltip shows instead, where the product
-   * has one for its search from anywhere (⌘K); else it shows `key`.
+   * `field` is the key the box's tooltip shows instead, where the product has
+   * one for its search from anywhere (⌘K).
    */
   shortcut?: { key: string; label: string; field?: string };
   /**
-   * The results are a listbox of options: the box is its combobox. Rows
-   * with their own buttons (Plan's Add) can't be options, so their box says
-   * which row is highlighted aloud instead.
+   * The results are a listbox of options and the box its combobox. Rows with
+   * their own buttons (Plan's Add) can't be options, so their box says aloud
+   * which row is highlighted instead.
    */
   combobox?: { listId: string; optionId: (index: number) => string };
   inputRef?: Ref<HTMLInputElement>;
@@ -129,11 +126,9 @@ export function CourseSearchField({
   const typed = useRef<FilterToken[]>([]);
   const [said, setSaid] = useState("");
 
-  // Arrows and Enter on results that hadn't caught up: they count from the
-  // top of the ones on their way, once those are in, so neither ever means a
-  // row of the last list. Another letter, or leaving the box, drops them.
-  // When nothing matches, they end there: the list says so, and Enter on it
-  // does nothing either way.
+  // Arrows and Enter pressed before the results caught up: they count from the
+  // top of the new ones once those are in. Another letter, or leaving the box,
+  // drops them.
   const held = useRef<{ query: string; at: number; enter: boolean } | null>(
     null,
   );
@@ -312,10 +307,10 @@ export function CourseSearchField({
 }
 
 /**
- * What a search says to a screen reader as it changes. It's on the page once
- * the search has been shown, not before: a tool is drawn ahead, hidden, with
- * none of its effects run, and a sheet that hides the page behind it leaves
- * whatever holds a live region (a phone's whole drawer).
+ * What a search says to a screen reader as it changes. On the page only once
+ * the search has been shown: a tool is drawn ahead, hidden, with none of its
+ * effects run, and a sheet that hides the page behind it leaves whatever holds
+ * a live region.
  */
 export function SaidAloud({ children }: { children: string }) {
   const [shown, setShown] = useState(false);
@@ -335,10 +330,9 @@ export function creditsLabel(min: number, max: number): string {
 
 /**
  * One course in any product's results: its code in a column of its own, its
- * title beside it, and under the title what that product knows about it
- * (`meta`: sections and fit in Schedule) after its credits and GenEds.
- * `compact` is one line, for a suggestion list. The rest of the props go to
- * the kit's `ListRow`.
+ * title beside it, then its credits, GenEds and what that product knows about
+ * it (`meta`). `compact` is one line, for a suggestion list. The rest of the
+ * props go to `ListRow`.
  */
 export function CourseResultRow({
   code,
@@ -362,9 +356,8 @@ export function CourseResultRow({
   /** The meta line's last phrases, muted; a list in it wraps as one. */
   meta?: ReactNode | readonly (ReactNode | readonly ReactNode[])[];
   /**
-   * What's in the way of taking it ("Overlaps STAT400"), on a line of its
-   * own under the meta line, so it starts with a capital at every width.
-   * In its own color and with its icon (`FitProblem`).
+   * What's in the way of taking it ("Overlaps STAT400"), on a line of its own
+   * under the meta line, in its own color and with its icon (`FitProblem`).
    */
   warning?: ReactNode;
   density?: "regular" | "compact";
@@ -403,9 +396,8 @@ export function CourseResultRow({
       </span>
     ) : (
       // A container, so a row with too little room for its code beside its
-      // title (a phone with large text) puts the code over it instead, and
-      // lets a phrase wrap: the title isn't a letter wide, and no words are
-      // cut. In rem, so normal text never gets there.
+      // title (a phone with large text) puts the code over it. In rem, so
+      // normal text never gets there.
       <span className="block @container/result">
         <span className="flex min-w-0 gap-3 text-sm @max-[10rem]/result:flex-col @max-[10rem]/result:gap-0">
           {/* Room for the longest code ("CMSC250H"), so titles share an edge. */}

@@ -17,8 +17,7 @@ import { WithTooltip } from "~/ui/tooltip";
 
 /**
  * Blocks snap to 15 minutes. Classes sit on 5-minute marks, but a block is
- * rough personal time ("lunch around noon"), and 15-minute steps are easy to
- * hit with a pointer and read cleanly ("12:15pm", not "12:05pm").
+ * rough personal time, and 15-minute steps are easy to hit with a pointer.
  */
 export const BLOCK_SNAP = 15;
 
@@ -58,9 +57,8 @@ export function draftLabel(draft: BlockDraft): string {
 }
 
 /**
- * The outline of the time being blocked, in one day column, with the range
- * it covers drawn in it as it grows (the times showed only in
- * the popup, after letting go). `range` only in the drag's first day.
+ * The outline of the time being blocked, in one day column, with the range it
+ * covers drawn in it as it grows. `range` only in the drag's first day.
  */
 export function DraftOutline({
   style,

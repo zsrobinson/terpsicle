@@ -4,17 +4,14 @@ import { CREDIT_OPTIONS, LEVEL_OPTIONS, type SearchFilters } from "./filters";
 import type { WildcardSearchInfo } from "./wildcards";
 
 // What someone types into any course search box, read the same way in every
-// product (owner, 2026-09-28: "familiarity carries over"). Three kinds of
-// word mean more than their letters:
-// - a code pattern, "cmsc4xx", "CMSC42X" or "cmsc4x": X is a digit after
-//   the department, and the course list narrows to what matches;
+// product. Three kinds of word mean more than their letters:
+// - a code pattern, "cmsc4xx", "CMSC42X" or "cmsc4x": X is a digit after the
+//   department, and the course list narrows to what matches;
 // - a filter token, "DSNS", "400s" or "3cr": it names a filter chip, so it
-//   filters right away, and on space or Enter the box turns it into the
-//   chip (`takeFilterToken`);
-// - everything else is text, for the index.
-// A department's code always stays text: a GenEd code that's also a
-// department's ("check each against the department list") never becomes a
-// chip.
+//   filters right away, and on space or Enter the box turns it into the chip
+//   (`takeFilterToken`);
+// - everything else is text, for the index. A department's code always stays
+//   text: a GenEd code that's also a department's never becomes a chip.
 
 export type FilterToken =
   | { readonly kind: "gen-ed"; readonly code: GenEdCode }

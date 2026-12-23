@@ -46,14 +46,13 @@ import { isSearchField, leaveSearchField } from "./search-return";
 import { useSidebarStack } from "./sidebar-stack";
 import { TABS, tabById } from "./tabs";
 
-// One panel at a time, with drill-in views stacked over it (SPEC §2). Each
-// tab and drill-in is a route; the sidebar shows its route's component (the
-// router splits each into its own chunk and preloads it on intent). Every
-// tab panel visited stays mounted (hidden) and so does every drill level
-// under the top one, so going back returns to exactly where you were: scroll
-// position, search text, open groups. That's why there's no <Outlet />,
-// which would unmount them. A drill-in's header has one Back, the same as
-// the browser's (src/features/schedule/README.md, "URL state").
+// One panel at a time, with drill-in views stacked over it (SPEC §2). Each tab
+// and drill-in is a route; the sidebar shows its route's component. Every tab
+// panel visited stays mounted (hidden) and so does every drill level under the
+// top one, so going back returns to exactly where you were: scroll position,
+// search text, open groups. That's why there's no <Outlet />, which would
+// unmount them. A drill-in's header has one Back, the same as the browser's
+// (src/features/schedule/README.md, "URL state").
 
 const DRILL_PATHS: Record<DrillKind, string> = {
   course: COURSE_PATH,
@@ -70,10 +69,10 @@ type RouteView = ComponentType & { preload?: () => Promise<unknown> };
 
 /**
  * Whether a route component's chunk failed to arrive. The router's lazy
- * component clears `preload` once its import settles; after a failure (or
- * an import that resolved to nothing, as Vite's loader does once
- * load-recovery has taken the error to reload the page) calling it throws
- * the error it recorded, while a loaded one just returns an element.
+ * component clears `preload` once its import settles; after a failure (or an
+ * import that resolved to nothing, as Vite's loader does once load-recovery has
+ * taken the error) calling it throws the error it recorded, while a loaded one
+ * just returns an element.
  */
 function chunkFailed(component: RouteView): boolean {
   if (component.preload) return true;
@@ -93,11 +92,11 @@ function failedView(cause: string): ComponentType {
 }
 
 /**
- * A route's component. The router splits it into its own chunk (`preload`
- * loads it); the router's own <Outlet /> waits for that before rendering,
- * so here React.lazy does, showing the skeleton meanwhile. Once wrapped,
- * always wrapped, so a view never remounts when its chunk arrives. A chunk
- * that can't load says so in the panel (PanelLoadBoundary).
+ * A route's component, in its own chunk (`preload` loads it). The router's own
+ * <Outlet /> waits for that before rendering; here React.lazy does, showing the
+ * skeleton meanwhile. Once wrapped, always wrapped, so a view never remounts
+ * when its chunk arrives. A chunk that can't load says so in the panel
+ * (PanelLoadBoundary).
  */
 function useRouteComponent(path: string): ComponentType | undefined {
   const router = useRouter();
@@ -259,9 +258,8 @@ function Layer({
 }
 
 /**
- * A tab's own loading shape, where the generic one (rows of dots) isn't
- * what loads (review r11: Courses' rows came in 28px lower and 62px further
- * apart).
+ * A tab's own loading shape, where the generic one (rows of dots) isn't what
+ * loads.
  */
 const TAB_SKELETONS: Partial<Record<RailTab, () => ReactNode>> = {
   courses: () => <CoursesSkeleton />,

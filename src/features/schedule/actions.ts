@@ -43,9 +43,8 @@ let startedEmpty: {
 } | null = null;
 
 /**
- * A new empty plan. Generate starts over with it: its course list and
- * results were for the plan that was open, and beside a blank week they
- * read as this one's. Undo brings the list back.
+ * A new empty plan. Generate starts over with it: its course list and results
+ * were for the plan that was open. Undo brings the list back.
  */
 export function createEmptyPlan(termId: TermId): void {
   const planId = newLocalId();
@@ -221,11 +220,10 @@ export function openTab(tab: RailTab, via: "click" | "shortcut"): void {
 export { goBack } from "./schedule-nav";
 
 /**
- * A click on a rail tab (SPEC §2): another tab opens it; the open tab
- * collapses the sidebar, or first goes back to the tab's own view if drilled
- * in; a collapsed sidebar reopens. Search comes up with its field focused,
- * so typing goes there, except under a finger
- * (`touch`), where a focused field would pop the keyboard over the panel.
+ * A click on a rail tab (SPEC §2): another tab opens it; the open tab collapses
+ * the sidebar, or first goes back to the tab's own view if drilled in; a
+ * collapsed sidebar reopens. Search comes up with its field focused, except
+ * under a finger (`touch`), where that would pop the keyboard over the panel.
  */
 export function clickRailTab(tab: RailTab, touch = false): void {
   const ui = useUi.getState();
@@ -347,9 +345,9 @@ export function switchSection(
 }
 
 /**
- * Course colors are global: the same in every plan and term (SPEC §3.2),
- * except where the open plan holds its own hue for the course (review
- * round 12): then that hue changes, and no other plan's.
+ * Course colors are global: the same in every plan and term (SPEC §3.2), except
+ * where the open plan holds its own hue for the course: then that hue changes,
+ * and no other plan's.
  */
 export function setCourseColor(
   courseCode: CourseCode,

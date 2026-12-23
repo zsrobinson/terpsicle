@@ -12,19 +12,17 @@ import {
 import { SlidingPill } from "~/ui/sliding-pill";
 import { WithTooltip } from "~/ui/tooltip";
 
-// The tool strip (CONTEXT.md, "Tool strip"; docs/PRODUCT-MODEL.md §2.3):
-// the workbench drawer's header on a phone, which is the rail turned
-// sideways. Each tool is its icon; the one you're on is a pill with its
-// name, the same `SlidingPill` as the tab bar under it, so the two rows read
-// as one control at two depths. It's 48px, one row; a drill-in's Back and
-// the object's name take its place (the product leaves it out then). It may
-// end in a control for the view behind the drawer (Schedule's Day and Week).
+// The tool strip (CONTEXT.md, "Tool strip"; docs/PRODUCT-MODEL.md §2.3): the
+// workbench drawer's header on a phone, which is the rail turned sideways. Each
+// tool is its icon; the one you're on is a `SlidingPill` with its name, as in
+// the tab bar. A drill-in's Back and the object's name take its place (the
+// product leaves it out then). It may end in a control for the view behind the
+// drawer (Schedule's Day and Week).
 //
-// Where its tools and the current one's name don't fit, the strip never
-// scrolls sideways (review r7). First the current tool is its name alone,
-// without its icon: on a phone nothing else names it. Then (a 320px phone,
-// large text) every tool is its icon, its pill still marking the current one
-// and its name in its tooltip and for a screen reader.
+// Where its tools and the current one's name don't fit, the strip never scrolls
+// sideways. First the current tool is its name alone, without its icon: on a
+// phone nothing else names it. Then (a 320px phone, large text) every tool is
+// its icon, its name in its tooltip and for a screen reader.
 
 export function ToolStrip({
   label,
@@ -78,9 +76,8 @@ type Fit = "whole" | "name" | "icons";
 
 /**
  * How much of the current tool the strip has room for beside the others.
- * Measured against the widest name any of them shows when current, not the
- * current one's, so choosing a tool never flips it and nothing moves under
- * the finger (docs/RULES.md).
+ * Measured against the widest name any of them shows when current, so choosing
+ * a tool never flips it and nothing moves under the finger.
  */
 function useFit(ref: RefObject<HTMLElement | null>): Fit {
   const [fit, setFit] = useState<Fit>("whole");

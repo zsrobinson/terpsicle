@@ -36,12 +36,10 @@ import {
 import { STAGE_OF, type Stage } from "./stages";
 
 // What each product puts on the week, one piece per step of the story
-// (story.tsx). They're small working copies of the real UI: the Problems
-// tab with its fixes and the seat watch, a course's rating and grades, a
-// section's room with its composer, a semester of Plan and a few of Todo's
-// cards. Local state only: nothing is saved or sent, and every change says
-// so in the app's own toast, with Undo. This module loads on its own, once
-// the story is near (story.tsx), so the first paint never waits for it.
+// (story.tsx): small working copies of the real UI. Local state only: nothing
+// is saved or sent, and every change says so in the app's own toast, with Undo.
+// This module loads on its own, once the story is near (story.tsx), so the
+// first paint never waits for it.
 
 export interface PiecesProps {
   stage: Stage;
@@ -685,8 +683,8 @@ function TodoCard({
   return (
     <li
       className={cn(
-        // Its padding and the check's gap tight enough for "Thu 11:59pm"
-        // whole in a third of the card (review round 11: "Tue 11:59…").
+        // Its padding and the check's gap tight enough for "Thu 11:59pm" whole
+        // in a third of the card.
         "flex min-w-0 flex-col gap-0.5 border px-1 py-1.5 text-xs",
         RADIUS.row,
         checked && "border-hairline-strong bg-panel text-muted",

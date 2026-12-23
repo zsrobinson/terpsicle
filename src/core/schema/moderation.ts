@@ -146,9 +146,8 @@ export const ReviewReportReasonSchema = z.enum([
 export type ReviewReportReason = z.infer<typeof ReviewReportReasonSchema>;
 
 /**
- * Why someone reported a chat message: abuse only, in the menu's order
- * (the owner, 2026-09-27). `hate` reads "Harassment or hate"; `other` needs
- * a note.
+ * Why someone reported a chat message: abuse only, in the menu's order. `hate`
+ * reads "Harassment or hate"; `other` needs a note.
  */
 export const ChatReportReasonSchema = z.enum([
   "hate",
@@ -349,7 +348,10 @@ export type ModerationDecisionRow = z.infer<typeof ModerationDecisionRowSchema>;
 export const QueueRowStatusSchema = z.enum(["retry", "open", "closed"]);
 export type QueueRowStatus = z.infer<typeof QueueRowStatusSchema>;
 
-/** What the owner sees, and what a retry screens again. Blanked 30 days after close. */
+/**
+ * What the owner sees, and what a retry screens again. Blanked 30 days after
+ * close.
+ */
 export const QueueSnapshotSchema = z.object({
   text: z.string(),
   course: CourseCodeSchema.nullable(),
@@ -380,9 +382,9 @@ export const QueueStatusSchema = z.enum(["open", "closed"]);
 export type QueueStatus = z.infer<typeof QueueStatusSchema>;
 
 /**
- * What the owner sees about a held review besides its words (V2 §10): who
- * it's about and how it rated them, never who wrote it. The rating, term and
- * grade are the waiting edit's when an edit is what was held.
+ * What the owner sees about a held review besides its words (V2 §10): who it's
+ * about and how it rated them, never who wrote it. The rating, term and grade
+ * are the waiting edit's when an edit is what was held.
  */
 export const ReviewQueueContextSchema = z.object({
   instructor: z.string().min(1),
@@ -392,7 +394,10 @@ export const ReviewQueueContextSchema = z.object({
 });
 export type ReviewQueueContext = z.infer<typeof ReviewQueueContextSchema>;
 
-/** A held item as the owner sees it. There is no author: moderation never stores one. */
+/**
+ * A held item as the owner sees it. There is no author: moderation never stores
+ * one.
+ */
 export const QueueItemSchema = z.object({
   id: ModerationIdSchema,
   kind: ModerationKindSchema,
@@ -476,9 +481,9 @@ export const REPORT_NOTE_MAX = 300;
 const ReportNoteSchema = z.string().trim().max(REPORT_NOTE_MAX).nullable();
 
 /**
- * Each surface takes its own reasons: Reviews' nine, Chat's six (abuse
- * only). Nobody reads a chat report (the owner, 2026-12-05), so Chat keeps
- * no note: one sent anyway is dropped.
+ * Each surface takes its own reasons: Reviews' nine, Chat's six (abuse only).
+ * Nobody reads a chat report, so Chat keeps no note: one sent anyway is
+ * dropped.
  */
 export const ReportCreateInputSchema = z.discriminatedUnion("surface", [
   z.strictObject({

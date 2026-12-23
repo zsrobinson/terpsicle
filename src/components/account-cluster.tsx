@@ -18,15 +18,12 @@ import {
 } from "~/features/notifications/bell";
 import { ActionMenuItem } from "~/ui/action-menu";
 
-// The account cluster (docs/PRODUCT-MODEL.md §2.2 and §2.5; the owner,
-// 2026-09-30): the end of the bar, identical on every page at a given width
-// and sign-in state (the gate's `frame-same`), so no page reorders it.
-// Feedback, the bell (signed in), Support, then the account control, last.
-// Whatever a page adds (its save dot, status, tools, Share) sits to the
-// left of it (docs/COHESION.md §4). On phones, and on the scheduler's
-// measured phone layout, it's the account control alone: Feedback, Support
-// and the bell are rows of its menu, and the initials wear the dot for
-// what's unread.
+// The account cluster (docs/PRODUCT-MODEL.md §2.2 and §2.5): the end of the
+// bar, identical on every page at a given width and sign-in state (the gate's
+// `frame-same`). Feedback, the bell (signed in), Support, then the account
+// control, last. Whatever a page adds sits to the left of it. On phones it's
+// the account control alone: the others are rows of its menu, and the initials
+// wear the dot for what's unread.
 
 export function AccountCluster({
   feedback,
@@ -57,11 +54,9 @@ export function AccountCluster({
   // Until /api/me answers, the bell holds its place (below).
   const accountLoading = useAccount((s) => s.status === "loading");
   const bellShown = useBellShown();
-  // On a page with the tab bar, the bell is drawn at every width and CSS
-  // hides it on phones, so the server's bar is a phone's and a desktop's
-  // alike and nothing moves as it hydrates; the menu's row and the
-  // initials' dot take its place there once the page knows it's a phone.
-  // Feedback and Support are hidden on phones the same way.
+  // On a page with the tab bar, the bell is drawn at every width and CSS hides
+  // it on phones, so the server's bar is a phone's and a desktop's alike and
+  // nothing moves as it hydrates. Feedback and Support are hidden the same way.
   const bellByCss = tabbed && !compact;
   const bellButton = bellByCss || !crowded;
   const unreadNote = useUnreadNote();

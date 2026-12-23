@@ -14,11 +14,11 @@ import type { DetailsCourse } from "./header";
 import { type CourseOffering, stripShowsAPattern } from "./offering";
 import { genEdGroupWords, genEdLabel } from "./words";
 
-// What most choices turn on, one fact to a row: its gen-eds, when it's
-// offered, how it's graded and how many seats are left. A tooltip says where
-// each is from; the line under them says when Testudo's are from
-// (docs/ACCURACY.md). Each product hands it that line, since each knows its
-// seats' time its own way.
+// What most choices turn on, one fact to a row: its gen-eds, when it's offered,
+// how it's graded and how many seats are left. A tooltip says where each is
+// from; the line under them says when Testudo's are from (docs/ACCURACY.md).
+// Each product hands it that line, since each knows its seats' time its own
+// way.
 
 export function CourseFacts({
   course,

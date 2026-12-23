@@ -2,12 +2,11 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Flags, MeResult } from "~/core/schema";
 import { api } from "~/server/fns/api";
 
-// Who's signed in, as the server last said (POST /api/me, docs/AUTH.md):
-// one query, the only copy of the answer (docs/decisions.md, "TanStack
-// Query for server data"). It isn't read with `useQuery`: the account store
-// (./account-store) mirrors it for every account control, so `/` carries no
-// query observer. Nothing about it is saved to disk; the store keeps its own
-// boot hint (the flags and a signed-in yes or no) in localStorage.
+// Who's signed in, as the server last said (POST /api/me, docs/AUTH.md): one
+// query, the only copy of the answer. It isn't read with `useQuery`: the
+// account store (./account-store) mirrors it for every account control, so `/`
+// carries no query observer. Nothing about it is saved to disk but the store's
+// own boot hint.
 
 /** The account API, or a test's stand-in. */
 export type AccountClient = Pick<typeof api, "me" | "auth" | "account">;
@@ -48,10 +47,10 @@ export function signedOutAnswer(flags: Flags): MeResult {
 }
 
 /**
- * Who's signed in. Asked once per page, then again only when something
- * says the account changed (a sign-out, another tab, sync's 401), so it's
- * never stale on its own; it asks even offline, so a page that can't reach
- * the server falls back at once instead of waiting.
+ * Asked once per page, then again only when something says the account changed
+ * (a sign-out, another tab, sync's 401), so it's never stale on its own; it
+ * asks even offline, so a page that can't reach the server falls back at once
+ * instead of waiting.
  */
 export function meQuery() {
   return queryOptions({

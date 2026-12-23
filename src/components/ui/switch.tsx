@@ -2,11 +2,9 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { cn } from "cn";
 import { HapticTap } from "./haptic";
 
-// One switch (docs/COHESION.md §3, Phase 2), on Base UI's: a `role="switch"`
-// button whose children are its label, with the track and knob at the end,
-// so the whole row is the control. Base UI keeps a hidden checkbox beside
-// it for forms. It replaces the two copies of the knob in travel settings
-// and notification settings.
+// One switch, on Base UI's: a `role="switch"` button whose children are its
+// label, with the track and knob at the end, so the whole row is the control.
+// Base UI keeps a hidden checkbox beside it for forms.
 
 /**
  * - `checked` and `onCheckedChange` as Base UI's, less the event details.

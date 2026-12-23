@@ -4,11 +4,10 @@ import type { MarkId } from "~/lib/brand/marks";
 import { viewWords } from "~/lib/cross-link";
 import { Mark } from "./mark";
 
-// Integration icons (owner, 2026-09-29, app-wide; docs/DESIGN.md §7.9):
-// wherever one product shows up in another, its mark does too, "just to
-// make it obvious". This is the one way a mark sits beside words outside
-// the family bar: the same size and place in a button, a link, a menu item
-// or a heading. The host keeps its own look; the label only adds the mark.
+// Integration icons (docs/DESIGN.md §7.9): wherever one product shows up in
+// another, its mark does too. This is the one way a mark sits beside words
+// outside the family bar. The host keeps its own look; the label only adds the
+// mark.
 
 /**
  * The mark's size in every integration: the family bar's tabs' size, and the
@@ -17,10 +16,10 @@ import { Mark } from "./mark";
 export const INTEGRATION_MARK_SIZE = 20;
 
 /**
- * A product's mark, then its words. Without words, it writes the product's
- * "View …" words ("View schedule"), which are written nowhere else.
- * `iconOnly` is the mark alone, for a control that names itself
- * (`aria-label`); the umbrella stands for Terpsicle itself (an admin row).
+ * A product's mark, then its words; without words, the product's "View …"
+ * ("View schedule"), written nowhere else. `iconOnly` is the mark alone, for a
+ * control that names itself (`aria-label`); the umbrella stands for Terpsicle
+ * itself (an admin row).
  *
  * Inline, not flex: in a sentence or a heading, the words keep the line's
  * baseline, and the mark centers on them (`align-middle`).
@@ -59,10 +58,8 @@ export function IntegrationLabel({
 }
 
 /**
- * A "View …" link's look outside Home: the product's mark and medium ink
- * words, no underline (docs/DESIGN.md §7.9; docs/RULES.md "Not findings";
- * review rounds 21 and 22: an underlined muted one in Schedule and a
- * regular muted one in Todo beside Plan's medium ink).
+ * A "View …" link's look outside Home: the product's mark and medium ink words,
+ * no underline (docs/DESIGN.md §7.9; docs/RULES.md "Not findings").
  */
 export const VIEW_LINK =
   "inline-flex items-center gap-2 font-medium text-fg max-md:min-h-11";

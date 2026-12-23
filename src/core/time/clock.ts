@@ -1,10 +1,9 @@
 import type { Day, IsoDate, Minutes } from "../schema";
 
-// "Today" for the person looking: their date and time on their own clock.
-// Home's today and the scheduler's (the phone's day agenda) both read it,
-// so they never disagree (review r10: a browser on UTC at Fri 00:45 had
-// Home on Thursday, New York's date, and the agenda on Friday, the
-// device's). Time comes in as an argument (core takes no `Date.now()`).
+// "Today" for the person looking: their date and time on their own clock, which
+// a browser elsewhere may have a day off from New York's. Home's today and the
+// scheduler's (the phone's day agenda) both read it, so they never disagree.
+// Time comes in as an argument (core takes no `Date.now()`).
 
 // Its own, not the .ics helpers': they load with Register, and the
 // scheduler reads this from its first paint (scripts/check-bundle.ts).

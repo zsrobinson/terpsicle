@@ -324,8 +324,8 @@ let trackListener: ((event: string, properties: object) => void) | undefined;
 
 /**
  * Hears every `track()`, PostHog or not: the feedback activity log
- * (./activity-log-boot.tsx). A hook rather than an import, so this module
- * stays as small as it was on every page.
+ * (./activity-log-boot.tsx). A hook rather than an import, so this module stays
+ * small on every page.
  */
 export function onTrack(
   listener: ((event: string, properties: object) => void) | null,

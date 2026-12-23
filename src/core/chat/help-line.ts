@@ -1,11 +1,11 @@
 import type { ModerationDecision, ModerationReason } from "../schema";
 
-// The help line (the owner, 2026-12-05): when a chat message that touches on
-// self-harm goes up, its writer, and nobody else, sees one quiet line under
-// it saying where to get help. It isn't a block or a warning: the message is
-// posted like any other. It comes from what screening already found (Llama
-// Guard's self-harm category, S11), with no model call of its own, and it
-// shows once per stretch of conversation, not under every message.
+// The help line: when a chat message that touches on self-harm goes up, its
+// writer, and nobody else, sees one quiet line under it saying where to get
+// help. It isn't a block or a warning: the message is posted like any other. It
+// comes from what screening already found (Llama Guard's self-harm category,
+// S11), with no model call of its own, and it shows once per stretch of
+// conversation, not under every message.
 
 /**
  * Whether a screened chat message gets the help line: it went up, and Llama
@@ -44,9 +44,9 @@ export function helpLineDue(lastAt: number | null, now: number): boolean {
 }
 
 /**
- * The line's words (the owner's brief, 2026-12-05), in pieces so the two
- * names can be links. Plain, kind and specific: what to do and who answers,
- * with no question, icon or exclamation, and a promise that it's private.
+ * The line's words, in pieces so the two names can be links. Plain, kind and
+ * specific: what to do and who answers, with no question, icon or exclamation,
+ * and a promise that it's private.
  */
 export const HELP_LINE_WORDS = {
   before:

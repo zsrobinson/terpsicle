@@ -42,28 +42,21 @@ import { quietTooltips, WithTooltip } from "./tooltip";
 import { useBackCloses } from "./use-back-closes";
 
 // One menu, two shapes (docs/COHESION.md): from `md` up it's a Base UI Menu
-// under its trigger; below, on phones, the same items fill a sheet from the
-// bottom edge, headed by the menu's title, the way iOS shows an action sheet.
-// Callers write it once:
+// under its trigger; on phones the same items fill a sheet from the bottom
+// edge, headed by the menu's title. Callers write it once:
 //
-//   <ActionMenu title="Plans" tooltip="Switch plans" trigger={<Button>…}>
-//     <ActionMenuRadioGroup value={plan} onValueChange={setPlan}>
-//       <ActionMenuRadioItem value="a" hint="5 courses · 16 credits">Plan A</…>
-//     </ActionMenuRadioGroup>
-//     <ActionMenuSeparator />
-//     <ActionMenuItem icon={<Plus />} onSelect={newPlan}>New plan</…>
-//   </ActionMenu>
+//     <ActionMenu title="Plans" tooltip="Switch plans" trigger={<Button>…}>
+//       <ActionMenuRadioGroup value={plan} onValueChange={setPlan}>
+//         <ActionMenuRadioItem value="a" hint="16 credits">Plan A</…>
+//       </ActionMenuRadioGroup>
+//       <ActionMenuSeparator />
+//       <ActionMenuItem icon={<Plus />} onSelect={newPlan}>New plan</…>
+//     </ActionMenu>
 //
-// A row's right-click menu is the same items in `ActionContextMenu`: a
-// context menu at the pointer on a desktop, and on a phone a long press
-// opens the same sheet. Feature code builds every menu from these two
-// (./menus.test.ts holds it to that), so no menu on a phone is a small
-// desktop dropdown.
-//
-// The desktop menu is the kit's DropdownMenu card and rows (./popup.ts):
-// Ink's look (a raised card, a hairline, the soft gray highlight) with the
-// popups' growth from the trigger (POPUP_MOTION). The phone's
-// sheet is ./sheet.tsx, loaded only on phones.
+// A row's right-click menu is the same items in `ActionContextMenu`; on a phone
+// a long press opens it as the sheet. Feature code builds every menu from these
+// two (./menus.test.ts holds it to that). The sheet's code (./sheet.tsx) loads
+// only on phones.
 
 /** Below `md` (768px), where the family bar becomes the phone's bars. */
 const PHONE_QUERY = "(max-width: 767.98px)";
@@ -146,15 +139,12 @@ function ActionMenu({
   onOpenChange?: (open: boolean) => void;
   /**
    * Where focus goes as it closes, when not back to the trigger: a field an
-   * item just put in the trigger's place (a rename), or `false` to leave it
-   * where an item sent it.
+   * item just opened, or `false` to leave it where an item sent it.
    */
   finalFocus?: () => HTMLElement | false | null;
   /**
-   * For a menu you pick many things in: the words of the sheet's one action
-   * on a phone, always in reach at its foot, which closes it ("Show 214
-   * courses"). Back closes it too, with what's picked kept. A desktop's menu
-   * leaves the page beside it to say so.
+   * For a menu you pick many things in: the words of the one action at the foot
+   * of a phone's sheet, which closes it ("Show 214 courses").
    */
   done?: ReactNode;
   /** Classes for the desktop menu's card (a width, say). */
@@ -215,11 +205,9 @@ function ActionMenu({
                 const own = finalFocus?.();
                 if (own !== undefined && own !== null) return own;
                 if (focusMovedOn()) return false;
-                // A pointer's close: back to the trigger without the ring
-                // (docs/RULES.md), a frame later, to the trigger as it
-                // is then: what was picked may have redrawn it (Chat's
-                // Leave), and focusing the one it replaced left focus on
-                // the page.
+                // A pointer's close: back to the trigger without the ring, a
+                // frame later, because what was picked may have replaced the
+                // trigger.
                 if (byPointer(type)) {
                   requestAnimationFrame(() => {
                     const trigger = triggerRef.current;
@@ -280,9 +268,7 @@ function ActionMenu({
 
 /**
  * Whether focus went on to something else while the menu closed (a field an
- * item opened, a tab double-clicked as the menu faded): it stays there, as it
- * did on Radix, rather than going back to the trigger. Base UI asks once the
- * closing animation ends.
+ * item opened): it stays there. Base UI asks once the closing animation ends.
  */
 function focusMovedOn(): boolean {
   const active = document.activeElement;
@@ -297,9 +283,8 @@ function focusMovedOn(): boolean {
 
 /**
  * Where a sheet hands focus back: `el` while it's on the page, or nowhere.
- * Never Base UI's fallback, the last thing focused that's still here: after
- * a Delete took the trigger's row away, that was the Undo toast's button,
- * which holds the toast open while it has focus.
+ * Never Base UI's fallback, the last thing focused: after a Delete that's the
+ * Undo toast's button, and focus holds the toast open.
  */
 function stillHere(el: HTMLElement | null): HTMLElement | false {
   return el?.isConnected ? el : false;
@@ -406,8 +391,7 @@ function MenuSheet({
 
 /**
  * A menu's sheet with no trigger of its own: a phone's one sheet for a list,
- * opened on whichever row was tapped (Todo's tasks). The same rows as an
- * `ActionMenu`'s, for a page that only has it on a phone.
+ * opened on whichever row was tapped (Todo's tasks).
  */
 function ActionSheet({
   opener,
@@ -419,9 +403,9 @@ function ActionSheet({
   title: ReactNode;
   description?: ReactNode;
   /**
-   * The row's own button, asked for as the sheet closes: focus goes back to
-   * it. Not whatever had focus as it opened: Safari doesn't focus a button
-   * on a tap.
+   * The row's own button, asked for as the sheet closes, to take focus back.
+   * Not whatever had focus as it opened: Safari doesn't focus a button on a
+   * tap.
    */
   opener: () => HTMLElement | null;
   /** As `ActionMenu`'s: `false` leaves focus where an item sent it. */
@@ -468,9 +452,7 @@ function useHeldPointer(on: boolean): void {
 
 /**
  * A long press opens its sheet under the finger, and lifting it then taps
- * whatever item it's over: "Bookmark instead" bookmarked a course as its
- * menu opened. The click that comes with that release is dropped; any
- * later tap is the person's.
+ * whatever item it's over. The click that comes with that release is dropped.
  */
 function dropReleaseClick(): void {
   if (!held) return;
@@ -490,10 +472,9 @@ function dropReleaseClick(): void {
 }
 
 /**
- * A row's menu: a right click on it opens it at the pointer; on a phone a
- * long press opens the same items as a sheet headed by `title`, as an
- * iPhone's long-press menu does. The row is `target`; the children are the
- * `ActionMenu…` items an `ActionMenu` takes.
+ * A row's menu: a right click on it opens it at the pointer; on a phone a long
+ * press opens the same items as a sheet headed by `title`. The row is `target`;
+ * the children are `ActionMenu…` items.
  */
 function ActionContextMenu({
   target,
@@ -685,8 +666,8 @@ function ItemText({
           id={note.id}
           aria-hidden="true"
           data-item-hint=""
-          // text-xs's own 16px a line: `leading-snug`'s 16.5 put every row
-          // after it on a half pixel (review round 11; docs/RULES.md).
+          // text-xs's own 16px a line: `leading-snug`'s 16.5 puts every row
+          // after it on a half pixel.
           className="block text-pretty text-muted text-xs leading-4"
         >
           {note.text}
@@ -715,9 +696,9 @@ type ItemProps = {
   /** A muted line under the label ("5 courses · 16 credits"). */
   hint?: ReactNode;
   /**
-   * Worth knowing, not needed to choose ("Chat's rules, in a few lines"):
-   * its tooltip in the menu (side left), and in the sheet, where nothing
-   * hovers, its muted line. What the choice turns on is a `note`.
+   * Worth knowing, not needed to choose: its tooltip in the menu, and its muted
+   * line in the sheet, where nothing hovers. What the choice turns on is a
+   * `note`.
    */
   tooltip?: string;
   icon?: ReactNode;
@@ -728,8 +709,8 @@ type ItemProps = {
   variant?: "default" | "destructive";
   /**
    * Press twice, for a big delete (docs/decisions.md, "Press twice for big
-   * deletes"): the first press turns the item red and asks this in place
-   * ("Delete Main plan?"); the second runs it. No dialog.
+   * deletes"): the first press turns the item red and asks this ("Delete Main
+   * plan?"); the second runs it.
    */
   confirm?: string;
 };
@@ -780,9 +761,8 @@ function ActionMenuItem({
 }: ItemProps & {
   onSelect?: () => void;
   /**
-   * What picking it does that its label doesn't say, where a finger and a
-   * pointer both read it: a muted line under the label in either shape. It
-   * describes the item rather than naming it.
+   * What picking it does that its label doesn't say: a muted line under the
+   * label in either shape. It describes the item rather than naming it.
    */
   note?: string;
   /** Stays open after it runs, to say how it went (a sign-out that failed). */
@@ -1058,11 +1038,9 @@ function ActionMenuRadioItem({
 }
 
 /**
- * A pick-one set in one row, drawn as the kit's segmented control: its
- * label, then the segments (the account menu's Theme, docs/PRODUCT-MODEL.md
- * §2.5). In a menu each segment is a radio item, so the arrow keys reach it
- * as they reach any row. Picking keeps the menu open: the change shows at
- * once, and the menu holds more.
+ * A pick-one set in one row, drawn as the kit's segmented control: its label,
+ * then the segments (the account menu's Theme). In a menu each segment is a
+ * radio item, so the arrow keys reach it. Picking keeps the menu open.
  */
 function ActionMenuSegments<T extends string>({
   label,
@@ -1141,11 +1119,9 @@ function ActionMenuSegments<T extends string>({
       className={cn(
         "flex items-center justify-between gap-3 whitespace-nowrap text-sm",
         RADIUS.row,
-        // An item's 32px and its padding, so "Theme" lines up with the
-        // items' labels beside its icon.
-        // In a sheet, a phone too narrow for the label and the segments
-        // side by side (320px: review r8) takes the segments onto a line
-        // of their own, inside the sheet's 16px, rather than past its edge.
+        // An item's 32px and its padding, so the label lines up with the
+        // items'. In a sheet, a phone too narrow for the label and segments
+        // side by side takes the segments onto a line of their own.
         shape.kind === "menu"
           ? "min-h-8 py-0.5 pr-0.5 pl-2"
           : "min-h-11 flex-wrap gap-y-2 px-4 py-0.5",
@@ -1155,9 +1131,8 @@ function ActionMenuSegments<T extends string>({
         id={labelId}
         className={cn(
           "flex items-center [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
-          // The items' own gap beside their icon, so the label starts
-          // where theirs do: a sheet's rows have 12px (review round 11:
-          // "Theme" at x 40 beside every other label at 44).
+          // The items' own gap beside their icon, so the label starts where
+          // theirs do: a sheet's rows have 12px.
           shape.kind === "menu" ? "gap-2" : "gap-3",
         )}
       >
@@ -1340,8 +1315,8 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
 
 /**
  * Items behind one item ("Move to…", "Credits"): a submenu beside it on a
- * desktop; on a phone they take the sheet's list's place, under a row that
- * goes back.
+ * desktop; on a phone they take the sheet's list's place, under a row that goes
+ * back.
  */
 function ActionMenuSub({
   label,
@@ -1467,10 +1442,8 @@ function ActionMenuSub({
 }
 
 /**
- * Words in the menu that aren't an item (who's signed in, a note), padded
- * as the items are in either shape. A menu is as wide as its rows: these
- * wrap under them and never widen it (no width of their own, then all of
- * the menu's).
+ * Words in the menu that aren't an item (who's signed in, a note), padded as
+ * the items are. They wrap under the menu's rows and never widen it.
  */
 function ActionMenuText({
   children,

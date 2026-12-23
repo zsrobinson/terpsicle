@@ -36,8 +36,7 @@ export function SharedPill({
     // over Close, and "Save a copy" is "Save" below 1024px. On a phone the
     // drawer's header says "Shared plan" right under it.
     <div className="flex min-w-0 items-center gap-1.5">
-      {/* The kit's badge, a pill like every other tag in the bar (review
-          round 13: a 146×28 rectangle with square corners among pills). */}
+      {/* The kit's badge, a pill like every other tag in the bar. */}
       <Badge data-shared-tag="" className="min-w-0 bg-shared-soft text-shared">
         {/* A link, for where it came from: Share's own icon sits in the
             same bar (the redesign report: two Share icons on a phone). */}

@@ -17,14 +17,12 @@ import {
 import { RADIUS } from "~/ui/radius";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 
-// A class block's tool strip (8B, the owner's pick, 2026-12-07): a click on
-// a class on the calendar pops a small strip from the block with its quick
-// actions, Sections, Color, Bookmark instead and Remove, instead of swapping
-// the sidebar under you. They're the block's right-click menu's actions,
-// by the same names in the same order (courses/action-names). Sections opens the full details there. The names slide
-// open on hover like the top bar's marks, and one hover fill glides between
-// them (4B). Phones keep a tap going straight to the course, with its long
-// press menu for the rest.
+// A class block's tool strip: a click on a class on the calendar pops a small
+// strip from the block with its quick actions, instead of swapping the sidebar
+// under you. They're the block's right-click menu's actions, by the same names
+// in the same order (courses/action-names). Sections opens the full details. On
+// phones a tap goes straight to the course, with its long press menu for the
+// rest.
 
 /** How long after the pointer leaves the strip before the names close. */
 const LINGER_MS = 200;
@@ -128,9 +126,8 @@ export function BlockTools({
       <PopoverContent
         side="bottom"
         // 4px under the block, to the next whole pixel, and from its start's
-        // next whole pixel: a block's edges fall where its times do, and the
-        // strip and its buttons sat on half pixels (y 190.5, review round
-        // 11).
+        // next whole pixel: a block's edges fall where its times do, which can
+        // be a half pixel.
         sideOffset={() => 4 + toWhole(anchor.current, "bottom")}
         alignOffset={() => toWhole(anchor.current, "left")}
         aria-label={`${courseCode} tools`}
@@ -187,10 +184,10 @@ function toWhole(el: Element | null, edge: "bottom" | "left"): number {
 }
 
 /**
- * The tools in a row. A tool's name opens under the pointer or the
- * keyboard's focus. As with the top bar's marks, a name grows only to its
- * right, so the tool under the pointer never moves: the ones after it close
- * at once, the ones before it only once the pointer leaves the strip.
+ * The tools in a row. A tool's name opens under the pointer or the keyboard's
+ * focus. A name grows only to its right, so the tool under the pointer never
+ * moves: the ones after it close at once, the ones before it only once the
+ * pointer leaves the strip.
  */
 function Strip({
   courseCode,

@@ -50,13 +50,13 @@ import {
   viewName,
 } from "./schedule-view";
 
-// Going places in the scheduler. Each tab and drill-in is a route, so a move
-// is a router navigation and Back and Forward are the router's history
-// (src/features/schedule/README.md, "URL state"). This file adds what the router doesn't
-// know: which params a tab carries back (Search's text, Generate's results),
-// the short name Back is labeled with, a base view under a link straight to
-// a drill-in, and the term and open plan, which are saved app state the URL
-// also carries.
+// Going places in the scheduler. Each tab and drill-in is a route, so a move is
+// a router navigation and Back and Forward are the router's history
+// (src/features/schedule/README.md, "URL state"). This file adds what the
+// router doesn't know: which params a tab carries back (Search's text,
+// Generate's results), the short name Back is labeled with, a base view under a
+// link straight to a drill-in, and the term and open plan, which are saved app
+// state the URL also carries.
 
 let router: AnyRouter | null = null;
 
@@ -373,10 +373,10 @@ export function openDrill(entry: DrillEntry): void {
     if (tab) goTo({ tab: view.tab, drill: entry }, { replace: true });
     return;
   }
-  // One course's details for another (or one connection for another) takes
-  // its place, keeping its Back to the tab: looking through five courses
-  // doesn't leave five entries to walk back through (the owner, Dec 9).
-  // Something deeper (a course's connection) still pushes.
+  // One course's details for another (or one connection for another) takes its
+  // place, keeping its Back to the tab: looking through five courses doesn't
+  // leave five entries to walk back through. Something deeper (a course's
+  // connection) still pushes.
   goTo(
     { tab: view.tab, drill: entry },
     { replace: view.drill?.kind === entry.kind },

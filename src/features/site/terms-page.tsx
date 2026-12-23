@@ -13,8 +13,7 @@ import {
 
 // `/terms`: how Terpsicle works and what to expect from it, in plain words
 // (docs/decisions.md, "Privacy and terms: plain words, nothing to accept").
-// The owner didn't want terms "we establish with our users", so nothing
-// here asks anyone to agree, and no sign-in asks either: it's a footer
+// Nothing here asks anyone to agree, and no sign-in asks either: it's a footer
 // link. Written from what's built; move LEGAL_UPDATED with any change in
 // substance.
 

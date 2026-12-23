@@ -11,12 +11,12 @@ import { TodoPage } from "~/features/todo";
 import { initAnalytics } from "~/lib/analytics";
 import { routeHead } from "~/lib/route-head";
 
-// Terpsicle Todo (docs/V3.md §1.1, §3.9): the week of what's due. `?date`
-// is a day in the week shown (today's when it's missing), which Back, Ahead
-// and Today change; `?day=YYYY-MM-DD` opens that day's week (the
-// due-tomorrow push links there); `?course=` narrows the week to one course.
-// The month and the list are gone: an old link's `?view=` is dropped and
-// opens the week. Signed in only, so it renders in the browser.
+// Terpsicle Todo (docs/V3.md §1.1, §3.9): the week of what's due. `?date` is a
+// day in the week shown (today's when it's missing), which Back, Ahead and
+// Today change; `?day=YYYY-MM-DD` opens that day's week (the due-tomorrow push
+// links there); `?course=` narrows the week to one course. An old link's
+// `?view=` is dropped and opens the week. Signed in only, so it renders in the
+// browser.
 
 /**
  * A link to a day ("Due tomorrow", from the bell) is about everything due

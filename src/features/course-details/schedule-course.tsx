@@ -61,10 +61,9 @@ import { SeatsFreshnessRow } from "./seats-freshness";
 import { Sections } from "./sections";
 
 // Schedule's course drill-in (`/schedule/course/$code`; docs/PRODUCT-MODEL.md
-// §2.6): course details over the week, where every section is drawn as a
-// ghost. What's Schedule's own: the plan's color for the course, its
-// actions, and the sections. Opened the one way (`openCourse`), from
-// anywhere in Schedule.
+// §2.6): course details over the week, where every section is drawn as a ghost.
+// What's Schedule's own: the plan's color for the course, its actions, and the
+// sections.
 
 // Loaded only while Chat is on and only for Chat's term (the one in
 // session): the scheduler's first load never carries it.
@@ -314,9 +313,8 @@ function ChatWayIn({
 
 /**
  * Course-level actions (SPEC §3.4). You add a section, not a course: that's
- * each row's button, so nothing here is filled and nothing picks a section
- * for you. The header bookmarks a course you're weighing, and takes it back
- * out.
+ * each row's button, so nothing here is filled. The header bookmarks a course
+ * you're weighing, and takes it back out.
  */
 function Actions({
   course,
@@ -410,9 +408,9 @@ function DetailsSkeleton() {
 }
 
 /**
- * A course the term doesn't have (opened from a link, or from Search's
- * greyed rows): what it is and when it's offered, and the term that has it
- * when Testudo lists one (the owner, 2026-10-05).
+ * A course the term doesn't have (opened from a link, or from Search's greyed
+ * rows): what it is and when it's offered, and the term that has it when
+ * Testudo lists one.
  */
 function NotOffered({
   code,

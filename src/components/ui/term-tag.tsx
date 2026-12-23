@@ -1,10 +1,9 @@
 import { cn } from "cn";
 import type { TermTag as Tag } from "~/core/catalog/term-tag";
 
-// One small tag, the same everywhere a term is named (docs/V2.md §5.5): one
-// outline for both, Now in ink words and Next in muted ones (review round
-// 17: an ink outline beside a hairline one read as two kinds of tag).
-// Other terms get none, so the two that matter stand out.
+// One small tag, the same everywhere a term is named (docs/V2.md §5.5): Now in
+// ink words and Next in muted ones. Other terms get none, so the two that
+// matter stand out.
 
 const WORDS: Record<Tag, string> = { now: "Now", next: "Next" };
 
@@ -34,8 +33,8 @@ export function TermTag({
 
 /**
  * The main plan's mark: a small square in Schedule's red, beside the plan's
- * name wherever it's one of two or more (docs/V2.md §5.5). Decorative: the
- * words around it ("main plan") or its tab's label say what it means.
+ * name wherever it's one of two or more. Decorative: the words around it or its
+ * tab's label say what it means.
  */
 export function MainPlanMark({ className }: { className?: string }) {
   return (

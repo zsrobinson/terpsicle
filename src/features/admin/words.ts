@@ -90,7 +90,7 @@ export const ADMIN_REASON_WORDS: Readonly<Record<AdminReason, string>> = {
   other: "Something else",
 };
 
-/** Every reason the owner can remove for, in the menu's order. */
+/** Every reason an admin can remove for, in the menu's order. */
 export const REMOVE_REASONS: readonly AdminReason[] = [
   "personal-info",
   "targets-person",

@@ -1,9 +1,7 @@
 import type { MarketingProduct } from "./products";
 
-// The page's words (docs/DESIGN.md §8, "The marketing page"): the Guide's
-// copy from the round-4 prototypes, the owner's pick, checked against what
-// each product does today. SPEC §3.13: plain words, active voice,
-// contractions, the glossary's terms.
+// The page's words (docs/DESIGN.md §8, "The marketing page"). SPEC §3.13: plain
+// words, active voice, contractions, the glossary's terms.
 
 export const HERO = {
   title: "Free planning tools for UMD students",

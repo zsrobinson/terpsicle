@@ -15,9 +15,8 @@ import { Mark } from "./brand/mark";
 export function ProductList() {
   const flags = useAccount((s) => s.flags);
   // Which products are listed waits for the account's flags (or what this
-  // browser last saw of them): drawn before, the list grew a row as they
-  // came and moved 58px (review round 18, the missing page). Nothing is
-  // under it, so drawing it then moves nothing.
+  // browser last saw of them): drawn before, the list would grow a row as they
+  // come. Nothing is under it, so drawing it then moves nothing.
   const known = useAccount(
     (s) => s.status !== "loading" || s.lastKnown !== null,
   );

@@ -14,11 +14,10 @@ import {
 import type { DataSource } from "../data-source";
 
 // The query cache on disk (docs/DATA.md §5.5): TanStack Query's per-query
-// persister over IndexedDB, for published data only, so a page shows what
-// it had at once and offline. Each persisted query is one row, read when
-// that query first runs and written when it fetches. Like the old data
-// cache, storage errors are swallowed: the cache only ever makes loading
-// faster, it never makes it fail.
+// persister over IndexedDB, for published data only, so a page shows what it
+// had at once and offline. Each persisted query is one row, read when that
+// query first runs and written when it fetches. Storage errors are swallowed:
+// the cache only ever makes loading faster, it never makes it fail.
 
 interface Row {
   key: string;
@@ -288,13 +287,12 @@ export async function savedPublishedKeys(
 }
 
 /**
- * Drops a family's rows for files its pointer no longer lists, as the old
- * cache's commit did (DATA.md §5.1 step 4): hashed files are immutable, so
- * each change leaves the old file behind. `keep` holds R2 keys; a row whose
- * key doesn't read is dropped too. With `scope`, only rows under that R2
- * prefix are looked at: one term's manifest never drops another term's
- * files. Call it only once the pointer and the files it replaced are saved
- * (./published.ts).
+ * Drops a family's rows for files its pointer no longer lists (DATA.md §5.1
+ * step 4): hashed files are immutable, so each change leaves the old file
+ * behind. `keep` holds R2 keys; a row whose key doesn't read is dropped too.
+ * With `scope`, only rows under that R2 prefix are looked at: one term's
+ * manifest never drops another term's files. Call it only once the pointer and
+ * the files it replaced are saved (./published.ts).
  */
 export async function prunePublished(
   family: SchemaFamily,

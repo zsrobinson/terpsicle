@@ -2,17 +2,14 @@ import { cn } from "cn";
 import { buttonVariants } from "./button";
 import { WithTooltip } from "./tooltip";
 
-// "Sign in with Google", drawn the one way Google's branding guidelines
-// allow (developers.google.com/identity/branding-guidelines): Google's own
-// fill, stroke and words in each theme (the `--google-*` tokens in
-// styles.css), the standard four-color "G" straight on that fill, with
-// nothing behind it, and never on one of our hues, and Google's padding
-// (12px, the G, 10px, the words, 12px). The rectangle is one of the two
-// shapes Google allows; its corner is a control's.
+// "Sign in with Google", drawn the one way Google's branding guidelines allow
+// (developers.google.com/identity/branding-guidelines): Google's own fill,
+// stroke, words and padding in each theme (the `--google-*` tokens in
+// styles.css), with the four-color "G" straight on that fill.
 //
-// It's the only place the "G" is drawn (`GoogleG`): a third party's mark goes
-// through its component, never a copy (src/components/design-tokens.test.ts).
-// No variant or className: every sign-in looks the same, in every product.
+// It's the only place the "G" is drawn (`GoogleG`;
+// src/components/design-tokens.test.ts). No variant or className: every sign-in
+// looks the same.
 
 /** Google's standard "G", 16px, in its four colors. Decorative. */
 export function GoogleG() {
@@ -60,11 +57,9 @@ export type GoogleButtonProps = {
 };
 
 const CLASSES =
-  // The kit's main action height and corner, Google's padding (12px, the
-  // G, the words, 12px), and its fill, 1px stroke and words. The
-  // fill is Google's in every state: hover lifts the button with a soft
-  // shadow, focus draws the ring outside it and a press moves it down a
-  // pixel, so nothing ever tints the fill around the G
+  // The kit's main action height and corner, with Google's padding, fill,
+  // stroke and words. The fill is Google's in every state: hover adds a soft
+  // shadow, focus draws the ring outside it and a press moves it down a pixel
   // (docs/PRODUCT-MODEL.md §6.4; the gate's `brand-fill` check).
   "inline-flex min-h-9 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[box-shadow,translate] select-none hover:shadow-sm focus-ring [--ring-line:0px] active:translate-y-px max-md:min-h-11";
 
@@ -82,11 +77,9 @@ export function GoogleButton({
         onClick={onClick}
         data-slot="google-button"
         // Test mode leads to no Google: the kit's own outline button, not
-        // Google's (review round 6: a 40px white pill beside the kit's
-        // buttons). Merged as `Button` merges it, so the variant's hairline
-        // replaces the base's transparent border, and as wide as its words
-        // in any column, Home's callout included (review round 7: no
-        // visible edge, and 617px wide for 123px of words).
+        // Google's. Merged as `Button` merges it, so the variant's hairline
+        // replaces the base's transparent border, and only as wide as its
+        // words.
         className={
           testMode
             ? cn(buttonVariants({ variant: "outline" }), "w-fit")

@@ -14,12 +14,11 @@ import {
   ProseOutsideLink,
 } from "./legal";
 
-// `/privacy`: Google's OAuth consent screen links here, and brand
-// verification checks that it loads (docs/V2.md §14). Written from the
-// code, checked claim by claim on 2026-12-05 (the migrations, src/server,
-// src/jobs, wrangler.jsonc): change it in the same PR as anything it
-// describes, and move LEGAL_UPDATED with it. Short and plain, with nothing
-// to accept (docs/decisions.md, "Privacy and terms: plain words, nothing to
+// `/privacy`: Google's OAuth consent screen links here, and brand verification
+// checks that it loads (docs/V2.md §14). Written from the code, claim by claim
+// (the migrations, src/server, src/jobs, wrangler.jsonc): change it in the same
+// PR as anything it describes, and move LEGAL_UPDATED with it. Nothing to
+// accept (docs/decisions.md, "Privacy and terms: plain words, nothing to
 // accept"). Never call the encryption end-to-end (CLAUDE.md).
 
 /** The three lines at the top: the whole page, for people who read no more. */

@@ -42,7 +42,7 @@ export function connectionVerdict(
   return "ok";
 }
 
-/** "1,240 ft" under half a mile, "0.62 mi" from there on (the prototype's rule). */
+/** "1,240 ft" under half a mile, "0.62 mi" from there on. */
 export function formatFeet(feet: number): string {
   if (feet >= 2640) return `${(feet / 5280).toFixed(2)} mi`;
   return `${Math.round(feet).toLocaleString("en-US")} ft`;

@@ -14,13 +14,11 @@ import type {
 import { retryApi } from "~/server/fns/api";
 import { feedbackApi } from "~/server/fns/feedback-api";
 
-// The admin's pinned notes on a route (docs/FEEDBACK.md "Pinned notes") as
-// TanStack Query (docs/decisions.md "TanStack Query for server data and its
-// caching"): one query per pathname, asked for on each visit. Pinning and
-// taking a pin back (Undo) are optimistic mutations over it: the dot comes
-// or goes at once, a failure puts the list back, and once either settles
-// the route's pins are asked for again (the server numbers them). Only
-// admins load this (./admin-layer, lazily); nothing is persisted.
+// The admin's pinned notes on a route (docs/FEEDBACK.md "Pinned notes"): one
+// query per pathname, asked for on each visit. Pinning and taking a pin back
+// (Undo) are optimistic mutations over it, and once either settles the route's
+// pins are asked for again (the server numbers them). Only admins load this
+// (./admin-layer, lazily); nothing is persisted.
 
 export const pinKeys = {
   all: ["feedback-pins"] as const,
@@ -65,9 +63,9 @@ export interface PinNote {
 }
 
 /**
- * Pinning a note: its dot shows at once, numbered after the route's last,
- * and goes again if the server didn't take it. Offline, it fails at once,
- * as it always has, so the note box can say so.
+ * Pinning a note: its dot shows at once, numbered after the route's last, and
+ * goes again if the server didn't take it. Offline, it fails at once, so the
+ * note box can say so.
  */
 export function pinMutation() {
   return mutationOptions({

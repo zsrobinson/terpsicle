@@ -1,12 +1,9 @@
 import type { PageReview, PlanetTerpReview, ReviewSort } from "../schema";
 
-// A Reviews page lists ours and PlanetTerp's as one list (owner, 2026-09-28:
-// "let's actually display reviews from planetterp"), each of PlanetTerp's
-// marked as theirs, in the page's order (owner, 2026-09-29: "sortable, both
-// by rating highest/lowest and latest/oldest"). Both carry a month, so
-// that's the time order; a rating order breaks its ties newest first, as
-// the server does for PlanetTerp's pages. Within a tie ours come first, as
-// the ones written here.
+// A Reviews page lists ours and PlanetTerp's as one list, each of PlanetTerp's
+// marked as theirs, in the page's order. Both carry a month, so that's the time
+// order; a rating order breaks its ties newest first, as the server does for
+// PlanetTerp's pages. Within a tie ours come first, as the ones written here.
 
 export type ShownReview =
   | { source: "terpsicle"; review: PageReview }

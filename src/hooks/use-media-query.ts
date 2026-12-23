@@ -3,8 +3,7 @@ import { useSyncExternalStore } from "react";
 /**
  * SPEC §2: below 768px the sidebar becomes a bottom drawer. Tailwind's `md`
  * edge exactly, where the phone's tab bar and the kit's sheets start, so an
- * iPad at 768px gets the desktop layout whole, never the phone's bar without
- * its tab bar.
+ * iPad at 768px gets the desktop layout whole.
  */
 export const MOBILE_QUERY = "(max-width: 767.98px)";
 

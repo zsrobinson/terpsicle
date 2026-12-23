@@ -27,12 +27,10 @@ import { Skeleton } from "~/ui/skeleton";
 import { applyFix, openProblem } from "./actions";
 import { LinkedMessage } from "./linked-message";
 
-// The Problems tab (SPEC §3.6): everything in the plan that needs a look,
-// most serious first, in the list Plan's Problems view shares
-// (~/components/problem-list). Calm on purpose: no banners, no red boxes.
-// Someone weighing two overlapping courses should be able to read this
-// without feeling scolded (DESIGN §5). Under them, Walks: the trips between
-// classes, the same check read the same way (docs/PRODUCT-MODEL.md §2.1).
+// The Problems tab (SPEC §3.6): everything in the plan that needs a look, most
+// serious first, in the list Plan's Problems view shares
+// (~/components/problem-list). No banners, no red boxes (DESIGN §5). Under
+// them, Walks: the trips between classes (docs/PRODUCT-MODEL.md §2.1).
 
 export function ProblemsPanel() {
   const current = useCurrentPlan();

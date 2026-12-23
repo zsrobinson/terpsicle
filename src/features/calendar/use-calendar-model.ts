@@ -45,9 +45,9 @@ export interface CalendarView {
 
 /**
  * The course open in the sidebar, a render after its details' title. An
- * ordinary update, not a `useDeferredValue`: that shared one render with the
- * rest of the details, which started over each time something loaded for the
- * course, so a slow phone's drawer settled over a week still without the
+ * ordinary update, not a `useDeferredValue`: that shares one render with the
+ * rest of the details, which starts over each time something loads for the
+ * course, so a slow phone's drawer would settle over a week still without the
  * course's sections. (A transition would wait for the router's own.)
  */
 function useOpenCourseOnWeek(): string | null {

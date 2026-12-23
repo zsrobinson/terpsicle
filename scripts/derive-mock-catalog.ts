@@ -4,7 +4,7 @@
 // Instructor names are replaced with invented ones: the mock pairs them with
 // invented ratings and reviews, which must never be attached to real people.
 //
-// This is a fixture generator, not the ingest parser (that's M2's streaming
+// This is a fixture generator, not the ingest parser (that's the job's streaming
 // htmlparser2 adapter). Run `pnpm tsx scripts/derive-mock-catalog.ts`, then
 // `pnpm fix` to format the output.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

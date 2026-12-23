@@ -25,11 +25,10 @@ export interface View {
 }
 
 /**
- * Two to seven views of one thing, in the page header's right (or under a
- * panel header). The current one carries `aria-current="page"`. With
- * `haptic` (the default), a finger switching views ticks on iPhone. Where
- * they don't fit (admin's five on a phone), the row scrolls sideways to the
- * current one.
+ * Two to seven views of one thing, in the page header's right (or under a panel
+ * header). The current one carries `aria-current="page"`. With `haptic` (the
+ * default), a finger switching views ticks on iPhone. Where they don't fit, the
+ * row scrolls sideways to the current one.
  */
 export function ViewSwitch({
   views,

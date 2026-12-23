@@ -101,9 +101,8 @@ export function meetingWords(
 }
 
 /**
- * A meeting's kind as the app says it: the whole word ("Discussion"),
- * never "Dis" or any piece of one. Where a row
- * has no room for it, the row leaves it out rather than cut it.
+ * A meeting's kind as the app says it: the whole word ("Discussion"), never a
+ * piece of one. Where a row has no room for it, the row leaves it out.
  */
 export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
   switch (kind) {
@@ -168,10 +167,10 @@ export function saysMeetingKinds(course: Course): boolean {
 
 /**
  * A section's notes as Testudo shows them, in two parts: the sentences that
- * limit who can register (`restriction`, the catalog's own split) and the
- * rest. A sentence that only points at a link ("For further information,
- * please click here.") is dropped, since the link isn't in the catalog;
- * `more` says to offer Testudo's page, where it is.
+ * limit who can register (`restriction`, the catalog's own split) and the rest.
+ * A sentence that only points at a link ("please click here") is dropped, since
+ * the link isn't in the catalog; `more` says to offer Testudo's page, where it
+ * is.
  */
 export function sectionNoteParts(
   notes: string | null,

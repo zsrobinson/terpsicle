@@ -23,12 +23,9 @@ import { failureWords } from "./words";
 
 // The admin panel's server data as TanStack Query (V2 §10, docs/FEEDBACK.md;
 // docs/decisions.md "TanStack Query for server data and its caching"). Each
-// page's answer is a query keyed by what it asked: the grades, the health
-// numbers, a queue view, the decision log and the feedback inbox for one
-// filter (those two a page at a time). None is ever fresh: every visit, filter
-// and return to the tab asks again, showing what it had for that same
-// question meanwhile, never another filter's rows. Nothing is persisted, and
-// a page load forgets it all (signing out leaves the page).
+// page's answer is a query keyed by what it asked. None is ever fresh: every
+// visit, filter and return to the tab asks again, showing what it had for that
+// same question meanwhile, never another filter's rows. Nothing is persisted.
 //
 // Each factory takes the API it reads (pages pass theirs, tests a fake), so
 // this module imports the clients' types only: the queue never loads the

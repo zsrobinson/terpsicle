@@ -7,11 +7,10 @@ import { ProductPage } from "~/ui/product-page";
 import { type SettingsSectionId, settingsSection } from "./sections";
 
 /**
- * One section of Settings as its own page (`/settings/account`, …): a
- * reading page in the site's frame, its title from the sections' list. The
- * way back is the bar's "Settings ›" (~/components/app-bar), said once, so
- * there's none over the title. Its parts are the kit's `PageSection`s at the
- * reading size; a form lays each setting out as `SettingRow`s.
+ * One section of Settings as its own page (`/settings/account`, …): a reading
+ * page in the site's frame, its title from the sections' list. The way back is
+ * the bar's "Settings ›" (~/components/app-bar), so there's none over the
+ * title. A form lays each setting out as `SettingRow`s.
  */
 export function SettingsSectionPage({
   id,

@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { clampSidebarWidth, SIDEBAR_WIDTH } from "~/core/schema";
 
-// The saved width of a workbench's sidebar, for the products that don't
-// load the scheduler's stores (Chat's list and Todo's sidebar): resized with
-// the same handle (~/components/workbench/sidebar-resize) to the one width
-// every workbench shares (`UiPrefs.sidebarWidth`, ~/state/sidebar-width-pref;
-// the owner, 2026-09-29: "the sidebar on the chat and todo pages should be
-// adjustable just like those on the schedule and plan pages"). IndexedDB
-// loads on demand so neither page's first load carries it; the head script
-// has drawn the saved width already.
+// The saved width of a workbench's sidebar, for the products that don't load
+// the scheduler's stores (Chat's list and Todo's sidebar): the one width every
+// workbench shares (`UiPrefs.sidebarWidth`, ~/state/sidebar-width-pref).
+// IndexedDB loads on demand so neither page's first load carries it; the head
+// script has drawn the saved width already.
 
 const widthPref = () =>
   Promise.all([

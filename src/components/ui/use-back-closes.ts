@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 
 /**
  * While `open`, Back (a phone's gesture, the browser's button) only closes
- * what's open: the page stays where it is, with what was picked in it. The
- * router's own blocker, so the address never changes. Moves the page makes
- * itself go through: a filter writes the URL while its sheet is open.
+ * what's open. The router's own blocker, so the address never changes. Moves
+ * the page makes itself go through: a filter writes the URL while its sheet is
+ * open.
  */
 export function useBackCloses(open: boolean, close: () => void): void {
   // The kit is drawn outside a router too (tests, the page kit's own).

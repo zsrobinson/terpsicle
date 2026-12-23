@@ -1,12 +1,10 @@
 import { cn } from "cn";
 import { useEffect, useState } from "react";
 
-// A number recomputed (docs/PRODUCT-MODEL.md §5, row 3): credits, seats, a
-// GPA, a count. Only the digits that changed roll, up when the number went
-// up and down when it went down, on `--dur-quick`, in tabular figures so
-// nothing beside it shifts. The first value drawn is simply there, and once
-// a roll has played it's plain text again: one text node, read and found as
-// the words it is. Reduce Motion changes it at once (styles.css).
+// A number recomputed (docs/PRODUCT-MODEL.md §5): credits, seats, a GPA. Only
+// the digits that changed roll, up when the number went up, in tabular figures
+// so nothing beside it shifts. Once a roll has played it's plain text again:
+// one text node, read and found as the words it is.
 
 /** Longer than the roll (`--dur-quick`): where no animation ends, as under Reduce Motion. */
 const ROLL_MS = 400;

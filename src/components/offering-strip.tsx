@@ -3,14 +3,11 @@ import { shortTermName, termLabel } from "~/core/catalog/terms";
 import type { StripCell } from "~/core/history/offering-pattern";
 import { RADIUS } from "~/ui/radius";
 
-// An offering pattern at a glance (docs/decisions.md, "Offering patterns
-// from the history"): a course's falls and springs over the window, a
-// school year to a pair, filled where it ran, hollow where it didn't, and
-// dashed where the history has no record (unknown, not "not offered"). Its
-// first and last terms are named under its ends, as a chart's axis is, so it
-// reads without a legend. Every mark is 3:1 on every surface (`control-line`
-// for the hollow ones), and one it ran is filled, a step stronger. No color:
-// it's information, in Plan's problems and both products' course details.
+// An offering pattern at a glance (docs/decisions.md, "Offering patterns from
+// the history"): a course's falls and springs, a school year to a pair, filled
+// where it ran, hollow where it didn't, and dashed where the history has no
+// record (unknown, not "not offered"). Its first and last terms are named under
+// its ends. Every mark is 3:1 on every surface. No color: it's information.
 
 /** Fall then spring, one pair per school year, oldest first. */
 function pairs(cells: readonly StripCell[]): StripCell[][] {

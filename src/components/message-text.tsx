@@ -11,9 +11,8 @@ import {
 /**
  * Core's structured words (`Message`), rendered: course and section codes in
  * Geist Mono; times and durations in the sentence's own font with tabular
- * figures, since mid-sentence mono numbers read as code and space out
- * ("18  min"); days as "MWF", read aloud in full; everything else as text
- * (core/README.md).
+ * figures, since mid-sentence mono numbers read as code; days as "MWF", read
+ * aloud in full; everything else as text (core/README.md).
  */
 export function MessageText({
   message,

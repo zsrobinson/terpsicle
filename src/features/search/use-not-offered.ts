@@ -17,11 +17,9 @@ import { usePublishedSource } from "~/state/query/published";
 import { type SearchEngine, useSearchIndex } from "~/state/search-engine";
 import { searchInfoFor } from "./use-course-search";
 
-// Courses a search matches that the term doesn't have (the owner,
-// 2026-10-05: "if i search for class X on the schedule tab, nothing shows
-// up. we do know this course exists, though"). They come from the offered
-// file (DATA.md §3.5), read once someone's in the box, and show after the
-// term's own results, greyed, with when they run. A search with filters on
+// Courses a search matches that the term doesn't have. They come from the
+// offered file (DATA.md §3.5), read once someone's in the box, and show after
+// the term's own results, greyed, with when they run. A search with filters on
 // shows none: the file doesn't know sections, GenEds or levels.
 
 export type NotOffered = {

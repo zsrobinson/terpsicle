@@ -44,10 +44,9 @@ export const START_OPTIONS = [8, 9, 10, 11, 12, 13].map((h) => h * 60);
 export const END_OPTIONS = [14, 15, 16, 17, 18, 19, 20, 21].map((h) => h * 60);
 export const WEEKDAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
 /**
- * "hides 38", "hides 38+": how many more plans fit with the filter off;
- * nothing when none. Not "−38", which read as a score, and not "38 out",
- * which beside the band's "Best of 620" read as a part of those 620 when
- * it's plans on top of them.
+ * "hides 38", "hides 38+": how many more plans fit with the filter off; nothing
+ * when none. Not "−38", which reads as a score, nor "38 out", which beside
+ * "Best of 620" reads as a part of those 620 when it's plans on top of them.
  */
 export function countText(count: FilterCount | undefined): string | null {
   if (!count || count.removed === 0) return null;

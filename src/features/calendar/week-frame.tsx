@@ -54,10 +54,10 @@ export interface WeekFrameProps {
   endMinute: number;
   /**
    * The hours the height fits to, when that's less than what's shown: the
-   * plan's own, while a course's sections (ghosts, which come in later)
-   * widen the grid. The hours keep their height and the grid grows past
-   * the view instead, so nothing on it moves as they arrive; one added
-   * above is scrolled past, so the lines on screen hold still.
+   * plan's own, while a course's sections (ghosts, which come in later) widen
+   * the grid. The hours keep their height and the grid grows past the view
+   * instead; one added above is scrolled past, so the lines on screen hold
+   * still.
    */
   fitStartMinute?: number;
   fitEndMinute?: number;
@@ -65,11 +65,9 @@ export interface WeekFrameProps {
   /** Strips above the grid that stay while the plan does. */
   top?: ReactNode;
   /**
-   * Strips over the grid's bottom: what can only be known once the
-   * catalog's data is in ("No set time"). Arriving there moves nothing on
-   * the week: above the grid it pushed the week 32px down (review round
-   * 15), and under it it took the grid's height and the hours shrank
-   * (round 16).
+   * Strips over the grid's bottom: what can only be known once the catalog's
+   * data is in ("No set time"). Above the grid it would push the week down as
+   * it arrives, and under it the hours would shrink.
    */
   bottom?: ReactNode;
   /**
@@ -79,18 +77,15 @@ export interface WeekFrameProps {
    */
   overlay?: ReactNode;
   /**
-   * What the week is of, as a key (the plan's own sections): when it
-   * changes, or the fitted hours or the view's height do, the hours fit
-   * above `bottom` as it then is. A strip that comes alone later, with
-   * nothing else on the week changing, floats over it instead (round 16);
-   * one that comes with the class it sits under no longer covers it
-   * (review round 17: ENGL393 online over ENGL101 at 6:30pm).
+   * What the week is of, as a key (the plan's own sections): when it changes,
+   * or the fitted hours or the view's height do, the hours fit above `bottom`
+   * as it then is. A strip that comes alone later, with nothing else on the
+   * week changing, floats over it instead.
    */
   fitKey?: string;
   /**
-   * The room `bottom` will take, held from the first frame: what the plan's
-   * own snapshots say it will hold ("No set time" for a saved online
-   * section), so its arrival with the catalog moves nothing.
+   * The room `bottom` will take, held from the first frame: what the plan's own
+   * snapshots say it will hold, so its arrival with the catalog moves nothing.
    */
   bottomHold?: number;
   /**
@@ -151,7 +146,7 @@ function useOverlayRoom(box: HTMLDivElement | null): number {
 /**
  * The hour that keeps its labels apart at the person's text size: the first
  * hangs 4px under its line and the next is centered on its own, a 16px line
- * each at the usual size (well under `MIN_HOUR_HEIGHT`); at 200% text, 56px.
+ * each at the usual size; at 200% text, 56px.
  */
 function labelsHourHeight(): number {
   if (typeof document === "undefined") return 0;
@@ -219,12 +214,10 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const overlayRoom = useOverlayRoom(overlayBox);
-  // The hint floats over the grid's foot and holds no room above it: the
-  // week starts right under the day names, hint or none (owner, 2026-12-09:
-  // "why did fixing the jumping with the status bar mean that instead we
-  // have permanent whitespace above the schedule"). Its room is at the end
-  // of what scrolls instead, so the last hour can scroll clear of it.
-  // Fitted to the plan's hours, never to a ghost's beyond them.
+  // The hint floats over the grid's foot and holds no room above it: the week
+  // starts right under the day names, hint or none. Its room is at the end of
+  // what scrolls instead, so the last hour can scroll clear of it. Fitted to
+  // the plan's hours, never to a ghost's beyond them.
   const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
   // The bottom strip's room, taken only as the week changes anyway.
@@ -249,11 +242,10 @@ export function WeekFrame({
     Math.max(1, (fitEnd - fitStart) / 60),
     Math.max(minHourHeight, labelsHourHeight()),
   );
-  // A strip that comes after the week's classes (its department a moment
-  // later, in the next commit) takes its room too where it would cover the
-  // last of them as the week shows (review round 18: "No set time" over
-  // ENGL101's 6:30pm class on first load, its last 15px under it). One
-  // that covers nothing still floats, so the hours hold still (round 16).
+  // A strip that comes after the week's classes (its department a moment later,
+  // in the next commit) takes its room too where it would cover the last of
+  // them as the week shows. One that covers nothing still floats, so the hours
+  // hold still.
   const hasBottom = Boolean(bottom);
   const covers = useRef({ bottom: 0, room: 0 });
   covers.current = {
@@ -428,10 +420,10 @@ export function WeekFrame({
         {center ? (
           <div
             // Its height decides what fits (`short`), and what still doesn't
-            // runs past the bottom, never up over the day names. It ends
-            // where the drawer does: a padding there kept its height, and
-            // WebKit only asks a container's question again when that
-            // changes, so at half an iPhone kept the whole card, cut off.
+            // runs past the bottom, never up over the day names. It ends where
+            // the drawer does. Not by a padding there: that keeps its height,
+            // and WebKit only asks a container's question again when the height
+            // changes.
             className="canvas-box pointer-events-none absolute inset-x-0 z-10 flex items-center-safe justify-center p-4"
             style={{
               top: DAY_HEADER_HEIGHT,
@@ -459,9 +451,10 @@ export function WeekFrame({
             {overlay}
           </div>
         ) : null}
-        {/* Over the week's bottom, never under it: in the column it took
-            the grid's height as it came and every hour shrank, the result's
-            calendar moving 43px at 8.8s offline (review round 16, CI). */}
+        {/*
+         * Over the week's bottom, never under it: in the column it would take
+         * the grid's height as it came and every hour would shrink.
+         */}
         {bottom ? (
           <div
             ref={bottomStrip}

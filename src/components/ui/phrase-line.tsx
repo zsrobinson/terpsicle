@@ -5,13 +5,12 @@ import { Fragment, type ReactNode } from "react";
 export const PHRASE_LINE_PX = 16;
 
 /**
- * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md,
- * R-E): "Fits my / schedule" broke one at the 360px sidebar. Each separator leads its phrase in a 12px slot, and the line is
- * pulled 12px left inside a box that clips there, so the separator of a
- * phrase that starts a line is out of sight: no line starts or ends on one.
+ * Phrases joined by " · ", wrapping only between whole phrases. Each separator
+ * leads its phrase in a 12px slot, and the line is pulled 12px left inside a
+ * box that clips there, so no line starts or ends on a separator.
  *
- * A phrase given as a list wraps as one, its separators drawn the same
- * ("W 4pm–4:50pm · fits": what's said of a fact stays with it).
+ * A phrase given as a list wraps as one, its separators drawn the same ("W
+ * 4pm–4:50pm · fits").
  */
 export function PhraseLine({
   phrases,
@@ -57,9 +56,9 @@ export function PhraseLine({
 }
 
 /**
- * A phrase that can outgrow its line ("with CMSC420 + PHIL140 + …"): on a
- * line of its own it wraps at its own spaces, so whatever in it can't break
- * is marked `whitespace-nowrap`.
+ * A phrase that can outgrow its line ("with CMSC420 + PHIL140 + …"): on a line
+ * of its own it wraps at its own spaces, so whatever in it can't break is
+ * marked `whitespace-nowrap`.
  */
 export function WrappingPhrase({ children }: { children: ReactNode }) {
   return (
@@ -72,9 +71,8 @@ export function WrappingPhrase({ children }: { children: ReactNode }) {
 
 /**
  * The dot centred in its slot, as much room on each side: a no-break space
- * before it and the slot's rest after it read as a double space after "·"
- * ("Schedule ·  / schedule"). The spaces are for a screen reader; the
- * slot's line trims them.
+ * before it would read as a double space after "·". The spaces are for a screen
+ * reader; the slot's line trims them.
  */
 function Separator({ first }: { first: boolean }) {
   return (

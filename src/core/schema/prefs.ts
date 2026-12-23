@@ -47,9 +47,9 @@ export type HintsPrefs = z.infer<typeof HintsPrefsSchema>;
 export const DEPARTMENT_COLORS_MAX = 60;
 
 /**
- * Plan's settings. Department colors are gone, but an account or an older
- * build may still hold picks, so the key stays readable. Loose, with each
- * pref optional, so Plan prefs a newer build adds survive this one's saves.
+ * Plan's settings. Department colors are gone, but an account or an older build
+ * may still hold picks, so the key stays readable. Loose, with each pref
+ * optional, so Plan prefs a newer build adds survive this one's saves.
  */
 export const PlanPrefsSchema = z.looseObject({
   departmentColors: z
@@ -64,11 +64,8 @@ export type PlanPrefs = z.infer<typeof PlanPrefsSchema>;
 /**
  * Loose on purpose: a key this build doesn't know (a newer build's, another
  * product's) passes through untouched, so no build drops what it can't read.
- * That includes `todo`, where Todo's "Weeks start on" was kept until its
- * weeks became Monday's alone (docs/decisions.md, "Todo is one week"): an
- * account that has it still reads, and it's never read back. The same goes
- * for `ai`, Settings' "Show AI summaries" until Reviews dropped its AI
- * features.
+ * Accounts may still hold two retired keys, never read back: `todo` ("Weeks
+ * start on") and `ai` ("Show AI summaries").
  */
 export const SyncedPrefsSchema = z.looseObject({
   chatRules: ChatRulesPrefsSchema.optional(),

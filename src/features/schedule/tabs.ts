@@ -22,8 +22,7 @@ export const TABS: readonly Tab[] = [
   { id: "search", label: "Search", icon: Search, shortcut: "2" },
   { id: "generate", label: "Generate", icon: Layers, shortcut: "3" },
   { id: "problems", label: "Problems", icon: CircleAlert, shortcut: "4" },
-  // Export until 2026-09-28: sharing moved to the Share button over the
-  // calendar, and what's left is registration day's checklist.
+  // Registration day's checklist.
   { id: "register", label: "Register", icon: ClipboardCheck, shortcut: "5" },
 ];
 

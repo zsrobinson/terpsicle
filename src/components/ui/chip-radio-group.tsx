@@ -9,12 +9,10 @@ import { WithTooltip } from "./tooltip";
 // radio group.
 
 /**
- * Chips of which one is picked (a block's preset): a radio group (Base UI's,
- * with arrow keys between them), each chip `role="radio"` and
- * `aria-checked`, drawn as `Chip`s. `value` that matches no option (a label
- * you typed) leaves every chip off. `columns` lays them out as equal
- * columns on one line, each chip filling its own (`CHIP_COLUMN`), so none is
- * left alone on a line of its own in a narrow sidebar.
+ * Chips of which one is picked (a block's preset): Base UI's radio group, drawn
+ * as `Chip`s. A `value` that matches no option (a label you typed) leaves every
+ * chip off. `columns` lays them out as equal columns on one line
+ * (`CHIP_COLUMN`), so none is left alone on a line in a narrow sidebar.
  */
 export function ChipRadioGroup<T extends string>({
   label,

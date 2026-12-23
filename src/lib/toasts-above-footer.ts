@@ -3,13 +3,11 @@ import type { RefCallback } from "react";
 // A phone drawer pulled all the way up puts a panel's pinned footer at the
 // screen's bottom, where toasts rest. The footer says how tall it is
 // (`--panel-footer-height` on <html>), and the toasts' one offset
-// (src/styles.css, `--toast-lift`) adds it. Measured, since a footer is as
-// tall as its buttons and the person's text size make it.
+// (src/styles.css, `--toast-lift`) adds it.
 //
-// Only the footer you can see counts. A workbench keeps the panels you've
-// been to laid out under the one that's open, unseen and `inert`
-// (~/features/schedule/sidebar), so a hidden footer is as tall as ever and
-// its size never says it went.
+// Only the footer you can see counts. A workbench keeps the panels you've been
+// to laid out under the one that's open, unseen and `inert`
+// (~/features/schedule/sidebar), so a hidden footer's size never says it went.
 
 // The week's "No set time" strip is the same on a computer: a toast rests
 // above it (`--bottom-strip-height`), and it's as many lines as its courses.

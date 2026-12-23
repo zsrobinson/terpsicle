@@ -16,10 +16,10 @@ import {
   stopWords,
 } from "./words";
 
-// "Remove a chat message" (V2 §10): for a message the owner found in Chat
-// rather than in the queue. Paste its link (or a ref from the
-// decision log), pick a reason, and it's removed at once like a held item,
-// with the same Undo and the same way to stop its author.
+// "Remove a chat message" (V2 §10): for a message found in Chat rather than in
+// the queue. Paste its link (or a ref from the decision log), pick a reason,
+// and it's removed at once like a held item, with the same Undo and the same
+// way to stop its author.
 
 export function ChatRemoveForm({
   client,

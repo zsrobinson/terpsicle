@@ -20,11 +20,10 @@ import {
 } from "./layout";
 import { dotStyle, tintStyle } from "./tint";
 
-// One-line hints above the grid. Nothing ever goes below it (SPEC §2).
-// Each hint appears with a context (course details open, a plan previewed,
-// the Search or Generate tab), in a card floating over the grid's top
-// (~/components/workbench/canvas-hint): nothing the pointer does moves the
-// grid.
+// One-line hints about the grid (SPEC §2). Each appears with a context (course
+// details open, a plan previewed, the Search or Generate tab), in a card
+// floating over the grid (~/components/workbench/canvas-hint): nothing the
+// pointer does moves the grid.
 
 const HINT_CLASS = "@container flex min-w-0 flex-1 items-center gap-2 text-xs";
 
@@ -102,8 +101,8 @@ function NoTimesWords({
 }
 
 /**
- * While a course's sections show as ghosts: what's happening and the keys,
- * in the prototype's words. The dot is the course's color picker.
+ * While a course's sections show as ghosts: what's happening and the keys. The
+ * dot is the course's color picker.
  */
 export function GhostHint({
   ghost,
@@ -247,7 +246,7 @@ export function GhostHint({
   );
 }
 
-/** While a generated plan is previewed (SPEC §3.9), in the prototype's words. */
+/** While a generated plan is previewed (SPEC §3.9). */
 export function PreviewHint({
   label,
   planName,

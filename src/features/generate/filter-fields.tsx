@@ -51,13 +51,11 @@ import {
 } from "./filter-words";
 
 // Generate's form, below the courses (SPEC §3.9; PRODUCT-MODEL
-// /schedule/generate): Filters as a list of settings, a label at the left
-// and its control at the right, the way a settings page reads. The three
-// most used show; More filters opens the rest on a click. Then Prefer: one
-// select for what puts the plans in order, which the results keep above
-// their list so changing it re-ranks them in place. Hovering or focusing a
-// control (or holding it, on a phone) opens a card with how the plans on
-// screen spread out on what it looks at (./chip-card).
+// /schedule/generate): Filters as a list of settings, the three most used, then
+// More filters. Then Prefer: one select for what puts the plans in order, which
+// the results keep above their list so changing it re-ranks them in place.
+// Hovering or focusing a control (or holding it, on a phone) opens a card with
+// how the plans on screen spread out on what it looks at (./chip-card).
 
 type Counts = ReadonlyMap<Relaxable, FilterCount> | null;
 
@@ -322,11 +320,11 @@ function SwitchSetting({
 }) {
   const id = useId();
   return (
-    // The whole row is its tooltip's trigger: its label presses the switch,
-    // so hovering the words says what it does too, not just the switch. A disabled switch gets no pointer events; the row
-    // still keeps the tooltip. It sits beside the switch, centred on it:
-    // above or below the row it lay over "Days off" or "More filters"
-    // (docs/RULES.md §7).
+    // The whole row is its tooltip's trigger: its label presses the switch, so
+    // hovering the words says what it does too, and a disabled switch, which
+    // gets no pointer events, still has its tooltip. It sits beside the switch:
+    // above or below the row it would lie over its neighbours (docs/RULES.md
+    // §7).
     <WithTooltip
       label={checked ? `${countTip(count)}${tip}` : tip}
       card={card}
@@ -535,10 +533,9 @@ export function FilterFields({
 }
 
 /**
- * What puts plans in order: one choice of six (PRODUCT-MODEL
- * /schedule/generate). It replaced six chips that cycled off, on and
- * "counts double" (docs/decisions.md, "Generate ranks by one preference").
- * Its card charts how the plans on screen spread out on it.
+ * What puts plans in order: one choice of six (docs/decisions.md, "Generate
+ * ranks by one preference"). Its card charts how the plans on screen spread out
+ * on it.
  */
 export function PreferSetting({
   rankBy,

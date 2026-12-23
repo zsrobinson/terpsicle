@@ -8,13 +8,12 @@ import {
   useInstallMethod,
 } from "./install-state";
 
-// "Install app", always available and quiet (V2 §3.4): it opens the same
-// dialog as the key moments, whatever the cooldown. It's in the account menu
-// (the phone menu too), and for people who haven't signed in, at the foot of
-// the scheduler's rail (the theme menu on phones). `InstallAppSetting`
-// (install-setting.tsx, apart so the scheduler's chunk doesn't split) is for
-// /settings/notifications. Each piece renders nothing where installing
-// doesn't work or already happened.
+// "Install app", always available and quiet (V2 §3.4): it opens the same dialog
+// as the key moments, whatever the cooldown. It's in the account menu, and for
+// people who haven't signed in, at the foot of the scheduler's rail.
+// `InstallAppSetting` (install-setting.tsx, apart so the scheduler's chunk
+// doesn't split) is for /settings/notifications. Each piece renders nothing
+// where installing doesn't work or already happened.
 
 /** An icon button: the foot of the rail. */
 export function InstallAppButton({ side }: { side: "right" | "bottom" }) {

@@ -103,21 +103,20 @@ export function isFallOrSpring(termId: TermId): boolean {
 }
 
 /**
- * Chat's term (owner, 2026-09-29: Chat is a this-semester thing): of the
- * terms Testudo lists whose rooms still take messages (`chatWritableOn`,
- * the object's own read-only day), the one in session, the one that
- * started last when two overlap as in `termTags`; between terms, the next
- * one to start. A winter or summer counts only for someone with a class in
- * it (`taking`, from their synced plans: `takingClassesIn`): a student with
- * only a Spring schedule is on Spring from the day Fall's rooms close, not
- * on a winter they aren't taking (changed 2026-12-22, docs/decisions.md,
- * "Chat is for this term only"). Like `todayTerm`'s between-terms part, a
- * term planned comes before the fall or spring after it. So Chat moves on
- * the day a term's rooms turn read-only, not when its grades are in. Only
- * listed terms, since rooms come from a term's catalog. Testudo lists the
- * next term months ahead, so a list with nothing in session or to come (a
- * catalog that stopped moving, like the mock's) gives its newest term,
- * read-only or not. Null only for an empty list.
+ * Chat's term (docs/decisions.md, "Chat is for this term only"): of the terms
+ * Testudo lists whose rooms still take messages (`chatWritableOn`), the one in
+ * session, the one that started last when two overlap as in `termTags`; between
+ * terms, the next one to start. So Chat moves on the day a term's rooms turn
+ * read-only, not when its grades are in.
+ *
+ * A winter or summer counts only for someone with a class in it (`taking`, from
+ * their synced plans: `takingClassesIn`): a student with only a Spring schedule
+ * is on Spring from the day Fall's rooms close. As in `todayTerm`, a term
+ * planned comes before the fall or spring after it.
+ *
+ * Only listed terms, since rooms come from a term's catalog. A list with
+ * nothing in session or to come (a catalog that stopped moving, like the
+ * mock's) gives its newest term, read-only or not. Null only for an empty list.
  */
 export function chatTerm(
   today: IsoDate,
@@ -144,16 +143,14 @@ export function chatTerm(
 }
 
 /**
- * The term Home's Today is about: the one its words name and its link
- * opens, from this one rule so the two can't part (they did: the card said
- * there was no Fall 2026 schedule and opened Spring 2027's). The term in
- * session (`tags.now`) while its classes or finals can still be on, before
- * the day its chat rooms turn read-only (`chatReadOnlyDay`, which covers
- * the exams), and while Testudo lists it, since Schedule opens only a
- * listed term. After that it's between terms, and Today is about the next
- * term to start, as Chat's term is: the first, any season, with a plan on
- * this device (`planned`), else the next fall or spring. `listed` is null
- * until Testudo's list is read.
+ * The term Home's Today is about: the one its words name and its link opens,
+ * from this one rule so the two can't part. The term in session (`tags.now`)
+ * while its classes or finals can still be on, before the day its chat rooms
+ * turn read-only (`chatReadOnlyDay`, which covers the exams), and while Testudo
+ * lists it, since Schedule opens only a listed term. After that, the next term
+ * to start, as Chat's is: the first, any season, with a plan on this device
+ * (`planned`), else the next fall or spring. `listed` is null until Testudo's
+ * list is read.
  */
 export function todayTerm(
   today: IsoDate,

@@ -127,7 +127,7 @@ export async function handleMcp(
         ? await resourceMetadata(request, env, ctx, origin, now)
         : new Response(null, { status: 404 }),
     );
-  // Any other resource's metadata (/mcp/account's, until 2026-12-09): none.
+  // Any other resource's metadata (the old /mcp/account's): none.
   if (url.pathname.startsWith(`${RESOURCE_METADATA_PREFIX}/`))
     return withCors(new Response(null, { status: 404 }));
 

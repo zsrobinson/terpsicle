@@ -9,10 +9,9 @@ import type { CourseColor } from "~/core/schema";
 const cssVar = (token: string) => `var(--${token})`;
 
 /**
- * A placed class (docs/design/hybrid.md §1): the soft tint, its readable
- * ink, and a 1px ring a step past the tint. No accent bar down the left
- * edge: the owner finds it reads as generic (docs/decisions.md, "No
- * accent bars down a block's left edge").
+ * A placed class (docs/design/hybrid.md §1): the soft tint, its readable ink,
+ * and a 1px ring a step past the tint. No accent bar down the left edge
+ * (docs/decisions.md, "No accent bars down a block's left edge").
  */
 export function tintStyle(color: CourseColor): CSSProperties {
   const t = courseColorTokens(color);
