@@ -240,6 +240,8 @@ test("on a phone, a room's bar is the page's only one, and a keyboard's window g
   await expect(page.locator('[data-slot="app-bar"]')).toBeHidden();
   expect((await log.boundingBox())?.y).toBe(48);
   const back = page.getByRole("link", { name: "Back to Your classes" });
+  // At rest once the account's settings say you haven't posted before.
+  await expect(rules).toBeVisible({ timeout: 15_000 });
   const resting = (await field.boundingBox())?.y;
 
   // What a keyboard leaves of that window. Joining put you in the field.
@@ -867,7 +869,9 @@ for (const width of [768, 1280])
     await expect(list.locator("[data-room-row]").first()).toBeVisible({
       timeout: 15_000,
     });
-    const rows = list.locator("[data-room-row]");
+    // A professor's rooms: the others' names say it all, so they have none.
+    const rows = list.locator('[data-room-row*=":P:"]');
+    expect(await rows.count()).toBeGreaterThan(0);
     const tip = page.getByRole("tooltip");
     const bad: string[] = [];
     for (let i = 0; i < Math.min(await rows.count(), 6); i++) {

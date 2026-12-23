@@ -378,8 +378,9 @@ export function Composer({
           open={allowedOpen}
           onOpenChange={onAllowedOpenChange}
           triggerHidden={writing}
-          // One thing at a time on the line: who's typing goes first.
-          note={hint || typing ? null : note}
+          // One thing at a time on the line: who's typing goes first. And a
+          // phone's keyboard leaves the screen to the messages.
+          note={writing || hint || typing ? null : note}
         />
         {hint ? (
           <span role="status" className="min-w-0">
