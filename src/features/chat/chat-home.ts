@@ -270,7 +270,15 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
     mutes: {},
 
     load: async (past = null) => {
-      set({ status: "loading" });
+      // Back in Chat with the same term loaded and its reads still cached,
+      // the list stays up meanwhile.
+      const { status, reading: was, termId: had } = get();
+      const kept =
+        status === "ready" &&
+        past === (was?.termId ?? null) &&
+        queryClient?.getQueryData(chatSyncedQuery().queryKey) &&
+        queryClient.getQueryData(chatUnreadQuery(had).queryKey);
+      if (!kept) set({ status: "loading" });
       try {
         const client = queryClient;
         if (!client) throw new Error("Chat's reads aren't connected yet");
@@ -278,27 +286,26 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
         const today = newYorkClock(now).date;
         // What's cached shows at once: the page asks for your plans again
         // as it opens (`useChatReads`).
-        const [terms, synced, calendars] = await Promise.all([
+        const plans = client.ensureQueryData(chatSyncedQuery());
+        plans.catch(() => {}); // Awaited below, where failing says so.
+        const [terms, published] = await Promise.all([
           data.terms(),
-          client.ensureQueryData(chatSyncedQuery()),
           Promise.all(termTagCandidates(today).map((id) => data.calendar(id))),
         ]);
-        const tags = termTags(
-          today,
-          calendars.filter((c) => c !== null),
-        );
+        const calendars = published.filter((c) => c !== null);
+        // Only a winter or summer class makes your term another than the one
+        // these give, so its counts needn't wait for your plans.
+        const likely = past ?? chatTerm(today, terms, calendars, () => false);
+        if (likely) void client.prefetchQuery(chatUnreadQuery(likely));
+        const synced = await plans;
+        const tags = termTags(today, calendars);
         const chatTermId = chatTerm(
           today,
           terms,
-          calendars.filter((c) => c !== null),
+          calendars,
           takingClassesIn(synced.plans, synced.settings?.body.mainPlans ?? {}),
         );
-        const pastTerms = pastChatTerms(
-          now,
-          terms,
-          calendars.filter((c) => c !== null),
-          chatTermId,
-        );
+        const pastTerms = pastChatTerms(now, terms, calendars, chatTermId);
         const reading = pastTerms.find((t) => t.termId === past) ?? null;
         const picked = reading?.termId ?? chatTermId;
         set({ terms, tags, chatTermId, pastTerms });
@@ -306,8 +313,13 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
           set({ status: "ready", reading: null });
           return;
         }
+        // Your schedule's classes, and each room's newest message, needn't
+        // wait for one another: the counts can add a class to the first.
+        coursesFor(picked, listCodes(picked, synced, [])).catch(() => {});
         // Home's copy, if it asked a moment ago.
         const rooms = await client.ensureQueryData(chatUnreadQuery(picked));
+        for (const code of new Set(rooms.map((r) => r.courseCode)))
+          void client.prefetchQuery(chatLatestQuery(picked, code));
         const courses = await coursesFor(
           picked,
           listCodes(picked, synced, rooms),
