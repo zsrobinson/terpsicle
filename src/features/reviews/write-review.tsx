@@ -11,13 +11,19 @@ import {
   type TookHere,
   tookHere,
 } from "~/core/reviews";
-import type { CourseCode, InstructorId, MyReview } from "~/core/schema";
+import {
+  type CourseCode,
+  type InstructorId,
+  instructorNameKey,
+  type MyReview,
+} from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { Button } from "~/ui/button";
-import type { ReviewDraft, ReviewSubject } from "./composer";
+import type { ReviewSubject } from "./composer";
 import { useAccountView, useReviewsLevel } from "./level";
 import { useMine } from "./reviews-section";
 import { useDemo } from "./site";
+import { useUnsentReview } from "./unsent";
 import { useClassesTaken, useMineSettled } from "./your-classes";
 
 // "Write a review" on a course's or an instructor's page (V2 §7.4): one
@@ -77,9 +83,16 @@ export function useYourTake({
   };
 }
 
+/** The course and the instructor a page has settled, never its plans' guess. */
+const settledBy = ({ courses, instructors }: ReviewSubject) => [
+  courses.length === 1 ? courses[0] : "",
+  instructors.length === 1 ? instructorNameKey(instructors[0]?.name ?? "") : "",
+];
+
 /**
  * The page's review form: `open` it on a new review or one of yours, and
- * draw `popup` anywhere. What's typed is kept for the visit if it closes.
+ * draw `popup` anywhere. What's typed is kept if it closes or you leave
+ * the page (./unsent).
  */
 export function useWriting(
   subject: ReviewSubject,
@@ -89,7 +102,10 @@ export function useWriting(
   ready: boolean,
 ): { open: (writing: Writing) => void; popup: ReactNode } {
   const [writing, setWriting] = useState<Writing | null>(asked ? "new" : null);
-  const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const demo = useDemo() !== null;
+  const [draft, setDraft] = useUnsentReview(
+    [demo ? "demo" : "", ...settledBy(subject)].join("\n"),
+  );
   const navigate = useNavigate();
   const level = useReviewsLevel();
   // After the page is up, not with it: a press then has nothing to wait for.

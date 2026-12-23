@@ -31,6 +31,7 @@ import {
   resetReviews,
   setReviewsClient,
 } from "./reviews-store";
+import { forgetUnsentReviews } from "./unsent";
 
 export const STUDENT: MeUser = {
   id: "tstudent",
@@ -138,6 +139,7 @@ export function resetReviewsUi(): void {
   setReviewsDataSource(null);
   connectPublished(null);
   resetPageSource();
+  forgetUnsentReviews();
 }
 
 /**

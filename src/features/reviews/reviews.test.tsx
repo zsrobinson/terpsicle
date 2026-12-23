@@ -1050,6 +1050,46 @@ describe("a course's page", () => {
     );
   });
 
+  it("keeps a review you've started while you look at another page", async () => {
+    publishTwo();
+    setAccount({ reviews: "on", user: STUDENT });
+    const client = fakeReviewsClient();
+    client.reviews.submit.mockResolvedValue({
+      status: "published",
+      reviewId: "r1",
+    });
+    const page = await course();
+    const user = userEvent.setup();
+    const form = await openForm(user);
+    await user.click(within(form).getByRole("combobox", { name: /taught/ }));
+    await user.click(await screen.findByRole("option", { name: /Ada Brandt/ }));
+    await rate(user, form, 4);
+    await user.type(within(form).getByLabelText("Your review"), BODY);
+    page.unmount();
+
+    const back = await course();
+    const again = await openForm(user);
+    expect(within(again).getByLabelText("Your review")).toHaveValue(BODY);
+    expect(
+      within(again).getByRole("combobox", { name: /taught/ }),
+    ).toHaveTextContent("Ada Brandt");
+    // In memory, never in the browser's storage.
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toMatch(
+      BODY.slice(0, 20),
+    );
+    await user.click(
+      within(again).getByRole("button", { name: "Post review" }),
+    );
+    await waitFor(() => expect(client.reviews.submit).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    back.unmount();
+
+    // Posted, it's forgotten.
+    await course();
+    const fresh = await openForm(user);
+    expect(within(fresh).getByLabelText("Your review")).toHaveValue("");
+  });
+
   it("names the class you took and haven't reviewed, and fills in the term", async () => {
     publishTwo();
     setAccount({ reviews: "on", user: STUDENT });

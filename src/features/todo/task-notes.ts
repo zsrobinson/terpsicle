@@ -70,7 +70,7 @@ export function saveFailedNote(
   else if (status === "signed-out")
     noteToast("You're signed out, so that task didn't save", {
       id: TASK_TOAST_ID,
-      description: "What you typed will be here when you're back.",
+      description: "What you typed is still here.",
       action: { label: "Sign in", onClick: signIn },
     });
   else

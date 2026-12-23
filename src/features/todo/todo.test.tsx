@@ -16,7 +16,6 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -2374,21 +2373,13 @@ describe("the composer", () => {
     expect(screen.queryByText(/Check your connection/)).toBeNull();
     expect(field).toHaveValue("Buy a lab coat tomorrow");
 
-    // Signing in is a page load: the words come back after it, once.
-    const go = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+    // In its own tab: this page's words are in its memory, and nowhere else.
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(go).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/signin\?return=/),
-    );
-    go.mockRestore();
-    cleanup();
-    clearTyped();
-    renderTodo();
-    expect(
-      await screen.findByRole("textbox", { name: "New task" }),
-    ).toHaveValue("Buy a lab coat tomorrow");
+    expect(open).toHaveBeenCalledWith("/signin?return=%2Ftodo", "_blank");
+    open.mockRestore();
+    expect(field).toHaveValue("Buy a lab coat tomorrow");
     expect(sessionStorage.length).toBe(0);
-    clearTyped();
   });
 
   it("keeps a change to a task when you've been signed out", async () => {
