@@ -127,6 +127,7 @@ export function GeneratePanel() {
   const [draft, update, prefilled] = useDraft(termId, plan, semester);
   const client = useQueryClient();
   const blocks = useWorkspace((s) => s.blocks);
+  const travel = useWorkspace((s) => s.travel);
   const status = useGenerateRun((s) => s.status);
   const refreshing = useGenerateRun((s) => s.refreshing);
   const runTermId = useGenerateRun((s) => s.termId);
@@ -171,13 +172,23 @@ export function GeneratePanel() {
   const busy = mine.kind === "loading" || mine.kind === "running";
   const done = mine.kind === "done" ? mine : null;
   const showResults = !shared && view === "results" && (busy || done !== null);
+  // Same courses, filters and blocks: the last run's results are still right.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sameSchedule reads the workspace's blocks and travel
+  const stands = useMemo(
+    () =>
+      done !== null &&
+      sameItems(done.request, draft) &&
+      sameChips(done.request, draft) &&
+      sameSchedule(done.request, draft),
+    [done, draft, blocks, travel],
+  );
   // What each filter took out, while the form still says what was run.
   const counts = useMemo(
     (): ReadonlyMap<Relaxable, FilterCount> | null =>
-      done && sameChips(done.request, draft)
+      done && stands
         ? new Map(done.result.filterCounts.map((c) => [c.constraint, c]))
         : null,
-    [done, draft],
+    [done, stands],
   );
 
   // Live results: a filter or Prefer changed since the last run, so run
@@ -199,15 +210,7 @@ export function GeneratePanel() {
       inputRef.current?.focus();
       return;
     }
-    // The same courses, filters and blocks: those results are still right.
-    if (
-      !missingOption &&
-      done &&
-      sameItems(done.request, draft) &&
-      sameChips(done.request, draft) &&
-      sameSchedule(done.request, draft)
-    )
-      showGenerateView("results");
+    if (!missingOption && stands) showGenerateView("results");
     else void runGenerate(termId, draft, client);
   };
   // "Add from…" offers the semester only while it'd add something.

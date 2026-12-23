@@ -1142,6 +1142,16 @@ describe("Generate", () => {
         for (const m of ref?.section.meetings ?? [])
           expect(m.timed && m.days.includes("Th")).toBe(false);
       }
+
+    // Another list of courses: what the filter hid of the last one isn't true.
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts
+          .getState()
+          .setDraft(fixtureTermId, { ...now, items: now.items.slice(0, 1) });
+    });
+    expect(within(filters).queryByText(/^Hides/)).not.toBeInTheDocument();
   });
 
   it("says what optional means under the courses, before and after one is", async () => {
