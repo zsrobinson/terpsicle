@@ -12,6 +12,9 @@ export async function withDemoPlans(page: Page) {
   await expect
     .poll(() => page.evaluate(savedCourses), { timeout: 20_000 })
     .toBeGreaterThan(0);
+  // The scheduler has put its term and plan in the address. WebKit gives an
+  // address written as the page is left to the next page.
+  await expect(page).toHaveURL(/[?&]planId=/);
 }
 
 /** How many courses this device's saved plans hold, in the page. */

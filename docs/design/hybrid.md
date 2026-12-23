@@ -8,9 +8,9 @@ and earlier:
 
 > "accessibility should be considered within all the design work we're doing, i view them as pretty linked together. data accuracy is very important, i want people to get exactly what they would if they were viewing things officially through the schedule of classes, and want them to be able to actually trust terpsicle since it's always accurate"
 
-This file is the plan for building it, and the rules every step follows. It replaces the Ink brand's shape (square corners, hard offsets, Bricolage) and the phone's navigation. `docs/COHESION.md`'s goal, one product from one kit, is unchanged; this is the kit's new look and the phone's new frame. `phone-parity.md`, beside this file, is the owner's condition as a checklist.
+This file says what the direction is. It's built (`docs/COHESION.md` phase 6), and where `docs/RULES.md` differs on shapes and sizes, RULES.md wins. It replaced the Ink brand's shape (square corners, hard offsets, Bricolage) and the phone's navigation. `docs/COHESION.md`'s goal, one product from one kit, is unchanged; this is the kit's new look and the phone's new frame. `phone-parity.md`, beside this file, is the owner's condition as a checklist.
 
-The source is the mockup app and its report (the Rhea mockup critique, 2026-12-05: nine phone screens built from `zsrobinson/shell`'s base-rhea components, a critique log, and an accessibility audit with contrast numbers). Its sample data was invented and is never shipped (§5).
+The source is the mockup app and its report (the Rhea mockup critique, 2026-12-05: nine phone screens built from `zsrobinson/shell`'s base-rhea components, a critique log, and an accessibility audit with contrast numbers). Its sample data was invented and is never shipped.
 
 ## 1. The direction
 
@@ -44,7 +44,7 @@ One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's 
 
 ## 3. Accessibility, in every change
 
-The owner treats accessibility and design as one job. Every PR in §6 holds to:
+The owner treats accessibility and design as one job. Every UI change holds to:
 - **WCAG AA in light and dark.** Text 4.5:1 on every surface it sits on, UI and graphics 3:1. The design-token test computes it from `src/styles.css`; a new surface or token joins its pairs. From the mockup's audit: text at 700 in light and 300 in dark, never yellow as text, a checkbox's outline at 3:1.
 - **44px hit areas** on every control, and a name on every icon-only control.
 - **Never color alone**: a waitlist, a tight walk, a status or a plan segment always has words or a shape too.
@@ -61,18 +61,6 @@ Terpsicle shows exactly what the Schedule of Classes shows.
 - **Labels on everything that isn't Testudo's**: "From PlanetTerp, not UMD" on ratings and grades, "Terpsicle estimate" on offering patterns, and "about" on walk times.
 - **Registration status** (Registered, Waitlist #2) appears only where the app has it. Today the app knows what a person marked as registered in Register; it doesn't know waitlist positions, so it shows none.
 
-## 5. What the mockup invented
-
-The mockup's sample values are never shipped: seat totals, registration statuses and waitlist positions, ratings and review counts, building names, classmates and messages, alternative sections, the "2 min ago" stamps, and the reconciled four-year plan. Every screen draws from the app's real data, or the fixtures in `src/fixtures` in tests and `pnpm dev:mock`.
-
 ## 6. The order of work
 
-One focused PR per step, each from the latest `main` (stacked on the one before while it waits). Before touching a file, check open PRs for it; if another agent has one open, do the next thing and come back.
-
-1. **This plan and the parity checklist** (docs only).
-2. **Tokens**: radius, soft shadows, Geist, rem sizes, the Flexoki contrast fixes, the per-product hue, soft course tints, the `hit` utility, and the design-token test's new contrast checks; DESIGN.md §7 and COHESION.md say what the system is now.
-3. **The kit** (`src/components/ui`) restyled to Rhea, with hit areas.
-4. **The frame and navigation**: the five-tab bar, Reviews through Home, the marks without offsets, and the bars at 200% text. Pushed pages for the tools come with each product's phone layout, and the Rhea sidebar from `md` is a PR of its own after them, since it reshapes every desktop page.
-5. **Each product on a phone**, Home first, then Schedule, Plan, Todo and Chat, each once its polish agent has no open PR on those files. The parity checklist is ticked as each is checked at 390px and 360px.
-
-Every UI step is looked at, not just tested: 390×844, 360×780 and 1440 wide, light and dark, plus 200% text on a phone, signed out or on public sample data only.
+Done, and ticked off in `docs/COHESION.md` phase 6: tokens, the kit, the frame, then each product on a phone.

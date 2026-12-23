@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Flags, MeResult } from "~/core/schema";
-import { api } from "~/server/fns/api";
+import { account, auth, me } from "~/server/fns/account-api";
 
 // Who's signed in, as the server last said (POST /api/me, docs/AUTH.md): one
 // query, the only copy of the answer. It isn't read with `useQuery`: the
@@ -9,9 +9,13 @@ import { api } from "~/server/fns/api";
 // own boot hint.
 
 /** The account API, or a test's stand-in. */
-export type AccountClient = Pick<typeof api, "me" | "auth" | "account">;
+export type AccountClient = {
+  me: typeof me;
+  auth: typeof auth;
+  account: typeof account;
+};
 
-let client: AccountClient = api;
+let client: AccountClient = { me, auth, account };
 
 /** Test hook: a fake API client. */
 export function setAccountClient(next: AccountClient): void {

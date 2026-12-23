@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
+import { haveTextFace } from "./text-face";
 
 // The brand pieces (the owner, 2026-09-28): the "Beta" chip (first "Early
 // access") and its note, "Buy Terpsicle a coffee" in the account menu (at every width since
@@ -12,6 +13,8 @@ let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // These compare places from page to page: in one face throughout.
+  await haveTextFace(page);
 });
 
 test.afterEach(() => {
@@ -223,8 +226,12 @@ test("a phone's bar names Reviews, then the course once its title is out of sigh
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(title).not.toBeInViewport();
   await expect(name).toHaveText("CMSC131");
-  // The course's code takes the name's place; nothing in the bar moves.
-  expect(await mark.boundingBox()).toEqual(at);
+  // The course's code takes the name's place; nothing in the bar moves. To
+  // 0.05 px, since WebKit rounds the two faces' lines 1/64 px apart.
+  const now = await mark.boundingBox();
+  if (!at || !now) throw new Error("no mark in the bar");
+  for (const side of ["x", "y", "width", "height"] as const)
+    expect(now[side], side).toBeCloseTo(at[side], 1);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(name).toHaveText("Reviews");
 });

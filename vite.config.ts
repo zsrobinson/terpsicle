@@ -3,30 +3,42 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import {
+  defineConfig,
+  type Plugin,
+  type PreviewServer,
+  type Rolldown,
+  type ViteDevServer,
+} from "vite";
 import { bundleGraph } from "./scripts/bundle-graph";
 import { CHECKOUT_MARKER_PATH, checkoutId } from "./scripts/e2e-checkout";
+import { emojiFields } from "./scripts/emoji-fields";
 import { inlineScripts } from "./scripts/inline-scripts";
+import { onlyUsedExports } from "./scripts/only-used-exports";
+import { pureSchemas } from "./scripts/pure-schemas";
 import { pwaManifest } from "./scripts/pwa-manifest";
 import { pwaPrecache } from "./scripts/pwa-precache";
+import { unusedLibraryCode } from "./scripts/unused-library-code";
 
 /**
  * Answers `GET /__checkout/<id>` with 200 only for this checkout's id, so
- * Playwright reuses a running dev server only when it's serving this code
- * (scripts/e2e-checkout.ts). Dev server only.
+ * Playwright reuses a running server only when it's serving this code
+ * (scripts/e2e-checkout.ts). Dev and preview servers only.
  */
 function checkoutMarker(): Plugin {
   const id = checkoutId(import.meta.dirname);
+  const answer = (server: ViteDevServer | PreviewServer) => {
+    server.middlewares.use(CHECKOUT_MARKER_PATH, (req, res) => {
+      res.statusCode = req.url === `/${id}` ? 200 : 404;
+      res.setHeader("content-type", "text/plain");
+      res.end(res.statusCode === 200 ? id : "another checkout");
+    });
+  };
   return {
     name: "terpsicle:checkout-marker",
     apply: "serve",
-    configureServer(server) {
-      server.middlewares.use(CHECKOUT_MARKER_PATH, (req, res) => {
-        res.statusCode = req.url === `/${id}` ? 200 : 404;
-        res.setHeader("content-type", "text/plain");
-        res.end(res.statusCode === 200 ? id : "another checkout");
-      });
-    },
+    configureServer: answer,
+    configurePreviewServer: answer,
   };
 }
 
@@ -47,8 +59,25 @@ function appVersion(): string {
   }
 }
 
+/**
+ * Our modules do nothing on import but define things, so one whose exports go
+ * unused is left out, and a barrel (`~/core/schema`) brings only what's used
+ * from it. Code that must run on import lives in a module whose exports are
+ * used (docs/decisions.md, "Our modules have no side effects on import"); a
+ * Web Worker's entry is one that runs. The Worker's build is left as it was.
+ */
+const browserTreeshake: Rolldown.TreeshakingOptions = {
+  moduleSideEffects: [
+    {
+      test: /^(?!.*\/node_modules\/)(?!.*\.worker\.ts$).*\/src\/.*\.tsx?$/,
+      sideEffects: false,
+    },
+  ],
+};
+
 // Modes: `pnpm dev` = development (live data), `pnpm dev:mock` = mock
-// (fixtures, no network; also what e2e runs), `pnpm build` = production.
+// (fixtures, no network), `pnpm build:mock` = the same, built as production is
+// (what e2e runs in CI), `pnpm build` = production.
 export default defineConfig(({ command, mode }) => ({
   // Client env files live in env/, not the root: wrangler and the Cloudflare
   // plugin would load a root .env into the Worker's env and its types.
@@ -56,26 +85,12 @@ export default defineConfig(({ command, mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   resolve: { tsconfigPaths: true },
   environments: {
-    client: {
-      build: {
-        // Our modules do nothing on import but define things, so one whose
-        // exports go unused is left out, and a barrel (`~/core/schema`)
-        // brings only what's used from it. Code that must run on import
-        // lives in a module whose exports are used (docs/decisions.md, "Our
-        // modules have no side effects on import"). The Worker's build is
-        // left as it was.
-        rolldownOptions: {
-          treeshake: {
-            moduleSideEffects: [
-              {
-                test: /^(?!.*\/node_modules\/).*\/src\/.*\.tsx?$/,
-                sideEffects: false,
-              },
-            ],
-          },
-        },
-      },
-    },
+    client: { build: { rolldownOptions: { treeshake: browserTreeshake } } },
+  },
+  // Vite bundles Web Workers apart from the page, with none of its settings.
+  worker: {
+    plugins: () => [pureSchemas(), unusedLibraryCode()],
+    rolldownOptions: { treeshake: browserTreeshake },
   },
   plugins: [
     // First, so the Worker never sees the marker path.
@@ -93,7 +108,7 @@ export default defineConfig(({ command, mode }) => ({
       remoteBindings: mode !== "mock",
       // Server telemetry is production-only (see src/server/analytics.ts).
       config:
-        command === "serve"
+        command === "serve" || mode === "mock"
           ? (worker) => {
               // Mutated rather than returned: returned config is deep-merged.
               delete worker.vars?.POSTHOG_TOKEN;
@@ -101,6 +116,14 @@ export default defineConfig(({ command, mode }) => ({
               // the Worker only honors on localhost (docs/AUTH.md), and has
               // Reviews on, pages and all.
               if (mode === "mock") {
+                // `wrangler deploy` takes whatever was built last: a mock
+                // build has no way to terpsicle.com, or to its Worker, and
+                // runs no jobs on its data.
+                if (command === "build") {
+                  worker.name = "terpsicle-mock";
+                  delete worker.routes;
+                  worker.triggers = { crons: [] };
+                }
                 worker.vars ??= {};
                 worker.vars.AUTH_TEST_MODE = "true";
                 worker.vars.REVIEWS_ENABLED = "on";
@@ -123,6 +146,11 @@ export default defineConfig(({ command, mode }) => ({
     tailwindcss(),
     tanstackStart(),
     react(),
+    // What the browser never uses stays out of its download.
+    pureSchemas(),
+    unusedLibraryCode(),
+    onlyUsedExports(),
+    emojiFields(),
     // dist/bundle-graph.json for scripts/check-bundle.ts.
     bundleGraph(import.meta.dirname),
     // The service worker's precache list, from the client build (scripts/pwa-precache.ts).

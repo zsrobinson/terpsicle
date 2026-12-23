@@ -79,7 +79,7 @@
     // Public PostHog project token (the same one the client ships). Server
     // telemetry is off wherever it's unset: tests, local dev, previews.
     "POSTHOG_TOKEN": "phc_nfEKbERy5wWGQWFzGbSArYPtRQnJrsYuDYzTLJmxFLd6",
-    // On since the end-to-end tests passed (SPEC.md §3.12, STATUS.md).
+    // On since the end-to-end tests passed (SPEC.md §3.12).
     // "false" turns off /api/alerts/* and the seats cron's alert emails
     // (the app hides the bell); subscriptions stay in D1.
     "SEAT_ALERTS_ENABLED": "true",
@@ -198,7 +198,7 @@
   // whatever the vars say (docs/AUTH.md, "Test mode").
   // Chat is on in previews. Bound without `script_name`, each preview's
   // COURSE_CHAT is its own namespace, so previews never share rooms with
-  // each other or with production (checked for v2/chat-do; STATUS.md).
+  // each other or with production (checked for v2/chat-do).
   "previews": {
     // Each preview caches apart from production.
     "cache": { "enabled": true },

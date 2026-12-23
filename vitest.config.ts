@@ -99,6 +99,11 @@ export default defineConfig({
             "src/router.test.tsx",
           ],
           setupFiles: ["src/lib/test-setup.ts"],
+          // Rendering whole pages makes short-lived objects faster than V8's
+          // 16 MB young generation holds them, so they get copied and
+          // promoted instead of dropped: garbage collection is a tenth or
+          // more of these tests' time without this.
+          execArgv: ["--max-semi-space-size=64"],
         },
       },
       {

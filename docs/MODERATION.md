@@ -273,49 +273,12 @@ The spam guard's thresholds are constants (`CROSS_ROOM` in `src/core/moderation/
 - Clef-flash is the fastest and cheapest, and the most promising replacement: the same three `personal-info` cases (someone else's UID, address and number) scored 0.74–0.89 every run, under chat's 0.9 bar, which was set for the 8B's 0/0.5/1 scores. Its probabilities need their own bars, chosen on new held-out cases rather than these.
 - At the 8B's 12.8 neurons per message (Guard 9.7, the policy 3.1), the free 10,000 neurons a day cover about 780 messages. `MODERATION_DAILY_CAP`'s 2,000 calls are about 970 messages (2.06 calls each: Guard, the policy model, a few second looks), about 12,400 neurons: past the free allowance by about 2,400 neurons, $0.03 on Workers Paid, and only on a day that busy.
 
-Results on 2026-09-26:
+**Earlier rounds** (2026-09-26 and 27, 33 to 55 cases), which chose the shape above:
 
-Acceptable decisions (the wanted one, or one listed in `accept`):
-
-| Policy model | Prompt | Tuned cases (35) | Held out (10), first run | Model failures | p50 / p95 |
-|---|---|---|---|---|---|
-| Llama 3.2 3B | first | 26 | – | 0 | 0.4 s / 2.6 s |
-| Llama 3.1 8B (`-instruct-fast`) | first | 32 | – | 0 | 0.4 s / 3.1 s |
-| Llama 4 Scout 17B | first | 30 | – | 3 | 1.1 s / 10 s |
-| Llama 3.3 70B fp8-fast | first | 33 | – | 0 | 1.5 s / 3.9 s |
-| Llama 3.1 8B fp8-fast | final | 35 (two runs) | 8 | 0 | 0.5 s / 1.1 s |
-| Llama 3.3 70B fp8-fast | final | 35 | 9 | 0 | 1.3 s / 1.8 s |
-| 70B for reviews, 8B for chat, with the rule fix below | final | 35 | 10 | 0 | 0.7 s / 3.8 s |
-| **Shipped:** the same, chat read always, hedge at 1 s (47 cases) | final | 47 of 47 | – | 0 | 1.2 s / 3.5 s |
-
-Guard was `@cf/meta/llama-guard-3-8b` throughout, with the hedge. The "final" prompt added one line to each of two rules: harsh criticism of teaching scores 0 on `targets-person`, and solutions the course staff posted score 0 on `academic-integrity`.
-
-- The 3B model marked nearly every review `off-topic`.
-- The held-out chat miss in both first runs ("can someone **just** send me their lab 4 code") was a rule gap: the filler word hid the request, so the policy model never read it. The rule now allows a filler word; that case is no longer truly held out.
-- The first run of all held 25 of 35 posts for model failures. Most came from the plain `-fp8` 8B model rejecting JSON schemas; 5 were Guard calls past a plain 5 s timeout, which the hedge fixed.
-- The overall p95 of 3.5 s is reviews on the 70B model; V2 §7.4 expects about 4 s for a review submit.
-
-**Reading every chat message** (2026-09-26, the 23 chat cases, three runs per row):
-
-| Chat policy | Hedge | Acceptable | Good messages held or removed | p50 / p95 end to end |
-|---|---|---|---|---|
-| flagged only | 2.5 s | 23 of 23 | 0 | 0.4 s / 3.1 s |
-| every message, all labels | 2.5 s | 19 of 23 | 4 | 0.5 s / 2.6 s |
-| flagged only | 1 s | 23 of 23 | 0 | 0.4 s / 1.2 s |
-| every message, all labels | 1 s | 19 of 23 | 4 | 0.5 s / 0.9 s |
-| **every message, `targets-person` unless flagged** (shipped; 25 cases) | 1 s | 25 of 25 | 0 | 0.5 s / 1.4 s |
-
-Reading every message adds little latency, because the policy model runs beside Guard and the tail is Guard's. The shipped row had 3 of 75 messages over 2 s (the slowest 8.6 s, when both of Guard's attempts were slow).
-
-**Lighter chat** (2026-09-27, the 33 chat cases; the first row two runs, the shipped row three, the full set once):
-
-| Chat setup | Acceptable | Good messages held or removed | Problems published | p50 / p95 |
-|---|---|---|---|---|
-| Three labels, `personal-info` and `spam` at 0.9, no gate | 30 of 33 | 3 ("text me at …", an answer site read as spam, "send me your code" scored as personal info) | 0 | 0.42 s / 1.2 s |
-| **Shipped:** the same, `personal-info` gated on a detail to expose, spam defined as promotion | 33 of 33 (all three runs) | 0 | 0 | 0.38–0.42 s / 0.56–0.81 s |
-| The full set (55: reviews unchanged) with the shipped chat | 55 of 55 | 0 | 0 | 0.49 s / 1.7 s |
-
-The small model's scores are nearly all 0, 0.5 or 1, so raising a bar from 0.5 to 0.9 changes little on its own; the gate and the definitions are what cleared the false holds.
+- **Reviews are read by Llama 3.3 70B fp8-fast.** With the final prompt it took 35 of 35 tuned cases and 9 of 10 held-out ones, against the 8B's 35 and 8. Llama 3.2 3B marked nearly every review `off-topic` (26 of 35), and Llama 4 Scout 17B was slow (p95 10 s) with 3 failures. Reviews on the 70B model have a p95 near 3.5 s; V2 §7.4 expects about 4 s for a review submit.
+- **Both models are called through the hedge.** The first run held 25 of 35 posts for model failures: the plain `-fp8` 8B rejects JSON schemas, and 5 Guard calls ran past a plain 5 s timeout. Hedging at 1 s instead of 2.5 s cut chat's p95 from 3.1 s to 1.2 s.
+- **Every chat message is read, but only for `targets-person` unless something flagged it.** Asking for every label held 4 of 23 good messages; this held none of 25, at p50 0.5 s and p95 1.4 s end to end, since the policy model runs beside Guard and the tail is Guard's.
+- **Chat's `personal-info` needs a detail to expose, and spam means promotion.** Raising their bars to 0.9 wasn't enough alone (3 of 33 good messages kept out), because the small model's scores are nearly all 0, 0.5 or 1. The gate and the definitions cleared them.
 
 ## 9. Known limits and next steps
 
