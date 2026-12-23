@@ -9,8 +9,15 @@ import {
 } from "~/features/alerts/testing";
 import { renderPlanTab } from "~/features/courses/testing";
 import { switchSection } from "~/features/schedule/actions";
+import { currentView } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
-import { aMeUser, aSeatWatch, fixtureTermId, mockDataSource } from "~/fixtures";
+import {
+  aMeUser,
+  aSeatWatch,
+  demoPlanB,
+  fixtureTermId,
+  mockDataSource,
+} from "~/fixtures";
 import { track } from "~/lib/analytics";
 import { createBucketDataSource, DataError } from "~/state/data-source";
 import { activePlanId } from "~/state/plan-ops";
@@ -148,7 +155,7 @@ describe("Register tab", () => {
     expect(track).toHaveBeenCalledWith("registration_code_copied", {});
   });
 
-  it("copies section codes the way Testudo takes them", async () => {
+  it("copies the section codes the way Testudo takes them, in the list's order", async () => {
     const { user } = await renderPlanTab([panels], "register");
     stubClipboard();
     await user.click(
@@ -158,15 +165,53 @@ describe("Register tab", () => {
     );
     expect(writeText).toHaveBeenCalledWith(
       [
-        "CMSC351 0301",
-        "CMSC330 0103",
-        "STAT400 0101",
         "ENGL393 0101",
+        "CMSC351 0301",
+        "STAT400 0101",
+        "CMSC330 0103",
         "ECON200 0101",
       ].join("\n"),
     );
     expect(await screen.findByText("Copied 5 section codes")).toBeVisible();
     expect(track).toHaveBeenCalledWith("export_codes_copied", { count: 5 });
+  });
+
+  it("copies the rest once some are registered, and all of them once they all are", async () => {
+    const { user } = await renderPlanTab([panels], "register");
+    stubClipboard();
+    const tick = async (name: string) =>
+      user.click(
+        await screen.findByRole("checkbox", { name: `Registered for ${name}` }),
+      );
+    await tick("ENGL393 0101");
+    await tick("STAT400 0101");
+    await user.click(screen.getByRole("button", { name: "Copy the rest" }));
+    expect(writeText).toHaveBeenLastCalledWith(
+      ["CMSC351 0301", "CMSC330 0103", "ECON200 0101"].join("\n"),
+    );
+    await tick("CMSC351 0301");
+    await tick("CMSC330 0103");
+    await tick("ECON200 0101");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Copy all course and section codes",
+      }),
+    );
+    expect(writeText.mock.lastCall?.[0].split("\n")).toHaveLength(5);
+  });
+
+  it("names a cancelled section the list can't have, and leads to Problems", async () => {
+    const { user } = await renderPlanTab([panels], "register");
+    expect(screen.queryByTestId("cancelled-line")).toBeNull();
+    act(() =>
+      useWorkspace.getState().activatePlan(fixtureTermId, demoPlanB.id),
+    );
+    const line = await screen.findByTestId("cancelled-line");
+    expect(line).toHaveTextContent(
+      /^\w{4}\d{3} \d{4} was cancelled\. See Problems\.$/,
+    );
+    await user.click(within(line).getByRole("button", { name: "Problems" }));
+    expect(currentView().tab).toBe("problems");
   });
 
   it("says so when the clipboard is blocked", async () => {

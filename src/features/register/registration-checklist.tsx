@@ -5,13 +5,7 @@ import { MessageText } from "~/components/message-text";
 import type { SectionRef } from "~/core/catalog";
 import type { FitContext } from "~/core/fit";
 import type { LocalId, Section, SectionKey, TermId } from "~/core/schema";
-import {
-  backupSection,
-  canWatchSeats,
-  registrationOrder,
-  type SeatsMap,
-  seatCounts,
-} from "~/core/seats";
+import { backupSection, type SeatsMap, seatCounts } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatWords } from "~/features/course-details/seat-words";
@@ -45,6 +39,7 @@ export function RegistrationChecklist({
 }: {
   planId: LocalId;
   termId: TermId;
+  /** In the order to register (`registrationOrder`). */
   sections: readonly SectionRef[];
   /** The plan's Registered marks. */
   registered: ReadonlySet<SectionKey>;
@@ -52,10 +47,9 @@ export function RegistrationChecklist({
   fit: FitContext | null;
   readOnly: boolean;
 }) {
-  const ordered = registrationOrder(sections, seats);
   return (
     <RowList as="ol" divided aria-label="Registration checklist">
-      {ordered.map((ref, i) => (
+      {sections.map((ref, i) => (
         <Row
           key={ref.key}
           index={i}

@@ -3,7 +3,6 @@ import { buildIcs, icsFileName } from "~/core/ics";
 import type {
   AcademicCalendar,
   LocalId,
-  Plan,
   SectionKey,
   TermId,
 } from "~/core/schema";
@@ -17,15 +16,12 @@ import { noteToast } from "~/ui/toast";
 // Testudo, the Registered marks and the .ics file. Feedback is a toast;
 // failures say what happened and what to do.
 
-/** One "CMSC351 0101" per line, in plan order: how Testudo's registration takes them. */
-export function sectionCodes(plan: Pick<Plan, "courses">): string[] {
-  return plan.courses.flatMap((c) =>
-    c.sectionCode === null ? [] : [`${c.courseCode} ${c.sectionCode}`],
-  );
-}
-
-export async function copySectionCodes(plan: Pick<Plan, "courses">) {
-  const codes = sectionCodes(plan);
+/**
+ * Copies one "CMSC351 0101" per line, in the order given: the checklist's
+ * (`sectionsToCopy`), so what's pasted starts with the section that fills first.
+ */
+export async function copySectionCodes(sections: readonly SectionRef[]) {
+  const codes = sections.map((ref) => `${ref.course.code} ${ref.section.code}`);
   if (codes.length === 0) return;
   if (!(await copyText(codes.join("\n")))) return;
   noteToast(

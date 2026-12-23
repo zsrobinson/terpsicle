@@ -227,7 +227,8 @@ Registration day's checklist (`/schedule/register`; old `/schedule/export` links
   - its seats, and a **seat watch** bell when it's low or full (§3.12);
   - a **backup section** that also fits the plan.
 - **Registered** is part of the plan (it syncs, and ⌘Z undoes a tick, with no toast). A registered section isn't a problem for being full, nearly full or restricted (§3.6), a fix never switches it away, its row says "Registered" instead of its seats, and its calendar block shows a small check (tooltip "Registered").
-- **Copy all course and section codes**, the panel's one filled button: one course to a line ("CMSC351 0101").
+- **Copy all course and section codes**, the panel's one filled button: one course to a line ("CMSC351 0101"), in the list's order. With some registered it's "Copy the rest" and leaves those out; with all of them registered it copies them all again.
+- **Cancelled sections** aren't in the list. One line above it names them and leads to Problems ("GEOL200 0101 was cancelled. See Problems.").
 - **After you register:** **Add to your calendar (.ics)**: weekly events from the first real meeting day, the correct time zone, breaks and holidays excluded (from the provost's academic calendar), and stable event IDs.
 - Sharing isn't here: it's the Share button over the calendar (§3.11).
 
