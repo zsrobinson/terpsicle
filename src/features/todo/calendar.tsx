@@ -31,7 +31,15 @@ import {
 } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { AddTask, type ComposerWeek, startTask, useDraft } from "./composer";
+import {
+  AddTask,
+  type ComposerWeek,
+  clearTyped,
+  leaveTyped,
+  startTask,
+  typeOnDay,
+  useDraft,
+} from "./composer";
 import { TaskCard, TaskCardSkeleton, TaskFace } from "./task-card";
 import type { ViewProps } from "./todo-lists";
 import { useJustChecked } from "./todo-undo";
@@ -159,7 +167,15 @@ function AddOnDayPopover({
   const [open, setOpen] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next, { reason }) => {
+        if (next) typeOnDay(date, week);
+        else if (reason === "escape-key") clearTyped();
+        else leaveTyped();
+        setOpen(next);
+      }}
+    >
       {trigger}
       {anchor ? <PopoverAnchor virtualRef={anchor} /> : null}
       <PopoverContent
@@ -195,7 +211,14 @@ function AddOnDayButton({
       variant="ghost"
       size="icon-sm"
       aria-label={words}
-      onClick={phone ? () => startTask(date) : undefined}
+      onClick={
+        phone
+          ? () => {
+              typeOnDay(date, week);
+              startTask(date);
+            }
+          : undefined
+      }
       // Its icon lines up with the cards' edge, not its empty padding.
       className="-mr-1.5 ml-auto text-muted max-md:-mr-2"
     >

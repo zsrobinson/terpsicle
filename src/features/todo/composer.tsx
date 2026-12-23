@@ -31,6 +31,7 @@ import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Kbd } from "~/ui/kbd";
+import { POPUP_CARD } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
 import {
   Select,
@@ -108,9 +109,60 @@ export function stopTask(): void {
 
 // ---------- The one being typed ----------
 
+/** What's been typed and picked in a form so far. */
+interface Typed {
+  text: string;
+  /** What was picked over what the form starts with, once anything has been. */
+  picked: QuickAddBase | null;
+  /**
+   * Kinds no longer read from the words: one that was picked, and, in a task
+   * being changed, one its title already had ("Read Friday's handout").
+   */
+  settled: ReadonlySet<QuickAddKind>;
+}
+
+const NOTHING_TYPED: Typed = { text: "", picked: null, settled: new Set() };
+
+/**
+ * The new task being written, one for every place it can be: a press outside
+ * the form closes it and keeps the words, for the panel, a day or a phone's
+ * sheet to bring back. Esc and Add clear it.
+ */
+export const useTyped = create<Typed>()(() => NOTHING_TYPED);
+
+export function clearTyped(): void {
+  useTyped.setState(NOTHING_TYPED);
+}
+
+/** A form closing: the words stay, but not a day or course for no words. */
+export function leaveTyped(): void {
+  if (useTyped.getState().text.trim() === "") clearTyped();
+}
+
+/** What a new task starts with: the course the week's narrowed to. */
+function newTask(week: ComposerWeek): QuickAddBase {
+  return { ...NOTHING_SET, courseCode: week.narrowedTo ?? null };
+}
+
+/** A day pressed is the task's, in place of one the kept words named. */
+export function typeOnDay(date: IsoDate, week: ComposerWeek): void {
+  const { text, picked, settled } = useTyped.getState();
+  const parse = parseQuickAdd(text, {
+    now: Date.now(),
+    courses: week.courses,
+    ignore: settled,
+  });
+  const named = parse.parts.some((part) => part.kind === "date");
+  useTyped.setState({
+    text: withoutWords(text, parse, ["date"]),
+    picked: { ...(picked ?? newTask(week)), dueDate: date },
+    settled: named ? new Set<QuickAddKind>([...settled, "date"]) : settled,
+  });
+}
+
 /** The task being added, for the week to show where it will be (./calendar). */
 interface Draft extends TaskFields {
-  /** The day it was started on, which has the composer itself. */
+  /** The day whose form it's in, which needs no card of it. */
   from: IsoDate | null;
 }
 
@@ -209,8 +261,9 @@ export function TaskForm({
   week,
   label,
   submit,
-  title = "",
-  start = NOTHING_SET,
+  typed: { text, picked, settled },
+  onTyped,
+  start,
   field,
   folded = false,
   flush = false,
@@ -224,9 +277,10 @@ export function TaskForm({
   label: string;
   /** What Enter does, on its button: "Add", "Save". */
   submit: "Add" | "Save";
-  title?: string;
-  /** What the task has before any words: a day clicked, or all it had. */
-  start?: QuickAddBase;
+  typed: Typed;
+  onTyped: (next: Typed) => void;
+  /** What the task has before any words: all it had, or its course. */
+  start: QuickAddBase;
   field: RefObject<HTMLTextAreaElement | null>;
   /** The panel's, at rest: the field alone, one line. */
   folded?: boolean;
@@ -241,50 +295,53 @@ export function TaskForm({
   end?: ReactNode;
   /** `typed`: whether a date, time or course was read from the words. */
   onSubmit: (fields: TaskFields, typed: boolean) => void;
-  /** Esc, with nothing left to take back. */
-  onCancel?: () => void;
+  /** Esc in the field. A popover or sheet closes on it by itself. */
+  onCancel?: (event: KeyboardEvent) => void;
 }) {
   const eastern = useEasternLabel();
   // Read as it's typed: "today" and "5pm" are New York's right now.
   const now = Date.now();
   const today = newYorkClock(now).date;
-  const readWords = (words: string, ignore?: ReadonlySet<QuickAddKind>) =>
-    parseQuickAdd(words, { now, courses: week.courses, ignore });
-  const [text, setText] = useState(title);
-  // What was picked over what it starts with, once anything has been.
-  const [picked, setPicked] = useState<QuickAddBase | null>(null);
   const base = picked ?? start;
-  // Kinds no longer read from the words: one that was picked, and, in a task
-  // being changed, one its title already had ("Read Friday's handout").
-  const [settled, setSettled] = useState<ReadonlySet<QuickAddKind>>(
-    () => new Set(title ? readWords(title).parts.map((p) => p.kind) : []),
-  );
-  const parse = readWords(text, settled);
+  const parse = parseQuickAdd(text, {
+    now,
+    courses: week.courses,
+    ignore: settled,
+  });
   const due = quickAddDue(parse, base);
   const fields = quickAddFields(text, parse, base);
-  const wordsClass = cn(WORDS, flush ? "pr-2" : "px-2");
+  const wordsClass = cn(
+    WORDS,
+    flush ? "pr-2" : "px-2",
+    folded && "overflow-hidden whitespace-pre",
+  );
   const describedBy = useId();
   const id = useId();
 
-  const reset = () => {
-    setText(title);
-    setPicked(null);
-    setSettled(new Set());
-  };
+  // Words already there are gone on from their end.
+  useEffect(() => {
+    const el = field.current;
+    el?.setSelectionRange(el.value.length, el.value.length);
+  }, [field]);
 
   /** Something picked: it takes the place of the words read as the same. */
   const pick = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
-    setText(withoutWords(text, parse, kinds));
-    setPicked({ ...base, ...next });
-    setSettled(new Set([...settled, ...kinds]));
+    onTyped({
+      text: withoutWords(text, parse, kinds),
+      picked: { ...base, ...next },
+      settled: new Set([...settled, ...kinds]),
+    });
   };
   /** Not a date, or not a course: its words are the title's again. */
   const clear = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
-    setPicked({ ...base, ...next });
-    setSettled(new Set([...settled, ...kinds]));
+    onTyped({
+      text,
+      picked: { ...base, ...next },
+      settled: new Set([...settled, ...kinds]),
+    });
   };
 
-  const preview = previewFrom !== undefined && fields !== null;
+  const preview = previewFrom !== undefined && !folded && fields !== null;
   const { courseCode, dueDate, dueTime } = due;
   const words = fields?.title ?? "";
   useEffect(() => {
@@ -305,7 +362,6 @@ export function TaskForm({
     event?.preventDefault();
     if (!fields) return;
     onSubmit(fields, parse.parts.length > 0);
-    if (submit === "Add") reset();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -314,10 +370,7 @@ export function TaskForm({
       event.preventDefault();
       send();
     }
-    if (event.key !== "Escape" || !onCancel) return;
-    event.stopPropagation();
-    if (text === title && picked === null) onCancel();
-    else reset();
+    if (event.key === "Escape") onCancel?.(event);
   };
 
   return (
@@ -355,7 +408,13 @@ export function TaskForm({
             }
             value={text}
             // One line, however it's pasted.
-            onChange={(e) => setText(e.target.value.replace(/\s*\n\s*/g, " "))}
+            onChange={(e) =>
+              onTyped({
+                text: e.target.value.replace(/\s*\n\s*/g, " "),
+                picked,
+                settled,
+              })
+            }
             onKeyDown={onKeyDown}
             className={cn(
               "ph-no-capture absolute inset-0 size-full resize-none overflow-hidden bg-transparent text-fg outline-hidden placeholder:text-muted",
@@ -494,37 +553,44 @@ export function useSendTask(week: ComposerWeek) {
 export function AddTask({
   week,
   from = null,
+  blank = false,
   onAdded,
+  onCancel,
   ...form
 }: Pick<
   Parameters<typeof TaskForm>[0],
   "week" | "field" | "folded" | "flush" | "onCancel"
 > & {
-  /** The day it's started on. */
+  /** The day whose form this is (`typeOnDay` gave the task that day). */
   from?: IsoDate | null;
+  /** The panel's, while the words are in another form. */
+  blank?: boolean;
   onAdded?: () => void;
 }) {
   const send = useSendTask(week);
-  const start: QuickAddBase = {
-    ...NOTHING_SET,
-    dueDate: from,
-    courseCode: week.narrowedTo ?? null,
-  };
+  const typed = useTyped();
   return (
     <TaskForm
       {...form}
       week={week}
       label="New task"
       submit="Add"
-      start={start}
+      typed={blank ? NOTHING_TYPED : typed}
+      onTyped={useTyped.setState}
+      start={newTask(week)}
       previewFrom={from}
-      onSubmit={(fields, typed) => {
+      onCancel={(event) => {
+        clearTyped();
+        onCancel?.(event);
+      }}
+      onSubmit={(fields, read) => {
         track("todo_task_added", {
           date: fields.dueDate !== null,
           time: fields.dueTime !== null,
           course: fields.courseCode !== null,
-          typed,
+          typed: read,
         });
+        clearTyped();
         send(newTaskUid(), fields);
         onAdded?.();
       }}
@@ -553,12 +619,23 @@ export function EditTask({
   const send = useSendTask(week);
   const [{ title, ...start }] = useState(task);
   const [base] = useState<QuickAddBase>(start);
+  const [typed, setTyped] = useState<Typed>(() => ({
+    text: title,
+    picked: null,
+    settled: new Set(
+      parseQuickAdd(title, {
+        now: Date.now(),
+        courses: week.courses,
+      }).parts.map((part) => part.kind),
+    ),
+  }));
   return (
     <TaskForm
       week={week}
       label="Title"
       submit="Save"
-      title={title}
+      typed={typed}
+      onTyped={setTyped}
       start={base}
       field={field}
       flush={flush}
@@ -572,9 +649,9 @@ export function EditTask({
 }
 
 /**
- * The panel's: one line at rest, and the whole form once you're in it, over
- * what's below, so the panel holds still. It stays open while there's
- * something in it.
+ * The panel's: one line at rest, and the whole form once you're in it, raised
+ * over what's below as a popover is, so the panel holds still. A press
+ * outside folds it again, its line saying what's been typed.
  */
 export function PanelComposer({
   week,
@@ -584,37 +661,54 @@ export function PanelComposer({
   className?: string;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const [inside, setInside] = useState(false);
-  const typing = useDraft((s) => s.draft !== null && s.draft.from === null);
-  const open = inside || typing;
+  const [open, setOpen] = useState(false);
+  const elsewhere = useDraft((s) => s.draft !== null && s.draft.from !== null);
   const asked = useAddRequest((s) => s.open);
   useEffect(() => {
     if (!asked) return;
     stopTask();
     field.current?.focus({ preventScroll: true });
   }, [asked]);
+  // React's events come up through the pickers' popups too, wherever they
+  // are on the page: a press or focus that didn't pass here is outside.
+  const inside = useRef<Event>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onEvent = (event: Event) => {
+      if (inside.current === event) return;
+      // Focus a picker hands back as it closes doesn't reach React.
+      if (event.target instanceof Node && box.current?.contains(event.target))
+        return;
+      leaveTyped();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onEvent);
+    document.addEventListener("focusin", onEvent);
+    return () => {
+      document.removeEventListener("pointerdown", onEvent);
+      document.removeEventListener("focusin", onEvent);
+    };
+  }, [open]);
   return (
     <div className={cn("relative h-8 finger:h-11", className)}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: watches focus come and go; its controls are its own */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: watches presses and focus come and go; its controls are its own */}
       <div
         ref={box}
-        // The pickers' popups are this box's too: React's focus events come
-        // up through them.
-        onFocus={() => setInside(true)}
-        onBlur={(e) => {
-          if (!box.current?.contains(e.relatedTarget)) setInside(false);
+        onPointerDown={(e) => {
+          inside.current = e.nativeEvent;
+        }}
+        onFocus={(e) => {
+          inside.current = e.nativeEvent;
+          setOpen(true);
         }}
         className={cn(
-          "absolute focus-ring-within ring-1 ring-inset transition-[box-shadow]",
+          "absolute",
           open
-            ? cn(
-                // Lifted off its place by its own padding: the words don't move.
-                "-inset-x-1 -top-1 z-30 bg-popover shadow-pop ring-hairline",
-                RADIUS.container,
-              )
+            ? // Lifted off its place by its own padding: the words don't move.
+              cn(POPUP_CARD, "-inset-x-1 -top-1 z-30")
             : cn(
-                "inset-0 bg-bg ring-hairline hover:ring-hairline-strong",
+                "inset-0 bg-bg ring-1 ring-hairline ring-inset hover:ring-hairline-strong",
                 RADIUS.control,
               ),
         )}
@@ -623,7 +717,12 @@ export function PanelComposer({
           week={week}
           field={field}
           folded={!open}
-          onCancel={() => field.current?.blur()}
+          blank={elsewhere}
+          onCancel={(event) => {
+            event.stopPropagation();
+            setOpen(false);
+            field.current?.blur();
+          }}
         />
       </div>
     </div>

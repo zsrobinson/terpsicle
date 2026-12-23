@@ -450,7 +450,8 @@ function WeekSection({
         }
       />
       {ready && total.total > 0 ? (
-        <div className="mx-4 mb-2">
+        // Room before the courses: the open field (./composer) ends in it.
+        <div className="mx-4 mb-6">
           <ProgressBar
             progress={total}
             label={`${title}, every course`}
@@ -481,7 +482,7 @@ function WeekSection({
         </RowList>
       ) : (
         <div aria-hidden="true">
-          <Skeleton className="mx-4 mb-2 h-0.5" />
+          <Skeleton className="mx-4 mb-6 h-0.5" />
           {["w-20", "w-20", "w-20"].map((width, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: they never reorder
             <ListRow key={i} lead={<Skeleton className="size-2" />}>

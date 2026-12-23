@@ -61,6 +61,7 @@ import { Toaster } from "~/ui/sonner";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { TooltipProvider } from "~/ui/tooltip";
 import { Route as TodoRoute } from "../../routes/todo.index";
+import { clearTyped, stopTask } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
@@ -284,6 +285,7 @@ beforeEach(() => {
   window.localStorage.clear();
   showSyncedPrefs({});
   resetTodoMutations();
+  clearTyped();
   queries = createTestQueryClient();
 });
 
@@ -1272,6 +1274,27 @@ describe("the week in a narrow window", () => {
     }
   });
 
+  it("says a late item is overdue in the week's own words, not how long ago", async () => {
+    fakeClient({
+      items: [
+        aTodoItem({
+          dueDate: "2026-09-28",
+          dueAt: "2026-09-28T14:00:00.000Z",
+        }),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    try {
+      renderTodo();
+      const card = await screen.findByRole("button", { name: "Project 2" });
+      expect(card).toHaveAccessibleDescription(/Overdue ?10am/);
+      expect(screen.queryByText(/^Due .* ago$/)).toBeNull();
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
   it("counts down to what's due today, with the exact time in a tooltip and for a screen reader", async () => {
     fakeClient({
       items: [
@@ -1973,6 +1996,102 @@ describe("the composer", () => {
     expect(await screen.findByText("Lab writeup")).toBeVisible();
   });
 
+  describe("a press outside", () => {
+    async function start() {
+      const client = fakeClient({ items: [aTodoItem()] });
+      signedIn();
+      renderTodo();
+      const user = userEvent.setup();
+      const panel = await screen.findByRole("form", { name: "Add a task" });
+      const field = within(panel).getByRole("textbox", { name: "New task" });
+      const outside = await screen.findByText("Your tasks");
+      const day = (name: string) =>
+        user.click(
+          screen.getByRole("button", { name: `Add a task on ${name}` }),
+        );
+      const onDay = (name: string) =>
+        screen.findByRole("dialog", { name: `Add a task on ${name}` });
+      return { client, user, panel, field, outside, day, onDay };
+    }
+
+    it("folds the panel's form and keeps the words, for it and for a day", async () => {
+      const { client, user, panel, field, outside, day, onDay } = await start();
+      await user.type(field, "Lab writeup fri 3pm");
+      await user.click(outside);
+      expect(within(panel).queryByRole("button")).toBeNull();
+      expect(field).toHaveValue("Lab writeup fri 3pm");
+      expect(screen.queryByTestId("todo-draft")).toBeNull();
+      await user.click(field);
+      expect(
+        within(panel).getByRole("button", { name: "Due: Fri, Oct 2, 3pm" }),
+      ).toBeVisible();
+      // The day clicked is the day; the rest is as it was.
+      await day("Wed, Sep 30");
+      const form = await onDay("Wed, Sep 30");
+      expect(within(form).getByRole("textbox")).toHaveValue("Lab writeup 3pm");
+      expect(
+        within(form).getByRole("button", { name: "Due: Wed, Sep 30, 3pm" }),
+      ).toBeVisible();
+      await user.click(within(form).getByRole("button", { name: "Add task" }));
+      expect(client.saveTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Lab writeup",
+          dueDate: "2026-09-30",
+          dueTime: 15 * 60,
+        }),
+      );
+      // Added, so there's nothing to bring back.
+      await waitFor(() => expect(field).toHaveValue(""));
+    });
+
+    it("keeps a day's words too, and Escape clears them", async () => {
+      const { user, panel, field, outside, day, onDay } = await start();
+      await day("Wed, Sep 30");
+      await onDay("Wed, Sep 30");
+      await user.keyboard("Lab writeup");
+      await user.click(outside);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await user.click(field);
+      expect(field).toHaveValue("Lab writeup");
+      expect(
+        within(panel).getByRole("button", { name: "Due: Wed, Sep 30" }),
+      ).toBeVisible();
+      await user.keyboard("{Escape}");
+      expect(field).toHaveValue("");
+      expect(within(panel).queryByRole("button")).toBeNull();
+      // Nothing typed on a day leaves nothing behind, the day included.
+      await day("Thu, Oct 1");
+      await onDay("Thu, Oct 1");
+      await user.click(outside);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await user.click(field);
+      expect(
+        within(panel).getByRole("button", { name: "Due: No date" }),
+      ).toBeVisible();
+      await day("Wed, Sep 30");
+      await onDay("Wed, Sep 30");
+      await user.keyboard("Lab writeup{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(field).toHaveValue("");
+    });
+
+    it("isn't one in the pickers, even before any words", async () => {
+      const { user, panel, field } = await start();
+      await user.click(field);
+      await user.click(
+        within(panel).getByRole("button", { name: "Due: No date" }),
+      );
+      const picker = await screen.findByRole("dialog", { name: "Due" });
+      await user.click(
+        within(picker).getByRole("button", { name: "Tomorrow" }),
+      );
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(
+        within(panel).getByRole("button", { name: "Due: Tue, Sep 29" }),
+      ).toBeVisible();
+    });
+  });
+
   it("takes a task off again when it didn't save, and says so", async () => {
     const client = fakeClient({ items: [aTodoItem()] });
     client.saveTask.mockRejectedValueOnce(new Error("offline"));
@@ -2548,6 +2667,18 @@ describe("on a phone", () => {
       within(main).getByRole("button", { name: "Add a task on Tue, Sep 29" }),
     );
     sheet = await screen.findByRole("dialog", { name: "Add a task" });
+    expect(
+      within(sheet).getByRole("button", { name: "Due: Tue, Sep 29" }),
+    ).toBeVisible();
+    // A tap above the sheet closes it; the drawer's + brings the words back.
+    await user.type(within(sheet).getByRole("textbox"), "Lab writeup");
+    act(() => stopTask());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Add a task" })).toBeNull(),
+    );
+    await user.click(add);
+    sheet = await screen.findByRole("dialog", { name: "Add a task" });
+    expect(within(sheet).getByRole("textbox")).toHaveValue("Lab writeup");
     expect(
       within(sheet).getByRole("button", { name: "Due: Tue, Sep 29" }),
     ).toBeVisible();

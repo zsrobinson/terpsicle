@@ -6,6 +6,7 @@ import {
   AddTask,
   type ComposerWeek,
   EditTask,
+  leaveTyped,
   stopTask,
   useAddRequest,
 } from "./composer";
@@ -136,7 +137,15 @@ export function AddSheet({ week }: { week: ComposerWeek }) {
   // A request left open as the page closes isn't the next page's.
   useEffect(() => stopTask, []);
   return (
-    <TaskSheet title="Add a task" open={open} field={field} onClose={stopTask}>
+    <TaskSheet
+      title="Add a task"
+      open={open}
+      field={field}
+      onClose={() => {
+        leaveTyped();
+        stopTask();
+      }}
+    >
       <AddTask week={week} from={date} field={field} flush onAdded={stopTask} />
     </TaskSheet>
   );

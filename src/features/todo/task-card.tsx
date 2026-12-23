@@ -153,8 +153,7 @@ export function TaskFace({
           <span className="col-start-2 flex min-w-0 flex-wrap gap-x-1.5">
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
-              // Overdue is said, not only colored (a countdown says "ago"
-              // itself): its own word, as the code and the time are, no dot
+              // Overdue is said, not only colored: its own word, as the code and the time are, no dot
               // to leave behind. With the time it's one piece, which takes
               // a line of its own before it breaks in two.
               <span
@@ -163,9 +162,7 @@ export function TaskFace({
                   overdue && cn("bg-warn-soft px-1 text-warn", RADIUS.mark),
                 )}
               >
-                {overdue && exact === null && !late ? (
-                  <span>Overdue</span>
-                ) : null}
+                {overdue && !late ? <span>Overdue</span> : null}
                 {exact === null ? (
                   <span className="whitespace-nowrap">{time}</span>
                 ) : (
@@ -223,9 +220,12 @@ export function TaskCard({
   const done = props.done.has(item.uid);
   const { course, color } = props.look(item);
   const overdue = !done && isOverdue(item, props.now, props.today);
-  // In a list there's room to count the hours on the day itself.
+  // In a list there's room to count down the hours on the day itself. Once
+  // it's late, it says "Overdue 8pm" as the week's columns do.
   const relative =
-    roomy && !done ? relativeDue(item, props.now, props.today) : null;
+    roomy && !done && !overdue
+      ? relativeDue(item, props.now, props.today)
+      : null;
   const via = roomy ? "list" : "week";
   const justChecked = useCheckHere(item.uid, roomy);
   const [open, setOpen] = useState(false);
