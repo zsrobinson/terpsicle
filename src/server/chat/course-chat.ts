@@ -539,7 +539,10 @@ export class CourseChat extends DurableObject<Env> {
   ): Promise<void> {
     const { req, room } = frame;
     const row = await this.#inTurn(att.user, async () => {
-      if (!(await this.#writeGate(ws, att, room, req))) return null;
+      const gate = await this.#writeGate(ws, att, room, req, {
+        deleting: true,
+      });
+      if (!gate) return null;
       // Read after the wait above: one that went up meanwhile leaves a
       // tombstone, since classmates have it.
       const own = this.#ownMessage(ws, att, room, frame.id, req);
@@ -1578,12 +1581,14 @@ export class CourseChat extends DurableObject<Env> {
    * Whether the person may write in the room now: they can read it, the
    * term isn't over, Chat isn't read-only, the room is still listed, and
    * no admin block holds them. Sends the error and returns null otherwise.
+   * `deleting`: a read-only room still lets you take back your own words.
    */
   async #writeGate(
     ws: WebSocket,
     att: Attachment,
     room: RoomId,
     req: string,
+    { deleting = false } = {},
   ): Promise<{ course: ChatCourse; profile: ChatProfile } | null> {
     const [course, profile] = await Promise.all([
       this.#course(),
@@ -1599,9 +1604,10 @@ export class CourseChat extends DurableObject<Env> {
       return null;
     }
     if (
-      !att.canSend ||
-      this.#isReadOnly(course, now) ||
-      !isListedRoom(course.tree, room)
+      !deleting &&
+      (!att.canSend ||
+        this.#isReadOnly(course, now) ||
+        !isListedRoom(course.tree, room))
     ) {
       this.#error(ws, req, "read-only");
       return null;

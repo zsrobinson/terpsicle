@@ -35,7 +35,6 @@ The primary research behind the spec, kept close to verbatim so implementers get
   - `/soc/autocomplete/instructor?...` returns ids like "LAST,FIRSTMIDDLE";
   - `/soc/buildings/{CODE}%20{ROOM}` is an HTML popup that maps a 3-letter code to a **building number** (IRB = 432). This is the join key to map data.
 - **Robots and rate limits:** `robots.txt` is a 404; there are no rate-limit headers. It sits behind an AWS load balancer on an old stack (jQuery 1.8, Java). Be polite: gzip, concurrency ≤ 4, a descriptive User-Agent with contact info, backoff.
-- v1's selector code is in `reference/v1/` (`scrape-*.ts`, `from-soc.ts`).
 
 ### PlanetTerp (planetterp.com/api/v1): alive, lightly maintained
 - `api.planetterp.com` 301s to `https://planetterp.com/api/v1`.
@@ -49,7 +48,7 @@ The primary research behind the spec, kept close to verbatim so implementers get
 It has no 202701, `/professors` returns 502, it was last committed Jan 2024, and `/map/buildings` has 421 buildings but only 108 codes (IRB's is blank).
 
 ### Buildings and campus routing
-Buildings come from UMD's public ArcGIS layer (§5.2), joined to Testudo's codes through the building popup (§5.1.6), and walks from UMD's own routing network (§5.3), as v1's `dev` branch did (`reference/v1/gis.ts`). A straight line is never drawn: without real geometry, the map is hidden.
+Buildings come from UMD's public ArcGIS layer (§5.2), joined to Testudo's codes through the building popup (§5.1.6), and walks from UMD's own routing network (§5.3). A straight line is never drawn: without real geometry, the map is hidden.
 
 ### Academic calendar
 `https://provost.umd.edu/calendar.md` is clean Markdown (e.g. Fall 2026 classes start Aug 31, Fall Break Oct 12–13). The registrar's calendar pages return 403 to curl. Use it for .ics exclusions.

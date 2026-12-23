@@ -1568,6 +1568,65 @@ describe("a conversation", () => {
     });
   });
 
+  it("lets you delete your own message in a read-only room, and change nothing else", async () => {
+    const { student, classmate } = await twoPeople();
+    const before = await student.join([courseRoom]);
+    const id = await published(before.client, courseRoom, "oops");
+    const other = await published(before.client, courseRoom, "my number is…");
+    const b = await classmate.join([courseRoom]);
+    const theirs = await published(b.client, courseRoom, "see you all");
+
+    // Chat is read-only for everyone.
+    const a = await student.join([courseRoom], "read");
+    const edit = a.client.req();
+    a.client.send({
+      type: "edit",
+      req: edit,
+      room: courseRoom,
+      id,
+      text: "never mind",
+    });
+    expect((await a.client.error(edit)).code).toBe("read-only");
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    expect(
+      (await a.client.next("ack", (f) => f.req === req)).message,
+    ).toMatchObject({ id, deleted: true, text: "" });
+    await b.client.next(
+      "message",
+      (f) => f.message.id === id && f.message.deleted,
+    );
+    const notMine = a.client.req();
+    a.client.send({
+      type: "delete",
+      req: notMine,
+      room: courseRoom,
+      id: theirs,
+    });
+    expect((await a.client.error(notMine)).code).toBe("not-yours");
+
+    // The term is over.
+    await runInDurableObject(stub(), (_i, state) => {
+      state.storage.sql.exec(
+        "UPDATE meta SET value = ?1 WHERE key = 'read_only_at'",
+        String(Date.now() - 1),
+      );
+    });
+    await runDurableObjectAlarm(stub());
+    const after = await student.join([courseRoom]);
+    expect(after.welcome.rooms[0]?.writable).toBe(false);
+    const late = after.client.req();
+    after.client.send({
+      type: "delete",
+      req: late,
+      room: courseRoom,
+      id: other,
+    });
+    expect(
+      (await after.client.next("ack", (f) => f.req === late)).message,
+    ).toMatchObject({ id: other, deleted: true });
+  });
+
   it("deletes a message only its author saw entirely, with no tombstone", async () => {
     const { student } = await twoPeople();
     const a = await student.join([courseRoom]);
@@ -1874,6 +1933,18 @@ describe("a conversation", () => {
     expect((await unreadFor(classmate)).rooms[0]?.unread).toBe(1);
     const again = await classmate.join([courseRoom]);
     expect(again.welcome.rooms[0]?.unread).toBe(1);
+  });
+
+  it("doesn't count a message its author deleted as unread", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const first = await published(a.client, courseRoom, "one");
+    await published(a.client, courseRoom, "two");
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id: first });
+    await a.client.next("ack", (f) => f.req === req);
+    const b = await classmate.join([courseRoom]);
+    expect(b.welcome.rooms[0]?.unread).toBe(1);
   });
 
   it("puts a stale chat/unread count right once the room's object says nothing is unread (review r20)", async () => {
@@ -3341,6 +3412,24 @@ describe("mentions and replies", () => {
         read_at: null,
       },
     ]);
+  });
+
+  it("notifies nobody when the person mentioned has left, whoever shares their first name", async () => {
+    const { student } = await twoPeople();
+    await signIn("tadmin"); // In the class until they dropped it.
+    const rename = env.DB.prepare("UPDATE users SET name = ?2 WHERE id = ?1");
+    await env.DB.batch([
+      rename.bind("tclassmate", "Hannah Lee"),
+      rename.bind("tadmin", "Hannah Leemans"),
+    ]);
+    const a = await student.join([courseRoom]);
+    await published(a.client, courseRoom, "@Hannah Leemans did you get 3b?");
+    expect(pushes()).toEqual([]);
+    expect(await rows()).toEqual([]);
+    // Their first name alone is still the Hannah who's here.
+    await published(a.client, courseRoom, "@Hannah did you get 3b?");
+    await vi.waitFor(() => expect(pushes()).toHaveLength(1));
+    expect(pushes()[0]?.userId).toBe("tclassmate");
   });
 
   it("keeps a section room's mentions to its section", async () => {

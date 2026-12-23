@@ -193,3 +193,61 @@ test("a section's row opens the same sheet, sign-in to watch it in its own pane"
   await expect(sheet).toBeHidden();
   await expect(liveToasts(page)).toContainText("0101");
 });
+
+test("Back closes a menu a step at a time, and the page stays", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.goto("/schedule?demo=1");
+  await page.goto("/schedule/course/CMSC351");
+  await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
+  await raiseDrawer(page);
+  const url = page.url();
+  // The phone's gesture. `page.goBack()` waits for a page that never comes.
+  const back = () => page.evaluate(() => history.back());
+  const row = page.locator("[data-section='0101']");
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await row.getByRole("button", { name: "Actions for 0101" }).tap();
+  const sheet = page.getByRole("dialog", { name: "CMSC351 0101" });
+  await settle(page);
+  // The list's row, then the pane's own way back, which has the same words.
+  const watch = sheet.getByRole("menuitem", { name: /^Watch for a seat/ });
+  const signIn = sheet.getByRole("menuitem", { name: /^Sign in/ });
+  await watch.tap();
+  await expect(signIn).toBeVisible();
+  // Out of the pane first, onto the row it opened from.
+  await back();
+  await expect(signIn).toBeHidden();
+  await expect(watch).toBeFocused();
+  await expect(sheet).toBeVisible();
+  // Then out of the menu.
+  await back();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId("sections")).toBeVisible();
+  expect(page.url()).toBe(url);
+  // With nothing open it's the page's own Back again.
+  await back();
+  await expect(page).not.toHaveURL(url);
+});
+
+test("a term picked with a course open leaves the course behind", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.goto("/schedule?demo=1");
+  await expect(page.locator("[data-workbench-drawer]")).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.goto("/schedule/course/CMSC351");
+  await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^Spring 2027, / }).tap();
+  const sheet = page.locator('[data-slot="action-sheet"]');
+  await settle(page);
+  await sheet
+    .getByRole("menuitemradio", { name: /^Summer 2026/ })
+    .tap({ timeout: 10_000 });
+  await expect(
+    page.getByRole("button", { name: /^Summer 2026/ }),
+  ).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/term=202605/);
+  await expect(page).not.toHaveURL(/CMSC351/);
+});

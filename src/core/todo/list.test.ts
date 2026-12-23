@@ -9,9 +9,11 @@ import {
   dueWords,
   feedWords,
   fetchProblemWords,
+  isOver,
   isOverdue,
   itemCourse,
   newYorkClock,
+  relativeDue,
 } from "./list";
 
 // 2026-09-29 is a Tuesday.
@@ -20,6 +22,33 @@ const NOW = Date.parse("2026-09-29T16:00:00.000Z");
 
 const item = (uid: string, dueDate: string, extra = {}) =>
   aTodoItem({ uid, dueDate, dueAt: null, title: uid, ...extra });
+
+describe("an event that's past", () => {
+  const event = (dueAt: string | null, dueDate: string) =>
+    aTodoItem({ kind: "event", dueAt, dueDate });
+
+  it("is over, never overdue", () => {
+    for (const item of [
+      event("2026-09-29T15:00:00.000Z", TODAY),
+      event(null, "2026-09-28"),
+    ]) {
+      expect(isOverdue(item, NOW, TODAY)).toBe(false);
+      expect(isOver(item, NOW, TODAY)).toBe(true);
+    }
+    expect(isOver(event(null, TODAY), NOW, TODAY)).toBe(false);
+    expect(
+      isOver(aTodoItem({ dueAt: null, dueDate: "2026-09-28" }), NOW, TODAY),
+    ).toBe(false);
+  });
+
+  it("keeps its clock time, where a deadline says how long ago", () => {
+    const at = "2026-09-29T14:00:00.000Z";
+    expect(relativeDue(event(at, TODAY), NOW, TODAY)).toBeNull();
+    expect(
+      relativeDue(aTodoItem({ dueAt: at, dueDate: TODAY }), NOW, TODAY),
+    ).toBe("Due 2 hours ago");
+  });
+});
 
 describe("isOverdue", () => {
   it("is past its time, or past its day when it has none", () => {

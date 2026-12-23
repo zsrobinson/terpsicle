@@ -15,7 +15,7 @@ import { focusBackQuietly } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
 
 // The kit's dropdown menu, on Base UI's Menu, in Ink: a raised card with a
-// hairline, 14px items and a quick pop-in (reference prototype `Menu`).
+// hairline, 14px items and a quick pop-in.
 
 function DropdownMenu({ modal = false, ...props }: MenuPrimitive.Root.Props) {
   // Not modal: a modal menu locks the page's scroll and blocks the rest of

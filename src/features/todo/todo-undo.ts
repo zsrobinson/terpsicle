@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { TodoItem } from "~/core/schema";
 import { modKey } from "~/lib/shortcuts";
-import { dismissToast, type UndoToast, undoToast } from "~/ui/toast";
+import { dismissToast, toastIsUp, type UndoToast, undoToast } from "~/ui/toast";
 
 // Undo for what you change in Todo, from /todo or Home. Every change that
 // offers Undo is a step here, so ⌘Z and the button on screen run the same
@@ -20,12 +20,13 @@ interface Step {
   withdraw: () => void;
   /** Its toast is still up. */
   toast: boolean;
+  /** Which of its toasts is the latest, as its words change. */
+  showing?: symbol;
 }
 
 /**
- * By toast id, the latest change last. One per id, as toasts are: a second
- * delete takes the first one's place. A step outlives its toast, until you
- * leave the page.
+ * By toast id, the latest change last. One per id, as toasts are. A step
+ * outlives its toast, until you leave the page.
  */
 const steps = new Map<string, Step>();
 
@@ -103,26 +104,101 @@ function addStep(id: string, undo: () => void, toast: boolean): Step {
   return step;
 }
 
-/**
- * Says what changed in a toast with Undo, which ⌘Z runs too. Returns what to
- * call if the change doesn't go through.
- */
-export function offerUndo(
-  toast: Omit<UndoToast, "shortcut" | "onDone"> & { tooltip: string },
-): () => void {
+type Offer = Omit<UndoToast, "shortcut" | "onDone"> & { tooltip: string };
+
+/** The step's toast, with Undo, or its new words in place. */
+function showStep(step: Step, toast: Omit<Offer, "onUndo">): void {
   const { id } = toast;
-  const step = addStep(id, toast.onUndo, true);
+  // New words settle the toast they replace, which isn't the step's end.
+  const showing = Symbol(id);
+  step.showing = showing;
   undoToast({
     ...toast,
     shortcut: modKey("Z"),
     onUndo: step.undo,
     onDone: () => {
+      if (step.showing !== showing) return;
       step.toast = false;
       // It outlasted its page: nothing takes ⌘Z for it any more.
       if (pages === 0 && steps.get(id) === step) steps.delete(id);
     },
   });
+}
+
+/**
+ * Says what changed in a toast with Undo, which ⌘Z runs too. Returns what to
+ * call if the change doesn't go through.
+ */
+export function offerUndo(toast: Offer): () => void {
+  const step = addStep(toast.id, toast.onUndo, true);
+  showStep(step, toast);
   return step.withdraw;
+}
+
+interface Deleted {
+  title: string;
+  undo: () => void;
+}
+
+/** What the last delete's Undo puts back. */
+let deleted: { step: Step; tasks: Deleted[] } | null = null;
+
+function showDeleted(
+  id: string,
+  { step, tasks }: { step: Step; tasks: readonly Deleted[] },
+): void {
+  const [only, ...more] = tasks;
+  if (!only) return;
+  showStep(step, {
+    id,
+    message:
+      more.length === 0
+        ? `Deleted ${only.title}`
+        : `Deleted ${tasks.length} tasks`,
+    tooltip: `Put ${more.length === 0 ? "it" : "them"} back on the list`,
+  });
+}
+
+/**
+ * Undo for a deleted task. One deleted while the last one's toast is up joins
+ * it: "Deleted 2 tasks", and one Undo puts both back. Returns what to call if
+ * the delete doesn't go through: the toast goes, or is about the others.
+ */
+export function offerDeleteUndo(
+  id: string,
+  title: string,
+  undo: () => void,
+): () => void {
+  const task: Deleted = { title, undo };
+  const last = deleted;
+  const joins =
+    last !== null && steps.get(id) === last.step && toastIsUp(id)
+      ? last.tasks
+      : [];
+  const tasks = [...joins, task];
+  const step = addStep(
+    id,
+    () => {
+      for (const each of tasks) each.undo();
+    },
+    true,
+  );
+  deleted = { step, tasks };
+  showDeleted(id, deleted);
+  return () => {
+    const now = deleted;
+    const at = now?.tasks.indexOf(task) ?? -1;
+    if (!now || at === -1 || steps.get(id) !== now.step) return;
+    // Its step keeps its place among the changes ⌘Z takes back.
+    now.tasks.splice(at, 1);
+    const up = toastIsUp(id);
+    if (now.tasks.length > 0) {
+      if (up) showDeleted(id, now);
+      return;
+    }
+    now.step.withdraw();
+    dismissToast(id);
+  };
 }
 
 /**

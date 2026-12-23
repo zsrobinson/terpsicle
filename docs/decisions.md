@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### The server's code isn't minified
+2026-12-23 · owner · app-wide
+"if it's code running on the server and not the client then minifying it wouldn't make a ton of sense." It would take the Worker from about 2,300 KB to 1,300 KB gzipped, but nobody downloads it, and errors in production would need source maps to read.
+Revisit if: the Worker nears Cloudflare's size limit, or its size measurably slows its start.
+
 ### Count visits without cookies through PostHog's managed proxy
 2026-12-21 · owner (cookieless tracking and proxy host), agent (scope and safeguards) · app-wide
 "would like us to switch to cookieless tracking, but just setup an ingest proxy with rabbit.zsrobinson.com"
@@ -933,9 +938,15 @@ Revisit if: the owner wants something shown to someone who writes it (a quiet li
 When a chat message touching on self-harm goes up, its writer, and nobody else, sees one quiet line under it: in the US, call or text 988, the Suicide & Crisis Lifeline, or reach out to UMD's Counseling Center. Not a block or a warning: the message is posted as any other. Once per stretch of conversation, so someone who keeps talking about how they feel hears it once. Agent defaults inside it: a stretch ends after 3 hours without another such message; only Llama Guard's self-harm read (S11) earns it, since the rules have no self-harm list and a word list would show it on "this exam is killing me"; the stretch lives in the page's memory per account, so nothing new is stored anywhere. A screen reader hears it once, politely, from the room's status line, and focus never moves (the owner: accessibility goes with the design work).
 Revisit if: writers find it intrusive, Guard shows it on ordinary venting often, or the 988 Lifeline or the Counseling Center's address changes.
 
+### You can delete your own message in a read-only room
+2026-12-23 · owner, picked from the agent's list · one feature
+A room turns read-only when its term ends, and all of Chat can be. The menu still offered Delete there and the server refused it. Your own words are yours to take back for as long as they're kept, so a delete goes through; sending, editing and reacting don't.
+Revisit if: never on its own; the owner decides.
+
 ### Mentions come from the text
 2026-09-27 · agent · one feature
 The object finds "@Name" in a message's text among the room's members each time it's published, instead of the client sending a list of user ids. Nothing new in the protocol or the message rows, and a mention can only reach someone who can read the room. The digest reads message text from the object, so D1 never holds it.
+(changed 2026-12-23, owner's pick: the full name of someone who has left the room notifies nobody. It used to fall back to the first name, and so to a classmate who shares it. Agent, in its build: someone outside the room is matched only as their name is written, capitals and all, so "@Jason do you have it" still reaches Jason when someone else is called Jason Do.)
 Revisit if: two members of a room share a full name often enough that mentions go to the wrong person.
 
 ### Replies, not threads
@@ -1014,6 +1025,11 @@ Revisit if: the sidebar grows past what one column holds. Changed 2026-09-29: th
 2026-09-28 · agent · one feature
 The composer's dates, times and courses come from a small parser of our own (`src/core/todo/quick-add.ts`), not chrono-node: students type a few forms, the composer needs each match's place in the text to mark it, courses are ours to match, and New York's clock is tested there rather than the browser's zone. It adds nothing to `/todo`'s bundle. (changed 2026-12-23: what it reads can be picked too, in the same form; a pick takes the place of the words that said it.)
 Revisit if: people type forms it misses often enough to show in feedback.
+
+### A past event is over, not overdue
+2026-12-23 · owner, picked from the agent's list · one feature
+A lecture or exam from the ELMS calendar said "Overdue" once its time had passed, as if there were something left to hand in. Now only deadlines and tasks are overdue. A past event keeps its day and time, sits under its own day on a phone, and on Home is never a class's next thing to do. It isn't checked off by itself, so the week's count still has it until you do.
+Revisit if: people leave past events unchecked, so the week's count never fills.
 
 ### Own tasks in Todo
 2026-09-27 · owner · one feature
@@ -1368,5 +1384,5 @@ Revisit if: someone who reads at large text finds the bar's words too small, whi
 
 ### A visit to a filter menu is one step back
 2026-12-22 · agent's reading of "Back and Forward undo navigation" (2026-09-26), for the owner to confirm (#494) · Search
-A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu, a phone's sheet or a desktop's, pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. A visit whose picks end where they began takes its entry back, so no Back seems to do nothing. Back with the sheet open closes the sheet and keeps the picks, as it closes any sheet.
+A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu, a phone's sheet or a desktop's, pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. A visit whose picks end where they began takes its entry back, so no Back seems to do nothing. Back with the sheet open closes the sheet and keeps the picks. (changed 2026-12-23, owner's pick: on a phone Back closes any menu's sheet, not only Filters: out of a submenu first, then out of the menu.)
 Revisit if: people expect Back to undo one chip at a time.

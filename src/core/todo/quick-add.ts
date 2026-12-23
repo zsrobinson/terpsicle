@@ -116,7 +116,7 @@ const END = String.raw`(?![\p{L}\p{N}]|['’]\p{L})`;
 const ONE_TIME = String.raw`(?<!\d(?:\s?[ap]m)?(?:[-–]|\s+to\s+)|(?::\d{2}|\d\s?[ap]m)\s+[-–]\s+)`;
 const NOT_FROM = String.raw`(?![-–]\d|\s+(?:to|[-–])\s+\d{1,2}(?::\d{2}|\s?[ap]\.?m))`;
 /** Nor of "fri-sun", "mon/wed", "dec 28-30" or "12/28 to 12/30", the same way. */
-const DAYS = `(?:(?:${WEEKDAY_WORDS})|(?:${MONTH_WORDS})\\.?\\s+\\d{1,2}|\\d{1,2}/\\d{1,2})`;
+const DAYS = `(?:\\d{4}-\\d{2}-\\d{2}|(?:${WEEKDAY_WORDS})|(?:${MONTH_WORDS})\\.?\\s+\\d{1,2}|\\d{1,2}/\\d{1,2})`;
 const TO = String.raw`(?:\s?[-–]\s?|/|\s+to\s+)`;
 const ONE_DAY = `(?<!${START}${DAYS}${TO})`;
 const NOT_FROM_DAY = `(?!${TO}${DAYS}${END}|[-–]\\d{1,2}(?![\\d:]|\\s?[ap]\\.?m))`;
@@ -206,6 +206,12 @@ function clock(
   return hour * 60 + minute;
 }
 
+/** What may follow "by 5" for it to be a time: nothing, a day or a course. */
+const ENDS_BY = new RegExp(
+  `^[\\s,.;!]*(?:$|(?:(?:on|for)\\s+)?(?:(?:next\\s+|this\\s+)?(?:today|tonight|tod|tomorrow|tmrw|tmr|tmw|week|${DAYS})|[a-z]{4}\\s?\\d{3}[a-z]{0,2})${END})`,
+  "iu",
+);
+
 // In order of preference: where two overlap, the earlier rule wins
 // ("exam 2 oct 14" is October 14th, not "2 oct").
 const RULES: readonly Rule[] = [
@@ -223,6 +229,14 @@ const RULES: readonly Rule[] = [
         ? nextMonthDay(month, day, today)
         : isoOf(year, month, day);
     },
+  },
+  {
+    // "2026-10-14", not "2026-12-28 to 2026-12-30"
+    kind: "date",
+    pattern: rx(
+      `${START}${ONE_DAY}${LEAD}(\\d{4})-(\\d{2})-(\\d{2})${END}${NOT_FROM_DAY}`,
+    ),
+    read: (m) => isoOf(Number(m[1]), Number(m[2]), Number(m[3])),
   },
   {
     // "10/14", "10/14/26", "10/14/2026"
@@ -331,7 +345,11 @@ const RULES: readonly Rule[] = [
       `${START}${ONE_TIME}(${LEADS})(\\d{1,2})(?::(\\d{2}))?${END}${NOT_FROM}`,
     ),
     read: (m, { tonight }) => {
-      const at = /(?:at\s+|@\s*)$/i.test(m[1] ?? "");
+      // "due by 5" too, but not "cut it by 5 pages".
+      const after = m.input.slice(m.index + m[0].length);
+      const at =
+        /(?:at\s+|@\s*)$/i.test(m[1] ?? "") ||
+        (/by\s+$/i.test(m[1] ?? "") && ENDS_BY.test(after));
       const [, , hourText = "", minuteText] = m;
       const hour = Number(hourText);
       const twelve = hour >= 1 && hour <= 12;

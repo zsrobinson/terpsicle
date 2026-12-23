@@ -14,6 +14,7 @@ import { TooltipProvider } from "~/ui/tooltip";
 import { TaskRow } from "./todo-item";
 import {
   offerCheckUndo,
+  offerDeleteUndo,
   offerUndo,
   openUndoPage,
   undoLatest,
@@ -99,6 +100,72 @@ describe("Undo at the end of a checked row (10C)", () => {
     expect(inRow()).toBeNull();
     expect(undoLatest()).toBe(false);
     expect(undo).not.toHaveBeenCalled();
+  });
+});
+
+describe("deletes", () => {
+  const undone: string[] = [];
+  const remove = (title: string) => {
+    let withdraw = () => {};
+    act(() => {
+      withdraw = offerDeleteUndo("task", title, () => undone.push(title));
+    });
+    return () => act(withdraw);
+  };
+  beforeEach(() => {
+    undone.length = 0;
+    renderPage();
+  });
+
+  it("one after another, are one toast whose Undo puts them all back", async () => {
+    remove("Essay");
+    expect(await screen.findByText("Deleted Essay")).toBeVisible();
+    remove("Quiz");
+    expect(await screen.findByText("Deleted 2 tasks")).toBeVisible();
+    expect(screen.queryByText("Deleted Essay")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undone).toEqual(["Essay", "Quiz"]);
+    // Taken back: the next one is on its own.
+    remove("Lab");
+    expect(await screen.findByText("Deleted Lab")).toBeVisible();
+    act(() => void undoLatest());
+    expect(undone).toEqual(["Essay", "Quiz", "Lab"]);
+    expect(undoLatest()).toBe(false);
+  });
+
+  it("keeps ⌘Z's order when one of them doesn't go through", () => {
+    const essayFailed = remove("Essay");
+    remove("Quiz");
+    act(
+      () => void offerCheckUndo("done", item, true, () => undone.push("check")),
+    );
+    essayFailed();
+    act(() => void undoLatest());
+    expect(undone).toEqual(["check"]);
+    act(() => void undoLatest());
+    expect(undone).toEqual(["check", "Quiz"]);
+  });
+
+  it("takes its toast back after you've left the page, when none go through", async () => {
+    const essayFailed = remove("Essay");
+    const quizFailed = remove("Quiz");
+    leave();
+    essayFailed();
+    expect(await screen.findByText("Deleted Quiz")).toBeVisible();
+    quizFailed();
+    await waitFor(() => expect(screen.queryByText(/^Deleted/)).toBeNull());
+    leave = openUndoPage();
+  });
+
+  it("leaves the others' Undo when one doesn't go through", async () => {
+    const essayFailed = remove("Essay");
+    const quizFailed = remove("Quiz");
+    essayFailed();
+    expect(await screen.findByText("Deleted Quiz")).toBeVisible();
+    quizFailed();
+    await waitFor(() => expect(screen.queryByText(/^Deleted/)).toBeNull());
+    expect(undoLatest()).toBe(false);
+    expect(undone).toEqual([]);
   });
 });
 

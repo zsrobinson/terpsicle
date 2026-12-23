@@ -13,6 +13,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  type RefObject,
   Suspense,
   useContext,
   useEffect,
@@ -94,7 +95,11 @@ type Shape =
       close: () => void;
       /** The submenu showing in the list's place, if one is. */
       sub: string | null;
-      openSub: (id: string | null) => void;
+      openSub: (id: string) => void;
+      /** Back to the list, with focus on the row it left from. */
+      closeSub: () => void;
+      /** Set by `closeSub`, until that row takes focus. */
+      goingBack: RefObject<boolean>;
       /** Where a submenu's items go while it shows. */
       pane: HTMLElement | null;
     };
@@ -308,11 +313,17 @@ function MenuSheet({
   finalFocus: () => HTMLElement | boolean | null;
   children: ReactNode;
 }) {
-  useBackCloses(open && done !== undefined, () => onOpenChange(false));
   const headingId = useId();
   const list = useRef<HTMLDivElement>(null);
   const [pane, setPane] = useState<HTMLDivElement | null>(null);
   const [sub, setSub] = useState<string | null>(null);
+  const goingBack = useRef(false);
+  const closeSub = () => {
+    goingBack.current = true;
+    setSub(null);
+  };
+  // As its own row back does: out of a submenu first, then out of the sheet.
+  useBackCloses(open, () => (sub === null ? onOpenChange(false) : closeSub()));
   // Every opening starts on the menu's own list.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -325,6 +336,8 @@ function MenuSheet({
     close: () => onOpenChange(false),
     sub,
     openSub: setSub,
+    closeSub,
+    goingBack,
     pane,
   };
   // The last row ends a sheet's padding (16px, its sides') above the
@@ -1326,7 +1339,8 @@ function ActionMenuSub({
   // Focus follows the finger's place: into the submenu's chosen item (or its
   // first), then back to its row.
   const pane = shape.kind === "sheet" ? shape.pane : null;
-  const goingBack = useRef(false);
+  const goingBack = shape.kind === "sheet" ? shape.goingBack : null;
+  const shown = useRef(false);
   useEffect(() => {
     if (showing && pane) {
       const items = [
@@ -1340,11 +1354,12 @@ function ActionMenuSub({
         items[1] ??
         items[0];
       first?.focus();
-    } else if (!showing && goingBack.current) {
+    } else if (!showing && shown.current && goingBack?.current) {
       goingBack.current = false;
       row.current?.focus();
     }
-  }, [showing, pane]);
+    shown.current = showing;
+  }, [showing, pane, goingBack]);
 
   if (shape.kind === "menu")
     return (
@@ -1369,10 +1384,6 @@ function ActionMenuSub({
         </Menu.Portal>
       </Menu.SubmenuRoot>
     );
-  const back = () => {
-    goingBack.current = true;
-    shape.openSub(null);
-  };
   return (
     <>
       <button
@@ -1402,13 +1413,13 @@ function ActionMenuSub({
               onKeyDown={(event) => {
                 if (event.key !== "ArrowLeft") return;
                 event.preventDefault();
-                back();
+                shape.closeSub();
               }}
             >
               <button
                 type="button"
                 role="menuitem"
-                onClick={back}
+                onClick={shape.closeSub}
                 className={cn(sheetItemClass, "font-medium")}
               >
                 <ChevronLeft aria-hidden="true" className="text-muted" />

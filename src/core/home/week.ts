@@ -11,6 +11,7 @@ import { DAY_LONG_NAMES } from "../time/format";
 import {
   compareItems,
   dueTimeLabel,
+  isOver,
   isOverdue,
   relativeDue,
 } from "../todo/list";
@@ -46,14 +47,17 @@ export type ClassWeek = {
   readonly label: string | null;
   readonly done: number;
   readonly total: number;
-  /** Open items due this week, soonest first; the first is the one to do next. */
+  /**
+   * What's left to do this week, soonest first; the first is the one to do
+   * next. Not an event that's over, which only the count still has.
+   */
   readonly open: readonly TodoItem[];
 };
 
 /**
  * The week's items by class, done and left: "todo status across classes
  * for the week". Classes with something still open come first, the one
- * whose next item is due soonest at the top; classes that are all done go
+ * whose next item is due soonest at the top; classes with nothing left go
  * last, by name. Items with no date aren't in any week.
  */
 export function weekByClass(
@@ -61,6 +65,7 @@ export function weekByClass(
   done: ReadonlySet<string>,
   week: { from: IsoDate; to: IsoDate },
   course: ItemCourse,
+  now: { ms: number; today: IsoDate },
 ): ClassWeek[] {
   const rows = new Map<
     string,
@@ -84,7 +89,7 @@ export function weekByClass(
     }
     row.total += 1;
     if (done.has(item.uid)) row.done += 1;
-    else row.open.push(item);
+    else if (!isOver(item, now.ms, now.today)) row.open.push(item);
   }
   for (const row of rows.values()) row.open.sort(compareItems);
   return [...rows.values()].sort((a, b) => {
@@ -143,10 +148,11 @@ export function laterDayWords(date: IsoDate, today: IsoDate): string {
 /**
  * When an item in this week is due, as Todo says it: "Due in 3 hours" today,
  * "Tomorrow, 3pm", "Fri, 11:59pm", and once it's late, "Overdue" with its time
- * ("Overdue 8pm", "Overdue Mon, 1pm").
+ * ("Overdue 8pm", "Overdue Mon, 1pm"). An event that's over keeps its day and
+ * time.
  */
 export function weekDueWords(
-  item: Pick<TodoItem, "dueAt" | "dueDate">,
+  item: Pick<TodoItem, "kind" | "dueAt" | "dueDate">,
   nowMs: number,
   today: IsoDate,
   options: { eastern?: boolean } = {},

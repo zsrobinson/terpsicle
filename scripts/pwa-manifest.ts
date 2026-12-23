@@ -82,9 +82,8 @@ export function pwaManifest(root: string): Plugin {
       if (id !== RESOLVED) return undefined;
       // No addWatchFile(styles.css): that makes the stylesheet a CSS node
       // under the root route in dev, and TanStack Start's dev SSR styles then
-      // collect it with every file Tailwind scanned, the prototype's CSS in
-      // reference/ included (its dark accent is red; axe caught the page
-      // repainting from it). hotUpdate below keeps the colors fresh instead.
+      // collect it with every file Tailwind scanned, any other CSS among them
+      // included. hotUpdate below keeps the colors fresh instead.
       return `export const THEME_COLORS = ${JSON.stringify(colors())};\n`;
     },
     hotUpdate({ file }) {

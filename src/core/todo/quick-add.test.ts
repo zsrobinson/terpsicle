@@ -127,6 +127,8 @@ describe("parseQuickAdd: dates", () => {
     ["10/14", "2026-10-14"],
     ["10/14/27", "2027-10-14"],
     ["12/1/2026", "2026-12-01"],
+    ["2026-10-14", "2026-10-14"],
+    ["due 2026-12-01", "2026-12-01"],
   ])("reads %s", (text, date) => {
     expect(read(`essay ${text}`)).toMatchObject({ title: "essay", date });
   });
@@ -139,6 +141,29 @@ describe("parseQuickAdd: dates", () => {
     const november = Date.parse("2026-11-20T17:00:00.000Z");
     expect(read("jan 20", { now: november }).date).toBe("2027-01-20");
     expect(read("sep 25").date).toBe("2026-09-25");
+  });
+
+  it('reads "by 5" as a time, and a count as a count', () => {
+    expect(read("lab report by 5")).toMatchObject({
+      title: "lab report",
+      time: 17 * 60,
+    });
+    expect(read("essay due by 9 fri")).toMatchObject({
+      title: "essay",
+      date: "2026-10-02",
+      time: 9 * 60,
+    });
+    for (const text of [
+      "lab report by 5 tmw",
+      "lab report by 5 2026-10-02",
+      "lab report by 5 next week",
+      "lab report by 5 for cmsc351",
+    ])
+      expect(read(text).time).toBe(17 * 60);
+    expect(read("cut essay by 5 pages")).toMatchObject({
+      title: "cut essay by 5 pages",
+      time: null,
+    });
   });
 
   it("leaves a date that doesn't exist in the title", () => {
@@ -209,6 +234,7 @@ describe("parseQuickAdd: what only looks like a date or time", () => {
     "orientation jan 4-8",
     "trip 12/28-12/30",
     "trip dec 28 to jan 2",
+    "trip 2026-12-28 to 2026-12-30",
     "study for mon/wed quiz",
     // Words of the title's own, with nothing after them to belong to.
     "check in",

@@ -458,7 +458,7 @@ export function CardList({ children }: { children: ReactNode }) {
 /**
  * The week as a list of its days, for a phone and a canvas too narrow for
  * seven columns. What's late first, whatever day it was due, then today, the
- * days after it, and what's done of the ones gone by; a day with nothing on
+ * days after it, and what's done or over of the ones gone by; a day with nothing on
  * it isn't listed, but for today (and the day a reminder opened).
  */
 export function WeekAgenda({
@@ -479,6 +479,7 @@ export function WeekAgenda({
   // it hold still while you check down the list.
   const held = useJustChecked((s) => s.held);
   const isLate = (item: TodoItem) =>
+    item.kind !== "event" &&
     item.dueDate !== null &&
     item.dueDate < today &&
     weekStartOf(item.dueDate) === weekStartOf(today) &&

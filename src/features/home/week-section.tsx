@@ -58,8 +58,9 @@ export function WeekSection({
         todo.done,
         weekOf(clock.dueToday, weekStart),
         todo.course,
+        { ms: clock.now, today: clock.dueToday },
       ),
-    [todo, clock.dueToday, weekStart],
+    [todo, clock.now, clock.dueToday, weekStart],
   );
   const check = useCheckOff(todo.done);
   // A class's last check takes its box, and a check can move its row.
@@ -137,7 +138,7 @@ function ClassWeekRow({
             className="-my-3 -mr-2 -ml-3 translate-y-0.5 md:-my-1.5 md:-mr-1.5 md:-ml-2"
           />
         ) : (
-          // Where the box would be: this class's week is done.
+          // Where the box would be: this class has nothing left.
           <span className="-my-3 -mr-2 -ml-3 flex size-11 translate-y-0.5 items-center justify-center text-muted md:-my-1.5 md:-mr-1.5 md:-ml-2 md:size-8">
             <Check size={14} aria-hidden="true" />
           </span>
@@ -145,7 +146,7 @@ function ClassWeekRow({
       }
       secondary={next ? <DueLine item={next} clock={clock} /> : undefined}
     >
-      {next && row.total > 1 ? (
+      {row.done < row.total && row.total > 1 ? (
         // On the class's line, at the row's edge: on a phone the item under it
         // has the row's whole width. One item says how it stands by its box.
         <HomeMeter
@@ -203,7 +204,11 @@ function ClassWeekRow({
             </Link>
           </WithTooltip>
         ) : (
-          <span className="text-muted">All done this week</span>
+          <span className="text-muted">
+            {row.done === row.total
+              ? "All done this week"
+              : "Nothing left this week"}
+          </span>
         )}
       </p>
     </ListRow>

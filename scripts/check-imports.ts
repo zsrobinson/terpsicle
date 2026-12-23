@@ -2,7 +2,6 @@
 // it doesn't resolve relative paths:
 // - a relative import must stay inside its top-level src folder, so every
 //   cross-folder import is a `~/` alias, which biome.jsonc checks per folder;
-// - nothing imports from reference/ (CLAUDE.md);
 // - src/core never reads the clock: time comes in as an argument (CLAUDE.md);
 // - only src/server/todo/crypto.ts and fetch.ts touch the sealed ELMS feed
 //   link: its `url_enc` column and `openFeedLink` (docs/V3.md §5.1);
@@ -165,12 +164,6 @@ export function findImportProblems(rel: string, text: string): string[] {
   for (const match of text.matchAll(SPECIFIER)) {
     const spec = match[1] ?? "";
     if (isCommented(text, match.index)) continue;
-    if (/(^|\/)reference\//.test(spec)) {
-      problems.push(
-        `${at(match.index)}  "${spec}": never import from reference/ (read-only design reference)`,
-      );
-      continue;
-    }
     if (
       importedPath(rel, spec) === HAPTIC_MODULE &&
       path.posix.dirname(rel) !== HAPTIC_FOLDER

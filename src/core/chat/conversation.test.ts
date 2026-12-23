@@ -186,6 +186,95 @@ describe("conversationReducer", () => {
     ).toBe("m3");
   });
 
+  it("never counts a deleted message, so New doesn't move up to one you've read", () => {
+    const three = [msg("m1", 1), msg("m2", 2), msg("m3", 3)];
+    const gone = msg("m2", 2, { deleted: true, text: "" });
+    const open = { type: "opened", room } as const;
+    for (const action of [
+      frame({ type: "message", message: gone }),
+      frame({ type: "deleted", room, id: "m2" }),
+    ]) {
+      const state = run(welcome(2), page(three), action, open);
+      expect(state.rooms[room]?.unread).toBe(1);
+      expect(state.firstUnread[room]).toBe("m3");
+    }
+    // One you'd read already takes nothing off.
+    const read = run(
+      welcome(1),
+      page(three),
+      frame({ type: "message", message: gone }),
+    );
+    expect(read.rooms[room]?.unread).toBe(1);
+  });
+
+  it("counts an unread message again once its edit is checked", () => {
+    const open = { type: "opened", room } as const;
+    const removed = frame({
+      type: "moderation",
+      room,
+      id: "m3",
+      moderation: { state: "removed" },
+    });
+    const edited = frame({
+      type: "message",
+      message: msg("m3", 3, { editedAt: at(9) }),
+    });
+    const three = page([msg("m1", 1), msg("m2", 2), msg("m3", 3)]);
+    const state = run(welcome(2), three, removed, edited, open);
+    expect(state.rooms[room]?.unread).toBe(2);
+    expect(state.firstUnread[room]).toBe("m2");
+    // It wasn't there to read when you read the rest.
+    const read = { type: "read", room } as const;
+    const away = run(welcome(2), three, removed, read, edited, open);
+    expect(away.rooms[room]?.unread).toBe(1);
+    expect(away.firstUnread[room]).toBe("m3");
+    // You've read past it since.
+    const later = frame({ type: "message", message: msg("m4", 4) });
+    expect(
+      run(welcome(2), three, removed, later, read, edited).rooms[room]?.unread,
+    ).toBe(0);
+  });
+
+  it("doesn't count one you'd read as new when it's back, as after undoing a report", () => {
+    const state = run(
+      welcome(0),
+      page([msg("m1", 1), msg("m2", 2), msg("m3", 3)]),
+      frame({
+        type: "moderation",
+        room,
+        id: "m2",
+        moderation: { state: "removed" },
+      }),
+      // A reconnect doesn't forget it.
+      welcome(0),
+      frame({ type: "message", message: msg("m2", 2) }),
+      { type: "opened", room },
+    );
+    expect(state.rooms[room]?.unread).toBe(0);
+    expect(state.firstUnread[room]).toBeUndefined();
+  });
+
+  it("starts New after what you'd read when one was deleted before you opened the room", () => {
+    const gone = msg("m2", 2, { deleted: true, text: "" });
+    const state = run(
+      welcome(2),
+      frame({ type: "message", message: gone }),
+      page([msg("m1", 1), gone, msg("m3", 3)]),
+    );
+    expect(state.firstUnread[room]).toBe("m3");
+  });
+
+  it("keeps the lower count when you read further on another device", () => {
+    const state = run(
+      welcome(0),
+      page([msg("m1", 1), msg("m2", 2), msg("m3", 3)]),
+      { type: "read", room, upTo: "m1" },
+      { type: "opened", room },
+    );
+    expect(state.rooms[room]?.unread).toBe(0);
+    expect(state.firstUnread[room]).toBeUndefined();
+  });
+
   it("marks what came since you last read a room each time you open it", () => {
     const open = { type: "opened", room } as const;
     let state = run(
