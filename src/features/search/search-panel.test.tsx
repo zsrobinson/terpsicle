@@ -110,6 +110,95 @@ function replaceCatalog(added: readonly Course[]) {
   });
 }
 
+describe("while the term is still loading", () => {
+  beforeEach(() => {
+    useSearchStore.setState({ byTerm: {} });
+  });
+
+  /** Only CMSC is in, as on a slow connection; `finish` brings the rest. */
+  async function onlyCmsc() {
+    const term = await waitFor(() => {
+      const loaded = useCatalog.getState().byTerm[TEST_TERM_ID];
+      if (!loaded?.settled) throw new Error("The term isn't in yet");
+      return loaded;
+    });
+    const ensureDepts = vi.fn(async () => {});
+    const put = (patch: Partial<typeof term>) =>
+      useCatalog.setState(({ byTerm }) => ({
+        ensureDepts,
+        byTerm: { ...byTerm, [TEST_TERM_ID]: { ...term, ...patch } },
+      }));
+    act(() =>
+      put({
+        settled: false,
+        complete: false,
+        depts: { CMSC: "ready" },
+        index: buildCatalogIndex(
+          TEST_TERM_ID,
+          [...term.index.courses.values()].filter((c) =>
+            c.code.startsWith("CMSC"),
+          ),
+        ),
+      }),
+    );
+    // Its own copy of the index: nothing has built a search from it yet.
+    const whole = buildCatalogIndex(TEST_TERM_ID, [
+      ...term.index.courses.values(),
+    ]);
+    return { ensureDepts, finish: () => act(() => put({ index: whole })) };
+  }
+
+  it("shows a department's courses once it's in, and asks for one that isn't", async () => {
+    const { user, box } = await renderSearch();
+    const real = useCatalog.getState().ensureDepts;
+    const { ensureDepts, finish } = await onlyCmsc();
+    try {
+      await searchFor(user, box, "cs 351");
+      await waitFor(() => expect(results()).toContain("CMSC351"));
+
+      // Words could be any department's: it waits, and never says none match.
+      await user.clear(box);
+      await searchFor(user, box, "calculus");
+      expect(results()).toEqual([]);
+      expect(screen.queryByText(/No courses match/)).toBeNull();
+
+      await user.clear(box);
+      await searchFor(user, box, "math");
+      await waitFor(() =>
+        expect(ensureDepts).toHaveBeenCalledWith(TEST_TERM_ID, ["MATH"]),
+      );
+      expect(results()).toEqual([]);
+      expect(screen.queryByText(/No courses match/)).toBeNull();
+
+      finish();
+      await waitFor(() => expect(results()[0]).toMatch(/^MATH/));
+    } finally {
+      useCatalog.setState({ ensureDepts: real });
+    }
+  });
+
+  it("keeps what's shown on screen while the whole term's index is built", async () => {
+    const { user, box } = await renderSearch();
+    const real = useCatalog.getState().ensureDepts;
+    const { finish } = await onlyCmsc();
+    try {
+      await searchFor(user, box, "cmsc");
+      await waitFor(() => expect(results()[0]).toMatch(/^CMSC/));
+      const list = screen.getByRole("listbox");
+      const seen: number[] = [];
+      const watch = new MutationObserver(() => seen.push(results().length));
+      watch.observe(document.body, { childList: true, subtree: true });
+      finish();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      watch.disconnect();
+      expect(list).toBeInTheDocument();
+      expect(seen.every((count) => count > 0)).toBe(true);
+    } finally {
+      useCatalog.setState({ ensureDepts: real });
+    }
+  });
+});
+
 describe("Search tab", () => {
   beforeEach(() => {
     localStorage.clear();

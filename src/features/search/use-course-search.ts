@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { CatalogIndex } from "~/core/catalog";
 import type { Course, DeptCode, TermId } from "~/core/schema";
+import { deptAsked } from "~/core/search/dept-asked";
 import {
   courseFilter,
   isFiltering,
@@ -12,9 +13,14 @@ import {
   type WildcardSearchInfo,
   wildcardSearchInfo,
 } from "~/core/search/wildcards";
+import { type TermCatalog, useCatalog } from "~/state/catalog-store";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import { useFitContext, useTermCatalog } from "~/state/hooks";
-import { type ReadySearch, useTermSearchIndex } from "~/state/search-engine";
+import {
+  type ReadySearch,
+  usePartTermSearchIndex,
+  useTermSearchIndex,
+} from "~/state/search-engine";
 
 // Course search on the main thread (core measured ~3 ms a keystroke on a full
 // term). Everything goes through `useCourseResults`. The engine and the
@@ -67,6 +73,28 @@ export function useSearchInfo(
   return useMemo(() => (index ? searchInfoFor(index) : null), [index]);
 }
 
+/**
+ * The department `query` names (`deptAsked`), asked for ahead of the rest of
+ * the term; null until it's in.
+ */
+function useDeptFirst(
+  termId: TermId | null,
+  query: string,
+  catalog: TermCatalog | undefined,
+): DeptCode | null {
+  const ensureDepts = useCatalog((s) => s.ensureDepts);
+  const listed = catalog?.manifest?.departments;
+  const dept = useMemo(
+    () =>
+      listed ? deptAsked(query, new Set(listed.map((d) => d.code))) : null,
+    [listed, query],
+  );
+  useEffect(() => {
+    if (termId && dept) void ensureDepts(termId, [dept]);
+  }, [termId, dept, ensureDepts]);
+  return dept && catalog?.depts[dept] === "ready" ? dept : null;
+}
+
 export function useCourseResults(
   termId: TermId | null,
   query: string,
@@ -79,18 +107,27 @@ export function useCourseResults(
   const seats = catalog?.seats?.seats ?? null;
   const index = catalog?.index;
   const active = query.trim() !== "" || isFiltering(filters);
-  // Only the whole term: the departments on screen load first, and results
-  // from those alone would read as "no such course".
-  const loading = !catalog?.settled;
-  const ready = useTermSearchIndex(loading ? null : index);
+  // Only the whole term can say "no such course", and on a slow connection
+  // it's a while coming.
+  const ready = useTermSearchIndex(catalog?.settled ? index : null);
+  // A search for a department's code needn't wait for the others: that one
+  // loads first and its courses show, and what else matches joins under them.
+  // Not in another order, where the rest would land between them.
+  const dept = useDeptFirst(
+    termId,
+    ready || sort !== "relevance" ? "" : query,
+    catalog,
+  );
+  const part = usePartTermSearchIndex(dept ? index : null);
   const found = useMemo((): CourseResults => {
     if (!active) return { status: "idle" };
-    if (!index || loading || !ready) return { status: "loading" };
-    return {
-      status: "ready",
-      courses: findCourses(ready, index, query, filters, { seats, fit }),
-    };
-  }, [active, index, loading, ready, query, filters, seats, fit]);
+    const search = ready ?? part;
+    if (!index || !search) return { status: "loading" };
+    const courses = findCourses(search, index, query, filters, { seats, fit });
+    return ready || courses.length > 0
+      ? { status: "ready", courses }
+      : { status: "loading" };
+  }, [active, index, ready, part, query, filters, seats, fit]);
   return useMemo(
     () =>
       found.status === "ready" && sort !== "relevance"
