@@ -98,6 +98,8 @@ const cmsc351 = aCourse({
   ],
 });
 
+const cmsc330 = aCourse({ code: "CMSC330", title: "Programming Languages" });
+
 /** Published data: the terms, CMSC's manifest entry and its chunk. */
 const files: Record<string, unknown> = {
   [TERMS_KEY]: aTermsFile({ terms: [aTerm()] }),
@@ -105,7 +107,7 @@ const files: Record<string, unknown> = {
     departments: [aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH })],
   }),
   [deptChunkKey(fixtureTermId, "CMSC", FIXTURE_HASH)]: aDeptChunk({
-    courses: [cmsc351],
+    courses: [cmsc351, cmsc330],
   }),
   // The course index lists every term's courses: CMSC352 isn't in this one.
   [COURSE_INDEX_MANIFEST_KEY]: aCourseIndexManifest(),
@@ -261,10 +263,13 @@ function quietSockets() {
  */
 function servedSockets(messages: readonly ChatMessage[]) {
   const open = new Set<(frame: ChatServerFrame) => void>();
+  let sockets = 0;
+  let histories = 0;
   class ServedSocket {
     readyState = 0;
     #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
     constructor() {
+      sockets++;
       open.add(this.#serve);
       queueMicrotask(() => {
         this.readyState = 1;
@@ -290,7 +295,8 @@ function servedSockets(messages: readonly ChatMessage[]) {
             writable: true,
           })),
         });
-      if (frame.type === "history")
+      if (frame.type === "history") {
+        histories++;
         this.#serve({
           type: "page",
           req: frame.req,
@@ -298,6 +304,7 @@ function servedSockets(messages: readonly ChatMessage[]) {
           messages: messages.filter((m) => m.room === frame.room),
           more: false,
         });
+      }
     }
     close() {
       open.delete(this.#serve);
@@ -311,6 +318,9 @@ function servedSockets(messages: readonly ChatMessage[]) {
   }
   vi.stubGlobal("WebSocket", ServedSocket);
   return {
+    /** How many have been opened, and pages of messages asked for. */
+    sockets: () => sockets,
+    histories: () => histories,
     serve: (frame: ChatServerFrame) =>
       act(() => {
         for (const send of open) send(frame);
@@ -731,7 +741,17 @@ describe("ChatPage", () => {
   it("opens a room beside the list, which stays the one sidebar and lists only your rooms", async () => {
     quietSockets();
     signedIn();
-    fakeClient();
+    // A room with messages: an empty one has none on their way.
+    fakeClient([
+      {
+        room: section0101,
+        courseCode: "CMSC351",
+        lastSeq: 5,
+        unread: 0,
+        lastMessageAt: FIXTURE_NOW,
+        muted: false,
+      },
+    ]);
     await page({ course: "CMSC351", room: "0101" });
     const nav = screen.getByRole("navigation", { name: "Rooms" });
     const list = await within(nav).findByRole("list", { name: "Your classes" });
@@ -1225,6 +1245,67 @@ describe("ChatPage, live", () => {
     expect(document.title).toBe("(1) CMSC351 chat · Terpsicle");
     expect(client.chat.unread).toHaveBeenCalledTimes(asked.unread);
     expect(client.chat.latest).toHaveBeenCalledTimes(asked.latest);
+  });
+
+  it("goes between classes on the sockets it has, and loads a room once", async () => {
+    const other = courseRoomId(fixtureTermId, "CMSC330");
+    const served = servedSockets([
+      aChatMessage({ room: everyone, author: alex, text: "in 351" }),
+      aChatMessage({
+        id: "msg_other_01",
+        room: other,
+        author: alex,
+        text: "in 330",
+      }),
+    ]);
+    joinedRoom({ following: true });
+    signedIn();
+    useChatHome.setState({ follows: { [fixtureTermId]: ["CMSC330"] } });
+    fakeClient(rows(2), newest);
+    const { open } = await page({ course: "CMSC351", room: "everyone" });
+    expect(await screen.findByText("in 351")).toBeVisible();
+    await screen.findByRole("list", { name: "Your classes" });
+    await waitFor(() => expect(served.sockets()).toBe(2));
+    open({ course: "CMSC330", room: "everyone" });
+    expect(await screen.findByText("in 330")).toBeVisible();
+    served.serve({
+      type: "message",
+      message: aChatMessage({
+        id: "msg_while_away",
+        room: everyone,
+        author: alex,
+        text: "while you were away",
+        createdAt: "2027-02-01T15:00:00.000Z",
+      }),
+    });
+    const asked = served.histories();
+    // Back in the first: all of it at once, with what came meanwhile as new.
+    open({ course: "CMSC351", room: "everyone" });
+    const log = screen.getByRole("log", { name: "Messages" });
+    expect(within(log).getByText("in 351")).toBeVisible();
+    expect(within(log).getByText("while you were away")).toBeVisible();
+    expect(within(log).getByText("New messages")).toBeVisible();
+    expect(served.histories()).toBe(asked);
+    expect(served.sockets()).toBe(2);
+  });
+
+  it("says a room nobody has written in is empty without bars for messages", async () => {
+    quietSockets();
+    signedIn();
+    // The counts have the course's room, not the section's.
+    fakeClient(rows(2).slice(1), newest);
+    await page({ course: "CMSC351", room: "0101" });
+    const room = await screen.findByRole("region", {
+      name: "CMSC351 · Section 0101",
+    });
+    expect(
+      await within(room).findByRole("heading", {
+        name: /first one here|Nobody's here yet/,
+      }),
+    ).toBeVisible();
+    expect(
+      within(room).queryByRole("status", { name: "Loading messages" }),
+    ).toBeNull();
   });
 
   it("asks for a room's newest message again only when the counts say it moved and no socket said so", async () => {
