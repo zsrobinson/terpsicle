@@ -9,6 +9,7 @@ import {
   Plus,
 } from "lucide-react";
 import {
+  cloneElement,
   createContext,
   memo,
   type ReactNode,
@@ -21,6 +22,7 @@ import {
   useState,
 } from "react";
 import { EasternMark } from "~/components/eastern-mark";
+import { lazySurface } from "~/components/lazy-surface";
 import {
   GroupHeader,
   ListRow,
@@ -70,7 +72,6 @@ import {
   useMediaQuery,
 } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
-import { lazyComponent } from "~/lib/lazy-component";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
@@ -604,11 +605,12 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
 }
 
 /** A touch screen's row actions, loaded with the first tap. */
-const SectionSheet = lazyComponent(
+const SectionSheet = lazySurface(
   () => import("./section-sheet").then((m) => m.SectionSheet),
-  // The row keeps its button while the code comes, and if it can't.
-  ({ trigger }: SectionSheetProps) => trigger,
-  { Loading: ({ trigger }: SectionSheetProps) => trigger },
+  "That section's menu",
+  // The row keeps its button while the code comes, and to ask again.
+  ({ trigger, onOpenChange }: SectionSheetProps) =>
+    cloneElement(trigger, { onClick: () => onOpenChange(true) }),
 );
 
 const SectionRow = memo(function SectionRow({

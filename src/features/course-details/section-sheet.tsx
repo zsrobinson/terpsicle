@@ -62,7 +62,7 @@ function WatchInALine({ full }: { full: boolean }) {
 
 export interface SectionSheetProps {
   /** The row's button. */
-  trigger: ReactElement;
+  trigger: ReactElement<{ onClick?: () => void }>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   courseCode: CourseCode;

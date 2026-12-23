@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
+import { lazySurface } from "~/components/lazy-surface";
 import { formatGpa, formatShare, gradeSummary } from "~/core/grades";
 import { planetTerpFreshnessWords } from "~/core/grades/source";
 import { combinedRatingWords, formatStars } from "~/core/reviews";
@@ -13,7 +14,6 @@ import {
 } from "~/core/schema";
 import { formatFullDate } from "~/core/time/format";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { lazyComponent } from "~/lib/lazy-component";
 import { api } from "~/server/fns/api";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useInstructors, usePlanetTerpStatus } from "~/state/data-hooks";
@@ -60,10 +60,9 @@ export function instructorReviewsQuery(
 }
 
 /** The preview's frame on a phone, loaded with the first press. */
-const PreviewSheet = lazyComponent(
+const PreviewSheet = lazySurface(
   () => import("./reviews-preview-sheet").then((m) => m.ReviewsPreviewSheet),
-  () => null,
-  { Loading: null },
+  "Reviews",
 );
 
 /**

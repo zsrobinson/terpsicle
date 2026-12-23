@@ -1,5 +1,6 @@
 import { Search as SearchIcon } from "lucide-react";
 import { type Ref, useCallback, useEffect, useRef, useState } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import { useShownPath } from "~/features/site/missing";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
@@ -139,10 +140,9 @@ export function BarSearch() {
   );
 }
 
-const SearchSheet = lazyComponent(
+const SearchSheet = lazySurface(
   () => import("./search-sheet").then((m) => m.SearchSheet),
-  () => null,
-  { Loading: null },
+  "Search",
 );
 
 /** A phone's way in: the magnifier, then the search in a sheet. */

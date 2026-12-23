@@ -19,12 +19,15 @@ export function lazySurface<P extends object>(
   load: () => Promise<Component<P>>,
   /** What didn't load, as the note starts: "Notifications". */
   name: string,
+  /** What stands there without the code, when the surface draws its own trigger. */
+  Without: Component<P & SurfaceProps> | null = null,
 ): LazyComponent<P & SurfaceProps> {
   const Surface = lazyComponent<P & SurfaceProps>(load, Missing, {
-    Loading: null,
+    Loading: Without,
   });
 
-  function Missing({ open, onOpenChange, quiet = false }: SurfaceProps) {
+  function Missing(props: P & SurfaceProps) {
+    const { open, onOpenChange, quiet = false } = props;
     useEffect(() => {
       if (!open) return;
       let current = true;
@@ -47,7 +50,7 @@ export function lazySurface<P extends object>(
         current = false;
       };
     }, [open, onOpenChange, quiet]);
-    return null;
+    return Without ? <Without {...props} /> : null;
   }
 
   return Surface;

@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { lazySurface } from "~/components/lazy-surface";
 import {
   CHAT_REPORT_REASON_WORDS,
   type ChatItem,
@@ -100,10 +101,9 @@ const PickerBody = lazyComponent(
   // The picker's size while it comes, so it opens once, not twice.
   { Loading: () => <div className="h-90" /> },
 );
-const PickerSheet = lazyComponent(
+const PickerSheet = lazySurface(
   () => loadPicker().then((m) => m.EmojiPickerSheet),
-  () => null,
-  { Loading: null },
+  "The emoji",
 );
 
 /** "Frequently used" in a message's right-click menu, at most. */
