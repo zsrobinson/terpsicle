@@ -32,6 +32,7 @@ import {
   type TermId,
 } from "~/core/schema";
 import { newYorkClock } from "~/core/todo/list";
+import { useAccount } from "~/features/auth/account-store";
 import { type ChatApi, chatClient, setChatClient } from "./chat-client";
 import { type ChatData, queryChatData, type Synced } from "./chat-data";
 import { CHAT_FOLLOWS_KEY } from "./device-keys";
@@ -630,3 +631,15 @@ export const listLive: LiveListener = {
     useChatHome.setState({ live: { ...live, [courseCode]: open } });
   },
 };
+
+// Another tab can sign out, and someone else in, with Chat open here: what
+// this tab holds is the last person's, and following a course would write
+// their list back to the browser.
+useAccount.subscribe((next, prev) => {
+  if (next.status === "loading" || next.user?.id === prev.user?.id) return;
+  useChatHome.setState({ follows: readFollows(), mutes: {} });
+  if (!prev.user) return;
+  const all = { queryKey: ["chat"] };
+  if (next.user) void queryClient?.resetQueries(all);
+  else queryClient?.removeQueries(all);
+});
