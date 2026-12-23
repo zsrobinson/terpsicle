@@ -924,12 +924,13 @@ describe("the week", () => {
     expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
   });
 
-  it("marks today, and says an overdue item is overdue", async () => {
+  it("marks today, and says an overdue item is overdue, but never a past event", async () => {
     vi.setSystemTime(new Date("2026-10-02T18:00:00.000Z"));
     fakeClient({ items, done: ["event-assignment-2"] });
     signedIn();
     renderTodo();
-    // Friday at 2pm: Tuesday's project and this afternoon's midterm are past.
+    // Friday at 2pm: Tuesday's project and this afternoon's midterm are past,
+    // and a midterm that's over leaves nothing to do.
     await screen.findByText("Midterm 1");
     const friday = document.getElementById("day-2026-10-02");
     if (!friday) throw new Error("no Friday");
@@ -942,7 +943,9 @@ describe("the week", () => {
       .map(
         (el) => el.closest("li")?.querySelector("[data-private]")?.textContent,
       );
-    expect(overdue).toEqual(["Project 2", "<b>Quiz</b> & notes", "Midterm 1"]);
+    expect(overdue).toEqual(["Project 2", "<b>Quiz</b> & notes"]);
+    const midterm = screen.getByText("Midterm 1").closest("li");
+    expect(midterm).toHaveTextContent("1pm");
   });
 
   it.each([
@@ -952,11 +955,19 @@ describe("the week", () => {
     "calls an item overdue on its card and in its details alike, %s",
     async (_when, now, overdue) => {
       vi.setSystemTime(new Date(now));
-      fakeClient({ items });
+      fakeClient({
+        items: [
+          aTodoItem({
+            title: "Lab report",
+            dueDate: "2026-10-02",
+            dueAt: "2026-10-02T17:00:00.000Z",
+          }),
+        ],
+      });
       signedIn();
       const user = userEvent.setup();
       renderTodo();
-      const title = await screen.findByRole("button", { name: "Midterm 1" });
+      const title = await screen.findByRole("button", { name: "Lab report" });
       const card = title.closest("li");
       if (!card) throw new Error("no card");
       await user.click(title);
@@ -1280,6 +1291,7 @@ describe("the week in a narrow window", () => {
       items: [
         aTodoItem(),
         aTodoItem({ uid: "quiz", title: "Quiz 3" }),
+        aTodoItem({ uid: "lecture", title: "Lecture 9", kind: "event" }),
         aTodoItem({ uid: "sun", title: "Lab 5", dueDate: "2026-10-04" }),
       ],
       done: ["quiz"],
@@ -1305,6 +1317,9 @@ describe("the week in a narrow window", () => {
       expect(screen.getByText("Earlier this week")).toBeVisible();
       const tuesday = document.getElementById("day-2026-09-29");
       expect(tuesday).toHaveTextContent("Quiz 3");
+      // An event that's over isn't late: it's under its own day.
+      expect(tuesday).toHaveTextContent("Lecture 9");
+      expect(late).not.toHaveTextContent("Lecture 9");
       expect(tuesday).not.toHaveTextContent("Project 2");
     } finally {
       layout.mockRestore();
@@ -2670,6 +2685,42 @@ describe("your own tasks", () => {
       dueTime: 14 * 60,
     });
     expect(await screen.findByText("Office hours")).toBeVisible();
+  });
+});
+
+describe("two tasks deleted one after the other", () => {
+  it("both come back with one Undo, though another was moved between", async () => {
+    const task = (uid: string, title: string) =>
+      anOwnTask({ uid, title, dueDate: "2026-09-29", dueAt: null });
+    const client = fakeClient({
+      items: [
+        task("own-two-0001", "Email advisor"),
+        task("own-two-0002", "Buy goggles"),
+        task("own-two-0003", "Do laundry"),
+      ],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const choose = async (title: string, name: string) => {
+      await user.click(
+        await screen.findByRole("button", { name: `${title} options` }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name }));
+    };
+    await choose("Email advisor", "Delete");
+    await choose("Do laundry", "Move a day later");
+    await choose("Buy goggles", "Delete");
+    const toast = (await screen.findByText("Deleted 2 tasks")).closest("li");
+    if (!toast) throw new Error("no toast");
+    expect(client.deleteTask).toHaveBeenCalledTimes(2);
+    await user.click(within(toast).getByRole("button", { name: "Undo" }));
+    expect(
+      await screen.findByRole("checkbox", { name: "Done: Email advisor" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("checkbox", { name: "Done: Buy goggles" }),
+    ).toBeVisible();
   });
 });
 

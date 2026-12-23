@@ -26,6 +26,7 @@ import type { ChatCourse } from "./catalog";
 import type { MessageRow } from "./object-store";
 import {
   chatNotificationId,
+  fullNamesIn,
   mentionedAlready,
   mutedIn,
   planSections,
@@ -67,7 +68,9 @@ async function mentionsIn(
       : roomSectionCodes(course.tree, row.room_id),
     MENTION_LOOKUP_MAX,
   );
-  return findMentions(row.body, members, row.author_id);
+  if (findMentions(row.body, members, row.author_id).length === 0) return [];
+  const named = await fullNamesIn(db, row.body);
+  return findMentions(row.body, members, row.author_id, named);
 }
 
 /** Whether the replied-to author can still read the room (plans change). */

@@ -63,6 +63,12 @@ export function isUp(sonnerId: string): boolean {
   return toast.getToasts().some((t) => t.id === sonnerId);
 }
 
+/** Whether the toast of this id of ours is still up. */
+export function toastIsUp(id: string): boolean {
+  const current = onScreen.get(id);
+  return current !== undefined && isUp(current);
+}
+
 /**
  * Takes down the toast shown under our `id` (an undo toast or a note), as
  * `toast.dismiss` would: callers name toasts by our ids, not sonner's.

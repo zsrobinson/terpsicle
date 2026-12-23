@@ -58,8 +58,9 @@ export function WeekSection({
         todo.done,
         weekOf(clock.dueToday, weekStart),
         todo.course,
+        { ms: clock.now, today: clock.dueToday },
       ),
-    [todo, clock.dueToday, weekStart],
+    [todo, clock.now, clock.dueToday, weekStart],
   );
   const check = useCheckOff(todo.done);
   // A class's last check takes its box, and a check can move its row.

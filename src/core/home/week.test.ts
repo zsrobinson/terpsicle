@@ -52,6 +52,12 @@ describe("weekOf", () => {
   });
 });
 
+// Before anything's due: nothing in the week is over yet.
+const START = {
+  ms: Date.parse("2026-09-28T04:00:00.000Z"),
+  today: "2026-09-28",
+};
+
 describe("weekByClass", () => {
   const items = [
     due("hw4", "MATH240", "2026-10-02"),
@@ -66,7 +72,13 @@ describe("weekByClass", () => {
   ];
 
   it("tallies each class's week and lists what's open, soonest first", () => {
-    const rows = weekByClass(items, new Set(["hw3", "essay"]), WEEK, byCode);
+    const rows = weekByClass(
+      items,
+      new Set(["hw3", "essay"]),
+      WEEK,
+      byCode,
+      START,
+    );
     expect(
       rows.map((r) => [r.key, r.done, r.total, r.open.map((i) => i.uid)]),
     ).toEqual([
@@ -83,8 +95,35 @@ describe("weekByClass", () => {
       new Set(["quiz", "proj2", "essay"]),
       WEEK,
       byCode,
+      START,
     );
     expect(rows.map((r) => r.key)).toEqual(["MATH240", "CMSC216", "ENGL101"]);
+  });
+
+  it("never has an event that's over as the one to do next", () => {
+    const lecture = (uid: string, courseCode: string) => ({
+      ...due(uid, courseCode, "2026-09-28", "2026-09-28T14:00:00.000Z"),
+      kind: "event" as const,
+    });
+    const rows = weekByClass(
+      [
+        lecture("lecture", "CMSC216"),
+        due("proj2", "CMSC216", "2026-10-02"),
+        lecture("talk", "ENGL101"),
+        due("hw4", "MATH240", "2026-10-03"),
+        // Overdue work still comes first in its class.
+        due("hw3", "MATH240", "2026-09-28"),
+      ],
+      new Set(),
+      WEEK,
+      byCode,
+      { ms: Date.parse("2026-09-29T16:00:00.000Z"), today: "2026-09-29" },
+    );
+    expect(rows.map((r) => [r.key, r.open.map((i) => i.uid)])).toEqual([
+      ["MATH240", ["hw3", "hw4"]],
+      ["CMSC216", ["proj2", "lecture"]],
+      ["ENGL101", ["talk"]],
+    ]);
   });
 
   it("files items with no code under their ELMS course name", () => {
@@ -100,6 +139,7 @@ describe("weekByClass", () => {
       new Set(),
       WEEK,
       byCode,
+      START,
     );
     expect(rows).toMatchObject([
       { key: "Robotics Club", code: null, label: "Robotics Club", total: 1 },
@@ -217,11 +257,26 @@ describe("nextClassDay", () => {
 });
 
 describe("weekDueWords", () => {
+  it("says when an event that's over was, never that it's overdue", () => {
+    const words = (dueAt: string, dueDate: string) =>
+      weekDueWords(
+        aTodoItem({ kind: "event", dueAt, dueDate }),
+        Date.parse("2027-03-03T17:00:00Z"),
+        "2027-03-03",
+      );
+    expect(words("2027-03-03T15:00:00Z", "2027-03-03")).toEqual({
+      words: "Today, 10am",
+      overdue: false,
+      relative: false,
+    });
+    expect(words("2027-03-01T18:00:00Z", "2027-03-01").words).toBe("Mon, 1pm");
+  });
+
   const TODAY = "2027-03-03";
   const at = (iso: string) => Date.parse(iso);
   const noon = at("2027-03-03T17:00:00Z");
   const due = (dueAt: string | null, dueDate: string, now = noon) =>
-    weekDueWords({ dueAt, dueDate }, now, TODAY);
+    weekDueWords(aTodoItem({ dueAt, dueDate }), now, TODAY);
 
   it("counts down today, and says any other day with its time", () => {
     expect(due("2027-03-03T19:00:00Z", TODAY)).toMatchObject({
@@ -254,7 +309,7 @@ describe("weekDueWords", () => {
   it("says ET for a reader whose clock isn't New York's", () => {
     expect(
       weekDueWords(
-        { dueAt: "2027-03-03T15:00:00Z", dueDate: TODAY },
+        aTodoItem({ dueAt: "2027-03-03T15:00:00Z", dueDate: TODAY }),
         noon,
         TODAY,
         { eastern: true },

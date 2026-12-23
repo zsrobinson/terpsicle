@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { TodoItem } from "~/core/schema";
 import { modKey } from "~/lib/shortcuts";
-import { dismissToast, type UndoToast, undoToast } from "~/ui/toast";
+import { dismissToast, toastIsUp, type UndoToast, undoToast } from "~/ui/toast";
 
 // Undo for what you change in Todo, from /todo or Home. Every change that
 // offers Undo is a step here, so ⌘Z and the button on screen run the same
@@ -23,9 +23,8 @@ interface Step {
 }
 
 /**
- * By toast id, the latest change last. One per id, as toasts are: a second
- * delete takes the first one's place. A step outlives its toast, until you
- * leave the page.
+ * By toast id, the latest change last. One per id, as toasts are. A step
+ * outlives its toast, until you leave the page.
  */
 const steps = new Map<string, Step>();
 
@@ -107,9 +106,13 @@ function addStep(id: string, undo: () => void, toast: boolean): Step {
  * Says what changed in a toast with Undo, which ⌘Z runs too. Returns what to
  * call if the change doesn't go through.
  */
-export function offerUndo(
-  toast: Omit<UndoToast, "shortcut" | "onDone"> & { tooltip: string },
-): () => void {
+export function offerUndo(toast: Offer): () => void {
+  return offerStep(toast).withdraw;
+}
+
+type Offer = Omit<UndoToast, "shortcut" | "onDone"> & { tooltip: string };
+
+function offerStep(toast: Offer): Step {
   const { id } = toast;
   const step = addStep(id, toast.onUndo, true);
   undoToast({
@@ -122,7 +125,62 @@ export function offerUndo(
       if (pages === 0 && steps.get(id) === step) steps.delete(id);
     },
   });
-  return step.withdraw;
+  return step;
+}
+
+interface Deleted {
+  title: string;
+  undo: () => void;
+}
+
+/** What the last delete's Undo puts back. */
+let deleted: { step: Step; tasks: readonly Deleted[] } | null = null;
+
+/**
+ * Undo for a deleted task. One deleted while the last one's toast is up joins
+ * it: "Deleted 2 tasks", and one Undo puts both back. Returns what to call if
+ * the delete doesn't go through: the toast goes, or is about the others.
+ */
+export function offerDeleteUndo(
+  id: string,
+  title: string,
+  undo: () => void,
+): () => void {
+  const show = (tasks: readonly Deleted[], toast: boolean) => {
+    const [only, ...more] = tasks;
+    if (!only) return;
+    const one = more.length === 0;
+    const onUndo = () => {
+      for (const task of tasks) task.undo();
+    };
+    const step = toast
+      ? offerStep({
+          id,
+          message: one
+            ? `Deleted ${only.title}`
+            : `Deleted ${tasks.length} tasks`,
+          tooltip: `Put ${one ? "it" : "them"} back on the list`,
+          onUndo,
+        })
+      : addStep(id, onUndo, false);
+    deleted = { step, tasks };
+  };
+  /** The ones whose Undo is still the one offered under this id. */
+  const offered = () =>
+    deleted !== null && steps.get(id) === deleted.step ? deleted : null;
+  const task: Deleted = { title, undo };
+  const last = offered();
+  show(last && toastIsUp(id) ? [...last.tasks, task] : [task], true);
+  return () => {
+    const now = offered();
+    if (!now?.tasks.includes(task)) return;
+    const up = toastIsUp(id);
+    const others = now.tasks.filter((t) => t !== task);
+    now.step.withdraw();
+    // In place, so what's left keeps the toast it's on.
+    if (others.length > 0) show(others, up);
+    else dismissToast(id);
+  };
 }
 
 /**

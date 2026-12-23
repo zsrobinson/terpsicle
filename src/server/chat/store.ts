@@ -330,6 +330,27 @@ export async function roomMembers(
   };
 }
 
+/**
+ * The first and last names after an "@" in a message, of anyone with an
+ * account, in the room or not: "@Hannah Leemans", who left the class, mustn't
+ * reach its other Hannah. One-word names are left out, being anyone's first
+ * name.
+ */
+export async function fullNamesIn(
+  db: D1Database,
+  body: string,
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT trim(name) AS name FROM users
+       WHERE instr(trim(name), ' ') > 0
+         AND instr(lower(?1), '@' || lower(trim(name))) > 0`,
+    )
+    .bind(body)
+    .all();
+  return results.map((r) => z.object({ name: z.string() }).parse(r).name);
+}
+
 /** Whether someone joined the course themselves; their main plan having it doesn't count. */
 export async function followsCourse(
   db: D1Database,

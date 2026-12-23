@@ -6,6 +6,12 @@ import { noteToast } from "~/ui/toast";
 /** One toast for tasks: a new change's Undo replaces the last one's. */
 export const TASK_TOAST_ID = "todo-task";
 
+/** Deletes have their own, so a move or an edit never takes their Undo. */
+export const DELETE_TOAST_ID = "todo-delete";
+
+/** A delete that didn't go through, beside the Undo for any that did. */
+export const DELETE_FAILED_TOAST_ID = "todo-delete-failed";
+
 /** A new task's uid: the app makes it, so Undo can put a deleted task back as itself. */
 export function newTaskUid(): string {
   return `own-${crypto.randomUUID()}`;

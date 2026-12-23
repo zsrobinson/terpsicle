@@ -11,6 +11,7 @@ import { DAY_LONG_NAMES } from "../time/format";
 import {
   compareItems,
   dueTimeLabel,
+  isOver,
   isOverdue,
   relativeDue,
 } from "../todo/list";
@@ -46,22 +47,30 @@ export type ClassWeek = {
   readonly label: string | null;
   readonly done: number;
   readonly total: number;
-  /** Open items due this week, soonest first; the first is the one to do next. */
+  /**
+   * Open items due this week, soonest first, then events that are over; the
+   * first is the one to do next.
+   */
   readonly open: readonly TodoItem[];
 };
 
 /**
  * The week's items by class, done and left: "todo status across classes
  * for the week". Classes with something still open come first, the one
- * whose next item is due soonest at the top; classes that are all done go
- * last, by name. Items with no date aren't in any week.
+ * whose next item is due soonest at the top, then those with only events
+ * that are over; classes that are all done go last, by name. Items with no
+ * date aren't in any week.
  */
 export function weekByClass(
   items: readonly TodoItem[],
   done: ReadonlySet<string>,
   week: { from: IsoDate; to: IsoDate },
   course: ItemCourse,
+  now: { ms: number; today: IsoDate },
 ): ClassWeek[] {
+  const over = (item: TodoItem) => Number(isOver(item, now.ms, now.today));
+  const next = (a: TodoItem, b: TodoItem) =>
+    over(a) - over(b) || compareItems(a, b);
   const rows = new Map<
     string,
     {
@@ -86,11 +95,11 @@ export function weekByClass(
     if (done.has(item.uid)) row.done += 1;
     else row.open.push(item);
   }
-  for (const row of rows.values()) row.open.sort(compareItems);
+  for (const row of rows.values()) row.open.sort(next);
   return [...rows.values()].sort((a, b) => {
     const an = a.open[0];
     const bn = b.open[0];
-    if (an && bn) return compareItems(an, bn) || a.key.localeCompare(b.key);
+    if (an && bn) return next(an, bn) || a.key.localeCompare(b.key);
     if (an) return -1;
     if (bn) return 1;
     return a.key.localeCompare(b.key);
@@ -143,10 +152,11 @@ export function laterDayWords(date: IsoDate, today: IsoDate): string {
 /**
  * When an item in this week is due, as Todo says it: "Due in 3 hours" today,
  * "Tomorrow, 3pm", "Fri, 11:59pm", and once it's late, "Overdue" with its time
- * ("Overdue 8pm", "Overdue Mon, 1pm").
+ * ("Overdue 8pm", "Overdue Mon, 1pm"). An event that's over keeps its day and
+ * time.
  */
 export function weekDueWords(
-  item: Pick<TodoItem, "dueAt" | "dueDate">,
+  item: Pick<TodoItem, "kind" | "dueAt" | "dueDate">,
   nowMs: number,
   today: IsoDate,
   options: { eastern?: boolean } = {},

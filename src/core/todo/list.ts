@@ -165,26 +165,45 @@ export function hidingKeys(
  * minutes", "Due now", or "Due 2 hours ago". Null for anything not due
  * today at a time (tomorrow, all day, no date), which keeps its clock time.
  * Both are counted down, never up, so it never says there's more time left
- * than there is.
+ * than there is. An event that's over keeps its clock time too.
  */
 export function relativeDue(
-  item: Pick<TodoItem, "dueAt" | "dueDate">,
+  item: Pick<TodoItem, "kind" | "dueAt" | "dueDate">,
   nowMs: number,
   today: IsoDate,
 ): string | null {
   if (item.dueAt === null || item.dueDate !== today) return null;
   const diff = Date.parse(item.dueAt) - nowMs;
   if (Math.abs(diff) < MINUTE_MS) return "Due now";
+  if (diff < 0 && item.kind === "event") return null;
   const words = spanWords(Math.abs(diff));
   return diff > 0 ? `Due in ${words}` : `Due ${words} ago`;
 }
 
 /**
  * Past its due time, or, due any time that day, past the day. Not in the
- * first minute past, which `relativeDue` calls "Due now". The caller leaves
+ * first minute past, which `relativeDue` calls "Due now". Never an event (a
+ * lecture, an exam): once it's past, it's over (`isOver`). The caller leaves
  * out what's done.
  */
 export function isOverdue(
+  item: Pick<TodoItem, "kind" | "dueAt" | "dueDate">,
+  nowMs: number,
+  today: IsoDate,
+): boolean {
+  return item.kind !== "event" && isPast(item, nowMs, today);
+}
+
+/** An event whose time, or day, has passed: there's nothing left to do. */
+export function isOver(
+  item: Pick<TodoItem, "kind" | "dueAt" | "dueDate">,
+  nowMs: number,
+  today: IsoDate,
+): boolean {
+  return item.kind === "event" && isPast(item, nowMs, today);
+}
+
+function isPast(
   item: Pick<TodoItem, "dueAt" | "dueDate">,
   nowMs: number,
   today: IsoDate,

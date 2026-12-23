@@ -82,7 +82,11 @@ import {
   useUndated,
 } from "./sidebar";
 import { TaskCard } from "./task-card";
-import { TASK_TOAST_ID } from "./task-notes";
+import {
+  DELETE_FAILED_TOAST_ID,
+  DELETE_TOAST_ID,
+  TASK_TOAST_ID,
+} from "./task-notes";
 import {
   TODO_CONNECT_PATH,
   TODO_PATH,
@@ -100,7 +104,12 @@ import {
   setTodoDone,
 } from "./todo-mutations";
 import { todoWeekQuery } from "./todo-queries";
-import { offerCheckUndo, offerUndo, settleChecked } from "./todo-undo";
+import {
+  offerCheckUndo,
+  offerDeleteUndo,
+  offerUndo,
+  settleChecked,
+} from "./todo-undo";
 import {
   useAskElms,
   useElmsSync,
@@ -387,20 +396,20 @@ function useTodoWeek(
         const deleting = deleteTodoTask(client, item.uid).then((ok) => {
           if (!ok) {
             withdraw();
+            // Its own toast: Undo for the others may still be up.
             noteToast("That didn't delete", {
-              id: TASK_TOAST_ID,
+              id: DELETE_FAILED_TOAST_ID,
               description: "Check your connection and try again.",
               retry: remove,
             });
           }
           return ok;
         });
-        const withdraw = offerUndo({
-          id: TASK_TOAST_ID,
-          message: `Deleted ${item.title}`,
-          tooltip: "Put it back on the list",
+        const withdraw = offerDeleteUndo(
+          DELETE_TOAST_ID,
+          item.title,
           // After the delete has landed, so the two can't cross.
-          onUndo: () =>
+          () =>
             void deleting.then(async (deleted) => {
               if (!deleted) return;
               if (!(await restoreTodoTask(client, item, wasDone)))
@@ -409,7 +418,7 @@ function useTodoWeek(
                   description: "Check your connection and add it again.",
                 });
             }),
-        });
+        );
       };
       remove();
     },

@@ -542,7 +542,7 @@ A room's link, `/chat/<COURSE>/<room>` (`everyone`, a section code, or a profess
 One small line in a room's timeline for everyone who joined between two messages on one day: "Alex, Sam and 3 others joined", as GroupMe shows it. It replaces the list of people room info had. Code says `joinGroups`, `joinWords`.
 
 **Tombstone**:
-What's left of a message its author deleted after the room saw it: "Message deleted by author", with its name and time and no text or reactions. One only its author saw (held, or still sending) goes entirely.
+What's left of a message its author deleted after the room saw it: "Message deleted by author", with its name and time and no text or reactions. You can delete your own even once the room is read-only. One only its author saw (held, or still sending) goes entirely.
 _Avoid_: "This message was removed" (that's moderation's, and only its author sees it)
 
 **Options**:
@@ -577,7 +577,7 @@ One of the two short first messages offered over the composer in a room nobody's
 _Avoid_: suggestion, template, icebreaker
 
 **Mention**:
-"@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted.
+"@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted. Someone who has left isn't notified, and neither is a classmate who shares their first name.
 _Avoid_: tag, ping
 
 **Reply**:
@@ -760,7 +760,7 @@ _Avoid_: custom todo, personal item, reminder
 Where own tasks without a due date go: a section of Todo's panel, and on a phone a part of the week's list.
 
 **Overdue**:
-A deadline or task not done and past its due: one due at a time is overdue once that time has passed; one due any time that day, only once the day has. It says so in a word, "Overdue", beside its time, in the warn color, on every card in Todo; in its first minute, "Due now", it's neither said nor colored. Done is never overdue. Code says `isOverdue`.
+A deadline or task not done and past its due: one due at a time is overdue once that time has passed; one due any time that day, only once the day has. It says so in a word, "Overdue", beside its time, in the warn color, on every card in Todo; in its first minute, "Due now", it's neither said nor colored. Done is never overdue, and neither is an event (a lecture, an exam): once it's past it's **over**, and keeps its day and time. Code says `isOverdue` and `isOver`.
 _Avoid_: late, past due, missed
 
 **Due tomorrow**:
