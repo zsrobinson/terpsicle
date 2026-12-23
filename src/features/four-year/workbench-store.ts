@@ -105,7 +105,7 @@ export function showBoard(term?: string): void {
  * and a phone mounts the board again once its drawer has loaded: each new
  * card is scrolled to, once.
  */
-function scrollToTerm(term: string, last?: Element, frames = 120): void {
+export function scrollToTerm(term: string, last?: Element, frames = 120): void {
   const card =
     document.querySelector(`#${PLAN_BOARD_ID} [data-term="${term}"]`) ?? last;
   if (card !== last) card?.scrollIntoView({ block: "start" });
@@ -160,25 +160,41 @@ export function showProblems(frames = 60): void {
  * course is at the end of a long semester), the drawer goes down to peek.
  */
 export function showAdded(entryId: string | null): void {
-  if (!entryId || !window.matchMedia(MOBILE_QUERY).matches) return;
+  if (entryId) showClear(`[data-entry-id="${CSS.escape(entryId)}"]`);
+}
+
+/** On a phone, what `selector` finds on the board, clear of the drawer (`showAdded`). */
+export function showClear(selector: string): void {
+  if (!window.matchMedia(MOBILE_QUERY).matches) return;
   const ui = usePlanWorkbench.getState();
   if (ui.drawerSnap === "full") ui.setDrawerSnap("half");
   // After the render that draws the new course.
   requestAnimationFrame(() => {
     const board = document.getElementById(PLAN_BOARD_ID);
-    const added = board?.querySelector(
-      `[data-entry-id="${CSS.escape(entryId)}"]`,
-    );
-    if (!board || !added) return;
-    const under = (snap: DrawerSnap) =>
-      added.getBoundingClientRect().bottom -
-      (window.innerHeight -
-        snapHeights(window.innerHeight, {
-          tabBar: tabBarHeight(),
-          topBar: topBarHeight(),
-          peek: peekHeight(),
-        })[snap]) +
+    const target = board?.querySelector(selector);
+    if (!board || !target) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scroll = (by: number) =>
+      board.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+    // How far its top is under the board's: a tall semester stops there, and
+    // one scrolled past comes back down.
+    const above =
+      target.getBoundingClientRect().top -
+      board.getBoundingClientRect().top -
       8;
+    if (above < 0) return scroll(above);
+    const under = (snap: DrawerSnap) =>
+      Math.min(
+        above,
+        target.getBoundingClientRect().bottom -
+          (window.innerHeight -
+            snapHeights(window.innerHeight, {
+              tabBar: tabBarHeight(),
+              topBar: topBarHeight(),
+              peek: peekHeight(),
+            })[snap]) +
+          8,
+      );
     let by = under(planDrawerSnap());
     if (by <= 0) return;
     const room = board.scrollHeight - board.clientHeight - board.scrollTop;
@@ -187,7 +203,6 @@ export function showAdded(entryId: string | null): void {
       by = Math.min(room, under("peek"));
       if (by <= 0) return;
     }
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    board.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+    scroll(by);
   });
 }

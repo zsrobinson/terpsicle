@@ -10,12 +10,13 @@ import {
 import { offeringRecord, offeringStrip } from "~/core/history/offering-pattern";
 import { problemCountFacts } from "~/core/problems/count-words";
 import type { FourYearProblem } from "~/core/schema/four-year";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
 import { applyFix, removeEntries } from "./actions";
 import { useModel, usePlanNav, useProblemCounts } from "./model";
-import { PLAN_PROBLEMS_ID } from "./workbench-store";
+import { PLAN_BOARD_ID, PLAN_PROBLEMS_ID, showClear } from "./workbench-store";
 
 // Overview's Problems (V3 §2.8): prerequisites out of order, light semesters,
 // repeats, codes Testudo doesn't know, courses not offered lately or in a
@@ -32,13 +33,18 @@ function reveal(problem: FourYearProblem) {
     subject.kind === "entry"
       ? `[data-entry-id="${subject.entryId}"]`
       : `[data-term="${subject.term}"]`;
-  const element = document.querySelector<HTMLElement>(selector);
+  const element = document
+    .getElementById(PLAN_BOARD_ID)
+    ?.querySelector<HTMLElement>(selector);
   // Reduce Motion makes a scripted scroll instant (docs/ACCESSIBILITY.md).
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  element?.scrollIntoView({
-    block: "nearest",
-    behavior: still ? "instant" : "smooth",
-  });
+  // A phone's semesters are partly under the drawer the problem is in.
+  if (window.matchMedia(MOBILE_QUERY).matches) showClear(selector);
+  else
+    element?.scrollIntoView({
+      block: "nearest",
+      behavior: still ? "instant" : "smooth",
+    });
   element?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
 }
 
@@ -50,7 +56,6 @@ function Row({ problem }: { problem: FourYearProblem }) {
     subject?.kind === "entry"
       ? doc.entries.find((e) => e.id === subject.entryId)
       : undefined;
-  const term = subject?.kind === "term" ? subject.term : entry?.term;
   // A code Testudo dropped: its course info is in the course's drill-in.
   const describe =
     problem.kind === "unknown-course" && entry?.kind === "course"
@@ -73,9 +78,7 @@ function Row({ problem }: { problem: FourYearProblem }) {
       title={<MessageText message={problem.title} />}
       onOpen={() => {
         track("four_year_problem_opened", { kind: problem.kind });
-        // The phone shows one semester: switch to the problem's.
-        if (term !== undefined) nav.go({ semester: term });
-        requestAnimationFrame(() => reveal(problem));
+        reveal(problem);
       }}
       detail={<MessageText message={problem.detail} />}
       extra={
