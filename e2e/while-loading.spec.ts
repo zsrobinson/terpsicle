@@ -90,7 +90,7 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
 
 test("a page scrolled before its code is in stays there, and Back returns to it", {
   tag: ["@critical", "@phone"],
-}, async ({ page }) => {
+}, async ({ page, isMobile }) => {
   let letGo = () => {};
   const held = new Promise<void>((resolve) => {
     letGo = resolve;
@@ -117,13 +117,21 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
   await pageHydrated(page);
   expect(await scrolled()).toBe(300);
 
-  // Another page starts at its top, and Back is where this one was left.
-  await page
+  // Another page starts at its top (Reviews' is long enough to show it; a
+  // phone's bar has no tabs here), and Back is where this one was left.
+  // By the mouse alone: Playwright's own click first scrolls the page to
+  // where a link in the sticky bar would rest, its top.
+  const link = await page
     .locator('[data-slot="app-bar"]')
-    .getByRole("link", { name: /^Sign in/ })
+    .getByRole("link", { name: isMobile ? /^Sign in/ : "Reviews" })
     .first()
-    .click();
-  await expect(page).toHaveURL(/\/signin/);
+    .boundingBox();
+  if (!link) throw new Error("no link to click");
+  await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+  await expect(page).toHaveURL(isMobile ? /\/signin/ : /\/reviews$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Privacy" }),
+  ).toHaveCount(0, { timeout: 20_000 });
   await expect.poll(scrolled).toBe(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/privacy$/);
